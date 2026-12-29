@@ -34,6 +34,7 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Divided from "@/components/ui/Divided";
 import MenuImport from "@/components/MenuImport";
 import { ReadMyPageTextProducersMePageFillReadPostResponse as PageFillOut } from "@/lib/generated/api.zod";
 import PageFillReview from "@/components/PageFillReview";
@@ -135,12 +136,12 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
         />
       )}
       {open && owner && (
-        <div className="border-t border-border pt-3 space-y-1" data-testid="page-fill-menu">
+        <Divided className="space-y-1" data-testid="page-fill-menu">
           <Heading level={3} size={5}>{t("menu_title")}</Heading>
           <p className="text-xs text-fg-muted">{t("menu_hint")}</p>
           <MenuImport productCount={profile?.products?.length ?? 0} onPublished={() => onSaved("menu")}
             onDelivery={onDelivery} onOpenDelivery={onOpenDelivery} />
-        </div>
+        </Divided>
       )}
     </Card>
   );

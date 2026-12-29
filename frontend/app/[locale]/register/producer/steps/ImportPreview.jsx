@@ -24,6 +24,9 @@ import { addressLine } from "@/lib/address-line";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 
 const SHOWN = 8;
 const DESCRIPTION_LINES = "line-clamp-4";
@@ -55,20 +58,20 @@ export default function ImportPreview({ scan, rows, onBack, onContinue }) {
         )}
         {scan?.description && <p className={`text-sm text-text ${DESCRIPTION_LINES}`}>{scan.description}</p>}
         {rows.length > 0 && (
-          <div className="pt-2 border-t border-primary/10">
-            <p className="text-sm font-semibold text-text mb-2">{t("preview_products", { count: rows.length })}</p>
-            <ul className="divide-y divide-primary/10" data-testid="import-preview-products">
+          <Divided>
+            <SmallTitle className="mb-2">{t("preview_products", { count: rows.length })}</SmallTitle>
+            <RowList data-testid="import-preview-products">
               {shown.map((row, i) => (
                 <li key={`${row.name}-${i}`} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                   <span className="min-w-0 break-words text-text">{row.name}</span>
                   <span className="shrink-0 text-fg-muted tabular-nums">{rowPrice(row) ?? t("preview_no_price")}</span>
                 </li>
               ))}
-            </ul>
+            </RowList>
             {rows.length > SHOWN && (
               <p className="text-xs text-fg-muted mt-1">{t("preview_more", { count: rows.length - SHOWN })}</p>
             )}
-          </div>
+          </Divided>
         )}
       </article>
       <p className="text-sm text-fg-muted">{t("preview_note")}</p>

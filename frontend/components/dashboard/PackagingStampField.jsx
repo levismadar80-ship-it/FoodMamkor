@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import FilePick from "@/components/ui/FilePick";
 
 // MEH-4467: a check mark stood beside «not approved» too, and an approved stamp
 // said nothing, so its owner could not tell it was on the product's page.
@@ -90,10 +91,9 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
           </div>
         )}
         {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}
-        <label className="cursor-pointer rounded text-sm text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-within:ring-2 focus-within:ring-primary">
+        <FilePick onPick={onUpload} busy={uploading} inputProps={{ "data-testid": "product-stamp-upload" }}>
           {uploading ? tForm("image_uploading") : form.packaging_stamp_url ? tForm("image_replace") : tForm("stamp_upload_cta")}
-          <input type="file" accept="image/*" className="sr-only" data-testid="product-stamp-upload" onChange={onUpload} disabled={uploading} />
-        </label>
+        </FilePick>
         {form.packaging_stamp_url && (
           <Button variant="text" size="sm" data-testid="product-stamp-remove"
             onClick={() => set({ packaging_stamp_url: "", packaging_stamp_status: null })}>

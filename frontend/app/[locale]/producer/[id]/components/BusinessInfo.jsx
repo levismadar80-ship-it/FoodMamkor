@@ -35,6 +35,7 @@ import PlaceFeaturesLine from "@/components/public/PlaceFeaturesLine"; // MEH-44
 import InfoDisclosureRow from "@/components/ui/InfoDisclosureRow";
 import FactLine from "@/components/ui/FactLine";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RowList from "@/components/ui/RowList";
 import { PickupIcon } from "@/lib/fulfillment-icons";
 import { resolveStoreHours } from "@/lib/hours";
 import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
@@ -129,7 +130,7 @@ function LocationDetails({ producer, holdMap }) {
   return (
     <>
       {visitNote && (
-        <FactLine icon={Clock} data-testid={visitNote.testid} className="text-sm text-fg-muted mb-3">
+        <FactLine icon={Clock} data-testid={visitNote.testid} className="mb-3">
           {t(`producer.detail.sections.${visitNote.key}`)}
         </FactLine>
       )}
@@ -206,7 +207,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
               {row.action}
             </div>
             {row.summary && (
-              <FactLine icon={ICONS[row.key]} className="mb-3 text-sm text-fg-muted">{row.summary}</FactLine>
+              <FactLine icon={ICONS[row.key]} className="mb-3">{row.summary}</FactLine>
             )}
             {row.details}
           </div>
@@ -216,7 +217,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
           <SectionHeading size="content" className={`mb-4 ${named}`}>
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
-          <div className="divide-y divide-border border-y border-border">
+          <RowList as="div" edge="lines">
             {drawn.map((row) => (
               <InfoDisclosureRow
                 key={row.key}
@@ -234,7 +235,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
                 {row.details}
               </InfoDisclosureRow>
             ))}
-          </div>
+          </RowList>
         </>
       )}
     </section>

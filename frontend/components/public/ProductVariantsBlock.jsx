@@ -21,6 +21,7 @@ import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
 import { formatPrice } from "@/lib/utils";
 import { variantCap } from "@/lib/daily-stock";
 import { agorotToShekels } from "@/lib/money";
+import RowList from "@/components/ui/RowList";
 
 /**
  * @param {{
@@ -47,7 +48,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
         {t("list_title")}
       </h3>
       {orderable && <p className="text-xs text-fg-muted mt-0.5">{t("pick_hint")}</p>}
-      <ul className="mt-2 divide-y divide-border-subtle">
+      <RowList className="mt-2">
         {variantsOf(product).map((v) => {
           const menu = menuVariants.get(v.id);
           const price = formatPrice(menu ? agorotToShekels(menu.price_agorot) : priceOf(product, v));
@@ -71,7 +72,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
             </li>
           );
         })}
-      </ul>
+      </RowList>
     </section>
   );
 }

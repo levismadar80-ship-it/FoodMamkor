@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
+import FilePick from "@/components/ui/FilePick";
 
 const THUMB_PX = 48;
 
@@ -63,20 +64,13 @@ export default function AdminProductImageButton({ productId, name, imageUrl = nu
             />
           </span>
         )}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={handleFile}
-            disabled={uploading}
-            aria-describedby={nameId}
-            data-testid="admin-product-image-input"
-          />
-          <span className="cursor-pointer min-h-touch inline-flex items-center rounded-full border border-border px-4 text-sm hover:bg-background">
-            {uploading ? tCopy("uploading") : imageUrl ? tCopy("photo_replace_cta") : tCopy("photo_cta")}
-          </span>
-        </label>
+        <FilePick
+          onPick={handleFile}
+          busy={uploading}
+          inputProps={{ "aria-describedby": nameId, "data-testid": "admin-product-image-input" }}
+        >
+          {uploading ? tCopy("uploading") : imageUrl ? tCopy("photo_replace_cta") : tCopy("photo_cta")}
+        </FilePick>
       </span>
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-image-error">

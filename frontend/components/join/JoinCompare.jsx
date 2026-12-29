@@ -25,6 +25,7 @@ import { Check } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import MoreDetails from "@/components/join/MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RowList from "@/components/ui/RowList";
 
 // Each row's Mehamakor side, and the code that makes it true:
 // seen    — the map and the site search (app/[locale]/map, /producers?q=)
@@ -47,7 +48,7 @@ const OPEN_ROWS = 3;
 /** The rows as a plain table: on a wide screen the topic, today, and with Mehamakor side by side. */
 function CompareRows({ keys, t }) {
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <RowList edge="lines">
       {keys.map((key) => (
         <li key={key} className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)]" data-testid="join-compare-row">
           <p className="text-lg font-semibold leading-snug text-text">{t(`rows.${key}.topic`)}</p>
@@ -61,7 +62,7 @@ function CompareRows({ keys, t }) {
           </div>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -78,7 +79,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (
     // Inside /join's accordion card the topics are split by lines, not boxed again (24/12).
-    <ul className="divide-y divide-border">
+    <RowList>
       {keys.map((key) => (
         <li key={key} className="py-4" data-testid="join-compare-row">
           <p className="font-medium text-text mb-2">{t(`rows.${key}.topic`)}</p>
@@ -98,7 +99,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
           </div>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
   const fullLink = (
     <p className="mt-2">

@@ -495,10 +495,10 @@ function CardPicture({ entry, children, show, wide = false }) {
           src={logo}
           size={40}
           fit="contain"
-          tone="none"
+          tone="onPhoto"
           decorative
           data-testid="whats-on-logo"
-          className="absolute bottom-2 start-2 bg-surface ring-2 ring-background shadow-sm"
+          className="absolute bottom-2 start-2 ring-2 ring-background"
         />
       )}
       {children}
@@ -595,7 +595,7 @@ function WhatsOnCard({ entry, labels, wide = false }) {
             {price && (
               <span data-testid="whats-on-price" className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
                 {entry.priceWas && entry.priceWas > entry.price ? (
-                  <StruckPrice decorative={false} className="text-xs numeric">{formatPrice(entry.priceWas)}</StruckPrice>
+                  <StruckPrice decorative={false} size="xs" className="numeric">{formatPrice(entry.priceWas)}</StruckPrice>
                 ) : null}
                 <span className={`${PRICE_BASE} text-text`}>
                   {price}

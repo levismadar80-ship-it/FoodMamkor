@@ -19,7 +19,6 @@
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { CaretDown } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import SampleScreen from "@/components/join/SampleScreen";
@@ -29,10 +28,14 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
+import RowList from "@/components/ui/RowList";
+import Divided from "@/components/ui/Divided";
+import DisclosureRow from "@/components/ui/DisclosureRow";
+import { buttonLook } from "@/components/ui/button-look";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
-const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
+const CTA = `${buttonLook("primary", "lg")} w-full md:w-auto`;
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
@@ -153,9 +156,9 @@ function GuideHeader({ ctx }) {
       <div className="md:-mb-16 md:row-span-2">
         <Screen ctx={ctx} shotKey="hero" priority />
       </div>
-      <ul className="flex flex-col gap-2 self-end border-t border-border pt-5 font-medium md:mb-16 md:max-w-md" data-testid={`${testId}-chips`}>
-        {["chip_pay", "chip_2", "chip_3"].map((key) => <li key={key}>{t(key)}</li>)}
-      </ul>
+      <Divided as="ul" className="flex flex-col gap-2 self-end md:mb-16 md:max-w-md" data-testid={`${testId}-chips`}>
+        {["chip_pay", "chip_2", "chip_3"].map((key) => <li key={key} className="font-medium">{t(key)}</li>)}
+      </Divided>
     </header>
   );
 }
@@ -211,9 +214,8 @@ function CustomerScreens({ ctx, keys }) {
 /** Rows between hairlines: a title and its line, no box around each.
  * @param {{ ctx: Ctx, rows: { key: string, title: string }[], numbered?: boolean }} props */
 function GuideRows({ ctx, rows, numbered = false }) {
-  const List = numbered ? "ol" : "ul";
   return (
-    <List className="divide-y divide-border border-y border-border">
+    <RowList as={numbered ? "ol" : "ul"} edge="lines">
       {rows.map(({ key, title }, i) => (
         <li key={key} className="flex gap-4 py-4">
           {numbered ? <span aria-hidden="true" className="numeric w-5 shrink-0 font-semibold text-primary">{i + 1}</span> : null}
@@ -223,7 +225,7 @@ function GuideRows({ ctx, rows, numbered = false }) {
           </div>
         </li>
       ))}
-    </List>
+    </RowList>
   );
 }
 
@@ -247,9 +249,9 @@ function Handover({ ctx, handover }) {
   if (!handover.length) return null;
   return (
     <SideSection title={t("handover_title")} testId={`${testId}-handover`}>
-      <ul className="divide-y divide-border border-y border-border">
+      <RowList edge="lines">
         {handover.map((key) => <li key={key} className="max-w-[31em] py-4 leading-relaxed">{t(`handover_${key}`)}</li>)}
-      </ul>
+      </RowList>
     </SideSection>
   );
 }
@@ -259,17 +261,14 @@ function Faq({ ctx, faq }) {
   const { t, testId } = ctx;
   return (
     <SideSection title={t("faq_title")} testId={`${testId}-faq`}>
-      <div className="divide-y divide-border border-y border-border">
+      <RowList as="div" edge="lines">
         {faq.map((key) => (
-          <details key={key} className="group" data-testid={`${testId}-faq-item`}>
-            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold text-text focus-ring [&::-webkit-details-marker]:hidden">
-              {t(`faq_${key}_q`)}
-              <CaretDown size={18} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
+          // The list draws the lines; the row's own would double the first one.
+          <DisclosureRow key={key} className="first:border-t-0" testId={`${testId}-faq-item`} label={t(`faq_${key}_q`)}>
             <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
-          </details>
+          </DisclosureRow>
         ))}
-      </div>
+      </RowList>
     </SideSection>
   );
 }

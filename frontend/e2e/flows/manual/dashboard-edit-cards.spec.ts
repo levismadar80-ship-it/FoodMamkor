@@ -351,7 +351,7 @@ test.describe("edit tab — what's-this explainers", () => {
   async function toggles(page: Page, testId: string) {
     const btn = page.getByTestId(testId);
     await expect(btn, `control: ${testId} never rendered`).toBeVisible({ timeout: 15_000 });
-    await expect(btn).toHaveText("מה זה?");
+    await expect(btn).toHaveAccessibleName(/^מה זה\?/);
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await expect(btn, "the trigger must control a panel").toHaveAttribute("aria-controls", /\S/);
     const panelId = await btn.getAttribute("aria-controls");
@@ -393,7 +393,7 @@ test.describe("edit tab — what's-this explainers", () => {
     await page.goto("/en/producer/dashboard/edit#contact-channels");
     const btn = page.getByTestId("whats-this-primary-channel");
     await expect(btn, "control: the trigger never rendered on /en").toBeVisible({ timeout: 15_000 });
-    await expect(btn).toHaveText("What's this?");
+    await expect(btn).toHaveAccessibleName(/^What's this\?/);
   });
 });
 

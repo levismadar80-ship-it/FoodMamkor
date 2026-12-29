@@ -229,7 +229,7 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
   if (hidden || (!state && !loadFailed)) return null;
   return (
     <Card as="section" padding="wide" data-testid="orders-on-behalf-panel" className="mb-6 max-w-4xl">
-      <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
+      <Heading level={2} tone="primary" className="mb-2 flex items-center gap-2">
         <Basket size={20} aria-hidden="true" /> {t("title")}
       </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>

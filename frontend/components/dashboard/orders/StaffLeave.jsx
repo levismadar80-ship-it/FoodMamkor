@@ -65,22 +65,19 @@ export default function StaffLeave({ name }) {
       </Button>
       {open && (
         <Dialog
-          labelledBy="staff-leave-title"
+          labelledBy="staff-leave-title" title={tOrders("staff_leave_title", { name })}
           size="sm"
           dismissible={!busy}
           onClose={() => setOpen(false)}
           className="space-y-4"
         >
-          <p id="staff-leave-title" className="font-medium text-base">
-            {tOrders("staff_leave_title", { name })}
-          </p>
           <p className="text-sm text-fg-muted">{tOrders("staff_leave_body", { name })}</p>
           {failed && <InlineMessage tone="error">{tOrders("staff_leave_error")}</InlineMessage>}
           <ActionRow>
-            <Button variant="danger" size="sm" loading={busy} onClick={leave} data-testid="staff-leave-confirm">
+            <Button variant="danger" loading={busy} onClick={leave} data-testid="staff-leave-confirm">
               {tOrders("staff_leave_confirm")}
             </Button>
-            <Button variant="outlined" size="sm" disabled={busy} data-autofocus onClick={() => setOpen(false)}>
+            <Button variant="outlined" disabled={busy} data-autofocus onClick={() => setOpen(false)}>
               {tOrders("staff_leave_cancel")}
             </Button>
           </ActionRow>

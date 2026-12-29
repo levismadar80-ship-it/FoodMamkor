@@ -21,6 +21,7 @@ import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { orderByDeadline } from "@/lib/order-sheet";
 import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+import FactList from "@/components/ui/FactList";
 
 /**
  * For a delivery: «מוצרים / משלוח / סה״כ». For a pickup: «סה״כ» alone, since
@@ -38,24 +39,32 @@ export function OrderTotals({ quote, delivery, manual = false }) {
   return (
     // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
     <div role="status" className="mt-4">
-    <dl className="space-y-1 text-sm" data-testid="order-sheet-totals">
-      {delivery && <>
-      <div className="flex justify-between gap-3 text-fg-muted">
-        <dt>{t("subtotal_label")}</dt>
-        <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) })}</dd>
-      </div>
-      <div className="flex justify-between gap-3 text-fg-muted">
-        <dt>{t("delivery")}</dt>
-        <dd data-testid="order-sheet-fee">
-          {quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free")}
-        </dd>
-      </div>
-      </>}
-      <div className="flex justify-between gap-3 font-medium text-text">
-        <dt>{t("total_label")}</dt>
-        <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
-      </div>
-    </dl>
+    <FactList
+      testId="order-sheet-totals"
+      rows={[
+        ...(delivery ? [
+          {
+            key: "subtotal",
+            term: t("subtotal_label"),
+            value: t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) }),
+            testId: "order-sheet-subtotal",
+          },
+          {
+            key: "fee",
+            term: t("delivery"),
+            value: quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free"),
+            testId: "order-sheet-fee",
+          },
+        ] : []),
+        {
+          key: "total",
+          term: t("total_label"),
+          value: t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) }),
+          testId: "order-sheet-total",
+          total: true,
+        },
+      ]}
+    />
     {delivery && !manual && quote.free_above_agorot ? (
       <MinOrderProgress
         className="mt-3"

@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import ToggleChips from "@/components/ui/ToggleChips";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { CUISINE_STYLE_CODES, MAX_CUISINE_STYLES } from "@/lib/filter-taxonomy";
 
 /** @param {{ profile: any, onSave?: (patch: object) => void }} props */
@@ -52,7 +53,7 @@ export default function CuisineStylesField({ profile, onSave = () => {} }) {
 
   return (
     <div data-testid="cuisine-styles" className="mt-5 space-y-2">
-      <p id="cuisine-styles-label" className="text-sm font-medium text-text">{tSheet("group_cuisine")}</p>
+      <SmallTitle id="cuisine-styles-label">{tSheet("group_cuisine")}</SmallTitle>
       {/* MEH-1539: the "where it appears" line as helper text. */}
       <p id="cuisine-styles-helper" className="text-xs text-fg-muted">{t("cuisine_helper")}</p>
       <ToggleChips

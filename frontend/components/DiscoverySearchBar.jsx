@@ -40,8 +40,8 @@ import Pressable from "@/components/ui/Pressable";
  * a second line.
  */
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-[6px] min-h-11 rounded-full " +
-  "ps-[12px] pe-[10px] focus-ring text-text [container:search-pill/inline-size]";
+  "min-w-0 items-center justify-between gap-1.5 min-h-11 rounded-full " +
+  "ps-3 pe-2.5 focus-ring text-text [container:search-pill/inline-size]";
 const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.8rem)]:hidden";
 const ICON_ALONE = "[@container_search-pill_(max-width:4.8rem)]:mx-auto";
 
@@ -49,7 +49,7 @@ const WIDE_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
 
 // Below lg this bar is no wider than a phone's, so the search is drawn as there.
-const NARROW_BELOW_LG = "max-lg:gap-[6px] max-lg:ps-[12px] max-lg:pe-[10px] max-lg:[container:search-pill/inline-size]";
+const NARROW_BELOW_LG = "max-lg:gap-1.5 max-lg:ps-3 max-lg:pe-2.5 max-lg:[container:search-pill/inline-size]";
 
 /**
  * @param {{

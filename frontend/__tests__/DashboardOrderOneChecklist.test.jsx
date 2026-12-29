@@ -28,7 +28,6 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => <div data-testid="phone-verify-stub" /> }));
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));
 

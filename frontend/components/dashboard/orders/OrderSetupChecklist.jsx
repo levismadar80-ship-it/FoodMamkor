@@ -100,7 +100,7 @@ export default function OrderSetupChecklist({
       <Card as="p" tone="highlight"
         role="status"
         data-testid="order-setup-done"
-        className="flex items-center gap-2 text-text"
+        className="flex items-center gap-2"
       >
         <CheckCircle
           size={20}

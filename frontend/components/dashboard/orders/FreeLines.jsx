@@ -24,6 +24,7 @@ import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
+import RowList from "@/components/ui/RowList";
 import { formatAgorot } from "@/lib/money";
 import { FREE_NAME_MAX, FREE_QTY_MAX, addFreeLine, readFreeLine, removeFreeLine } from "@/lib/manual-free-lines";
 import { MARKET } from "@/lib/site-region";
@@ -111,15 +112,15 @@ export default function FreeLines({ lines, hint = false }) {
   return (
     <section className="space-y-2" data-testid="free-lines" data-count={lines.length}>
       {lines.length > 0 && (
-        <ul className="divide-y divide-border-subtle text-sm" aria-label={t("list_label")}>
+        <RowList className="text-sm" aria-label={t("list_label")}>
           {lines.map((line) => <FreeLineRow key={line.id} line={line} />)}
-        </ul>
+        </RowList>
       )}
       {hint && !open && lines.length === 0 && <p className="text-sm text-fg-muted">{t("hint")}</p>}
       {open ? (
         <FreeLineForm onDone={() => setOpen(false)} />
       ) : (
-        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 underline" data-testid="free-line-open">
+        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2" data-testid="free-line-open">
           <Plus size={16} aria-hidden="true" />
           {t("open")}
         </Button>

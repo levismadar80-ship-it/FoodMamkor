@@ -25,6 +25,13 @@ describe("ui/Link", () => {
     expect(screen.getByRole("link").className).toContain("text-primary");
   });
 
+  // Sapir 28/12: a link with an icon has no line at rest, words alone keep it.
+  it("the line under a link goes when there is an icon, and comes back on hover and focus", () => {
+    render(<Link href="/x">x</Link>);
+    const cls = screen.getByRole("link").className.split(/\s+/);
+    expect(cls).toEqual(expect.arrayContaining(["underline", "has-[svg]:no-underline", "has-[svg]:hover:underline", "has-[svg]:focus-visible:underline"]));
+  });
+
   it("applies the muted variant classes", () => {
     render(
       <Link href="/x" variant="muted">

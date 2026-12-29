@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 // next-intl's Link keeps the /en prefix (next/link drops it).
 import { Link } from "@/i18n/navigation";
+import BackLink from "@/components/ui/BackLink";
 import {
   ArrowsClockwise,
   GraduationCap,
@@ -56,10 +57,11 @@ import PageTitle from "@/components/ui/PageTitle";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import OffNotice from "@/components/ui/OffNotice";
-import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { chipLook } from "@/components/ui/chip-look";
+import Button from "@/components/ui/Button";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -169,9 +171,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/experiences" className="text-primary hover:underline">
-            {t("back_to_all")}
-          </Link>
+          <BackLink href="/experiences" label={t("back_to_all")} />
         </div>
       </FailedOrGone>
     );
@@ -280,8 +280,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   };
   const infoRow = "flex items-center gap-3 px-4 py-3";
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-surface-card text-accent grid place-items-center";
-  const actionBtn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
     <div className="pb-12" data-testid="experience-detail">
@@ -341,7 +339,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className={`md:mt-2 mb-3 ${chipLook(false)}`}
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
@@ -365,9 +363,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   name={hostName}
                   fallback=""
                   size={28}
-                  tone="none"
+                  tone="soft"
                   aria-hidden="true"
-                  className="bg-surface-card text-accent"
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
@@ -545,15 +542,17 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     category={cat ? tCat(cat.labelKey) : undefined}
                   />
                   {canCalendar && (
-                    <Pressable
+                    <Button
+                      variant="outlined"
+                      size="sm"
                       type="button"
                       onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
                       data-testid="experience-add-to-calendar"
-                      className={actionBtn}
+                      className="flex-1"
                     >
                       <CalendarPlus size={18} aria-hidden="true" />
                       {tEv("add_to_calendar")}
-                    </Pressable>
+                    </Button>
                   )}
                 </div>
               </div>

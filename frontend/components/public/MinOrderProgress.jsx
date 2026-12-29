@@ -19,6 +19,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 // Long enough to read «reached», then the bar gives the page its room back.
 const REACHED_MS = 2500;
@@ -58,13 +59,7 @@ export default function MinOrderProgress({ total, minimum, shortText, reachedTex
       {short && <p className="text-sm text-text" data-testid="cart-min-short">{shortText}</p>}
       {/* Always here, so a screen reader is told once, when the words arrive. */}
       <p role={reachedAlways ? undefined : "status"} className="text-sm font-medium text-primary">{reached ? (reachedText ?? t("min_reached")) : ""}</p>
-      <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-border">
-        <span
-          className="block h-full origin-right ltr:origin-left rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
-          style={{ transform: `scaleX(${share})` }}
-          data-testid="min-order-fill"
-        />
-      </span>
+      <ProgressBar value={share} max={1} className="mt-1.5" fillTestId="min-order-fill" />
     </div>
   );
 }

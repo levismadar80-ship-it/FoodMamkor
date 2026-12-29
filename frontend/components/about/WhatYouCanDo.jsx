@@ -35,7 +35,7 @@ export default function WhatYouCanDo() {
       className="bg-background py-9 md:py-14 scroll-mt-24"
     >
       <div className="max-w-3xl mx-auto px-4 md:px-12">
-        <SectionHeading size="content" className="leading-tight mb-4">{t("heading")}</SectionHeading>
+        <SectionHeading size="content" className="mb-4">{t("heading")}</SectionHeading>
         <ul className="grid sm:grid-cols-2 sm:gap-x-14 font-body-md text-base text-text/90 leading-relaxed">
           {WHAT_YOU_CAN_DO_ITEMS.map((key) => (
             <li key={key} className="border-t border-border py-3.5">

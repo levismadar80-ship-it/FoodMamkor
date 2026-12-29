@@ -32,10 +32,11 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
-import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import DailyLimitField from "@/components/dashboard/orders/DailyLimitField";
 import LeadDaysField from "@/components/dashboard/orders/LeadDaysField";
 import ProductsBulkBar from "@/components/dashboard/orders/ProductsBulkBar";
@@ -44,6 +45,7 @@ import { detailToMessage } from "@/lib/errors";
 import { loadProductsOrdering, saveProductOrdering } from "@/lib/orderable-products";
 import { draftProductIds } from "@/lib/order-setup-draft";
 import { showToast } from "@/lib/toast";
+import SearchField from "@/components/ui/SearchField";
 
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
@@ -58,7 +60,7 @@ function SwitchLabel({ id, label, help = undefined }) {
   return help ? (
     <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
   ) : (
-    <span id={id} className="text-sm font-medium text-text">{label}</span>
+    <SmallTitle as="span" id={id}>{label}</SmallTitle>
   );
 }
 
@@ -307,15 +309,14 @@ function ProductsTools({ products, pick, onSaved }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-end justify-between gap-2">
         {products.length >= SEARCH_FROM ? (
-          <Input
-            type="search"
+          <SearchField
             size="sm"
             label={t("search_label")}
             placeholder={t("search_placeholder")}
             value={pick.query}
-            onChange={(/** @type {any} */ e) => pick.setQuery(e.target.value)}
+            onValueChange={pick.setQuery}
             className="min-w-0 flex-1"
-            data-testid="order-products-search"
+            testId="order-products-search"
           />
         ) : <span />}
         <Button
@@ -412,7 +413,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
           ids.forEach(drafted.drop);
         }}
       />
-      <ul className="divide-y divide-border">
+      <RowList>
         {pick.shown.map((product, index) => (
           <ProductRow
             key={product.id}
@@ -425,7 +426,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
             select={pick.selecting && products.length >= 2 ? { on: pick.selected.includes(String(product.id)), toggle: () => pick.toggle(String(product.id)) } : null}
           />
         ))}
-      </ul>
+      </RowList>
       {pick.shown.length === 0 && (
         <p className="text-sm text-fg-muted" data-testid="order-products-search-empty">{t("products.search_empty")}</p>
       )}

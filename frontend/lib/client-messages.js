@@ -215,7 +215,7 @@ export const ROUTE_NAMESPACES = {
   "help": ["group_buys", "help", "join", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
-  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
+  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day", "whats_this"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
   "dev/viewport-home": [
     "badges",
@@ -345,8 +345,8 @@ export const ROUTE_NAMESPACES = {
   "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
-  "register/producer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/organizer": ["badges", "map", "market_stands", "partner_stores", "report", "screenshot_import", "social_consent"],
+  "register/producer": ["badges", "map", "market_stands", "partner_stores", "report", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],

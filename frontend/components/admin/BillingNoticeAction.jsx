@@ -14,7 +14,7 @@
  * History:  MEH-3180 (creation, 2026-12-23).
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { AdminSendBillingNoticeAdminProducersProducerIdBillingNoticePostResponse as NoticeOut } from "@/lib/generated/api.zod";
@@ -40,7 +40,6 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
   const t = useTranslations("admin.billing.notice");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
-  const titleId = useId();
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -83,11 +82,8 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
       <Button variant="outlined" size="sm" onClick={() => setAsking(true)} data-testid="billing-notice-open">
         {t("button")}
       </Button>
-      <Dialog open={asking} onClose={close} dismissible={!sending} labelledBy={titleId} size="sm" testId="billing-notice-dialog">
-        <p id={titleId} className="font-medium text-base">
-          {t("confirm_title", { name })}
-        </p>
-        <p className="mt-2 text-sm text-text">{t("confirm_body", { days })}</p>
+      <Dialog open={asking} onClose={close} dismissible={!sending} title={t("confirm_title", { name })} size="sm" testId="billing-notice-dialog">
+        <p className="text-sm text-text">{t("confirm_body", { days })}</p>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button onClick={send} loading={sending} data-testid="billing-notice-send">

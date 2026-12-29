@@ -20,6 +20,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const FACTS = "producer.detail.sections.products.facts";
 
@@ -124,7 +125,7 @@ export default function ProductFacts({ product }) {
           data-testid="product-sheet-details-summary"
         >
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-text">{t(`${FACTS}.details_heading`)}</span>
+            <SmallTitle as="span" className="block">{t(`${FACTS}.details_heading`)}</SmallTitle>
             {allergenLines}
           </span>
           <CaretDown

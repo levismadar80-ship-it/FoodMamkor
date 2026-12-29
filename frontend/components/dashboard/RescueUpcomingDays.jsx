@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { dayMonth, isClosedDay, placeOf, pointId, upcomingDays } from "@/lib/rescue-routine";
@@ -61,7 +62,7 @@ function PointDays({ row, name, today, busy, onToggle }) {
   const skips = row.schedule.skip_dates || [];
   return (
     <div role="group" aria-labelledby={name ? id : undefined} aria-label={name ? undefined : t("upcoming_title")} className="space-y-2" data-testid="rescue-schedule-upcoming-point">
-      {name && <p id={id} className="text-sm font-medium text-text">{name}</p>}
+      {name && <SmallTitle id={id}>{name}</SmallTitle>}
       <ul className="flex flex-wrap gap-2">
         {upcomingDays(row.schedule.weekdays, today).map(({ day, weekday }) => {
           const skipped = skips.includes(day);

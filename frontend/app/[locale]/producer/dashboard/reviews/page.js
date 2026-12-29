@@ -42,8 +42,8 @@ import ReviewReportMenu from "@/components/ReviewReportMenu";
 import ReviewPhotoRow from "@/components/ReviewPhotoRow";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import DashboardPage from "@/components/ui/DashboardPage";
-import Pressable from "@/components/ui/Pressable";
 import TestimonialsCard from "@/components/producer/TestimonialsCard";
+import TextAction from "@/components/ui/TextAction";
 
 // Both are untyped JSX components whose inferred props mark every prop
 // required; the dashboard uses their optional subset.
@@ -184,9 +184,9 @@ export default function ProducerDashboardReviewsPage() {
         <>
         <Card data-testid="owner-reviews-error" className="flex items-center justify-between gap-3">
           <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
-          <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0">
+          <TextAction type="button" onClick={load} className="shrink-0">
             {t("section_errors.retry_cta")}
-          </Pressable>
+          </TextAction>
         </Card>
           {request}
         </>

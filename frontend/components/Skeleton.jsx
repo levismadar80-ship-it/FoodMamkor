@@ -4,6 +4,7 @@
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so
@@ -136,7 +137,7 @@ function SkeletonStatus({ label, className = "", testId, children }) {
  */
 export function SkeletonReviewRows({ count = 3, label, testId }) {
   return (
-    <SkeletonStatus label={label} className="divide-y divide-border" testId={testId}>
+    <SkeletonStatus label={label} className={rowListLook()} testId={testId}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="py-6" aria-hidden="true">
           <div className="flex items-start gap-3 mb-3">
@@ -225,7 +226,7 @@ export function SkeletonDashboardShape() {
       <SkeletonBlock as="div" className="h-8 w-40 rounded-md mb-6" />
       <div className="space-y-6">
         {[0, 1].map((card) => (
-          <div key={card} className="skeleton-reveal bg-surface border border-border rounded-lg divide-y divide-border">
+          <div key={card} className={`skeleton-reveal bg-surface border border-border rounded-lg ${rowListLook()}`}>
             {["w-1/2", "w-1/3", "w-2/5"].map((bar) => (
               <div key={bar} className="p-4 space-y-2.5">
                 <SkeletonBlock as="div" className={`h-[14px] rounded-lg ${bar}`} />
@@ -266,7 +267,7 @@ export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, cla
   return (
     <SkeletonStatus label={label} className={className} testId={testId}>
       <div
-        className={`hidden md:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
+        className={`hidden md:block ${rowsOnly ? rowListLook() : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
         aria-hidden="true"
         data-testid="skeleton-table-wide"
       >

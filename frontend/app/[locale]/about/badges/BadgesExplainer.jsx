@@ -21,6 +21,7 @@ import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -33,7 +34,7 @@ const GROUP_LINKS = {
 
 // Plain rows with a line between them, no box around a group: the badge at the
 // start and what it says beside it, under it on a phone.
-const LIST_CLASS = "divide-y divide-border border-y border-border";
+const LIST_CLASS = rowListLook("lines");
 const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
@@ -150,7 +151,7 @@ export default function BadgesExplainer() {
               data-testid={`badges-group-${evidence}`}
               className="scroll-mt-24 mt-10 sm:mt-12"
             >
-              <SectionHeading size="content" className="mb-2 text-primary">
+              <SectionHeading size="content" tone="primary" className="mb-2">
                 {t(`groups.${evidence}.heading`)}
               </SectionHeading>
               <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">

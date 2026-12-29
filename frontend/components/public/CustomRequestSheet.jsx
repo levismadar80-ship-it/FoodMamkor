@@ -19,21 +19,20 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import CloseButton from "@/components/ui/CloseButton";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
-import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
-import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
 import { WayChoice } from "@/components/public/OrderSheetChoices";
-import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
@@ -50,6 +49,7 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Divided from "@/components/ui/Divided";
 
 const UNPROCESSABLE = 422;
 
@@ -78,12 +78,12 @@ function blankForm(me, ways, draft = null) {
  */
 function FormPart({ title, testId, children }) {
   return (
-    <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
+    <Divided className="first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
         <legend className="text-base font-semibold text-text">{title}</legend>
         {children}
       </fieldset>
-    </div>
+    </Divided>
   );
 }
 
@@ -92,6 +92,7 @@ function FormPart({ title, testId, children }) {
  */
 export default function CustomRequestSheet({ producer, leadDays, ways, onClose }) {
   const t = useTranslations("producer.detail.custom_request");
+  const tReport = useTranslations("report");
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
@@ -137,13 +138,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   };
 
   return (
-    <Dialog mobileSheet onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <Heading level={2} size={3} id="custom-request-title" className="pt-1.5">{t("title", { name: isolate(producer?.name ?? "") })}</Heading>
-        <IconButton label={ts("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-autofocus="">
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
+    <Dialog mobileSheet onClose={onClose} labelledBy="custom-request-title" title={t("title", { name: isolate(producer?.name ?? "") })} titleEnd={<CloseButton label={ts("close")} onClick={onClose} data-autofocus="" />} size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
       {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three titled parts in the
           order she thinks of them: what, when and how, then who. */}
       <RequiredNote className="mb-3" />
@@ -174,13 +169,13 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
       {error && <InlineMessage ref={revealOnMount} tone="error" className="mt-3">{error}</InlineMessage>}
       <DialogFooter>
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
+        <ActionRow>
+          <Button type="submit" disabled={busy} data-testid="custom-request-send">
             {busy && <ButtonSpinner />}
             {ts("send")}
           </Button>
-          <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={onClose}>{tReport("cancel")}</Button>
+        </ActionRow>
       </DialogFooter>
     </Dialog>
   );

@@ -30,10 +30,8 @@ const NO_DRAFT = {
   "app/[locale]/admin/kashrut/page.js": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/name-change-requests/page.js": "admin only, and a tap outside does not close it",
   "components/admin/BillingStatementsAdmin.jsx": "admin only, and a tap outside does not close it",
-  "app/[locale]/admin/content/page.js": "the fields are on the page, not in the window",
   "app/[locale]/admin/users/page.js": "the field is the page's search",
   "app/[locale]/admin/emails/page.jsx": "the field is the page's search",
-  "app/[locale]/admin/reviews/page.jsx": "the field is the page's search",
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": "the field is on the page, not in the window",
   "components/ProductsSection.jsx": "the fields are on the page; its two windows only ask to delete or duplicate",
 };

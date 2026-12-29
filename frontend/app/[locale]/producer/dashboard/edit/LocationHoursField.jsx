@@ -48,7 +48,7 @@ import {
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 // Shared by every time input: ≥44px tall (min-h-touch), numerals in reading
 // order. REUSES: HoursEditor.jsx (6f8d70e8^) input class, plus the touch floor.
@@ -167,7 +167,7 @@ export default function LocationHoursField({
           return (
             <div key={key} className="flex flex-wrap items-start gap-x-3 gap-y-1" data-testid={`location-hours-day-${i}`}>
               <Checkbox
-                className="flex w-24 shrink-0 items-center gap-2 text-sm text-text"
+                className="flex w-24 shrink-0 items-center gap-2"
                 checked={day.open}
                 onChange={(e) => patchDay(i, { open: e.target.checked })}
                 data-testid={`location-hours-open-${i}`}
@@ -216,25 +216,25 @@ export default function LocationHoursField({
                     </InlineMessage>
                   )}
                   {canAddRange(day) && (
-                    <Pressable
+                    <TextAction
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`location-hours-add-${i}`}
-                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark"
+                      className="self-start"
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {t("add_range")}
-                    </Pressable>
+                    </TextAction>
                   )}
                   {i === sourceIdx && (
-                    <Pressable
+                    <TextAction
                       type="button"
                       onClick={copyToOpenDays}
                       data-testid="location-hours-copy-all"
-                      className="inline-flex min-h-touch items-center self-start text-xs font-medium text-primary transition hover:text-primary-dark"
+                      className="self-start"
                     >
                       {tForm("hours_copy_all")}
-                    </Pressable>
+                    </TextAction>
                   )}
                 </div>
               ) : (

@@ -44,13 +44,16 @@ import { SkeletonList } from "@/components/Skeleton";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import SelectionBar from "@/components/ui/SelectionBar";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { NO_ICON, groupIcon } from "@/lib/product-group-icons";
 import { GroupIconButton, GroupIconSet } from "@/components/ProductGroupIconPicker";
+import TextAction from "@/components/ui/TextAction";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null, icon?: string | null }} Group */
@@ -465,16 +468,15 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   if (!open) {
     return (
       <div className="mb-4" data-testid="product-organizer">
-        <Pressable
+        <TextAction
           type="button"
           data-testid="product-organizer-open"
           aria-expanded="false"
           aria-controls="product-organizer-panel"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("open_cta")}
-        </Pressable>
+        </TextAction>
         <p className="text-xs text-fg-muted mt-1">{t("open_hint")}</p>
       </div>
     );
@@ -550,7 +552,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           {t(groups.length ? "order_where_sections" : "order_where")}
         </p>
         {marked.size > 0 && (
-          <SelectionBar
+          <MarkedProductsBar
             count={marked.size}
             groups={groups}
             onMove={moveSelected}
@@ -571,7 +573,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
                 axis="y"
                 values={s.items}
                 onReorder={(items) => reorderLocal(withSection(s.id, items))}
-                className="divide-y divide-border border-y border-border"
+                className={rowListLook("lines")}
               >
                 {s.items.map((p, i) => (
                   <OrderRow
@@ -719,13 +721,15 @@ function Thumb({ url }) {
  *   onEdge: (edge: "top"|"end") => void, onClear: () => void, t: (k: string, v?: any) => string,
  * }} props
  */
-function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
+function MarkedProductsBar({ count, groups, onMove, onEdge, onClear, t }) {
   return (
-    <div
-      data-testid="product-selection-bar"
-      className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-surface-card p-2"
+    <SelectionBar
+      className="mb-3"
+      text={t("selected_count", { count })}
+      toggleText={t("clear_selection")}
+      onToggleAll={onClear}
+      testIds={{ bar: "product-selection-bar" }}
     >
-      <span className="text-sm font-medium text-text">{t("selected_count", { count })}</span>
       {groups.length > 0 && (
         <>
           <label htmlFor="move-selected-group" className="sr-only">{t("move_to_group")}</label>
@@ -745,8 +749,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
       )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("top")}>{t("move_top")}</Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("end")}>{t("move_bottom")}</Button>
-      <Button type="button" size="sm" variant="text" onClick={onClear}>{t("clear_selection")}</Button>
-    </div>
+    </SelectionBar>
   );
 }
 
@@ -822,7 +825,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
       ) : (
         <>
         <p className="text-xs text-fg-muted mb-3">{t("group_icons_hint")}</p>
-        <ul ref={list} className="divide-y divide-border border-y border-border mb-3">
+        <RowList edge="lines" ref={list} className="mb-3">
           {groups.map((g, i) => (
             <li key={g.id} className="py-2" data-testid="product-group-row">
               <div className="flex flex-wrap items-center gap-2">
@@ -869,7 +872,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}
             </li>
           ))}
-        </ul>
+        </RowList>
         </>
       )}
       {(iconsShown || iconsOff) && (
@@ -945,18 +948,18 @@ function GroupHours({ group, onSave, t, children }) {
   return (
     <>
       <div className="flex grow sm:grow-0 items-center justify-between gap-2">
-      <Pressable
+      <TextAction
         ref={opener}
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="min-h-touch sm:min-w-36 text-start text-xs font-medium text-primary hover:underline"
+        className="sm:min-w-36"
         data-testid="product-group-hours-open"
       >
           {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
           <span className="sr-only"> ({group.name})</span>
-      </Pressable>
+      </TextAction>
       <div className="flex gap-2">{children}</div>
       </div>
       {open && (

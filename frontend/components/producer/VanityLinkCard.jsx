@@ -29,6 +29,7 @@ import IconButton from "@/components/ui/IconButton";
 import CopyLabel from "@/components/ui/CopyLabel";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -62,7 +63,7 @@ export default function VanityLinkCard({ slug }) {
   return (
     <Card padding="lg">
       <div className="flex items-center gap-1.5 mb-1">
-        <p className="text-sm font-medium text-text">{t("label")}</p>
+        <SmallTitle>{t("label")}</SmallTitle>
         <WhyShare />
       </div>
       <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">

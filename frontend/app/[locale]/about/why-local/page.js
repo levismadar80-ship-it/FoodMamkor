@@ -26,6 +26,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { buttonLook } from "@/components/ui/button-look";
+import Divided from "@/components/ui/Divided";
 
 // MEH-1289: external evidence link (body) + the two bottom "sources" links.
 const NEF_URL = "https://www.sustainweb.org/blogs/jul25-what-is-local-food/";
@@ -101,7 +103,7 @@ function WhyHeader({ t }) {
 function Changes({ t }) {
   return (
     <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 sm:p-7">
-      <SectionHeading size="content" className="mb-3 text-primary">{t("changes_h")}</SectionHeading>
+      <SectionHeading size="content" tone="primary" className="mb-3">{t("changes_h")}</SectionHeading>
       {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver
           drop the list semantics; this restores "list, 3 items". */}
       <ul role="list" className="grid gap-2.5">
@@ -119,7 +121,7 @@ function Changes({ t }) {
 function Sources({ t }) {
   return (
     <footer data-testid="why-local-sources" className={`${WRAP} pb-12`}>
-      <div className="border-t border-border pt-6">
+      <Divided size="lg">
         <p className="max-w-[31em] text-sm leading-relaxed text-fg-muted">
           {t("sources_prefix")}{" "}
           <ExternalLink href={NEF_URL} newTab className={SOURCE_LINK}>{t("source_sustain")}</ExternalLink>{" "}
@@ -127,7 +129,7 @@ function Sources({ t }) {
           <ExternalLink href={COLLECTIVECROP_URL} newTab className={SOURCE_LINK}>{t("source_collectivecrop")}</ExternalLink>{" "}
           (2026)
         </p>
-      </div>
+      </Divided>
     </footer>
   );
 }
@@ -168,7 +170,7 @@ export default async function WhyLocalPage({ params }) {
           <div className={`${WRAP} py-14 md:py-24`}>
             <div className="flex items-baseline gap-3">
               <ReasonNumber n={3} />
-              <SectionHeading size="content" className="text-primary">{t("fairness_h")}</SectionHeading>
+              <SectionHeading size="content" tone="primary">{t("fairness_h")}</SectionHeading>
             </div>
             <p className="mt-4 max-w-[20ch] font-headline-lg text-headline-lg font-bold leading-tight text-balance md:text-headline-display">
               {t("fairness_body")}
@@ -206,7 +208,7 @@ export default async function WhyLocalPage({ params }) {
       <Link
         href="/map"
         data-testid="why-local-cta"
-        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-full font-semibold text-lg hover:bg-background-alt hover:text-primary-dark transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+        className={`${buttonLook("onDark", "lg")} focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
       >
         {t("cta")}
         {/* Forward arrow: points left in Hebrew, flips to point right in English. */}

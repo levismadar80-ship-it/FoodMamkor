@@ -19,8 +19,8 @@ import { useEffect, useRef } from "react";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useResendVerification } from "@/lib/use-resend-verification";
-import Pressable from "@/components/ui/Pressable";
 import InlineMessage from "@/components/ui/InlineMessage";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * @param {{ className?: string, live?: boolean, focusOnMount?: boolean, text?: string }} props
@@ -54,16 +54,16 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
       <div className="flex flex-col gap-1">
         <span className="text-text">{text ?? t("auth.verify.publish_gate")}</span>
         {resendError ? (
-          <InlineMessage as="span" size="xs" className="font-medium">{resendError}</InlineMessage>
+          <InlineMessage as="span" size="xs">{resendError}</InlineMessage>
         ) : !resendSent ? (
-          <Pressable
+          <TextAction
             type="button"
             onClick={handleResend}
             disabled={resendSending}
-            className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium self-start"
+            className="-my-3 self-start md:-my-1.5"
           >
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
-          </Pressable>
+          </TextAction>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
         )}

@@ -22,6 +22,8 @@ import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 
 /**
@@ -35,13 +37,13 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
   const t = useTranslations("dashboard.producer.orders.style");
   return (
     <Card as="section" className="pb-1 space-y-1" data-testid="order-style">
-      <Heading level={2} variant="sans" id="order-style-title" className="font-bold text-lg text-text">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" id="order-style-title">{t("title")}</Heading>
       {/* MEH-4467: a list of answers with a radio mark, not three big
           outlined pills (at 390 the three stacked to ~290px). Still buttons
           with aria-pressed, not role="radio": a tap FILLS the cards below and
           a second tap on the same answer fills them again, so it is an action,
           not a form value. The round mark is decoration (aria-hidden). */}
-      <div role="group" aria-labelledby="order-style-title" className="divide-y divide-border">
+      <RowList as="div" role="group" aria-labelledby="order-style-title">
         {ORDER_STYLE_IDS.map((id) => {
           const on = picked === id;
           return (
@@ -60,18 +62,18 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
                 {on ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
               </span>
               <span className="flex flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">
+                <SmallTitle as="span" className="flex flex-wrap items-center gap-2">
                   {t(`${id}`)}
                   {!picked && suggested === id && (
                     <span data-testid="order-style-suggested"><Badge variant="primary" size="sm">{t("suggested")}</Badge></span>
                   )}
-                </span>
+                </SmallTitle>
                 <span className="text-xs text-fg-muted">{t(`${id}_hint`)}</span>
               </span>
             </Pressable>
           );
         })}
-      </div>
+      </RowList>
       {/* Mounted always, so a screen reader announces the text when it appears. */}
       <p className="text-sm text-fg-muted empty:hidden" role="status">{filled ? t("filled") : ""}</p>
     </Card>

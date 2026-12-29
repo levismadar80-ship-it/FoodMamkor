@@ -17,6 +17,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { RESCUE_MAX_QTY } from "@/lib/rescue";
 
 /** @typedef {import("@/lib/rescue-routine").Draft} Draft */
@@ -65,7 +66,7 @@ function DayHoursRow({ row, name, onChange, onRemove }) {
   return (
     <div role="group" aria-labelledby={nameId} className="space-y-2 rounded-md border border-border px-3 py-3" data-testid="rescue-day-hours-row">
       <div className="flex items-center justify-between gap-2">
-        <p id={nameId} className="text-sm text-text font-medium">{name}</p>
+        <SmallTitle id={nameId}>{name}</SmallTitle>
         <Button variant="text" size="sm" aria-label={`${t("day_hours_remove")} ${name}`} onClick={onRemove} data-testid="rescue-day-hours-remove" className="underline">
           {t("day_hours_remove")}
         </Button>

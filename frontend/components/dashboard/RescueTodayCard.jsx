@@ -18,6 +18,7 @@ import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescueOfferCancel, { pickupWindow } from "@/components/dashboard/RescueOfferCancel";
 import RescueOrderRow from "@/components/dashboard/RescueOrderRow";
 import Heading from "@/components/ui/Heading";
+import Divided from "@/components/ui/Divided";
 import { formatDate } from "@/lib/format-date";
 
 /** The box every block of this screen sits in. */
@@ -62,7 +63,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
         {/* An item card is titled by the item, so its point goes on the line. */}
         {bagLine(t, card, card.date ? formatDate(card.date, locale) : offer?.item_name && place)}
       </p>
-      <div className="mt-3 border-t border-border pt-2 space-y-2">
+      <Divided className="mt-3 space-y-2">
         {orders.length === 0 ? card.ordersRead && (
           <p className="py-1 text-sm text-fg-muted" data-testid="rescue-orders-empty">{t("orders_empty")}</p>
         ) : (
@@ -77,7 +78,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
           <RescueOfferCancel offer={offer} place={place} open={orders.filter((/** @type {any} */ o) => o.status === "reserved").length} cancel={cancel} />
         )}
         <RescueNotice notice={notice} at="cancel" id={card.id} />
-      </div>
+      </Divided>
     </section>
   );
 }

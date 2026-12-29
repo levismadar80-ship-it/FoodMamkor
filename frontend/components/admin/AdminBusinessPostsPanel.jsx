@@ -31,6 +31,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -65,7 +66,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
     <Card as="section" padding="wide" className="my-6" data-testid="admin-business-posts">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{tPublic("heading")}</Heading>
+      <Heading level={2} size={3} variant="sans" tone="primary" className="mb-2">{tPublic("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
@@ -79,7 +80,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
       )}
 
       {posts.length > 0 && (
-        <ul className="divide-y divide-border" data-testid="admin-business-posts-list">
+        <RowList data-testid="admin-business-posts-list">
           {posts.map((p) => (
             <li key={p.id} className="py-3 flex flex-wrap items-start gap-3" data-testid="admin-business-post">
               {p.image_url && (
@@ -126,7 +127,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
               </div>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
     </Card>
   );

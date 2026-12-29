@@ -12,7 +12,7 @@ import path from "node:path";
 import { FORMS, NOT_FORMS, NOT_UPLOADS, UPLOADS } from "../e2e/form-list";
 
 const ROOT = path.resolve(__dirname, "..");
-const FIELD = /<(Input|Textarea|Select|input|textarea|select|DateField|DateTimeField|PasswordField|PasswordInput|TimeOfDaySelect)\b/;
+const FIELD = /<(Input|PhoneField|SearchField|Textarea|Select|input|textarea|select|DateField|DateTimeField|PasswordField|PasswordInput|TimeOfDaySelect)\b/;
 const SENDS = /<form\b|\b(api|client)\.(post|put|patch|delete)\(|method:\s*["'](POST|PUT|PATCH)/;
 
 /** Source text without comments: a comment that names a tag draws nothing. */
@@ -51,9 +51,12 @@ export function formCoverage(sources, listed, notForms) {
   };
 }
 
+/** A file field of its own, or the shared one. */
+const TAKES_FILE = /type="file"|<(PhotoField|FilePick)\b/;
+
 /** A place that takes a file, as formCoverage: in one of the lists, and both lists hold only such places. */
 export function fileCoverage(sources, listed, notListed) {
-  const takes = Object.keys(sources).filter((f) => /type="file"/.test(sources[f]));
+  const takes = Object.keys(sources).filter((f) => TAKES_FILE.test(sources[f]));
   const known = [...listed, ...Object.keys(notListed)];
   return {
     missing: takes.filter((f) => !known.includes(f)).sort(),
@@ -87,6 +90,10 @@ describe("control: a place that takes a file", () => {
   it("listed is clean", () =>
     expect(fileCoverage(sources, ["components/Photo.jsx"], { "components/Ai.jsx": "why" })).toEqual({ missing: [], gone: [] }));
   it("a new one is seen", () => expect(fileCoverage(sources, ["components/Photo.jsx"], {}).missing).toEqual(["components/Ai.jsx"]));
+  it("the shared photo field counts", () =>
+    expect(fileCoverage({ "components/F.jsx": "<PhotoField onFile={f} />" }, [], {}).missing).toEqual(["components/F.jsx"]));
+  it("the shared file button counts as one", () =>
+    expect(fileCoverage({ "components/F.jsx": "<FilePick onPick={f} />" }, [], {}).missing).toEqual(["components/F.jsx"]));
   it("one that takes no file any more is seen", () =>
     expect(fileCoverage(sources, ["components/Photo.jsx", "components/B.jsx"], { "components/Ai.jsx": "why" }).gone).toEqual(["components/B.jsx"]));
 });

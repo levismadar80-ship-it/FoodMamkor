@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import Link from "@/components/ui/Link";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
+import RowList from "@/components/ui/RowList";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
@@ -26,9 +27,8 @@ import useWeighedLine from "@/lib/use-weighed-line"; // MEH-3962
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
-/** MEH-4299: section headings in brand green over a light rule, on screen and paper.
- *  `!` because Heading's own `text-text` is emitted later in the CSS. */
-const SECTION_HEADING = "font-bold text-lg border-b border-primary/30 pb-1 print:break-after-avoid";
+/** MEH-4299: a section heading stands over a light rule, on screen and paper. */
+const HEADING_RULE = "border-b border-border pb-1 print:break-after-avoid";
 
 /** @param {{ lines: any[] | null, tools: any, failed: boolean, onRetry: () => void }} props  tools: the prep day (group_buys, bags) */
 function PackList({ lines, tools, failed, onRetry }) {
@@ -41,7 +41,7 @@ function PackList({ lines, tools, failed, onRetry }) {
   if (!failed && rows.length === 0 && !withTools) return null;
   return (
     <section className="space-y-2 break-inside-avoid" aria-labelledby="order-day-pack" data-testid="order-day-pack">
-      <Heading level={2} variant="sans" id="order-day-pack" className={SECTION_HEADING}>{t("day.pack")}</Heading>
+      <div className={HEADING_RULE}><Heading level={2} size={3} variant="sans" id="order-day-pack">{t("day.pack")}</Heading></div>
       {failed ? (
         <ListLoadError inline message={t("prep.load_error")} onRetry={onRetry} testId="order-day-pack-error" />
       ) : (
@@ -74,11 +74,11 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
   const named = groups.length > 1;
   return (
     <section className="space-y-2" aria-labelledby={id} data-testid={id}>
-      <Heading level={2} variant="sans" id={id} className={SECTION_HEADING}>{title}</Heading>
+      <div className={HEADING_RULE}><Heading level={2} size={3} variant="sans" id={id}>{title}</Heading></div>
       {groups.map((group, index) => (
         <div key={index} className="rounded-lg border border-border bg-surface px-4" data-testid="order-day-group">
           {named && group.label && (
-            <Heading level={3} variant="sans" className="pt-3 font-semibold text-base text-text">
+            <Heading level={3} size={4} variant="sans" className="pt-3">
               {t("group", { label: isolate(group.label), count: group.orders.length })}
             </Heading>
           )}
@@ -87,9 +87,9 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
               {t("only_group", { label: isolate(group.label || title) })}
             </Link>
           )}
-          <ul className="divide-y divide-border">
+          <RowList>
             {group.orders.map((order) => <OrderDayRow key={order.id} order={order} />)}
-          </ul>
+          </RowList>
         </div>
       ))}
     </section>

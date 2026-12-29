@@ -99,6 +99,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { linkLook } from "@/components/ui/link-look";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
 // (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
@@ -777,7 +778,7 @@ export default function ProductSheet({
                 data-testid="product-sheet-contact-secondary"
                 data-method={primaryMethod}
                 onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${linkLook("muted")} ${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm transition focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
                 {/* «או …» only beside the add control it is the other option to. */}
@@ -826,7 +827,7 @@ export default function ProductSheet({
                 newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
-                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
+                className={`${linkLook("muted")} mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm transition focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}

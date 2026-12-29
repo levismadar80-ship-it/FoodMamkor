@@ -41,11 +41,13 @@ import { groupBuyJoinState } from "@/lib/group-buy-join";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 
 // One known prefix per pass, with an explicit separator; repeated prefixes
@@ -158,15 +160,13 @@ function GroupBuyCard({ gb, wide = false }) {
           <span className="text-2xl font-bold text-text">
             {formatPrice(gb.price_per_unit_group)}
           </span>
-          <StruckPrice className="text-sm">{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
+          <StruckPrice size="sm">{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
           {gb.unit && <span className="text-xs text-fg-muted">{t("unit_prefix", { unit: gb.unit })}</span>}
         </div>
 
         <div className="mt-1">
-          <div className="w-full bg-border rounded-full h-2.5 overflow-hidden">
-            <div className="h-2.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
+          <ProgressBar value={pct} />
+          <SmallTitle className="mt-1.5" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
             {joined >= gb.min_participants || noMoreJoins
@@ -174,7 +174,7 @@ function GroupBuyCard({ gb, wide = false }) {
               : funded || remaining === 0
               ? t("progress_label", { commits: joined, min: gb.min_participants })
               : td("remaining_to_open", { n: remaining })}
-          </p>
+          </SmallTitle>
         </div>
 
         <div className={`pt-2 flex flex-col gap-1 text-sm text-fg-muted${wide ? " mt-auto" : ""}`}>

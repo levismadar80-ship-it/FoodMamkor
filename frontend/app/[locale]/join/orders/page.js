@@ -19,6 +19,7 @@ import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * Module:   join/orders/page
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.orders_guide", path: ORDERS_GUIDE_PATH });
 }
 
-const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
+const CTA = buttonLook("primary", "lg");
 const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
 /** @type {Record<string, { src: string, width: number, height: number }>} */

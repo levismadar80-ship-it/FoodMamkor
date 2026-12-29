@@ -26,16 +26,9 @@ const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 const BACK_KEY = /(?:^|\.)back(?:_[a-z_]+)?$/;
 
-// Owned by #4422 (event/experience back row) on 13/11 — lift when it lands.
-const EXEMPT_FILES = new Set([
-  "app/[locale]/events/[id]/EventDetailClient.jsx",
-  "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
-]);
-const EXEMPT_KEYS = new Set([
-  "events.detail.back_to_all", // #4422
-  "experiences.detail.back_to_all", // #4422
-  "group_buys.detail.back_to_list_arrow", // unused key, no caller
-]);
+// Empty since 28/12/2026 (MEH-4467): the event and experience pages use BackLink.
+const EXEMPT_FILES = new Set([]);
+const EXEMPT_KEYS = new Set([]);
 
 export function handRolledBackLinks(src) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });

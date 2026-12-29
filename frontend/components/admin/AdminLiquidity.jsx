@@ -26,6 +26,8 @@ import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import DataTable from "@/components/ui/DataTable";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -45,7 +47,7 @@ function Pair({ now, prev, words }) {
   return (
     <span>
       <span className="max-md:hidden">{now}</span>
-      <span className="font-semibold text-sm text-text md:hidden">{words}</span>{" "}
+      <SmallTitle as="span" className="md:hidden">{words}</SmallTitle>{" "}
       <span className="block text-xs font-normal text-fg-muted">{t("liquidity_prev", { count: prev })}</span>
     </span>
   );
@@ -110,14 +112,14 @@ function QuietBusinesses({ rows }) {
       {open && (
         <AdminPagedList rows={rows}>
           {(shown) => (
-            <ul className="divide-y divide-border border-t border-border text-sm">
+            <RowList edge="lines">
               {shown.map((r) => (
-                <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2.5 md:justify-start" data-testid="liquidity-quiet-row">
+                <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2.5 text-sm md:justify-start" data-testid="liquidity-quiet-row">
                   <bdi className="min-w-0 grow basis-24 break-words md:grow-0 md:basis-64">{r.name}</bdi>
                   <span className="min-w-0 break-words text-fg-muted">{r.city}</span>
                 </li>
               ))}
-            </ul>
+            </RowList>
           )}
         </AdminPagedList>
       )}

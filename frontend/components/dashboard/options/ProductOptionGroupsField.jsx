@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { MAX_GROUPS_PER_DISH, loadGroups, setDishGroups } from "@/lib/option-groups";
@@ -79,7 +80,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
 
   return (
     <fieldset className="space-y-2" data-testid="product-option-groups-field">
-      <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
+      <FieldLabel as="legend">{t("dish_legend")}</FieldLabel>
       {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
       {!library && !loadError && <SkeletonBlock className="block h-10 w-full" data-testid="product-option-groups-loading" />}
       {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
@@ -87,7 +88,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
         <>
           <p className="text-xs text-fg-muted">{t("dish_hint")}</p>
           {library.map((g) => (
-            <Checkbox key={g.id} className="flex items-center gap-2 text-sm text-text" checked={ticked.has(g.id)}
+            <Checkbox key={g.id} className="flex items-center gap-2" checked={ticked.has(g.id)}
               onChange={() => toggle(g.id)} data-testid="product-option-group">
               {g.name}
             </Checkbox>

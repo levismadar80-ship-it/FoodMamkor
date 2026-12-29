@@ -17,6 +17,7 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 import GroupIcon from "@/components/icons/GroupIcon";
 import { groupIcon } from "@/lib/product-group-icons";
 
@@ -24,9 +25,6 @@ import { groupIcon } from "@/lib/product-group-icons";
 export const UNGROUPED = "__ungrouped";
 /** Sentinel for «הכי מוזמנים» (MEH-4572, lib/product-menu-filter.js). */
 export const POPULAR = "__popular";
-
-const PILL =
-  "shrink-0 inline-flex items-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {{
@@ -81,11 +79,7 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
                 aria-pressed={on}
                 data-testid="product-group-chip"
                 onClick={() => pick(chip.id)}
-                className={`${PILL} ${
-                  on
-                    ? "bg-primary text-white border-primary"
-                    : "bg-surface-card text-text border-border hover:border-primary/40"
-                }`}
+                className={`${chipLook(on)} shrink-0`}
               >
                 {chip.label}
               </Pressable>

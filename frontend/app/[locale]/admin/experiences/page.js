@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -10,7 +11,6 @@ import api from "@/lib/api";
 import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -24,6 +24,8 @@ import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { chipLook } from "@/components/ui/chip-look";
+import HelpMark from "@/components/ui/HelpMark";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -118,40 +120,32 @@ export default function AdminExperiencesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <PageTitle kind="tool">
-            {t("experiences.title")}
+          <div className="flex flex-wrap items-center gap-x-1">
+            <PageTitle kind="tool">{t("experiences.title")}</PageTitle>
             {/* Not in the «Claude» column heading: on a phone the headings are
                 hidden, and a button there takes the keyboard unseen (MEH-4467). */}
-            <InfoTooltip
-              content={t("experiences.claude_tooltip")}
-              label={t("experiences.claude_tooltip_label")}
-              position="bottom"
-            />
-          </PageTitle>
+            <HelpMark label={t("experiences.claude_tooltip_label")} help={t("experiences.claude_tooltip")} />
+          </div>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
           </p>
         </div>
-        <Link
+        <ArrowLink
           href="/experiences"
           target="_blank"
-          className="tap-area text-primary text-sm hover:underline"
         >
           {t("experiences.public_link")}
-        </Link>
+        </ArrowLink>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto py-1">
         {TAB_VALUES.map((value) => (
           <Pressable
             key={value}
             onClick={() => setTab(value)}
-            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
-              tab === value
-                ? "bg-primary text-white"
-                : "bg-surface border border-border text-text hover:bg-green-50"
-            }`}
+            aria-pressed={tab === value}
+            className={chipLook(tab === value)}
           >
             {t(`experiences.tabs.${value}`)}
           </Pressable>

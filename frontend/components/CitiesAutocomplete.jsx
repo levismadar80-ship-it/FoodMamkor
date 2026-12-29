@@ -12,6 +12,8 @@ import { errorMessage } from "@/lib/errors";
 import { useCitiesPaste } from "@/components/cities-paste";
 import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
+import { SUGGEST_BOX, suggestRow } from "@/components/ui/suggest-look";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -321,13 +323,9 @@ export default function CitiesAutocomplete({
                 aria-pressed={done}
                 title={done ? t("region_remove_title", { region: cityLabel(region.name) }) : undefined}
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
-                // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
-                // «Interactive sizing minimums», which also sets the 14px text).
-                className={`inline-flex items-center min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
-                  done
-                    ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
-                    : "bg-surface border-border text-text hover:bg-background"
-                }`}
+                // MEH-4778: a 44px target (was 22px; DESIGN.md «Interactive sizing
+                // minimums», which also sets the 14px text): the answer chip has it.
+                className={chipLook(done, "answer")}
               >
                 {done ? `${cityLabel(region.name)} · ✓ ${t("region_added")}` : cityLabel(region.name)}
               </Pressable>
@@ -435,7 +433,7 @@ export default function CitiesAutocomplete({
           // cite this value as evidence of a repaired bug. The measurement is
           // runnable rather than recited here, because file:line citations rot
           // and it does not: qa-meh2102-dropdown-vs-map.mjs [deleted probe, docs/media-archive.md].
-          className="absolute z-autocomplete start-0 end-0 mt-1 max-h-48 overflow-y-auto bg-surface border border-border rounded-md shadow-lg text-sm"
+          className={`absolute z-autocomplete start-0 end-0 mt-1 max-h-48 ${SUGGEST_BOX}`}
         >
           {suggestions.map((city, i) => (
             <li
@@ -444,9 +442,7 @@ export default function CitiesAutocomplete({
               aria-selected={i === activeIdx}
               {...optionProps(i)}
               onMouseDown={(e) => { e.preventDefault(); addCity(city); }}
-              className={`px-4 py-2.5 cursor-pointer transition ${
-                i === activeIdx ? "bg-green-50 text-primary" : "hover:bg-background"
-              }`}
+              className={suggestRow(i === activeIdx)}
             >
               {cityLabel(city)}
             </li>

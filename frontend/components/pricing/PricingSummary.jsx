@@ -14,6 +14,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import { formatPrice } from "@/lib/utils";
 import { roundUpPrice } from "@/lib/pricing-calculator";
+import FactList from "@/components/ui/FactList";
 
 /** @typedef {import("@/lib/pricing-calculator").PricingResult} PricingResult */
 
@@ -50,14 +51,13 @@ export default function PricingSummary({ result, vat, onReset, t }) {
   return (
     <div className="mt-4 rounded-lg border border-border bg-surface p-3" data-testid="pricing-summary">
       <p className="mb-2 font-semibold text-text">{t(result.byWeight ? "summary_title_kg" : result.perUnit === null ? "summary_title" : "summary_title_pack")}</p>
-      <dl className="space-y-1 text-sm">
-        {rows.map((k) => (
-          <div key={k} className="flex justify-between gap-3">
-            <dt className="text-text/90">{t(k === "packaging" && result.perUnit !== null ? "parts.packaging_pack" : `parts.${k}`)}</dt>
-            <dd className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
-          </div>
-        ))}
-      </dl>
+      <FactList
+        rows={rows.map((k) => ({
+          key: k,
+          term: t(k === "packaging" && result.perUnit !== null ? "parts.packaging_pack" : `parts.${k}`),
+          value: formatPrice(result.parts[k]),
+        }))}
+      />
       <p className="mt-2 text-sm text-text/90" data-testid="pricing-profit-share">
         {t("profit_share", { pct: result.profitSharePct })}
         {rounded > result.price && ` ${t("round_hint", { price: formatPrice(rounded) })}`}

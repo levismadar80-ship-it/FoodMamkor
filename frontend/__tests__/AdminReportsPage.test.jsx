@@ -53,7 +53,7 @@ vi.mock("next-intl", () => {
     "admin.reports.auto_flag_badge": "3+ דיווחים",
     "admin.reports.no_reports": "אין דיווחים פתוחים",
     "admin.reports.report_count": "{count} דיווחים",
-    "admin.reports.actions.suspend": "השהה עסק",
+    "admin.reports.actions.suspend": "השהיית העסק",
     "admin.reports.page_hidden": "הדף כבר מוסתר",
     "admin.reports.actions.ignore": "התעלם",
     "admin.reports.actions.dismiss_confirm": "להתעלם מכל הדיווחים על {name}?",
@@ -148,7 +148,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
   it("suspend hides the page, resolves its reports and removes the business", async () => {
     render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
-    fireEvent.click(screen.getByText("השהה עסק"));
+    fireEvent.click(screen.getByText("השהיית העסק"));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/reports/rep1/resolve"));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status", undefined, {
       params: { expected_status: "approved" },
@@ -160,7 +160,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     apiMock.state.toggledTo = "approved";
     render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
-    fireEvent.click(screen.getByText("השהה עסק"));
+    fireEvent.click(screen.getByText("השהיית העסק"));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status", undefined, {
       params: { expected_status: "approved" },
     }));
@@ -169,11 +169,11 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     expect(screen.getByText("מאפיית השכונה")).toBeInTheDocument();
   });
 
-  it("a hidden page offers no «השהה עסק», so a click cannot put it back live", async () => {
+  it("a hidden page offers no «השהיית העסק», so a click cannot put it back live", async () => {
     apiMock.state.status = "inactive";
     render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
-    expect(screen.queryByText("השהה עסק")).not.toBeInTheDocument();
+    expect(screen.queryByText("השהיית העסק")).not.toBeInTheDocument();
     expect(screen.getByTestId("report-page-hidden")).toHaveTextContent("הדף כבר מוסתר");
   });
 
@@ -182,7 +182,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     apiMock.state.status = "inactive"; // what the reload will report after the toggle
-    fireEvent.click(screen.getByText("השהה עסק"));
+    fireEvent.click(screen.getByText("השהיית העסק"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     expect(await screen.findByTestId("report-page-hidden")).toBeInTheDocument();
   });

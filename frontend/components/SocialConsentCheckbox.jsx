@@ -20,7 +20,7 @@ export default function SocialConsentCheckbox({ checked, onChange, testId = "soc
   return (
     <div>
       <Checkbox
-        className="flex items-start gap-2 text-sm"
+        className="flex items-start gap-2"
         boxClassName="mt-0.5"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}

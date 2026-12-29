@@ -15,10 +15,12 @@ import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so i
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import PageTitle, { LONG_NAME } from "@/components/ui/PageTitle";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 import usePhotoSwipe from "@/lib/use-photo-swipe";
+import PhotoCount from "@/components/ui/PhotoCount";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -316,28 +318,29 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       </div>
     )}
     {images.length > 1 && (
-      <div
+      <PhotoCount
         // 56px up: the business card covers the photo's last 44px on a phone.
         // A business with a video has «סרטון» in that corner: the counter
         // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
-        data-testid="gallery-counter"
-      >
-        {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
-        {current + 1}/{images.length}
-      </div>
+        current={current + 1}
+        total={images.length}
+        className={`absolute end-4 z-10 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
+        testId="gallery-counter"
+      />
     )}
     {images.length > 1 && (
-      <Pressable
+      <Button
         type="button"
+        variant="onDark"
+        size="sm"
         data-replay-tap=""
         onClick={(e) => openLightbox(0, e.currentTarget)}
-        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden min-h-touch items-center gap-1.5 rounded-full bg-surface-card px-4 text-sm font-label-md text-text shadow-sm focus-ring md:inline-flex"
+        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden md:inline-flex"
         data-testid="gallery-all-pill"
       >
         <Images size={16} weight="bold" aria-hidden="true" />
         {t("view_all", { n: images.length })}
-      </Pressable>
+      </Button>
     )}
     {/* MEH-2671: heart, share, bell in the top-END corner (actions trail). The
         three share one anatomy, components/ui/overlay-icon-button.js: a 32px

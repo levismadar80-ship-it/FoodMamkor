@@ -26,7 +26,7 @@ export default function OwnerRow({ href, name, testId, logoUrl, children }) {
     <>
       {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
       {logoUrl ? (
-        <Avatar src={optimizeCloudinary(logoUrl, { width: LOGO_PX })} size={44} fit="contain" aria-hidden="true" className="shrink-0 bg-surface border border-border" data-testid="owner-row-logo" />
+        <Avatar src={optimizeCloudinary(logoUrl, { width: LOGO_PX })} size={44} fit="contain" tone="logo" aria-hidden="true" className="shrink-0" data-testid="owner-row-logo" />
       ) : (
         <Avatar name={name} fallback="" size={44} tone="soft" aria-hidden="true" letterClassName="font-headline-md text-lg font-bold" />
       )}

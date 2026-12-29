@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import PrivateScreen, { PrivateName } from "@/components/PrivateScreen";
@@ -74,13 +75,14 @@ describe("screens with people's details are masked in session recordings", () =>
   });
 
   it("the wrapper marks what is inside it and draws no box", () => {
-    render(<PrivateScreen><p>דנה כהן</p></PrivateScreen>);
-    const wrapper = screen.getByText("דנה כהן").closest("[data-clarity-mask='true']");
-    expect(wrapper).toHaveClass("contents");
+    expect(renderToStaticMarkup(<PrivateScreen><p>דנה כהן</p></PrivateScreen>))
+      .toBe('<div class="contents" data-clarity-mask="true"><p>דנה כהן</p></div>');
   });
 
   it("every Dialog is marked, since it is drawn on document.body", () => {
     render(<Dialog open onClose={() => {}} label="פרטי הזמנה"><p>דנה כהן</p></Dialog>);
-    expect(screen.getByText("דנה כהן").closest("[data-clarity-mask='true']")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "פרטי הזמנה" });
+    expect(dialog).toHaveAttribute("data-clarity-mask", "true");
+    expect(dialog).toHaveTextContent("דנה כהן");
   });
 });

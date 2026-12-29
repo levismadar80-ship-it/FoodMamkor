@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations, useLocale } from "next-intl";
 import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
@@ -26,6 +26,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import StatePill from "@/components/ui/StatePill";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Status class map; labels resolved via t() in render
 const STATUS_TONE = {
@@ -109,9 +110,8 @@ export default function AdminGroupBuysPage() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <Pressable
           onClick={() => setStatusFilter("")}
-          className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
-            !statusFilter ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
-          }`}
+          aria-pressed={!statusFilter}
+          className={chipLook(!statusFilter)}
         >
           {t("group_buys.all")}
         </Pressable>
@@ -119,9 +119,8 @@ export default function AdminGroupBuysPage() {
           <Pressable
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
-              statusFilter === s ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
-            }`}
+            aria-pressed={statusFilter === s}
+            className={chipLook(statusFilter === s)}
           >
             {statusLabel(s)}
           </Pressable>
@@ -187,14 +186,14 @@ export default function AdminGroupBuysPage() {
                           {statusLabel(opt)}
                         </Pressable>
                       ))}
-                      <Link
+                      <ArrowLink
                         href={`/group-buys/${gb.id}?preview=1`}
                         aria-label={`${t("group_buys.view_page")}: ${gb.title}`}
                         target="_blank"
-                        className="tap-area text-xs text-primary hover:underline ms-auto"
+                        className="ms-auto"
                       >
                         {t("group_buys.view_page")}
-                      </Link>
+                      </ArrowLink>
                     </div>
                   </Card>
                 );

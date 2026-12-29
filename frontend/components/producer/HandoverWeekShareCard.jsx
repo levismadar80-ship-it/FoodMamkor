@@ -28,6 +28,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { handoverWeekText } from "@/lib/handover-week-share";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
+import ReadyMessage from "@/components/ui/ReadyMessage";
 
 /** @param {{ business: any }} props — GET /producers/me */
 export default function HandoverWeekShareCard({ business }) {
@@ -55,17 +56,15 @@ export default function HandoverWeekShareCard({ business }) {
       aria-labelledby="days-share-title"
       data-testid="days-share"
     >
-      <Heading level={2} variant="sans" id="days-share-title" className="!text-base">{t("title")}</Heading>
+      <Heading level={2} variant="sans" id="days-share-title" size={4}>{t("title")}</Heading>
       {text ? (
         <>
           <p className="text-sm text-fg-muted">{t("intro")}</p>
-          <p
-            className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
-            data-testid="days-share-text"
-          >
-            {text}
-          </p>
-          <ShareMessageActions text={text} testIdPrefix="days-share" />
+          <ReadyMessage
+            text={text}
+            testId="days-share-text"
+            actions={<ShareMessageActions text={text} testIdPrefix="days-share" />}
+          />
         </>
       ) : (
         <p className="text-sm text-fg-muted" data-testid="days-share-empty">{t("empty")}</p>

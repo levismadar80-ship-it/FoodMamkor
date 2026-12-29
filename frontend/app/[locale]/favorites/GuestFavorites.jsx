@@ -27,7 +27,7 @@ import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 // EmptyState is not fully typed: its destructured props read as required.
 const Empty = /** @type {any} */ (EmptyState);
@@ -143,13 +143,13 @@ export default function GuestFavorites() {
           {failed && (
             <div className="text-center py-12" data-testid="guest-favorites-error">
               <InlineMessage>{tError("generic")}</InlineMessage>
-              <Pressable
+              <TextAction
                 type="button"
                 onClick={retry}
-                className="mt-4 min-h-touch text-sm text-primary font-medium underline underline-offset-4 rounded focus-ring"
+                className="mt-4"
               >
                 {tError("retry")}
-              </Pressable>
+              </TextAction>
             </div>
           )}
         </>

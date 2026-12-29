@@ -89,7 +89,7 @@ export default function InfoTooltip({
           ref={bubbleRef}
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
+          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] bg-text text-white text-xs leading-relaxed rounded-sm px-2.5 py-1.5 shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
         >
           {content}
         </span>

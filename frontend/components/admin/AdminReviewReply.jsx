@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * @param {{ review: { id: string, reply?: string | null, reply_ai_moderation_status?: string | null, user_name?: string | null, producer_name?: string | null }, onRemoved: (id: string) => void }} props
@@ -62,12 +63,12 @@ export default function AdminReviewReply({ review, onRemoved }) {
       <div className="flex flex-wrap items-center gap-1 text-xs font-medium text-fg-muted">
         {t("reviews.reply_label")}
         {review.reply_ai_moderation_status === "FLAGGED" && (
-          <span
-            data-testid="review-reply-ai-flag"
-            className="inline-block px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
+          <StatePill
+            testId="review-reply-ai-flag"
+            tone="warning"
           >
             {t("reviews.ai_flagged")}
-          </span>
+          </StatePill>
         )}
         {/* On the reply's header line: a row of its own cost every card 44px. */}
         <Pressable
@@ -94,19 +95,17 @@ export default function AdminReviewReply({ review, onRemoved }) {
       {confirming && (
         <Dialog
           labelledBy={`reply-remove-title-${review.id}`}
+          title={t("reviews.confirm_remove_reply", {
+            producer: review.producer_name || t("reviews.default_producer"),
+          })}
           size="sm"
           dismissible={!removing}
           onClose={() => setConfirming(false)}
           fallbackFocus={() => rowRef.current?.querySelector("button") ?? null}
           className="space-y-4"
         >
-          <p id={`reply-remove-title-${review.id}`} className="font-medium text-base">
-            {t("reviews.confirm_remove_reply", {
-              producer: review.producer_name || t("reviews.default_producer"),
-            })}
-          </p>
           <ActionRow>
-            <Button busy={removing} onClick={remove} variant="danger" size="sm">
+            <Button busy={removing} onClick={remove} variant="danger">
               {t("reviews.remove_reply")}
             </Button>
             <Button
@@ -114,7 +113,6 @@ export default function AdminReviewReply({ review, onRemoved }) {
               disabled={removing}
               onClick={() => setConfirming(false)}
               variant="outlined"
-              size="sm"
             >
               {t("common.cancel")}
             </Button>

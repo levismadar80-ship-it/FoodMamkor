@@ -20,6 +20,8 @@ import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -107,7 +109,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   };
 
   return (
-    <div className="mt-4 pt-4 border-t border-border" data-testid="group-buy-pickups">
+    <Divided className="mt-4" data-testid="group-buy-pickups">
       <Button
         variant="text"
         size="sm"
@@ -129,7 +131,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
             <p className="text-xs text-fg-muted" data-testid="group-buy-pickups-wait">{t(HINT_BY_STATE[data.mark_state])}</p>
           )}
           {data && data.pickups.length > 0 && (
-            <ul className="divide-y divide-border">
+            <RowList>
               {data.pickups.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="group-buy-pickup-row">
                   <span id={`gb-code-${p.id}`} className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
@@ -158,11 +160,11 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                   </span>
                 </li>
               ))}
-            </ul>
+            </RowList>
           )}
         </div>
       )}
       {question}
-    </div>
+    </Divided>
   );
 }

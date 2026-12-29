@@ -37,6 +37,8 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
 
@@ -324,11 +326,11 @@ export default function PasskeySettings({ preload } = {}) {
       {none ? (
         <p className="text-sm" data-testid="passkey-empty">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <RowList>
           {state.passkeys.map((row) => (
             <PasskeyRow key={row.id} row={row} onRemove={remove} busy={busy} />
           ))}
-        </ul>
+        </RowList>
       )}
 
       {/* Also for removing a key or renewing the codes, so it stays where the
@@ -336,7 +338,7 @@ export default function PasskeySettings({ preload } = {}) {
       {!none && (
         <div className="grid gap-3 sm:max-w-md" data-testid="passkey-recovery">
           {notice === "elsewhere" && (
-            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+            <InlineMessage tone="info" variant="box" className="p-3">
               {t("elsewhere")}
             </InlineMessage>
           )}
@@ -378,7 +380,7 @@ export default function PasskeySettings({ preload } = {}) {
             {t("add")}
           </Button>
           {(notice === "tap_again" || notice === "already_here") && (
-            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+            <InlineMessage tone="info" variant="box" className="p-3">
               {t(notice)}
             </InlineMessage>
           )}
@@ -392,14 +394,14 @@ export default function PasskeySettings({ preload } = {}) {
       )}
 
       {!none && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Divided className="flex flex-wrap items-center gap-3">
           <span className="text-sm">
             {t("codes_left", { count: state.recovery_codes_left })}
           </span>
           <Button variant="outlined" onClick={renew} busy={busy}>
             {t("codes_new")}
           </Button>
-        </div>
+        </Divided>
       )}
     </Card>
   );

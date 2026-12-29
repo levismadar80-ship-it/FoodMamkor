@@ -17,6 +17,7 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 import MissingCount from "./MissingCount";
 
 const V = "auth.register.producer.validation";
@@ -127,12 +128,12 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           with handleEmailBlur. emailExistsSubmitError block below
           (rendered on 409 from submit) is preserved by Chunk D. */}
       <div>
-        <label htmlFor="producer-account-password" className="block text-sm font-medium text-text mb-1 text-start">
+        <FieldLabel htmlFor="producer-account-password" className="block mb-1">
           {t("auth.register.producer.fields.password_label")}{" "}
           <span className="text-error" aria-hidden="true">
             *
           </span>
-        </label>
+        </FieldLabel>
         <Input
           id="producer-account-password"
           type="password"
@@ -143,10 +144,6 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           error={passwordError}
           required
           dir="ltr"
-          // MEH-3663: on a Hebrew page the placeholder text sits on the right
-          // like the other fields; the caret and the typed password stay ltr.
-          // (text-end of an ltr input is its right edge.)
-          className="rtl:placeholder:text-end"
           minLength={12}
           autoComplete="new-password"
         />

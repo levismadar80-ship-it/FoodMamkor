@@ -21,12 +21,12 @@
  *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
-import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/button-look";
+import TextAction from "@/components/ui/TextAction";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
@@ -73,14 +73,15 @@ function StageBar({ stage }) {
 export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, children = null }) {
   const t = useTranslations("dashboard.producer.welcome_card");
   const close = (
-    <Pressable
+    <TextAction
+      tone="muted"
       type="button"
       onClick={onClose}
       data-testid="owner-welcome-close"
-      className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
+      className="ms-auto"
     >
       {t("close")}
-    </Pressable>
+    </TextAction>
   );
   if (stage === "live") {
     return (
@@ -131,14 +132,14 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
       <div className="flex items-center gap-3 mt-3">
         {/* MEH-3720: opens the one «צרו קשר» sheet, every channel in it. */}
         {onSupport && (
-          <Pressable
+          <TextAction
+            tone="muted"
             type="button"
             onClick={onSupport}
             data-testid="owner-welcome-support"
-            className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
           >
             {t("question")}
-          </Pressable>
+          </TextAction>
         )}
         {close}
       </div>

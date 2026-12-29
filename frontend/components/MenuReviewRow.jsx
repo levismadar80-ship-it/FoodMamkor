@@ -27,6 +27,7 @@ import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
+import SmallTitle from "@/components/ui/SmallTitle";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
@@ -262,7 +263,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
     <li data-testid="menu-row" data-action={action} className="border border-border rounded-md p-3 bg-surface-card space-y-2">
       {action === "add"
         ? <MenuRowText row={row} set={set} onRemove={() => onRemove(row.key)} />
-        : <p className="text-sm font-medium text-text">{row.name}</p>}
+        : <SmallTitle>{row.name}</SmallTitle>}
       {row.existing && (
         <MenuRowMatch rowKey={row.key} existing={row.existing} action={action} onAction={(a) => set({ action: a })} />
       )}

@@ -37,7 +37,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
@@ -186,7 +186,7 @@ export default function OrderWindowEditor({
           return (
             <div key={key} className="flex flex-wrap items-start gap-x-3 gap-y-1">
               <Checkbox
-                className="flex items-center gap-2 text-sm w-28 shrink-0"
+                className="flex items-center gap-2 w-28 shrink-0"
                 checked={day.open}
                 onChange={(e) => patchDay(i, { open: e.target.checked })}
                 aria-label={`${tDays(key)}: ${t("toggle_label")}`}
@@ -232,15 +232,15 @@ export default function OrderWindowEditor({
                   ))}
 
                   {canAddOrderRange(day) && (
-                    <Pressable
+                    <TextAction
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`order-window-add-range-${i}`}
-                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark md:min-h-8"
+                      className="self-start"
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {t("add_range")}
-                    </Pressable>
+                    </TextAction>
                   )}
                 </div>
               ) : (
@@ -288,15 +288,15 @@ export default function OrderWindowEditor({
           )}
         </ActionRow>
         {!isEmpty && (
-          <Pressable
+          <Button
+            variant="text" size="sm"
             type="button"
             onClick={clearAll}
             busy={saving}
             data-testid="order-window-clear"
-            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >
             {t("clear_cta")}
-          </Pressable>
+          </Button>
         )}
       </div>
 

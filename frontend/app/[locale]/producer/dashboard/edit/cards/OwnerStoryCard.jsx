@@ -24,11 +24,13 @@ import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import FilePick from "@/components/ui/FilePick";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -179,26 +181,18 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           ) : (
             <span className="w-16 h-16 rounded-full bg-primary/10 border border-border" aria-hidden="true" />
           )}
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={uploadPhoto}
-              disabled={uploading}
-              data-testid="owner-photo-input"
-            />
+          <FilePick onPick={uploadPhoto} busy={uploading} inputProps={{ "data-testid": "owner-photo-input" }}>
             <span aria-live="polite">
               {uploading ? t("uploading") : photoUrl ? t("photo_replace_cta") : t("photo_cta")}
             </span>
-          </label>
+          </FilePick>
         </div>
       </div>
 
       {/* Bio — locked spec label (bio_label) + 300 counter. */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
+          <FieldLabel htmlFor={bioId}>{t("bio_label")}</FieldLabel>
           <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
         <Textarea

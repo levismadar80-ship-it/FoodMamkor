@@ -66,7 +66,7 @@ export default function BusyTimesCard({ busy }) {
   const [from, to] = rangePair(hh(data.top_from_hour), `\u2060${hh(data.top_to_hour)}`);
   return (
     <Card as="section" padding="lg" data-testid="insights-busy-times">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-1">
         <Clock size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
       </Heading>

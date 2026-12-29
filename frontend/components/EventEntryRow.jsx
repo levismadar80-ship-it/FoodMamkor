@@ -178,9 +178,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         name={entry.ownerInitial}
         fallback=""
         size={20}
-        tone="none"
+        tone="onPhoto"
         data-testid="event-row-owner-initial"
-        className="absolute bottom-1 end-1 bg-surface text-primary shadow-sm"
+        className="absolute bottom-1 end-1"
         letterClassName="text-2xs font-bold"
       />
     )

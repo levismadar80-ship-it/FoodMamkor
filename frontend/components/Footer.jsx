@@ -347,7 +347,7 @@ export default function Footer({ year }) {
                       of open lists was the largest block on every page). From md:
                       up (matchMedia) the heading is plain text — no button, no
                       caret, nothing in the tab order. */}
-                  <Heading level={3} size={5} className="text-green-100 md:mb-3">
+                  <Heading level={3} size={5} tone="onDark" className="md:mb-3">
                     {isDesktop ? (
                       group.heading
                     ) : (

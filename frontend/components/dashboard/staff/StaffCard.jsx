@@ -26,6 +26,9 @@ import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
@@ -57,7 +60,7 @@ function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
   return (
     <li data-testid="staff-row" className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-text [overflow-wrap:anywhere]" dir="ltr">{row.email}</p>
+        <SmallTitle className="[overflow-wrap:anywhere]" dir="ltr">{row.email}</SmallTitle>
         <p data-testid="staff-row-status" className="text-xs text-fg-muted">{t(statusKey)}</p>
       </div>
       <PrivateName id={removeId}>{t("remove_aria", { email: row.email })}</PrivateName>
@@ -158,7 +161,6 @@ const STAFF_ANCHOR = "staff";
 
 export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
-  const tErr = useTranslations("dashboard.producer.section_errors");
   const tFailed = useTranslations("dashboard.producer.orders.actions");
   const tGroups = useTranslations("dashboard.producer.quick_links.groups");
   const tAsk = useTranslations("ask_first");
@@ -200,24 +202,21 @@ export default function StaffCard() {
     // of «תוכן» above it. The heading lives here, not in the page, so it hides
     // with the card (organizer, ordering off) and never stands alone.
     <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
-      <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
+      <Heading level={2} size={3} className="mb-4">{tGroups("staff_heading")}</Heading>
       <Card padding="lg" data-testid="staff-card" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading level={3} className="text-lg">{t("heading")}</Heading>
+          <Heading level={3}>{t("heading")}</Heading>
           {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
         </div>
         {state.failed ? (
-          <div className="space-y-2" data-testid="staff-load-error">
-            <InlineMessage tone="error">{t("load_error")}</InlineMessage>
-            <Button variant="outlined" size="sm" onClick={reload}>{tErr("retry_cta")}</Button>
-          </div>
+          <ListLoadError inline message={t("load_error")} onRetry={reload} testId="staff-load-error" />
         ) : (
           <>
             <p className="text-sm text-fg-muted">{t("intro", { max: state.max })}</p>
             {state.staff.length === 0 ? (
               <p data-testid="staff-empty" className="text-sm text-fg-muted">{t("empty")}</p>
             ) : (
-              <ul className="divide-y divide-border" data-testid="staff-list">
+              <RowList data-testid="staff-list">
                 {state.staff.map((row) => (
                   <StaffRow key={row.id} row={row} groups={state.groups} busy={busy} onScope={(value) => run(() => changeStaffOrders(row.id, scopeBody(value)), null)} onRemove={() => ask({
                     title: tAsk("staff.title", { email: isolate(row.email) }),
@@ -226,7 +225,7 @@ export default function StaffCard() {
                     run: () => run(() => removeStaff(row.id), null),
                   })} onResend={(email) => send(email)} />
                 ))}
-              </ul>
+              </RowList>
             )}
             <InviteForm onSend={send} groups={state.groups} busy={busy} full={counted >= state.max} />
           </>

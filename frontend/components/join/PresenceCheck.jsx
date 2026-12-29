@@ -36,6 +36,7 @@ import PresenceOpening from "@/components/join/PresenceOpening";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition } from "@/lib/presence-flow";
 import { clearProgress, readScore, saveProgress, saveScore, useSavedProgress } from "@/lib/presence-saved";
 import { useHistoryStep } from "@/lib/use-history-step";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 const INTRO = -1;
 
@@ -62,7 +63,7 @@ function Intro({ last, canResume, onStart, onResume, onForget }) {
   return (
     <div className="sm:text-center" data-testid="presence-intro">
       <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-      <PageTitle kind="hero" id="presence-q-title" tabIndex={-1} className="mb-4 text-balance focus:outline-none">{t("h1")}</PageTitle>
+      <PageTitle kind="hero" tone="primary" id="presence-q-title" tabIndex={-1} className="mb-4 text-balance focus:outline-none">{t("h1")}</PageTitle>
       <p className="sm:mx-auto mb-4 max-w-read leading-relaxed text-text/85" data-testid="presence-why">{t("why")}</p>
       <p className="sm:mx-auto mb-8 max-w-read leading-relaxed text-text/85">{t("lead")}</p>
       <PresenceOpening last={last} quiet={canResume} onStart={onStart} />
@@ -100,9 +101,7 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
         <p className="mb-2 text-sm text-fg-muted" data-testid="presence-progress" data-current={current}>
           {t("progress", { current, total })}
         </p>
-        <div className="h-2 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
-        </div>
+        <ProgressBar value={percent} />
       </div>
       {notice && <InlineMessage size="sm" className="mb-4" data-testid="presence-scan-failed">{notice}</InlineMessage>}
       <Heading level={2} id="presence-q-title" tabIndex={-1} className={`${marked ? "mb-2" : "mb-6"} text-balance focus:outline-none`}>

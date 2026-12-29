@@ -26,6 +26,7 @@ import { photoFile } from "@/lib/extension-import";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import FilePick from "@/components/ui/FilePick";
 
 /**
  * @param {{ url: string | null, onChange: (v: string | null) => void,
@@ -81,19 +82,14 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
             data-testid="admin-logo-preview"
           />
         )}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={handleFile}
-            disabled={busy}
-            data-testid="admin-logo-input"
-          />
-          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm">
-            {busy ? t("uploading") : url ? t("replace_cta") : t("cta")}
-          </span>
-        </label>
+        <FilePick
+          onPick={handleFile}
+          busy={busy}
+          className="whitespace-nowrap"
+          inputProps={{ "data-testid": "admin-logo-input" }}
+        >
+          {busy ? t("uploading") : url ? t("replace_cta") : t("cta")}
+        </FilePick>
         {url && !busy && (
           <Button variant="text" size="sm" type="button" className="whitespace-nowrap" onClick={() => onChange(null)} data-testid="admin-logo-remove">
             {t("remove_cta")}

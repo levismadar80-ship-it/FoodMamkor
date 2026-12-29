@@ -15,7 +15,7 @@
 
 import { useTranslations } from "next-intl";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * @param {{ dh: ReturnType<typeof import("@/hooks/useDismissedHints").default>, part?: "all" | "questions" | "rest" }} props
@@ -33,13 +33,13 @@ export default function DismissedHintsFooter({ dh, part = "all" }) {
         <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
       )}
       {keys.length > 0 && (
-        <Pressable
+        <TextAction
           onClick={() => dh.restore(keys)}
           data-testid="dismissed-hints-restore"
-          className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
+          className="mt-4"
         >
           {tQ("restore")}
-        </Pressable>
+        </TextAction>
       )}
     </>
   );

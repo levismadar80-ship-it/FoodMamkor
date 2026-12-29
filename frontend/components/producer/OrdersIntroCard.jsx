@@ -21,10 +21,10 @@ import { Basket } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { loadSettings } from "@/lib/product-orders";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
-import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
+import Button from "@/components/ui/Button";
 
 export const ORDERS_INTRO_KEY = "mehamakor.orders_intro_closed";
 const ORDERS_HREF = "/producer/dashboard/orders";
@@ -102,9 +102,9 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
         <Link href={ORDERS_GUIDE_PATH} data-testid="orders-intro-guide" className="min-h-touch inline-flex items-center px-2 rounded text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring">
           {tGuide("guide_link")}
         </Link>
-        <Pressable type="button" onClick={dismiss} data-testid="orders-intro-later" className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring">
+        <Button variant="text" size="sm" type="button" onClick={dismiss} data-testid="orders-intro-later">
           {t("later")}
-        </Pressable>
+        </Button>
       </div>
     </Card>
   );

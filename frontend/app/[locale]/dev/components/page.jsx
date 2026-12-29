@@ -11,6 +11,26 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import DateField from "@/components/ui/DateField";
+import CountDot from "@/components/ui/CountDot";
+import Divided from "@/components/ui/Divided";
+import FactList from "@/components/ui/FactList";
+import FieldLabel from "@/components/ui/FieldLabel";
+import FilePick from "@/components/ui/FilePick";
+import HelpMark from "@/components/ui/HelpMark";
+import PhoneField from "@/components/ui/PhoneField";
+import PhotoCount from "@/components/ui/PhotoCount";
+import ProgressBar from "@/components/ui/ProgressBar";
+import ReadyMessage from "@/components/ui/ReadyMessage";
+import ResendCode from "@/components/ui/ResendCode";
+import RowList from "@/components/ui/RowList";
+import SearchField from "@/components/ui/SearchField";
+import SelectionBar from "@/components/ui/SelectionBar";
+import SmallTitle from "@/components/ui/SmallTitle";
+import StatNumber from "@/components/ui/StatNumber";
+import TextAction from "@/components/ui/TextAction";
+import PhotoField from "@/components/ui/PhotoField";
+import CloseButton from "@/components/ui/CloseButton";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -37,7 +57,7 @@ const LINK_VARIANTS = ["default", "muted", "accent", "nav"];
 function Section({ title, children }) {
   return (
     <section className="flex flex-col gap-4 border-b border-border pb-10">
-      <Heading level={2} variant="sans" className="text-headline-md">
+      <Heading level={2} variant="sans">
         {title}
       </Heading>
       {children}
@@ -67,6 +87,46 @@ function DevSave() {
       ))}
       <Button variant="outlined" loading={step === 1} leadingIcon={<MagnifyingGlass size={16} />}>Find</Button>
       <Button variant="outlined" size="sm" loading={step === 1} loadingText="Reading the menu…">Choose a file</Button>
+    </div>
+  );
+}
+
+const FACTS = [
+  { key: "goods", term: "Goods", value: `120 ${MARKET.currencySymbol}` },
+  { key: "sum", term: "Total", value: `140 ${MARKET.currencySymbol}`, total: true },
+];
+
+/** The parts of MEH-4467 (28/12/2026), in the states a screen shows. Samples
+ * are in English: Hebrew copy belongs in messages/ (HebrewLiteralRatchet). */
+function DevSmallParts() {
+  const [search, setSearch] = useState("Query");
+  const nothing = () => {};
+  return (
+    <div className="grid gap-8 sm:grid-cols-2" data-testid="dev-small-parts">
+      <Swatch label="SearchField md / sm"><SearchField aria-label="Search" value={search} onValueChange={setSearch} /><SearchField size="sm" aria-label="Search small" value="" placeholder="Search" onValueChange={nothing} /></Swatch>
+      <Swatch label="PhoneField"><PhoneField label="Phone" defaultValue="050-0000000" /></Swatch>
+      <Swatch label="FieldLabel · SmallTitle · TextAction">
+        <FieldLabel>Label</FieldLabel><SmallTitle as="h3">Small title</SmallTitle>
+        <div className="flex gap-3">{/** @type {const} */ (["primary", "muted", "danger"]).map((tone) => <TextAction key={tone} tone={tone} onClick={nothing}>{tone}</TextAction>)}</div>
+      </Swatch>
+      <Swatch label="RowList box / lines">{["box", "lines"].map((edge) => <RowList key={edge} edge={edge} className="w-full"><li className="p-3">One</li><li className="p-3">Two</li></RowList>)}</Swatch>
+      <Swatch label="Divided · FactList ends / above"><FactList className="w-full" rows={FACTS} /><Divided className="w-full"><FactList layout="above" rows={FACTS} /></Divided></Swatch>
+      <Swatch label="StatNumber · CountDot · ProgressBar">
+        <StatNumber label="Orders" value="12" note="This week" />
+        <div className="flex gap-2"><CountDot count={3} /><CountDot count={120} /></div>
+        {/** @type {const} */ (["primary", "accent", "quiet"]).map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
+      </Swatch>
+      <Swatch label="HelpMark inline / float">
+        <p className="flex flex-wrap items-center">Radius<HelpMark label="Radius" help="How far it goes." /></p>
+        <p className="flex items-center">Minimum<HelpMark panel="float" label="Minimum" help="The smallest sum." /></p>
+      </Swatch>
+      <Swatch label="ResendCode: send / wait / again">
+        {[{ seconds: 0, sent: false }, { seconds: 30, sent: true }, { seconds: 0, sent: true }].map(({ seconds, sent }) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="Send" againText="Again" waitText="Again in 30 seconds" sendingText="Sending" />)}
+      </Swatch>
+      <Swatch label="ReadyMessage"><ReadyMessage text={"One line,\nand another."} actions={<Button size="sm">Copy</Button>} /></Swatch>
+      <Swatch label="SelectionBar"><SelectionBar className="w-full" text="2 chosen" toggleText="Clear" onToggleAll={nothing}><Button size="sm">Mark</Button></SelectionBar></Swatch>
+      <Swatch label="PhotoCount · CloseButton · ArrowLink"><div className="relative h-24 w-40 rounded-md bg-primary/40"><PhotoCount current={2} total={5} className="absolute bottom-2 start-2" /></div><CloseButton label="Close" onClick={nothing} /><ArrowLink href="/">See all</ArrowLink></Swatch>
+      <Swatch label="FilePick · PhotoField"><FilePick onPick={nothing}>Choose a file</FilePick><PhotoField label="Photo" hint="One photo" uploadingText="Uploading" removeText="Remove" onPick={nothing} onRemove={nothing} /></Swatch>
     </div>
   );
 }
@@ -126,10 +186,14 @@ export default function DevComponentsPage() {
         </div>
       </Section>
 
-      {/* MEH-3052: the one "show more" control — block ends a list, inline sits in a box. */}
+      <Section title="Small shared parts">
+        <DevSmallParts />
+      </Section>
+
+      {/* MEH-3052: the one "show more" control — compact ends a list, inline sits in a box. */}
       <Section title="ShowMore">
         <div className="flex flex-col gap-6">
-          <Swatch label='size: block'>
+          <Swatch label='size: compact'>
             <ShowMore onClick={() => {}} label={t("reviews.show_all", { count: 12 })} />
           </Swatch>
           <Swatch label="size: inline (closed / open)">

@@ -25,7 +25,8 @@ import { detailToMessage, errorKind } from "@/lib/errors";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
+import TextAction from "@/components/ui/TextAction";
 
 /** @typedef {{ question: string, answer: string, shortened: boolean }} SiteFaq */
 
@@ -81,27 +82,27 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   return (
     <div ref={box} className="mb-3" data-testid="faq-from-site">
       <InlineMessage tone="info" size="xs">{t("from_site_found", { count: left.length })}</InlineMessage>
-      <ul className="mt-2 divide-y divide-border border-y border-border">
+      <RowList edge="lines" className="mt-2">
         {left.map((row) => (
           <li key={row.question} className="flex items-center gap-3 py-2" data-testid="faq-site-row">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium break-words">{row.question}</p>
               <p className="text-xs text-fg-muted break-words line-clamp-2">{row.answer}</p>
             </div>
-            <Pressable
+            <TextAction
               tapArea
               data-focus="site-pick"
               onClick={() => onPick(row)}
               disabled={locked}
               aria-label={t("from_site_pick_aria", { question: row.question })}
-              className="shrink-0 text-xs text-primary underline min-h-touch min-w-touch disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 min-w-touch"
               data-testid="faq-site-pick"
             >
               {t("from_site_pick")}
-            </Pressable>
+            </TextAction>
           </li>
         ))}
-      </ul>
+      </RowList>
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { splitQuestion } from "@/lib/split-question";
 import Checkbox from "@/components/ui/Checkbox";
 import api from "@/lib/api";
 import { BlockImpactAdminUsersUserIdBlockImpactGetResponse as BlockImpactOut } from "@/lib/generated/api.zod";
@@ -51,7 +52,6 @@ function OwnOrders({ impact, cancelOrders, onChange, busy }) {
         <div data-testid="block-confirm-own-orders">
           <p className="text-sm">{t("users.confirm.block_own_orders", { count: orders })}</p>
           <Checkbox
-            className="text-sm"
             checked={cancelOrders}
             disabled={busy}
             onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => onChange(e.target.checked)}
@@ -100,38 +100,35 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
 
   const ready = impact !== null && !impact.error;
   const name = user.name || "";
+  const message = impact?.error
+    ? t("users.confirm.block_impact_error")
+    : !ready
+      ? t("users.confirm.submitting")
+      : impact.business_name
+        ? t("users.confirm.block_business", { name, business: impact.business_name })
+        : t("users.confirm.block", { name });
+  // A message with no «? » (loading, the failed check) is shown whole.
+  const [question, after] = splitQuestion(message);
 
   return (
     <Dialog
       labelledBy="block-confirm-title"
+      title={question}
+      testId="block-confirm"
       size="sm"
       dismissible={!busy}
       onClose={onClose}
       className="space-y-4"
     >
-      <div data-testid="block-confirm" className="space-y-2">
-        {impact?.error ? (
-          <p id="block-confirm-title" className="font-medium text-base">
-            {t("users.confirm.block_impact_error")}
-          </p>
-        ) : !ready ? (
-          <p id="block-confirm-title" className="font-medium text-base text-muted">
-            {t("users.confirm.submitting")}
-          </p>
-        ) : impact.business_name ? (
+      <div className="space-y-2">
+        {after && <p className="text-sm text-fg-muted">{after}</p>}
+        {ready && impact.business_name && (
           <>
-            <p id="block-confirm-title" className="font-medium text-base">
-              {t("users.confirm.block_business", { name, business: impact.business_name })}
-            </p>
             <p className="text-sm" data-testid="block-confirm-bookings">
               <BookingsLine count={impact.open_bookings} t={t} />
             </p>
             <p className="text-sm text-muted">{t("users.confirm.block_restore")}</p>
           </>
-        ) : (
-          <p id="block-confirm-title" className="font-medium text-base">
-            {t("users.confirm.block", { name })}
-          </p>
         )}
         {ready && (
           <OwnOrders

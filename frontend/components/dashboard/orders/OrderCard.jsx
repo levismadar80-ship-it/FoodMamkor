@@ -49,12 +49,15 @@ import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
+import { iconLook } from "@/components/ui/icon-look";
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -274,7 +277,7 @@ function Proposed({ order }) {
   const total = (p?.total_agorot ?? null) !== null ? t("total_paid", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) }) : null;
   const offered = [when, total].filter(Boolean).join(". ");
   if (!offered) return <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>;
-  return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
+  return <SmallTitle data-testid="order-proposed">{t("proposed", { offered })}</SmallTitle>;
 }
 
 /** @param {{ order: any, hideStatus: boolean }} props */
@@ -288,7 +291,7 @@ function OrderHead({ order, hideStatus }) {
         <p className="min-w-0 flex-1 basis-32 break-words text-lg font-bold leading-tight text-text">{order.customer_name}</p>
         <OrderTotal order={order} />
       </div>
-      <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
+      <SmallTitle className="flex items-center gap-1.5" data-testid="order-slot">
         <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
         <span>
           {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
@@ -303,7 +306,7 @@ function OrderHead({ order, hideStatus }) {
                 ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
               })}
         </span>
-      </p>
+      </SmallTitle>
       {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
       {order.place_label && (
         <p className="text-sm text-fg-muted" data-testid="order-place">
@@ -328,8 +331,7 @@ function OrderHead({ order, hideStatus }) {
   );
 }
 
-const ROUND_ICON =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
+const ROUND_ICON = `tap-area ${iconLook("outline")}`;
 
 /** MEH-4518: phone and WhatsApp as two round icons, then the number. @param {{ order: any }} props */
 function ContactRow({ order }) {
@@ -358,7 +360,7 @@ function ContactRow({ order }) {
 // in its own cell div: the bar's divider (`[&>*+*]:border-s border-border`)
 // colours every side of a button's transparent border, so on a bare button it
 // drew a full box around «הערה פנימית» (design pass 10/12).
-const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
+const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center aria-expanded:bg-background-alt";
 
 /**
  * MEH-4518: the three things she opens now and then, as one bar at the foot
@@ -456,13 +458,13 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
           with it, below a hairline, in tighter steps, so the card reads as
           two groups and not ten equal rows. An order with nothing to do
           (ended, no phone) renders no hairline. */}
-      <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
+      <Divided className="space-y-2 empty:hidden" data-testid="order-card-do">
         {/* The next step first, the money after it. */}
         <OrderActions order={order} onChanged={onChanged} inWaiting={inWaiting} />
         <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
         <OrderRepeatControl order={order} onChanged={onChanged} />
         <ContactRow order={order} />
-      </div>
+      </Divided>
       <CardFooter order={order} onChanged={onChanged} />
     </Card>
   );

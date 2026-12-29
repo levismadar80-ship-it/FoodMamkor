@@ -12,6 +12,8 @@
  *             tone="none"    no fill — the parent draws the circle (the green
  *                            account sheet keeps its white/10 ring), or the
  *                            caller passes its own colours in `className`
+ *             tone="logo"    a business logo: surface behind it, a thin edge
+ *             tone="onPhoto" a logo or a letter lying on a photo: surface, a shadow
  *           MEH-3461: also the owner's / host's initial on public pages
  *           (organizer masthead, OwnerCard, OwnerRow, the event and workshop
  *           bylines, the event-row mark) — each drew its own circle before.
@@ -51,7 +53,12 @@ const TONES = {
   primary: "bg-primary text-white",
   soft: "bg-green-50 text-primary",
   none: "",
+  logo: "bg-surface border border-border",
+  onPhoto: "bg-surface text-primary shadow-sm",
 };
+
+/** Tones drawn behind a picture too: a logo is often transparent. */
+const WITH_PICTURE = new Set(["logo", "onPhoto"]);
 
 /** @param {number} size */
 function letterClass(size) {
@@ -65,7 +72,7 @@ function letterClass(size) {
 const PLACED = /(^|\s)(absolute|fixed|sticky)(\s|$)/;
 
 /**
- * @param {{ src?: string | null, name?: string | null, size?: number, tone?: "primary" | "soft" | "none", className?: string, letterClassName?: string, fallback?: string, fit?: "cover" | "contain", decorative?: boolean, style?: import("react").CSSProperties, [key: string]: any }} props
+ * @param {{ src?: string | null, name?: string | null, size?: number, tone?: "primary" | "soft" | "none" | "logo" | "onPhoto", className?: string, letterClassName?: string, fallback?: string, fit?: "cover" | "contain", decorative?: boolean, style?: import("react").CSSProperties, [key: string]: any }} props
  */
 export default function Avatar({
   src,
@@ -88,7 +95,7 @@ export default function Avatar({
       data-avatar=""
       {...(decorative ? { "aria-hidden": "true" } : {})}
       {...rest}
-      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${src ? "" : TONES[tone]} ${className}`}
+      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${src && !WITH_PICTURE.has(tone) ? "" : TONES[tone]} ${className}`}
       style={{ width: size, height: size, ...style }}
     >
       {src ? (

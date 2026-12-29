@@ -247,7 +247,7 @@ export default function EditProducerPage() {
           tabs={TABS.map((value) => ({ value, label: t(`producers.edit.nav_${value}`) }))}
           value={tab}
           onChange={pickTab}
-          className="flex-wrap !rounded-lg md:flex-nowrap md:!rounded-full"
+          className="flex-wrap md:flex-nowrap"
         />
       </div>
       {draftImport.notice}

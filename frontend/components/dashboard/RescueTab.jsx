@@ -51,6 +51,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
+import FieldLabel from "@/components/ui/FieldLabel";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
@@ -545,7 +546,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
                 handByCode();
               }}
             >
-              <label htmlFor="rescue-code" className="block text-sm font-medium text-text">{t("code_label")}</label>
+              <FieldLabel htmlFor="rescue-code" className="block">{t("code_label")}</FieldLabel>
               <div className="flex gap-2">
                 <Input
                   id="rescue-code"

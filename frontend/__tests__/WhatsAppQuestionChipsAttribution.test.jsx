@@ -50,7 +50,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, WhatsappLogo: Stub, Wallet: Stub };
+  return { CaretDown: Stub, CaretUp: Stub, WhatsappLogo: Stub, Wallet: Stub };
 });
 
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";

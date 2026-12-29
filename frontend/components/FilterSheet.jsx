@@ -608,13 +608,14 @@ export default function FilterSheet({
               {resultCount == null ? t("filters.sheet.apply_no_count") : t(APPLY_KEY[resultKind], { count: resultCount })}
             </span>
           </Button>
-          <Pressable
-            type="button"
+          <Button
+            variant="text"
+            size="sm"
             onClick={(phoneHasAreaPicker || areaPickerOutside) && onClearAllPhone ? onClearAllPhone : onClearAll}
-            className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
+            className="lg:min-h-[36px]"
           >
             {clearLabel ?? t("filters.sheet.clear")}
-          </Pressable>
+          </Button>
         </div>
       </div>
     </div>

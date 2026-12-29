@@ -37,7 +37,7 @@ const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card
   return (
     <Tag
       ref={ref}
-      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
+      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface text-text ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
       {...rest}
     >
       {children}

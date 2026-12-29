@@ -16,7 +16,7 @@ export default function FarmerDeclarationCheckbox({ checked, onChange, testId = 
   const tReg = useTranslations("auth.register.producer");
   return (
     <Checkbox
-      className="mt-4 flex items-start gap-2 text-sm"
+      className="mt-4 flex items-start gap-2"
       boxClassName="mt-0.5"
       data-testid={testId}
       checked={checked}

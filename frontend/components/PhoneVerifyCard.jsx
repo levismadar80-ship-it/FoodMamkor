@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
+import ResendCode from "@/components/ui/ResendCode";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import Link from "@/components/ui/Link";
@@ -99,13 +100,11 @@ function failureLine(err, t, keyByStatus) {
   return "";
 }
 
-/** What the send button says. */
-function sendCodeLabel(t, { cooldown, sending, codeSent }) {
+/** What the first send button says (ui/ResendCode takes over once a code went out). */
+function sendCodeLabel(t, { cooldown, sending }) {
   if (cooldown > 0) return t("resend_in", { seconds: cooldown });
   if (sending) return t("sending");
-  // MEH-3567: once a code has gone out, the idle button says so — it used to
-  // fall back to «שלחו קוד אימות» as if nothing had been sent.
-  return codeSent ? t("resend_cta") : t("send_cta");
+  return t("send_cta");
 }
 
 /** The business number: where the code will go or went, and a way to change it.
@@ -205,14 +204,21 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
  *  @param {{ cooldown: number, sending: boolean, codeSent: boolean, onSend: () => void, secondary?: boolean }} props */
 function SendSlot({ cooldown, sending, codeSent, onSend, secondary = false }) {
   const t = useTranslations("phone_verify");
-  if (codeSent && cooldown > 0) {
+  if (codeSent) {
     return (
-      <p
-        data-testid="phone-verify-send"
-        className="mt-2 flex min-h-touch w-full items-center justify-center border border-transparent text-sm font-medium text-fg-muted sm:max-w-xs"
-      >
-        {sendCodeLabel(t, { cooldown, sending, codeSent })}
-      </p>
+      <ResendCode
+        seconds={cooldown}
+        sent
+        sending={sending}
+        onSend={onSend}
+        sendText={t("send_cta")}
+        againText={t("resend_cta")}
+        waitText={t("resend_in", { seconds: cooldown })}
+        sendingText={t("sending")}
+        variant="text"
+        testId="phone-verify-send"
+        className="mt-2 w-full sm:max-w-xs"
+      />
     );
   }
   return (
@@ -221,11 +227,10 @@ function SendSlot({ cooldown, sending, codeSent, onSend, secondary = false }) {
       onClick={onSend}
       disabled={sending}
       // secondary: another step of the checklist holds the one filled button.
-      variant={codeSent ? "text" : secondary ? "outlined" : "primary"}
-      size={codeSent ? "sm" : "md"}
-      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
+      variant={secondary ? "outlined" : "primary"}
+      className="w-full sm:w-auto"
     >
-      {sendCodeLabel(t, { cooldown, sending, codeSent })}
+      {sendCodeLabel(t, { cooldown, sending })}
     </Button>
   );
 }
@@ -376,7 +381,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {error && (
-        <InlineMessage size="xs" className="font-medium mt-3">
+        <InlineMessage size="xs" className="mt-3">
           {error}
         </InlineMessage>
       )}

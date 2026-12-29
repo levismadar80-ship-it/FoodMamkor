@@ -22,6 +22,7 @@ import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isolate } from "@/lib/bidi";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 // MEH-4320: a business that takes payment ahead (or a deposit) through its own
@@ -72,7 +73,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
     // One white card, sections split by hairlines (Airbnb / Wolt item page):
     // on the beige page loose headings read as a long unstructured list.
     <div
-      className="mt-6 bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5"
+      className={`mt-6 ${rowListLook("box")} [&>section]:p-5`}
       data-testid="rescue-offer-details"
     >
       {/* A cancelled bag: the notice says not to come, so no address and no steps. */}

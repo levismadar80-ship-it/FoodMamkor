@@ -440,7 +440,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
             {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
             {canRememberAddress && (
-              <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
+              <Checkbox disabled={busy} checked={saveChoice === addressChoice}
                 onChange={(event) => setSaveChoice(event.target.checked ? addressChoice : "")}
                 data-testid="order-sheet-save-address">
                 {t("save_address_for_later")}
@@ -499,7 +499,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
-            className="flex items-start gap-2 text-sm text-text"
+            className="flex items-start gap-2"
             required
             checked={form.age}
             onChange={(e) => set({ age: e.target.checked })}

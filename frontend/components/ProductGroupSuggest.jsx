@@ -23,6 +23,8 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import IconButton from "@/components/ui/IconButton";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {{ id: string, name: string }} Product */
@@ -93,7 +95,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
           <div key={g.key} data-testid="group-suggestion-group" className="space-y-1">
             <div className="flex items-center gap-2">
               {g.id ? (
-                <span className="flex-1 min-w-0 text-sm font-medium text-text truncate own-direction" title={g.name}>{g.name}</span>
+                <SmallTitle as="span" className="flex-1 min-w-0 truncate own-direction" title={g.name}>{g.name}</SmallTitle>
               ) : (
                 <Input inline size="xs"
                   value={g.name}
@@ -107,23 +109,23 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
                 <Trash size={18} aria-hidden="true" />
               </IconButton>
             </div>
-            <ul className="divide-y divide-border border-y border-border">
+            <RowList edge="lines">
               {inPreview.filter((p) => placed[p.id] === g.key).map((p) => (
                 <SuggestedRow key={p.id} product={p} groups={groups} value={placed[p.id]} t={t}
                   onChange={(key) => setPlaced((pl) => ({ ...pl, [p.id]: key }))} />
               ))}
-            </ul>
+            </RowList>
           </div>
         ))}
         {inPreview.some((p) => !placed[p.id]) && (
           <div className="space-y-1">
             <span className="text-xs font-medium text-fg-muted">{t("product_group_none")}</span>
-            <ul className="divide-y divide-border border-y border-border">
+            <RowList edge="lines">
               {inPreview.filter((p) => !placed[p.id]).map((p) => (
                 <SuggestedRow key={p.id} product={p} groups={groups} value="" t={t}
                   onChange={(key) => setPlaced((pl) => ({ ...pl, [p.id]: key }))} />
               ))}
-            </ul>
+            </RowList>
           </div>
         )}
         <ActionRow>

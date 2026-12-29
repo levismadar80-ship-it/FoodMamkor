@@ -84,7 +84,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       {/* MEH-2572: first in the card, in place of the intro that asks whether
           there is a certificate. */}
       {lapsed && (
-        <InlineMessage tone="info" variant="box" className="rounded-lg p-3" data-testid="kashrut-lapsed">
+        <InlineMessage tone="info" variant="box" className="p-3" data-testid="kashrut-lapsed">
           {t("lapsed")}
           {requestsLoaded && ` ${t(hasPending ? "lapsed_pending" : "lapsed_next")}`}
         </InlineMessage>

@@ -99,7 +99,7 @@ function ResendConfirm({ row, busy, onClose, onConfirm, fallbackFocus }) {
   const t = useTranslations("admin");
   return (
     <Dialog
-      labelledBy="email-resend-title"
+      labelledBy="email-resend-title" title={t("emails.confirm.title", { kind: kindName(t, row.kind) })}
       size="sm"
       dismissible={!busy}
       onClose={onClose}
@@ -107,9 +107,6 @@ function ResendConfirm({ row, busy, onClose, onConfirm, fallbackFocus }) {
       className="space-y-4"
     >
       <div className="space-y-2">
-        <p id="email-resend-title" className="font-medium text-base">
-          {t("emails.confirm.title", { kind: kindName(t, row.kind) })}
-        </p>
         <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">
           {/* LRI…PDI: the address stays left to right inside the Hebrew. */}
           {t("emails.confirm.body", { recipient: `\u2066${row.recipient}\u2069` })}

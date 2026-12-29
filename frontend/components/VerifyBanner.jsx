@@ -1,15 +1,15 @@
 // @ts-check
 "use client";
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useState } from "react";
-import { EnvelopeSimple, X } from "@phosphor-icons/react";
+import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePathname } from "@/i18n/navigation";
 import { useResendVerification } from "@/lib/use-resend-verification";
-import Pressable from "@/components/ui/Pressable";
 import InlineMessage from "@/components/ui/InlineMessage";
-import IconButton from "@/components/ui/IconButton";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-1071: per-session dismiss key. sessionStorage (not localStorage) so the
 // nudge returns in a fresh browser session but stays gone for the current one.
@@ -77,28 +77,25 @@ export default function VerifyBanner() {
       <div className="flex items-center justify-center gap-3 text-sm flex-wrap pe-11">
         <span className="text-text inline-flex items-center gap-1"><EnvelopeSimple size={16} className="text-accent" />{t("auth.verify.banner")}</span>
         {resendError ? (
-          <InlineMessage as="span" size="xs" className="font-medium">{resendError}</InlineMessage>
+          <InlineMessage as="span" size="xs">{resendError}</InlineMessage>
         ) : !resendSent ? (
-          <Pressable
+          <TextAction
             onClick={handleResend}
             disabled={resendSending}
-            className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50"
+            className="-my-3 md:-my-1.5"
           >
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
-          </Pressable>
+          </TextAction>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
         )}
       </div>
       {/* Dismiss — end side (RTL: visual left), 44px tap target. */}
-      <IconButton
-        type="button"
+      <CloseButton
         onClick={handleDismiss}
         label={t("auth.verify.dismiss")}
-        className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-11 h-11 rounded-full text-fg-muted hover:text-text focus-ring"
-      >
-        <X size={18} aria-hidden="true" />
-      </IconButton>
+        className="absolute end-1 top-1/2 -translate-y-1/2"
+      />
     </div>
   );
 }

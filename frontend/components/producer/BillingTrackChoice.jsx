@@ -196,7 +196,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
       <Checkbox
         id="billing-approve"
         data-testid="billing-approve"
-        className="mt-3 flex items-start gap-2 text-text"
+        className="mt-3 flex items-start gap-2"
         boxClassName="mt-0.5"
         required
         checked={approved}

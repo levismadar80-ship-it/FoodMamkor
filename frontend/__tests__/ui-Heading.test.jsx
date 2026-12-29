@@ -73,4 +73,10 @@ describe("ui/Heading", () => {
     render(<Heading id="section-title">x</Heading>);
     expect(screen.getByRole("heading")).toHaveAttribute("id", "section-title");
   });
+
+  it("takes its ink from tone", () => {
+    render(<Heading tone="onDark">x</Heading>);
+    expect(screen.getByRole("heading")).toHaveClass("text-background");
+    expect(screen.getByRole("heading")).not.toHaveClass("text-text");
+  });
 });

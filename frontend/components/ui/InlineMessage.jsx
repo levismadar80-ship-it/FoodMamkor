@@ -29,9 +29,9 @@ import { forwardRef } from "react";
 
 const COLOR = { error: "text-error", success: "text-primary", info: "text-fg-muted" };
 const BOX = {
-  error: "bg-danger-50 border border-danger-200",
-  success: "bg-green-50 border border-primary/20",
-  info: "bg-background-alt border border-border",
+  error: "rounded-md bg-danger-50 border border-danger-200",
+  success: "rounded-md bg-green-50 border border-primary/20",
+  info: "rounded-md bg-background-alt border border-border",
 };
 const SIZE = { sm: "text-sm", xs: "text-xs", inherit: "" };
 

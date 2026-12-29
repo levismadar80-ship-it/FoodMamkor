@@ -25,12 +25,14 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import Pressable from "@/components/ui/Pressable";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import { SkeletonBlock } from "@/components/Skeleton";
 import OptionGroupEditor from "@/components/dashboard/options/OptionGroupEditor";
 import { MAX_GROUPS, blankDraft, blankRow, draftFrom, loadGroups, ruleOf, setOptionStock } from "@/lib/option-groups";
 import { showToast } from "@/lib/toast";
+import TextAction from "@/components/ui/TextAction";
 
 /** @typedef {import("@/lib/option-groups").Group} Group */
 /** @typedef {import("@/lib/option-groups").Draft} Draft */
@@ -54,7 +56,6 @@ export function relinked(products, groupId, saved) {
   });
 }
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
 /** The examples offered when there is no group yet, with their rule. */
 const TEMPLATES = /** @type {const} */ ([
   ["extras", "any"], ["sauces", "any"], ["bread", "one_required"], ["remove", "any"],
@@ -94,9 +95,9 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   if (!open) {
     return (
       <div className="mb-4" data-testid="option-groups-panel">
-        <Pressable data-testid="option-groups-open" aria-expanded="false" onClick={show} className={LINK}>
+        <TextAction data-testid="option-groups-open" aria-expanded="false" onClick={show}>
           {t("open_cta")}
-        </Pressable>
+        </TextAction>
         <p className="text-xs text-fg-muted mt-1">{t("open_hint")}</p>
       </div>
     );
@@ -124,7 +125,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
       {!groups && !error && <SkeletonBlock className="block h-24 w-full" data-testid="option-groups-loading" />}
       {groups && groups.length === 0 && <EmptyGroups t={t} onPick={(draft) => setEditing({ id: null, draft })} />}
       {groups && groups.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border" data-testid="option-groups-list">
+        <RowList edge="lines" data-testid="option-groups-list">
           {groups.map((g) => (
             <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g), opened: g })}
               onChange={(next) => {
@@ -132,7 +133,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
                 onProductsChange(relinked(products, next.id, next));
               }} />
           ))}
-        </ul>
+        </RowList>
       )}
       {capped && <p className="text-xs text-fg-muted">{t("groups_cap", { max: MAX_GROUPS })}</p>}
       {/* MEH-4606: the two actions are one shape and one width (full width,
@@ -200,7 +201,7 @@ function GroupRow({ group, onEdit, onChange }) {
     <li className="py-3 space-y-2" data-testid="option-group-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-medium text-text">{group.name}</p>
+          <SmallTitle>{group.name}</SmallTitle>
           <p className="text-xs text-fg-muted">
             {ruleText} · {t("dish_count", { count: group.product_ids?.length ?? 0 })}
           </p>

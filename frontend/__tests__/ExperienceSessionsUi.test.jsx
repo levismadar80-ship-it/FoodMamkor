@@ -91,12 +91,12 @@ describe("ExperienceSessionsField — the owner's dates", () => {
     expect(onChange).toHaveBeenCalledWith([date("2026-12-14")]);
   });
 
-  it("removing a date with sign-ups asks first; «ביטול» keeps it, the second button removes it", () => {
+  it("removing a date with sign-ups asks first; «חזרה» keeps it, the second button removes it", () => {
     const { onChange } = field([date("2026-12-07", { registered: 3 })]);
     fireEvent.click(screen.getByTestId("experience-session-remove"));
     const ask = screen.getByTestId("experience-session-remove-confirm");
     expect(ask.textContent).toContain("3");
-    fireEvent.click(screen.getByRole("button", { name: N.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.back }));
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByTestId("experience-session-remove-confirm")).toBeNull();
 

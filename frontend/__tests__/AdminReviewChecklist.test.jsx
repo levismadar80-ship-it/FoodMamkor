@@ -192,7 +192,7 @@ describe("AdminReviewChecklist component", () => {
         onReloadItems={onReloadItems}
       />,
     );
-    fireEvent.click(screen.getByText("נסי שוב"));
+    fireEvent.click(screen.getByText("נסו שוב"));
     expect(onReloadItems).toHaveBeenCalled();
   });
 });

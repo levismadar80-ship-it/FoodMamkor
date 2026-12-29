@@ -25,6 +25,7 @@ import { Link } from "@/i18n/navigation";
 import OrderStepper from "@/components/public/OrderStepper";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
@@ -49,7 +50,7 @@ function CardBody({ card, textRow, href, add }) {
   return (
     <div className={textRow ? "flex flex-1 items-start gap-3 p-3" : "flex flex-1 flex-col"}>
       {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
-      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0 rounded-md" decorative />}
+      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0" decorative />}
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
           {href ? (
@@ -62,9 +63,9 @@ function CardBody({ card, textRow, href, add }) {
           {card.producer_city ? t("business_in_city", { business: card.producer_name, city: cityLabel(card.producer_city) }) : card.producer_name}
         </span>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 pt-1">
-          <span className="text-sm font-semibold text-text">
+          <SmallTitle as="span">
             <ProductPrice product={card} />
-          </span>
+          </SmallTitle>
           {add}
         </div>
       </div>

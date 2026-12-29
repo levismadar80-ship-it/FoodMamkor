@@ -15,6 +15,8 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponse as SkipRangeOut } from "@/lib/generated/api.zod";
@@ -75,8 +77,8 @@ export default function RescueHoliday({ rows, today, onRows }) {
         </InlineMessage>
       )}
       {runs.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3" data-testid="rescue-holiday-list">
-          <p className="text-sm text-text font-medium">{t("holiday_list")}</p>
+        <Divided className="space-y-2" data-testid="rescue-holiday-list">
+          <SmallTitle>{t("holiday_list")}</SmallTitle>
           <ul className="space-y-1">
             {runs.map((run) => (
               <li key={run.start} className="flex items-center justify-between gap-2" data-testid="rescue-holiday-run">
@@ -89,7 +91,7 @@ export default function RescueHoliday({ rows, today, onRows }) {
               </li>
             ))}
           </ul>
-        </div>
+        </Divided>
       )}
     </div>
   );

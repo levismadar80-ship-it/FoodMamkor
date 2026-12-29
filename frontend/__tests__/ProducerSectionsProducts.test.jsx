@@ -58,6 +58,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3052: the products toggle is the shared ShowMore, which draws a caret.
   CaretDown: () => <span />,
   CaretUp: () => <span />,
+  MagnifyingGlass: () => <span />, // MEH-4467: ui/SearchField draws the glass
   CaretLeft: (props) => <span data-testid="row-chevron" className={props.className} />,
   // MEH-2045: the sheet's "previous" chevron in RTL. Loaded through this mock
   // for the same reason CaretLeft is — paging itself is asserted in

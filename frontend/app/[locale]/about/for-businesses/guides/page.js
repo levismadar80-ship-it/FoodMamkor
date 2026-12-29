@@ -22,6 +22,7 @@ import Heading from "@/components/ui/Heading";
 import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
+import RowList from "@/components/ui/RowList";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
@@ -104,7 +105,7 @@ export default async function GuidesIndexPage({ params }) {
                 <SampleScreen screen={GROUP_SCREENS[group.key]} alt="" label={tJoin("sample_label")} className={`mt-7 ${group.key === PHONE_GROUP ? "" : "hidden md:block"}`} />
               ) : null}
             </div>
-            <ul className="divide-y divide-border border-y border-border">
+            <RowList edge="lines">
               {group.cards.map((g) => (
                 <li key={g.slug}>
                   <GuideCard
@@ -117,7 +118,7 @@ export default async function GuidesIndexPage({ params }) {
                   />
                 </li>
               ))}
-            </ul>
+            </RowList>
           </section>
         ))}
       </div>

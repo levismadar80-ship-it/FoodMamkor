@@ -44,8 +44,9 @@ import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { instagramUrl } from "@/lib/social-links";
 import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Pressable from "@/components/ui/Pressable";
 import CopyLabel from "@/components/ui/CopyLabel";
+import Divided from "@/components/ui/Divided";
+import TextAction from "@/components/ui/TextAction";
 
 const ICON = 14;
 const SECTION_ICON = 16;
@@ -148,9 +149,9 @@ export default function ReviewEvidence({ producer }) {
   // table sideways. `100vw - 3rem` subtracts the containing td's own `px-6`.
   // max-width has no start/end side, so this is direction-neutral.
   return (
-    <div
+    <Divided
       data-testid="review-evidence"
-      className="mt-3 border-t border-border pt-3 space-y-3 max-w-[calc(100vw-3rem)] sm:max-w-xl"
+      className="mt-3 space-y-3 max-w-[calc(100vw-3rem)] sm:max-w-xl"
     >
       <p className="text-xs font-semibold text-text">{t("heading")}</p>
 
@@ -158,13 +159,11 @@ export default function ReviewEvidence({ producer }) {
         <EvidenceLink href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}>
           {t("health_registry")}
         </EvidenceLink>
-        <Pressable
-          type="button"
+        <TextAction
           onClick={copyName}
-          className="inline-flex min-h-touch md:min-h-0 items-center gap-1 text-xs text-primary hover:underline"
         >
           <CopyLabel copied={copied} label={t("copy_name")} copiedLabel={t("copied")} size={ICON} />
-        </Pressable>
+        </TextAction>
         <span className="text-xs text-muted">
           {licenseNumber ? t("license_number", { number: licenseNumber }) : t("no_license_number")}
         </span>
@@ -222,6 +221,6 @@ export default function ReviewEvidence({ producer }) {
           ))}
         </Section>
       )}
-    </div>
+    </Divided>
   );
 }

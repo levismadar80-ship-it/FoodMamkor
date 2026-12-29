@@ -27,7 +27,7 @@ export default function AdminAboutFieldHints({ producer }) {
       data-testid="about-field-hints"
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
+      <Heading level={2} tone="primary" className="mb-2 flex items-center gap-2">
         <ListChecks size={20} weight="regular" aria-hidden="true" />
         {t("title")}
       </Heading>
