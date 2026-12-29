@@ -29,6 +29,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import SHARED from "@/lib/server-constants.json";
 import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import { withSeen } from "@/lib/use-seen";
@@ -44,8 +45,8 @@ const sessionFieldKey = (/** @type {Session} */ s) => `${s.date}-${s.time.replac
 const takenOnSite = (/** @type {Session} */ s, /** @type {number | null} */ cap) =>
   cap == null ? 0 : Math.max(0, cap - s.participants_count - (s.spots_left ?? cap));
 
-/** The most one count can be (schemas/experiences.py, participants_count). */
-export const COUNT_MAX = 500;
+/** The most one count can be. */
+export const COUNT_MAX = SHARED.field_range.ExperienceUpdate.participants_count.max;
 
 /** Someone reads the number: places left, or «נפתחת ב-N נרשמים לפחות» and the
  * email two evenings before when they are not reached (MEH-4467). */

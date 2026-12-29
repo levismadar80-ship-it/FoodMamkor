@@ -448,10 +448,11 @@ def _places_taken(db: Session, ex: Experience, payload: dict[str, Any]) -> int:
     """MEH-4467: the places a lower cap is refused for: the site's sign-ups and
     the owner's off-site number together, per date when there are dates. 0 while
     her list does not show her that number, as on an event (event_writes
-    _outside_in_new_cap): the cap then trims it (_clamp_tally)."""
+    _outside_in_new_cap): the cap then trims it (_clamp_tally). The list shows
+    it beside a cap or a minimum above 1 (countMatters, WorkshopDateCounts.jsx)."""
     shown = (
         payload.get("max_participants", ex.max_participants) != ex.max_participants
-        and ex.max_participants is not None
+        and (ex.max_participants is not None or (ex.min_participants or 0) > 1)
         and ex.status == "approved"
         and payload.get("is_active", ex.is_active)
     )

@@ -479,7 +479,10 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
 # min_length / max_length.
 FIELD_RANGE_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.catalog": {"ProductCreate": ("cost_materials_agorot",)},
-    "app.schemas.experiences": {"ExperienceCreate": ("duration_minutes",)},
+    "app.schemas.experiences": {
+        "ExperienceCreate": ("duration_minutes",),
+        "ExperienceUpdate": ("participants_count",),
+    },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.group_buys_requests": {
         "GroupBuySettingsUpdate": (

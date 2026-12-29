@@ -28,7 +28,7 @@ import logging
 from datetime import date, time, timedelta
 from typing import Any, NamedTuple
 
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -173,6 +173,9 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
     went out. Only sign-ups on the site: with another method the site does not
     know how many joined."""
     day = (today or israel_today()) + timedelta(days=MINIMUM_NOTICE_DAYS)
+    # The query below may wait for a save that is asking the AI, longer than a
+    # statement usually may; cancelled there, no business would be told.
+    db.execute(text("SET LOCAL statement_timeout = '120s'"))
     workshops = (
         db.query(Experience)
         .join(User, Experience.host_user_id == User.id)

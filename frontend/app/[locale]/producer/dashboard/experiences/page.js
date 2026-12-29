@@ -77,8 +77,10 @@ const SIGNUP_HINT_ID = "experience-signup-hint";
 const takesSignups = (ex, today) => ex.status === "approved" && ex.is_active && !experiencePast(ex, today);
 
 // MEH-4467: people who signed up keep their place while an edit is in review,
-// so the business can still call the workshop off and have them told.
-const canCallOff = (ex) => ex.status === "approved" || (ex.status !== "rejected" && (ex.registered_count ?? 0) > 0);
+// so the business can still call the workshop off and have them told, and
+// switch it back on.
+const canCallOff = (ex) =>
+  ex.status === "approved" || (ex.status !== "rejected" && (!ex.is_active || (ex.registered_count ?? 0) > 0));
 
 /** An experience row shows the one sign-up count field. */
 function showsSignupField(ex, today) {

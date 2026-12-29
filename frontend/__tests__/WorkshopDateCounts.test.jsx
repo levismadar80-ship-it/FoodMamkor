@@ -260,4 +260,10 @@ describe("calling off while an edit is in review (MEH-4467)", () => {
     expect(await screen.findByRole("menuitem", { name: M.action_delete })).toBeInTheDocument();
     expect(Boolean(screen.queryByRole("menuitem", { name: M.action_cancel }))).toBe(offered);
   });
+
+  it("one that was called off can be switched back on", async () => {
+    await dash({ status: "pending", is_active: false, registered_count: 0, sessions: [] });
+    fireEvent.click(screen.getByRole("button", { name: /אפשרויות עבור/ }));
+    expect(await screen.findByRole("menuitem", { name: M.action_activate })).toBeInTheDocument();
+  });
 });
