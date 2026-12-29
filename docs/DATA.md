@@ -1003,6 +1003,9 @@ billing_payment_requests (  -- one bill for all that is owed; one open per produ
   statement_id FK, status: open|paid|cancelled, amount_agorot, charged_through_agorot,
   sent_at, due_on, reminded_on, provider, provider_ref, pay_url   -- the link; NULL until a company is chosen
 )
+billing_last_letters (  -- the address the last summary of a deleted page goes to; the row goes after 90 days or sooner
+  statement_id PK FK billing_statements CASCADE, email varchar(255), business varchar(255), created_at, updated_at
+)
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
 billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another
   payer_name varchar(200), email,

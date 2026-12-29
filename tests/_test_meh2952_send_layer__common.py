@@ -1025,6 +1025,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "letter.test",
     ),
+    # The last summary again, after it came back.
+    ("services/billing_closing.py", "_send_last", "send_email_result"): (
+        1,
+        OWN,
+        "letter.test",
+    ),
     ("services/billing_report.py", "answer_report", "enqueue_email"): (
         1,
         OWN,
