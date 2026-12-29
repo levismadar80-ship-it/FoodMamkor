@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bd18815a9f6545b6bd3c545d34380b1b34d6e771df12008ef6e6899f3eefbb74"
+      "computedHash": "2ba8b0cbea01b63f703528620c470f4d55088b5f3f5944240bd8f22e69db233c"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",

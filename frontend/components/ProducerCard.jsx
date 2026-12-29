@@ -774,11 +774,23 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               // No percentage cap: the line shrink-wraps the town, so a cap of
               // its own width cut «ירושלים» to «ירו…» on a wide card (VRT 27/12).
               // «…» only when the town is wider than the whole line.
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${isDefaultLocale(locale) ? "sm:truncate" : ""}`}>
+              <span data-testid="card-place" className={`shrink-0 max-w-full max-sm:overflow-x-clip ${isDefaultLocale(locale) ? "sm:truncate" : ""}`}>
                 {/* From sm the category opens the line, so the pin would stand mid-line. */}
-                <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
-                <bdi>{cityLabel(producer.city)}</bdi>
-                {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
+                {/* On a phone a distance that does not fit beside a long town goes
+                    under it, and its dot falls on the clipped 12px before the
+                    line, so no «·» is left at a line's end. */}
+                <span className={distanceLabel ? "max-sm:-ms-3 max-sm:flex max-sm:flex-wrap" : undefined}>
+                  <span className={distanceLabel ? "max-sm:ps-3" : undefined}>
+                    <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
+                    <bdi>{cityLabel(producer.city)}</bdi>
+                  </span>
+                  {distanceLabel && (
+                    <span className="max-sm:relative max-sm:ps-3">
+                      <span className="max-sm:absolute max-sm:start-0 max-sm:w-3 max-sm:text-center">{" · "}</span>
+                      <span data-testid="distance-pill">{distanceLabel}</span>
+                    </span>
+                  )}
+                </span>
               </span>
             ) : distanceLabel ? (
               <span className="shrink-0" data-testid="distance-pill">{distanceLabel}</span>
