@@ -48,6 +48,7 @@ from app.schemas.schemas import (
 from app.services import (
     admin_audit,
     admin_passkey,
+    billing_account,
     billing_track,
     product_lead_days,
 )
@@ -204,7 +205,9 @@ def _was_live(db: Session, other: Producer) -> bool:
     for model in (ProducerReview, Favorite, ProductOrder):
         if db.query(model.producer_id).filter(model.producer_id == other.id).first():
             return True
-    return False
+    # MEH-3180: so is a booking or a charge. Its account belongs to its own
+    # owner, whom the merge unlinks first: nobody would be told what it owes.
+    return billing_account.was_billed(db, other.id)
 
 
 @router.get(

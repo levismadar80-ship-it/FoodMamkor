@@ -28,8 +28,8 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models.billing import BusinessBilling
-from app.models.billing_accounts import BillingAdjustment
+from app.models.billing import BillableEvent, BusinessBilling
+from app.models.billing_accounts import BillingAdjustment, BillingTrack
 from app.models.billing_payments import BillingAccountEntry
 from app.utils.clock import israel_today
 
@@ -47,6 +47,19 @@ def account_rows(model: Any, producer_id: Any) -> Any:
         model.producer_id == producer_id,
         and_(model.producer_id.is_(None), model.producer_ref == producer_id),
     )
+
+
+def was_billed(db: Session, producer_id: Any) -> bool:
+    """Did this page ever have something to charge for: a booking, also one
+    that was cancelled, a subscription, or a line in its account?"""
+    rows = (
+        db.query(model.id).filter(account_rows(model, producer_id))
+        for model in (BillableEvent, BillingAccountEntry)
+    )
+    subscribed = db.query(BillingTrack.id).filter(
+        account_rows(BillingTrack, producer_id), BillingTrack.track != "commission"
+    )
+    return any(found.first() is not None for found in (*rows, subscribed))
 
 
 def lock_billing(db: Session, producer_id: Any) -> None:
