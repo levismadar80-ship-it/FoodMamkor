@@ -568,28 +568,27 @@ export function allBadges(producer, now) {
  */
 export const CARD_HIDDEN_BADGES = ["new", "delivery"];
 
-/** allBadges minus CARD_HIDDEN_BADGES — the card's whole set, for its +N. */
-export function cardBadges(producer, now) {
-  return allBadges(producer, now).filter((b) => !CARD_HIDDEN_BADGES.includes(b.key));
-}
+/**
+ * The «בעונה» badges, for a list that is itself «in season»
+ * (home/HomeSeasonalNow.jsx, /producers/season): there every card holds one,
+ * so it tells nothing apart (docs/DESIGN.md «Status pills»).
+ */
+export const SEASON_BADGES = ["in_season_oil", "in_season_fruit", "in_season_veg", "in_season_honey"];
 
 /**
- * The same business without its «בעונה» badge, for a list whose own heading
- * already says «בעונה» (home «עכשיו בעונה», /producers/season): the badge
- * repeated the heading on every card and took one of the card's two places.
- * @template {{ in_season?: string | null }} T
- * @param {T} producer
- * @returns {T}
+ * allBadges minus CARD_HIDDEN_BADGES — the card's whole set, for its +N.
+ * `stated`: the badges the list's own title already says (SEASON_BADGES, or
+ * the diet of a diet page); a badge every card in the list holds is left out.
  */
-export function withoutSeasonBadge(producer) {
-  return { ...producer, in_season: null };
+export function cardBadges(producer, now, stated = []) {
+  return allBadges(producer, now).filter((b) => !CARD_HIDDEN_BADGES.includes(b.key) && !stated.includes(b.key));
 }
 
 /**
  * First `limit` card badges by priority. Used by ProducerCard (limit=2).
  */
-export function topBadges(producer, limit = 2, now) {
-  return cardBadges(producer, now).slice(0, Math.max(0, limit));
+export function topBadges(producer, limit = 2, now = undefined, stated = []) {
+  return cardBadges(producer, now, stated).slice(0, Math.max(0, limit));
 }
 
 /**
@@ -627,8 +626,8 @@ export function badgesByEvidence() {
 }
 
 /** Total count — handy for "..." overflow indicators. */
-export function badgeCount(producer, now) {
-  return cardBadges(producer, now).length;
+export function badgeCount(producer, now, stated = []) {
+  return cardBadges(producer, now, stated).length;
 }
 
 // MEH-1260 / MEH-2518: admin-verified kashrut whose certificate has not

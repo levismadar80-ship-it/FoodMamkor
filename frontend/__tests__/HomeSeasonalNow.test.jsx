@@ -10,6 +10,7 @@ import { render, screen, within } from "@testing-library/react";
 import HomeSeasonalNow, {
   SEASONAL_MIN_PRODUCERS,
 } from "@/app/[locale]/home/HomeSeasonalNow";
+import { SEASON_BADGES } from "@/lib/badges";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) =>
@@ -59,6 +60,12 @@ describe("HomeSeasonalNow", () => {
     expect(screen.getByRole("region", { name: "עכשיו בעונה" })).toBe(screen.getByTestId("home-seasonal-now"));
     expect(screen.getByRole("heading", { level: 2, name: "עכשיו בעונה" })).toBeTruthy();
     expect(screen.getByTestId("home-season-hub-link")).toHaveAttribute("href", "/producers/season");
+  });
+
+  it("tells the cards that its title already says «בעונה»", () => {
+    cardProps.length = 0;
+    render(<HomeSeasonalNow producers={rows(3)} />);
+    expect(cardProps.map((props) => props.statedBadges)).toEqual(Array(3).fill(SEASON_BADGES));
   });
 
   it("renders every business above the threshold, not just the first three", () => {

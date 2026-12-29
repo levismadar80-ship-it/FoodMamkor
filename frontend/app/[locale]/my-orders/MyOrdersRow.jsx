@@ -4,11 +4,13 @@
 /**
  * Module:   MyOrdersRow
  * Purpose:  MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what
- *           was ordered, the business and the date, a kind tag and a status
- *           tag, linking to the item's own page.
+ *           was ordered, the business and the date, then the kind and the
+ *           status in plain text, linking to the item's own page. Only a
+ *           status that is not the usual course is a pill (STANDS_OUT).
  * Does NOT: decide which section a row is in or its order — lib/my-orders-merge.js.
  * Related:  app/[locale]/my-orders/MyOrdersClient.jsx (the list)
- * History:  MEH-3698 (creation); MEH-4066 (photo, what, status tag)
+ * History:  MEH-3698 (creation); MEH-4066 (photo, what, status tag);
+ *           27/12/2026 (a pill only where something stands out)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -52,6 +54,20 @@ const KINDS = {
   },
 };
 
+// A pill on every row marks nothing (docs/DESIGN.md «Status pills»). Something
+// to do now is filled; something that did not go through is quiet. The rest
+// (waiting, approved, handed over) is text beside the kind.
+/** @type {Record<string, string>} */
+const STANDS_OUT = {
+  change_proposed: "accent",
+  ready: "primary",
+  declined: "muted",
+  cancelled: "muted",
+  cancelled_by_business: "muted",
+  expired: "muted",
+  no_show: "muted",
+};
+
 /**
  * MEH-4066: the row's two text lines. Line 1 is what was ordered (the group's
  * title, the order's first item and «ועוד N»), or the business when there is
@@ -74,6 +90,7 @@ export default function MyOrdersRow({ row }) {
   const locale = useLocale();
   const kind = KINDS[row.kind];
   const statusKey = Object.hasOwn(kind.status, row.status) ? kind.status[row.status] : null;
+  const pill = Object.hasOwn(STANDS_OUT, row.status) ? STANDS_OUT[row.status] : null;
   const { title, from } = rowLines(row, tRoot);
   const date = formatDate(row.when, locale);
   return (
@@ -91,14 +108,11 @@ export default function MyOrdersRow({ row }) {
             {from && <span className="min-w-0 truncate own-direction">{from}</span>}
             <span className="shrink-0 whitespace-pre">{from ? ` · ${date}` : date}</span>
           </span>
-          <span className="flex flex-wrap gap-1.5">
-            <Badge size="sm">{tRoot(kind.tag)}</Badge>
-            {/* A running row's status in the brand green; a past one quiet. */}
-            {/* MEH-4467: the one status that waits for an answer stands out. */}
-            {statusKey && (
-              <Badge size="sm" variant={statusKey.endsWith(".change_proposed") ? "accent" : row.active ? "primary" : "muted"}>
-                {tRoot(statusKey)}
-              </Badge>
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-fg-muted" data-testid="my-orders-row-state">
+            <span>{tRoot(kind.tag)}</span>
+            {statusKey && (pill
+              ? <Badge size="sm" variant={pill}>{tRoot(statusKey)}</Badge>
+              : <><span aria-hidden="true">·</span><span>{tRoot(statusKey)}</span></>
             )}
           </span>
         </span>

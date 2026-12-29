@@ -696,6 +696,9 @@ The 308 arbitrary sizes (26 values: 10, 13, 15, 17, 22 …) were snapped to the
 nearest step, ties up for phone legibility. Fluid display headings
 (`text-[clamp(…)]`) are allowed — that is fluid type, not drift.
 `TypeScaleCodemod.test.js` blocks a new arbitrary size.
+One card or dialog uses three of the steps: its title, its text and its small
+line. A fact that needs to stand out gets weight or ink, not a size of its own
+(27/12/2026).
 
 **What a person reads is 14px on a phone (MEH-4467, Fable 24/12/2026).** The
 12px step is split in two. `text-xs` is small reading text (facts on a card,
@@ -805,6 +808,10 @@ close keep one width. Check:
 start, heading and button included. An opening that is short on a computer and
 long on a phone is `sm:text-center`: start-aligned under 640px.
 
+**Near means together (27/12/2026).** The gap between two groups is at least one
+step larger than the gap inside a group, a control stands beside what it
+changes, and everything in one card or form starts on one edge.
+
 Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
@@ -828,6 +835,13 @@ visitor browses (a business, a group buy, an offer) carry no hairline since
 15/12/2026 (Sapir): the white box alone is the edge, and
 `components/ui/cardSurface.js` owns it. Other cards keep the `border #E5DFD3`
 hairline.
+
+**A framed box holds no framed box (27/12/2026).** Inside a card, parts are set
+apart by space, or by one `border-t` line between them; not by a second frame.
+A field, a button and a dashed drop area keep theirs. A count on 27/12 found 15
+places to look at when their screen is next touched, most of them in
+`ProductsSection.jsx`, `LocationsEditor.jsx` and `GoogleProfileCheck.jsx`. No check: a
+frame that comes from another file is not seen from here.
 
 **Three shadows, for things that float (MEH-3067, 13/11/2026).** `shadow-sm` =
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
@@ -895,6 +909,9 @@ Concrete applications:
   פתוח.», and only where the reading is really cut by a minute. Count what is
   known («קוראים חלק 2 מתוך 3…», «מעלה תמונה 2 מתוך 5…»). No percent and no
   «כמעט סיימנו» where the server answers once, at the end (Sapir 27/12/2026).
+  One placeholder per wait: it has the size of what replaces it and is replaced
+  once, by the content. Never a page's grey shape, then a component's own, then
+  the rows (27/12/2026).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.
@@ -1410,7 +1427,11 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
    guide](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/)).
 2. Next to each part, write the question it answers. Two parts that answer one
    question become one. A part that answers none is not added, or goes.
-3. Build in that order, and put it in the PR body on one line:
+3. Build in that order. When it works, go over it once more and take out what the
+   person can do without: a greeting, a card with a number nobody acts on, a second
+   button to the same place, a line that repeats the title. Prices, limits,
+   dates, conditions and what cannot be undone stay (27/12/2026).
+4. Put it in the PR body on one line:
    `Screen order: 1 <part>: <question>; 2 …; removed: <part or none>`.
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
@@ -1531,6 +1552,13 @@ reads as a rendering bug (the ghost-strip class). Rules:
   or `fg-muted` text on white where it drops below 4.5:1.
 - **Do** use Tailwind tokens (`text-primary`, not `text-[#2e6853]`). **Don't**
   hard-code hex values in JSX.
+- **Don't** draw a coloured line down the side of a card, a row or a message
+  (the start side is the right on /he): it is the first mark of a generated
+  screen, and a colour with no words says nothing to whoever does not see it
+  (27/12/2026). A state is `ui/StatePill`, a message is `ui/InlineMessage`. Two
+  lines stay: a quote (`<blockquote>`, 2px, no fill behind it), and the neutral
+  `border-border` line that ties fields to the choice above them. ESLint
+  `design-system/no-side-stripe` counts new ones.
 - **Don't** add gradient orbs, blurred/glass backgrounds, or hover shadow lift —
   all signal "app", the opposite of "magazine" (BRAND.md §3).
 - **Don't** number blocks that aren't a sequence. "01 / 02 / 03" over benefit
@@ -1550,6 +1578,12 @@ reads as a rendering bug (the ghost-strip class). Rules:
   `dir="ltr"` island (the Cormorant numerals, English) keeps its real italic.
   Write it as `[dir]` selectors, never `:dir(rtl)` — the CSS minifier rewrites
   `:dir()` into `:lang(he)`, which also straightens the `ltr` islands.
+- **Don't** put a drawn or AI-made picture where people expect a photo of food,
+  a product, a place or a person. With no photo the card shows its category
+  glyph or its text form (27/12/2026).
+- **Don't** put a dot that says «live» on something that does not change while
+  the page is open. The green «new» dot is another thing: it marks what was
+  added since the last visit (27/12/2026).
 - **Do** end a page on the full brand green when it closes with a CTA band
   (`bg-primary text-background`, cream button `bg-background text-primary`,
   gold separators `text-gold-on-dark`). Small text on that green is
@@ -1717,6 +1751,13 @@ while a request is in flight), and `as="form"` for a dialog that submits. The
 guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
 sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
 sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
+
+**A dialog does not open a dialog (27/12/2026).** The smaller step happens inside
+the open one: a field, a row that opens, or a second view with a way back. Four
+may stand above another: the sign-in prompt (`interrupt`), one question before
+what cannot be undone, a date's calendar, and a photo at full size. Nothing opens
+from those. GitHub's Primer accepts two and warns about more. No machine checks
+it (the two sit in different files); the rule-5a reviewer does.
 
 ## Icons (MEH-3089)
 
@@ -1911,6 +1952,35 @@ hover-only underline (or none):
 Colour alone (`text-primary`) is **not** a cue: on a page whose headings are
 already green it does not read as "tap me".
 
+## A row that opens something opens from anywhere on it (27/12/2026)
+
+A row or a card with one place to go is one link: the whole of it answers a tap,
+not a small «לפרטים» at its end. When it also holds buttons of its own, one real
+link (the name) is stretched over the row (`after:absolute after:inset-0` on a
+`relative` row) and the buttons sit above it; never a link around buttons. The
+focus ring is drawn on the stretched area. With a mouse the whole row takes a light tint
+(`hover:bg-background`, or `TABLE_ROW` in a table). Reference: `SearchProductCard.jsx`,
+`MyOrdersRow.jsx`. A text people copy (an order number, a phone) is lifted above
+the link, because text under it cannot be selected. No check: a link in a row
+does not say how large its row is.
+
+## Choosing something moves nothing (27/12/2026)
+
+A chosen tab, tile or chip changes colour, fill or ring, never `font-weight`:
+bold letters are wider, so the label and its neighbours shift under the finger.
+The weight is the same in both states (`PaymentInfoEditor.jsx`).
+A tab or a filter that changes what the page lists is written to the address
+(`replaceState`, as in `EventsClient.jsx` and `OrdersSections.jsx`), so Back,
+refresh and a shared link open the same view.
+
+## A fold hides two rows or more (27/12/2026)
+
+«הצגת כל 3 הביקורות» stood on a business page to hide one review: the button took
+the row's place and cost a tap. The number of rows a list opens with comes from
+`useFold(total, limit)` (`frontend/lib/fold-limit.js`), which shows the last row
+when it is the only one left. Test: `__tests__/fold-limit.test.js`. The city, area
+and pickup lists of `DeliveryBlock.jsx` do not use it yet.
+
 ## Back links (MEH-3085, 13/11/2026)
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
@@ -1986,6 +2056,15 @@ merged = `info` (gold); over, unknown or a role (admin, customer) = `neutral`. A
 dot, the solid «approved» in the businesses list and the number badges of the
 admin menu stay as they are. `design-system/no-html-status-pill` counts new
 hand-made pills.
+
+**A pill marks what stands out (27/12/2026).** In a list, the usual state is text
+beside the date, and a pill is for the row that needs something or did not go
+through: on `/my-orders` «אושרה» is text, «מוכנה» and «בוטלה» are pills. A pill on
+every row marks nothing. The same for a badge on a business card: when the list's
+own title says it, the cards leave it out (`statedBadges` on `ProducerCard`, with
+`SEASON_BADGES` under «עכשיו בעונה» and the diet on a diet page), and the business
+page keeps it. One thing on its own page (an order, a request) may show its state
+as a pill.
 
 ## Required-field marking (MEH-2015)
 
@@ -2296,6 +2375,15 @@ brand's own colours, and costs no JavaScript where CSS can do it.
 
 ## References
 
+- The rules dated 27/12/2026 come from Gokhan Kurt's «How to unslop your UI»,
+  parts [1](https://x.com/gkurttech/status/2136014514784989589),
+  [2](https://x.com/gkurttech/status/2136422260567314558) and
+  [3](https://x.com/gkurttech/status/2137095387035128179), and from the longer
+  list by [Grant Evans](https://x.com/gwevans6/status/2135441238375489556) that
+  came two days earlier; [Sulat's article](https://news.sulat.com/2026/12/26/unslop-your-ui/)
+  tests part 1. Each was checked against this site's screens. Kurt himself
+  says not to follow them blindly, so where they meet a decision of Sapir's hers
+  stays: `Sparkle` marks AI, and « · » joins short facts.
 - **Tokens → Tailwind:** generated by `@google/design.md export` to
   `frontend/tailwind.tokens.json`. `frontend/tailwind.config.js` is reconciled to
   import it in a separate change (Consolidation Plan Step 18) — until then the

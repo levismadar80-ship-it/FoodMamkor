@@ -2082,6 +2082,7 @@ frontend/app/[locale]/help/HelpClient.jsx	sonarjs/unused-import	1
 frontend/app/[locale]/home/HomeHolidayShelf.jsx	sonarjs/cognitive-complexity	9
 frontend/app/[locale]/home/HomeProducersGrid.jsx	sonarjs/cognitive-complexity	81
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-side-stripe	1
 frontend/app/[locale]/join/page.js	jsx-a11y/media-has-caption	1
 frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/login/LoginClient.jsx	sonarjs/cognitive-complexity	8
@@ -2102,6 +2103,7 @@ frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	sonarjs/cognitive-c
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	sonarjs/cognitive-complexity	22
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	sonarjs/cognitive-complexity	34
 frontend/app/[locale]/producer/[id]/components/ProductPhotoGrid.jsx	sonarjs/cognitive-complexity	2
+frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/no-side-stripe	1
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-details	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1

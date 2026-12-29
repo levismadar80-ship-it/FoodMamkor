@@ -102,8 +102,8 @@ export function resolveCardLabel(badge, producer, tKashrut) {
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean }} props */
-export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, avoidRef = null, nowrap = false }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean, stated?: string[] }} props `stated`: see cardBadges (lib/badges.js); read with `limit` only */
+export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, avoidRef = null, nowrap = false, stated = undefined }) {
   const t = useTranslations("producer.badge_row");
   const tTier = useTranslations("producer.badge");
   // MEH-1711: same namespace KashrutBadgeStrip.jsx:115 uses, so both surfaces
@@ -111,7 +111,7 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
   const tKashrut = useTranslations("kashrut");
   const withCopy = useBadgeCopy();
   const now = useNow();
-  const all = (limit != null ? topBadges(producer, limit, now) : allBadges(producer, now)).map((b) => withCopy(b, { producer, now }));
+  const all = (limit != null ? topBadges(producer, limit, now, stated) : allBadges(producer, now)).map((b) => withCopy(b, { producer, now }));
   // MEH-1124 (MEH-1074 Task C): optional per-surface suppression. The producer
   // detail header passes hideKeys={["products", "delivery"]} — the products
   // badge is meaningless next to the page's own products section, and delivery

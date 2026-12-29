@@ -26,7 +26,7 @@ import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
 import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { withoutSeasonBadge } from "@/lib/badges";
+import { SEASON_BADGES } from "@/lib/badges";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 
 // ADDENDUM-4 §category A. THREE, not one: a curated "now in season" strip
@@ -86,7 +86,7 @@ export default function HomeSeasonalNow({ producers, shownIds = [] }) {
           edge of a third, which says there is more to swipe. */}
       <CardRail colClassName="auto-cols-[43%] sm:max-md:auto-cols-[14rem]" data-testid="home-seasonal-row">
         {ordered.map((p) => (
-          <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="home-seasonal" />
+          <ProducerCard key={p.id} producer={p} referrer="home-seasonal" statedBadges={SEASON_BADGES} />
         ))}
       </CardRail>
     </section>
