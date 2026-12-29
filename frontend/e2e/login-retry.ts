@@ -49,7 +49,7 @@ export type ResponseLike = {
 };
 
 /** Refused before it ran, by an answer that asks to come back. */
-export function turnedAway(response: ResponseLike): boolean {
+function turnedAway(response: ResponseLike): boolean {
   return response.status() === 429 || (response.status() === 503 && Boolean(response.headers()["retry-after"]));
 }
 
