@@ -55,6 +55,12 @@ run_guard env BIG_SITES_PR_BODY="$body" BIG_SITES_CHANGED="$all_files" bash scri
 run_guard env REAL_DATA_PR_BODY="$body" REAL_DATA_CHANGED="$all_files" bash scripts/checks/real-data-guard.sh
 run_guard env BUSINESS_TYPES_PR_BODY="$body" BUSINESS_TYPES_CHANGED="$all_files" \
   BUSINESS_TYPES_PR_NUMBER="$pr_number" bash scripts/checks/business-types-guard.sh
+look_diff=$(git diff --no-ext-diff --no-textconv --unified=0 "$range" -- 'frontend/app/*.js' \
+  'frontend/app/*.jsx' 'frontend/app/*.tsx' 'frontend/app/*.css' 'frontend/components/*.js' \
+  'frontend/components/*.jsx' 'frontend/components/*.tsx' 'frontend/components/*.css' \
+  'frontend/tailwind.*') || die "cannot read the screens' diff"
+run_guard env THREE_SCREENS_PR_BODY="$body" THREE_SCREENS_DIFF="$look_diff" \
+  THREE_SCREENS_PR_NUMBER="$pr_number" bash scripts/checks/three-screens-guard.sh
 run_guard env HEBREW_COPY_PR_BODY="$body" HEBREW_COPY_RANGE="$range" bash scripts/checks/hebrew-copy-skills-guard.sh
 
 workflow_list=$(git diff --no-ext-diff --no-textconv --name-only -z --diff-filter=d "$range" -- .github/workflows/ | {
