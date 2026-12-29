@@ -67,6 +67,8 @@ def judge(pr, runs):
     labels = {x["name"] for x in pr["labels"]}
     if "do-not-merge" in labels or "do not merge" in pr["title"].lower():
         return "HELD", "do-not-merge, Sapir's to clear"
+    if pr["title"].startswith("merge queue: "):
+        return "IN QUEUE", "the queue's own check of the PRs it names"
     if pr["mergeable"] is False:
         return "FIX CONFLICT", "merge staging into it"
     last = latest(runs)
@@ -83,10 +85,10 @@ def judge(pr, runs):
         return "FIX RED", f"no green «{GATE}» on this head"
     if pr["mergeable"] is None:
         return "ASK GITHUB AGAIN", "it has not worked out yet whether this conflicts"
-    if "merge-queue" in labels:
-        return "IN QUEUE", ""
     if "dequeued" in labels:
         return "HELD", "it was in the queue and left: find out why before it returns"
+    if "merge-queue" in labels:
+        return "IN QUEUE", ""
     return "QUEUE NOW", "green and no conflict: check rule 38, then the merge-queue label"
 
 
@@ -125,6 +127,8 @@ def self_test():
         ("held beats green", pr(labels=[{"name": "do-not-merge"}]), ok, "HELD"),
         ("held in the title", pr(title="[superseded, do not merge] x"), ok, "HELD"),
         ("a draft", pr(draft=True), ok, "DRAFT"),
+        ("the queue's own draft", pr(title="merge queue: batch x checking #1 on staging", draft=True), ok, "IN QUEUE"),
+        ("still labelled, but the queue put it out", pr(labels=[{"name": "merge-queue"}, {"name": "dequeued"}]), ok, "HELD"),
         ("a red check beside a green gate", pr(), [*ok, run("Visual", "failure")], "FIX RED"),
         ("red, then green when run again", pr(),
          [run(GATE, "failure", "2026-12-29T09:00"), *ok], "QUEUE NOW"),
