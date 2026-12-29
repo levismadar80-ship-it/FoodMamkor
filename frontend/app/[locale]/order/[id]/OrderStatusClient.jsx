@@ -322,8 +322,8 @@ function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
   );
 }
 
-/** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any }} props */
-export function OrderStatusView({ order, onChange, refOf, business = null }) {
+/** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any, practice?: boolean }} props */
+export function OrderStatusView({ order, onChange, refOf, business = null, practice = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const router = useRouter();
@@ -489,8 +489,9 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </Card>
       )}
-      {/* MEH-4467: someone else collects it: the code and the details, ready to send. */}
-      <OrderSharePickup order={order} />
+      {/* MEH-4467: someone else collects it: the code and the details, ready to send. Not in the
+          owner's practice: its code is made up. */}
+      {!practice && <OrderSharePickup order={order} />}
       {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
       {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}

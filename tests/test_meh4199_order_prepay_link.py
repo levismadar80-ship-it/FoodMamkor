@@ -108,7 +108,19 @@ def test_a_friend_is_told_the_sum_when_it_is_paid_at_the_counter(db, flag_on):
     assert buyer_view(db, order)["due_at_pickup_agorot"] == 8800
 
 
-@pytest.mark.parametrize("case", ["paid", "logged", "ahead", "estimate", "delivery"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "paid",
+        "logged",
+        "ahead",
+        "agreed ahead",
+        "estimate",
+        "custom",
+        "handed",
+        "delivery",
+    ],
+)
 def test_a_friend_is_told_no_sum_we_are_not_sure_of(db, flag_on, case):
     shop = _shop(db, timing="advance" if case == "ahead" else "on_pickup")
     order = stored_order(db, shop, "confirmed")
@@ -117,7 +129,16 @@ def test_a_friend_is_told_no_sum_we_are_not_sure_of(db, flag_on, case):
     assert (buyer_view(db, order)["due_at_pickup_agorot"] is None) == (case == "ahead")
     if case == "paid":
         order.paid_at = utc_now()
+    elif case == "agreed ahead":
+        order.prepay_timing = "advance"
+    elif case == "custom":
+        order.is_custom = True
+        order.guests = 20
+    elif case == "handed":
+        order.status = "handed"
+        order.handed_at = utc_now()
     elif case == "logged":
+        order.status = "ready"
         db.add(
             ProductOrderPayment(
                 order_id=order.id,

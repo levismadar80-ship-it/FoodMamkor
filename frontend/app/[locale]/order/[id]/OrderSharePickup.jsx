@@ -8,14 +8,14 @@
  *           pickup instructions and what to pay, as one message.
  * Does NOT: send a link. The order's link can also cancel the order, so the
  *           friend gets the words only.
- * Related:  components/rescue/ShareCodeButton.jsx (the button, also on a bag);
+ * Related:  components/ui/ShareCodeButton.jsx (the button, also on a bag);
  *           services/product_order_paid.py due_at_pickup (the sum).
  * History:  MEH-4467 (creation; place and wording chosen by Sapir 29/12/2026).
  */
 
 import { useLocale, useTranslations } from "next-intl";
 
-import ShareCodeButton from "@/components/rescue/ShareCodeButton";
+import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import { dayLabel, handoverOf, rangeEnds, shekelsText } from "@/lib/product-orders";
 
 const COLLECTABLE = new Set(["confirmed", "ready"]);

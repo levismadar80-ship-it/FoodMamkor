@@ -32,10 +32,10 @@ const base = {
   can_cancel: true,
 };
 
-const show = (over) =>
+const show = (over, props = {}) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderStatusView order={{ ...base, ...over }} onChange={() => {}} refOf={() => ({})} />
+      <OrderStatusView order={{ ...base, ...over }} onChange={() => {}} refOf={() => ({})} {...props} />
     </NextIntlClientProvider>,
   );
 
@@ -63,9 +63,10 @@ describe("«לשלוח לחבר שיאסוף» on an order (MEH-4467)", () => {
   });
 
   it.each([
-    ["pending", { status: "pending", pickup_code: null }],
-    ["handed", { status: "handed", pickup_code: null }],
-    ["cancelled", { status: "cancelled", pickup_code: null }],
+    ["pending", { status: "pending" }],
+    ["handed", { status: "handed" }],
+    ["cancelled", { status: "cancelled" }],
+    ["no code", { pickup_code: null }],
     ["a delivery", { fulfilment: "delivery" }],
     ["a parcel", { fulfilment: "shipping" }],
     ["she wrote that she can't come", { cant_come: true }],
@@ -84,6 +85,17 @@ describe("«לשלוח לחבר שיאסוף» on an order (MEH-4467)", () => {
     expect(await sentText({ due_at_pickup_agorot: null, pickup_address: null, time_coordinated: true })).toBe(
       ["הקוד לאיסוף ההזמנה במאפיית הדוגמה: 4821", "יום חמישי 31.12", "אומרים את הקוד באיסוף"].join("\n"),
     );
+  });
+
+  it("a day order sends the hour the business agreed to", async () => {
+    const agreed = { time_coordinated: true, handover_start: "2026-12-31T08:00:00Z", handover_end: "2026-12-31T09:00:00Z" };
+    expect(await sentText(agreed)).toContain("יום חמישי 31.12, 10:00–11:00");
+  });
+
+  it("the owner's practice has no button: its code is made up", () => {
+    show({}, { practice: true });
+    expect(screen.getByTestId("order-code")).toBeTruthy();
+    expect(screen.queryByTestId("order-share-pickup")).toBeNull();
   });
 
   it("no share sheet on this device: WhatsApp opens with the text", async () => {
