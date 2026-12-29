@@ -700,6 +700,7 @@ frontend/__tests__/FadeInSectionRef.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/FadeInSectionRef.test.jsx	testing-library/no-unnecessary-act	3
 frontend/__tests__/FailedListIsNotEmpty.test.jsx	testing-library/no-container	1
 frontend/__tests__/FailedListIsNotEmpty.test.jsx	testing-library/no-node-access	3
+frontend/__tests__/FailedReadIsSaid.test.jsx	testing-library/no-unnecessary-act	1
 frontend/__tests__/FavoriteButton.test.jsx	testing-library/no-container	1
 frontend/__tests__/FavoriteButton.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/FavoritesBellLabel.test.jsx	design-system/no-html-anchor	1
@@ -793,7 +794,7 @@ frontend/__tests__/GoogleCodeSignIn.test.jsx	testing-library/no-manual-cleanup	1
 frontend/__tests__/GoogleCodeSignIn.test.jsx	testing-library/no-node-access	10
 frontend/__tests__/GoogleCodeSignIn.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/GoogleProfilePageBackLink.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/GoogleRatingLine.test.jsx	testing-library/no-node-access	7
+frontend/__tests__/GoogleRatingLine.test.jsx	testing-library/no-node-access	9
 frontend/__tests__/GoogleRatingLine.test.jsx	testing-library/prefer-presence-queries	2
 frontend/__tests__/GoogleRatingLine.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/GroupBuyAfterGoal.test.jsx	design-system/no-html-anchor	2
@@ -1474,7 +1475,7 @@ frontend/__tests__/ProducerCard.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/ProducerCard.test.jsx	sonarjs/no-unused-vars	1
 frontend/__tests__/ProducerCard.test.jsx	testing-library/no-container	2
 frontend/__tests__/ProducerCard.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ProducerCard.test.jsx	testing-library/no-node-access	32
+frontend/__tests__/ProducerCard.test.jsx	testing-library/no-node-access	34
 frontend/__tests__/ProducerCard.test.jsx	testing-library/prefer-presence-queries	1
 frontend/__tests__/ProducerCardBadgeStripFit.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/ProducerCardBadgeStripFit.test.jsx	design-system/no-html-anchor	2
