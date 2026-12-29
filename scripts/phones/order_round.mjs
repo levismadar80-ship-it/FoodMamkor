@@ -60,14 +60,18 @@ async function finger(css) {
   const id = await seen(css);
   await js("arguments[0].scrollIntoView({ block: 'center', behavior: 'instant' })", { [ELEMENT]: id });
   await pause(500);
-  const words = await js("return arguments[0].innerText.trim()", { [ELEMENT]: id });
   const web = await call("GET", `${S}/context`).catch(() => null);
   if (!web) return tap(css); // chromedriver on a computer
+  const spot = await js(`const r = arguments[0].getBoundingClientRect(), v = visualViewport;
+    return { x: (r.x + r.width / 2 - v.offsetLeft) / v.width, y: r.y + r.height / 2 - v.offsetTop, w: v.width }`, { [ELEMENT]: id });
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
-    const all = await call("POST", `${S}/elements`, { using: "xpath", value: `//*[contains(@text,'${words}') or contains(@label,'${words}')]` });
-    console.log(`touch «${words}»: ${all.length} on the phone's screen`);
-    await call("POST", `${S}/element/${all.at(-1)[ELEMENT]}/click`, {});
+    const view = await call("POST", `${S}/element`, { using: "xpath", value: "(//android.webkit.WebView | //XCUIElementTypeWebView)[1]" });
+    const box = await call("GET", `${S}/element/${view[ELEMENT]}/rect`);
+    const at = { x: Math.round(box.x + spot.x * box.width), y: Math.round(box.y + spot.y * (box.width / spot.w)) };
+    console.log(`touch ${css} at ${at.x},${at.y} in ${JSON.stringify(box)}`);
+    await call("POST", `${S}/actions`, { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
+      { type: "pointerMove", duration: 0, x: at.x, y: at.y }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 70 }, { type: "pointerUp", button: 0 }] }] });
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
@@ -103,30 +107,18 @@ async function look(name) {
 async function trustOwnCertificate() {
   if (await js("return !!document.querySelector('[data-testid]')").catch(() => false)) return;
   await look("certificate").catch(() => {});
-  const said = await js(`const all = [...document.querySelectorAll("a, button")];
-    const press = (e) => { e?.click(); return e?.outerHTML.slice(0, 200) };
-    return [press(all.find((e) => /details/i.test(e.id + e.textContent))), press(all.findLast((e) => /visit/i.test(e.textContent)))]`);
-  console.log("certificate page:", JSON.stringify(said));
-  await pause(1_500);
-  // Safari asks once more, in a window of its own.
-  console.log("alert:", await call("GET", `${S}/alert/text`).catch((e) => e.message));
-  await call("POST", `${S}/alert/accept`, {}).catch((e) => console.log("accept:", e.message));
-  await pause(4_000);
-  if (await js("return !!document.querySelector('[data-testid]')").catch(() => false)) return;
   const web = await call("GET", `${S}/context`);
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
-  try {
-    const button = await call("POST", `${S}/element`, { using: "xpath", value: "//XCUIElementTypeButton[contains(@name,'Visit') or contains(@name,'Continue')]" }).catch(() => null);
-    if (button) await call("POST", `${S}/element/${button[ELEMENT]}/click`, {});
-    else {
-      const source = await call("GET", `${S}/source`);
-      console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 1500));
-    }
-  } catch (error) {
-    console.log("the phone's window:", error.message); // gone by itself: the site is opening
-  } finally {
-    await call("POST", `${S}/context`, { name: web });
+  // Safari takes a real touch only: the page's own link, then a window that asks once more.
+  for (const name of ["Show Details", "visit this website", "Visit Website"]) {
+    const found = await call("POST", `${S}/elements`, { using: "xpath", value: `//*[@label='${name}' or @name='${name}']` }).catch(() => []);
+    const said = found.length ? await call("POST", `${S}/element/${found.at(-1)[ELEMENT]}/click`, {}).then(() => "touched", (e) => e.message) : "not there";
+    console.log(`certificate «${name}»: ${found.length}, ${said}`);
+    await pause(2_000);
   }
+  const source = await call("GET", `${S}/source`).catch(() => "");
+  console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 900));
+  await call("POST", `${S}/context`, { name: web });
   await pause(3_000);
   await go("/order-journey-demo").catch(() => {});
   await look("after-the-certificate");
