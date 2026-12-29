@@ -283,7 +283,7 @@ export function ParcelLeftDialog({ order, onClose, onDone }) {
     <FormDialog id="order-parcel-sent-dialog" title={title} submitLabel={title} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("tracking.lead")}</p>}
       {!practice && (
-        <Input label={<>{t("tracking.label")} <OptionalMark /></>} dir="ltr" autoComplete="off" value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
+        <Input label={<>{t("tracking.label")} <OptionalMark /></>} dir="ltr" autoComplete="off" spellCheck={false} value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
       )}
     </FormDialog>
   );

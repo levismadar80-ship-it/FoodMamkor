@@ -6,8 +6,8 @@
  * Purpose:  The tracking number on the card of a parcel that left: shown,
  *           added when it was not at hand, corrected or taken off.
  * Touches:  lib/parcel.js saveTracking.
- * Does NOT: ask for it while the parcel is marked as sent (HandedDialog in
- *           OrderDialogs.jsx) or message the customer: the number shows on
+ * Does NOT: ask for it while the parcel is marked as sent (ParcelLeftDialog
+ *           in OrderDialogs.jsx) or message the customer: the number shows on
  *           the order page.
  * Related:  OrderCard.jsx (draws it)
  * History:  MEH-4467 (creation; Sapir 29/12/2026)
@@ -42,7 +42,7 @@ function TrackingDialog({ order, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-tracking-dialog" title={t(order.tracking_number ? "tracking.change" : "tracking.add")} submitLabel={t("edit.save")} busy={busy} error={error} onClose={onClose} onSubmit={save}>
-      <Input label={t("tracking.label")} dir="ltr" autoComplete="off" value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
+      <Input label={t("tracking.label")} dir="ltr" autoComplete="off" spellCheck={false} value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("tracking.help")}</p>}
     </FormDialog>
   );
@@ -63,7 +63,7 @@ export default function OrderTracking({ order, onChanged }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm text-text" data-testid="order-tracking">
       {number && <p className="min-w-0 break-words">{tStatus("tracking", { number: isolate(number) })}</p>}
-      <Button variant="text" size="sm" className="!px-2 -mx-2" onClick={() => setOpen(true)} aria-label={number ? t("change") : undefined} data-testid="order-tracking-open">
+      <Button variant="text" size="sm" className="-my-2 -mx-2 !px-2" onClick={() => setOpen(true)} aria-label={number ? t("change") : undefined} data-testid="order-tracking-open">
         {number ? tCommon("change") : t("add")}
       </Button>
       {open && <TrackingDialog order={order} onClose={() => setOpen(false)} onDone={done} />}
