@@ -31,8 +31,6 @@ const NEXT_STEP = new Set([
   "app/[locale]/cart/CartBusinessCard.jsx",
   "app/[locale]/order/[id]/OrderBusinessLinks.jsx",
   "app/[locale]/stories/[slug]/page.js",
-  "components/RegisterNameCheck.jsx", // opens in a new tab
-  "components/public/ProductSheet.jsx", // already on a business page
   "components/public/RecipeDetail.jsx",
 ]);
 
