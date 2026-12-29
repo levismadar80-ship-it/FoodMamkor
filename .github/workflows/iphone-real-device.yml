@@ -198,16 +198,19 @@ jobs:
           curl -sSfLo "$RUNNER_TEMP/cloudflared" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x "$RUNNER_TEMP/cloudflared"
           nohup "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --url http://localhost:3000 > /tmp/tunnel.log 2>&1 &
-          for i in $(seq 1 45); do
+          base=""
+          for i in $(seq 1 30); do
             base=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
-            if [ -n "$base" ] && curl -sf -o /dev/null "$base/order-journey-demo"; then
-              echo "BASE=$base" >> "$GITHUB_ENV"
-              echo "open after ${i} attempt(s)"
-              exit 0
-            fi
+            if [ -n "$base" ] && grep -q "Registered tunnel connection" /tmp/tunnel.log; then break; fi
             sleep 2
           done
-          tail -20 /tmp/tunnel.log
+          # Asked through Cloudflare's own resolver: this machine's would keep
+          # «no such name» from a question that came too early.
+          if [ -n "$base" ] && curl -sSf -o /dev/null --doh-url https://cloudflare-dns.com/dns-query --retry 12 --retry-delay 5 --retry-all-errors "$base/order-journey-demo"; then
+            echo "BASE=$base" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          cat /tmp/tunnel.log
           exit 1
 
       - name: Walk the order on both phones
