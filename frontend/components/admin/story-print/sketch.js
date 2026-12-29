@@ -28,8 +28,21 @@ const SPOTS = [
   [88, 1130, 0.85, 0.2], [992, 1120, 0.85, -0.18], [88, 1440, 0.85, -0.1], [992, 1440, 0.8, 0.2],
   [170, 1745, 1, 0.15], [425, 1740, 0.95, -0.2], [675, 1750, 0.95, 0.12], [915, 1745, 1, -0.15],
 ];
-/** Which of the doodles stands where, so that no two alike are neighbours. */
+/** Which of the doodles stands where. */
 const ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 3, 5, 0, 6, 2];
+const NEAR = 480;
+/** The doodle of every spot. A short list comes round again, so one that a
+ * neighbour already has gives its place to the next. @param {DoodleName[]} doodles */
+export function doodlesOnPage(doodles) {
+  /** @type {DoodleName[]} */
+  const page = [];
+  SPOTS.forEach(([x, y], i) => {
+    const near = page.filter((_, k) => Math.hypot(x - SPOTS[k][0], y - SPOTS[k][1]) < NEAR);
+    const inTurn = doodles.map((_, k) => doodles[(ORDER[i] + k) % doodles.length]);
+    page.push(inTurn.find((name) => !near.includes(name)) || inTurn[0]);
+  });
+  return page;
+}
 /** How wide the wide ones are: beside the photo there is room for 138. */
 const WIDTHS = /** @type {Partial<Record<DoodleName, number>>} */ ({
   loaf: 240, croissant: 236, cheese: 212, pot: 216, lemon: 192, cake: 200, cup: 190, donut: 180, pretzel: 190, toast: 170, wheel: 190, steak: 192,
@@ -58,8 +71,8 @@ function sketchPage({ g, r, photo, at, kind }) {
   const p = penOn(g, r);
   g.fillStyle = SKETCH_PAPER;
   g.fillRect(0, 0, W, H);
-  SPOTS.forEach(([x, y], i) => {
-    const name = kind.doodles[ORDER[i] % kind.doodles.length];
+  doodlesOnPage(kind.doodles).forEach((name, i) => {
+    const [x, y] = SPOTS[i];
     const [size, turn] = fitSpot(i, name);
     g.save();
     g.translate(x, y);

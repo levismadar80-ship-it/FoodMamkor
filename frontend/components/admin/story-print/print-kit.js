@@ -66,6 +66,9 @@ function sheet(w = W, h = H) {
 
 /** @typedef {{ side: number, limit: Float32Array }} Screen */
 
+/** @param {Point[]} dots @param {number} x @param {number} y squared distance to the nearest */
+const toNearest = (dots, x, y) => dots.reduce((near, [px, py]) => Math.min(near, (x - px) ** 2 + (y - py) ** 2), Infinity);
+
 /** The dot tile of one ink: how much coverage each pixel needs to take ink.
  * @param {Point} angle @returns {Screen} */
 function buildScreen([a, b]) {
@@ -85,9 +88,7 @@ function buildScreen([a, b]) {
   const limit = new Float32Array(side * side);
   for (let y = 0; y < side; y += 1) {
     for (let x = 0; x < side; x += 1) {
-      let near = Infinity;
-      for (const [px, py] of dots) near = Math.min(near, (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2);
-      limit[y * side + x] = clamp(0, (Math.PI * near) / (pitch * pitch), 1);
+      limit[y * side + x] = clamp(0, (Math.PI * toNearest(dots, x + 0.5, y + 0.5)) / (pitch * pitch), 1);
     }
   }
   return { side, limit };

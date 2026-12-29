@@ -10,7 +10,7 @@
 import { H, TAU, W } from "./print-kit";
 import { PAINTS, brushOn } from "./poster-brush";
 import { photoIn, tagShape } from "./posters";
-import { FACE, MID, inkLines, writeKicker, writeLines } from "./words";
+import { isolated, FACE, MID, inkLines, writeKicker, writeLines } from "./words";
 
 /** @typedef {import("./print-kit").Ctx} Ctx */
 /** @typedef {import("./poster-brush").Brush} Brush */
@@ -126,7 +126,7 @@ function swellingName(g, { name }, colors) {
       sheet.g.lineJoin = "round";
       sheet.g.lineWidth = edge;
       sheet.g.strokeStyle = color;
-      for (const line of lines) sheet.g.strokeText(line.text, line.x, line.y);
+      for (const line of lines) sheet.g.strokeText(isolated(line.text), line.x, line.y);
     }
     return sheet;
   };
@@ -142,14 +142,16 @@ function swellingName(g, { name }, colors) {
   const [edge, shade, face] = [layer(EDGE, 22), layer(colors.side, 16), layer(PAINTS.white)];
   for (let i = 22; i >= 0; i -= 1) bend((i > 19 ? edge : shade).canvas, -i * 0.7, i);
   face.g.globalCompositeOperation = "source-in";
-  rows.forEach((y) => {
+  rows.forEach((y, i) => {
     const top = y - size * 0.95;
+    // The last line's colour goes on under its descenders (ק, g).
+    const tall = i === rows.length - 1 ? height - top : size * 1.12;
     face.g.save();
     face.g.beginPath();
-    face.g.rect(0, top, width, size * 1.12);
+    face.g.rect(0, top, width, tall);
     face.g.clip();
     face.g.fillStyle = stops(face.g.createLinearGradient(0, top + size * 0.2, 0, y + size * 0.05), [[0, "#FFFBE3"], [0.5, colors.name], [1, "#EE9A2E"]]);
-    face.g.fillRect(0, top, width, size * 1.12);
+    face.g.fillRect(0, top, width, tall);
     face.g.restore();
   });
   bend(face.canvas, 0, 0);

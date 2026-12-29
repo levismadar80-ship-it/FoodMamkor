@@ -11,19 +11,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SHARED from "@/lib/server-constants.json";
 import { STORY_DESIGNS, drawTaggedStory, storyLayout } from "@/components/admin/tagged-story-draw";
 import { sceneFor } from "@/components/admin/story-print/landscape";
+import { KINDS } from "@/components/admin/story-print/poster-kinds";
+import { doodlesOnPage } from "@/components/admin/story-print/sketch";
 import { isTable } from "@/components/admin/story-print/table";
+import { writeLines } from "@/components/admin/story-print/words";
 import { STORY_SAFE_BOTTOM } from "@/components/StoryCardCanvas";
 
 const LETTER = 0.55; // a letter's width as a share of the font size
 const SAFE_TOP = 250;
 const SAFE_SIDE = 60;
 const SUN_TOP = 1088 - 350 - 92; // the tips of the rays
-const PHOTO_TOP = 674; // the highest photo that has a word over it: the crate label's gold ring, with its ribbon on it
+// The top of each photo, its ring included, where words stand over it: the
+// stripes, the crate label and the stamp. The others stand lower.
+const PHOTO_TOPS = { 1: 594, 2: 674, 10: 665 };
 
-const plain = (t) => t.replace(/[\u2066\u2069]/g, "");
+const plain = (t) => t.replace(/[\u2066\u2068\u2069]/g, "");
 
-const recorder = () => {
-  const texts = [];
+const recorder = (texts = []) => {
   const state = { font: "10px x" };
   const size = () => parseFloat(state.font.split(" ").find((part) => part.endsWith("px")));
   const ctx = new Proxy(state, {
@@ -78,7 +82,7 @@ describe("storyLayout", () => {
     for (let i = 1; i < above.length; i += 1) {
       expect(above[i].y - above[i - 1].y).toBeGreaterThanOrEqual(above[i].size);
     }
-    expect(at.meta.y).toBeLessThan(PHOTO_TOP);
+    expect(at.meta.y).toBeLessThan(PHOTO_TOPS[design] ?? 674);
   });
 
   it("keeps the words of a landscape off the sun's rays", () => {
@@ -98,6 +102,19 @@ describe("storyLayout", () => {
     expect(plain(handle.text)).toBe("@dvash_harama");
     expect(handle.x).toBe(SHARED.story_tag.x * 1080);
     expect(Math.abs(handle.y - SHARED.story_tag.y * 1920)).toBeLessThan(handle.size);
+  });
+
+  it("tags the middle of the painted signs, which stand at 1536", () => {
+    expect(SHARED.story_tag.y * 1920).toBe(1536);
+  });
+});
+
+describe("doodlesOnPage", () => {
+  it.each(Object.keys(KINDS))("%s: the two edges of the page never show one doodle twice in a row", (kind) => {
+    const page = doodlesOnPage(KINDS[kind].doodles);
+    expect(page).toHaveLength(16);
+    // The spots go right, left, right, left down the page: 4, 6, 8, 10 and 5, 7, 9, 11.
+    for (let i = 4; i < 10; i += 1) expect(page[i + 2]).not.toBe(page[i]);
   });
 });
 
@@ -142,9 +159,10 @@ describe("sceneFor", () => {
 describe("drawTaggedStory", () => {
   let missing;
   let loaded;
+  let written; // on every canvas: a landscape writes on the plate of each ink
   const newCanvas = document.createElement.bind(document);
   beforeEach(() => {
-    [missing, loaded] = ["", []];
+    [missing, loaded, written] = ["", [], []];
     vi.stubGlobal(
       "Image",
       class {
@@ -165,7 +183,7 @@ describe("drawTaggedStory", () => {
       },
     );
     vi.spyOn(document, "createElement").mockImplementation((tag, ...rest) =>
-      tag === "canvas" ? { getContext: () => recorder().ctx } : newCanvas(tag, ...rest),
+      tag === "canvas" ? { getContext: () => recorder(written).ctx } : newCanvas(tag, ...rest),
     );
   });
   afterEach(() => {
@@ -197,6 +215,17 @@ describe("drawTaggedStory", () => {
     },
   );
 
+  it.each(DESIGNS)("design %i writes the name and the handle that is tagged", async (design) => {
+    const { texts } = await draw(design);
+    expect([...texts, ...written]).toEqual(expect.arrayContaining(["דבש הרמה", "@dvash_harama"]));
+  });
+
+  it("keeps the direction of a Latin name, so its full stop stays at the end", () => {
+    const raw = [];
+    writeLines({ fillText: (text) => raw.push(text) }, [{ text: "Joe's Farm Co.", x: 0, y: 0, size: 50, weight: 700 }]);
+    expect(raw).toEqual(["\u2068Joe's Farm Co.\u2069"]);
+  });
+
   it.each(["res.cloudinary.com", "story-skies"])("draws nothing when %s does not load", async (part) => {
     missing = part;
     const { ok, texts } = await draw(0);
@@ -219,6 +248,11 @@ describe("drawTaggedStory", () => {
     );
     await draw(0);
     expect(names).toContain("story rubik");
+    expect(names).not.toContain("story hand");
+    await draw(5);
+    expect(names).toContain("story hand");
+    await draw(9);
+    expect(names).toContain("story suez");
     expect(names).not.toContain("rubik"); // app/fonts.js, Hebrew only
   });
 

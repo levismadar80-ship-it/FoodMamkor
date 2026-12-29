@@ -391,6 +391,8 @@ export async function drawTaggedStory(canvas, story, design = 0) {
     poster?.fonts ? loadFaces([FACES[poster.fonts]]) : null,
   ]);
   if (!photo || (!poster && !sky)) return false;
+  // Several posts may wait on one screen: the page breathes between two drawings.
+  await new Promise((done) => setTimeout(done));
   canvas.width = W;
   canvas.height = H;
   const layout = storyLayout(ctx, story, design);
