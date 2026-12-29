@@ -58,7 +58,7 @@ describe("ProductVariantsField (MEH-3617)", () => {
 
   describe("what each option costs the owner", () => {
     const one = { id: S, name: "קטנה", price_agorot: 4500, in_stock: true };
-    const costOf = (i) => screen.queryAllByLabelText("cost_label")[i];
+    const costOf = (i) => screen.queryAllByLabelText(/^cost_label/)[i];
 
     it("the admin's editor has no cost field and sends none", () => {
       render(<ProductVariantsField productId={P} variants={[one]} onSaved={() => {}} />);

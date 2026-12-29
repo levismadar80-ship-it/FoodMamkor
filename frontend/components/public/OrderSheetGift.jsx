@@ -33,6 +33,7 @@ import { stripDirectionMarks } from "@/lib/validators";
  */
 export default function OrderSheetGift({ gift, onChange }) {
   const t = useTranslations("producer.detail.order_sheet.gift");
+  const tErr = useTranslations("error.api");
   const heading = useId();
   // As in OrderSheetPhone: a wrong number is said once she has left the field.
   const [left, setLeft] = useState(false);
@@ -57,7 +58,7 @@ export default function OrderSheetGift({ gift, onChange }) {
               value={gift.phone}
               onChange={(e) => set({ phone: stripDirectionMarks(e.target.value) })}
               onBlur={() => setLeft(true)}
-              error={badPhone ? t("phone_bad") : undefined}
+              error={badPhone ? tErr("order_gift_phone") : undefined}
               helperText={t("phone_help")}
               data-testid="order-sheet-gift-phone"
             />

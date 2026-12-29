@@ -86,7 +86,7 @@ export default function CardPhotoStatus({ producer, now, status, underControl = 
     >
       <span
         data-testid={shown.testId}
-        className={`max-w-full rounded-xl border border-border bg-surface-card px-1.5 py-0.5 text-2xs sm:px-2 sm:text-xs font-semibold leading-snug ${shown.tone}`}
+        className={`max-w-full rounded-lg border border-border bg-surface-card px-1.5 py-0.5 text-2xs sm:px-2 sm:text-xs font-semibold leading-snug ${shown.tone}`}
       >
         {shown.long ? (
           <>

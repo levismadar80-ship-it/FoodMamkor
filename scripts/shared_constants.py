@@ -243,6 +243,8 @@ def build() -> dict[str, object]:
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,
+        # The letters a name on an order must have (count_letters).
+        "order_name_min_letters": product_order_buy._MIN_NAME_LETTERS,
         # MEH-4876: an order sent as a gift.
         "order_gift_name_max": product_order_gift.GIFT_NAME_MAX,
         "order_gift_message_max": product_order_gift.GIFT_MESSAGE_MAX,

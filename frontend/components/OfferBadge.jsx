@@ -194,7 +194,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex min-w-0 items-start gap-1 rounded-xl border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
+        className={`inline-flex min-w-0 items-start gap-1 rounded-lg border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
       >
         <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
         <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-photo-lead="">{content}</span>

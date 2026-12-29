@@ -30,7 +30,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
  *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.

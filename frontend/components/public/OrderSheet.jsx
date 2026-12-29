@@ -371,7 +371,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
-    if (inert || !slot || !quote || submitting.current || giftRefused(gift, (key) => setError(t(key)))) return;
+    if (inert || !slot || !quote || submitting.current || giftRefused(gift, (key) => setError(tErr(`api.${key}`)))) return;
     submitting.current = true;
     setBusy(true);
     setError(null);

@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
+import OptionalMark from "@/components/ui/OptionalMark";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -260,7 +261,7 @@ function CostField({ id, row, productPrice, onChange }) {
   return (
     <>
       <div className="w-40">
-        <Input id={id} size="sm" label={t("cost_label")} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
       </div>
       {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
       <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>

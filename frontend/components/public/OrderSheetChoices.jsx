@@ -72,9 +72,6 @@ export function PlaceChoice({ places, value, onChange }) {
   );
 }
 
-// What the server asks of a name: two letters (schemas/product_order_buy.py
-// _MIN_NAME_LETTERS), so spaces or a digit do not pass for one.
-const MIN_NAME_LETTERS = 2;
 const lettersIn = (/** @type {string} */ text) => (text.match(/[א-תa-zA-Z]/g) ?? []).length;
 
 /**
@@ -85,7 +82,7 @@ const lettersIn = (/** @type {string} */ text) => (text.match(/[א-תa-zA-Z]/g) 
 export function NameField({ value, onChange, testId = "order-sheet-name" }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [left, setLeft] = useState(false);
-  const bad = left && value !== "" && lettersIn(value) < MIN_NAME_LETTERS;
+  const bad = left && value !== "" && lettersIn(value) < SHARED.order_name_min_letters;
   return (
     <Input
       label={t("name")}
