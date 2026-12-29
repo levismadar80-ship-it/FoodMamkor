@@ -42,7 +42,9 @@ const THEMES = [["light", ":root"], ["dark", ':root[data-theme="dark"]']];
 describe("the quiet button's fill", () => {
   it("every ground class picks its fill", () => {
     expect(css).toMatch(/\.bg-background-alt \{\s*--quiet-fill: var\(--quiet-on-beige\);/);
-    const reset = css.match(/((?:\.bg-[a-z-]+,?\s*)+)\{\s*--quiet-fill: var\(--quiet-on-light\);/)[1];
+    const end = css.indexOf(" {\n  --quiet-fill: var(--quiet-on-light);\n}\n.quiet-fill");
+    expect(end, "the light grounds' rule").toBeGreaterThan(-1);
+    const reset = `${css.slice(css.lastIndexOf("}", end), end)} `;
     for (const ground of GROUNDS.light) expect(reset).toMatch(new RegExp(`\\.bg-${ground}[,\\s]`));
   });
 
@@ -74,7 +76,7 @@ export function greenOutlinePill(text) {
   const tokens = text.split(/\s+/);
   const has = (re) => tokens.some((token) => re.test(token));
   return (
-    has(/^border-(?:action-)?primary(?:\/\d+)?$/) &&
+    tokens.some((token) => /^border-(?:action-)?primary$/.test(token.split("/")[0])) && // «/20» or not
     has(/^text-(?:action-)?primary(?:-dark)?$/) &&
     has(/^rounded-full$/) &&
     has(/^(?:min-h-|py-3$)/) &&
