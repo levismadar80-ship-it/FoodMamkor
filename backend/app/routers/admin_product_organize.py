@@ -46,7 +46,7 @@ from app.schemas.catalog import (
     ProductSourceSuggestionOut,
 )
 from app.schemas.schemas import AdminProductPriceIn, ProductGroupOut, ProductOut
-from app.services.owner_products import apply_product_update
+from app.services.owner_products import apply_product_update, clear_featured
 from app.services import product_organize as svc
 from app.services.product_source import set_product_source
 from app.services.product_source_match import suggestions_for
@@ -211,12 +211,7 @@ def admin_set_product_hidden(  # noqa: PLR0913 — FastAPI-injected parameters
     product = _scoped_product(db, producer_id, product_id, published_only=True)
     if body.hidden and product.hidden_by_admin_at is None:
         product.hidden_by_admin_at = utc_now()
-        # A hidden product is not the business's featured one any more; the
-        # page would fall back to the stored name (producer_queries.py:179).
-        producer = product.producer
-        if producer is not None and producer.top_product_id == product.id:
-            producer.top_product_id = None
-            producer.top_product_name = None
+        clear_featured(product.producer, product)
     elif not body.hidden:
         product.hidden_by_admin_at = None  # type: ignore[assignment]
     db.commit()

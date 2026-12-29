@@ -153,8 +153,10 @@ def _reaches_generation(mod: str, func: str, seen: set) -> bool:
     return _reaches(
         mod,
         func,
-        lambda m, node: m in GENERATION
-        and bool(CALLS_AI.search(ast.get_source_segment(SRC[m], node) or "")),
+        lambda m, node: (
+            m in GENERATION
+            and bool(CALLS_AI.search(ast.get_source_segment(SRC[m], node) or ""))
+        ),
         seen,
     )
 
@@ -207,7 +209,9 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
     found = _generation_routes()
     paths = {r.path for r, _ in found}
     # CONTROL: the known capped route is found, and passes the check.
-    assert CONTROL_CAPPED in paths, f"walker lost the control route; found {sorted(paths)}"
+    assert CONTROL_CAPPED in paths, (
+        f"walker lost the control route; found {sorted(paths)}"
+    )
     ctl = next((r, m) for r, m in found if r.path == CONTROL_CAPPED)
     assert _has_business_daily_cap(ctl[1], ctl[0].func)
     owner = [(r, m) for r, m in found if "require_admin" not in r.deps]
@@ -273,7 +277,7 @@ _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 
 # Modules whose model call does NOT spend the ceiling, and why. Moderation
 # keeps running above it (the card); the chat's intent call spends its own
-# unit in routers/chat.py `_live_data_context`, before it calls classify().
+# unit in routers/chat.py `_live_data_context`, before it calls choose_lookup().
 BUDGET_EXEMPT = {
     "app.routers.health": "the key check: one output token, cached for a minute",
     "app.services.approved_edit_moderation": "moderation on save",
@@ -420,7 +424,11 @@ def _reaches(mod: str, func: str, pred, seen: set) -> bool:
     if pred(mod, node):
         return True
     for n in ast.walk(node):
-        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in mods:
+        if (
+            isinstance(n, ast.Attribute)
+            and isinstance(n.value, ast.Name)
+            and n.value.id in mods
+        ):
             if _reaches(mods[n.value.id], n.attr, pred, seen):
                 return True
         elif isinstance(n, ast.Name) and (
@@ -475,8 +483,12 @@ def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
     assert _reaches(chat[1], chat[0].func, _spends_budget, set())
     # the save moderation helper reaches the model and spends nothing, so the
     # spend predicate can say no (red half of the instrument).
-    assert _reaches("app.services.moderation_common", "run_fast_verdict", _calls_model, set())
-    assert not _reaches("app.services.moderation_common", "run_fast_verdict", _spends_budget, set())
+    assert _reaches(
+        "app.services.moderation_common", "run_fast_verdict", _calls_model, set()
+    )
+    assert not _reaches(
+        "app.services.moderation_common", "run_fast_verdict", _spends_budget, set()
+    )
     missing = sorted(
         f"{','.join(sorted(r.methods))} {r.path}"
         for r, m in found
@@ -510,11 +522,15 @@ def test_validate_over_the_ceiling_answers_without_the_model(client, db, monkeyp
         "validate_experience",
         lambda *a, **k: calls.append(a) or {"status": "FLAGGED"},
     )
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
+    res = client.post(
+        "/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers
+    )
     assert res.status_code == 200
     assert res.json()["status"] == "APPROVED"
     assert calls == []
     # Control: under the ceiling the model's verdict comes through.
     monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: True)
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
+    res = client.post(
+        "/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers
+    )
     assert res.json()["status"] == "FLAGGED" and len(calls) == 1

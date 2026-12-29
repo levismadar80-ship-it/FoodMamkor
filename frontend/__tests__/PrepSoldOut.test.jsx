@@ -181,6 +181,19 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
   });
 
+  // MEH-4467: how many of the confirmed customers the site emails; the WhatsApp stays.
+  it.each([
+    [undefined, null], [0, null],
+    [1, "לקוח אחד יקבל על זה גם מייל מהאתר."],
+    [3, "3 לקוחות יקבלו על זה גם מייל מהאתר."],
+  ])("emailed: %s", async (emailed, text) => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
+    expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
+    expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
+  });
+
   it("a failed call keeps the question open with the error", async () => {
     await show([line()]);
     fireEvent.click(await screen.findByTestId("sold-out-open"));

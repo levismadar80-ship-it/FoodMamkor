@@ -135,9 +135,11 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
-    await waitFor(() =>
-      expect(toastMock.info).toHaveBeenCalledWith("producers.request_changes.approve_blocked_info"),
-    );
+    // Why the window opened is said inside it: a toast is under the window, and
+    // on a phone the sheet covers it whole.
+    const why = await screen.findByText("producers.request_changes.approve_blocked_info");
+    expect(screen.getByRole("dialog")).toContainElement(why);
+    expect(toastMock.info).not.toHaveBeenCalled();
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 

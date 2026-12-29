@@ -671,6 +671,15 @@
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     },
+    "mehamakor-past-bugs": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-27",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (Sapir 27/12/2026). Prose only: bug patterns taken from this repo's own merged fixes. No shell, no network, no env reads. It names scripts/pr/bug-history.py, which lives outside the skill folder.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "mehamakor-social-comments": {
       "source": "local",
       "author_verified": false,

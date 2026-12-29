@@ -32,6 +32,7 @@ import { quantityRule } from "@/lib/order-quantity";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 const THUMB_PX = 160;
 const SMALL_THUMB_PX = 64;
@@ -46,15 +47,16 @@ const SMALL_THUMB_PX = 64;
  */
 function CardBody({ card, textRow, href, add }) {
   const t = useTranslations("producers.product_results");
+  const intent = useIntentPrefetch();
   const cityLabel = useCityLabel();
   return (
     <div className={textRow ? "flex flex-1 items-start gap-3 p-3" : "flex flex-1 flex-col"}>
       {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
       {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0 rounded-md" decorative />}
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
-        <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
+        <span className="font-medium text-text line-clamp-2 transition-colors duration-fast ease-quart group-hover:text-primary" data-testid="search-product-name">
           {href ? (
-            <Link href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
+            <Link prefetch={false} {...intent(href)} href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
               {card.name}
             </Link>
           ) : card.name}
@@ -120,7 +122,9 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
     }
   };
   return (
-    <article className="relative flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
+    // MEH-4467: with a mouse the card answers like a business card (docs/DESIGN.md
+    // «Hover», LOCKED: name and border turn primary, no shadow); the demo is no link.
+    <article className={`relative flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden ${demo ? "" : "group transition-colors duration-fast ease-quart hover:border-primary"}`} data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       <CardBody
         card={card}
         textRow={asText}

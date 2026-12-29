@@ -100,6 +100,18 @@ export function freeDeliveryThreshold(offer, today) {
   return { value: offer.threshold_value, unit: offer.threshold_unit };
 }
 
+/**
+ * Whether the business card's photo shows this offer. Not a free-delivery total
+ * (the delivery line says it) and not a first-order promo (business page only).
+ * @param {any} offer
+ * @param {string} today `YYYY-MM-DD` in Israel, from useIsraelToday().
+ */
+export function isPhotoOffer(offer, today) {
+  if (!offer || !OFFER_TYPES.has(offer.offer_type) || offer.offer_type === "first_order") return false;
+  if (offer.offer_type === CUSTOM && !(offer.headline ?? "").trim()) return false;
+  return isWithinWindow(offer, today) && !freeDeliveryThreshold(offer, today);
+}
+
 export default function OfferBadge({ offer, variant = "badge", className = "" }) {
   const t = useTranslations("producer.offer");
   const today = useIsraelToday();
@@ -176,17 +188,32 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     content = t(`text.${offer.offer_type}`);
   }
 
-  if (variant === "chip") {
-    // MEH-2602: max-w-full + the text's min-w-0 let `truncate` engage. With
-    // w-fit alone the chip grew past the card and the card's overflow clipped
-    // it mid-word, with no «…» (staging sweep 29/10).
+  // First in the line of badges on the business card's photo: a long offer takes
+  // two lines and then «…» (Sapir 28/12); the business page has it whole.
+  if (variant === "photo") {
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
+        className={`inline-flex min-w-0 items-start gap-1 rounded-lg border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
       >
-        <Gift size={12} weight="fill" aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 truncate">{content}</span>
+        <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-photo-lead="">{content}</span>
+      </span>
+    );
+  }
+
+  if (variant === "chip") {
+    // MEH-2602: max-w-full + the text's min-w-0 keep the chip inside the card.
+    // An owner's own offer is often longer than a narrow card, and one line cut
+    // the part that says what you get. Two lines say it; the whole offer is on
+    // the business page (MEH-4467, Sapir 28/12: four lines were too long).
+    return (
+      <span
+        data-testid="offer-chip"
+        className={`inline-flex w-fit max-w-full items-start gap-1 rounded-lg bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
+      >
+        <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0 break-words line-clamp-2">{content}</span>
       </span>
     );
   }

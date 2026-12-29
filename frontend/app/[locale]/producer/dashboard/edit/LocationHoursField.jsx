@@ -158,9 +158,10 @@ export default function LocationHoursField({
         </p>
       )}
 
-      {/* rem of a container query follows the reader's text size: only enlarged
-          text puts the two times of a range one under the other. */}
-      <div className="[container:hours/inline-size] space-y-2">
+      {/* The four pickers of a range are about 280px and do not shrink. Where
+          that does not fit (a 320px screen, enlarged text) the two times go one
+          under the other; a fixed limit here let the page grow instead. */}
+      <div className="space-y-2">
         {DAY_KEYS.map((key, i) => {
           const day = days[i];
           const issueReason = issueByDay.get(i);
@@ -182,7 +183,7 @@ export default function LocationHoursField({
                     return (
                       <div key={rangeIdx} className="flex flex-wrap items-center gap-1">
                         {/* HH:MM–HH:MM reads left to right on the RTL page. rtl-ok */}
-                        <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-1.5" dir="ltr">
+                        <div className="flex flex-wrap items-center gap-1.5" dir="ltr">
                           <TimeOfDaySelect
                             value={range.from}
                             onChange={(v) => patchRange(i, rangeIdx, { from: v })}

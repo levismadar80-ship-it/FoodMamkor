@@ -813,6 +813,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "it in /admin/testimonials",
         ),
     ),
+    "POST /upload/person-photo/orders": (
+        d(
+            "private",
+            "<file>",
+            "the buyer's photo on a custom order: only the buyer and that "
+            "business see it (MEH-4390)",
+        ),
+    ),
     "POST /upload/request-photo": (
         d(
             "admin_review",

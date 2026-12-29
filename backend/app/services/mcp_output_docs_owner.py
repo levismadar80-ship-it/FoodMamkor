@@ -63,6 +63,20 @@ _PRODUCT_FIELDS: Docs = {
     "vegan": "True when she stated it is vegan.",
     "vegetarian": "True when she stated it is vegetarian.",
     "gluten_free": "True when she ticked gluten free in the dashboard; only there.",
+    "discount": "Its one discount; null = none.",
+    "discount.kind": "sale, set (several units for one price) or quantity_percent.",
+    "discount.price_ils": "The sale price, or the price of the whole set, in shekels; null when a sale is a percent.",
+    "discount.regular_price_ils": "A sale: the regular price it replaces; null when it is a percent.",
+    "discount.percent": "A sale in percent, on every option of the product.",
+    "discount.last_day": "The sale's last day (YYYY-MM-DD).",
+    "discount.units": "How many units the set holds.",
+    "discount.steps": "Percent off by quantity, smallest quantity first.",
+    "discount.steps[].from_units": "From this many units in one order.",
+    "discount.steps[].percent": "Percent off all of them.",
+    "discount.applies_now": "False = kept but not charged now: the regular price changed.",
+}
+_DISCOUNT: Docs = {
+    k: v for k, v in _PRODUCT_FIELDS.items() if k.split(".")[0] == "discount"
 }
 OWNER_PAGE_DOCS: dict[str, Docs] = {
     "get_my_page": {
@@ -154,6 +168,16 @@ def _states(prefixes: tuple[str, ...], fields: Docs) -> Docs:
 _PRODUCT_STATE: Docs = {"product_id": "The product."} | {
     k: v for k, v in _PRODUCT_FIELDS.items() if k != "id"
 }
+_DISCOUNT_WRITE: Docs = {
+    **_PAGE_WRITE_ENVELOPE,
+    **_states(("before", "after"), _DISCOUNT),
+    "will_apply": "Exactly what confirm=true will save.",
+    "will_apply.product_id": "The product.",
+    "note": "Something she should know before she says yes.",
+    "product": "The product as saved.",
+    **_under("product.", _PRODUCT_FIELDS),
+    "dashboard_url": "Where she edits products herself.",
+}
 OWNER_PAGE_DOCS.update(
     {
         "update_page_details": {
@@ -173,10 +197,23 @@ OWNER_PAGE_DOCS.update(
         "update_product": {
             **_PAGE_WRITE_ENVELOPE,
             **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
+            "note": "Something she should know before she says yes.",
             "product": "The product as saved.",
             **_under("product.", _PRODUCT_FIELDS),
             "dashboard_url": "Where she edits products herself.",
         },
+        "set_product_discount": {
+            **_DISCOUNT_WRITE,
+            "will_apply.kind": "The kind of discount.",
+            "will_apply.price_ils": "The sale price, or the price of the set.",
+            "will_apply.percent": "The sale's percent.",
+            "will_apply.last_day": "The sale's last day (YYYY-MM-DD).",
+            "will_apply.units": "How many units the set holds.",
+            "will_apply.steps": "The steps, smallest quantity first.",
+            "will_apply.steps[].from_units": "From this many units.",
+            "will_apply.steps[].percent": "Percent off.",
+        },
+        "remove_product_discount": _DISCOUNT_WRITE,
         "create_product": {
             **_PAGE_WRITE_ENVELOPE,
             **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
@@ -537,6 +574,7 @@ OUTPUT_DOCS.update(
             ),
             "before": "How many events she has now.",
             "before.events": "The count.",
+            "note": "Something she should know before she says yes.",
             "event": "The new event as saved (the first one when it repeats).",
             **_under("event.", _EVENT),
             "created_count": "How many events were added (more than 1 when it repeats weekly).",
@@ -547,6 +585,7 @@ OUTPUT_DOCS.update(
             **_PAGE_WRITE_ENVELOPE,
             **_states(("will_apply", "before", "after"), _EVENT_ARGS),
             "will_apply.event_id": "The event it will change.",
+            "note": "Something she should know before she says yes.",
             "event": "The event as saved.",
             **_under("event.", _EVENT),
             "dashboard_url": "Where she manages her events herself.",
@@ -709,6 +748,7 @@ OUTPUT_DOCS.update(
             **_states(("will_apply", "before", "after"), _WORKSHOP_ARGS),
             "will_apply.workshop_id": "The workshop it will change.",
             "before.sessions[].spots_left": _WORKSHOP["sessions[].spots_left"],
+            "after.sessions[].spots_left": _WORKSHOP["sessions[].spots_left"],
             "note": "Something she should know before she says yes.",
             "workshop": "The workshop as saved.",
             **_under("workshop.", _WORKSHOP),

@@ -31,7 +31,7 @@ import DateTile from "@/components/DateTile";
 import EntityCover from "@/components/EntityCover";
 import OffNotice from "@/components/ui/OffNotice";
 import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
-import { toEventEntry } from "@/lib/event-entry";
+import { FEW_SPOTS, toEventEntry } from "@/lib/event-entry";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
@@ -78,8 +78,6 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
-const FEW_SPOTS = 3;
-
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");

@@ -37,6 +37,18 @@ def has_started(day: date, at: time | None) -> bool:
     return at is not None and israel_now().time() >= at
 
 
+def is_under_way(item: Any) -> bool:
+    """MEH-4467: it started today and its end time is still ahead, so guests may
+    be on their way. An item with no end time is never «under way»."""
+    end = getattr(item, "end_time", None)
+    return bool(
+        end is not None
+        and item.event_date == israel_today()
+        and has_started(item.event_date, item.event_time)
+        and israel_now().time() < end
+    )
+
+
 def is_over(item: Any) -> bool:
     """An event or experience with nothing left to come: it started, and a
     course (whose own date is its FIRST meeting) started its last one. Says

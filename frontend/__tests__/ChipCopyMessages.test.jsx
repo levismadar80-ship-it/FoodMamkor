@@ -42,7 +42,7 @@ describe("MEH-2748 — chip registries carry no words", () => {
     for (const key of AXIS_KEYS) {
       expect(msgs.filter_axes[key].label, key).toBeTruthy();
       // subtext exists exactly where the axis says it does
-      expect(Boolean(msgs.filter_axes[key].subtext), `${key}.subtext`).toBe(FILTER_AXES[key].hasSubtext);
+      expect(Boolean(msgs.filter_axes[key].subtext), `${key}.subtext`).toBe(FILTER_AXES[key].hasSubtext && !FILTER_AXES[key].subtextKey);
     }
   });
 
@@ -57,6 +57,7 @@ describe("MEH-2748 — chip registries carry no words", () => {
     expect(LABEL_KEY_AXES.sort()).toEqual([
       ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
       ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467: «מי משגיח»
+      "accessible_entrance", "delivery_nationwide", // MEH-4467: the business page's own words
       "event", "experience", "group_buy", "kashrut_dairy", "kashrut_meat", "kashrut_parve", "rescue_today",
     ].sort());
     for (const key of LABEL_KEY_AXES) {
@@ -73,6 +74,15 @@ describe("MEH-2748 — chip registries carry no words", () => {
 
 describe("MEH-2748 — the resolver", () => {
   const t = (k) => `T(${k})`;
+
+  it("the price line says which price is read (MEH-4467)", () => {
+    expect(he.filter_axes.price_30.subtext).toBe("לפי המחיר ליחידה או לקילו");
+  });
+
+  it.each([["he", he], ["en", en]])("every subtextKey has its words in %s", (_name, msgs) => {
+    const keys = AXIS_KEYS.map((key) => FILTER_AXES[key].subtextKey).filter(Boolean);
+    expect(keys.filter((key) => !at(msgs, key))).toEqual([]);
+  });
 
   it("an axis with labelKey reads that key (MEH-3824)", () => {
     const [chip] = chipsForKeys(["group_buy"]);

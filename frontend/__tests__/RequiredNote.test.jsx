@@ -38,6 +38,7 @@ const WITHOUT = {
     "components/group-buy/GroupBuyBulkPriceFields.jsx",
     "components/group-buy/GroupBuyPriceTiersFields.jsx",
     "components/public/OrderAddressFields.jsx",
+    "components/public/OrderSheetChoices.jsx",
     "components/public/OrderSheetGift.jsx",
     "components/public/OrderSheetPhone.jsx",
   ],

@@ -19,10 +19,11 @@
 import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 import { dateTimeFormat } from "@/lib/intl-cache";
+import SHARED from "@/lib/server-constants.json";
 
 // Server floor (schemas.py: `v < 1800`). Shared so the literal isn't retyped
 // in each form file (MEH-1393 client↔server-constant-drift family).
-export const MIN_ESTABLISHED_YEAR = 1800;
+export const MIN_ESTABLISHED_YEAR = SHARED.min_established_year;
 
 /**
  * The current calendar year in Asia/Jerusalem — parity with the server's

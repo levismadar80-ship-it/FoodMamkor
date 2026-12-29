@@ -12,7 +12,8 @@
  *           choose the fields: the server sends only what the holder may see.
  * Related:  components/dashboard/orders/HandoverLinkCard.jsx (makes the link),
  *           OrderDayRow.jsx (the owner's fuller row)
- * History:  MEH-4232 (creation, 22/12/2026)
+ * History:  MEH-4232 (creation, 22/12/2026);
+ *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,6 +39,10 @@ import { readHandoverList } from "@/lib/order-handover";
 import { dayLabel, handoverOf, hhmm, localPhone, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";
+
+// The holder looks at this page all day: an order added, cancelled or handed
+// over since must not wait for a tap on «רענון הרשימה».
+const CHECK_EVERY_MS = 60_000;
 
 /** @param {{ order: any }} props */
 function When({ order }) {
@@ -98,7 +103,7 @@ function HandoverRow({ order, pickup }) {
           <p className="font-semibold text-text [overflow-wrap:anywhere]">{order.customer_name}</p>
           <p className="text-sm text-fg-muted"><When order={order} /></p>
         </div>
-        {pickup && order.pickup_code && (
+        {order.pickup_code && (
           <p className="shrink-0 text-end" data-testid="handover-code">
             <span className="block text-xs text-fg-muted">{t("code")}</span>
             <span className="text-xl font-bold tabular-nums text-primary" dir="ltr">{order.pickup_code}</span>
@@ -157,6 +162,9 @@ function HandoverList({ list, busy, onRefresh }) {
   );
 }
 
+// 422: a token that no list could have.
+const LINK_GONE = new Set([404, 410, 422]);
+
 export default function HandoverListClient() {
   const t = useTranslations("order_handover");
   const token = useRef(/** @type {string | null} */ (null));
@@ -177,7 +185,9 @@ export default function HandoverListClient() {
         const code = err?.response?.status;
         // 404: stopped, expired, replaced or never a link. A list already on
         // screen goes too: its link no longer opens it.
-        const dead = Boolean(code && code < 500 && code !== 429);
+        // Any other refusal passes, and the list is read again by itself: it
+        // must not take the addresses from a driver on the way.
+        const dead = LINK_GONE.has(code);
         settle((was) => ({ list: dead ? null : was.list, dead, failed: !dead, busy: false }));
       });
   }, []);
@@ -197,6 +207,22 @@ export default function HandoverListClient() {
     window.addEventListener("hashchange", reopen);
     return () => window.removeEventListener("hashchange", reopen);
   }, [load]);
+
+  // A read that fails keeps the list and says it did not load; the next one
+  // that works clears it. A link that stopped working ends the checks.
+  const shown = Boolean(state.list);
+  useEffect(() => {
+    if (!shown) return undefined;
+    const check = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = setInterval(check, CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [shown, load]);
 
   const refresh = () => {
     setState((was) => ({ ...was, busy: true }));

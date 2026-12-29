@@ -406,3 +406,13 @@ def test_pickup_hours_with_nowhere_to_pick_up_offer_no_pickup_time(
     assert offered(bare) == (set(), True)
     assert offered(home) == ({"pickup"}, False)
     assert offered(point) == ({"pickup"}, False)
+
+
+def test_a_card_carries_the_minimum_of_an_order_on_the_site(client, db, flag_on):
+    taking = _business(db, enabled=True)
+    settings = db.query(ProducerOrderSettings).filter_by(producer_id=taking.id).one()
+    settings.min_order_agorot = 15000
+    db.commit()
+    rows = {r["id"]: r for r in client.get("/producers").json()}
+    assert rows[str(taking.id)]["takes_site_orders"] is True
+    assert rows[str(taking.id)]["site_order_minimum_agorot"] == 15000

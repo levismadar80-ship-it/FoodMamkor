@@ -420,7 +420,9 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     expect(textbox(dialog)).toHaveValue("חסרה תמונה. יש להעלות לפחות תמונה אחת");
     expect(submitBtn(dialog)).toHaveTextContent("שליחת בקשת השלמה");
     expect(submitBtn(dialog)).not.toBeDisabled();
-    expect(toastMock.info).toHaveBeenCalledWith("לא ניתן לאשר עדיין.");
+    // inside the window, not a toast under it
+    expect(within(dialog).getByTestId("decision-note")).toHaveTextContent("לא ניתן לאשר עדיין.");
+    expect(toastMock.info).not.toHaveBeenCalled();
 
     fireEvent.click(submitBtn(dialog));
     await waitFor(() =>

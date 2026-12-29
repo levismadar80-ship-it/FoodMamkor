@@ -12,6 +12,7 @@ import PrepayButton from "@/components/ui/PrepayButton";
 import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
+import { bloomOnShow } from "@/lib/bloom-on-show";
 
 /**
  * Module:   RescueConfirmation
@@ -74,9 +75,9 @@ function rescuePaymentLines(order, prepay) {
 /**
  * @param {{ order: any, onCancel?: any, cancelling?: boolean, place?: any,
  *   prepay?: { link: string | null, timing: string | null } | null,
- *   children?: import("react").ReactNode }} props
+ *   children?: import("react").ReactNode, justReserved?: boolean }} props justReserved: in this visit, a moment ago
  */
-export default function RescueConfirmation({ order, onCancel, cancelling = false, place = null, prepay = null, children = null }) {
+export default function RescueConfirmation({ order, onCancel, cancelling = false, place = null, prepay = null, children = null, justReserved = false }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
@@ -117,6 +118,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
           on purpose. */}
       <p
         dir="ltr"
+        ref={justReserved ? bloomOnShow : undefined}
         data-testid="rescue-confirmation-code"
         className="font-headline-md font-bold text-text tracking-[0.2em] mt-2"
         style={{ fontSize: "56px", lineHeight: 1.1 }}

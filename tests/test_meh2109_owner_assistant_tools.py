@@ -168,9 +168,56 @@ def test_her_button_applies_the_change_once(db, monkeypatch):
     assert first.ok is True
     db.refresh(producer)
     assert producer.short_description == NEW_SHORT
+    # A second press of the same button (a lost answer, a double tap) says
+    # «saved», never «not saved», and does not run the tool again.
+    monkeypatch.setattr(tools, "_call_tool", lambda *_a, **_k: pytest.fail("ran twice"))
     again = _confirm(db, user, change)
-    assert again.ok is False
-    assert again.reply == chat_owner.LINES["he"]["change_stale"]
+    assert (again.ok, again.reply) == (True, chat_owner.LINES["he"]["change_saved"])
+
+
+def test_a_second_press_while_the_first_ones_pings_run_says_saved(db, monkeypatch):
+    """Review 27/12: the save commits, then its pings run before the answer.
+    A press in that time used to meet a spent token and say «not saved»."""
+    from app.services import mcp_owner_page_writes
+
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    during = []
+    real = mcp_owner_page_writes._run_after_commit
+
+    def slow_pings(tasks):
+        during.append(_confirm(db, user, change))
+        real(tasks)
+
+    monkeypatch.setattr(mcp_owner_page_writes, "_run_after_commit", slow_pings)
+    assert _confirm(db, user, change).ok is True
+    assert [(o.ok, o.reply) for o in during] == [
+        (True, chat_owner.LINES["he"]["change_saved"])
+    ]
+
+
+def test_a_used_button_sent_with_other_arguments_is_not_taken_as_saved(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    assert _confirm(db, user, change).ok is True
+    out = _confirm(db, user, change, arguments={"short_description": "משהו אחר"})
+    assert (out.ok, out.reply) == (False, chat_owner.LINES["he"]["change_stale"])
+    db.refresh(producer)
+    assert producer.short_description == NEW_SHORT
 
 
 def test_the_button_refuses_arguments_other_than_the_preview(db, monkeypatch):

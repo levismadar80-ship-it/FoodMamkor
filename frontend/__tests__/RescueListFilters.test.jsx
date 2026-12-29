@@ -53,6 +53,8 @@ vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmi
   </div>
 ) }));
 vi.mock("@/i18n/navigation", () => ({
+  // A business card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={typeof href === "string" ? href : "#"} {...rest}>
@@ -342,16 +344,16 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     expect(trigger.textContent).toBe(he.home.location.choose_locality);
   });
-  // MEH-3080 (Sapir 23/12): the header's city button offers the saved city, as on the other lists.
-  it("hands the header the saved city, and one tap filters by it", async () => {
+  // Sapir 28/12: the header's city button says «בחרו עיר»; the earlier city is
+  // first in the window it opens, and one press there filters by it.
+  it("offers the saved city in the window, and one press filters by it", async () => {
     localStorage.setItem("user_city", "חיפה");
     fetchOffers.mockResolvedValue(MANY);
-    function Offer() {
-      const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
-      return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
-    }
-    show(<><Offer /><RescueList /></>);
-    fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
+    show(<><RescueAreaProbe /><RescueList /></>);
+    fireEvent.click((await screen.findAllByRole("button", { name: he.home.location.choose_locality }))[0]);
+    const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
+    expect(fetchOffers.mock.lastCall[0].city).toBeUndefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "ממשיכים עם חיפה" }));
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
     localStorage.removeItem("user_city");
   });

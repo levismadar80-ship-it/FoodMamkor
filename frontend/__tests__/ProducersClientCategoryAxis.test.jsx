@@ -57,6 +57,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "he",
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
+  Check: () => null, // the tick of an option that is on (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -85,6 +86,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -341,7 +344,7 @@ describe("/producers category axis (MEH-1081)", () => {
     show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     // "all" returns to baseline → replace (no history push → no double-Back).
-    fireEvent.click(within(row).getByText("producers.filters.category_all"));
+    fireEvent.click(within(row).getByText("producers.filters.category_all_short"));
     expect(lastReplaceUrl()).not.toContain("category=");
     // re-select a real category → push carries the id.
     fireEvent.click(within(row).getByText(PANTRY));
@@ -408,7 +411,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
     params = { category: ["1", "18"] };
     show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
-    fireEvent.click(within(row).getByText("producers.filters.category_all"));
+    fireEvent.click(within(row).getByText("producers.filters.category_all_short"));
     expect(catParams(lastReplaceUrl())).toEqual([]);
     expect(within(row).getByText(MEAT).dataset.active).toBe("false");
     expect(within(row).getByText(PANTRY).dataset.active).toBe("false");
@@ -425,7 +428,7 @@ describe("MEH-1088 Part A — hide zero-producer category chips", () => {
   it("hides a category with 0 approved producers; keeps 'הכל' and non-empty ones", async () => {
     show(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
     const row = await screen.findByTestId("chip-row-category");
-    expect(within(row).getByText("producers.filters.category_all")).toBeInTheDocument();
+    expect(within(row).getByText("producers.filters.category_all_short")).toBeInTheDocument();
     expect(within(row).getByText(MEAT)).toBeInTheDocument();
     expect(within(row).queryByText(PANTRY)).toBeNull();
   });

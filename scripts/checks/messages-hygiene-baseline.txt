@@ -12,9 +12,9 @@ duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
 duplicate	10	קבוצות רכישה
-duplicate	11	הכול
 duplicate	11	מוצרים
 duplicate	11	פייסבוק
+duplicate	12	הכול
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית
@@ -55,6 +55,7 @@ duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בה�
 duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
+duplicate	2	אפשר לבטל עד {cutoff}.
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
 duplicate	2	באימות…
@@ -92,6 +93,7 @@ duplicate	2	האירועים שלכם
 duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה לא נמצאה
 duplicate	2	ההזמנה מוכנה
 duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
@@ -203,6 +205,7 @@ duplicate	2	לא הצלחנו לטעון את ההודעות.
 duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
+duplicate	2	לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.
 duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
@@ -264,6 +267,7 @@ duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקי
+duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
@@ -338,7 +342,6 @@ duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
 duplicate	2	פרטיות
-duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
@@ -377,9 +380,13 @@ duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
+duplicate	2	שליחה
 duplicate	2	שליחה בוואטסאפ
+duplicate	2	שליחה חוזרת
 duplicate	2	שליחה לבדיקה
+duplicate	2	שליחת הדיווח
 duplicate	2	שליחת הודעה בוואטסאפ
+duplicate	2	שליחת הפנייה
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
 duplicate	2	שם העסק
@@ -467,7 +474,6 @@ duplicate	3	מועדפים
 duplicate	3	מחיר בשקלים
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
-duplicate	3	מי משגיח
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
@@ -509,7 +515,6 @@ duplicate	3	תנאים לבתי עסק
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
-duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
@@ -557,6 +562,7 @@ duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
+duplicate	5	אלרגנים
 duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
@@ -571,7 +577,6 @@ duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
-duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות
@@ -600,7 +605,6 @@ duplicate	8	שמרו
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
-unused	admin.common.no_data
 unused	admin.reports.remove_reason_prompt
 unused	auth.register.producer.preflight.duration
 unused	business_features.note_line
@@ -630,7 +634,6 @@ unused	experiences.detail.all_experiences
 unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
-unused	gallery.thumb_aria
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders

@@ -53,7 +53,7 @@ test.describe("a cake maker that takes custom requests (MEH-3962)", () => {
       await dialog.getByTestId("order-propose-handover-time-hour").selectOption("12");
       await dialog.getByTestId("order-propose-total").fill(PRICE);
       await dialog.getByLabel("מה כולל המחיר").fill("עוגת שכבות ל-12, כולל הכיתוב וקופסה");
-      await dialog.getByRole("button", { name: "שליחה" }).click();
+      await dialog.getByRole("button", { name: "שליחת מחיר" }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
       // The price is out: it moved to the list that waits for the customer.
       await expect(waiting).toHaveCount(0);

@@ -44,7 +44,7 @@ def test_a_claim_by_an_account_deleted_meanwhile_is_refused(client, db):
 
 
 def test_a_sign_up_by_an_account_deleted_meanwhile_is_refused(db):
-    who = (_deleted_account(), "whatsapp", None)
+    who = (_deleted_account(), "whatsapp", None, None)
     with pytest.raises(HTTPException) as refused:
         auth_register_producer._upgrade_rows(db, None, who, (None, None))
     assert (refused.value.status_code, refused.value.detail) == (401, GONE)

@@ -30,6 +30,7 @@ import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
+import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
 
 // Three in a row from md, so nine fill a long list's preview.
@@ -50,7 +51,7 @@ export function photoGridFits(products) {
  */
 export function cardAbovePhotos(producer, leading, priceLabel) {
   if (leading) return false;
-  const priced = producer.products.some((/** @type {any} */ p) => p.price_min != null || priceLabelText(p.price_range));
+  const priced = producer.products.some((/** @type {any} */ p) => hasNumericPrice(p) || priceLabelText(p.price_range));
   return Boolean(producer.top_product_name) || (Boolean(priceLabel) && !priced);
 }
 
@@ -66,9 +67,10 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
+ *   sharedEstimates?: string[],
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered }) {
+function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   const estimate = orderable ? rowEstimateAgorot(orderable) : null;
@@ -114,11 +116,11 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           </div>
           <div>
           <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
-            {product.price_min != null
+            {hasNumericPrice(product)
               ? <ProductPrice product={product} />
               : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
           </p>
-          {typeof estimate === "number" && (
+          {typeof estimate === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
             <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
               {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
             </p>
@@ -175,6 +177,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
+ *   sharedEstimates?: string[],
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */

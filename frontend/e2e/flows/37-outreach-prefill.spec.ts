@@ -347,22 +347,15 @@ test.describe("MEH-2238 — admin outreach list", () => {
     assertNoConsoleErrors(errors);
   });
 
-  test("a messy instagram value from the sheet becomes a dead profile link", async ({
-    page,
-  }) => {
-    // FINDING-8. `_normalize_instagram` strips a leading "@" and an
-    // instagram.com prefix and nothing else, so a cell the admin filled in as
-    // free text is stored verbatim — and `instagramUrl` then composes
-    // `https://instagram.com/<that free text>`. Recorded as an assertion on
-    // the CURRENT href rather than as an xfail: the value round-trips exactly
-    // as designed, and only the rendered link is wrong.
-    await createLead({ name: `אינסטגרם משובש ${RUN_TAG}`, city: "נתניה", instagram: "IG: mushroom.co.il" });
-
-    await page.goto("/he/admin/outreach");
-    const row = page.locator("table tbody tr", { hasText: `אינסטגרם משובש ${RUN_TAG}` });
-    await expect(row).toHaveCount(1, { timeout: 15_000 });
-
-    await expect(row.locator('a[href*="instagram.com"]')).toHaveAttribute("href", "https://instagram.com/IG: mushroom.co.il");
+  test("a messy instagram value is refused, never kept as a dead profile link", async () => {
+    // FINDING-8: free text in the Instagram cell was stored as it was, and the
+    // table linked to `https://instagram.com/<that free text>`.
+    const name = `אינסטגרם משובש ${RUN_TAG}`;
+    const refused = await admin.post("/api/admin/outreach", { data: { name, city: "נתניה", instagram: "IG: mushroom.co.il" } });
+    expect(refused.status(), await refused.text()).toBe(422);
+    // Control: the same lead with a real handle is taken, so the handle was the reason.
+    const kept = await createLead({ name, city: "נתניה", instagram: "@yaar_mushrooms" });
+    expect(kept.name).toBe(name);
   });
 
   test("duplicate lead — the modal shows the 409 message and offers no route to the original", async ({

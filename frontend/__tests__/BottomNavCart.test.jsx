@@ -24,7 +24,7 @@ const html = document.documentElement;
 const show = (props = {}, locale = "he") =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === "he" ? he : en} timeZone="Asia/Jerusalem">
-      <BottomNavCart current={false} labelClassName="" {...props} />
+      <BottomNavCart current={false} {...props} />
     </NextIntlClientProvider>,
   );
 const link = () => screen.getByTestId("bottom-nav-cart");
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("BottomNavCart", () => {
-  it("0 items: the word «עגלה», no number, not filled", () => {
+  it("0 items: an icon named «עגלה», no number, not filled", () => {
     show();
     expect(screen.getByRole("link", { name: "עגלה" })).toHaveAttribute("href", "/cart");
     expect(screen.queryByTestId("bottom-nav-cart-count")).toBeNull();

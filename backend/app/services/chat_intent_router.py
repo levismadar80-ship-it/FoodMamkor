@@ -1,101 +1,45 @@
 """
 Module:   chat_intent_router
-Purpose:  Decide, per user message, whether the site chat should answer from
-          live data (one of the bounded lookups) or from the fixed
-          system-prompt knowledge. One cheap Haiku call with a structured-
-          output schema; anything unexpected resolves to "freeform".
+Purpose:  Decide, per visitor message, whether the site chat needs live data
+          and which tool brings it. One cheap Haiku call that is offered the
+          tools of chat_public_tools; no tool call, or anything unexpected,
+          means the fixed system-prompt knowledge answers alone.
 Touches:  Anthropic (one fast-tier messages.create per routed message).
-Does NOT: run SQL (chat_db_tools.py, chat_search_tools.py), compose the final answer or rate-limit
-          (routers/chat.py), hold canned FAQ copy — that lives in
-          frontend/messages/he.json `chat.answers` (MEH-1617) and the fixed
-          knowledge is already inside routers/chat.py SYSTEM_PROMPT, so the
-          spec's `hardcoded_faq` route collapses into `freeform` here
-          (MEH-586 decision 4).
-Related:  app/config.py:264 ai_fast_request_kwargs(json_schema=...) (MEH-2351);
-          services/chat_db_tools.py + chat_search_tools.py TOOL_NAMES (the only
-          names accepted).
-History:  MEH-586 (creation).
+Does NOT: run the tool (chat_public_tools.py), compose the final answer or
+          rate-limit (routers/chat.py), hold canned FAQ copy (that lives in
+          frontend/messages/he.json `chat.answers`, MEH-1617).
+Related:  services/chat_public_tools.py chat_model_tools() (the only names
+          accepted) · routers/chat.py `_live_data_context` (the caller).
+History:  MEH-586 (creation); 27/12/2026, refs MEH-2109: the four hand-written
+          tools gave way to the public MCP server's.
 """
 
 from __future__ import annotations
 
-import json
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.config import ai_fast_request_kwargs
-from app.services import chat_search_tools
-from app.services.chat_db_tools import TOOL_NAMES as DB_TOOL_NAMES
+from app.services import chat_public_tools
+from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
 
-#: Every tool the classifier may pick: counts and events, then the lookups.
-TOOL_NAMES = (*DB_TOOL_NAMES, *chat_search_tools.TOOL_NAMES)
+#: Output budget for the choice: one tool call with a few filters.
+MAX_CLASSIFY_TOKENS = 300
 
-ROUTE_DB = "db_query"
-ROUTE_FREEFORM = "freeform"
-ROUTES = (ROUTE_DB, ROUTE_FREEFORM)
-
-#: Sentinel the classifier returns for `tool` on a freeform route.
-NO_TOOL = "none"
-
-#: Output budget for the classifier: a short JSON object, nothing else.
-MAX_CLASSIFY_TOKENS = 200
-
-#: Seconds — total, single attempt — before the classifier gives up and the
-#: message goes freeform.
+#: Seconds — total, single attempt — before the choice gives up and the
+#: message is answered without live data.
 #: It runs before every answer, so a hung call must not hold the widget for
 #: the SDK's default (minutes).
 CLASSIFY_TIMEOUT_S = 8.0
 
 
 @dataclass(frozen=True)
-class RouteDecision:
-    route: str = ROUTE_FREEFORM
-    tool: str | None = None
-    params: dict[str, Any] = field(default_factory=dict)
-    #: Asked about other businesses than the one the conversation is about.
-    others: bool = False
-
-
-FREEFORM = RouteDecision()
-
-
-# The schema is what makes the call safe: the API guarantees JSON valid
-# against it, so `route` and `tool` are enums, not free text, and the
-# only free-text fields are the two the SQL layer binds as parameters.
-ROUTE_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "route": {"type": "string", "enum": list(ROUTES)},
-        # "none" rather than null: a plain string enum is inside every
-        # structured-output schema subset; a null enum member is not
-        # guaranteed, and a rejected schema would fail open forever.
-        "tool": {"type": "string", "enum": [*TOOL_NAMES, NO_TOOL]},
-        # Nullable in the anyOf form the repo already ships to structured
-        # outputs (services/moderation_schemas.py:22), not a type array.
-        "city": {"anyOf": [{"type": "string"}, {"type": "null"}]},
-        "category_slug": {"anyOf": [{"type": "string"}, {"type": "null"}]},
-        "limit": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
-        "query": {"anyOf": [{"type": "string"}, {"type": "null"}]},
-        "need": {"type": "string", "enum": [*chat_search_tools.NEEDS, NO_TOOL]},
-        "delivery": {"type": "boolean"},
-        "others": {"type": "boolean"},
-    },
-    "required": [
-        "route",
-        "tool",
-        "city",
-        "category_slug",
-        "limit",
-        "query",
-        "need",
-        "delivery",
-        "others",
-    ],
-    "additionalProperties": False,
-}
+class Lookup:
+    tool: str
+    arguments: dict[str, Any]
 
 
 CACHE_CONTROL: dict[str, str] = {"type": "ephemeral"}
@@ -129,142 +73,106 @@ def log_cache_usage(label: str, response: Any) -> None:
     )
 
 
-def _classifier_prompt(categories: list[dict[str, str]]) -> str:
+ROUTER_PROMPT = (
+    "You route questions for the chat of mehamakor.co.il, a Hebrew directory "
+    "of local food businesses. Call ONE tool when the question needs CURRENT "
+    "site data: which businesses, events, workshops, group buys or recipes "
+    "there are now, or how many. For anything else call no tool and answer "
+    "only: none. That covers how the site or a feature works (what a group "
+    "buy is, how to join, register, order or pay), contact, pricing, greetings, and a question about one business "
+    "named in it.\n"
+    "Fill only filters the visitor asked for, in Hebrew where the filter is "
+    "Hebrew. Never add a filter to be helpful, and never invent a category. "
+    "query is only the food or the activity asked about, one to three Hebrew "
+    "words («חלה», «גבינת עיזים», «סדנת לחם»), never a whole sentence, a "
+    "person's name or a phone number. Use category only when the question "
+    "names a whole category and no product."
+)
+# Said when the chat already holds one business's facts (MEH-4467).
+ONE_BUSINESS_PROMPT = (
+    "The visitor is now asking about one business whose facts are already "
+    "known. Call a tool only when they ask for other or more businesses, or "
+    "for what the whole site has («מי עוד», «עוד מקום», «אצל מישהו אחר», "
+    "«באתר»). For anything else, delivery and products included, call no tool."
+)
+# Said only while the bags run (chat_public_tools.bags_on, MEH-2644).
+BAGS_PROMPT = (
+    "Surprise bags (סלי הפתעה) work the same way: which bags there are now is "
+    "a tool, what a surprise bag is or how to reserve one is none."
+)
+
+
+def _router_prompt(categories: list[dict[str, str]]) -> str:
     cats = ", ".join(f"{c['name']} ({c['slug']})" for c in categories) or "(none)"
-    return (
-        "You route questions for the mehamakor.co.il chat. Answer ONLY with "
-        "the JSON object described by the schema.\n"
-        "route=db_query when the question needs CURRENT site data: how many "
-        "businesses exist (overall or in a city), which businesses of a "
-        "category exist (optionally in a city), who sells a product, who "
-        "delivers to a city, who has a diet mark or a kashrut certificate, "
-        "which group buys are open now, which workshops / tours / tastings "
-        "there are, site statistics, or upcoming markets/events (optionally in "
-        "a city). route=freeform for everything else: how the site works, "
-        "and how to join, cancel or pay for something, "
-        "group buys (קבוצות רכישה) and workshops as a subject (what they are, "
-        "how they work), "
-        "registration, approval, contact, pricing, surprise / rescue "
-        "bags (סלי הפתעה), a question about one business already named, "
-        "greetings, or anything unrelated.\n"
-        "Tools: count_producers_in_city(city) · "
-        "list_producers_by_category(category_slug, city?) · get_site_stats() · "
-        "list_upcoming_events(city?) · "
-        "find_businesses(query?, city?, need?, delivery?) · "
-        "list_open_group_buys(query?, city?) · list_experiences(query?, city?).\n"
-        "Use list_producers_by_category only when the question names a whole "
-        "category and nothing else; a product, a diet, kashrut or delivery is "
-        "find_businesses.\n"
-        "query: only the food or the activity asked about, one to three Hebrew "
-        "words («חלה», «גבינת עיזים», «סדנת לחם»), never a whole sentence, a "
-        "person's name or a phone number; else null. need: the diet or kosher "
-        "mark asked for, else none. delivery: true only when the user asks "
-        "about delivery. others: true only when the user asks for other or more "
-        "businesses, or for what the whole site has («מי עוד», «עוד מקום», "
-        "«אצל מישהו אחר», «באתר»).\n"
-        f"Known category slugs (pick the slug, never invent one): {cats}.\n"
-        "city: the city exactly as the user wrote it in Hebrew, else null. "
-        "When route=freeform: tool=none, need=none, delivery=false, "
-        "others=false, the rest null."
-    )
+    bags = f"\n{BAGS_PROMPT}" if chat_public_tools.bags_on() else ""
+    return f"{ROUTER_PROMPT}{bags}\nBusiness categories, name (slug): {cats}."
 
 
-def _stripped_or_none(value: Any) -> str | None:
-    return value.strip() or None if isinstance(value, str) else None
+def today_line() -> str:
+    """Today in Israel, for a question about the weekend or tomorrow. A block
+    of its own after the cached one: it changes every day."""
+    today = israel_today()
+    return f"Today is {today:%A} {today.isoformat()} (Israel). The weekend is Friday and Saturday."
 
 
-def decision_from_parsed(
-    parsed: dict[str, Any], known_slugs: set[str] | None = None
-) -> RouteDecision:
-    """Pure validation of a classifier payload. Anything that is not a known
-    route + known tool + usable parameters is freeform — the SQL layer never
-    sees an unvalidated tool name or slug."""
-    if not isinstance(parsed, dict) or parsed.get("route") != ROUTE_DB:
-        return FREEFORM
-    tool = parsed.get("tool")
-    if tool not in TOOL_NAMES:
-        return FREEFORM
-    city = _stripped_or_none(parsed.get("city"))
-    slug = _stripped_or_none(parsed.get("category_slug"))
-    limit = parsed.get("limit") if isinstance(parsed.get("limit"), int) else None
-
-    if tool == "count_producers_in_city" and not city:
-        return FREEFORM
-    if tool == "list_producers_by_category" and (
-        not slug or (known_slugs is not None and slug not in known_slugs)
-    ):
-        return FREEFORM
-    if tool in chat_search_tools.TOOL_NAMES:
-        return _search_decision(tool, parsed, city)
-    params: dict[str, Any] = {}
-    if city:
-        params["city"] = city
-    if slug and tool == "list_producers_by_category":
-        params["category_slug"] = slug
-    if limit:
-        params["limit"] = limit
-    return RouteDecision(route=ROUTE_DB, tool=tool, params=params)
+def lookup_from_response(response: Any) -> Lookup | None:
+    """The first call to a tool the chat offers, or None. Its arguments are
+    checked against the tool's own schema when it runs."""
+    if getattr(response, "stop_reason", None) == "max_tokens":
+        return None  # a cut call can lack a filter the visitor asked for
+    names = {tool["name"] for tool in chat_public_tools.chat_model_tools()}
+    for block in response.content:
+        if getattr(block, "type", None) != "tool_use" or block.name not in names:
+            continue
+        if isinstance(block.input, dict):
+            return Lookup(block.name, block.input)
+    return None
 
 
-def _search_decision(
-    tool: str, parsed: dict[str, Any], city: str | None
-) -> RouteDecision:
-    """The lookups of chat_search_tools. find_businesses with nothing asked
-    would list the whole site, so it is freeform."""
-    params: dict[str, Any] = {
-        "query": _stripped_or_none(parsed.get("query")),
-        "city": city,
-    }
-    if tool == "find_businesses":
-        need = parsed.get("need")
-        params["need"] = need if need in chat_search_tools.NEEDS else None
-        params["delivery"] = parsed.get("delivery") is True
-        if not any(params.values()):
-            return FREEFORM
-    return RouteDecision(
-        route=ROUTE_DB,
-        tool=tool,
-        params={k: v for k, v in params.items() if v},
-        others=parsed.get("others") is True,
-    )
-
-
-def classify(
-    client: Any, message: str, categories: list[dict[str, str]]
-) -> RouteDecision:
-    """One Haiku call → RouteDecision. Every failure path is freeform."""
+def choose_lookup(
+    client: Any,
+    message: str,
+    categories: list[dict[str, str]],
+    *,
+    one_business: bool = False,
+) -> Lookup | None:
+    """One Haiku call → the lookup to make. Every failure path is None."""
     if client is None or not message or not message.strip():
-        return FREEFORM
+        return None
     try:
         # One attempt, bounded: the shared client keeps the SDK's 2 retries,
-        # which would turn an 8s timeout into ~25s before a message falls
-        # through to freeform (round-2 review, SDK 0.107 _base_client).
+        # which would turn an 8s timeout into ~25s before a message is
+        # answered without live data (round-2 review, SDK 0.107 _base_client).
         bounded = client.with_options(max_retries=0, timeout=CLASSIFY_TIMEOUT_S)
         response = bounded.messages.create(
-            **ai_fast_request_kwargs(json_schema=ROUTE_SCHEMA),
+            **ai_fast_request_kwargs(),
             max_tokens=MAX_CLASSIFY_TOKENS,
-            system=[cached_text_block(_classifier_prompt(categories))],
+            system=[
+                cached_text_block(_router_prompt(categories)),
+                {"type": "text", "text": today_line()},
+                *(
+                    [{"type": "text", "text": ONE_BUSINESS_PROMPT}]
+                    if one_business
+                    else []
+                ),
+            ],
+            tools=chat_public_tools.chat_model_tools(),
+            tool_choice={"type": "auto", "disable_parallel_tool_use": True},
             messages=[{"role": "user", "content": message[:2000]}],
         )
         log_cache_usage("chat intent router", response)
-        raw = next((b.text for b in response.content if b.type == "text"), "")
-        parsed = json.loads(raw) if raw else {}
+        return lookup_from_response(response)
     except Exception as exc:  # noqa: BLE001 — fail-open boundary, logged
         logger.warning("chat intent router failed (%s): %s", type(exc).__name__, exc)
-        return FREEFORM
-    return decision_from_parsed(parsed, {c["slug"] for c in categories})
+        return None
 
 
 __all__ = [
     "CACHE_CONTROL",
-    "FREEFORM",
-    "TOOL_NAMES",
-    "ROUTE_DB",
-    "ROUTE_FREEFORM",
-    "ROUTE_SCHEMA",
-    "RouteDecision",
+    "Lookup",
     "cached_text_block",
-    "classify",
-    "decision_from_parsed",
+    "choose_lookup",
     "log_cache_usage",
+    "lookup_from_response",
+    "today_line",
 ]

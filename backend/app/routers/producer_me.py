@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
+from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404, business_not_found
 from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.auth import require_producer
@@ -331,7 +332,10 @@ def _community_invite_url(producer: Producer) -> str | None:
 # ---------------------------------------------------------------------------
 
 
-OTP_NOT_SENT = "לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות."
+OTP_NOT_SENT = api_error_detail(
+    "phone_code_not_sent",
+    "לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.",
+)
 
 
 # ---------------------------------------------------------------------------

@@ -39,7 +39,7 @@ import { ReadMyPageTextProducersMePageFillReadPostResponse as PageFillOut } from
 import PageFillReview from "@/components/PageFillReview";
 import SHARED from "@/lib/server-constants.json";
 
-const TEXT_MIN = 20;
+const TEXT_MIN = SHARED.page_text_min;
 
 /**
  * @param {{ profile: any, readUrl: string, saveUrl: string, owner?: boolean,
