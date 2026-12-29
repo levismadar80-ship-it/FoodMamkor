@@ -551,8 +551,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
-        {/* MEH-4467 (Baymard): said once it is known that she is not signed in, never before. */}
-        {!manual && !inert && !signedIn && auth?.loading === false && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
+        {/* MEH-4467 (Baymard): said once it is known that she is not signed in, never before.
+            The owner's preview shows what a visitor gets, so it is there too. */}
+        {!manual && (inert || (!signedIn && auth?.loading === false)) && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />

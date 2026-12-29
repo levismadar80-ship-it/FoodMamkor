@@ -48,9 +48,14 @@ describe("a guest is told that no account is needed", () => {
     show();
     expect(line()).not.toBeInTheDocument();
   });
-  it.each([["the owner's own order", Manual], ["the owner's preview", PreviewModeProvider]])("%s: no line", (_name, Wrap) => {
-    show(Wrap);
+  it("the owner's own order: no line", () => {
+    show(Manual);
     expect(line()).not.toBeInTheDocument();
+  });
+  it("the owner's preview, signed in as she is: the line, as a visitor sees it", () => {
+    auth.value = { user: { id: "u1", name: "דנה" }, loading: false };
+    show(PreviewModeProvider);
+    expect(line()).toBeInTheDocument();
   });
   it("a phone does not correct the town, the street or the name", () => {
     show();
