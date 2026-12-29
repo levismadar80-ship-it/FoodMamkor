@@ -207,10 +207,12 @@ def _fit_for_chat(payload: dict[str, Any]) -> dict[str, Any]:
 def _reading() -> Iterator[Session]:
     """A session that cannot write. Read-only is set on the connection and the
     cap at the start of every transaction, so a commit or a rollback inside a
-    tool does not end either."""
+    tool does not end either. autoflush is off as in SessionLocal: a listing
+    puts computed values on the rows it read (attach_badge_fields), and the
+    next query would send them as an UPDATE, which this session refuses."""
     with (
         engine.connect().execution_options(postgresql_readonly=True) as conn,
-        Session(bind=conn) as db,
+        Session(bind=conn, autoflush=False) as db,
     ):
 
         @event.listens_for(db, "after_begin")

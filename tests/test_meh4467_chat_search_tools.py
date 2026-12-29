@@ -241,3 +241,19 @@ def test_the_help_answers_are_in_the_prompt_and_the_pilot_ones_only_with_it():
     assert "לבטל את השריון" in on
     assert "(/recommend)" in off
     assert off in chat._base_system_prompt()
+
+
+def test_a_search_answers_when_an_old_column_differs_from_the_page(db):
+    # 29/12: on staging every «who sells…» crashed. The listing shows
+    # `pickup_points` from the locations, over the old column's value, and the
+    # chat's read-only session tried to save the difference.
+    producer = make_producer(db, name="מאפיית הבוקר")
+    producer.pickup_points = True
+    db.commit()
+    # No pickup location, so the page says False.
+
+    found = tools.run_chat_tool("search_businesses", {})
+
+    assert "מאפיית הבוקר" in [row["name"] for row in found.data["results"]]
+    db.refresh(producer)
+    assert producer.pickup_points is True  # and nothing was written
