@@ -34,8 +34,11 @@ export default function Toaster() {
 
   useEffect(() => {
     const update = () => {
-      setToasts([...getToasts()]);
-      setOverWindow(windowIsOpen());
+      const now = [...getToasts()];
+      setToasts(now);
+      // Up once, up until the stack is empty: moving it back would take a message
+      // away from the pointer or the focus that is on it.
+      setOverWindow((up) => now.length > 0 && (up || windowIsOpen()));
     };
     update();
     const unsubscribe = subscribe(update);

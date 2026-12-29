@@ -81,4 +81,45 @@ describe("Toaster — a window opens while a message is up (MEH-4467)", () => {
     expect(screen.queryByRole("status")).toBeNull();
     win.remove();
   });
+
+  it("a window that closed moves nothing: a held message keeps its place and focus, then leaves; the next one is below", () => {
+    const win = openWindow();
+    render(<Toaster />);
+    act(() => showToast.error("השמירה נכשלה", { action: { label: "נסו שוב", onClick: () => {} } }));
+    const above = screen.getByRole("status");
+    expect(above.className).toContain("z-toast-over-window");
+    const retry = screen.getByTestId("toast-action");
+    act(() => retry.focus());
+    fireEvent.pointerEnter(retry.closest("[class*=pointer-events-auto]"));
+    win.remove();
+    act(() => showToast.success("הועתק"));
+    expect(screen.getByRole("status")).toBe(above);
+    expect(retry).toHaveFocus();
+    // Held: it outlives its own time. Let go of: it gets that time, and leaves.
+    act(() => vi.advanceTimersByTime(20000));
+    expect(retry).toBeInTheDocument();
+    act(() => retry.blur());
+    act(() => vi.advanceTimersByTime(8000));
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => showToast.success("נשמר"));
+    expect(screen.getByRole("status").className).not.toContain("z-toast-over-window");
+  });
+
+  it("a window that opens takes the focus, and the redrawn message does not take it back", async () => {
+    render(<Toaster />);
+    act(() => showToast.error("השמירה נכשלה", { action: { label: "נסו שוב", onClick: () => {} } }));
+    act(() => screen.getByTestId("toast-action").focus());
+    let win;
+    await act(async () => {
+      win = openWindow();
+      win.tabIndex = -1;
+      win.focus();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("status").className).toContain("z-toast-over-window");
+    expect(win).toHaveFocus();
+    act(() => vi.advanceTimersByTime(8000));
+    expect(screen.queryByRole("status")).toBeNull();
+    win.remove();
+  });
 });
