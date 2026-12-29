@@ -242,7 +242,7 @@ describe("WhatsNewRow (placement ג׳)", () => {
 });
 
 describe("links", () => {
-  const r = (over) => ({ ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["deals"], ...over });
+  const r = (over) => ({ ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["deals"], links: undefined, ...over });
 
   it("the two that open a section carry its anchor", () => {
     expect(UPDATE_LINKS.staff).toBe("/producer/dashboard/tools#staff");
@@ -293,8 +293,8 @@ describe("archive page", () => {
 
   it("many: months start closed with a count, and open on a click", () => {
     releasesMock.list = [
-      { ...newest, key: "v1_5_49", items: 6, date: "2026-12-22", areas: ["page", "orders", "page", "orders", "products", "insights"] },
-      { ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["products"] },
+      { ...newest, links: undefined, key: "v1_5_49", items: 6, date: "2026-12-22", areas: ["page", "orders", "page", "orders", "products", "insights"] },
+      { ...newest, links: undefined, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["products"] },
     ];
     wrap(<WhatsNewPage />);
     const [dec, nov] = screen.getAllByTestId("whats-new-month");

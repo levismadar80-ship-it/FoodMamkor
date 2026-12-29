@@ -8240,6 +8240,8 @@
           "dashboard": "לוח הבקרה והעוזרת"
         },
         "links": {
+          "order_customers": "ללקוחות שלי",
+          "punch_card": "להגדרת הכרטיסייה",
           "products": "למוצרים",
           "delivery": "למשלוחים",
           "events": "לאירועים שלי",

@@ -34,6 +34,8 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 /** Where an update link goes. Its label: labelKey("links", id). */
 export const UPDATE_LINKS = {
   orders: "/producer/dashboard/orders",
+  order_customers: "/producer/dashboard/orders?tab=customers",
+  punch_card: "/producer/dashboard/punch-card",
   products: "/producer/dashboard/edit#products",
   delivery: "/producer/dashboard/edit#delivery",
   events: "/producer/dashboard/events",
@@ -110,7 +112,7 @@ export const WHATS_NEW_RELEASES = [
   // i3 order_customers, i4 page_fill, i5 orders_from_ai: the lines of
   // docs/release/whats-new-pending.md, moved here; i2 without its
   // first words, which its title now says. Titles and English: 29/12.
-  { version: "1.5.54", key: "v1_5_54", date: "2026-12-29", items: 6, areas: ["orders", "products", "orders", "orders", "page", "dashboard"], tools: ["/producer/dashboard/punch-card"] },
+  { version: "1.5.54", key: "v1_5_54", date: "2026-12-29", items: 6, areas: ["orders", "products", "orders", "orders", "page", "dashboard"], links: { 0: ["punch_card"], 3: ["order_customers"] }, tools: ["/producer/dashboard/punch-card"] },
   { version: "1.5.53", key: "v1_5_53", date: "2026-12-28", items: 2, areas: ["page", "orders"] },
   // 1.5.51 (26/12): i0 certificate_badges, i1 faq_answers, i2 primary_cta
   // (TikTok). Wording approved by Sapir word for word on 25/12; the English
