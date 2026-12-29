@@ -35,6 +35,7 @@ def asked_after_signup(
     if number:
         # A sign-up keeps the number as it was typed, separators off.
         typed = (number, f"+{number}", local_digits(number))
+        # guard-ok: compared with every spelling a sign-up keeps, listed above
         same_person.append(Registration.phone.in_(typed))
     if not same_person:
         return False
