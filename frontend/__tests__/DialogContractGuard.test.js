@@ -87,7 +87,12 @@ function walk(dir, out = []) {
  * Blind spot: a value passed through another variable or a prop.
  */
 export function openersFromActiveElement(src) {
-  const kept = [...src.matchAll(/([\w.]+)\s*=\s*(?:\/\*\*[^*]*\*\/\s*)?\(?document\.activeElement\)?;/g)].map((m) => m[1]);
+  const pieces = src.replace(/\/\*\*?[^*]*\*\//g, "").split("document.activeElement");
+  const kept = pieces.slice(1).flatMap((after, i) => {
+    const before = pieces[i].trimEnd().replace(/\($/, "").trimEnd();
+    if (!before.endsWith("=") || !/^\)?;/.test(after)) return [];
+    return before.slice(0, -1).trimEnd().split(/[^\w.]/).slice(-1).filter(Boolean);
+  });
   return kept.filter((name) => new RegExp(`(?<![\\w.])${name.replaceAll(".", "\\.")}(\\?\\.|\\.)focus\\b`).test(src));
 }
 

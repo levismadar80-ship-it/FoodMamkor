@@ -43,14 +43,29 @@ const READS_WITHOUT_RETRY = {
   "components/dashboard/google-profile/GoogleProfileLink.jsx": "read by a press; the same button asks again",
 };
 
+const SETS_ERROR = /\bset\w*(?:Error|Failed)\(/;
+/** Every place `mark` ends in `src`. */
+const ends = (src, mark) => [...src.matchAll(mark)].map((m) => m.index + m[0].length);
+/** `size` letters from `at`, up to the first `stop`. */
+const reach = (src, at, size, stop) => src.slice(at, at + size).split(stop, 1)[0];
+
 /** A read whose own .catch sets an error state, up to the next request or function. */
-const FAILED_READ = /\bapi\s*\.get\((?:(?!\bapi\s*\.(?:get|post|put|patch|delete)\()[\s\S]){0,1200}?\.catch\((?:(?!\bapi\s*\.|\bconst )[\s\S]){0,500}?\bset\w*(?:Error|Failed)\(/;
+const failedRead = (src) =>
+  ends(src, /\bapi\s*\.get\(/g).some((at) => {
+    const call = reach(src, at, 1200, /\bapi\s*\.(?:get|post|put|patch|delete)\(/);
+    return ends(call, /\.catch\(/g).some((end) => SETS_ERROR.test(reach(src, at + end, 500, /\bapi\s*\.|\bconst /)));
+  });
 /** The same, written with try and catch. */
-const FAILED_TRY = /\btry\s*\{(?:(?!\bcatch\b|\bapi\s*\.(?:post|put|patch|delete)\()[\s\S]){0,1200}?\bapi\s*\.get\((?:(?!\bcatch\b|\bapi\s*\.(?:post|put|patch|delete)\()[\s\S]){0,1200}?\}\s*catch[^{]*\{(?:(?!\bconst )[\s\S]){0,400}?\bset\w*(?:Error|Failed)\(/;
+const failedTry = (src) =>
+  ends(src, /\btry\s*\{/g).some((at) => {
+    const body = src.slice(at).split(/\bcatch\b/, 1)[0];
+    if (!/\bapi\s*\.get\(/.test(body) || /\bapi\s*\.(?:post|put|patch|delete)\(/.test(body)) return false;
+    return SETS_ERROR.test(reach(src, src.indexOf("{", at + body.length) + 1, 400, /\bconst /));
+  });
 const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 const deadEnd = (raw) => {
   const src = noComments(raw);
-  return (FAILED_READ.test(src) || FAILED_TRY.test(src)) && !/retry/i.test(src);
+  return (failedRead(src) || failedTry(src)) && !/retry/i.test(src);
 };
 
 /** @param {any} node @param {string[]} at @param {[string, string][]} out */

@@ -3,7 +3,7 @@
  * document.activeElement as its opener keeps <body> and has nowhere to return.
  * Every press here is a click with no focus() before it, as Safari does.
  */
-import { useRef, useState } from "react";
+import { createElement, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -18,14 +18,14 @@ import { useAskFirst } from "@/lib/use-ask-first";
 import { useFocusReturn } from "@/lib/use-focus-return";
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: ({ children, href, ...props }) => createElement("a", { href, ...props }, children),
   usePathname: () => "/",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 vi.mock("@/lib/use-my-orders-nav-gate", () => ({ useMyOrdersNavGate: () => false }));
 
 const tap = (el, detail = 1) => fireEvent.click(el, { detail });
-const escape = () => act(() => { fireEvent.keyDown(window, { key: "Escape" }); });
+const escape = () => fireEvent.keyDown(window, { key: "Escape" });
 const intl = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
 function Panel({ name, onClose, fallback, children }) {
@@ -46,7 +46,7 @@ function Page({ onOpen }) {
   const headline = useRef(null);
   return (
     <main tabIndex={-1} data-testid="main">
-      <h1 tabIndex={-1} ref={headline}>headline</h1>
+      <p tabIndex={-1} ref={headline}>headline</p>
       <input aria-label="field" />
       {row !== "gone" && <Pressable disabled={row === "off"} onClick={() => { setOpen("one"); onOpen?.(); }}>opener</Pressable>}
       <Pressable>other</Pressable>
@@ -107,7 +107,7 @@ describe("a window opened by a press that took no focus", () => {
     function Alone() {
       const [open, setOpen] = useState(true);
       const place = useRef(null);
-      return <><h1 tabIndex={-1} ref={place}>place</h1>{open && <Panel name="alone" onClose={() => setOpen(false)} fallback={() => place.current} />}</>;
+      return <><p tabIndex={-1} ref={place}>place</p>{open && <Panel name="alone" onClose={() => setOpen(false)} fallback={() => place.current} />}</>;
     }
     render(<Alone />);
     escape();
@@ -162,7 +162,7 @@ describe("the windows that keep their own opener", () => {
 
   it.each([
     ["useFocusReturn", (open, close) => <><Returned open={open} />{open && <Pressable onClick={close}>x</Pressable>}</>, () => tap(by("x"))],
-    ["AccountSheet", (open, close) => <AccountSheet open={open} onClose={close} user={null} logout={() => {}} />, () => act(() => { fireEvent.keyDown(document, { key: "Escape" }); })],
+    ["AccountSheet", (open, close) => <AccountSheet open={open} onClose={close} user={null} logout={() => {}} />, () => fireEvent.keyDown(document, { key: "Escape" })],
     ["Lightbox", (open, close) => open && <Lightbox images={["https://res.cloudinary.com/demo/a.jpg"]} startIndex={0} onClose={close} />, escape],
   ])("%s", (_name, children, close) => {
     intl(<Toggle>{children}</Toggle>);
