@@ -35,6 +35,7 @@ from app.services.job_heartbeat import (
     RESCUE_SCHEDULE_CRON,
     RESCUE_SCHEDULE_TZ,
     cron_monitor_config,
+    first_run_at,
     heartbeat,
     interval_monitor_config,
 )
@@ -987,6 +988,7 @@ def _register_outbox_jobs(scheduler: Any) -> None:
     scheduler.add_job(
         _run_email_outbox_job,
         IntervalTrigger(minutes=EMAIL_OUTBOX_INTERVAL_MINUTES),
+        next_run_time=first_run_at(),
         id="meh_3535_email_outbox",
         replace_existing=True,
         max_instances=1,
@@ -1009,6 +1011,7 @@ def _register_product_order_job(scheduler: Any) -> None:
     scheduler.add_job(
         _run_product_order_jobs,
         IntervalTrigger(minutes=PRODUCT_ORDERS_INTERVAL_MINUTES),
+        next_run_time=first_run_at(),
         id="meh_3296_product_orders",
         replace_existing=True,
         max_instances=1,
@@ -1084,6 +1087,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         followup_scheduler.add_job(
             _run_watchdog_job,
             IntervalTrigger(minutes=WATCHDOG_INTERVAL_MINUTES),
+            next_run_time=first_run_at(),
             id="meh_509_pr2b_after_hours_watchdog",
             replace_existing=True,
             max_instances=1,
@@ -1135,6 +1139,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         followup_scheduler.add_job(
             _run_semantic_refresh_job,
             IntervalTrigger(minutes=SEMANTIC_REFRESH_INTERVAL_MINUTES),
+            next_run_time=first_run_at(),
             id="meh_4369_semantic_refresh",
             replace_existing=True,
             max_instances=1,
@@ -1216,6 +1221,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         followup_scheduler.add_job(
             _run_rescue_digest_job,
             IntervalTrigger(minutes=RESCUE_DIGEST_INTERVAL_MINUTES),
+            next_run_time=first_run_at(),
             id="meh_2756_rescue_codes_digest",
             replace_existing=True,
             max_instances=1,
@@ -1318,6 +1324,7 @@ def _register_job_staleness_check(scheduler: Any) -> None:
     scheduler.add_job(
         _run_job_staleness_check,
         IntervalTrigger(minutes=CHECK_INTERVAL_MINUTES),
+        next_run_time=first_run_at(),
         id="meh_3332_job_staleness_check",
         replace_existing=True,
         max_instances=1,

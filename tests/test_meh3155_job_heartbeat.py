@@ -419,6 +419,11 @@ def test_real_sdk_builds_a_check_in_event(monkeypatch):
 
 
 def _registered(monkeypatch, *, flags_on: bool):
+    jobs = _registered_jobs(monkeypatch, flags_on=flags_on)
+    return {j.func.__name__: j.trigger for j in jobs}
+
+
+def _registered_jobs(monkeypatch, *, flags_on: bool):
     from apscheduler.schedulers.background import BackgroundScheduler
 
     from app.services import rescue_digest
@@ -444,7 +449,7 @@ def _registered(monkeypatch, *, flags_on: bool):
     monkeypatch.setattr(weekly_owner_summary, "catchup_due", lambda now: False)
     sched = BackgroundScheduler(timezone="UTC")
     startup.register_scheduler_jobs(sched)  # never started
-    return {j.func.__name__: j.trigger for j in sched.get_jobs()}
+    return sched.get_jobs()
 
 
 def test_registered_triggers_match_monitor_configs(monkeypatch, checkins):
@@ -468,6 +473,33 @@ def test_registered_triggers_match_monitor_configs(monkeypatch, checkins):
             assert str(trig) == str(expected), func_name
         else:
             assert trig.interval.total_seconds() == schedule["value"] * 60, func_name
+
+
+def test_an_interval_job_runs_soon_after_the_server_starts(monkeypatch):
+    """29/12/2026: a release restarted the server just before the watchdog's run.
+    The new one waited five full minutes, and Sentry reported a missed check-in."""
+    from datetime import UTC, datetime, timedelta
+
+    from apscheduler.triggers.interval import IntervalTrigger
+
+    start = datetime.now(UTC)
+    jobs = [
+        j
+        for j in _registered_jobs(monkeypatch, flags_on=True)
+        if isinstance(j.trigger, IntervalTrigger)
+    ]
+    assert {"_run_watchdog_job", "_run_email_outbox_job"} <= {
+        j.func.__name__ for j in jobs
+    }
+    for j in jobs:
+        first = getattr(j, "next_run_time", None)
+        assert first, f"{j.func.__name__}: add next_run_time=first_run_at()"
+        # Late enough for the old server to stop, early enough for the monitor.
+        wait = first - start
+        assert timedelta(seconds=15) <= wait <= timedelta(seconds=60), j.func.__name__
+        # The run after it is one interval later, not two.
+        after = j.trigger.get_next_fire_time(first, first)
+        assert after - first == j.trigger.interval, j.func.__name__
 
 
 def test_flagged_jobs_absent_when_flags_off(monkeypatch):
