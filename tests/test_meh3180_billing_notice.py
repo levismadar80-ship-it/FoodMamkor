@@ -18,7 +18,9 @@ from app.models.billing_accounts import (
     BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
-from app.services import billing_notice, billing_track, capabilities
+from app.models.models import Producer
+from app.services import billing_month, billing_notice, billing_track, capabilities
+from app.services.billing_summary import Month
 from conftest import auth_header, make_producer, make_user
 
 # A Tuesday, noon in Israel.
@@ -421,6 +423,7 @@ def test_the_approval_is_kept_with_its_day_and_the_version_of_the_terms(
     assert row.chosen_at is not None
     db.refresh(owner)
     assert owner.terms_version == TERMS_VERSION
+    # guard-ok: the clock is frozen at SENT_AT, midday, where both days agree
     assert owner.terms_accepted_at.date() == SENT_ON
 
 
@@ -712,6 +715,26 @@ def test_a_reminder_that_went_out_is_not_repeated_the_next_day(
     assert billing_notice.send_notice_reminders(db) == 0
 
 
+def test_a_reminder_that_cannot_be_built_is_reported_and_stops_nothing(
+    client, db, admin, owner, notices_open, later_joiner, clock, monkeypatch
+):
+    send(client, admin, owner)
+    clock(date(2027, 4, 18))
+    fault, reported = ValueError("a row nobody expected"), []
+
+    def breaks(*_):
+        raise fault
+
+    monkeypatch.setattr(billing_notice, "_queue_reminder", breaks)
+    monkeypatch.setattr(
+        billing_notice,
+        "capture_background_exception",
+        lambda exc, task: reported.append((exc, task)),
+    )
+    assert billing_notice.send_notice_reminders(db) == 0
+    assert reported == [(fault, "billing_notice.reminder")]
+
+
 def test_between_midnight_and_the_daily_run_the_owner_reads_the_track_it_approved(
     client, admin, owner, notices_open, clock
 ):
@@ -915,6 +938,18 @@ def test_the_joiner_is_told_once_when_its_months_were_all_charged(db, joiner, ma
         assert track in body
     # It goes on being charged: the notice does not change its state.
     assert state(db, joiner) == "active"
+
+
+def test_the_reduced_months_of_another_business_are_not_counted(db, joiner, mail):
+    other = make_user(db, email="other-joiner@farm.co.il", role="producer")
+    other.producer_id = make_producer(db, name="עסק אחר").id
+    db.commit()
+    charged_months(db, other, 12)
+    charged_months(db, joiner, 3)
+    month = Month(2028, 3)
+    producer = db.get(Producer, joiner.producer_id)
+    assert billing_month._joiner_months_used(db, producer, month) == 3
+    assert billing_notice.send_joiner_end_notices(db) == 0
 
 
 @pytest.mark.parametrize(("count", "last"), [(11, "paid"), (12, "sent"), (12, "draft")])

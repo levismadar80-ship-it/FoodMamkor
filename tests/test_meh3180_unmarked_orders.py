@@ -23,6 +23,8 @@ from app.services import billing_ledger, billing_report, product_order_privacy
 from app.services import billing_unmarked_orders as unmarked
 from app.services import product_order_actions as actions
 from app.services.product_order_state import Actor
+from app.services.product_order_clock import as_utc
+from app.utils.clock import ISRAEL_TZ
 from _test_meh3263_order_route__common import Shop, stored_order
 
 # Monday. An order of Sunday afternoon, and the daily run at 09:20 Israel.
@@ -350,7 +352,7 @@ def _statement(db, shop, row, status):
     owed = 0 if status == "nothing_due" else 280  # 0: under the threshold
     statement = BillingStatement(
         producer_id=shop.producer.id,
-        month=row.occurred_at.date().replace(day=1),
+        month=as_utc(row.occurred_at).astimezone(ISRAEL_TZ).date().replace(day=1),
         price_list_version=2,
         bookings=1,
         value_agorot=5600,
