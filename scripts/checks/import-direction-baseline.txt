@@ -66,7 +66,6 @@ backend/app/services/mcp_owner_rescue.py -> backend/app/routers/rescue
 backend/app/services/mcp_owner_reviews.py -> backend/app/routers/producer_me_analytics
 backend/app/services/mcp_owner_reviews.py -> backend/app/routers/reviews
 backend/app/services/owner_page_writes.py -> backend/app/routers/alerts
-backend/app/services/producer_owner_update.py -> backend/app/routers/alerts
 backend/app/services/producer_posts.py -> backend/app/routers/alerts
 backend/app/services/rescue_notify.py -> backend/app/routers/alerts
 backend/app/services/retention_purge.py -> backend/app/routers/business_suggestions

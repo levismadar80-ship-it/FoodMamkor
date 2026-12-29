@@ -44,7 +44,9 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, className }) => <a href={href} className={className}>{children}</a>,
 }));
 vi.mock("@/components/ProducerCard", () => ({
-  default: ({ producer }) => <div data-testid="card">{producer.name}</div>,
+  default: ({ producer, orderByLine }) => (
+    <div data-testid="card">{producer.name}{orderByLine && <i data-testid="order-by">{orderByLine.text}</i>}</div>
+  ),
 }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 // Reads its text from the page's i18n provider, which this test does not mount.
@@ -185,6 +187,23 @@ describe("count gate — generateMetadata + page", () => {
     const urls = serverFetch.mock.calls.map(([url]) => url);
     expect(urls.some((u) => u.includes("/producers?"))).toBe(false);
     expect(urls.filter((u) => u.endsWith("/categories"))).toHaveLength(1);
+  });
+
+  // MEH-4870: an entry → its card's line; a business with no entry → no line.
+  it("«הזמנה עד»: only the cards the backend answered for carry the line", async () => {
+    backend(HOLIDAY_PAGE_MIN);
+    const listing = serverFetch.getMockImplementation();
+    serverFetch.mockImplementation(async (url) =>
+      url.includes("/producers/holiday-order-by")
+        ? { ok: true, status: 200, json: async () => ({ p1: { open_until: "2027-03-21T10:00:00Z" }, p2: { open_until: null } }) }
+        : listing(url),
+    );
+    const view = await render("purim");
+    expect(cards(view)).toBe(HOLIDAY_PAGE_MIN);
+    expect(view.match(/data-testid="order-by"/g)).toHaveLength(2);
+    expect(view).toContain("holiday_pages.order_by_time");
+    expect(view).toContain("holiday_pages.order_closed");
+    expect(serverFetch.mock.calls.some(([u]) => u.includes("holiday=2027-03-23&id=p1&id=p2"))).toBe(true);
   });
 
   it("«לקראת החג»: an event dated in the holiday's window shows as an offer card; none → no section", async () => {

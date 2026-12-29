@@ -30,7 +30,12 @@ from app.models.models import (
 from app.rate_limit import limiter
 from app.services.group_buy_join_mails import _maybe_notify_funded
 from app.services.offer_supply import is_group_buy_public
-from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
+from app.schemas.group_buys_requests import (
+    MAX_BELOW_TARGET,
+    MAX_UNITS_BELOW_TARGET,
+    PICKUP_ALREADY_ENDED,
+    PICKUP_BEFORE_DEADLINE,
+)
 from app.schemas.schemas import (
     GroupBuyQuantityUpdate,
     GroupBuySettingsUpdate,
@@ -477,14 +482,14 @@ def _set_max_participants(gb: GroupBuy, maximum: int | None, people: int) -> Non
             status_code=400,
             detail=api_error_detail(
                 "group_buy_max_below_target",
-                "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
+                MAX_BELOW_TARGET,
                 min_participants=gb.min_participants,
             ),
         )
     gb.max_participants = maximum  # type: ignore[assignment]
 
 
-def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
+def _set_max_units(gb: GroupBuy, maximum: int | None, units: int, people: int) -> None:
     if maximum is not None and maximum < units:
         raise HTTPException(
             status_code=400,
@@ -492,6 +497,16 @@ def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
                 "group_buy_max_units_below_ordered",
                 "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
                 ordered_units=units,
+            ),
+        )
+    # MEH-4467: everyone takes a unit at least, so such a group never gets there.
+    if maximum is not None and people < gb.min_participants > maximum:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_max_units_below_target",
+                MAX_UNITS_BELOW_TARGET,
+                min_participants=gb.min_participants,
             ),
         )
     gb.max_units = maximum  # type: ignore[assignment]
@@ -511,7 +526,7 @@ def _set_caps(
     if "max_participants" in sent:
         _set_max_participants(gb, data.max_participants, people + out_people)
     if "max_units" in sent:
-        _set_max_units(gb, data.max_units, units + out_units)
+        _set_max_units(gb, data.max_units, units + out_units, people + out_people)
 
 
 @router.patch("/{group_buy_id}/settings", response_model=None)

@@ -69,6 +69,9 @@ READERS = {
     "services/mcp_owner_order_settings.py:_order_blockers",
     "services/producer_listing.py:site_orders_condition",
     "services/product_order_copy.py:<module>",
+    "services/product_order_copy_en.py:<module>",
+    # Owner preview formats SELLER_LINE_NO_NUMBER with the business name only.
+    "services/product_order_customer_messages.py:customer_messages",
     "services/product_order_menu.py:_set_up_for_orders",
     "services/product_order_menu.py:seller_id_number",
     "services/seller_details.py:needs_seller_number",

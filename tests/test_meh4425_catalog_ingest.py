@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.config import settings
 from app.limits import MAX_PRODUCTS
 from app.models.catalog import Product
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
@@ -19,7 +20,9 @@ from app.services.catalog_ingest import (
     record_failure,
 )
 from app.services.owner_products import apply_product_update, mark_owner_edits
-from conftest import make_producer
+from app.services.product_order_sold_out import sold_out_for_day
+from conftest import auth_header, make_producer, make_user
+from tests.test_meh3262_order_windows import flag_on  # noqa: F401
 
 NOW = datetime(2026, 12, 8, 1, 0, tzinfo=timezone.utc)
 
@@ -357,3 +360,247 @@ def test_the_shrink_guard_leaves_every_product_as_it_was(db):
     ingest_snapshot(db, c, _items(3), NOW + timedelta(hours=1))
     after = {k: (p.source_hash, p.in_stock) for k, p in _products(db, c).items()}
     assert before == after
+
+
+def test_a_source_silent_about_stock_does_not_undo_a_sold_out(db):
+    # Shopify's «sync put my sold out product back in stock». A sheet with no
+    # stock column says nothing about stock; a new price in it is not «back».
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    ingest_snapshot(db, c, _items(price="33"), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].price_min == Decimal("33")
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+def _says(stock, price):
+    return [SourceItem(f"s{i}", f"לחם {i}", price, in_stock=stock) for i in range(3)]
+
+
+@pytest.mark.parametrize("way", ["one", "bulk", "sold_out_day"])
+def test_the_owners_sold_out_wins_over_a_source_that_says_in_stock(
+    client, db, monkeypatch, way
+):
+    # ADR-044 §4 «owner edits win», on each of the screens that switch stock.
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+    c = _conn(db)
+    ingest_snapshot(db, c, _says(True, "30"), NOW)
+    _publish(db, c)
+    owner = make_user(db, role="producer", email_verified=True)
+    owner.producer_id = c.producer_id
+    db.commit()
+    product = _products(db, c)["s1"]
+    if way == "one":
+        r = client.put(
+            f"/producers/me/products/{product.id}/ordering",
+            json={
+                "is_orderable": True,
+                "in_stock": False,
+                "contains_alcohol": False,
+            },
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+    elif way == "bulk":
+        r = client.patch(
+            "/producers/me/products/ordering",
+            json={"product_ids": [str(product.id)], "in_stock": False},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+    else:
+        sold_out_for_day(
+            db, c.producer_id, product.id, NOW.date(), "business", mark_product=True
+        )
+        db.commit()
+    db.expire_all()
+    assert _products(db, c)["s1"].in_stock is False
+
+    ingest_snapshot(db, c, _says(True, "33"), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].price_min == Decimal("33")
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+# ---------- a person's stock switch and the next sync (MEH-4467) ----------
+
+
+def _owned_conn(db):
+    from tests.test_meh3262_order_windows import _owner
+
+    user, producer = _owner(db)
+    c = CatalogConnection(
+        producer_id=producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=NOW,
+    )
+    db.add(c)
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    return user, c
+
+
+def _s0_described(in_stock=None):
+    """The same sheet with s0's description changed, so s0's row is a
+    changed row and the sync reaches its stock (an unchanged row is skipped
+    by its hash before any field is looked at)."""
+    return [
+        SourceItem(
+            external_id=i.external_id,
+            name=i.name,
+            price=i.price,
+            description="אפוי היום",
+            in_stock=in_stock,
+        )
+        if i.external_id == "s0"
+        else i
+        for i in _items()
+    ]
+
+
+def _put_sold_out(client, user, product):
+    return client.put(
+        f"/producers/me/products/{product.id}/ordering",
+        json={"is_orderable": False, "in_stock": False, "contains_alcohol": False},
+        headers=auth_header(user),
+    )
+
+
+def _patch_sold_out(client, user, product):
+    return client.patch(
+        "/producers/me/products/ordering",
+        json={"product_ids": [str(product.id)], "in_stock": False},
+        headers=auth_header(user),
+    )
+
+
+@pytest.mark.parametrize("switch", [_put_sold_out, _patch_sold_out])
+def test_sold_out_on_the_site_stays_sold_out_at_the_next_sync(
+    client, db, flag_on, switch  # noqa: F811
+):
+    user, c = _owned_conn(db)
+    p = _products(db, c)["s0"]
+    assert switch(client, user, p).status_code == 200
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_sold_out_for_the_day_stays_sold_out_at_the_next_sync(db):
+    from app.services.product_order_sold_out import sold_out_for_day
+    from app.services.product_order_state import Actor
+    from app.utils.clock import israel_today
+
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    sold_out_for_day(
+        db, c.producer_id, p.id, israel_today(), Actor(kind="business"), True
+    )
+    db.commit()
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_stock_follows_the_sheet_again_once_the_sheet_agrees(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    mark_owner_edits(p, {"in_stock": False})
+    p.in_stock = False
+    db.commit()
+    sold = [
+        SourceItem(external_id=i.external_id, name=i.name, price=i.price, in_stock=False)
+        if i.external_id == "s0"
+        else i
+        for i in _items()
+    ]
+    ingest_snapshot(db, c, sold, NOW + timedelta(hours=1))  # the sheet says it too
+    db.refresh(p)
+    assert "in_stock" not in (p.owner_edited_fields or [])
+    back = _s0_described(True)  # the sheet says it is back
+    ingest_snapshot(db, c, back, NOW + timedelta(hours=2))
+    db.refresh(p)
+    assert p.in_stock is True
+
+
+def test_back_in_stock_on_the_site_lets_the_sheet_lead_again_even_unchanged(db):
+    # Review of MEH-4467: the sheet's row did not change, so the sync used to
+    # stop at the hash and never saw that the site and the sheet agree again.
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    mark_owner_edits(p, {"in_stock": False})
+    p.in_stock = False
+    db.commit()
+    mark_owner_edits(p, {"in_stock": True})
+    p.in_stock = True
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))  # nothing changed
+    db.refresh(p)
+    assert "in_stock" not in (p.owner_edited_fields or [])
+    ingest_snapshot(db, c, _s0_described(False), NOW + timedelta(hours=2))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_a_decline_for_sold_out_stays_sold_out_at_the_next_sync(db):
+    from types import SimpleNamespace
+
+    from app.services.product_options import mark_order_sold_out
+
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    order = SimpleNamespace(
+        producer_id=c.producer_id,
+        items=[SimpleNamespace(product_id=p.id, options=[])],
+    )
+    mark_order_sold_out(db, order, [p.id], [])
+    db.commit()
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_an_unread_row_keeps_its_product_from_moving_to_a_twin_id(db):
+    # Two rows of one name with two SKUs; the synced one cannot be read. Its
+    # product must not be re-keyed onto the other row's SKU and its data.
+    c = _conn(db)
+    ingest_snapshot(db, c, [SourceItem(external_id="A", name="לחם", price="30")], NOW)
+    _publish(db, c)
+    ingest_snapshot(
+        db,
+        c,
+        [SourceItem(external_id="B", name="לחם", price="31")],
+        NOW + timedelta(hours=1),
+        allow_shrink=True,
+        unread={"A"},
+    )
+    (p,) = _products(db, c).values()
+    assert (p.external_id, p.in_stock) == ("A", True)
+
+
+def test_too_many_unread_rows_mark_nothing_as_gone(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    ingest_snapshot(
+        db, c, _items(1), NOW + timedelta(hours=1), allow_shrink=True, unread=None
+    )
+    assert {k: p.in_stock for k, p in _products(db, c).items()} == {
+        "s0": True, "s1": True, "s2": True
+    }

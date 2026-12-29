@@ -16,6 +16,7 @@ import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import { reportCategoryKey } from "@/lib/report-categories";
 import { useAdminList } from "@/lib/use-admin-list";
 import { SkeletonList } from "@/components/Skeleton";
 import StatePill from "@/components/ui/StatePill";
@@ -32,6 +33,10 @@ const CONFLICT = 409;
 
 /** The business is already off the site, so there is nothing left to suspend. */
 const pageHidden = (r) => Boolean(r.producer_status) && r.producer_status !== "approved";
+const isFoodSafety = (/** @type {any} */ report) => report.category === "food_safety";
+// Food safety is handled the same day (docs/ADMIN.md), so it leads the queue.
+const bySafetyThenCount = (/** @type {any} */ a, /** @type {any} */ b) =>
+  Number(b.reports.some(isFoodSafety)) - Number(a.reports.some(isFoodSafety)) || b.report_count - a.report_count;
 
 /**
  * Close every report of a group. One that is closed already (409: another
@@ -116,7 +121,7 @@ export default function AdminReportsPage() {
             {t("reports.no_reports")}
           </Card>
         ) : (
-          <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
+          <AdminPagedList rows={reports.slice().sort(bySafetyThenCount)} className="space-y-3">
             {(shown) =>
               shown.map((r) => (
                 <div
@@ -182,9 +187,15 @@ export default function AdminReportsPage() {
                             )}
                           </p>
                         )}
+                        {rep.category && (
+                          <p className={`font-medium mb-1 ${isFoodSafety(rep) ? "text-danger-600" : ""}`} data-testid="report-category">
+                            {tRoot(reportCategoryKey(rep.category))}
+                          </p>
+                        )}
                         <p>{rep.reason}</p>
                         <p className="text-fg-muted mt-1">
                           {formatEventDate(rep.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
+                          {rep.guest && ` · ${t("reports.from_guest")}`}
                         </p>
                       </li>
                     ))}

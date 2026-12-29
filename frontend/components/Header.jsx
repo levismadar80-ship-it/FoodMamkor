@@ -40,6 +40,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import HeaderMapLink, { yieldsToMap } from "@/components/HeaderMapLink";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -51,6 +52,7 @@ import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { localePrefix } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
@@ -588,7 +590,13 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-[8px] md:gap-8 md:px-8 lg:px-12",
+            // Sapir 26/12: from md the logo and the account sit on the edges of
+            // the page column (max-w-7xl px-4), as they do on a phone. The bar
+            // stayed full width with its own px-8 / px-12, so at 1440 the logo
+            // was 48px outside the content, and further out on a wider screen.
+            // /map has no column: the map fills the screen, and so does the bar.
+            "gap-[8px] md:gap-8",
+            pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
@@ -638,7 +646,8 @@ export default function Header() {
               searchTestId="header-search"
               searchLabel={desktopSearchLabel}
               shortSearchLabel={assistantOnDesktop ? visibleSearchLabel : undefined}
-              searchAriaLabel={searchActionLabel}
+              // With the short word in it, which a narrow bar shows instead.
+              searchAriaLabel={mobileSearchName}
               filterTestId="header-filters-button" />
             {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
             <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
@@ -692,8 +701,12 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
+            {/* The map's one phone entry (the bottom bar has no map tab). On
+                home HomeHero draws it, beside the search it draws there. */}
+            {!fromHome && <HeaderMapLink />}
             {/* Before the cart, so the cart keeps its place on a business page. */}
-            {showAssistant && <AssistantButton askBusiness={askBusiness} className={assistantOnDesktop ? "" : "md:hidden"} />}
+            {showAssistant && <AssistantButton askBusiness={askBusiness}
+              className={`${assistantOnDesktop ? "" : "md:hidden"} ${yieldsToMap(pathname)}`} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />
@@ -726,7 +739,7 @@ export default function Header() {
                   <LoginAccount
                     label={t("nav.login")}
                     // MEH-3026 (F2): signing in from a page returns her to it.
-                    href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
+                    href={loginLinkFor(pathname, localePrefix(locale))}
                   />
                 )}
               </span>

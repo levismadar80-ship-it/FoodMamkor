@@ -695,9 +695,10 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
   const beforeMap = catalog.seen.length;
-  // The phone's one way to the map is the bottom nav, which carries the filters.
-  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
-  await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The phone's one way to the map is the header's map button, which carries the filters.
+  await expect(page.getByTestId("header-map")).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("header-map")).toBeInViewport();
+  await page.getByTestId("header-map").click();
   // The header reads the same on both pages, so without this the reload below
   // can reload the list the click was still leaving.
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/map$/);
@@ -746,9 +747,10 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
-  // The phone's one way to the map is the bottom nav, which carries the filters.
-  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
-  await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The phone's one way to the map is the header's map button, which carries the filters.
+  await expect(page.getByTestId("header-map")).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("header-map")).toBeInViewport();
+  await page.getByTestId("header-map").click();
   const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
   await expect(activeOnMap).toHaveCount(1);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();

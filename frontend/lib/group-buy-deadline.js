@@ -25,6 +25,18 @@ export function formatGroupBuyDeadline(value, locale, month = "numeric") {
   });
 }
 
+/**
+ * The closing day in parts, for the date rail of a list row.
+ * @param {string | null | undefined} value
+ * @param {string} locale
+ */
+export function groupBuyDeadlineParts(value, locale) {
+  const at = parseNaiveUtc(value) ?? "";
+  // guard-ok: the configured display zone, not a clock read.
+  const part = (/** @type {Intl.DateTimeFormatOptions} */ options) => formatEventDate(at, locale, { ...options, timeZone: MARKET_TIME_ZONE });
+  return { day: part({ day: "2-digit" }), weekday: part({ weekday: "long" }), month: part({ month: "long" }) };
+}
+
 const DAY_MS = 86400000;
 
 /**

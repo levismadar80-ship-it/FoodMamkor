@@ -137,14 +137,14 @@ describe("matchesWhen", () => {
 // one row, city · «סינון» · categories · view toggle. «מתי» lives in
 // «סינון», as the delivery day does on /producers; the categories stay on
 // the row with «הכל» first.
-const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-pressed")) === "true";
+const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-checked") ?? el.getAttribute("aria-pressed")) === "true";
 // «סינון» loads its sheet on first open (next/dynamic), so opening waits for it.
 const openFilters = async () => {
   if (screen.queryByTestId("events-sheet-when")) return;
   fireEvent.click(screen.getByTestId("header-filters-button"));
   await screen.findByTestId("events-sheet-when");
 };
-const when = async (k) => { await openFilters(); return chip(k); };
+const when = async (k) => { await openFilters(); return screen.queryByTestId(`events-sheet-chip-${k}`); };
 
 describe("the chips on the list", () => {
   it("«מתי» sits in «סינון»; the row holds the categories, «הכל» first", async () => {
@@ -259,11 +259,11 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   const whenGroup = within(refinements).getByTestId("events-sheet-when");
   expect(within(refinements).getByText("events.list.sheet_when")).toBeInTheDocument();
   expect(within(refinements).queryByTestId("events-sheet-category")).toBeNull();
-  expect(within(whenGroup).getAllByRole("button").every((b) => /when_/.test(b.textContent))).toBe(true);
-  const shortcut = within(whenGroup).getByRole("button", { name: /when_tomorrow/ });
-  expect(shortcut).toHaveAttribute("aria-pressed", "false");
+  expect(within(whenGroup).getAllByRole("switch").every((b) => /when_/.test(b.textContent))).toBe(true);
+  const shortcut = within(whenGroup).getByRole("switch", { name: /when_tomorrow/ });
+  expect(shortcut).toHaveAttribute("aria-checked", "false");
   fireEvent.click(shortcut);
-  expect(shortcut).toHaveAttribute("aria-pressed", "true");
+  expect(shortcut).toHaveAttribute("aria-checked", "true");
   expect(shown()).toEqual(["tomorrow"]);
   fireEvent.click(screen.getByTestId("filter-sheet-close"));
   const applied = screen.getByTestId("events-applied-filters");
@@ -278,8 +278,7 @@ describe("a recurring workshop's coming dates", () => {
     const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-19", time: "18:00" }] };
     api.get.mockResolvedValue({ data: [...ROWS, weekly] });
     await mount();
-    await openFilters();
-    fireEvent.click(chip("when:tomorrow"));
+    fireEvent.click(await when("when:tomorrow"));
     expect(await screen.findByText("event weekly")).toBeInTheDocument();
     expect(screen.queryByText("event today")).toBeNull();
   });
@@ -288,8 +287,7 @@ describe("a recurring workshop's coming dates", () => {
     const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-18", time: "08:15" }, { date: "2026-11-19", time: "18:45" }] };
     api.get.mockResolvedValue({ data: [...ROWS, weekly] });
     await mount();
-    await openFilters();
-    fireEvent.click(chip("when:tomorrow"));
+    fireEvent.click(await when("when:tomorrow"));
     expect(await screen.findByText("event weekly")).toBeInTheDocument();
     expect(screen.getByText(/18:45/)).toBeInTheDocument();
     expect(screen.queryByText(/08:15/)).toBeNull();

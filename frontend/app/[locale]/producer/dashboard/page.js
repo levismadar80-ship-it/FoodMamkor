@@ -127,6 +127,7 @@ export default function ProducerDashboardPage() {
   const tError = useTranslations("error");
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const { user, loading: authLoading } = useAuth();
   const passkeyOffer = usePasskeyOffer();
   // One card per visit: closing the welcome does not bring the passkey offer up in its place.
@@ -310,7 +311,7 @@ export default function ProducerDashboardPage() {
         warnClosedDayOrders(
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside the save handler, after hydration; nothing is drawn from it
           { from: israelToday(), until: vacationUntil || null, openEnded: !vacationUntil },
-          { t: (key, values) => t(`closed_day_orders.${key}`, values), locale },
+          { t: tClosed, locale },
         );
       } else {
         showToast.success(t("availability.saved"));

@@ -206,8 +206,11 @@ def test_owner_remove_takes_it_off_at_once(client, db):
 def test_broken_video_is_hidden(client, db):
     p, u = _owner(db)
     admin = make_user(db, role="admin")
-    client.put(
-        f"/admin/producers/{p.id}/video", json={"url": YT}, headers=auth_header(admin)
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    client.post(
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
     )
     assert _public_video(client, p)["plays_in_page"] is True
     db.refresh(p)
@@ -235,9 +238,7 @@ def test_owner_cannot_use_admin_routes(client, db):
         f"/admin/producers/{p.id}/video/approve", json=_rev(YT), headers=auth_header(u)
     )
     assert r.status_code == 403
-    r = client.put(
-        f"/admin/producers/{p.id}/video", json={"url": YT}, headers=auth_header(u)
-    )
+    r = client.delete(f"/admin/producers/{p.id}/video", headers=auth_header(u))
     assert r.status_code == 403
 
 

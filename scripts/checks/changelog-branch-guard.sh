@@ -41,11 +41,8 @@
 # BASE RESOLUTION (why this is more than one line)
 #   The `repo-guards` job checks out with a plain `actions/checkout@v7` — depth
 #   1 — and passes no base-SHA env, so a three-dot diff cannot work there: a
-#   shallow clone has no merge base. The neighbouring `qa-artifacts-size` job
-#   sets `fetch-depth: 0` precisely because it needs one, and
-#   rtl-ok: the workflow filename below is a path, not a pl-/pr- padding class
-#   .github/workflows/pr-checks.yml is CC-deny (MEH-671), so this guard cannot
-#   ask for the same treatment.
+#   shallow clone has no merge base. A full-history checkout there costs about
+#   50 s a run (measured on the old qa-artifacts job, MEH-4885).
 #
 #   So it resolves a base itself, in this order, announcing which it used:
 #     1. $CHANGELOG_GUARD_BASE            — explicit override            [frozen]

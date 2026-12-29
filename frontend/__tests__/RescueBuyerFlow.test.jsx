@@ -81,6 +81,7 @@ let authUser = null;
 
 vi.mock("@/lib/auth-context", () => ({
   useOptionalAuth: () => ({ user: authUser }),
+  useAuth: () => ({ user: null, loading: false }), // the heart of the row
 }));
 
 vi.mock("@/lib/rescue", async (importOriginal) => {
@@ -237,23 +238,12 @@ describe("the list — 0 / 1 / many", () => {
     expect(screen.queryByTestId("rescue-list-loading")).toBeNull();
   });
 
-  it("1 bag uses the singular count, not '1 בתי עסק'", async () => {
-    fetchOffers.mockResolvedValue([offer()]);
+  // 27/12/2026: no «4 סלים» line under the list; the other three tabs have none.
+  it.each([[1], [2], [4]])("%i bags: one row each, each with the business's heart", async (n) => {
+    fetchOffers.mockResolvedValue(Array.from({ length: n }, (_, i) => offer({ id: `bag-${i}` })));
     render(<RescueList />);
-    const count = await screen.findByTestId("rescue-list-count");
-    expect(count.textContent).toBe("סל אחד");
-  });
-
-  it("2 bags use the Hebrew DUAL, which en.json has no branch for", async () => {
-    fetchOffers.mockResolvedValue([offer({ id: "a" }), offer({ id: "b" })]);
-    render(<RescueList />);
-    expect((await screen.findByTestId("rescue-list-count")).textContent).toBe("שני סלים");
-  });
-
-  it("many bags use the plural with the number", async () => {
-    fetchOffers.mockResolvedValue(["a", "b", "c", "d"].map((id) => offer({ id })));
-    render(<RescueList />);
-    expect((await screen.findByTestId("rescue-list-count")).textContent).toBe("4 סלים");
+    expect(await screen.findAllByTestId("rescue-bag-row")).toHaveLength(n);
+    expect(screen.getAllByTestId("card-heart")).toHaveLength(n);
   });
 
   it("a failed fetch is not an empty list — different copy", async () => {
@@ -293,13 +283,12 @@ describe("the home module — only when the town has bags", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("1 bag: heading names the town, link says «לכל הסלים», no town field, no count line", async () => {
+  it("1 bag: heading names the town, link says «לכל הסלים», no town field", async () => {
     render(<RescueHomeModule city="חיפה" />);
     expect((await screen.findByTestId("rescue-home-module")).textContent).toContain("טוב שנשאר בחיפה");
     expect(screen.getByTestId("rescue-home-all").textContent).toBe(lookup("rescue.home.all"));
     expect(screen.getAllByTestId("rescue-bag-row")).toHaveLength(1);
     expect(screen.queryByTestId("city-input")).toBeNull();
-    expect(screen.queryByTestId("rescue-list-count")).toBeNull();
   });
 
   it("many bags: three rows, and the link counts all of them", async () => {

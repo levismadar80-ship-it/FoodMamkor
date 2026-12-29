@@ -18,10 +18,11 @@ import Pressable from "@/components/ui/Pressable";
 
 const FOLD_OVER = 3;
 
-/** @param {{ count: number, names: string[], fold: boolean, children: import("react").ReactNode }} props `count`: lines, `names`: the different products (four sizes are one). `fold`: off for the owner's manual order. */
-export default function OrderSheetFold({ count, names, fold, children }) {
+/** @param {{ count: number, names: string[], fold: boolean, show?: boolean, children: import("react").ReactNode }} props `count`: lines, `names`: the different products (four sizes are one). `fold`: off for the owner's manual order. `show`: a line has something to fix, so the lines open and stay open. */
+export default function OrderSheetFold({ count, names, fold, show = false, children }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [open, setOpen] = useState(false);
+  if (show && !open) setOpen(true);
   const id = useId();
   const folds = fold && count > FOLD_OVER;
   return (

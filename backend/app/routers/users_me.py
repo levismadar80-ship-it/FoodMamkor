@@ -191,10 +191,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     - MEH-3104: the OLD address gets a notice that the address changed.
     """
     # MEH-375: snapshot avatar BEFORE mutation so we can destroy the
-    # prior Cloudinary asset AFTER db.commit succeeds. The destroy site
-    # uses a value-changed guard (old != new), which covers both the
-    # current swap path and any future null-clear handler refactor
-    # without depending on the handler's "skip when None" idiom.
+    # prior Cloudinary asset AFTER db.commit succeeds.
     old_avatar = user.avatar_url
 
     # MEH-1626 chunk 2: name/phone are domain-typed on ProfileUpdate now, and
@@ -210,15 +207,14 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     # louder than the old handler-side check, and it can no longer be swallowed.
     sent = data.model_fields_set
     email_changed: str | None = None  # the raw verify token when it changed
-    from app.services.image_ownership import assert_own_new_images  # MEH-3247
-
-    assert_own_new_images(user, data.avatar_url, old_avatar)
 
     if "name" in sent and data.name is not None:
         user.name = data.name  # type: ignore[assignment]
 
-    if data.avatar_url is not None:
-        user.avatar_url = data.avatar_url  # type: ignore[assignment]
+    # MEH-4856: `null` is the one value the schema lets through, and it means
+    # «remove my photo».
+    if "avatar_url" in sent:
+        user.avatar_url = None  # type: ignore[assignment]
 
     if data.city is not None:
         user.city = data.city.strip() or None  # type: ignore[assignment]
@@ -265,10 +261,8 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
         _set_refresh_cookie(response, user)
         _set_fingerprint_cookie(response, generate_fingerprint())
 
-    # MEH-375: post-commit destroy of the prior avatar when its value
-    # changed, regardless of how the change happened (PATCH swap or
-    # future null-clear handler refactor). External-cleanup rule —
-    # destroy only after commit so a constraint failure leaves DB and
+    # MEH-375: post-commit destroy of a removed avatar. External-cleanup
+    # rule: destroy only after commit so a constraint failure leaves DB and
     # Cloudinary in sync.
     if old_avatar and old_avatar != user.avatar_url:
         from app.cloudinary_utils import destroy_image

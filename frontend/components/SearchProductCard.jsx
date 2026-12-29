@@ -28,6 +28,7 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
+import { quantityRule } from "@/lib/order-quantity";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -124,11 +125,16 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
         card={card}
         textRow={asText}
         href={demo ? null : href}
-        add={card.can_add && (
+        add={card.in_stock === false ? (
+          // Sold out: the words the business page shows, in the same place.
+          <span className="ms-auto">
+            <OrderStepper product={{ id: key, name: card.name, in_stock: false }} qty={0} onChange={onChange} compact />
+          </span>
+        ) : card.can_add && (
           // -mb-2: the control sits partly in the bottom padding, and never over
           // the business name (the filled counter is the full 44px).
           <div className="relative z-10 -mb-2 -me-2 ms-auto" data-testid="search-product-add">
-            <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} compact />
+            <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} rule={quantityRule(card)} compact />
           </div>
         )}
       />

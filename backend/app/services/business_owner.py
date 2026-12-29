@@ -9,6 +9,8 @@ Contract: users.producer_id means «owner» (models/producer_staff.py), and no
           owner_email     its address, or None.
           verified_owner  the oldest one that can be mailed unasked: a verified
                           email, not blocked. For scheduled and billing mail.
+          link_still_hers whether an emailed link still belongs to the account
+                          it was mailed to (MEH-3256: ends with a detach).
 Related:  tests/test_business_owner_lookup.py keeps new copies out;
           booking_cancellations.owner_emails mails EVERY linked account.
 History:  MEH-4467 (creation: twenty-odd copies, most without an order)
@@ -50,4 +52,24 @@ def verified_owner(db: Session, producer_id: Any) -> Any:
             User.is_blocked.isnot(True),
         )
         .first()
+    )
+
+
+def link_still_hers(db: Session, producer_id: Any, owner_id: Any) -> bool:
+    """MEH-3256: a link mailed to the owner names her account; once the business
+    is detached from her (or handed to someone else) it stops working. A link
+    made before 27/12/2026 names nobody and lives to its expiry (30 days at most)."""
+    if owner_id is None:
+        return True
+    # Membership, not «the oldest»: the mail went to verified_owner, which can
+    # be a newer account than owner_account on a legacy two-owner row.
+    return (
+        db.query(User.id)
+        .filter(
+            User.id == owner_id,
+            User.producer_id == producer_id,
+            User.is_blocked.isnot(True),
+        )
+        .first()
+        is not None
     )

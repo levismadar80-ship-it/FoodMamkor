@@ -766,22 +766,14 @@ def register_producer_oauth(
     Differs from /auth/google and /auth/apple in ONE place: if the
     authenticated user already has a producer linked, return 409 so the
     UI can redirect to /login instead of silently continuing. Everything
-    else — token verification, MEH-166 email-collision guard, MEH-138
-    avatar backfill — is re-used from the existing OAuth handlers.
+    else — token verification, MEH-166 email-collision guard — is
+    re-used from the existing OAuth handlers.
     """
     sub_field, user_info = _verified_identity(data)
-    user, is_new = _oauth_account(db, data, sub_field, user_info)
+    # MEH-4856: no Google picture for an account that already exists (the same
+    # rule as /auth/google): the person may have removed it.
+    user, _is_new = _oauth_account(db, data, sub_field, user_info)
     _refuse_admin_or_owner(user)
-
-    # MEH-138 + MEH-375: backfill the Google avatar only when the
-    # existing user has no avatar yet. is_new path already set it
-    # above (or None if Google had no picture); skip to avoid a
-    # duplicate upload that would orphan the new-user asset.
-    if data.provider == "google" and not is_new and not user.avatar_url:
-        picture_for_google = _upload_google_avatar_or_none(user_info.get("picture"))
-        if picture_for_google:
-            user.avatar_url = picture_for_google  # type: ignore[assignment]
-            db.commit()
 
     # MEH-1806 — producer signup entry point; consumer copy is wrong-audience.
     # Welcome fires once, Step 2, producer kind.

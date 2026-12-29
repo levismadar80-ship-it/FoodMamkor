@@ -215,7 +215,8 @@ describe("OrderDestinationsCard", () => {
   const S = he.dashboard.producer.orders.scope;
   const ALL = he.home.order_again.all;
   const only = (place) => S.one_point.replace("{place}", place);
-  const PICKUP = { fulfilment: "pickup", pickup_location_id: null };
+  // As the API sends a window: its point is `location_id`, null for the shared week.
+  const PICKUP = { fulfilment: "pickup", location_id: null };
   const groups = (points, ...windows) => orderGroups({ points, windows });
 
   it("2 pickup points: a branch can be added for its own orders", async () => {
@@ -233,6 +234,23 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     await waitFor(() => expect(screen.getAllByTestId("destinations-which").map((p) => p.value)).toEqual([NORTH.id, "all"]));
     expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "point", pickup_location_id: NORTH.id });
+  });
+
+  // One point: a week with no point is that point's week (order_places.expand_to_points).
+  it.each([["the shared week", PICKUP], ["its own hours", { ...PICKUP, location_id: NORTH.id }]])("1 pickup point with %s: nothing to choose", async (_name, week) => {
+    api.get.mockResolvedValue({ data: [row()] });
+    renderIt(true, groups([NORTH], week));
+    await screen.findByTestId("destinations-row");
+    expect(screen.queryByTestId("destinations-which")).toBeNull();
+    fireEvent.click(screen.getByTestId("destinations-open"));
+    expect(within(screen.getByTestId("destinations-form")).queryByLabelText(S.label)).toBeNull();
+  });
+
+  it("1 pickup point plus deliveries: the point or the deliveries", async () => {
+    api.get.mockResolvedValue({ data: [row()] });
+    renderIt(true, groups([NORTH], PICKUP, { fulfilment: "delivery", location_id: null }));
+    const which = await screen.findByTestId("destinations-which");
+    expect([...which.options].map((o) => o.textContent)).toEqual([ALL, only("צפון, חיפה"), S.deliveries]);
   });
 
   it("pickup at her address plus deliveries: a courier row changes to deliveries only", async () => {

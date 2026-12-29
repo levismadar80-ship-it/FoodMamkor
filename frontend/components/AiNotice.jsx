@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 import CollectionNotice from "@/components/CollectionNotice";
 
 /**
- * @param {{ kind: "ai_fill_text"|"ai_fill_both"|"ai_fill_file"|"ai_suggest"|"pricing_fill"|"review"|"reply"|"certificate"|"stamp"|"experience",
+ * @param {{ kind: "ai_fill_text"|"ai_fill_both"|"ai_fill_file"|"ai_suggest"|"ai_offer"|"pricing_fill"|"review"|"reply"|"certificate"|"stamp"|"experience",
  *   testId: string, className?: string }} props
  */
 export default function AiNotice({ kind, testId, className }) {

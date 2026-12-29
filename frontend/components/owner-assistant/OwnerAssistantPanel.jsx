@@ -39,6 +39,7 @@ import {
   OwnerChatChatOwnerPostResponse as OwnerChatOut,
   GetMyProducerProducersMeGetResponse as OwnerProfile,
 } from "@/lib/generated/api.zod";
+import { languageOf } from "@/i18n/languages";
 
 /** Questions to tap, by screen. The overview is where a new owner starts. */
 const PROMPTS_BY_SECTION = /** @type {Record<string, string[]>} */ ({
@@ -137,7 +138,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       const res = await api.post("/chat/owner", {
         messages: history.map(({ role, content }) => ({ role, content })),
         section,
-        locale: locale === "en" ? "en" : "he",
+        locale: languageOf(locale).closest,
       });
       const parsed = OwnerChatOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");
@@ -183,7 +184,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setSending(true);
     try {
       const stopped = () => gen !== generation.current;
-      const reply = photoReply(await sendOwnerPhotos(files, locale === "en" ? "en" : "he", stopped));
+      const reply = photoReply(await sendOwnerPhotos(files, languageOf(locale).closest, stopped));
       if (stopped()) return;
       if (reply.rows.length || reply.action) trackEvent("owner_assistant_card", { section, kind: reply.rows.length ? "photos" : reply.action });
       const extra = [

@@ -15,6 +15,8 @@
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { fullAddress } from "@/lib/address-line"; // MEH-4467
+import { buyerLocaleOptions } from "@/lib/buyer-locale";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
@@ -30,7 +32,7 @@ export const CUSTOM_TEXT_MAX = serverConstants.order_note_max;
 export const CUSTOM_REQUEST_INTENT = "custom_request";
 
 /** The form fields kept across that sign-in. Never the WhatsApp code. */
-const DRAFT_FIELDS = ["day", "guests", "text", "fulfilment", "city", "address", "name", "phone"];
+const DRAFT_FIELDS = ["day", "guests", "text", "fulfilment", "city", "address", "details", "name", "phone"];
 
 /** Her unsent request to this business (lib/use-kept-draft.js). @param {string} producerId */
 export const customRequestKey = (producerId) => `custom-request:${producerId}`;
@@ -61,7 +63,7 @@ export function customDayBounds(leadDays, now = new Date()) {
  * @param {{
  *   producerId: string, day: string, guests: string | number, text: string,
  *   imageUrl?: string, fulfilment: "pickup" | "delivery", name: string,
- *   phone: string, code?: string, city?: string, address?: string,
+ *   phone: string, code?: string, city?: string, address?: string, details?: string,
  * }} form
  */
 export function customRequestBody(form) {
@@ -77,16 +79,17 @@ export function customRequestBody(form) {
     phone: form.phone.trim(),
     code: form.code ? form.code : null,
     delivery_city: delivery ? (form.city ?? "").trim() || null : null,
-    delivery_address: delivery ? (form.address ?? "").trim() || null : null,
+    delivery_address: delivery ? fullAddress(form.address, form.details) || null : null,
   };
 }
 
 /**
  * Send it; resolves to the status page's path, as an order does.
  * @param {ReturnType<typeof customRequestBody> & { idempotency_key: string }} body
+ * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
-export async function sendCustomRequest(body) {
-  const { data } = await api.post("/product-orders/custom", body);
+export async function sendCustomRequest(body, locale) {
+  const { data } = await api.post("/product-orders/custom", body, buyerLocaleOptions(locale));
   const sent = SentRequest.parse(data);
   clearMyOrdersNavGate();
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;

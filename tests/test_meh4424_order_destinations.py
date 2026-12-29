@@ -6,9 +6,9 @@ What is held here, by behaviour:
 - a pickup point's destination hears only that point's orders;
 - a buyer's cancel goes to the email destinations that heard the order;
 - three address failures pause a destination, an opt-out pauses it at once,
-  and the admin can lift the first and never the second;
+  and only the first ends when the owner removes and adds it again;
 - nothing is sent twice, and a business with no destinations is unchanged;
-- the admin routes refuse another business's ids, a bad address, the owner's
+- the owner routes refuse another business's ids, a bad address, the owner's
   own address, a duplicate, and a sixth destination.
 """
 
@@ -25,14 +25,16 @@ from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.services import order_destination_outbox as lane
 from app.utils.clock import utc_now
-from tests.conftest import auth_header, make_user
+from tests.conftest import make_user
 from tests import test_meh3263_order_route as route
+from tests import test_meh4432_order_destination_verify as verify_tests
 from tests.test_meh3263_order_route import Shop, send, stored_order
 from tests.test_meh3296_order_notifications import Wire
 from app.api_errors import detail_text
 
 flag_on = route.flag_on
 sent = route.sent
+wire = verify_tests.wire  # the confirmation messages, caught
 
 STAFF_PHONE = "972529876543"
 DESK_MAIL = "desk@example.com"
@@ -229,6 +231,31 @@ def test_a_copy_names_the_pickup_place_as_the_owners_own_message_does(db, monkey
     assert "שוק הנמל, תל אביב" in str(wire.wa[0][1])
 
 
+def test_a_delivery_copy_shows_the_address_and_phone_by_mail_only(db, monkeypatch):
+    """MEH-4467: the guide for a courier promises exactly this."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    mail = add_destination(db, shop)
+    phone = add_destination(db, shop, "whatsapp", STAFF_PHONE)
+    order = stored_order(
+        db,
+        shop,
+        fulfilment="delivery",
+        delivery_city="חיפה",
+        delivery_address="הנביאים 7",
+    )
+    owe_now(db, order, mail)
+    owe_now(db, order, phone)
+    assert lane.dispatch_copies_due(db) == 2
+    mailed, sent = " ".join(map(str, wire.mail[0])), str(wire.wa[0])
+    local = route.PHONE_STORED.removeprefix("+972").removeprefix("972").lstrip("0")
+    digits = "".join(c for c in mailed if c.isdigit())
+    assert "הנביאים 7" in mailed
+    assert local in digits
+    assert "הנביאים 7" not in sent
+    assert local not in "".join(c for c in sent if c.isdigit())
+
+
 def test_a_cancelled_paid_order_tells_the_destination_what_to_return(db, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)
@@ -356,48 +383,33 @@ def test_an_opt_out_pauses_the_destination_at_once(db, monkeypatch):
     assert got.pause_reason == "opted_out" and got.paused_at is not None
 
 
-# --- admin routes --------------------------------------------------------------
+# --- owner routes --------------------------------------------------------------
 
 
-@pytest.fixture
-def admin(db):
-    return auth_header(
-        make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:6]}@example.com")
-    )
+URL = "/producers/me/order-destinations"
 
 
-def url(shop, tail=""):
-    return f"/admin/producers/{shop.id}/order-destinations{tail}"
-
-
-def test_admin_adds_lists_and_removes_a_destination(client, db, admin):
+def test_the_owner_lists_and_removes_a_destination(client, db):
     shop = Shop(db)
-    res = client.post(
-        url(shop),
-        json={"channel": "whatsapp", "address": "052-987-6543", "label": "משמרת"},
-        headers=admin,
-    )
-    assert res.status_code == 201, res.text
-    body = res.json()
-    assert body["address"] == STAFF_PHONE and body["verified_at"] is not None
-    assert [d["id"] for d in client.get(url(shop), headers=admin).json()] == [
-        body["id"]
-    ]
-    assert client.delete(url(shop, f"/{body['id']}"), headers=admin).status_code == 204
+    dest = add_destination(db, shop)
+    listed = client.get(URL, headers=shop.headers).json()
+    assert [d["id"] for d in listed] == [str(dest.id)]
+    res = client.delete(f"{URL}/{dest.id}", headers=shop.headers)
+    assert res.status_code == 204
     # Never received an order: gone for good.
     assert db.query(ProducerOrderDestination).count() == 0
 
 
-def test_a_destination_that_received_an_order_is_removed_softly(client, db, admin):
+def test_a_destination_that_received_an_order_is_removed_softly(client, db, wire):
     shop = Shop(db)
     dest = add_destination(db, shop)
     owe_now(db, stored_order(db, shop), dest)
-    assert client.delete(url(shop, f"/{dest.id}"), headers=admin).status_code == 204
+    assert client.delete(f"{URL}/{dest.id}", headers=shop.headers).status_code == 204
     assert fresh(db, ProducerOrderDestination, dest.id).removed_at is not None
-    assert client.get(url(shop), headers=admin).json() == []
+    assert client.get(URL, headers=shop.headers).json() == []
     # The address is free again for a new destination.
     again = client.post(
-        url(shop), json={"channel": "email", "address": DESK_MAIL}, headers=admin
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
     )
     assert again.status_code == 201, again.text
 
@@ -419,50 +431,48 @@ def test_a_destination_that_received_an_order_is_removed_softly(client, db, admi
         ),
     ],
 )
-def test_admin_add_refuses_a_bad_or_owner_address(client, db, admin, payload, want):
+def test_add_refuses_a_bad_or_owner_address(client, db, payload, want):
     status, code = want
     shop = Shop(db)
     shop.producer.phone = route.PHONE  # the business number orders go to
     db.commit()
-    res = client.post(url(shop), json=payload, headers=admin)
+    res = client.post(URL, json=payload, headers=shop.headers)
     assert res.status_code == status, res.text
     assert res.json()["detail"]["code"] == code
 
 
-def test_admin_add_refuses_the_owners_email_and_a_duplicate(client, db, admin):
+def test_add_refuses_the_owners_email_and_a_duplicate(client, db):
     shop = Shop(db)
     owner_mail = client.post(
-        url(shop),
+        URL,
         json={"channel": "email", "address": shop.owner.email.upper()},
-        headers=admin,
+        headers=shop.headers,
     )
     assert owner_mail.json()["detail"]["code"] == "order_destination_owner_route"
     add_destination(db, shop)
     dup = client.post(
-        url(shop),
+        URL,
         json={"channel": "email", "address": " Desk@Example.com "},
-        headers=admin,
+        headers=shop.headers,
     )
     assert dup.status_code == 409
     assert dup.json()["detail"]["code"] == "order_destination_duplicate"
 
 
-def test_admin_add_stops_at_the_cap(client, db, admin):
+def test_add_stops_at_the_cap(client, db):
     shop = Shop(db)
     for n in range(5):
         add_destination(db, shop, address=f"d{n}@example.com")
     res = client.post(
-        url(shop),
+        URL,
         json={"channel": "email", "address": "six@example.com"},
-        headers=admin,
+        headers=shop.headers,
     )
     assert res.status_code == 409
     assert "5" in detail_text(res.json()["detail"])
 
 
-def test_admin_cannot_reach_another_business_destination_or_pickup_point(
-    client, db, admin
-):
+def test_an_owner_cannot_reach_another_business_destination_or_pickup_point(client, db):
     from app.models import ProducerLocation
 
     mine, theirs = Shop(db), Shop(db)
@@ -473,43 +483,37 @@ def test_admin_cannot_reach_another_business_destination_or_pickup_point(
     db.add(their_point)
     db.commit()
     assert (
-        client.delete(url(mine, f"/{their_dest.id}"), headers=admin).status_code == 404
-    )
-    assert (
-        client.post(url(mine, f"/{their_dest.id}/resume"), headers=admin).status_code
-        == 404
+        client.delete(f"{URL}/{their_dest.id}", headers=mine.headers).status_code == 404
     )
     res = client.post(
-        url(mine),
+        URL,
         json={
             "channel": "email",
             "address": "x@example.com",
             "pickup_location_id": str(their_point.id),
         },
-        headers=admin,
+        headers=mine.headers,
     )
     assert res.status_code == 404
 
 
-def test_admin_resumes_a_failure_pause_but_never_an_opt_out(client, db, admin):
+def test_removing_and_re_adding_lifts_a_failure_pause(client, db, wire):
+    """MEH-4856: there is no resume. This is the owner's way back, and the
+    person on the address confirms again before it hears of an order."""
     shop = Shop(db)
     failing = add_destination(
         db, shop, paused_at=utc_now(), pause_reason="failures", failures=3
     )
-    opted = add_destination(
-        db, shop, "whatsapp", STAFF_PHONE, paused_at=utc_now(), pause_reason="opted_out"
+    owe_now(db, stored_order(db, shop), failing)
+    res = client.delete(f"{URL}/{failing.id}", headers=shop.headers)
+    assert res.status_code == 204
+    again = client.post(
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
     )
-    ok = client.post(url(shop, f"/{failing.id}/resume"), headers=admin)
-    assert ok.status_code == 200 and ok.json()["paused_at"] is None
-    assert ok.json()["failures"] == 0
-    no = client.post(url(shop, f"/{opted.id}/resume"), headers=admin)
-    assert no.status_code == 409
-    assert no.json()["detail"]["code"] == "order_destination_opted_out"
-
-
-def test_a_non_admin_cannot_use_the_routes(client, db):
-    shop = Shop(db)
-    assert client.get(url(shop), headers=shop.headers).status_code == 403
+    assert again.status_code == 201, again.text
+    new = again.json()["destination"]
+    assert new["id"] != str(failing.id)
+    assert (new["paused_at"], new["failures"], new["verified_at"]) == (None, 0, None)
 
 
 # --- review fixes (rule 5a, Fable) ------------------------------------------------
@@ -612,30 +616,16 @@ def test_a_buyer_cancel_through_the_status_link_reaches_the_destination(
     assert kinds == ["buyer_cancelled", "new_order"]
 
 
-def test_removing_and_re_adding_an_opted_out_address_is_refused(client, db, admin):
+def test_removing_and_re_adding_an_opted_out_address_is_refused(client, db):
     shop = Shop(db)
     dest = add_destination(db, shop, paused_at=utc_now(), pause_reason="opted_out")
     owe_now(db, stored_order(db, shop), dest)
-    assert client.delete(url(shop, f"/{dest.id}"), headers=admin).status_code == 204
+    assert client.delete(f"{URL}/{dest.id}", headers=shop.headers).status_code == 204
     again = client.post(
-        url(shop), json={"channel": "email", "address": DESK_MAIL}, headers=admin
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
     )
     assert again.status_code == 409
     assert again.json()["detail"]["code"] == "order_destination_opted_out"
-
-
-def test_a_non_admin_cannot_write(client, db):
-    shop = Shop(db)
-    dest = add_destination(db, shop)
-    body = {"channel": "email", "address": "x@example.com"}
-    assert client.post(url(shop), json=body, headers=shop.headers).status_code == 403
-    assert (
-        client.delete(url(shop, f"/{dest.id}"), headers=shop.headers).status_code == 403
-    )
-    assert (
-        client.post(url(shop, f"/{dest.id}/resume"), headers=shop.headers).status_code
-        == 403
-    )
 
 
 # --- the copy email's unsubscribe link (MEH-4429) ------------------------------

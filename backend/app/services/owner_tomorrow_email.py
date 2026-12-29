@@ -38,6 +38,7 @@ from app.config import settings
 from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_evening_hour
@@ -117,7 +118,7 @@ def build_tomorrow_email(
             lines.append(
                 LINE.format(
                     hours=_hours_text(order),
-                    name=_buyer_first_name(order),
+                    name=_buyer_first_name(order) + for_recipient(order, _no_links),
                     items=_order_items_text(order),
                 )
             )

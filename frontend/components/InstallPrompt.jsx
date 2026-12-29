@@ -9,9 +9,24 @@ import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { useHydrated } from "@/lib/use-client-store";
+import { isIosWebKit } from "@/components/IosViewportPin";
 
 const OPEN_KEY = "app_open_counted";
 const isInstalledApp = () => window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+
+// iPadOS 13+ Safari asks for the desktop site and names itself «Macintosh», so
+// the word «iPad» alone missed every iPad (Sapir 26/12). One check for the
+// whole site: IosViewportPin's, which already reads the touch points.
+const isAppleTouchDevice = () => isIosWebKit(navigator);
+
+// Instagram, Facebook, TikTok and LINE open links in their own window, which has
+// no «Add to Home Screen» and no install event. The row there says to open the
+// site in the browser first, as most visitors arrive from Instagram (26/12).
+function isInAppBrowser() {
+  const ua = navigator.userAgent || "";
+  // Case-sensitive: LINE writes «Line/», and «On-line/» in other agents must not match. Threads is «Barcelona».
+  return /FBAN|FBAV|FB_IAB|Instagram|Barcelona|musical_ly|BytedanceWebview| Line\//.test(ua);
+}
 
 // MEH-4793: iOS fires no install event, so an open from the icon is the only
 // sign there that someone added the site. Counted once per session, and only with
@@ -73,11 +88,12 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
   const deferred = useSyncExternalStore(subscribeToPrompt, () => nativePrompt, () => null);
   const [showInstructions, setShowInstructions] = useState(false);
   const standalone = hydrated && isInstalledApp();
-  const ios = hydrated && /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (!hydrated || standalone || (!ios && !deferred)) return null;
+  const ios = hydrated && isAppleTouchDevice();
+  const inApp = hydrated && isInAppBrowser();
+  if (!hydrated || standalone || (!ios && !inApp && !deferred)) return null;
 
   const start = () => {
-    if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : "ios_steps" });
+    if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : inApp ? "in_app" : "ios_steps" });
     if (deferred) {
       try {
         void Promise.resolve(deferred.prompt()).catch(() => {});
@@ -102,7 +118,7 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
       </Pressable>
       {showInstructions && !deferred && (
         <p id="install-menu-instructions" className="px-1 pb-3 text-sm text-fg-muted" role="status">
-          <IosAddToHomeSteps />
+          {inApp ? t("in_app_instructions") : <IosAddToHomeSteps />}
         </p>
       )}
     </li>
@@ -127,5 +143,5 @@ export function IosAddToHomeSteps() {
 export function useIosBrowserTab() {
   const hydrated = useHydrated();
   if (!hydrated) return false;
-  return !isInstalledApp() && /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return !isInstalledApp() && isAppleTouchDevice();
 }

@@ -168,7 +168,7 @@ def check_relationship_tables(db) -> None:
         FkCheck("producer_reviews -> missing user", ProducerReview,
                 ProducerReview.user_id, User, User.id, lambda r: str(r.id), False),
         FkCheck("reports -> missing reporter (user)", Report, Report.reporter_id,
-                User, User.id, lambda r: str(r.id), False),
+                User, User.id, lambda r: str(r.id)),
         FkCheck("reports -> missing producer", Report, Report.producer_id,
                 Producer, Producer.id, lambda r: str(r.id), False),
     ]

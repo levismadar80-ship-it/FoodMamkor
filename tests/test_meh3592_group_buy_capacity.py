@@ -111,6 +111,17 @@ def test_owner_cannot_cap_below_what_already_joined(client, db, mail):
     assert gb.max_units is None and gb.max_participants == 2
 
 
+def test_a_units_cap_below_the_goal_is_refused_until_it_is_reached(client, db, mail):
+    gb, owner = _group(db, min_participants=3)
+    _member(db, gb, "a@example.com", quantity=1)
+    h = auth_header(owner)
+    url = f"/group-buys/{gb.id}/settings"
+    r = client.patch(url, json={"max_units": 2}, headers=h)
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "group_buy_max_units_below_target"
+    assert client.patch(url, json={"max_units": 3}, headers=h).status_code == 200
+
+
 def test_a_stranger_cannot_change_settings(client, db):
     gb, _ = _group(db)
     other = make_user(db, email="x@example.com")

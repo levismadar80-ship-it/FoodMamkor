@@ -30,7 +30,8 @@ import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
-import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { useOrderAct } from "@/lib/practice-order";  // MEH-4882
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -38,7 +39,7 @@ import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 
-const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
+const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_busy", "reason_closing", "reason_other"]);
 
 /**
  * Posts one action and reports back. Returns [busy, error, run].
@@ -47,6 +48,7 @@ const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_ot
  */
 function useAction({ order, onDone, forget }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const act = useOrderAct();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string|null} */ (null));
   /** @param {{ action: any, body?: Record<string, any> }} request */
@@ -92,6 +94,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
 /** @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
 export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tSheet = useTranslations("producer.detail.order_sheet"); // the same words as the order the business adds
   const [busy, error, run] = useAction({ order, onDone });
   const [price, setPrice] = useState(shekelsPlain(order.estimated_total_agorot));
   const [handover, setHandover] = useState("");
@@ -99,7 +102,7 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   const needsHour = handoverOf(order).open;
   // MEH-3974: «אחרי שקילה» only when a line is weighed; a range is just priced.
   const priceTitle = t(estimateKind(order.items) === "range" ? "final_price_range" : "final_price");
-  const title = order.has_estimate ? priceTitle : t("handover_time");
+  const title = order.has_estimate ? priceTitle : tSheet("handover_time");
   const submit = () => {
     const agorot = agorotFromInput(price);
     const body = order.has_estimate && !Number.isNaN(agorot) ? { final_total_agorot: agorot } : {};
@@ -108,7 +111,7 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   return (
     <FormDialog id="order-confirm-dialog" title={title} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {needsHour && (
-        <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-handover-time" />
+        <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-handover-time" />
       )}
       {order.has_estimate && (
         <Input
@@ -208,6 +211,7 @@ function SlotSelect({ slots, value, onChange, dayOnly = false }) {
  *   slots: null when the read failed; `readSlots` reads them again. */
 export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tSheet = useTranslations("producer.detail.order_sheet"); // the same words as the order the business adds
   // The slot is not kept: it may be gone by the next time.
   const [{ total, note }, setText, forget] = useKeptDraft(`order-propose:${order.id}`, { total: "", note: "" });
   const [busy, error, run] = useAction({ order, onDone, forget });
@@ -234,7 +238,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
         : <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
       {dayOrder && (
-        <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
+        <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
       <Input label={t(custom ? "price_total" : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />

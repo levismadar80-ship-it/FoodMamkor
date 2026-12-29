@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.rate_limit import limiter
 from app.schemas.site import PageFreshnessConfirmIn, PageFreshnessConfirmOut
-from app.services.page_freshness import confirm, decode_confirm_token
+from app.services.business_owner import link_still_hers  # MEH-3256
+from app.services.page_freshness import confirm, decode_confirm_link
 
 router = APIRouter(tags=["page-freshness"])
 
@@ -33,8 +34,10 @@ def confirm_page_freshness(
     data: PageFreshnessConfirmIn,
     db: Session = Depends(get_db),
 ) -> PageFreshnessConfirmOut:
-    ids = decode_confirm_token(data.token)
-    row = confirm(db, ids[0], faq_id=ids[1]) if ids is not None else None
+    ids = decode_confirm_link(data.token)
+    # MEH-3256: a link mailed to an owner the business was detached from is dead.
+    live = ids is not None and link_still_hers(db, ids[0], ids[2])
+    row = confirm(db, ids[0], faq_id=ids[1]) if ids is not None and live else None
     if row is None:
         # One body for every dead link: never reveals whether the business exists.
         raise HTTPException(status_code=404, detail=_DEAD_LINK)

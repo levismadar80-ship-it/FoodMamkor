@@ -182,6 +182,7 @@ def create_custom_request(
     body: CustomRequestIn,
     user: User | None,
     device: str | None = None,  # MEH-3684, as in create_order
+    buyer_locale: str | None = None,  # MEH-4467, as in create_order
 ) -> Created:
     """Write the request and return it with the buyer's status token. Every
     check an order makes of the buyer runs here too: her own business,
@@ -237,6 +238,7 @@ def create_custom_request(
         is_custom=True,
         guests=body.guests,
         inspiration_image_url=image_url,
+        buyer_locale=buyer_locale,
         cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     db.add(order)
