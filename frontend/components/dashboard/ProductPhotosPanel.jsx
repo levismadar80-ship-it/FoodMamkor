@@ -20,6 +20,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { CaretUp } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
 import { withSeen } from "@/lib/use-seen";
@@ -73,6 +74,7 @@ export default function ProductPhotosPanel({ products, today, asked = false, liv
         </div>
         <Button type="button" variant={open ? "text" : "outlined"} size="sm" aria-expanded={open} aria-controls={listId} onClick={() => setToggled(!open)}>
           {open ? tCommon("close") : t("open")}
+          {open && <CaretUp size={14} aria-hidden="true" />}
         </Button>
       </div>
       <ul id={listId} hidden={!open} className="mt-2 divide-y divide-border">
