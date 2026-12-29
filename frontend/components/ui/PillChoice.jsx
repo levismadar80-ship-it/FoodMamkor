@@ -45,6 +45,9 @@ const TIME =
 // Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
 const EQUAL_TILE =
   "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+// Pictures: the options are what they look like, in one row that scrolls
+// sideways on a phone; a ring marks the picked one (MEH-4467, the story designs).
+const PICTURE = "shrink-0 snap-start rounded-md border-2 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
 /** The row and the button of each layout. */
 const LAYOUT = {
@@ -56,6 +59,7 @@ const LAYOUT = {
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
   // Three beside each other; one under the other when enlarged text no longer fits a third.
   tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
+  pictures: { row: STRIP, button: PICTURE, on: "border-primary", off: "border-transparent hover:border-primary/40" },
 };
 
 
@@ -74,7 +78,7 @@ function arrowStep(key, el) {
 }
 
 /** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, sub?: string, icon?: import("react").ReactNode, wide?: boolean }} PillOption
- * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) only by `layout="grid"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
+ * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) only by `layout="grid"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`; `icon` alone by `layout="pictures"`. */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -99,14 +103,16 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" }} props
+ * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" | "pictures" }} props
  *   layout "strip": tiles in one row, each `top` (small) above its `label`.
  *   layout "grid": equal-width pills in equal columns, digits in tabular figures.
  *   layout "tiles": three equal tiles a row, an optional glyph above the label.
+ *   layout "pictures": only each option's `icon`, a picture; its `label` is read aloud.
  */
 export default function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1, layout = "pills" }) {
   const strip = layout === "strip";
   const tiles = layout === "tiles";
+  const pictures = layout === "pictures";
   const look = LAYOUT[layout] ?? LAYOUT.pills;
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
   const stop = Math.max(0, options.findIndex((option) => option.value === value));
@@ -116,10 +122,10 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
   }, [focusAt]);
   useEffect(() => {
     // MEH-4600: the picked tile stays in view when the row scrolls sideways.
-    if (!strip) return;
+    if (!strip && !pictures) return;
     const on = /** @type {HTMLElement | null | undefined} */ (group.current?.querySelector('[aria-checked="true"]'));
     on?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [strip, value]);
+  }, [strip, pictures, value]);
   /** @param {import("react").KeyboardEvent<HTMLButtonElement>} event @param {number} at */
   const onKey = (event, at) => {
     const step = arrowStep(event.key, event.currentTarget);
@@ -146,14 +152,14 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    aria-label={option.ariaLabel}
+                    aria-label={option.ariaLabel ?? (pictures ? option.label : undefined)}
                     tabIndex={at === stop ? 0 : -1}
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? ON : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
+                    className={`${look.button} ${on ? (look.on ?? ON) : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
-                    {strip ? (
+                    {pictures ? option.icon : strip ? (
                       <>
                         <span className={`text-xs leading-none ${on ? "text-white" : "text-fg-muted"}`}>{option.top}</span>
                         <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>

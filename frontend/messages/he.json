@@ -6653,9 +6653,13 @@
           "copy": "העתקה",
           "copied": "הועתק",
           "done_hint": "סמנו מה כבר עשיתם."
-        }
+        },
+        "story_kicker": "אנחנו מופיעים במהמקור",
+        "designs_label": "בחירת עיצוב",
+        "design_option": "עיצוב {number}"
       },
-      "caption_from": "{name} מ{city}"
+      "caption_from": "{name} מ{city}",
+      "draw_error": "לא הצלחנו להכין את התמונה."
     }
   },
   "footer": {

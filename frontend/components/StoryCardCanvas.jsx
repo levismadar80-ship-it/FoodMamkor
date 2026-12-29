@@ -21,7 +21,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, DownloadSimple, X } from "@phosphor-icons/react";
+import { Camera, DownloadSimple, X, ShareNetwork } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import api from "@/lib/api";
@@ -58,6 +58,8 @@ import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import CaptionPreview from "@/components/producer/CaptionPreview";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { downloadPicture, sharePicture } from "@/lib/share-picture";
 
 const W = 1080;
 const H = 1920;
@@ -154,7 +156,7 @@ export function loadImage(src) {
 // backend/app/data/cloudinary_allowed_transformations.json).
 export const STORY_PHOTO_TRANSFORM = `f_auto,q_auto,w_${W},h_${PHOTO_H},c_fill,g_auto`;
 
-function photoSrc(url) {
+export function storyPhotoSrc(url) {
   // g_auto: Cloudinary picks the crop around the subject, not the centre.
   return isCloudinaryUrl(url) ? url.replace("/upload/", `/upload/${STORY_PHOTO_TRANSFORM}/`) : url;
 }
@@ -294,7 +296,7 @@ export async function drawCard(canvas, producer, strings) {
 
   await loadFonts();
   const imageUrl = producer.images?.[0];
-  const photo = imageUrl ? await loadImage(photoSrc(imageUrl)) : null;
+  const photo = imageUrl ? await loadImage(storyPhotoSrc(imageUrl)) : null;
 
   canvas.width = W;
   canvas.height = H;
@@ -369,10 +371,13 @@ export async function drawCard(canvas, producer, strings) {
  *   that route is admin-only and the owner's token would get a 403; the
  *   story_card_url it writes is an admin-curated field. Owner-facing labels
  *   are feminine-singular and live under `story.canvas.owner.*`.
+ * @param {(canvas: HTMLCanvasElement, producer: any, strings: { kicker: string }) => Promise<boolean>} [props.draw]
+ *   another drawing in place of the card (the owner's picked design); keep it stable between renders
+ * @param {import("react").ReactNode} [props.picker] shown over the picture
  * @param {(url: string) => void} [props.onUploaded] admin mode only
  * @param {() => void} [props.onClose] renders the X + wires Esc when present
  */
-export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, onClose }) {
+export default function StoryCardCanvas({ producer, mode = "admin", draw = drawCard, picker = null, onUploaded, onClose }) {
   const t = useTranslations("story.canvas");
   const tError = useTranslations("error");
   const isOwner = mode === "owner";
@@ -382,19 +387,42 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
   const copyLabel = isOwner ? t("owner.copy_caption") : t("copy_caption");
   const copiedLabel = isOwner ? t("owner.copied") : t("copied");
   const canvasRef = useRef(null);
-  const [rendered, setRendered] = useState(false);
+  // The last drawing that ended, and of what: a new pick is «not ready» at once.
+  const [done, setDone] = useState(/** @type {{ draw: Function, producer: any, ok: boolean } | null} */ (null));
+  const [attempt, setAttempt] = useState(0);
+  const current = done?.draw === draw && done.producer === producer ? done : null;
+  const rendered = current?.ok === true;
+  const failed = current?.ok === false;
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState(producer.story_card_url || null);
   const { copy, copied: captionCopied } = useCopied({ ms: 2500 });
 
   useEffect(() => {
-    if (!canvasRef.current) return;
-    drawCard(canvasRef.current, producer, { kicker: t("kicker") })
-      .then((ok) => setRendered(ok !== false))
-      // A draw that failed leaves `rendered` false, which keeps the download
-      // button disabled — the honest outcome, and never an unhandled rejection.
-      .catch(() => setRendered(false));
-  }, [producer, t]);
+    let live = true;
+    // Drawn on a sheet of its own: a slow design must not land on a later pick.
+    const sheet = document.createElement("canvas");
+    draw(sheet, producer, { kicker: t("kicker") })
+      .then((ok) => {
+        const shown = canvasRef.current;
+        const ctx = live && ok !== false ? shown?.getContext("2d") : null;
+        if (shown && ctx) {
+          shown.width = sheet.width;
+          shown.height = sheet.height;
+          ctx.drawImage(sheet, 0, 0);
+        }
+        if (live) setDone({ draw, producer, ok: Boolean(ctx) });
+      })
+      // A failed draw keeps the buttons disabled and offers another try.
+      .catch(() => live && setDone({ draw, producer, ok: false }));
+    return () => {
+      live = false;
+    };
+  }, [producer, t, draw, attempt]);
+
+  const retry = () => {
+    setDone(null);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1267: Esc closes the story panel (mirrors the kebab toggle). The panel
   // only mounts while open, so the listener is scoped to the open lifetime.
@@ -407,13 +435,8 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const download = () => {
-    if (!canvasRef.current) return;
-    const link = document.createElement("a");
-    link.download = `${producer.slug || producer.id}-story-card.jpg`;
-    link.href = canvasRef.current.toDataURL("image/jpeg", 0.92);
-    link.click();
-  };
+  const fileName = `${producer.slug || producer.id}-story-card`;
+  const download = () => downloadPicture(canvasRef.current, fileName);
 
   const uploadToCloudinary = async () => {
     if (!canvasRef.current) return;
@@ -467,6 +490,8 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
         <p className="text-sm font-semibold text-text inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</p>
       </div>
 
+      {picker}
+
       {/* Canvas preview — scaled to fit.
           MEH-2511: the canvas carries its own 9:16 ratio with `height: auto`.
           It used to be `height: 100%` of an aspect-ratio box, and inside the
@@ -479,15 +504,28 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
           ref={canvasRef}
           style={{ width: "100%", height: "auto", aspectRatio: "9/16", display: "block" }}
         />
-        {!rendered && (
-          <div className="absolute inset-0 flex items-center justify-center text-white text-xs opacity-60">
-            {t("generating")}...
+        {!rendered && !failed && (
+          <div role="status" className="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-xs">
+            {t("generating")}
           </div>
         )}
       </div>
 
+      {failed && <ListLoadError inline message={t("draw_error")} onRetry={retry} testId="story-card-error" />}
+
       {/* Actions */}
       <ActionRow>
+        {isOwner && (
+          <Button
+            onClick={() => sharePicture(canvasRef.current, { name: fileName, text: caption })}
+            disabled={!rendered}
+            data-testid="story-card-share"
+            variant="primary" size="sm"
+          >
+            <ShareNetwork size={16} aria-hidden="true" />
+            {t("owner.post.share")}
+          </Button>
+        )}
         <Button
           onClick={download}
           disabled={!rendered}

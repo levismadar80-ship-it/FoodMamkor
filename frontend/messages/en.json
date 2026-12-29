@@ -6659,9 +6659,13 @@
           "copy": "Copy",
           "copied": "Copied",
           "done_hint": "Tick what you have already done."
-        }
+        },
+        "story_kicker": "We're on Mehamakor",
+        "designs_label": "Pick a design",
+        "design_option": "Design {number}"
       },
-      "caption_from": "{name} from {city}"
+      "caption_from": "{name} from {city}",
+      "draw_error": "We couldn't prepare the picture."
     }
   },
   "footer": {

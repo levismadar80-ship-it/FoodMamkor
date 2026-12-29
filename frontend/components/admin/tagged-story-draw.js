@@ -60,6 +60,9 @@ const DESIGNS = [
   GOUACHE, FLAT_POSTERS[2], { time: "dusk", sky: 2 },
 ];
 export const STORY_DESIGNS = DESIGNS.length;
+/** Where the designs a business may pick for its own story stand in DESIGNS
+ * (components/producer/OwnerStoryCard.jsx). @type {Record<string, number>} */
+export const STORY_DESIGN_AT = { stripes: 1, crate: 2, landscape: 3, sketch: 5, food: 6, gouache: 9, stamp: 10 };
 /** The letters only some posters use. */
 const FACES = {
   hand: { name: "Story Hand", hebrew: playpenHebrewUrl, latin: playpenLatinUrl },
