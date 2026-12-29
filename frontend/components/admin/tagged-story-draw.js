@@ -3,8 +3,8 @@
 /**
  * Module:   tagged-story-draw
  * Purpose:  Draws Mehamakor's own 1080×1920 Instagram story about a business
- *           whose post Sapir approves (MEH-4467, 29/12/2026), in one of twelve
- *           designs. Six are posters (story-print/posters.js, crate.js, sketch.js,
+ *           whose post Sapir approves (MEH-4467, 29/12/2026), in one of eleven
+ *           designs. Five are posters (story-print/posters.js, sketch.js,
  *           gouache.js). In the other six, drawn here, the business's photo, as
  *           it is, is the sun over a grower's fields, or behind the laid table of
  *           a business that makes what it sells: printed ink by ink
@@ -23,13 +23,13 @@ import playpenLatinUrl from "@/app/fonts/playpen-sans-hebrew-latin.woff2";
 import suezHebrewUrl from "@/app/fonts/suez-one-hebrew.woff2";
 import suezLatinUrl from "@/app/fonts/suez-one-latin.woff2";
 import { drawCover, drawMark, loadFaces, loadFonts, loadImage } from "@/components/StoryCardCanvas";
-import { CRATE } from "./story-print/crate";
 import { GOUACHE } from "./story-print/gouache";
 import { KINDS } from "./story-print/poster-kinds";
 import { FLAT_POSTERS } from "./story-print/posters";
 import { SKETCH } from "./story-print/sketch";
 import { TABLE_Y, isTable, onBoards } from "./story-print/table";
-import { furrow, inkPieces, landscape, sceneFor } from "./story-print/landscape";
+import { furrow, inkPieces, landscape } from "./story-print/landscape";
+import { hasDoodles, sceneFor } from "./story-print/scene";
 import {
   H, W, TAU, blob, slab, carve, cut, hill, hillLine, oneShape, nib, outline, paperSheet, print, printPlate, rngFor, scratch, shade,
 } from "./story-print/print-kit";
@@ -54,7 +54,7 @@ const TIMES = ["dawn", "noon", "dusk"];
  * poster. A post every second day still meets both kinds.
  * @type {({ time: Time, sky: number } | import("./story-print/posters").Poster)[]} */
 const DESIGNS = [
-  { time: "dawn", sky: 1 }, FLAT_POSTERS[0], CRATE,
+  { time: "dawn", sky: 1 }, FLAT_POSTERS[0],
   { time: "noon", sky: 1 }, { time: "dusk", sky: 1 }, SKETCH,
   FLAT_POSTERS[1], { time: "dawn", sky: 2 }, { time: "noon", sky: 2 },
   GOUACHE, FLAT_POSTERS[2], { time: "dusk", sky: 2 },
@@ -62,7 +62,15 @@ const DESIGNS = [
 export const STORY_DESIGNS = DESIGNS.length;
 /** Where the designs a business may pick for its own story stand in DESIGNS
  * (components/producer/StoryDesignPicker.jsx). @type {Record<string, number>} */
-export const STORY_DESIGN_AT = { stripes: 1, crate: 2, landscape: 3, sketch: 5, food: 6, gouache: 9, stamp: 10 };
+export const STORY_DESIGN_AT = { stripes: 1, landscape: 2, sketch: 4, food: 5, gouache: 8, stamp: 9 };
+
+/** @param {Story} story */
+const kindOf = ({ categories = [], vegan }) => sceneFor(categories, vegan);
+/** @param {Story} story @param {number} design */
+function designFor(story, design) {
+  const chosen = DESIGNS[design % STORY_DESIGNS];
+  return chosen === SKETCH && !hasDoodles(story) ? DESIGNS[0] : chosen;
+}
 /** The letters only some posters use. */
 const FACES = {
   hand: { name: "Story Hand", hebrew: playpenHebrewUrl, latin: playpenLatinUrl },
@@ -97,7 +105,7 @@ const CLOTH = { yellow: 0.06 };
 
 /** Where every word of a design goes. @param {Ctx} ctx @param {Story} story @param {number} [design] @returns {Layout} */
 export function storyLayout(ctx, story, design = 0) {
-  const chosen = DESIGNS[design % STORY_DESIGNS];
+  const chosen = designFor(story, design);
   return "draw" in chosen ? posterWords(ctx, story, chosen.words) : skyWords(ctx, story);
 }
 
@@ -354,7 +362,7 @@ function grain(ctx, r) {
 /** The landscape or the table, printed ink by ink under its sky.
  * @param {Ctx} ctx @param {{ story: Story, photo: any, sky: any, time: Time, layout: Layout }} o */
 function printSky(ctx, { story, photo, sky, time, layout }) {
-  const shapes = cutShapes(time, layout, sceneFor(story.categories || [], story.vegan));
+  const shapes = cutShapes(time, layout, kindOf(story));
   underTheInk(ctx, sky, photo, shapes);
   for (const ink of PALETTES[time].inks) {
     printPlate(ctx, ink, time, {
@@ -384,7 +392,7 @@ function printSky(ctx, { story, photo, sky, time, layout }) {
 export async function drawTaggedStory(canvas, story, design = 0) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
-  const chosen = DESIGNS[design % STORY_DESIGNS];
+  const chosen = designFor(story, design);
   const poster = "draw" in chosen ? chosen : null;
   const [photo, sky] = await Promise.all([
     // The approved photo exactly as it is on the row: no second transformation.
@@ -404,7 +412,7 @@ export async function drawTaggedStory(canvas, story, design = 0) {
     return true;
   }
   const r = rngFor(`${story.name}${design % STORY_DESIGNS}`);
-  chosen.draw({ g: ctx, r, photo, at: layout, kind: KINDS[sceneFor(story.categories || [], story.vegan)] });
+  chosen.draw({ g: ctx, r, photo, at: layout, kind: KINDS[kindOf(story)] });
   grain(ctx, r);
   return true;
 }

@@ -49,9 +49,19 @@ describe("StoryDesignPicker", () => {
 
   it("has a picture file and a real drawing behind every id", () => {
     for (const id of OWNER_DESIGNS) expect(existsSync(join(process.cwd(), `public/story-designs/${id}.webp`)), id).toBe(true);
-    const drawn = OWNER_DESIGNS.slice(0, -1).map((id) => STORY_DESIGN_AT[id]);
-    expect(new Set(drawn).size).toBe(OWNER_DESIGNS.length - 1);
+    const drawn = OWNER_DESIGNS.map((id) => STORY_DESIGN_AT[id]);
+    expect(new Set(drawn).size).toBe(OWNER_DESIGNS.length);
     expect(drawn.every((at) => at >= 0 && at < STORY_DESIGNS)).toBe(true);
+  });
+
+  it.each([
+    ["a meat farm is not offered doodles of meat", {}, 0],
+    ["a vegan business in the meat category is", { vegan_scope: "all" }, 1],
+  ])("%s", async (_, fields, sketches) => {
+    render(<StoryDesignPicker producer={{ ...business, categories: [{ name: "בשר" }], ...fields }} />);
+    expect(document.querySelectorAll('img[src="/story-designs/sketch.webp"]')).toHaveLength(sketches);
+    expect(screen.getAllByRole("radio")).toHaveLength(OWNER_DESIGNS.length - 1 + sketches);
+    await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
   });
 
   it("draws the picked design, and an earlier slow one never lands on it", async () => {

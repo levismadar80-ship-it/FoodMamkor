@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SHARED from "@/lib/server-constants.json";
 import { STORY_DESIGNS, drawTaggedStory, storyLayout } from "@/components/admin/tagged-story-draw";
-import { sceneFor } from "@/components/admin/story-print/landscape";
+import { sceneFor } from "@/components/admin/story-print/scene";
 import { KINDS } from "@/components/admin/story-print/poster-kinds";
 import { doodlesOnPage } from "@/components/admin/story-print/sketch";
 import { isTable } from "@/components/admin/story-print/table";
@@ -22,8 +22,8 @@ const SAFE_TOP = 250;
 const SAFE_SIDE = 60;
 const SUN_TOP = 1088 - 350 - 92; // the tips of the rays
 // The top of each photo, its ring included, where words stand over it: the
-// stripes, the crate label and the stamp. The others stand lower.
-const PHOTO_TOPS = { 1: 594, 2: 674, 10: 665 };
+// stripes and the stamp. The others stand lower.
+const PHOTO_TOPS = { 1: 594, 9: 665 };
 
 const plain = (t) => t.replace(/[\u2066\u2068\u2069]/g, "");
 
@@ -66,6 +66,7 @@ const CASES = {
   "the longest handle": { handle: "a".repeat(30) },
 };
 
+const SKETCH_AT = 4;
 const DESIGNS = Array.from({ length: STORY_DESIGNS }, (_, design) => design);
 
 describe("storyLayout", () => {
@@ -208,7 +209,7 @@ describe("drawTaggedStory", () => {
   it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "סבונים", "אחר"])(
     "draws the landscape or the table, the goods and the doodles of %s",
     async (category) => {
-      for (const design of [0, 1, 5]) expect((await draw(design, { categories: [category] })).ok).toBe(true);
+      for (const design of [0, 1, SKETCH_AT]) expect((await draw(design, { categories: [category] })).ok).toBe(true);
     },
   );
 
@@ -223,6 +224,15 @@ describe("drawTaggedStory", () => {
     const raw = [];
     writeLines({ fillText: (text) => raw.push(text) }, [{ text: "Joe's Farm Co.", x: 0, y: 0, size: 50, weight: 700 }]);
     expect(raw).toEqual(["\u2068Joe's Farm Co.\u2069"]);
+  });
+
+  it.each([
+    ["a meat farm gets its fields in place of the doodles", { categories: ["בשר"] }, 1],
+    ["a vegan business in the meat category keeps the doodles", { categories: ["בשר"], vegan: true }, 0],
+    ["a dairy keeps the doodles", { categories: ["גבינות"] }, 0],
+  ])("%s", async (_, over, skies) => {
+    expect((await draw(SKETCH_AT, over)).ok).toBe(true);
+    expect(loaded.filter((url) => url.startsWith("/story-skies/"))).toHaveLength(skies);
   });
 
   it.each(["res.cloudinary.com", "story-skies"])("draws nothing when %s does not load", async (part) => {
@@ -248,9 +258,9 @@ describe("drawTaggedStory", () => {
     await draw(0);
     expect(names).toContain("story rubik");
     expect(names).not.toContain("story hand");
-    await draw(5);
+    await draw(SKETCH_AT);
     expect(names).toContain("story hand");
-    await draw(9);
+    await draw(8);
     expect(names).toContain("story suez");
     expect(names).not.toContain("rubik"); // app/fonts.js, Hebrew only
   });

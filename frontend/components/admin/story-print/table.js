@@ -6,7 +6,7 @@
  *           (MEH-4467, Sapir 29/12: the fields do not suit everyone). In place
  *           of the fields a laid table, with the sun coming up behind it.
  *           Nothing else stands there: Sapir turned the buildings down.
- * Does NOT: decide which business gets it (landscape.js sceneFor), or draw the
+ * Does NOT: decide which business gets it (scene.js sceneFor), or draw the
  *           sky, the photo, the sign or the words (../tagged-story-draw.js).
  */
 

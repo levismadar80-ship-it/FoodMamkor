@@ -54,35 +54,6 @@ const COLORS = {
     crust: { orange: 0.6, yellow: 0.5 }, crumb: { yellow: 0.4, orange: 0.15 },
   },
 };
-/** The first category that has a landscape decides. @type {[RegExp, Scene][]} */
-const SCENE_BY_CATEGORY = [
-  [/דבש/, "honey"],
-  [/שמן|שמנים|זית/, "olives"],
-  [/גבינ|חלב/, "goats"],
-  [/ירק/, "crops"],
-  [/פירות/, "orchard"],
-  [/לחם|לחמים/, "bread"],
-  [/עוג|שוקולד/, "cakes"],
-  [/בישול|מוכנים/, "kitchen"],
-  [/כבוש/, "pickles"],
-  [/ביצים/, "hens"],
-  [/בשר/, "pasture"],
-  [/יין|משקאות/, "drinks"],
-  [/מרפא|תבלינ/, "lavender"],
-  [/סבונ|קוסמטיקה|נרות/, "care"],
-];
-
-const ANIMALS = new Set(["goats", "hens", "pasture"]);
-
-/** Vegan cheese is in the dairy category too, so a vegan business gets no animals.
- * @param {string[]} categories @param {boolean} [vegan] @returns {Scene} */
-export function sceneFor(categories, vegan = false) {
-  for (const name of categories) {
-    const scene = SCENE_BY_CATEGORY.find(([words]) => words.test(name))?.[1];
-    if (scene && !(vegan && ANIMALS.has(scene))) return scene;
-  }
-  return "market";
-}
 
 /** @param {number} x @param {number} y @param {number} s @param {Tools} t @param {boolean} purple @returns {Piece[]} */
 function lettuce(x, y, s, { r, c }, purple) {

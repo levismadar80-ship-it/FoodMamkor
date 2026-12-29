@@ -5,8 +5,8 @@
  * Purpose:  The words of the tagged story (MEH-4467): the size at which each
  *           line fits, a long name in two lines, and where every line stands on
  *           a poster (posterWords).
- * Does NOT: draw the picture (tagged-story-draw.js, posters.js, crate.js,
- *           sketch.js, gouache.js).
+ * Does NOT: draw the picture (tagged-story-draw.js, posters.js, sketch.js,
+ *           gouache.js).
  * Related:  components/StoryCardCanvas.jsx (fitName, the mark).
  */
 
@@ -21,11 +21,11 @@ import { H, W } from "./print-kit";
 /** @typedef {{ kicker: Line, name: Line[], meta: Line, handle: Line, mark: { x: number, y: number }, sign: number }} Layout */
 /** What a poster asks of its words. `one`, `two`: the largest name in one line
  * and in two. `under`: from the name to the line below it, with `lean` times the
- * name's size. `place`: where a name stands when it is not under the kicker.
+ * name's size.
  * @typedef {{ kicker: number, one: number, two: number, width: number, metaWidth: number, under: number, lean?: number, face?: string, weight?: number,
- *   small?: string, place?: (size: number, count: number) => number[], metaY?: number, handleWidth?: number }} Spec */
+ *   small?: string, handleWidth?: number }} Spec */
 
-export const FACE = `"Story Rubik", sans-serif`;
+const FACE = `"Story Rubik", sans-serif`;
 export const MID = W / 2;
 // The handle's middle: the point the server tags (user_tags).
 export const SIGN_Y = SHARED.story_tag.y * H;
@@ -112,10 +112,10 @@ export function handleOnSign(ctx, story, { weight, max, width, face }) {
 
 /** Where every word of a poster goes. @param {Ctx} ctx @param {Story} story @param {Spec} spec @returns {Layout} */
 export function posterWords(ctx, story, spec) {
-  const { kicker, width, face = FACE, weight = 900, small, place, under, lean = 0 } = spec;
+  const { kicker, width, face = FACE, weight = 900, small, under, lean = 0 } = spec;
   const kickerWidth = widthOf(ctx, story.kicker, { weight: 600, size: 42 });
   const { size, lines } = nameLines(ctx, story.name, { ...spec, width, weight, face });
-  const rows = place ? place(size, lines.length) : lines.map((_, i) => kicker + 38 + size * (0.8 + i * 1.04));
+  const rows = lines.map((_, i) => kicker + 38 + size * (0.8 + i * 1.04));
   const name = lines.map((text, i) => ({ text, x: MID, y: rows[i], size, weight, face }));
   const metaWeight = small ? weight : 600;
   const meta = placeAndFood(ctx, story, { width: spec.metaWidth, face: small, weight: metaWeight });
@@ -123,14 +123,14 @@ export function posterWords(ctx, story, spec) {
     kicker: { text: story.kicker, x: MID - 38, y: kicker, size: 42, weight: 600 },
     mark: { x: MID + kickerWidth / 2 + 33, y: kicker - 17 },
     name,
-    meta: { ...meta, x: MID, y: spec.metaY || rows[lines.length - 1] + under + size * lean, weight: metaWeight, face: small },
+    meta: { ...meta, x: MID, y: rows[lines.length - 1] + under + size * lean, weight: metaWeight, face: small },
     ...handleOnSign(ctx, story, { weight: small ? weight : 700, max: 58, width: spec.handleWidth || 800, face: small }),
   };
 }
 
 /** U+2068…U+2069: a line in Latin letters keeps its own direction, so «Joe's Co.»
  * does not start with its full stop. @param {string} text */
-export const isolated = (text) => `\u2068${text}\u2069`;
+const isolated = (text) => `\u2068${text}\u2069`;
 
 /** @param {Ctx} g @param {Line[]} lines @param {Point} [off] */
 export function writeLines(g, lines, [dx, dy] = [0, 0]) {
@@ -150,8 +150,8 @@ export function inkLines(g, color, lines) {
 }
 
 /** The line over the name, with our mark beside it.
- * @param {Ctx} g @param {Layout} at @param {string} color @param {boolean} [onDark] */
-export function writeKicker(g, at, color, onDark = false) {
+ * @param {Ctx} g @param {Layout} at @param {string} color */
+export function writeKicker(g, at, color) {
   inkLines(g, color, [at.kicker]);
-  drawMark(g, at.mark.x, at.mark.y, 110, onDark ? undefined : LOGO_PETALS);
+  drawMark(g, at.mark.x, at.mark.y, 110, LOGO_PETALS);
 }
