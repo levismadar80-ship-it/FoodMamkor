@@ -98,7 +98,7 @@ export default function AboutProcessClient() {
   // usage-level fix already applied twice (MEH-2025/#2825, MEH-2032/#2909):
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
   // background since the chip is now fully opaque.
-  const VerifiedTag = () => (
+  const verifiedTag = (
     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
@@ -295,7 +295,7 @@ export default function AboutProcessClient() {
             {/* The tag and the document are the same for all of these, so they
                 are said once, above the names (Sapir 29/12, COPY_STYLE.md §7). */}
             <div data-testid="process-matrix-a-rule" className="flex flex-wrap items-center gap-3 border-y border-border py-3">
-              <VerifiedTag />
+              {verifiedTag}
               <span className="font-body-md text-sm leading-snug text-fg-muted">{t("matrix.groupA_doc")}</span>
             </div>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-3 py-4 md:grid-cols-3">
