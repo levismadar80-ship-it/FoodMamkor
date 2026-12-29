@@ -34,6 +34,8 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 /** Where an update link goes. Its label: labelKey("links", id). */
 export const UPDATE_LINKS = {
   orders: "/producer/dashboard/orders",
+  order_customers: "/producer/dashboard/orders?tab=customers",
+  punch_card: "/producer/dashboard/punch-card",
   products: "/producer/dashboard/edit#products",
   delivery: "/producer/dashboard/edit#delivery",
   events: "/producer/dashboard/events",
@@ -73,7 +75,7 @@ export const WHATS_NEW_AREAS = {
  */
 const SHARED_LABELS = {
   areas: { orders: "nav.orders", delivery: "delivery.heading", reviews: "quick_links.reviews.title" },
-  links: { orders: "closed_day_orders.action", page: "analytics.suggestions.search_few_clicks.action" },
+  links: { orders: "orders.preview_fix_link", page: "analytics.suggestions.search_few_clicks.action" },
 };
 
 /**
@@ -105,12 +107,18 @@ export const TOP_UPDATES = 3;
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.54 (29/12): the two joined PRs (8300, 8337) and the small ones after
+  // them. i0 punch_card, i1 product_discounts, i2 month_summary,
+  // i3 order_customers, i4 page_fill, i5 orders_from_ai: the lines of
+  // docs/release/whats-new-pending.md, moved here; i2 without its
+  // first words, which its title now says. Titles and English: 29/12.
+  { version: "1.5.54", key: "v1_5_54", date: "2026-12-29", items: 6, areas: ["orders", "products", "orders", "orders", "page", "dashboard"], links: { 0: ["punch_card"], 3: ["order_customers"] }, tools: ["/producer/dashboard/punch-card"] },
+  { version: "1.5.53", key: "v1_5_53", date: "2026-12-28", items: 2, areas: ["page", "orders"] },
   // 1.5.51 (26/12): i0 certificate_badges, i1 faq_answers, i2 primary_cta
   // (TikTok). Wording approved by Sapir word for word on 25/12; the English
   // lines are the release thread's translation.
   // 1.5.52 (28/12): PRs 8046, 8164, 8177 and 8181. The two pending lines
-  // (kashrut_supervisor, standing_orders) wait in docs/release/whats-new-held.md:
-  // no record was found that Sapir approved their wording.
+  // (kashrut_supervisor, standing_orders) moved to 1.5.53.
   { version: "1.5.52", key: "v1_5_52", date: "2026-12-28", items: 0 },
   { version: "1.5.51", key: "v1_5_51", date: "2026-12-26", items: 3, areas: ["page", "page", "page"] },
   // 1.5.50 (23/12): merge trains 26 to 31. i0 experiences: the line of

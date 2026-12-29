@@ -12,12 +12,12 @@
  *           app/[locale]/producers/region/[region]/page.js
  */
 import "server-only";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { knownLocale } from "@/i18n/languages";
+import { MESSAGES } from "@/i18n/messages";
 import { catalogForCache } from "@/lib/catalog-for-cache";
+import SHARED from "@/lib/server-constants.json";
 
-const NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
-const TOP_CATEGORY_COUNT = 4;
+const TOP_CATEGORY_COUNT = SHARED.top_categories_shown;
 
 /**
  * Pure: the `n` category slugs that most businesses carry, ties broken by
@@ -48,7 +48,7 @@ export function rankCategorySlugs(producers, n = TOP_CATEGORY_COUNT) {
  * @returns {string}
  */
 export function topCategoryList(producers, locale) {
-  const names = NAMES[locale] ?? NAMES.he;
+  const names = MESSAGES[knownLocale(locale)].category_names ?? {};
   return rankCategorySlugs(producers)
     .map((slug) => (Object.hasOwn(names, slug) ? names[slug] : ""))
     .filter(Boolean)

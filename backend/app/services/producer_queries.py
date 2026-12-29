@@ -565,10 +565,13 @@ def get_producer_or_404(
     The one owner of this lookup (MEH-4467; tests/test_business_lookup_owner.py
     keeps new copies out). An owner route passes ``user.producer_id``: None is
     the same 404. ``lock=True`` holds the row until the commit, for a route
-    that reads the row and then writes by what it read.
+    that reads the row and then writes by what it read. It is read again under
+    the lock, so a caller that held it before the wait decides on what it is now.
     """
     query = db.query(Producer).filter(Producer.id == producer_id)
-    producer = (query.with_for_update() if lock else query).first()
+    if lock:
+        query = query.with_for_update().populate_existing()
+    producer = query.first()
     if not producer:
         raise business_not_found()
     return producer

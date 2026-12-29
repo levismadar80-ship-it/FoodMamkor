@@ -17,7 +17,8 @@ History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (the two
           shared reads moved to services/product_order_menu.py); MEH-3216
           gaps (GET of the owner's products with their ordering fields);
           MEH-4344 (PATCH: one change to many products, «בחירת כמה»);
-          MEH-3746 (the owner's preview of her own order menu); daily stock
+          MEH-3746 (the owner's preview of her own order menu); MEH-4467 (who
+          sells, on its own request and no longer in the menu); daily stock
           (27/11: a product's and its variants' day limits, units left per
           offered day in the menu, the prep list «מה להכין»)
 
@@ -61,19 +62,26 @@ from app.schemas.product_order_offer import (
 )
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
+from app.services import product_options  # MEH-4572
+from app.services import product_variants  # MEH-4467: is_priced
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
+from app.services.owner_products import own_pairs
+from app.services.product_weekdays import season_is_over
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
+from app.services.owner_products import apply_ordering
 from app.services.product_order_menu import (
     takes_orders,
     windows,
 )
 from app.services.producer_queries import get_producer_or_404
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services.seller_details import SellerDetails, seller_details  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 
 me_router = APIRouter(tags=["product-orders"])
@@ -153,7 +161,7 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
         )
         if "windows" not in body.model_fields_set:
             return  # untouched here, changed in another window: that one stays
-    body = _check_places(db, producer, body)
+    body = check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
@@ -162,7 +170,7 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     follow_order_hours(db, producer)  # Refs MEH-4467: the page's days per zone
 
 
-def _check_places(
+def check_places(
     db: Session, producer: Producer, body: OrderWindowsIn
 ) -> OrderWindowsIn:
     """MEH-4157: a window names only this business's own pickup points and
@@ -186,7 +194,7 @@ def _check_places(
                 status_code=422,
                 detail=api_error_detail(
                     "order_window_unknown_point",
-                    "נקודת האיסוף לא נמצאה אצל בית העסק",
+                    "הנקודה הזאת לא נמצאת בנקודות האיסוף שלכם. בחרו נקודה אחרת.",
                 ),
             )
         stale = {
@@ -205,7 +213,8 @@ def _check_places(
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "order_window_unknown_zone", "אזור המשלוח לא נמצא אצל בית העסק"
+                "order_window_unknown_zone",
+                "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר.",
             ),
         )
     return body
@@ -240,10 +249,24 @@ def get_my_products_ordering(
     return {"products": _my_products(db, _own_producer_id(user))}
 
 
+def _one_tap(p: Product) -> bool:
+    """«מתאים גם» offers only what one tap adds: no size or add-on to choose,
+    no alcohol, still sold (frontend/lib/product-pairs.js checks the rest)."""
+    return not (
+        p.contains_alcohol
+        or len(p.variants) > 1
+        or product_options.dish_groups(p)
+        or season_is_over(p)
+    )
+
+
 def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     rows = (
         db.query(Product)
-        .filter(Product.producer_id == producer_id)
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(False),  # MEH-2312: the owner never sees drafts
+        )
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
@@ -254,13 +277,17 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "id": p.id,
             "restock_waiting": waiting.get(p.id, 0),
             "name": p.name,
-            "has_price": p.price_min is not None,
+            "has_price": product_variants.is_priced(p),  # MEH-4467
             "is_orderable": p.is_orderable,
             "in_stock": p.in_stock,
             "price_unit": p.price_unit,
             "contains_alcohol": p.contains_alcohol,
             "daily_limit": p.daily_limit,
             "lead_days": p.lead_days,
+            "min_order_qty": p.min_order_qty,
+            "order_qty_step": p.order_qty_step,
+            "pairs_with": p.pairs_with,
+            "can_pair": _one_tap(p),
             "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }
@@ -302,14 +329,10 @@ def patch_products_ordering(
     needs_price: list[Any] = []
     for product in products:
         change = dict(fields)
-        if change.get("is_orderable") and product.price_min is None:
+        if change.get("is_orderable") and not product_variants.is_priced(product):
             change.pop("is_orderable")
             needs_price.append(product.id)
-        for field, value in change.items():
-            setattr(product, field, value)
-        # MEH-4293: alcohol never ships (no age check at the door).
-        if product.contains_alcohol:
-            setattr(product, "ships", False)
+        apply_ordering(product, change)
     db.commit()
     # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
     # Only a change that can put a product back on the menu can owe them.
@@ -346,20 +369,21 @@ def put_product_ordering(
     )
     if product is None:
         raise _product_not_found()
-    if body.is_orderable and product.price_min is None:
+    if body.is_orderable and not product_variants.is_priced(product):  # MEH-4467
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=ORDERABLE_NEEDS_PRICE_DETAIL,
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
     fields = body.model_dump(exclude_unset=True)
+    product_daily_stock.refuse_quantity_rule(
+        product, fields, {v.id: v.daily_limit for v in body.variant_limits or []}
+    )
+    if "pairs_with" in fields:
+        fields["pairs_with"] = own_pairs(db, product, body.pairs_with)
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
-    for field, value in fields.items():
-        setattr(product, field, value)
-    # MEH-4293: alcohol never ships (no age check at the door).
-    if product.contains_alcohol:
-        setattr(product, "ships", False)
+    apply_ordering(product, fields)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
@@ -381,6 +405,19 @@ def _set_variant_limits(product: Product, body: ProductOrderingIn) -> None:
         own[item.id].daily_limit = item.daily_limit  # type: ignore[assignment]
 
 
+def _takes_orders_or_404(
+    db: Session, producer_id: UUID, user: User | None
+) -> tuple[Producer, ProducerOrderSettings]:
+    producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    row = order_settings(db, producer_id)
+    if not takes_orders(producer, row, user):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        )
+    assert producer is not None and row is not None  # takes_orders() said so
+    return producer, row
+
+
 @public_router.get(
     "/producers/{producer_id}/order-menu",
     response_model=OrderMenuOut,
@@ -399,14 +436,26 @@ def get_order_menu(
     site, a test business (except to an admin), ordering never switched on,
     or switched off.
     """
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    row = order_settings(db, producer_id)
-    if not takes_orders(producer, row, user):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
-        )
-    assert producer is not None and row is not None  # takes_orders() said so
+    producer, row = _takes_orders_or_404(db, producer_id, user)
     return _menu_body(db, producer, row, utc_now())
+
+
+@public_router.get(
+    "/producers/{producer_id}/seller",
+    response_model=SellerDetailsOut,
+    dependencies=[Depends(require_product_orders_enabled)],
+)
+@limiter.limit("20/minute")
+def get_order_seller(
+    request: Request,
+    producer_id: UUID,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> SellerDetails:
+    """Who sells (MEH-4467): asked for when «פרטי המוכר» is opened in the order
+    form, and only while the business takes orders. Never part of the menu."""
+    producer, _ = _takes_orders_or_404(db, producer_id, user)
+    return seller_details(db, producer)
 
 
 @me_router.get(
@@ -433,9 +482,9 @@ def get_my_order_menu_preview(
         # Transient, never added to the session: nothing is written.
         row = ProducerOrderSettings(**default_order_settings(db, producer_id))
     body = _menu_body(db, producer, row, utc_now())
-    # The buyer's shape requires a business number; before she typed one the
-    # preview shows the seller line without it, which is what is missing.
-    body["business_id_number"] = body["business_id_number"] or ""
+    # Her own number. Before she typed one the preview shows the seller line
+    # without it, which is what is missing.
+    body["business_id_number"] = row.business_id_number or ""
     return body
 
 

@@ -40,12 +40,23 @@ describe("whose rows they are", () => {
   it("shows the rows to the account that signed up with them, and to no other", () => {
     savePendingImport({ rows, consentedAt: AT });
     expect(shown("owner@example.com")).toBeNull(); // the signup was not sent yet
-    claimPendingImport("Owner@example.com ");
+    claimPendingImport("Owner@example.com ", { consentedAt: AT });
     expect(shown("owner@example.com")).toEqual(rows);
     expect(shown("someone.else@example.com")).toBeNull();
     expect(shown(null)).toBeNull();
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the helper stored, nothing on screen
     expect(localStorage.getItem(PENDING_KEY)).not.toMatch(/owner@/i);
+  });
+
+  it("another person's signup on this browser does not take them (MEH-4467)", () => {
+    savePendingImport({ rows, consentedAt: AT });
+    claimPendingImport("second@example.com", null);
+    claimPendingImport("second@example.com", { consentedAt: "2026-12-22T09:00:00.000Z" });
+    expect(shown("second@example.com")).toBeNull();
+    // Nor from the account that has them already.
+    claimPendingImport("owner@example.com", { consentedAt: AT });
+    claimPendingImport("second@example.com", undefined);
+    expect(shown("owner@example.com")).toEqual(rows);
   });
 
   it("a new import without products drops the rows of the one before", () => {
@@ -56,6 +67,12 @@ describe("whose rows they are", () => {
 });
 
 describe("formFromScan", () => {
+  it("a site title longer than a business name may be is not filled in", () => {
+    const title = "מאפיית שקד | לחמי מחמצת, עוגות ומאפים טריים למשלוח בכל הארץ";
+    expect(formFromScan({ producer_name: "" }, { name: title }).producer_name).toBe("");
+    expect(formFromScan({ producer_name: "" }, { name: "מאפיית שקד" }).producer_name).toBe("מאפיית שקד");
+  });
+
   it("a link too long for the signup is kept without its tracking part", () => {
     const url = `https://a.example.com/shop?utm=${"x".repeat(300)}`;
     expect(formFromScan({}, { url }).website).toBe("https://a.example.com/shop");

@@ -22,6 +22,7 @@ USAGE
   staging_health.py decide             # print the verdict, exit 0 green / 1 not
   staging_health.py post --sha <sha> --labels "<a,b>"   # one PR (pull_request event)
   staging_health.py post-all           # every open PR into staging (workflow_run)
+  staging_health.py last-green         # the commit staging's suite last passed on
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
@@ -32,6 +33,7 @@ import http.client
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -120,6 +122,52 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
             return Verdict("red", f"staging {sha}: {names}", url)
         return Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
     return Verdict("unknown", f"no staging E2E run in the last {len(runs)} executed Playwright")
+
+
+def _suite_passed_whole(jobs: list[dict]) -> bool:
+    """Every Chromium shard and the WebKit core job ran and passed.
+
+    Stricter than the verdict: a verdict may rest on the jobs that ran, a
+    baseline says «nothing before this commit needs testing again», so a shard
+    that is missing or skipped, or a red WebKit, rejects the run.
+    """
+    shards, total = set(), 0
+    for job in jobs:
+        name = job.get("name") or ""
+        if not name.startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX)):
+            continue
+        if job.get("conclusion") != "success":
+            return False
+        part = re.search(r" (\d+)/(\d+)$", name)
+        if part:
+            shards.add(int(part.group(1)))
+            total = int(part.group(2))
+    webkit = any((j.get("name") or "").startswith(WEBKIT_CORE_PREFIX) for j in jobs)
+    return webkit and total > 0 and shards == set(range(1, total + 1))
+
+
+def last_green(runs: list[dict], jobs_of, is_ancestor) -> str:
+    """The newest commit behind this checkout that the whole suite passed on, or "".
+
+    e2e.yml asks this on a push to staging. The merge queue pushes a batch one
+    commit at a time and each push replaces the run before it, so the one run
+    that stays looked at the last commit alone: on 28/12 that was a backend fix,
+    the suite skipped, and the 13 PRs before it left an old red standing for an
+    hour. Measured from the last green, the last push answers for all of them.
+    "" makes e2e.yml run the whole suite.
+    """
+    for run in runs:
+        if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
+            continue
+        sha = run.get("head_sha") or ""
+        if sha and _suite_passed_whole(jobs_of(run)) and is_ancestor(sha):
+            return sha
+    return ""
+
+
+def is_ancestor_of_head(sha: str) -> bool:
+    return subprocess.run(
+        ["git", "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True, check=False).returncode == 0
 
 
 def status_for(verdict: Verdict, labels: list[str]) -> tuple[str, str]:
@@ -219,7 +267,8 @@ _urlopen = urllib.request.urlopen  # replaced in self_test
 _sleep = time.sleep
 
 
-def live_verdict(repo: str) -> Verdict:
+def staging_runs(repo: str) -> list[dict]:
+    """Staging's own E2E runs, newest first."""
     # One window per event: with one window for all, runs of PRs whose branch is
     # also called staging (a release PR, MEH-4175) could fill it.
     # A full window ends somewhere; what is older than that end is dropped from
@@ -233,8 +282,16 @@ def live_verdict(repo: str) -> Verdict:
         runs += window
     runs = [run for run in runs if (run.get("created_at") or "") >= since]
     runs.sort(key=lambda run: run.get("created_at") or "", reverse=True)
-    return decide(runs, lambda run: _req(
-        "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"])
+    return runs
+
+
+def live_jobs(repo: str):
+    return lambda run: _req(
+        "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+
+
+def live_verdict(repo: str) -> Verdict:
+    return decide(staging_runs(repo), live_jobs(repo))
 
 
 def pr_labels(repo: str, number: int) -> list[str]:
@@ -276,6 +333,14 @@ def main(argv: list[str]) -> int:
     cmd = argv[1] if len(argv) > 1 else "decide"
     if cmd == "--self-test":
         return self_test()
+    if cmd == "last-green":
+        # Empty on any doubt: the caller then runs the whole suite.
+        try:
+            print(last_green(staging_runs(repo), live_jobs(repo), is_ancestor_of_head))
+        except Exception as exc:  # noqa: BLE001
+            print(f"staging runs unreadable: {type(exc).__name__}", file=sys.stderr)
+            print()
+        return 0
     try:
         verdict = live_verdict(repo)
     except Exception as exc:  # noqa: BLE001 — any API failure must still post
@@ -316,6 +381,49 @@ def main(argv: list[str]) -> int:
 
 
 # ---------------------------------------------------------------- self-test
+def _last_green_self_test() -> int:
+    def run(i: int, status: str = "completed") -> dict:
+        return {"id": i, "status": status, "event": "push", "head_sha": f"c{i}"}
+
+    def suite(shards=("success",) * 3, webkit: str | None = "success") -> list[dict]:
+        jobs = [{"name": f"{PLAYWRIGHT_PREFIX} {n}/3", "conclusion": c} for n, c in enumerate(shards, 1)]
+        return jobs + ([{"name": f"{WEBKIT_CORE_PREFIX} — blocking)", "conclusion": webkit}] if webkit else [])
+
+    ok3 = "success"
+    status = 0
+    # c1 is the older whole green in every case; c2 is the newer run under test.
+    for name, newer, state, behind, want in [
+        ("a whole green", suite(), "completed", True, "c2"),
+        ("frontend change A cancelled by backend-only B: measured from before A",
+         suite(("cancelled",) * 3, "cancelled"), "completed", True, "c1"),
+        ("suite skipped", suite(("skipped",) * 3, "skipped"), "completed", True, "c1"),
+        ("one shard red", suite((ok3, "failure", ok3)), "completed", True, "c1"),
+        ("one shard skipped", suite((ok3, "skipped", ok3)), "completed", True, "c1"),
+        ("one shard missing", suite((ok3, ok3)), "completed", True, "c1"),
+        ("WebKit red", suite(webkit="failure"), "completed", True, "c1"),
+        ("WebKit missing", suite(webkit=None), "completed", True, "c1"),
+        ("still running", suite(), "in_progress", True, "c1"),
+        ("green on a commit that is not behind this one", suite(), "completed", False, "c1"),
+    ]:
+        jobs = {2: newer, 1: suite()}
+        got = last_green([run(2, state), run(1)], lambda r, jobs=jobs: jobs[r["id"]],
+                         lambda sha, behind=behind: sha == "c1" or behind)
+        ok = got == want
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] last green: {name} → {got or 'none'}")
+    ok = last_green([run(1)], lambda r: suite(("failure",) * 3), lambda sha: True) == "" and last_green(
+        [], lambda r: [], lambda sha: True) == ""
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] last green: none in the window → the whole suite runs")
+    # The workflow half: no baseline must start the suite, not compare with the parent.
+    text = open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
+                encoding="utf-8").read()
+    ok = "github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true'" in text
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] {E2E_WORKFLOW} runs the suite on a push with no baseline")
+    return status
+
+
 def self_test() -> int:
     def run(i, status="completed", event="push"):
         return {"id": i, "status": status, "head_sha": f"{i:07d}", "html_url": f"u{i}", "event": event}
@@ -374,6 +482,7 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _last_green_self_test()
     status |= _batch_self_test()
     status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,

@@ -305,6 +305,23 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(within(sets()[0]).getByTestId("hours-raw").textContent).toContain("22:00-02:00");
   });
 
+  it("one overnight day in a good week is shown as typed, not dropped or «סגור» (MEH-4467)", () => {
+    renderPage({ opening_hours: "Sun-Wed 10:00-18:00, Thu 18:00-02:00" });
+    expect(sets().map(labelOf)).toEqual([HOURS.label_visit]);
+    expect(within(sets()[0]).getByTestId("hours-raw").textContent).toContain("18:00-02:00");
+  });
+
+  it("beside different ordering hours the overnight day is not a «סגור» cell either (MEH-4467)", () => {
+    renderPage({
+      order_window: SEED_ORDER_WINDOW,
+      opening_hours: "Sun-Wed 10:00-18:00, Thu 18:00-02:00",
+      has_physical_location: true,
+      locations: [PIN],
+    });
+    expect(screen.queryByTestId("hours-table")).toBeNull();
+    expect(screen.getByTestId("hours-raw").textContent).toContain("18:00-02:00");
+  });
+
   it("a closed day is simply absent from the visit card — never a lone «סגור» row (option ב׳)", () => {
     renderPage({ opening_hours: SEED_STORE });
     const set = sets()[0];

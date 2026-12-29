@@ -19,13 +19,14 @@ from typing import Annotated
 from pydantic import AfterValidator, Field
 from pydantic_core import PydanticKnownError
 
-_MIN_LENGTH = 12
+# The one minimum: services/password_policy.py and the site read it too.
+MIN_LENGTH = 12
 
 
 def _outer_spaces_do_not_count(v: str) -> str:
     """Pydantic's own «too short» error, so every caller reads one shape."""
-    if len(v.strip()) < _MIN_LENGTH:
-        raise PydanticKnownError("string_too_short", {"min_length": _MIN_LENGTH})
+    if len(v.strip()) < MIN_LENGTH:
+        raise PydanticKnownError("string_too_short", {"min_length": MIN_LENGTH})
     return v
 
 
@@ -33,7 +34,7 @@ PasswordField = Annotated[
     str,
     AfterValidator(_outer_spaces_do_not_count),
     Field(
-        min_length=_MIN_LENGTH,
+        min_length=MIN_LENGTH,
         max_length=200,
         # MEH-3271: bcrypt refuses a NUL byte (auth.hash_password raises), which
         # was a 500 on signup and password change. No keyboard types one, so

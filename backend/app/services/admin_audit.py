@@ -38,6 +38,7 @@ from sqlalchemy import or_, tuple_
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
+from app.logging_config import route_template
 from app.models.admin_ops import AdminAuditLog
 from app.models.models import User
 from app.rate_limit import resolve_client_ip
@@ -66,7 +67,7 @@ def schedule(request: Request, background_tasks: BackgroundTasks, actor: Any) ->
     target_type, target_id = _target(request)
     row = {
         "actor_id": actor.id,
-        "action": f"{request.method} {_route_template(request)}"[:160],
+        "action": f"{request.method} {route_template(request)}"[:160],
         "target_type": target_type,
         "target_id": target_id,
         "ip": str(resolve_client_ip(request)[0] or "")[:64] or None,
@@ -132,12 +133,6 @@ def was_logged(db: Any, route_end: str, *, business: str, targets: Any) -> bool:
         .first()
         is not None
     )
-
-
-def _route_template(request: Request) -> str:
-    route = request.scope.get("route")
-    path = getattr(route, "path", None)
-    return str(path) if path else request.url.path
 
 
 def _target(request: Request) -> tuple[str | None, str | None]:

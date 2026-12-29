@@ -34,7 +34,8 @@ const option = (key) => screen.queryByTestId(`chip-${key}`);
 describe("the numbers in the filter panel", () => {
   it.each([[1], [2], [30]])("%i left: the number is on the choice, and read after its name", (n) => {
     sheet({ vegan: n });
-    expect(option("vegan")).toHaveTextContent(String(n));
+    // At the end of the row, outside the button.
+    expect(screen.getByText(String(n), { selector: ".numeric" })).toBeVisible();
     expect(option("vegan")).toHaveAccessibleName("מתאים לטבעונים");
     expect(option("vegan")).toHaveAccessibleDescription(expect.stringContaining(`option_count#${n}`));
   });
@@ -157,6 +158,25 @@ describe("the panel opens once, with the right choices", () => {
   const shown = () => screen.queryAllByTestId(/^chip-/).map((el) => el.dataset.testid).sort();
   const ZERO_DIET = '{"vegan":0,"vegetarian":0,"gluten_free":0,"lactose_free":0,"no_added_sugar":0,"kosher":3}';
 
+  it("focus on the waiting panel and then its first control never scrolls the page", async () => {
+    let answer;
+    get.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    try {
+      render(<Page open params={{ city: "x" }} />);
+      const panel = screen.getByRole("dialog");
+      expect(panel).toHaveFocus();
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      focus.mockClear();
+      await act(async () => answer({ headers: { "x-facet-counts": ZERO_DIET } }));
+      expect(panel).not.toHaveFocus();
+      expect(panel).toContainElement(document.activeElement);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
   it("opened while the numbers load: nothing it will take away is ever drawn", async () => {
     let answer;
     get.mockReturnValue(new Promise((r) => { answer = r; }));
@@ -175,6 +195,18 @@ describe("the panel opens once, with the right choices", () => {
     expect(last).not.toContain("chip-vegan");
     expect(last.length).toBeGreaterThan(0);
     for (const frame of frames) for (const key of frame) expect(last).toContain(key);
+  });
+
+  // The height itself is measured by e2e/flows/27 (layout shift on the home page).
+  it("opened while the numbers load: the room kept for the choices stays after they come", async () => {
+    let answer;
+    get.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<Page open params={{ city: "x" }} />);
+    const kept = screen.getByTestId("filter-sheet-choices").className;
+    expect(kept).toContain("min-h-");
+    await act(async () => answer({ headers: { "x-facet-counts": ZERO_DIET } }));
+    expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull();
+    expect(screen.getByTestId("filter-sheet-choices").className).toBe(kept);
   });
 
   it("numbers asked before the open: the first frame is already the final one", async () => {
@@ -237,5 +269,19 @@ describe("the panel opens once, with the right choices", () => {
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull();
     expect(shown()).toContain("chip-vegan");
+  });
+
+  it("choices the page itself draws (events) wait too, while the page does not know them", async () => {
+    const sheet = (hold) => (
+      <FilterSheet open onClose={() => {}} chipState={{}} chips={[]} onToggleChip={() => {}}
+        holdBeforeGroups={hold} beforeGroups={<p>קטיף</p>} />
+    );
+    const { rerender } = render(sheet(true));
+    expect(screen.queryByText("קטיף")).not.toBeInTheDocument();
+    rerender(sheet(false));
+    expect(screen.getByText("קטיף")).toBeVisible();
+    // A later tap reloads the list: the open panel keeps its choices.
+    rerender(sheet(true));
+    expect(screen.getByText("קטיף")).toBeVisible();
   });
 });

@@ -50,14 +50,14 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
-import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.special_hours");
-  const tClosed = useTranslations("dashboard.producer.closed_day_orders");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const locale = useLocale();
   const tHoliday = useTranslations("holidays");
   // Range mechanics and the save/revert buttons REUSE the order-window copy —
@@ -81,12 +81,18 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // Re-seed when the stored value (or the clock) changes under us — during
   // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
   // Typed loosely, as the old useState([]) was: new rows (addRow) carry no asUsual.
-  const [rows, setRows] = useSeededState(seedRows, () => /** @type {any[]} */ (seedRows));
+  // MEH-4467: the answer to a save never wipes what she typed while it was on its way.
+  const [rows, setRows, , send] = useSeededDraft(seedRows, {
+    make: () => /** @type {any[]} */ (seedRows),
+    toKey: (r) => JSON.stringify(r),
+  });
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
   const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeSpecialHours(rows);
+  // MEH-4467: by date, not by row order: the stored rows come back sorted.
+  const currentKey = JSON.stringify(Object.entries(current ?? {}).sort(([a], [b]) => a.localeCompare(b)));
   const dirty = JSON.stringify(current) !== seedPayload;
   const issues = today ? specialHoursIssues(rows, today) : [];
   const issueByRow = new Map(issues.map((issue) => [issue.index, issue.reason]));
@@ -189,8 +195,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     setErrorMsg(null);
     try {
       const payload = { special_hours: current };
-      onSave(seen.saved(payload, await api.put("/producers/me", seen.add(payload))));
-      setSaved(true);
+      onSave(seen.saved(payload, await send(rows, () => api.put("/producers/me", seen.add(payload)))));
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(currentKey);
       // MEH-3770: orders she already accepted on a date she just closed.
       // Only dates newly closed in this save, from today on: a note edit does
       // not re-warn about a date she closed (and saw the warning for) before.
@@ -241,7 +248,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         </div>
       )}
 
-      <div className="[container:hours/inline-size] space-y-3">
+      <div className="space-y-3">
         {rows.map((row, i) => {
           const issueReason = issueByRow.get(i);
           return (
@@ -285,7 +292,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                   {row.ranges.map((range, rangeIdx) => (
                     <div key={rangeIdx} className="flex items-center gap-2">
                       {/* Time range is inherently LTR numeric (HH:MM–HH:MM). rtl-ok */}
-                      <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-2" dir="ltr">
+                      <div className="flex flex-wrap items-center gap-2" dir="ltr">
                         <TimeOfDaySelect
                           value={range.from}
                           onChange={(v) => patchRange(i, rangeIdx, { from: v })}
@@ -386,7 +393,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         )}
       </ActionRow>
 
-      {saved && !errorMsg && (
+      {saved === currentKey && !errorMsg && (
         <p
           className="mt-3 flex items-center gap-1.5 text-xs text-primary"
           role="status"

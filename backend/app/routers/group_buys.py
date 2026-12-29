@@ -281,7 +281,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_already_joined", "ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+                "group_buy_already_joined", "אתם כבר בקבוצת הרכישה הזאת"
             ),
         )
     capacity.refuse_unless_room(gb, current_count, current_units, 1, data.quantity)

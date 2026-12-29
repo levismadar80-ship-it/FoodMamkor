@@ -13,6 +13,7 @@ import {
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import AccountSheet from "@/components/AccountSheet";
+import BusinessListBar from "@/components/BusinessListBar";
 
 /**
  * MEH-1703 chunk 1 — the equivalence proof for lib/nav-registry.js.
@@ -36,8 +37,7 @@ import AccountSheet from "@/components/AccountSheet";
  * RED; restoring turns it GREEN.
  *
  * WHAT IS DELIBERATELY NOT ASSERTED:
- *   - ORDER. The Header renders home/map/whatsOn/about while the BottomNav
- *     renders home/map/(whatsOn|about) — the sequences genuinely differ, so no single
+ *   - ORDER. The shells' sequences genuinely differ, so no single
  *     declaration order can describe both. Comparisons are sorted multisets.
  *     Order stays shell-local, which is exactly the chunk 0 finding.
  *   - The brand logo. Header.jsx links "/" from the logo anchor (the
@@ -60,6 +60,7 @@ const experiencesGateRef = { current: false };
 const eventsGateRef = { current: false };
 const hubGateRefs = { groupBuys: false, rescue: false };
 const ordersGateRef = { current: false }; // MEH-3525
+const opportunitiesTabRef = { current: false }; // MEH-4467
 const gatesSettledRef = { current: true }; // MEH-3809: false = no gate has answered yet
 
 vi.mock("@/i18n/navigation", () => ({
@@ -122,8 +123,8 @@ vi.mock("@phosphor-icons/react", () => {
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     SealCheck: stub("SealCheck"),
     // BottomNav
-    Compass: stub("Compass"),
-    MapTrifold: stub("MapTrifold"),
+    House: stub("House"),
+    MapTrifold: stub("MapTrifold"), SquaresFour: stub("SquaresFour"), Rows: stub("Rows"),
     Flower: stub("Flower"),
     CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
     ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
@@ -165,6 +166,7 @@ vi.mock("@/lib/use-my-orders-nav-gate", () => ({
   useMyOrdersNavGate: () => ordersGateRef.current,
 }));
 
+vi.mock("@/lib/use-opportunities-tab", () => ({ useOpportunitiesTab: () => opportunitiesTabRef.current }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({
   useHubNavGate: (hub) => hubGateRefs[hub] ?? false,
   useHubNavGateState: (hub) => ({ visible: !!(hubGateRefs[hub] ?? false), settled: gatesSettledRef.current }),
@@ -219,9 +221,6 @@ function expectedLinks(surfaceName, state, gates = {}) {
   return itemsForSurface(surfaceName, state)
     .filter(({ item }) => item.kind === "link")
     .filter(({ item }) => !item.dataGate || gates[item.dataGate])
-    // MEH-2965: a surface that shares its slot gives it up while the gate it
-    // names is open (the pill's «אודות» ↔ «אירועים»).
-    .filter(({ surface }) => !surface.yieldsTo || !gates[surface.yieldsTo])
     .filter(({ surface }) => {
       const suppress = surface.suppressOnRoute;
       if (!suppress) return true; // no route gate on this surface → keep
@@ -229,18 +228,13 @@ function expectedLinks(surfaceName, state, gates = {}) {
       return !suppress.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
     })
     .map(({ item, surface }) => ({
-      // MEH-2975: the hub link's href is the first hub route with supply, so
-      // a case that opens one gate names the route it expects (`hubHrefs`,
-      // per gate — MEH-3125 split the hub into two links).
       href:
-        item.dataGate && gates.hubHrefs?.[item.dataGate]
-          ? gates.hubHrefs[item.dataGate]
-          : item.id === "login" && surfaceName === "header"
-            ? // MEH-3026 (F2): the header's «כניסה» returns her to the page
-              // she is on, so the expected href is derived the same way the
-              // registry's href is for every other row — from one owner.
-              loginLinkFor(pathnameRef.current)
-            : item.href.replace(":producerId", state.producerId ?? ""),
+        item.id === "login" && surfaceName === "header"
+          ? // MEH-3026 (F2): the header's «כניסה» returns her to the page
+            // she is on, so the expected href is derived the same way the
+            // registry's href is for every other row — from one owner.
+            loginLinkFor(pathnameRef.current)
+          : item.href.replace(":producerId", state.producerId ?? ""),
       // MEH-3691: a business account's «הקניות שלי» (registry businessLabelKey).
       label: labelKeyFor(surface, state.user),
     }));
@@ -279,6 +273,7 @@ beforeEach(() => {
   eventsGateRef.current = false;
   hubGateRefs.groupBuys = false;
   hubGateRefs.rescue = false;
+  opportunitiesTabRef.current = false;
   gatesSettledRef.current = true;
 });
 
@@ -305,7 +300,7 @@ describe("MEH-1703 — the harness itself", () => {
       harvested.length,
       "the harvester dropped every anchor — the logo filter is over-matching",
     ).toBeGreaterThan(0);
-    // The logo is an anchor and is NOT harvested: exactly one anchor difference.
+    // The logo is an anchor and is NOT harvested: exactly one anchor of difference.
     expect(anchors.length - harvested.length).toBe(1);
   });
 
@@ -398,13 +393,13 @@ describe("MEH-1703 — Header link row matches the registry", () => {
   // answered) went with the link row in MEH-3080; none is drawn, answered or not.
   it("before the gates answer, the header holds no place for a hub link", () => {
     gatesSettledRef.current = false;
-    const { container } = render(<Header />);
-    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
+    render(<Header />);
+    expect(screen.queryAllByTestId("nav-link-pending")).toHaveLength(0);
   });
 
   it("once the gates answer «none», the held places are gone", () => {
-    const { container } = render(<Header />);
-    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
+    render(<Header />);
+    expect(screen.queryAllByTestId("nav-link-pending")).toHaveLength(0);
   });
 
   it("suppresses the login link on /login, per suppressOnRoute", () => {
@@ -431,6 +426,22 @@ describe("MEH-1703 — Header link row matches the registry", () => {
       expect(rendered.map((l) => l.href)).not.toContain("/register");
     },
   );
+
+  // MEH-4467: the map left the bottom bar for the line above a list, on a phone.
+  it("draws the phone's way to the map as the registry's listPhone surface names it", () => {
+    render(<BusinessListBar />);
+    const link = screen.getByTestId("list-view-map");
+    expect([{ href: link.getAttribute("href"), label: link.textContent }])
+      .toEqual(expectedLinks("listPhone", STATES.guest));
+    expect(screen.getByTestId("list-view-switch")).toHaveClass("md:hidden");
+  });
+
+  it.each(["/", "/about", "/admin"])("draws no map button in the header on %s", (path) => {
+    pathnameRef.current = path;
+    userRef.current = null;
+    const { container } = render(<Header />);
+    expect(container.querySelector('a[href^="/map"]')).toBeNull();
+  });
 
   it("renders the header controls the registry declares", () => {
     userRef.current = null;
@@ -512,31 +523,20 @@ describe("MEH-1703 — BottomNav matches the registry", () => {
     });
   }
 
-  // MEH-2965: the pill's third slot. Each of the four hooks is asserted on its
-  // own, as for the Header above — and the swap is checked from both sides:
-  // the hub link arrives AND «אודות» leaves.
-  // MEH-3125: only the events group takes «אודות»'s slot; the opportunities
-  // group adds a tab and leaves «אודות» in place.
-  for (const [name, turnOn, hubHref, gate] of [
-    ["events", () => { eventsGateRef.current = true; }, "/events", "listing-supply"],
-    ["experiences", () => { experiencesGateRef.current = true; }, "/experiences", "listing-supply"],
-    ["group buys", () => { hubGateRefs.groupBuys = true; }, "/group-buys", "opportunity-supply"],
-    ["surprise baskets", () => { hubGateRefs.rescue = true; }, "/rescue", "opportunity-supply"],
-  ]) {
-    it(`bottomNav surface, ${name} alone clears ${gate}`, () => {
-      turnOn();
-      userRef.current = null;
-      const { container } = render(<BottomNav />);
-      const rendered = sortLinks(renderedLinks(container));
-
-      expect(rendered).toEqual(
-        sortLinks(expectedLinks("bottomNav", STATES.guest, { [gate]: true, hubHrefs: { [gate]: hubHref } })),
-      );
-      const hrefs = rendered.map((l) => l.href);
-      expect(hrefs.filter((h) => HUB_HREFS.includes(h))).toEqual([hubHref]);
-      expect(hrefs).not.toContain("/about");
-    });
-  }
+  // MEH-4467: the bar's one gated tab. Until it joins, no supply brings it in;
+  // once it has, it stays on a day with nothing open.
+  it.each([false, true])("bottomNav surface, «הזדמנויות» joined: %s", (joined) => {
+    opportunitiesTabRef.current = joined;
+    eventsGateRef.current = !joined;
+    hubGateRefs.rescue = !joined;
+    userRef.current = null;
+    const { container } = render(<BottomNav />);
+    const rendered = sortLinks(renderedLinks(container));
+    expect(rendered).toEqual(
+      sortLinks(expectedLinks("bottomNav", STATES.guest, { "opportunities-tab": joined })),
+    );
+    expect(rendered.map((l) => l.href).filter((h) => HUB_HREFS.includes(h))).toEqual(joined ? ["/experiences"] : []);
+  });
 
   it("renders the account control the registry declares", () => {
     userRef.current = null;

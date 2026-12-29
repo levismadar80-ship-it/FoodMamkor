@@ -31,20 +31,27 @@ const REPEAT_LEAD_DAYS_MAX = SHARED.order_repeat_lead_days_max;
 const WEEK_HOURS = 7 * 24;
 
 /**
+ * A business that asks for a whole week's notice on every order: next week's
+ * order is made when this week's slot begins, so it would always be too late.
+ * @param {{ lead_time_hours?: number | null } | null | undefined} menu
+ */
+export const asksForAWeek = (menu) => (menu?.lead_time_hours ?? 0) >= WEEK_HOURS;
+
+/**
  * Can anything on this menu be ordered every week? The rules the server
  * refuses by (product_order_repeat.start_repeat, and no parcel): not alcohol,
- * not asked for more than a week ahead, by pickup or delivery, on a day the
- * product is made. A business that asks for a whole week's notice on every
- * order is out too: next week's order is made when this week's slot begins.
+ * not asked for more than a week ahead, not sold only until a day, by pickup or delivery, on a day the
+ * product is made, and not from a business that asks for a week's notice.
  * @param {import("@/lib/order-cart").OrderMenu | null} menu
  */
 export function canRepeatWeekly(menu) {
-  if (!menu || (menu.lead_time_hours ?? 0) >= WEEK_HOURS) return false;
+  if (!menu || asksForAWeek(menu)) return false;
   const byHand = menu.slots.filter((slot) => slot.fulfilment === "pickup" || slot.fulfilment === "delivery");
   return menu.products.some(
     (p) =>
       p.in_stock &&
       !p.contains_alcohol &&
+      !p.available_until &&
       (p.lead_days ?? 0) <= REPEAT_LEAD_DAYS_MAX &&
       slotsForProducts(byHand, [p]).length > 0,
   );

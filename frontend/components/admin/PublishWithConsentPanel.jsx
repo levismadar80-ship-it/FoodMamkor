@@ -5,6 +5,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
@@ -49,7 +50,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   // suggested English address, which the admin confirms or edits here.
   const [slug, setSlug] = useState(null);
 
-  const { uploading: shotBusy, pick } = useImageUpload({ words: { failed: t("screenshot_error") }, onError: setShotError });
+  const { uploading: shotBusy, pick } = useImageUpload({ to: "consentShot", words: { failed: t("screenshot_error") }, onError: setShotError });
 
   // An upload in flight blocks submit: publishing mid-upload would drop the
   // screenshot the admin believes she attached.
@@ -138,7 +139,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
               id="consent-publish-screenshot"
               data-testid="consent-publish-screenshot"
               type="file"
-              accept="image/*"
+              accept={PERSON_PHOTO_ACCEPT}
               disabled={shotBusy || busy}
               onChange={pickShot}
               className="block w-full text-sm min-h-touch"

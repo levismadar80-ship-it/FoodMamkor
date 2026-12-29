@@ -35,7 +35,7 @@ from __future__ import annotations
 import logging
 import uuid
 from contextlib import contextmanager
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
 from fastapi import BackgroundTasks, HTTPException
 from limits import parse as parse_limit
@@ -46,7 +46,6 @@ from app.models import Producer
 from app.models.admin_ops import OutreachLead
 from app.models.share_links import ShareLink
 from app.rate_limit import limiter
-from app.routers.producer_draft_preview import _has_owner
 from app.routers.admin_outreach import (
     PREFILL_TTL_DAYS,
     VALID_STATUSES,
@@ -56,6 +55,7 @@ from app.routers.admin_outreach import (
     mint_prefill_token,
     update_lead,
 )
+from app.routers.producer_draft_preview import _has_owner
 from app.schemas.producer import ProducerAdminCreate, ProducerAdminUpdate
 from app.schemas.recipes_outreach import OutreachLeadCreate, OutreachLeadUpdate
 from app.services import admin_audit
@@ -66,8 +66,8 @@ from app.services.admin_producer_writes import (
     admin_update_producer_row,
 )
 from app.services.leads_sync import _iso
+from app.services.mcp_confirm_token import dry_run
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.page_contradictions import admin_warning, page_contradictions
 from app.services.mcp_owner_page_writes import (
     _confirm_flag,
     _http_message,
@@ -76,6 +76,7 @@ from app.services.mcp_owner_page_writes import (
     _run_after_commit,
     _version,
 )
+from app.services.page_contradictions import admin_warning, page_contradictions
 from app.utils.clock import israel_iso, utc_now
 
 logger = logging.getLogger(__name__)
@@ -242,6 +243,11 @@ def _as_saved(data: Any, args: dict[str, Any]) -> dict[str, Any]:
     length), so the preview shows what the row will hold, not what was sent."""
     dumped = data.model_dump(mode="json")
     return {key: dumped.get(key, args[key]) for key in args}
+
+
+def _would_erase(args: dict[str, Any], saved: dict[str, Any]) -> list[str]:
+    """Fields given with a value the schema cannot read and turns into none."""
+    return [k for k, v in args.items() if v not in (None, "") and saved.get(k) is None]
 
 
 def _altered_warning(args: dict[str, Any], after: dict[str, Any]) -> str | None:
@@ -429,6 +435,12 @@ def _draft_view(p: Producer, keys: tuple[str, ...]) -> dict[str, Any]:
     return view
 
 
+def _row_values(p: Producer, keys: Iterable[str]) -> dict[str, Any]:
+    wanted = tuple(keys)
+    view = _draft_view(p, wanted)
+    return {key: view[key] for key in wanted}
+
+
 def _draft_for_update(db: Session, producer_id: uuid.UUID, *, lock: bool) -> Producer:
     query = db.query(Producer).filter(Producer.id == producer_id)
     if lock:
@@ -540,6 +552,16 @@ def admin_update_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "It is not set from here."
         )
     data = _page_validated(OutreachLeadUpdate, args)
+    after = _as_saved(data, args)
+    unreadable = _would_erase(args, after)
+    if unreadable:
+        # The lenient schema is for a new lead; here it would delete what the
+        # lead already has.
+        raise ToolInputError(
+            f"Not a valid value for: {', '.join(unreadable)}. Nothing was "
+            "changed, and what the lead holds now stays. Give a full value, or "
+            "an empty one to clear it."
+        )
     tool = "admin_update_lead"
     lead = _lead_for_update(ctx.db, lead_id, lock=confirm)
     if (
@@ -557,7 +579,14 @@ def admin_update_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     bound = {"lead_id": str(lead_id), **args}
     if not confirm:
         return _admin_preview(
-            ctx, tool, f"Update lead «{lead.name}»", bound, before, args, bound=state
+            ctx,
+            tool,
+            f"Update lead «{lead.name}»",
+            bound,
+            before,
+            after,
+            bound=state,
+            warning=_altered_warning(args, after),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -633,8 +662,19 @@ def admin_create_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     data = _page_validated(ProducerAdminCreate, {**args, "as_draft": True})
     tool = "admin_create_draft_business"
     if not confirm:
-        after = _as_saved(data, args)
         matches = duplicate_matches(ctx.db, data)
+        after = (
+            _as_saved(data, args)
+            if matches  # the save refuses it, so there is no row to show
+            else dry_run(
+                ctx.db,
+                lambda tasks: admin_create_producer_row(
+                    ctx.db, data, tasks, dry_run=True
+                ),
+                lambda row: _row_values(row, args),
+                _admin_http_message,
+            )
+        )
         out = _admin_preview(
             ctx,
             tool,
@@ -695,7 +735,14 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     state = {**before, "updated_at": _version(producer)}
     bound = {"business_id": str(producer_id), **args}
     if not confirm:
-        after = _as_saved(data, args)
+        after = dry_run(
+            ctx.db,
+            lambda tasks: admin_update_producer_row(
+                ctx.db, producer_id, data, tasks, dry_run=True
+            ),
+            lambda row: _row_values(row, args),
+            _admin_http_message,
+        )
         warning = _joined(
             "The business already has a link to this draft (a preview or a "
             "claim link): it will see this change. Tell the admin before "

@@ -34,10 +34,17 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import RescueNoShowTombstone, RescueOffer, RescueOrder, User
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    email_language,
+    language_site_url,
+    notice_day,
+)
+from app.services.email_branding import BRAND
 from app.services.email import send_email
-from app.services.registration_emails import GREETING, customer_shell
+from app.services.registration_emails import customer_shell
 from app.models.utc_datetime import as_utc
-from app.services.email_dates import day_he
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 # The pilot's no-show rule: the SECOND no-show inside this window blocks new
@@ -146,8 +153,12 @@ def _order_ends(db: Session, user: User, cutoff: datetime) -> list[datetime]:
 def record_tombstones(db: Session, user: User) -> int:
     """MEH-3225: before ``user`` is deleted, keep each no-show still counting
     against her as (email hash, pickup_end). Nothing else is kept. The caller
-    commits (with the deletion). Returns how many rows were added."""
-    if not user.email:
+    commits (with the deletion). Returns how many rows were added.
+
+    MEH-4467: only on a verified address. Reserving needs one, so an account
+    with no-shows and an unverified address moved to it later, and it may be
+    another person's: she is not blocked for them."""
+    if not user.email or not user.email_verified:
         return 0
     cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
     ends = _order_ends(db, user, cutoff)
@@ -190,10 +201,10 @@ def _tombstone_ends(db: Session, user: User, cutoff: datetime) -> list[datetime]
 def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
     to: str,
     producer_name: str,
-    date_text: str,
+    day: date,
     *,
     active: int,
-    open_again: str = "",
+    open_again: date | None = None,
     test_cause: bool = False,
 ) -> None:
     """One mail per no-show; ``active`` = no-shows counting after this one.
@@ -202,23 +213,21 @@ def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks ma
     «השנייה» would be wrong (stronger-model ruling 14/11). ``open_again`` = the
     day the block ends (MEH-4467)."""
     name = " ".join((producer_name or "").split())
-    contact = f"{settings.frontend_url}/contact"
-    lines = [f"בית העסק {name} סימן שהסל ששריינתם ל{date_text} לא נאסף בזמן האיסוף."]
+    locale = email_language(to)
+    words = booking_words(locale)
+    contact = f"{language_site_url(locale)}/contact"
+    reserved_for = notice_day(words, day)
+    lines = [words.BAG_NO_SHOW_MARKED.format(business=name, day=reserved_for)]
     if active == NO_SHOW_BLOCK_AT:
-        lines.append(
-            "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר לשריין סלים חדשים."
-        )
+        lines.append(words.BAG_NO_SHOW_BLOCKED)
     elif active > NO_SHOW_BLOCK_AT:
-        lines.append("שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים.")
+        lines.append(words.BAG_NO_SHOW_PAST)
     else:
-        lines.append(
-            # MEH-4337: states the rule, does not invite a cancel.
-            "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים. "
-            "ביטול עד השעה שכתובה במייל השריון לא נחשב אי-הגעה."
-        )
+        lines.append(words.BAG_NO_SHOW_RULE)
     if active >= NO_SHOW_BLOCK_AT and open_again:
-        lines.append(f"אפשר יהיה לשריין שוב מ{open_again}.")
-    lines.append(f"אם זו טעות, כתבו לנו ונבדוק: {contact}")
+        lines.append(words.BAG_NO_SHOW_AGAIN.format(day=notice_day(words, open_again)))
+    before, link, after = words.MISTAKE
+    lines.append(f"{before}{link}{after}: {contact}")
     # MEH-0000: the shared card, like every other HTML mail. This was the one
     # that emitted a bare `div dir="rtl"`: no document element, no viewport
     # meta, no width cap, default 16px body text — so on a phone it rendered
@@ -234,14 +243,16 @@ def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks ma
     body_html = "".join(
         f'<p style="margin:0 0 12px;">{html_escape(line)}</p>' for line in lines[:-1]
     ) + (
-        f'<p style="margin:0 0 12px;">אם זו טעות, '
-        f'<a href="{html_escape(contact)}" style="color:#2e6853;">כתבו לנו</a> ונבדוק.</p>'
+        f'<p style="margin:0 0 12px;">{html_escape(before)}'
+        f'<a href="{html_escape(contact)}" style="color:{BRAND};">{html_escape(link)}'
+        f"</a>{html_escape(after)}.</p>"
     )
-    html = customer_shell(f"הסל ב{html_escape(name)} לא נאסף", body_html)
+    subject = words.BAG_NO_SHOW_SUBJECT.format(business=name)
+    html = customer_shell(html_escape(subject), body_html, lang=locale)
     send_email(
         to,
-        f"הסל ב{name} לא נאסף",
-        "\n\n".join([GREETING, *lines]),
+        subject,
+        "\n\n".join([words.GREETING, *lines]),
         html=html,
         test_cause=test_cause,
         kind="rescue_no_show",
@@ -263,10 +274,10 @@ def queue_no_show_email(
         return
     background_tasks.add_task(
         send_no_show_email,
-        str(buyer.email),
+        CustomerEmail(buyer.email, buyer.locale),
         str(business.name or "") if business else "",
-        day_he(offer.date),
+        offer.date,
         active=active,
-        open_again=day_he(open_again),
+        open_again=open_again,
         test_cause=bool((business and business.is_test) or buyer.is_test),
     )

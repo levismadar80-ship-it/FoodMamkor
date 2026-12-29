@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_verified_email
 from app.database import get_db
 from app.models.catalog import Product
@@ -31,11 +32,14 @@ router = APIRouter(
     tags=["product-orders"], dependencies=[Depends(require_product_orders_enabled)]
 )
 
-NOT_FOUND_DETAIL = "מוצר לא נמצא"
-IN_STOCK_DETAIL = "המוצר במלאי, ואפשר להזמין אותו עכשיו"
-CAP_DETAIL = (
-    f"אפשר לחכות לעד {product_restock.MAX_OPEN_RESTOCK_REQUESTS} מוצרים בבת אחת. "
-    "כדי להוסיף עוד, אפשר לבטל עדכון על מוצר אחר."
+NOT_FOUND_DETAIL = api_error_detail("product_not_found", "מוצר לא נמצא")
+IN_STOCK_DETAIL = api_error_detail(
+    "restock_in_stock", "המוצר במלאי, ואפשר להזמין אותו עכשיו"
+)
+CAP_DETAIL = api_error_detail(
+    "restock_cap",
+    "כבר ביקשתם עדכון על {max} מוצרים, וזה המקסימום. כדי להוסיף מוצר, בטלו עדכון על מוצר אחר.",
+    max=product_restock.MAX_OPEN_RESTOCK_REQUESTS,
 )
 
 

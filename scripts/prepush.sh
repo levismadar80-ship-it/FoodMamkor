@@ -39,6 +39,7 @@ if [[ -n "$body" ]]; then
   [[ "$body" = /* ]] || body="$PWD/$body"
 fi
 root="$(git rev-parse --show-toplevel)" && cd "$root" || exit 3
+git config core.hooksPath scripts/git-hooks # the pre-push hook, from here on
 body_args=(); [[ -n "$body" ]] && body_args=("$body" "${extra[@]}")
 
 logs="$(mktemp -d)"

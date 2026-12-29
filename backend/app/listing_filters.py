@@ -25,6 +25,13 @@ WHEN_KEYS: tuple[str, ...] = ("today", "tomorrow", "weekend")
 # /rescue (lib/rescue-filters.js, lib/rescue-sort.js).
 RESCUE_DAYS: tuple[str, ...] = ("today", "tomorrow")
 RESCUE_DIETS: tuple[str, ...] = ("kosher", "vegan")
+# Pickup hours in Israel time, (from, until); a side that is None is open.
+RESCUE_PICKUP_HOURS: dict[str, tuple[str | None, str | None]] = {
+    "until_12": (None, "12:00"),
+    "12_to_16": ("12:00", "16:00"),
+    "16_to_20": ("16:00", "20:00"),
+    "from_20": ("20:00", None),
+}
 RESCUE_BAG_TYPES: tuple[str, ...] = ("meal", "bakery", "deli", "produce")
 RESCUE_SORTS: tuple[str, ...] = ("time", "near", "cheap", "rating")
 
@@ -77,6 +84,7 @@ LISTING_FILTERS: dict[str, dict[str, tuple[str, ...]]] = {
     "rescue": {
         "city": (),
         "day": RESCUE_DAYS,
+        "pickup_hours": tuple(RESCUE_PICKUP_HOURS),
         "diet": RESCUE_DIETS,
         "bag_type": RESCUE_BAG_TYPES,
         "sort": RESCUE_SORTS,

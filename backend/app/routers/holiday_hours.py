@@ -49,7 +49,7 @@ _CANNOT_SAVE = api_error_detail(
 )
 
 
-def _owned_producer(db: Session, user: User) -> Any:
+def holiday_business(db: Session, user: User) -> Any:
     """The owner's business; an organizer row has no hours to ask about."""
     row = (
         db.query(Producer)
@@ -61,9 +61,9 @@ def _owned_producer(db: Session, user: User) -> Any:
     return row
 
 
-def _apply_holiday_choice(
-    db: Session, producer: Any, choice: str, closed_detail: Any
-) -> int:
+def save_holiday_choice(
+    db: Session, producer: Any, choice: str, closed_detail: Any = _CANNOT_SAVE
+) -> list[str]:
     """apply_choice, with its two refusals as answers: no open season (the
     caller's detail) and a result the validator refuses (409)."""
     try:
@@ -84,7 +84,7 @@ def holiday_hours_question(
     db: Session = Depends(get_db),
 ) -> Any:
     """The open season's days this business has not set, or null."""
-    return hh.question_for(_owned_producer(db, user))
+    return hh.question_for(holiday_business(db, user))
 
 
 @router.post("/producers/me/holiday-hours", response_model=HolidayHoursResultOut)
@@ -95,10 +95,13 @@ def answer_holiday_hours(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> HolidayHoursResultOut:
-    producer = _owned_producer(db, user)
-    written = _apply_holiday_choice(db, producer, data.choice, _CANNOT_SAVE)
+    producer = holiday_business(db, user)
+    days = save_holiday_choice(db, producer, data.choice)
     return HolidayHoursResultOut(
-        business_name=producer.name or "", choice=data.choice, written=written
+        business_name=producer.name or "",
+        choice=data.choice,
+        written=len(days),
+        days=days,
     )
 
 
@@ -115,9 +118,12 @@ def confirm_holiday_hours(
         raise HTTPException(status_code=404, detail=_DEAD_LINK)
     if data.choice == "stop":
         hh.stop_holiday_reminders(db, producer.id)
-        written = 0
+        days: list[str] = []
     else:
-        written = _apply_holiday_choice(db, producer, data.choice, _DEAD_LINK)
+        days = save_holiday_choice(db, producer, data.choice, _DEAD_LINK)
     return HolidayHoursResultOut(
-        business_name=producer.name or "", choice=data.choice, written=written
+        business_name=producer.name or "",
+        choice=data.choice,
+        written=len(days),
+        days=days,
     )

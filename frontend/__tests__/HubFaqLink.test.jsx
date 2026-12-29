@@ -84,13 +84,16 @@ describe("MEH-3949 · link above the /rescue list", () => {
   });
 });
 
-describe.each(["groupBuys", "rescue"])("MEH-3949 · %s", (hub) => {
+describe.each(["groupBuys", "rescue", "events", "experiences"])("MEH-3949 · %s", (hub) => {
   it("the list link points at the id HubFaq renders", async () => {
     render(<div>{await HubFaq({ faq: HUB_FAQ[hub], locale: "he" })}<HubFaqLink hub={hub} variant="list" /></div>);
     const target = screen.getByTestId("hub-faq-link-list").getAttribute("href").split("#")[1];
     expect(document.getElementById(target)).toBe(screen.getByTestId("hub-faq"));
   });
 
+});
+
+describe.each(["groupBuys", "rescue"])("MEH-3949 · the offer page of %s", (hub) => {
   it.each(["he", "en"])("[%s] the offer-page link goes to the hub's questions, in catalog text", (l) => {
     locale = l;
     render(<HubFaqLink hub={hub} variant="detail" />);

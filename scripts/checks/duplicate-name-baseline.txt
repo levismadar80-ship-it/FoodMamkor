@@ -66,7 +66,6 @@ py:_build_email 2
 py:_build_prompt 3
 py:_candidates 2
 py:_claim 3
-py:_clean 2
 py:_conflict 2
 py:_due 2
 py:_finish 2
@@ -85,8 +84,6 @@ py:_out 2
 py:_own_producer_id 2
 py:_post 2
 py:_price 2
-py:_producer_url 2
-py:_recently_sent 2
 py:_rows 2
 py:_sanitize_wa_param 2
 py:_send_email 2

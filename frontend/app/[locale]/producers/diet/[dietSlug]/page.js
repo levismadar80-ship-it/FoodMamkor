@@ -37,6 +37,7 @@ import BackLink from "@/components/ui/BackLink";
 import { producerPath } from "@/lib/producer-path";
 import PageTitle from "@/components/ui/PageTitle";
 import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 /**
  * MEH-4459: the page's text names the categories most common among the
@@ -66,7 +67,7 @@ export const instant = false;
 // How many businesses the SSR'd grid renders. The ItemList JSON-LD mirrors
 // exactly this set, so a crawler sees the same businesses in the markup and in
 // the structured data.
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 /**
  * MEH-1754 — the failure semantics are the whole point of this function, so
@@ -256,7 +257,7 @@ export default async function DietLandingPage({ params }) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       {jsonLd && (
         <script
           type="application/ld+json"
@@ -297,7 +298,7 @@ export default async function DietLandingPage({ params }) {
       <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((p) => (
-          <ProducerCard key={p.id} producer={p} referrer="diet-landing" />
+          <ProducerCard key={p.id} producer={p} referrer="diet-landing" statedBadges={[entry.attribute]} />
         ))}
       </div>
 

@@ -20,6 +20,11 @@
 # Usage:    WF_NAME=... CONCLUSION=failure RUN_URL=... EVENT=schedule \
 #             bash scripts/ci/scheduled-failure-alert.sh
 #           bash scripts/ci/scheduled-failure-alert.sh --self-test
+# Quiet:    ALERT_QUIET=1 (a red E2E or Deploy run on a push to staging, MEH-4467): the
+#           issue carries the label only, no assignee and no mention, and a
+#           repeat failure adds nothing. It is for the thread that merges, not
+#           for Sapir's phone. On 29/12/2026 staging stood red for hours after
+#           a merge and nothing said so.
 # Env:      ALERT_ASSIGNEE (GitHub login to assign and mention; default the
 #           repo owner, levismadar80-ship-it). GH_TOKEN for `gh`.
 set -euo pipefail
@@ -32,6 +37,25 @@ is_failure() {
     failure | timed_out | startup_failure) return 0 ;;
     *) return 1 ;;
   esac
+}
+
+# deploy_verdict <run conclusion> <probe job conclusion> <run id> <newest run id> [<newest green run id>]
+# What a staging Deploy run says about staging. The probe is skipped when a push
+# changes no server file, and such a run still ends green: it proves nothing, so
+# it never closes an issue. Neither does a run that a newer one replaced.
+# A red run handled late says nothing once a newer run's probe was green (the
+# fifth argument, empty when there is none); while the newer run is still going,
+# the red one counts.
+deploy_verdict() {
+  if is_failure "$1" && [ -n "${5:-}" ] && [ "$5" -gt "$3" ]; then
+    echo unknown
+  elif is_failure "$1"; then
+    echo failure
+  elif [ "$1" = "success" ] && [ "$2" = "success" ] && [ "$3" = "$4" ]; then
+    echo success
+  else
+    echo unknown
+  fi
 }
 
 alert() {
@@ -61,9 +85,17 @@ alert() {
     # worked) but never opens or adds to one.
     if [ "$event" = "workflow_dispatch" ]; then
       echo "manual run failed: someone is watching it, no change"
+    elif [ -n "$open" ] && [ -n "${ALERT_QUIET:-}" ]; then
+      echo "still red, #$open already says so: no change"
     elif [ -n "$open" ]; then
       gh issue comment "$open" --body "Failed again at $now ($event, $conclusion): $run_url"
       echo "commented on #$open"
+    elif [ -n "${ALERT_QUIET:-}" ]; then
+      gh issue create --title "$title" --label "$LABEL" --body "**${wf}** ended **${conclusion}** at ${now}. Nothing merges to staging until it is green (rule 41).
+
+${ALERT_DETAIL:-Run: ${run_url}}
+
+What to do: read the failing check AND the staging server's log before changing anything; the fixing PR carries \`fixes-staging-red\`. This issue closes by itself when staging is green again. Runbook: docs/MONITORING.md «CI alerts»."
     else
       local body
       body="@${ASSIGNEE} the run **${wf}** ended **${conclusion}** at ${now} (${event}).
@@ -135,6 +167,41 @@ STUB
     fails=$((fails + 1))
   fi
 
+  # Quiet mode (staging): one issue, nobody assigned or mentioned, no repeats.
+  export ALERT_QUIET=1
+  run_case "quiet: first failure opens an issue" "" failure "1:issue create" push
+  if grep -q -- "--assignee\|@levismadar80" "$log"; then
+    echo "FAIL quiet: the issue assigns or mentions someone"
+    fails=$((fails + 1))
+  else
+    echo "ok   quiet: nobody is assigned or mentioned"
+  fi
+  run_case "quiet: a repeat adds nothing" "12" failure "0:" push
+  run_case "quiet: green closes" "12" success "1:issue close" push
+  run_case "quiet: unknown changes nothing" "12" unknown "0:" push
+  unset ALERT_QUIET
+
+  check_deploy() {
+    local name="$1" want="$2" got
+    shift 2
+    got=$(deploy_verdict "$@")
+    if [ "$got" = "$want" ]; then
+      echo "ok   deploy: $name ($want)"
+    else
+      echo "FAIL deploy: $name: want '$want', got '$got'"
+      fails=$((fails + 1))
+    fi
+  }
+  check_deploy "a failed run is a failure" failure failure failure 5 5
+  check_deploy "a failed run counts while a newer one runs" failure failure failure 5 6
+  check_deploy "a late red after a newer green says nothing" unknown failure failure 5 6 6
+  check_deploy "a red one counts when the last green is older" failure failure failure 5 6 4
+  check_deploy "a green probe on the newest run is green" success success success 5 5
+  check_deploy "a run that skipped the probe says nothing" unknown success skipped 5 5
+  check_deploy "a run with no probe job says nothing" unknown success "" 5 5
+  check_deploy "a cancelled run says nothing" unknown cancelled success 5 5
+  check_deploy "a green run that was replaced says nothing" unknown success success 5 6
+
   rm -r "$dir"
   if [ "$fails" -ne 0 ]; then
     echo "self-test: $fails case(s) failed"
@@ -142,6 +209,11 @@ STUB
   fi
   echo "self-test: all cases passed"
 }
+
+if [ "${1:-}" = "--deploy-verdict" ]; then
+  deploy_verdict "$2" "$3" "$4" "$5" "${6:-}"
+  exit 0
+fi
 
 if [ "${1:-}" = "--self-test" ]; then
   self_test

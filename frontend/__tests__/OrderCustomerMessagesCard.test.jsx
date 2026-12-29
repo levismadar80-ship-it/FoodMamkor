@@ -32,6 +32,7 @@ const ALL = [
   msg("day_of"), // MEH-4772
   msg("ready"), // MEH-4113
   msg("ready_email", "email"), // MEH-4113
+  msg("confirmed_email", "email"), // MEH-4467
   msg("change_proposed"),
   msg("closed"),
   msg("closed_email", "email"), // MEH-4066

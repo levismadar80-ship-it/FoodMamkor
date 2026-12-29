@@ -103,6 +103,9 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
     # On its own line, so the email frame turns it into a button.
     assert "\nלפרטי ההזמנה: http" in body and "/he/order/" in body
+    # The seller's number comes once, with «אושרה» (Sapir 28/12/2026).
+    assert "512345678" not in body and "המוכר:" not in body
+    assert body.endswith("מהמקור לא המוכרת ולא צד לעסקה.")
 
 
 def test_a_received_email_for_an_order_answered_since_is_dropped(db, monkeypatch):

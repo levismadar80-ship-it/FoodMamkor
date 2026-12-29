@@ -80,6 +80,8 @@ class TestOneOffGetsDates:
         assert _join(client, ex, "w@example.com", waitlist=True).status_code == 201
         assert _add_dates(client, host, ex, _s(D1), _s(D2)).status_code == 200
         assert _on(db, "w@example.com")[0] == D1
+        ex.status = "approved"  # new dates went back to review (an offer
+        db.commit()  # waits for the page: test_meh4467_waitlist_offer_gates)
         reg = db.query(Registration).filter_by(email="a@example.com").one()
         assert (
             client.post(f"/registrations/{reg.cancel_token}/cancel").status_code == 200
@@ -122,7 +124,9 @@ class TestOneOffGetsDates:
     def test_removing_the_date_later_still_cancels_them(self, client, db, full, mail):  # noqa: F811
         host, ex = full
         assert _add_dates(client, host, ex, _s(D1), _s(D2)).status_code == 200
-        assert _add_dates(client, host, ex, _s(D2)).status_code == 200
+        assert _add_dates(client, host, ex, _s(D2)).status_code == 409
+        res = _add_dates(client, host, ex, _s(D2), cancels_people=2)
+        assert res.status_code == 200, res.text
         gone = {to for kind, to, _ in mail if kind == "send_registrant_cancelled"}
         assert gone == {"a@example.com", "b@example.com"}
 

@@ -58,7 +58,7 @@ def _not_found() -> HTTPException:
 
 
 def check_room(producer: Producer) -> None:
-    """Before the upload: refuse early so no Cloudinary asset is orphaned."""
+    """Before the upload: refuse early so no photo is stored for nothing."""
     if len(entries(producer)) >= MAX_TESTIMONIAL_IMAGES:
         raise HTTPException(
             status_code=409,

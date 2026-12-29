@@ -39,6 +39,7 @@ import {
   OwnerChatChatOwnerPostResponse as OwnerChatOut,
   GetMyProducerProducersMeGetResponse as OwnerProfile,
 } from "@/lib/generated/api.zod";
+import { languageOf } from "@/i18n/languages";
 
 /** Questions to tap, by screen. The overview is where a new owner starts. */
 const PROMPTS_BY_SECTION = /** @type {Record<string, string[]>} */ ({
@@ -67,7 +68,6 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const locale = useLocale();
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
-  const tContact = useTranslations("contact");
   const [input, setInput] = useState(draft.words);
   const [sending, setSending] = useState(false);
   // MEH-4013: what the wait line says — an answer, or photos being read.
@@ -137,7 +137,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       const res = await api.post("/chat/owner", {
         messages: history.map(({ role, content }) => ({ role, content })),
         section,
-        locale: locale === "en" ? "en" : "he",
+        locale: languageOf(locale).closest,
       });
       const parsed = OwnerChatOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");
@@ -183,7 +183,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setSending(true);
     try {
       const stopped = () => gen !== generation.current;
-      const reply = photoReply(await sendOwnerPhotos(files, locale === "en" ? "en" : "he", stopped));
+      const reply = photoReply(await sendOwnerPhotos(files, languageOf(locale).closest, stopped));
       if (stopped()) return;
       if (reply.rows.length || reply.action) trackEvent("owner_assistant_card", { section, kind: reply.rows.length ? "photos" : reply.action });
       const extra = [
@@ -245,6 +245,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       aria-modal="false"
       aria-label={t("title")}
       data-testid="owner-assistant-panel"
+      data-clarity-mask="true"
       className="vv-pin print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col bg-background border border-border shadow-lg rounded-t-lg md:rounded-lg overflow-hidden"
     >
       <div className="bg-primary text-white px-4 py-3 flex items-center justify-between gap-2">
@@ -328,7 +329,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         </div>
         <IconButton
           type="submit"
-          label={tContact("submit")}
+          label={t("send")}
           busy={sending} disabled={!input.trim()}
           className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark disabled:opacity-50 focus-ring"
         >

@@ -35,7 +35,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return {
     Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
-    CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
+    CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
     Storefront: Stub, UsersThree: Stub,
   };
 });
@@ -124,6 +124,16 @@ describe("MEH-2548 — when chip", () => {
   it("more than a week away → no chip", async () => {
     await renderEvent();
     expect(screen.queryByTestId("event-when")).toBeNull();
+  });
+});
+
+describe("MEH-4467 — the place says its city once", () => {
+  it.each([
+    ["שוק האיכרים בתל אביב", 0],
+    ["האנגר 11", 1],
+  ])("%s", async (location, cityLines) => {
+    await renderEvent({ location });
+    expect(screen.queryAllByText("תל אביב", { exact: true })).toHaveLength(cityLines);
   });
 });
 

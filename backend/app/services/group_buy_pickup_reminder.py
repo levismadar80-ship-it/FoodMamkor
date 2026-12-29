@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, Producer
 from app.sentry import capture_background_exception
+from app.services.buyer_language import Worded
 from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
 from app.services.group_buy_pickup_place import pickup_text
@@ -39,6 +40,7 @@ from app.services.job_heartbeat import (
 )
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.sentry import one_row
 from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
@@ -77,17 +79,16 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
         .with_for_update(of=GroupBuy, skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, str, str, bool]] = []
+    outbox: list[tuple[str, str, str, str, Worded, bool]] = []
     reminded = 0
     for gb in due:
-        gb.pickup_reminder_sent_at = now  # type: ignore[assignment]
-        if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
-            continue  # nobody comes to pick up; stamped so it is not re-read
-        reminded += 1
-        producer = gb.producer
-        pickup = pickup_text(gb)
-        for email in member_emails(db, gb):
-            outbox.append(
+        with one_row(db, "group_buy_pickup_reminder", str(gb.id)):
+            gb.pickup_reminder_sent_at = now  # type: ignore[assignment]
+            if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
+                continue  # nobody comes to pick up; stamped so it is not re-read
+            producer = gb.producer
+            pickup = pickup_text(gb)
+            mails = [
                 (
                     email,
                     str(gb.title),
@@ -96,7 +97,11 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
                     pickup,
                     bool(producer and producer.is_test),  # MEH-2952
                 )
-            )
+                for email in member_emails(db, gb)
+            ]
+            db.flush()
+            outbox += mails
+            reminded += 1
     db.commit()
     for email, title, name, gb_id, pickup, test_cause in outbox:
         try:

@@ -31,16 +31,20 @@ from sqlalchemy.orm import Query, Session, selectinload
 
 from app.models.email_outbox import EmailOutbox
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
+from app.services.buyer_language import booking_words, user_language, words_in
 from app.services.email_outbox import enqueue_email
 from app.services.prepay_copy import prepay_from_info
 from app.services.rescue_emails import (
+    day_word,
+    israel_date,
     ReservationEmail,
     israel_hhmm,
     render_reservation_email,
 )
 from app.services.rescue_reads import order_timing
-from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import ISRAEL_TZ, israel_day_start
 from app.services.address_line import address_line  # MEH-3959
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +67,6 @@ def _israel_utc(day: date, at: time) -> datetime:
     """`at` on `day` on the Israel clock, as the naive UTC the columns store."""
     start = datetime.combine(day, at, tzinfo=ISRAEL_TZ)
     return start.astimezone(timezone.utc)
-
-
-def _day_start_utc(today: date) -> datetime:
-    """00:00 on the Israel clock, as the naive UTC the columns store."""
-    return _israel_utc(today, time.min)
 
 
 def _orders_query(db: Session, day: date, now: datetime) -> Query[RescueOrder]:
@@ -96,7 +95,7 @@ def _due_orders(db: Session, today: date, now: datetime) -> list[RescueOrder]:
         _orders_query(db, today, now)
         .filter(
             RescueOffer.pickup_end > _israel_utc(today, MORNING_RUN_AT),
-            RescueOrder.created_at < _day_start_utc(today),
+            RescueOrder.created_at < israel_day_start(today),
         )
         .all()
     )
@@ -114,7 +113,7 @@ def _due_evening_orders(
     )
 
 
-def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
+def _reminder_card(order: RescueOrder, now: datetime, locale: str) -> ReservationEmail:
     offer = order.offer
     location = offer.location
     prepay = prepay_from_info(location.producer.payment_info)  # MEH-3897
@@ -122,6 +121,8 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
     if prepay is not None:
         # Her own terms, also where the business asks otherwise today.
         prepay = replace(prepay, deposit=timing == "deposit")
+    # MEH-4467: the evening run writes the day before, so «היום» was wrong.
+    today, cutoff_day = israel_date(now), israel_date(offer.cancel_until)
     return ReservationEmail(
         producer_name=location.producer.name or "",
         producer_id=str(location.producer_id),
@@ -129,14 +130,17 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
         total_agorot=offer.price_agorot * order.qty,
         pickup_from=israel_hhmm(offer.pickup_start),
         pickup_until=israel_hhmm(offer.pickup_end),
-        address=address_line(location.address, location.city),
+        address=words_in(locale).town(address_line(location.address, location.city)),
         cancel_until=(
             israel_hhmm(offer.cancel_until) if offer.cancel_until > now else None
         ),
         pickup_note=location.pickup_note,
+        pickup_day=day_word(offer.date, today, locale),
+        cancel_day=("" if cutoff_day == today else day_word(cutoff_day, today, locale)),
         prepay=prepay,
         paid=order.paid_at is not None,  # MEH-3897 «סמן כשולם»
         timing=timing,
+        locale=locale,
     )
 
 
@@ -152,7 +156,7 @@ def _already_ran(db: Session, kind: str, today: date) -> bool:
     return (
         db.query(EmailOutbox.id)
         .filter(
-            EmailOutbox.kind == kind, EmailOutbox.created_at >= _day_start_utc(today)
+            EmailOutbox.kind == kind, EmailOutbox.created_at >= israel_day_start(today)
         )
         .first()
         is not None
@@ -160,30 +164,32 @@ def _already_ran(db: Session, kind: str, today: date) -> bool:
 
 
 def _queue(
-    db: Session, kind: str, due: list[RescueOrder], now: datetime, subject_start: str
+    db: Session, kind: str, due: list[RescueOrder], now: datetime, subject_name: str
 ) -> int:
     queued = 0
     for order in due:
-        user = order.user
-        location = order.offer.location
-        if (
-            user is None
-            or not user.email
-            or location is None
-            or location.producer is None
-        ):
-            continue
-        card = _reminder_card(order, now)
-        name = " ".join(card.producer_name.split())
-        subject, body, html = render_reservation_email(
-            card, subject=f"{subject_start}{name}"
-        )
-        # MEH-2952: a test business or a test buyer queues nothing.
-        test_cause = bool(location.producer.is_test or user.is_test)
-        enqueue_email(
-            db, kind, user.email, subject, body, html=html, test_cause=test_cause
-        )
-        queued += 0 if test_cause else 1
+        with one_row(db, kind, str(order.id)):
+            user = order.user
+            location = order.offer.location
+            if (
+                user is None
+                or not user.email
+                or location is None
+                or location.producer is None
+            ):
+                continue
+            locale = user_language(user)
+            card = _reminder_card(order, now, locale)
+            name = " ".join(card.producer_name.split())
+            title = getattr(booking_words(locale), subject_name).format(business=name)
+            subject, body, html = render_reservation_email(card, subject=title)
+            # MEH-2952: a test business or a test buyer queues nothing.
+            test_cause = bool(location.producer.is_test or user.is_test)
+            enqueue_email(
+                db, kind, user.email, subject, body, html=html, test_cause=test_cause
+            )
+            db.flush()
+            queued += 0 if test_cause else 1
     return queued
 
 
@@ -200,7 +206,7 @@ def queue_morning_reminders(
         db.commit()
         return {"due": 0, "queued": 0, "already_ran": 1}
     due = _due_orders(db, today, now)
-    queued = _queue(db, REMINDER_KIND, due, now, "היום אוספים את הסל ב")
+    queued = _queue(db, REMINDER_KIND, due, now, "BAG_TODAY_SUBJECT")
     db.commit()
     return {"due": len(due), "queued": queued}
 
@@ -214,6 +220,6 @@ def queue_evening_reminders(
         db.commit()
         return {"due": 0, "queued": 0, "already_ran": 1}
     due = _due_evening_orders(db, today + timedelta(days=1), now)
-    queued = _queue(db, EVENING_REMINDER_KIND, due, now, "מחר אוספים את הסל ב")
+    queued = _queue(db, EVENING_REMINDER_KIND, due, now, "BAG_TOMORROW_SUBJECT")
     db.commit()
     return {"due": len(due), "queued": queued}

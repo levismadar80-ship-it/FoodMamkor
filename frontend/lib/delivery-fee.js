@@ -37,6 +37,28 @@ export function resolveDeliveryFee(producerFee, areas = []) {
   return { fee: fallback, from: false };
 }
 
+/**
+ * The delivery minimum a card may state for the whole business: only when it is
+ * the same everywhere it delivers. A city's own minimum replaces the business's
+ * (product_order_delivery._min_order), so with different ones the card, which
+ * has no city, says nothing. A nationwide business also delivers outside its rows.
+ * An order on the site must reach the site's own minimum too, so the higher counts.
+ * @param {{ site_order_minimum_agorot?: number|null, delivery_min_order?: number|null, delivery_nationwide?: boolean|null, delivery_areas?: Array<{min_order?: number|null}|null>|null }} producer
+ * @returns {number|null}
+ */
+export function resolveDeliveryMinimum(producer) {
+  const own = producer.delivery_min_order ?? 0;
+  const site = (producer.site_order_minimum_agorot ?? 0) / 100;
+  const stated = (producer.delivery_areas ?? []).filter((area) => area != null).map((area) => area.min_order ?? own);
+  if (!stated.length || producer.delivery_nationwide) stated.push(own);
+  const all = new Set(stated.map((minimum) => Math.max(minimum, site)));
+  const [only] = all;
+  return all.size === 1 && only ? only : null;
+}
+
+/** The photos a card can show: the large card turns between them (CardPhotoSwipe.jsx). */
+export const CARD_PHOTOS = 3;
+
 /** @param {Record<string, any>} location */
 function withoutNullFields(location) {
   if (!location || typeof location !== "object") return location;
@@ -54,7 +76,7 @@ function dropUnreadCardFields(row) {
   /** @type {Record<string, any>} */
   const out = { ...row };
   delete out.description;
-  if (Array.isArray(out.images) && out.images.length > 1) out.images = out.images.slice(0, 1);
+  if (Array.isArray(out.images) && out.images.length > CARD_PHOTOS) out.images = out.images.slice(0, CARD_PHOTOS);
   if (Array.isArray(out.locations)) out.locations = out.locations.map(withoutNullFields);
   return /** @type {R} */ (out);
 }
@@ -63,8 +85,9 @@ function dropUnreadCardFields(row) {
  * MEH-3891: a list page's first paint (home, /producers) carried every card's
  * full delivery_areas, and one business with 191 cities (62 KB) put the home
  * page over the Lighthouse byte budget. A card reads those rows only through
- * resolveDeliveryFee above, whose answer depends only on the SET of per-area
- * fees. So the server page keeps the first row of each distinct fee: the card
+ * resolveDeliveryFee and resolveDeliveryMinimum above, whose answers depend only
+ * on the SET of per-area fees and minimums. So the server page keeps the first row
+ * of each distinct pair: the card
  * shows exactly what it showed with the full list, at a fraction of the bytes.
  * A row that is free from an order total is kept beside a same-fee row that is
  * not: the «משלוח חינם» gate reads it (producer-filters.js, MEH-4074).
@@ -75,7 +98,7 @@ function dropUnreadCardFields(row) {
  * filter is rendered from client fetches, which keep their rows (the region
  * fallback reads delivery days per city, HomeProducersGrid.jsx).
  *
- * @template {{ delivery_areas?: Array<{delivery_fee?: number|null, free_delivery_above?: number|null}|null>|null }} P
+ * @template {{ delivery_areas?: Array<{delivery_fee?: number|null, free_delivery_above?: number|null, min_order?: number|null}|null>|null }} P
  * @param {P[]|null|undefined} list
  * @returns {P[]|null|undefined}
  */
@@ -92,7 +115,7 @@ export function slimCardList(list) {
         if (!area) return false;
         // The total itself, not only whether there is one: the card compares
         // each city's total with the business's (ProducerCard, 26/12).
-        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above ?? ""}`;
+        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above ?? ""}|${area.min_order ?? ""}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -101,8 +124,8 @@ export function slimCardList(list) {
     }
     // MEH-4088: what else a card never reads. The long `description` (a card
     // shows `short_description`; 12 KB of the home page's 142 KB of rows on
-    // 09/12), every photo after the first (cards, the strips and the map
-    // popup draw `images[0]`), and the empty fields of each location
+    // 09/12), every photo after the third (the large card on a phone turns
+    // between them; the rest draw `images[0]`), and the empty fields of each location
     // (all optional in ProducerSchema.locations; nothing compares them to null).
     return dropUnreadCardFields(slim);
   });

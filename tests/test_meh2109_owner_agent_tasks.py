@@ -376,23 +376,12 @@ def test_the_script_imports_no_tool_handler() -> None:
 
 
 def test_order_next_step_matches_the_server_text() -> None:
-    """The spy's copy of the order preview's next_step equals the text in
-    mcp_owner_orders (read from its source: running the real preview needs a
-    seeded order)."""
-    import ast
-
+    """The spy's copies of the order previews' next_step equal what
+    mcp_owner_orders `_run` sends (it joins these two parts)."""
     import app.services.mcp_owner_orders as orders
 
-    texts = [
-        value
-        for node in ast.walk(ast.parse(Path(orders.__file__).read_text()))
-        if isinstance(node, ast.Dict)
-        for key, value in zip(node.keys, node.values)
-        if isinstance(key, ast.Constant) and key.value == "next_step"
-    ]
-    assert texts  # control: the dict key was found
-    real = {ast.literal_eval(t) for t in texts}
-    assert EV.ORDER_NEXT_STEP in real, real
+    assert EV.ORDER_NEXT_STEP == orders.NEXT_STEP + orders.CUSTOMER_TOLD
+    assert EV.EDIT_NEXT_STEP == orders.NEXT_STEP + orders.NOT_TOLD
 
 
 def test_a_scripted_run_goes_through_the_whole_loop() -> None:

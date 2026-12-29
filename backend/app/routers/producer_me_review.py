@@ -23,6 +23,7 @@ from app.database import engine, get_db
 from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
+from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
 from app.services.whatsapp_templates import OtpCodeV1
 from app.kashrut_supervisors import MAX_PENDING_OTHER
 from app.models import Producer, User
@@ -72,7 +73,9 @@ OTP_MAX_ATTEMPTS = 5
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
 
-def _send_whatsapp_otp(phone: str, code: str, test_cause: bool = False) -> bool:
+def _send_whatsapp_otp(
+    phone: str, code: str, test_cause: bool = False, language: str | None = None
+) -> bool:
     """Send a 6-digit OTP via WhatsApp Cloud API (MEH-508, MEH-754).
 
     MEH-2122 B: a failed send where WhatsApp IS configured raises 503 — it
@@ -91,7 +94,13 @@ def _send_whatsapp_otp(phone: str, code: str, test_cause: bool = False) -> bool:
     WhatsApp. Independent of MEH-2231's OTP_TEST_* numbers, which are
     untouched: those decide the CODE, this decides whether anything is sent.
     """
-    sent = send_template(phone, OtpCodeV1(code=code), test_cause=test_cause)
+    hebrew = OtpCodeV1(code=code)
+    # MEH-4467: `language` is the page's. If Meta refuses that text, the Hebrew
+    # one goes with the same code: without a code there is no order.
+    texts = [hebrew]
+    if hebrew.name in META_BODIES_BY_LANGUAGE.get(language or "", {}):
+        texts.insert(0, hebrew.in_language(str(language)))
+    sent = any(send_template(phone, text, test_cause=test_cause) for text in texts)
     if not sent and not test_cause and whatsapp_is_configured():
         raise HTTPException(status_code=503, detail=OTP_NOT_SENT)
     return sent
@@ -642,6 +651,9 @@ def submit_for_review(
     see submission_gate.py's "Does NOT" header.
     """
     producer = get_producer_or_404(db, user.producer_id)
+    # MEH-4467: two presses at once ran the check below together, and the admin
+    # and the owner were told twice. The second now waits and reads «pending».
+    db.refresh(producer, with_for_update=True)
 
     if producer.status != "draft":
         raise HTTPException(

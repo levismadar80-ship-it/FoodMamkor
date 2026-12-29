@@ -17,7 +17,8 @@
  */
 
 import { addDays } from "@/lib/order-date";
-import { israelDay, toPayAgorot } from "@/lib/product-orders";
+import { leftAgorot } from "@/lib/order-payments";
+import { handoverOf, israelDay, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
 
 export const VIEWS = /** @type {const} */ (["day", "week", "month"]);
@@ -94,7 +95,7 @@ export function dayGroups(orders) {
     byDay.get(day)?.push(order);
   }
   return [...byDay.keys()].sort().map((day) => {
-    const list = (byDay.get(day) ?? []).sort((a, b) => a.slot_start.localeCompare(b.slot_start));
+    const list = (byDay.get(day) ?? []).sort((a, b) => handoverOf(a).start.localeCompare(handoverOf(b).start));
     return { day, orders: list, count: list.filter((o) => COUNTED.has(o.status)).length, totalAgorot: sumOf(list) };
   });
 }
@@ -110,6 +111,6 @@ export function summary(orders) {
   return {
     count: list.length,
     totalAgorot: sumOf(list),
-    toCollectAgorot: toCollect.reduce((s, o) => s + toPayAgorot(o), 0),
+    toCollectAgorot: toCollect.reduce((s, o) => s + leftAgorot(o), 0),
   };
 }

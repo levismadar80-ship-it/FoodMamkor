@@ -16,7 +16,7 @@
  */
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
-import { labelNamesCity } from "./label-names-city.js";
+import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
@@ -39,10 +39,8 @@ import { availabilityLine } from "./product-weekdays.js";
 import { hasDeliverySection } from "./quick-answers.js";
 import { formatPrice, formatPriceRange, priceLabelText } from "./utils.js";
 import { rangesText, weekHoursText, weekWindowText } from "./week-hours-text.js";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { MESSAGES } from "../i18n/messages.js";
 
-const MESSAGES = { he, en };
 const HOURS = "producer.detail.hours";
 const WINDOW = "producer.detail.order_window";
 const DELIVERY = "group_buys.delivery";
@@ -189,8 +187,7 @@ function areaLines(p, t, locale, ownFee) {
 function pickupLine(loc, t, locale) {
   const days = (loc.pickup_days || []).filter(Boolean);
   const hours = loc.opening_hours ? weekHoursText(oneLine(loc.opening_hours), t) : "";
-  const [label, city] = [oneLine(loc.label), oneLine(loc.city)];
-  const place = joined([label, !labelNamesCity(label, city) && city], ", ");
+  const place = pickupPointName({ label: oneLine(loc.label), city: oneLine(loc.city) });
   // A name or hours that already say the pickup days make the days line a repeat.
   const showDays = days.length > 0 && !days.every((/** @type {string} */ d) => `${place} ${hours}`.includes(d));
   return `- ${t(`${DELIVERY}.pickup`)}: ${joined([
@@ -282,14 +279,14 @@ const variantText = (v, product, t) =>
     v.in_stock === false && `(${t("producer.detail.order_cart.sold_out")})`,
   ], " ");
 
-/** @param {any} product @param {T} t */
-function productLine(product, t) {
+/** @param {any} product @param {T} t @param {"he" | "en"} locale */
+function productLine(product, t, locale) {
   const variants = variantsOf(product);
   return `- ${joined([
     `${oneLine(product.name)}: ${twinPriceText(product, t)}`,
     variants.length > 1 && variants.map((v) => variantText(v, product, t)).join(", "),
     oneLine(product.description),
-    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values)),
+    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
     ...allergenTerms(product, t),
   ])}`;
@@ -302,13 +299,13 @@ const glutenFacilityLine = (p, t) =>
     ? t(`producer.detail.header.gluten_facility.${p.gluten_free_facility}`)
     : null;
 
-/** @param {any} p @param {T} t */
-function productLines(p, t) {
+/** @param {any} p @param {T} t @param {"he" | "en"} locale */
+function productLines(p, t, locale) {
   const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
   // As on the page: the question to ask, only while a product has no allergen answer.
   const askAllergens = rows.some((/** @type {any} */ x) => !allergensDeclared(x));
   const notes = [askAllergens && t(`${PRODUCTS}.allergens_note`), glutenFacilityLine(p, t)].filter(Boolean);
-  const lines = rows.map((/** @type {any} */ x) => productLine(x, t));
+  const lines = rows.map((/** @type {any} */ x) => productLine(x, t, locale));
   return [...lines, ...(lines.length && notes.length ? [""] : []), ...notes.flatMap((n, i) => (i ? ["", n] : [n]))];
 }
 
@@ -325,7 +322,7 @@ export function businessSections(p, locale, now) {
     ...section(t(`${HOURS}.heading`), twinHoursLines(p, t, now)),
     ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t, locale)),
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
-    ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
+    ...section(t(`${PRODUCTS}.heading`), productLines(p, t, locale)),
   ];
 }
 

@@ -28,6 +28,7 @@ replayed once the page moved on.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Callable, get_args
 from uuid import UUID
@@ -46,13 +47,14 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
-from app.services import product_restock
+from app.services import product_restock, product_sale
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
     _order_window,
     _payment,
     _product_view,
+    _day_ranges,
     _special_hours,
 )
 from app.services.owner_page_writes import (
@@ -65,7 +67,13 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.owner_products import (
+    apply_product_update,
+    mark_owner_edits,
+    own_pairs,
+    own_product_or_404,
+    product_count,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
 
@@ -115,8 +123,24 @@ PRODUCT_FIELDS = {
     "may_contain": "may_contain",
     "no_allergens": "no_allergens",
     "storage_info": "storage_info",
+    "sold_from": "available_from",
+    "sold_until": "available_until",
+    "min_order_qty": "min_order_qty",
+    "order_qty_step": "order_qty_step",
+    "goes_with": "pairs_with",
+    "gluten_detail": "gluten_detail",
+    "nuts_detail": "nuts_detail",
+    "vegan": "is_vegan",
+    "vegetarian": "is_vegetarian",
 }
+# A new product has no partners yet: they are chosen once it is saved.
+_NOT_ON_CREATE = {"in_stock", "goes_with"}
 _PRICE_ARGS = ("price_min_ils", "price_max_ils")
+# models/catalog.py ends a running sale when the regular price changes.
+_ENDS_SALE_NOTE = (
+    "A sale runs on this product: changing its price ends the sale now, and a "
+    "new one can open only after 30 days at the new price."
+)
 # Optional product fields an app may clear (send their name in `clear`).
 _PRODUCT_CLEARABLE = (
     "description",
@@ -126,7 +150,17 @@ _PRODUCT_CLEARABLE = (
     "allergens",
     "may_contain",
     "storage_info",
+    "sold_from",
+    "sold_until",
+    "min_order_qty",
+    "order_qty_step",
+    "goes_with",
+    "gluten_detail",
+    "nuts_detail",
 )
+# What a product marked vegan or vegetarian cannot say it contains.
+_NOT_VEGETARIAN = frozenset({"fish", "crustaceans", "molluscs"})
+_NOT_VEGAN = _NOT_VEGETARIAN | {"milk", "eggs"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -349,6 +383,10 @@ def _apply(
         ) from None
     _spend_budget(ctx.session.producer.id)
     _spend_token(str(token))
+    # The dashboard's button is marked before the pings, which can be slow.
+    on_saved = getattr(ctx.session, "on_saved", None)
+    if on_saved is not None:
+        on_saved()
     _run_after_commit(tasks)
     return result
 
@@ -375,7 +413,10 @@ def _page_snapshot(producer: Any, keys: list[str]) -> dict[str, Any]:
     return {key: full[key] for key in keys}
 
 
-def _special_hours_to_stored(value: Any) -> dict[str, Any]:
+def _special_hours_to_stored(value: Any, now: Any) -> dict[str, Any]:
+    """`now`: the stored dates. A date sent back as it is keeps its «as usual»
+    mark (MEH-4568), which the tools do not show, so it still follows her week."""
+    was = now if isinstance(now, dict) else {}
     if not isinstance(value, list):
         raise ToolInputError("special_hours must be a list of dates")
     stored: dict[str, Any] = {}
@@ -387,11 +428,17 @@ def _special_hours_to_stored(value: Any) -> dict[str, Any]:
         day: dict[str, Any] = {"ranges": entry.get("ranges", [])}
         if entry.get("note"):
             day["note"] = entry["note"]
+        old = was.get(entry["date"])
+        if isinstance(old, dict) and old.get("as_usual") is True:
+            if _day_ranges(old.get("ranges")) == day["ranges"]:
+                day["as_usual"] = True
         stored[entry["date"]] = day
     return stored
 
 
-def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
+def _page_update(
+    arguments: dict[str, Any], clear: list[str], producer: Any
+) -> dict[str, Any]:
     data: dict[str, Any] = {}
     for arg, field in PAGE_FIELDS.items():
         if arg in clear:
@@ -399,7 +446,7 @@ def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
         elif arg in arguments:
             value = arguments[arg]
             if arg == "special_hours":
-                value = _special_hours_to_stored(value)
+                value = _special_hours_to_stored(value, producer.special_hours)
             if arg.endswith("_ils") and (
                 isinstance(value, bool) or not isinstance(value, int)
             ):
@@ -412,7 +459,7 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     _known_page_args(arguments, set(PAGE_FIELDS) | {"clear"})
     _require_write(ctx)
     clear = _clear_list(arguments, tuple(PAGE_FIELDS))
-    data = _page_update(arguments, clear)
+    data = _page_update(arguments, clear, ctx.session.producer)
     if not data:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     # Validate now, so the owner never approves what the save would refuse.
@@ -604,6 +651,10 @@ def _product_args(product_like: dict[str, Any]) -> dict[str, Any]:
             value = product_like[field]
             if isinstance(value, Decimal):
                 value = format(value.normalize(), "f")
+            elif isinstance(value, date):
+                value = value.isoformat()
+            elif field == "pairs_with":
+                value = [str(i) for i in value or []]
             out[arg] = value
     return out
 
@@ -642,6 +693,24 @@ def _product_id(arguments: dict[str, Any]) -> UUID:
         ) from None
 
 
+def _refuse_diet_conflict(view: dict[str, Any]) -> None:
+    """An assistant never leaves a product marked vegan with milk in it: the
+    mark is a claim to the customer, and one of the two is a mistake."""
+    contains = set(view.get("allergens") or [])
+    for mark, never in (("vegan", _NOT_VEGAN), ("vegetarian", _NOT_VEGETARIAN)):
+        clash = sorted(contains & never)
+        if view.get(mark) and clash:
+            raise ToolInputError(
+                f"The product would be marked {mark} and also contain "
+                f"{', '.join(clash)}. Ask the owner which is right, then send both."
+            )
+    if view.get("gluten_free") and "gluten" in contains:
+        raise ToolInputError(
+            "The product is marked gluten free, so it cannot also contain "
+            "gluten. If it does, she first removes the mark in the dashboard."
+        )
+
+
 def _product_after(
     product: Product, payload: dict[str, Any], stock: bool | None, keys: list[str]
 ) -> dict[str, Any]:
@@ -660,7 +729,27 @@ def _product_after(
     if stock is not None:
         copy.in_stock = stock  # type: ignore[assignment]
     view = _product_view(copy)
+    if {"vegan", "vegetarian", "allergens"} & set(keys):
+        _refuse_diet_conflict(view)
     return {key: view.get(key) for key in keys}
+
+
+def _refuse_foreign_pairs(db: Session, product: Product, data: ProductUpdate) -> None:
+    """The save's own check of «מתאים גם», already at the preview."""
+    try:
+        own_pairs(db, product, data.pairs_with)
+    except HTTPException as exc:
+        raise ToolInputError(_http_message(exc)) from None
+
+
+def _sale_note(product: Product, before: Any, after: Any) -> dict[str, str]:
+    """A note for the preview when a sale runs and this edit changes the
+    regular price under it."""
+    keys = (*_PRICE_ARGS, "price_unit")
+    changed = any(before.get(key) != after.get(key) for key in keys)
+    if not changed or not product_sale.sale_running(product):
+        return {}
+    return {"note": _ENDS_SALE_NOTE}
 
 
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -679,6 +768,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     _mirror_single_price(product, data)
     validated: ProductUpdate = _page_validated(ProductUpdate, data)
+    _refuse_foreign_pairs(db, product, validated)
     args = {
         "product_id": str(product.id),
         **_product_args(validated.model_dump(exclude_unset=True)),
@@ -699,9 +789,10 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # Products have no row version, so the token binds the whole product:
         # a dashboard edit of any field since the preview (one the save's rules
         # read, such as allergens) makes it stale.
-        return _page_preview(
+        preview = _page_preview(
             ctx, tool, action, args, snapshot(), after, bound=_product_view(product)
         )
+        return {**preview, **_sale_note(product, preview["before"], after)}
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
     token = arguments.get("confirm_token")
@@ -714,6 +805,8 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # One transaction: the stock switch is flushed first, so the save's
         # own refresh-with-lock reads it back and its commit carries both.
         if stock is not None:
+            # MEH-4467: the next sheet sync does not undo it.
+            mark_owner_edits(product, {"in_stock": stock})
             product.in_stock = stock  # type: ignore[assignment]
             db.flush()
             # REUSES: routers/product_order_offer.py put_product_ordering —
@@ -737,7 +830,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, set(PRODUCT_FIELDS) - {"in_stock"})
+    _known_page_args(arguments, set(PRODUCT_FIELDS) - _NOT_ON_CREATE)
     _require_write(ctx)
     if "name" not in arguments:
         raise ToolInputError("name is required")
@@ -747,13 +840,14 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = _product_args({k: v for k, v in validated.model_dump().items() if k in sent})
     db: Session = ctx.db
     producer = ctx.session.producer
+    _refuse_diet_conflict(args)
     tool = "create_product"
     action = f"Add a new product «{validated.name}» to the page (no photo yet)"
 
     def count() -> int:
         # Bound with the token: a product added or removed since the preview
         # makes it stale. Single use comes from _spend_token.
-        return int(db.query(Product).filter(Product.producer_id == producer.id).count())
+        return product_count(db, producer.id)
 
     if not _confirm_flag(arguments):
         try:
@@ -835,6 +929,12 @@ _ALLERGENS = {
     "description": "Allergen codes, as list_my_products shows them.",
 }
 
+_SEASON_DAY = {"type": "string", "format": "date", "maxLength": 10}
+_ORDER_QTY = {"type": "integer", "minimum": 2, "maximum": 99}
+
+
+_DETAIL = {"type": "string", "maxLength": 80}
+
 
 def _product_props() -> dict[str, Any]:
     return {
@@ -868,6 +968,44 @@ def _product_props() -> dict[str, Any]:
             "description": "She states none of the listed allergens.",
         },
         "storage_info": {"type": "string", "maxLength": 300},
+        "sold_from": {
+            **_SEASON_DAY,
+            "description": "First pickup day it is sold; the page shows it earlier, dated.",
+        },
+        "sold_until": {
+            **_SEASON_DAY,
+            "description": "Last pickup day; then it leaves the page, not her list.",
+        },
+        "min_order_qty": {
+            **_ORDER_QTY,
+            "description": "Fewest units one order may take, in price_unit.",
+        },
+        "order_qty_step": {
+            **_ORDER_QTY,
+            "description": "Sold in this many units at a time (6 = by sixes).",
+        },
+        "goes_with": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {"type": "string", "format": "uuid", "maxLength": 36},
+            "description": "Ids of her other products, suggested beside it in the order. Replaces the list.",
+        },
+        "gluten_detail": {
+            **_DETAIL,
+            "description": "Which grain, only beside the gluten code.",
+        },
+        "nuts_detail": {
+            **_DETAIL,
+            "description": "Which nuts, only beside the tree_nuts code.",
+        },
+        "vegan": {
+            "type": "boolean",
+            "description": "She states it is vegan. Never infer it.",
+        },
+        "vegetarian": {
+            "type": "boolean",
+            "description": "She states it is vegetarian. Never infer it.",
+        },
     }
 
 
@@ -990,7 +1128,7 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Change one product (product_id from list_my_products): name, "
             "description, price, unit, stock, ingredients, allergens, "
-            "storage. Send only what changes; to remove a value, name it in "
+            "storage, vegan or vegetarian. Send only what changes; to remove a value, name it in "
             "clear. A single price moves both ends. in_stock works only when "
             "ordering is open. Allergen lists replace the whole list. Preview first, "
             "then confirm with the token."

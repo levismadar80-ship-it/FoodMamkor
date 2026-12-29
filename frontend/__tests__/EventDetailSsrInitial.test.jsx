@@ -29,7 +29,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
-  return { Basket: Stub, ShoppingBagOpen: Stub, CalendarBlank: Stub, CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
+  return { Basket: Stub, ShoppingBagOpen: Stub, CalendarBlank: Stub, CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
 });
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -87,6 +87,6 @@ describe("MEH-3199 — event page SSR", () => {
 
   it("page.js hands its server fetch to the client, keyed by id", () => {
     const src = readFileSync(join(process.cwd(), "app/[locale]/events/[id]/page.js"), "utf8");
-    expect(src).toMatch(/<EventDetailClient\s+key=\{event\.id \?\? params\.id\}\s+initialEvent=\{event\}\s*\/>/);
+    expect(src).toMatch(/<EventDetailClient\s+key=\{event\?\.id \?\? params\.id\}\s+initialEvent=\{event\}\s*\/>/);
   });
 });

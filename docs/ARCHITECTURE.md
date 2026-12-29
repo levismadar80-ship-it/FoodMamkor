@@ -91,6 +91,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
 - Reliability target, speed in visitors' browsers, error budget, slowness alerts → [`docs/SLO.md`](./SLO.md)
 - Whole-site page checks (sweep script + checklist) → [`docs/qa/discovery-page-checklist.md`](./qa/discovery-page-checklist.md)
+- Before a change to orders: the whole order, buyer to driver → [`docs/qa/order-journey-checklist.md`](./qa/order-journey-checklist.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
 - Feature status + session log → [`docs/FEATURES.md`](./FEATURES.md) · [`docs/CHANGELOG.md`](./CHANGELOG.md)
 - Prompt templates (Linear issues, CC tasks, design) → [`docs/templates/`](./templates/README.md)
@@ -117,6 +118,10 @@ cause was that the existing thing could not be found.
 | Which shared UI component to use | `frontend/components/CLAUDE.md` «Shared components» | `frontend/__tests__/ComponentCatalogGuard.test.js` |
 | Central components (extra review) | `.claude/central-components.json` | `scripts/validate-registry-paths.py` |
 | Page on the site | `docs/FEATURES.md` «route inventory» | `scripts/checks/features-route-guard.sh` |
+| What was checked on the site, when, and what was not | `docs/checks/README.md`; read it with `scripts/ops/check_tracker.py report` | `scripts/checks/checks-tracker-guard.sh` |
+| Pages a check walks («every page») | `frontend/e2e/axe-routes.ts`; what each sweep leaves out: `frontend/e2e/sweep-pages.ts` | `frontend/__tests__/AxeRouteCoverage.test.js`, `frontend/__tests__/SweepPages.test.js` |
+| Number the server and the site share (a cap, a limit) | `scripts/shared_constants.py` → `frontend/lib/server-constants.json` — generated | `tests/test_shared_constants.py`, `frontend/__tests__/ServerNumbersNotTyped.test.js`; in the texts: `frontend/__tests__/TextFactsMatchCode.test.js` |
+| Document nothing points to | — printed weekly by `scripts/health/unlinked_docs.py` | — (warns in the weekly issue) |
 | Page the site assistant may link | `backend/app/site_pages.py` (+ `frontend/lib/site-pages.js`) | `tests/test_site_pages_registry.py` |
 | Business tool (what a business can use) | `frontend/lib/business-features.js` | `frontend/__tests__/DashboardPlacementGuard.test.js`, `frontend/__tests__/ChatKnowledgeSync.test.js` |
 | Feature (what it does, routes, files, flags, tests) | `docs/features/README.md` | `scripts/checks/feature-docs-guard.sh` (paths only, not prose) |

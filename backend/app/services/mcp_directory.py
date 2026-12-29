@@ -32,17 +32,18 @@ from app.services.producer_queries import SORT_DAILY
 from app.services.producer_images import first_image
 from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
-    AGOROT_PER_SHEKEL,
     delivery_extra,
     detail_extra,
     price_span,
     product_extra,
+    sale_by_size,
     summary_extra,
 )
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
 from app.services.search_service import SearchFilters, search_result  # MEH-4366
 from app.services.kashrut_status import kashrut_current  # MEH-4476
+from app.utils.money import AGOROT_PER_SHEKEL
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -251,6 +252,8 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "returned": len(results),
         "next_offset": next_offset(filters["offset"], len(results), total),
         "next_cursor": next_cursor(filters["offset"], len(results), total, as_of),
+        # MEH-2109: a misspelt word was corrected; the answer must say so.
+        "corrected_query": found.corrected_query,
         "results": results,
         "more_results_url": site_url("producers"),
     }
@@ -270,6 +273,14 @@ def _product_summary(p: Any) -> dict[str, Any]:
             for v in p.variants
         ),
     )
+    sale, on_sale = getattr(p, "sale", None), sale_by_size(p)
+    if sale:  # a running sale is the price the order is charged
+        prices = [
+            on_sale[v.id].price_agorot
+            for v in p.variants
+            if v.in_stock and v.id in on_sale
+        ] or [sale.price_agorot]
+        span = min(prices) / AGOROT_PER_SHEKEL, max(prices) / AGOROT_PER_SHEKEL
     if span is not None:
         price = {
             "min": span[0],

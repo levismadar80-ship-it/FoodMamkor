@@ -102,8 +102,8 @@ export function resolveCardLabel(badge, producer, tKashrut) {
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean }} props */
-export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, avoidRef = null, nowrap = false }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean, stated?: string[] }} props `stated`: see cardBadges (lib/badges.js); read with `limit` only */
+export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, avoidRef = null, nowrap = false, stated = undefined }) {
   const t = useTranslations("producer.badge_row");
   const tTier = useTranslations("producer.badge");
   // MEH-1711: same namespace KashrutBadgeStrip.jsx:115 uses, so both surfaces
@@ -111,7 +111,7 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
   const tKashrut = useTranslations("kashrut");
   const withCopy = useBadgeCopy();
   const now = useNow();
-  const all = (limit != null ? topBadges(producer, limit, now) : allBadges(producer, now)).map((b) => withCopy(b, { producer, now }));
+  const all = (limit != null ? topBadges(producer, limit, now, stated) : allBadges(producer, now)).map((b) => withCopy(b, { producer, now }));
   // MEH-1124 (MEH-1074 Task C): optional per-surface suppression. The producer
   // detail header passes hideKeys={["products", "delivery"]} — the products
   // badge is meaningless next to the page's own products section, and delivery
@@ -206,7 +206,7 @@ function formatTierDate(isoDate) {
  * verified_at drops the whole " נבדק ב-…" clause instead of leaving a dangling
  * preposition or an empty placeholder.
  */
-export function getVerifiedPopoverBody(producer, t) {
+function getVerifiedPopoverBody(producer, t) {
   const date = formatTierDate(producer?.verified_at);
   const key =
     {
@@ -461,10 +461,12 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
-            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-xs"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
+            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-compact"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
-              {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}
+              {/* On the narrowest phones a card's pill keeps its words, not its
+                  glyph: beside «+N» there is no room for both at 320px. */}
+              {icon && <span aria-hidden="true" className={`inline-flex shrink-0 ${compact ? "max-[359px]:hidden" : ""}`}>{icon}</span>}
               {/* MEH-4339: on a card the label is ONE line — a short card label
                   (cardLabel) where the full one is too long, and an ellipsis if
                   even that does not fit (large text). A card badge that broke
@@ -473,7 +475,16 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
                   aria-label and the tap note keep the full words. The business
                   page still wraps: it has the room. */}
               <span className={compact ? "min-w-0 truncate" : "min-w-0 [overflow-wrap:anywhere]"}>
-                {compact ? badge.cardLabel ?? badge.label : badge.label}
+                {compact || !badge.cardLabel || badge.cardLabel === badge.label ? (
+                  badge.cardLabel ?? badge.label
+                ) : (
+                  // On a phone the page takes the short label too, so this badge
+                  // and «מאומת» share one line beside the logo (Sapir 28/12).
+                  <>
+                    <span className="md:hidden">{badge.cardLabel}</span>
+                    <span className="hidden md:inline">{badge.label}</span>
+                  </>
+                )}
               </span>
               {/* MEH-4171: same ⓘ signifier as the «מאומת» chip, page only. */}
               {!compact && <Info size={12} aria-hidden="true" className="shrink-0" data-testid={`badge-info-icon-${badge.key}`} />}

@@ -25,7 +25,6 @@
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useTranslations } from "next-intl";
-import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
@@ -44,7 +43,7 @@ import { useHubNavGate } from "@/lib/use-hub-nav-gate";
  * data-gated nav affordance (Header's experiences link, the Footer's links).
  */
 export const HUB_TABS = Object.freeze([
-  // MEH-3125: `group` = the nav entry the tab sits under (lib/hub-landing.js).
+  // MEH-3125: `group` = the half of the row the tab belongs to (lib/hub-landing.js).
   { value: "events", href: "/events", labelKey: "tab_events", local: true, group: HUB_GROUPS.whatsOn },
   // «חוויות», not «חוויות וסדנאות» — the short form is the TAB ROW's only;
   // the route's own H1 and metadata keep the full name.
@@ -151,7 +150,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
     // never leaves its parent's box, which here would end above the list. The
     // toolbar always stands under the tabs, so a tab that lands after paint
     // moves nothing (MEH-4821).
-    <div className={toolbar ? "contents" : "max-w-5xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
+    <div className={toolbar ? "contents" : "max-w-7xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -177,12 +176,11 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           // row that cannot wrap widened the whole page by 40px, pushing
           // every control on /group-buys off-screen. At 100% the row still
           // fits on one line in both locales, so nothing moves there.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[62rem]" : "w-full md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {
             const selected = tab.value === active;
-            const OpportunityIcon = tab.value === "groupBuys" ? UsersThree : tab.value === "rescue" ? ShoppingBagOpen : null;
             return (
               // A real anchor, not a button: every tab IS a destination, so it
               // middle-clicks, ⌘-clicks and copies like a link, and the hub
@@ -218,7 +216,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                     : "border-transparent text-fg-muted hover:text-primary"
                 }`}
               >
-                {OpportunityIcon && <OpportunityIcon size={16} aria-hidden="true" className="shrink-0" />}
+                {/* MEH-4467 (Sapir 27/12): no tab has an icon, so the four read as one row. */}
                 {t(tab.labelKey)}
               </Link>
             );

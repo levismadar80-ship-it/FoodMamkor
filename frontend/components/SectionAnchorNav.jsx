@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useLocale } from "next-intl";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { languageOf } from "@/i18n/languages";
 
 // MEH-2836: ChipScrollRow's mask depths (MEH-1572), same approach — a CSS
 // mask (.chip-scroll-fade-mask in globals.css) whose edge is transparent only
@@ -49,7 +50,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   // stop is the physical RIGHT edge. The row follows the page's
   // direction (/en is LTR, where the start is the LEFT edge), so the two depths
   // swap sides there. ChipScrollRow does the same.
-  const isRtl = useLocale() !== "en";
+  const isRtl = languageOf(useLocale()).dir === "rtl";
   const startPx = canScrollStart ? START_FADE_PX : 0;
   const endPx = canScrollEnd ? END_FADE_PX : 0;
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */

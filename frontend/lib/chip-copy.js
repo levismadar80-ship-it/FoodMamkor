@@ -35,7 +35,7 @@ export function resolveChipCopy(t, chip) {
     return {
       ...chip,
       label: t(axis.labelKey ?? `filter_axes.${chip.key}.label`),
-      subtext: axis.hasSubtext ? t(`filter_axes.${chip.key}.subtext`) : null,
+      subtext: axis.hasSubtext ? t(axis.subtextKey ?? `filter_axes.${chip.key}.subtext`) : null,
     };
   }
   if (MAP_CATEGORY_KEYS.has(chip.key)) {

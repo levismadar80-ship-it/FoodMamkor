@@ -12,31 +12,45 @@ Does NOT: decide what "in stock" means (services/product_variants.has_stock)
 Related:  app/models/product_restock.py, app/routers/product_restock.py,
           app/routers/product_order_offer.put_product_ordering and
           app/routers/product_variants.put_product_variants and
-          app/routers/product_orders.put_my_order_settings (the writes that
-          can bring a product back)
+          app/routers/product_orders.put_my_order_settings and
+          app/services/catalog_ingest.ingest_snapshot (the writes that can
+          bring a product back), app/startup.py (the order tick runs
+          take_due_all)
 History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
-          by state, outbox, verified recipients only, neutral subject)
+          by state, outbox, verified recipients only, neutral subject);
+          MEH-4467 (the email in the language of the site she uses)
 """
 
+import logging
 from html import escape as html_escape
+from types import ModuleType
 from typing import Any
 
 from sqlalchemy import delete, func
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_restock import ProductRestockRequest
+from app.services.email_branding import MUTED, TEXT
+from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
 from app.services.product_order_guards import (
     order_settings,
     product_orders_enabled,
 )
-from app.services.product_order_menu import menu_product_clause, takes_orders
+from app.services.product_order_menu import (
+    menu_product_clause,
+    on_break_with_no_dates,
+    takes_orders,
+)
+from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_variants import has_stock
+from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_RESTOCK_REQUESTS = 50
@@ -110,6 +124,10 @@ def take_due(db: Session, product: Product) -> int:
     so two racing saves cannot both send it. Returns how many were owed."""
     if not has_stock(product) or not on_open_menu(db, product):
         return 0
+    producer = db.get(Producer, product.producer_id)
+    # A vacation with nothing to order: the requests wait for take_due_all.
+    if producer is not None and on_break_with_no_dates(db, producer, utc_now()):
+        return 0
     taken = db.execute(
         delete(ProductRestockRequest)
         .where(ProductRestockRequest.product_id == product.id)
@@ -118,23 +136,24 @@ def take_due(db: Session, product: Product) -> int:
     if not taken:
         db.rollback()
         return 0
-    producer = db.get(Producer, product.producer_id)
     business = str(producer.name) if producer is not None else ""
     test_cause = bool(getattr(producer, "is_test", False))
     users = db.query(User).filter(User.id.in_([uid for (uid,) in taken])).all()
-    link = _page_url(str(product.producer_id))
     name = str(product.name)
     owed = 0
     for buyer in users:
         if not buyer.email or not buyer.email_verified:
             continue
+        locale = user_language(buyer)
+        words = notice_words(locale)
+        link = _page_url(str(product.producer_id), locale)
         enqueue_email(
             db,
             "back_in_stock",
             str(buyer.email),
-            _restock_subject(name, business),
-            _restock_body(name, business, link),
-            html=_restock_html(name, business, link),
+            _restock_subject(name, business, words),
+            _restock_body(name, business, link, words),
+            html=_restock_html(name, business, link, locale),
             test_cause=test_cause or bool(getattr(buyer, "is_test", False)),
         )
         owed += 1
@@ -144,7 +163,9 @@ def take_due(db: Session, product: Product) -> int:
 
 def take_due_for_producer(db: Session, producer_id: Any) -> int:
     """The order settings were saved: ordering may have just reopened, so every
-    product of this business that buyers wait for gets take_due."""
+    product of this business that buyers wait for gets take_due. One that
+    fails is logged and keeps its requests for the next save or sync; the
+    others still go out."""
     waited = (
         db.query(Product)
         .join(ProductRestockRequest, ProductRestockRequest.product_id == Product.id)
@@ -152,40 +173,62 @@ def take_due_for_producer(db: Session, producer_id: Any) -> int:
         .distinct()
         .all()
     )
-    return sum(take_due(db, product) for product in waited)
+    return _take_each(db, waited)
 
 
-# --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------
+def _take_each(db: Session, waited: list[Product]) -> int:
+    owed = 0
+    for product in waited:
+        try:
+            owed += take_due(db, product)
+        except Exception:  # noqa: BLE001 — one product never stops the rest
+            db.rollback()
+            log.exception("[RESTOCK] one product raised")
+    return owed
 
 
-def _page_url(producer_id: str) -> str:
+def take_due_all(db: Session) -> int:
+    """The order tick: take_due for every product somebody waits for. A
+    vacation can end with no owner save (its date passes), or by a save that
+    touches no product."""
+    if scheduled_send_blocked():  # nothing would be queued: keep the requests
+        return 0
+    waited = db.query(Product).filter(
+        Product.id.in_(db.query(ProductRestockRequest.product_id))
+    )
+    return _take_each(db, waited.all())
+
+
+# --- The email (texts: services/notice_copy*.py) -----------------------------
+
+
+def _page_url(producer_id: str, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/delivery_waitlist.py:185).
-    return f"{settings.frontend_url}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
-def _restock_subject(product: str, business: str) -> str:
-    return f"{product} שוב במלאי אצל {business}"
+def _restock_subject(product: str, business: str, words: ModuleType) -> str:
+    return str(words.RESTOCK_TITLE.format(product=product, business=business))
 
 
-def _restock_body(product: str, business: str, link: str) -> str:
+def _restock_body(product: str, business: str, link: str, words: ModuleType) -> str:
     return (
-        f"אפשר להזמין את {product} בעמוד של בית העסק.\n\n"
-        f"[לעמוד של {business}]\n{link}\n\n"
-        "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.\n\n"
-        "צוות מהמקור"
+        f"{words.RESTOCK_LEAD.format(product=product, business=business)}\n\n"
+        f"[{words.RESTOCK_BUTTON.format(business=business)}]\n{link}\n\n"
+        f"{words.RESTOCK_ONCE}\n\n{words.SIGN_OFF}"
     )
 
 
-def _restock_html(product: str, business: str, link: str) -> str:
+def _restock_html(product: str, business: str, link: str, locale: str) -> str:
+    words = notice_words(locale)
     p, b = html_escape(product), html_escape(business)
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
-        f"{p} שוב במלאי אצל {b}",
-        f"<p {para}>אפשר להזמין את {p} בעמוד של בית העסק.</p>",
-        button(link, f"לעמוד של {business}")
-        + note_row(
-            f"<p {small}>המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.</p>"
-        ),
+        words.RESTOCK_TITLE.format(product=p, business=b),
+        f"<p {para}>{words.RESTOCK_LEAD.format(product=p, business=b)}</p>",
+        button(link, words.RESTOCK_BUTTON.format(business=business))
+        + note_row(f"<p {small}>{words.RESTOCK_ONCE}</p>"),
+        lang=locale,
     )

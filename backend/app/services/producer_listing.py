@@ -42,6 +42,7 @@ from app.pricing import billing_is_on
 from app.models.product_orders import ProducerOrderSettings
 from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
+from app.services.city_centroid import known_town
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
     sort_order,
@@ -70,7 +71,8 @@ from app.services.list_changes import apply_time_window
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
-from app.utils.hebrew_search import layout_alternative, token_patterns
+from app.utils.hebrew_search import layout_alternative, sign_spellings, token_patterns
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
@@ -1053,16 +1055,36 @@ def _apply_search_filter(
     if lead is not None:
         q = q.order_by(False).order_by(
             *lead,
-            (func.lower(Producer.name) == clean.lower()).desc(),
-            Producer.name.ilike(f"{escape_like(clean)}%", escape=LIKE_ESCAPE).desc(),
+            func.lower(Producer.name)
+            .in_([spelling.lower() for spelling in sign_spellings(clean)])
+            .desc(),
+            or_(
+                *(
+                    Producer.name.ilike(f"{escape_like(s)}%", escape=LIKE_ESCAPE)
+                    for s in sign_spellings(clean)
+                )
+            ).desc(),
             Producer.avg_rating.desc(),
             Producer.created_at.desc(),
+            Producer.id,  # equal rows keep their page (Refs MEH-4467)
         )
 
     return q, count_q
 
 
-def _log_search(db: Session, search_q: str | None, total_count: int) -> None:
+def _searched_city(filters: dict[str, Any]) -> str | None:
+    """MEH-4872: the one town a search was filtered by, whichever way. Several
+    delivery towns are a whole area and give None; so does text that is not a
+    town, because the filters take free text and a typed address is personal."""
+    several = filters.get("delivery_cities") or []
+    single = several[0] if len(several) == 1 else None
+    asked = (filters.get(key) for key in ("near_city", "delivery_city", "city"))
+    return known_town(next((text for text in asked if text), single))
+
+
+def _log_search(
+    db: Session, search_q: str | None, total_count: int, city: str | None = None
+) -> None:
     """MEH-99 — log every search (zero AND non-zero).
 
     Zero-result rows are used for discovery. (Non-zero rows fed
@@ -1076,7 +1098,11 @@ def _log_search(db: Session, search_q: str | None, total_count: int) -> None:
     if not (search_q and search_q.strip()):
         return
     try:
-        db.add(SearchQuery(query=search_q.strip()[:200], results_count=total_count))
+        db.add(
+            SearchQuery(
+                query=search_q.strip()[:200], results_count=total_count, city=city
+            )
+        )
         db.commit()
     except Exception:
         db.rollback()
@@ -1182,7 +1208,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     radius_km = filters.get("radius_km")
     require_physical = filters.get("require_physical", False)
     sort = filters.get("sort")
-    search_q = filters.get("search_q")
+    search_q = search_text(filters.get("search_q")) or None
     limit = filters.get("limit", 100)
     offset = filters.get("offset", 0)
     exclude = filters.get("exclude")
@@ -1253,7 +1279,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
     # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
     if filters.get("log_search", True):
-        _log_search(db, search_q, total_count)
+        _log_search(db, search_q, total_count, _searched_city(filters))
     results = _finalize_results(
         q,
         db,

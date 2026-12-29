@@ -8,6 +8,7 @@ database: who gets one, what is listed, once a day.
 from datetime import date, datetime, timedelta, timezone
 
 from app.models.email_outbox import EmailOutbox
+from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrderItem
 from app.services import owner_tomorrow_email as tomorrow
 from app.utils.clock import ISRAEL_TZ
@@ -129,6 +130,27 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     # A second run the same evening (a rerun, another replica) queues nothing.
     assert tomorrow.send_tomorrow_emails(db, now=WED_18 + timedelta(minutes=5)) == 0
     assert db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).count() == 1
+
+
+def test_a_logged_deposit_comes_off_what_is_still_owed(client, db, flag_on):
+    """MEH-4467: 320 ₪ with 100 ₪ logged. The order card says 220 ₪ is left;
+    the email said 320."""
+    shop = Shop(db)
+    slot = {"slot_start": _israel(THU, 9), "slot_end": _israel(THU, 10)}
+    order = stored_order(db, shop, "confirmed", estimated_total_agorot=32000, **slot)
+    db.add(
+        ProductOrderPayment(
+            order_id=order.id,
+            amount_agorot=10000,
+            method="cash",
+            paid_on=date(2026, 12, 8),
+        )
+    )
+    db.commit()
+    assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 1
+    (row,) = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).all()
+    assert "סכום ההזמנות: 320 ₪" in row.body
+    assert "עוד לא שולם: 220 ₪" in row.body
 
 
 def test_only_waiting_orders_still_get_a_nudge(client, db, flag_on):

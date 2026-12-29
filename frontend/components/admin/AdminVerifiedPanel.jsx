@@ -99,6 +99,14 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           : t("state_off")}
       </p>
 
+      {/* Above the buttons: under them it was off a phone's screen (MEH-4467). */}
+      {done && (
+        <InlineMessage ref={revealOnMount} tone="success" className="mb-4" data-testid="verified-done">{done}</InlineMessage>
+      )}
+      {error && (
+        <InlineMessage ref={revealOnMount} className="mb-4" data-testid="verified-error">{error}</InlineMessage>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <Select
           label={t("doc_label")}
@@ -134,13 +142,6 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
             </Button>
           </ActionRow>
         </div>
-      )}
-
-      {done && (
-        <InlineMessage ref={revealOnMount} tone="success" className="mt-4" data-testid="verified-done">{done}</InlineMessage>
-      )}
-      {error && (
-        <InlineMessage ref={revealOnMount} className="mt-4" data-testid="verified-error">{error}</InlineMessage>
       )}
     </Shell>
   );

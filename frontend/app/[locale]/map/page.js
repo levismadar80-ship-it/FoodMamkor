@@ -1,5 +1,5 @@
 // @ts-check
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import MapClient from "./MapClient";
@@ -85,9 +85,9 @@ export default async function MapPage({ params }) {
         <ul>
           {producers.map((p) => (
             <li key={p.id}>
-              <Link href={`/${p.slug}`}>
+              <BusinessLink href={`/${p.slug}`}>
                 {p.name}{p.city ? ` | ${cityLabelFor(locale, p.city)}` : ""}
-              </Link>
+              </BusinessLink>
             </li>
           ))}
         </ul>

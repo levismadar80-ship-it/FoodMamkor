@@ -87,20 +87,40 @@ _UNIT_MAP: dict[str, str] = {
     "לסועד": "person",
 }
 
+# Marks nobody sees that a copied Hebrew cell carries: direction marks, a
+# zero-width space, a BOM (the set of schemas/product_orders.py).
+_HIDDEN_MARKS = re.compile(r"[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 _PRICE_NOISE = re.compile(r"[₪\s]|ש\"ח|ש״ח")
 # "1,200" is a thousands comma; "12,5" is a decimal comma (Hebrew habit).
 _THOUSANDS = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
 
 
+# One mark typed several ways: gershayim and curly quotes, geresh and the
+# apostrophes, the dash kinds (maqaf included). The browser's copy is
+# frontend/lib/menu-batches.js menuNameKey; both read one case file.
+_SAME_MARK = str.maketrans(
+    {
+        **dict.fromkeys("״“”„", '"'),
+        **dict.fromkeys("׳’‘`´", "'"),
+        **dict.fromkeys("־‐‑‒–—―−", "-"),  # dash-ok: the dash kinds folded to one
+    }
+)
+
+
+def _fold_spaces(name: str) -> str:
+    """Case-folded, inner whitespace collapsed; punctuation as typed."""
+    return re.sub(r"\s+", " ", _HIDDEN_MARKS.sub("", name)).strip().casefold()
+
+
 def _name_key(name: str) -> str:
-    """Duplicate key: case-folded, inner whitespace collapsed."""
-    return re.sub(r"\s+", " ", name).strip().casefold()
+    """Duplicate key: `_fold_spaces`, with each mark in one spelling."""
+    return _fold_spaces(name).translate(_SAME_MARK)
 
 
 def _parse_price(raw: str | bool | float | None) -> Decimal | None:
     if raw is None or isinstance(raw, bool):  # JSON true is not a price
         return None
-    text = _PRICE_NOISE.sub("", str(raw))
+    text = _PRICE_NOISE.sub("", _HIDDEN_MARKS.sub("", str(raw)))
     if not text:
         return None
     text = text.replace(",", "") if _THOUSANDS.match(text) else text.replace(",", ".")
@@ -113,9 +133,9 @@ def _parse_price(raw: str | bool | float | None) -> Decimal | None:
 def _unit(raw: str | None) -> tuple[str, bool]:
     """(unit, recognised). An unknown word is priced per unit AND reported, so
     a per-kilo price is never published as per-unit without anyone seeing it."""
-    if not raw or not raw.strip():
+    key = _HIDDEN_MARKS.sub("", raw or "").strip().lower()
+    if not key:
         return "unit", True
-    key = raw.strip().lower()
     return _UNIT_MAP.get(key, "unit"), key in _UNIT_MAP
 
 
@@ -215,7 +235,12 @@ def import_drafts(
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
     groups = _Groups(producer)
-    existing = db.query(Product.name).filter(Product.producer_id == producer_id).all()
+    # MEH-4467: a product she deleted is no duplicate of the one added again.
+    existing = (
+        db.query(Product.name)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .all()
+    )
     seen = {_name_key(str(r.name)) for r in existing}
     to_create: list[Product] = []
     duplicates: list[str] = []

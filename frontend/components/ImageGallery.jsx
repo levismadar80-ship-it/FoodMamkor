@@ -4,22 +4,17 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
-import { Link as LocaleLink } from "@/i18n/navigation";
+import { Images } from "@phosphor-icons/react";
 import ImageWithFallback from "./ImageWithFallback";
 import BusinessLogo from "./BusinessLogo";
-import FavoriteButton from "./FavoriteButton";
+import FavoriteButton from "@/components/FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
-import ShareButton from "./ShareButton";
+import ShareButton from "@/components/ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
 import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so its code loads then
-import Popover from "./ui/Popover";
-// MEH-1843: one owner for the verified-popover body so the masthead seal and
-// BadgeRow's hero chip cannot drift apart on the same page.
-import { getVerifiedPopoverBody } from "./BadgeRow";
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import { hebrewLang } from "@/lib/hebrew-lang";
-import PageTitle from "@/components/ui/PageTitle";
+import PageTitle, { LONG_NAME } from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
@@ -37,6 +32,32 @@ export function carouselSlides(current, count) {
   const next = (current + 1) % count;
   const prev = (current - 1 + count) % count;
   return [...new Set([current, next, prev])];
+}
+
+/** The phone's small photos: four places, the last one «+N» when there are more. */
+const THUMBS_MAX = 4;
+/** @param {number} count */
+const thumbCount = (count) => (count > THUMBS_MAX ? THUMBS_MAX - 1 : count);
+
+/**
+ * One small photo over the big one (Baymard; Sapir approved 28/12): a visitor sees that there are
+ * more photos and what is in them; «1/3» said only how many.
+ * @param {{ src: string, label: string, on: boolean, more?: number, onClick: (e: any) => void }} props
+ */
+function SmallPhoto({ src, label, on, more, onClick }) {
+  return (
+    <Pressable
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-current={on ? "true" : undefined}
+      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
+      data-testid="gallery-thumb"
+    >
+      <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
+      {more && <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-label-md text-white" dir="ltr">+{more}</span>}
+    </Pressable>
+  );
 }
 
 /**
@@ -95,24 +116,15 @@ function useAbsentUnderHeader() {
   return setCorner;
 }
 
-// The hero corner overlay is mobile-only; the desktop hero stays clean because
-// both controls live in the header's quiet-actions row there.
-// MEH-1334 (decision 6) made that corner SHARE-only and gave the heart a single
-// home in the header row. MEH-1693 reverses the heart half: below lg the row no
-// longer renders at all, so the corner carries BOTH circles (share + heart) and
-// the row is the desktop-only pair. `onFavorited` is forwarded to the heart so
+// The heart, the share and the updates bell are circles in the hero's corner at
+// every width (MEH-1693 on a phone; Sapir 28/12 from md too).
+// `onFavorited` is forwarded to the heart so
 // the page — not this component — owns the post-save AlertPrefsPanel.
-// MEH-1843: verificationDocType / verifiedAt feed the masthead popover body,
-// which must match BadgeRow's hero popover word-for-word (both render on the
-// same producer page). Passed as narrow scalars rather than the producer object
-// to match this component's existing prop style (producerId / producerName /
-// verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
-// generic dateless sentence, which is still true, just less specific.
 // `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
 // a direct arrival) on the start corner of the photo or the masthead, opposite
 // the heart / share / bell. It replaced the «חזרה למפה» row above the
-// gallery. The photo counter is not beside it (bottom end).
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
+// gallery. The small photos are not beside it (bottom end).
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
   const setHeroActions = useAbsentUnderHeader();
   const setBackCorner = useAbsentUnderHeader();
 
@@ -122,23 +134,14 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // and screen readers know whose photo it is; no name → the numbered alt.
   const imageAlt = (n) =>
     producerName ? t("image_alt_named", { name: producerName, current: n }) : t("image_alt", { current: n });
-  // MEH-1168 P2: the verified "מאומת" seal anchors to the name. For imageless
-  // producers the name lives here in the Tinted Masthead (ProducerHeader omits
-  // its h1), so the seal is rendered beside it here rather than floating alone
-  // in the header badge row below. Label reuses the badge namespace.
-  const tBadge = useTranslations("producer.badge");
-  const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [landing] = useState(() => photoLanding(producerId));
   // Keep a ref to the currently displayed image so Lightbox can return focus to it
   const imageButtonRef = useRef(null);
-  // MEH-1247: the specific trigger element that opened the lightbox. The desktop
-  // editorial grid cells (hero / secondary) have no ref of their own, so restoring
-  // focus to `imageButtonRef` (the md:hidden mobile banner) sent focus to a
-  // display:none element on desktop → the WAI-ARIA "return focus to invoker"
-  // contract broke and the E2E focus assertion flaked. Capture the actual invoker
-  // on open and restore focus to it on close (WAI-ARIA dialog pattern).
+  // MEH-1247: the specific trigger element that opened the lightbox. The photo
+  // and the «כל התמונות» pill both open it, so the actual invoker is kept
+  // on open and focus returns to it on close (WAI-ARIA dialog pattern).
   const triggerRef = useRef(null);
 
   const showNext = useCallback(() => setCurrent((c) => (c + 1) % images.length), [images.length]);
@@ -148,8 +151,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   );
   const swipe = usePhotoSwipe({ onNext: showNext, onPrev: showPrev });
 
-  // MEH-1047: open the lightbox at a specific image. The desktop editorial
-  // grid cells open at their own index; the mobile carousel opens at `current`.
+  // MEH-1047: open the lightbox at a specific image.
   // The buttons that call it carry data-replay-tap: a tap before React runs is
   // kept (lib/prehydration-tap-inline.js).
   const openLightbox = useCallback((index, trigger) => {
@@ -160,9 +162,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   }, []);
 
   // MEH-4623: the owner's «מה מעניין אצלכם» counts every photo the visitor
-  // sees large: the one they opened and each one they page or swipe to (the
-  // desktop grid shows only the first three, so counting only the open would
-  // never reach the rest). lib/item-clicks sends each photo once per load.
+  // sees large: the one they opened and each one they page or swipe to. lib/item-clicks sends each photo once per load.
   const openPhoto = lightboxOpen ? images[current] : null;
   useEffect(() => {
     if (openPhoto) trackItemClick(producerId, { kind: "photo", item: openPhoto });
@@ -188,19 +188,18 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         {/* MEH-2833 (seed layer, board 1): the masthead is sand
             (background-alt) and carries the logo as a supergraphic at the END
             side, half of it past the edge and cropped by the card's
-            overflow-hidden. Phone 200px, md+ 280px; the position below lg is
-            MEH-2844's (next comment) — from lg it is vertically centred, as on
-            the board (green, terracotta and half the gold visible in RTL).
+            overflow-hidden. Phone 200px, md+ 280px; the position is
+            MEH-2844's (next comment).
             Never rotated or mirrored. Replaces the 6% green tint and the מ·ה
             corner monogram. */}
         <div
           className="[container:masthead/inline-size] relative bg-background-alt px-6 pb-6 pt-16 md:pt-20 flex items-end min-h-[120px] md:min-h-[150px]"
           data-testid="gallery-tint-layer"
         >
-          {/* MEH-2844 (Sapir 08/11): below lg the bell/share/heart circles
-              sit in the top-end corner over the bloom (the lg:hidden cluster
+          {/* MEH-2844 (Sapir 08/11): the bell/share/heart circles
+              sit in the top-end corner over the bloom (the cluster
               below), and the green seed ran under the bell (0px at 375/390;
-              share and bell both 0px at 768). Below lg the bloom now sits
+              share and bell both 0px at 768). The bloom now sits
               lower AND further in, so the nearest seed keeps ≥12px from every
               circle while ≥3 seeds stay visible (the supergraphic rule,
               DESIGN.md «Seed layer»). Measured on the seed shapes, staging
@@ -208,104 +207,34 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               green 100% · sage 65% · terracotta 43%; md (−135/−95, 185px
               visible) bell 18 / share 16 / heart 23, green 100% · sage 68% ·
               terracotta 22%. Lowering alone (−90/−100) cleared the bell but
-              left 1½ seeds — rejected. lg+ has no circles on the masthead
-              (they move to ProducerHeader's actions row), so the bloom stays
-              vertically centred there, as on the board. */}
+              left 1½ seeds — rejected. Since 28/12 the circles are here at
+              every width, so lg keeps the md position. */}
           <SeedMark
             size={SUPERGRAPHIC_PX}
-            className="[@container_masthead_(max-width:14rem)]:hidden absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:-end-[140px] pointer-events-none select-none"
+            className="[@container_masthead_(max-width:14rem)]:hidden absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] pointer-events-none select-none"
           />
           {/* MEH-815: h1 rendered unconditionally — ProducerHeader always omits
               its own name h1 when imageless, so the masthead must always supply
               the page's single h1 (guarantees exactly-one-h1 even for the
               backend-impossible empty-name case).
-              MEH-1168 P2: the verified seal sits inline after the name (anchored
-              to it, not floating in the header badge row). Masthead is otherwise
-              unchanged (MEH-815 LOCK). */}
+              No badge here: with a photo or without, all of them are in one row
+              under the name (ProducerHeader; Sapir 28/12). */}
           {/* MEH-2833: the name block stops short of the bloom + a 12px gap,
               so the h1 never sits on a seed at any width. MEH-2844: the bloom
-              shows more of itself below lg — 130px on a phone (→ 9rem), 185px
-              at md (→ 12.5rem); 140px from lg as before (→ 9.5rem).
+              shows 130px on a phone (→ 9rem), 185px from md (→ 12.5rem).
               Enlarged text on a phone (a container's rem follows it): the
               bloom goes and the name gets the whole line. Beside it a name at
               200% kept 22px, a letter a line (25/12, 23 of 37 businesses). */}
           <div
             data-testid="masthead-name-block"
-            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] [@container_masthead_(max-width:14rem)]:max-w-full md:max-w-[calc(100%-12.5rem)] lg:max-w-[calc(100%-9.5rem)]"
+            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] [@container_masthead_(max-width:14rem)]:max-w-full md:max-w-[calc(100%-12.5rem)]"
           >
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
             <BusinessLogo url={logoUrl} size={64} />
-            <PageTitle kind="hero" className="[overflow-wrap:anywhere]" lang={hebrewLang(producerName)}>
+            <PageTitle kind={producerName.length > LONG_NAME ? "card" : "hero"} className="[overflow-wrap:anywhere]" lang={hebrewLang(producerName)}>
               {producerName}
             </PageTitle>
-            {/* MEH-1358: the masthead seal opens the SAME verification popover
-                as the header seal (BadgeRow hero branch) — imageless verified
-                producers previously had a static span and no way to open the
-                verification story. Content/copy keys and a11y (sheetOnMobile,
-                Esc, focus-return) are byte-identical to BadgeRow.jsx; gating
-                is unchanged (`verified` = verification_tier === "verified",
-                ProducerDetail.jsx). Pill visuals unchanged from MEH-1168. */}
-            {verified && (
-              <Popover
-                role="dialog"
-                sheetOnMobile
-                closeLabel={tCommon("close")} // MEH-3271: sheet ✕
-                // MEH-1593 (surface 5): the masthead's own wrapper is
-                // `relative … overflow-hidden`, and it IS this panel's
-                // containing block — measured 27/07, 86.75px of the panel was
-                // cut off at 1440px (panel bottom 395px vs ancestor bottom
-                // 308px). `overlay` portals it out; no avoidRef needed, the
-                // panel already had 0 sibling intersections.
-                overlay
-                contentTestId="badge-tooltip-verified"
-                contentClassName="w-64 flex flex-col gap-1.5"
-                sheetContentClassName="flex flex-col gap-2"
-                trigger={
-                  <Pressable
-                    type="button"
-                    aria-label={tBadge("aria_verified_plain")}
-                    data-testid="masthead-verified"
-                    data-badge="verified"
-                    className="group inline-flex items-center justify-center focus:outline-none"
-                  >
-                    {/* MEH-2025: bg-accent/10 -> bg-surface-card. Over the masthead's
-                        6%-tint-on-cream the accent/10 fill composites to #dfdbcb and
-                        text-accent measures 3.77:1 (axe serious, AA needs 4.5). On the
-                        solid surface-card fill it measures 5.19:1. Same idiom as the
-                        icon-only chip branch in BadgeRow.jsx (bg-surface-card +
-                        border-accent/40 + text-accent). */}
-                    <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-sm px-2.5 py-0.5 font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition">
-                      <SealCheck size={16} aria-hidden="true" />
-                      {tBadge("verified_label")}
-                    </span>
-                  </Pressable>
-                }
-              >
-                <span className="flex items-center gap-1.5 font-bold text-sm text-text">
-                  <SealCheck size={18} className="text-primary" weight="fill" aria-hidden="true" />
-                  {tBadge("verified_popover_title")}
-                </span>
-                <span className="block text-sm leading-relaxed">
-                  {getVerifiedPopoverBody(
-                    { verification_doc_type: verificationDocType, verified_at: verifiedAt },
-                    tBadge
-                  )}
-                </span>
-                {/* MEH-1840: retargeted /about#verification → /about/process, in
-                    lockstep with the identical popover in BadgeRow.jsx. Both render
-                    on the producer page, so a split target would send the same copy
-                    to two destinations. The /about#verification anchor stays live. */}
-                <LocaleLink
-                  href="/about/process"
-                  className="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary-dark"
-                >
-                  {tBadge("verified_popover_link")}
-                  {/* Forward chevron points LEFT in RTL (MEH-1334 revision-1 #11) */}
-                  <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
-                </LocaleLink>
-              </Popover>
-            )}
             {/* MEH-339: no photo → the chip sits beside the name. */}
             <VideoChip video={video} producerName={producerName} />
           </div>
@@ -321,10 +250,9 @@ export default function ImageGallery({ images = [], producerId = null, producerN
           </div>
         )}
         {producerId && (
-          <div className="absolute top-2 md:top-3 end-3 z-10 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="plain">
-            {/* MEH-2916: the phone's hero heart and share are the mobile twins
-                of the desktop row in ProducerHeader, and come out for the same
-                reason in the owner's preview — a shared link 404s for the
+          <div className="absolute top-2 md:top-3 end-3 z-10 flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="plain">
+            {/* MEH-2916: the hero's heart and share come out
+                in the owner's preview — a shared link 404s for the
                 recipient while the business is unapproved.
 
                 MEH-2964: `updatesButton` goes too (Sapir, 12/11). It is not
@@ -353,109 +281,22 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     );
   }
 
-  // MEH-1047: a single image keeps the current full-width banner at every
-  // breakpoint; 2+ images get the desktop editorial grid (md+) with the
-  // mobile carousel kept below (chunk 2 restyles the mobile path).
-  const single = images.length === 1;
   // The photo of the card the visitor tapped moves into this page's photo
-  // (lib/use-photo-flight.js). One name, one holder: the grid and the carousel
-  // are always both mounted.
+  // (lib/use-photo-flight.js). One name, one holder.
   const flightName = producerId ? photoFlightName(producerId) : undefined;
-  const landsInCell = !single && landing.box === "cell";
 
   return (
     <>
-    {/* MEH-1047: shared relative wrapper so a single FavoriteButton overlays
-        the top-start corner of whichever layout is visible (desktop grid hero
-        or mobile carousel) — one mount, one /users/me/favorites fetch. */}
     {/* MEH-2593: edge to edge on phones — the -mx-4 cancels the page's px-4
         so the photo meets the screen edges (Airbnb / Wolt place pages). The
         overlay circles live in this wrapper, so they move with it. */}
-    <ViewTransition name={landsInCell ? undefined : flightName} share={PHOTO_FLIGHT_CLASS} default="none">
+    <ViewTransition name={flightName} share={PHOTO_FLIGHT_CLASS} default="none">
     <div className="relative -mx-4 md:mx-0" data-business-photo={producerId && !isPreview ? "gallery" : undefined}>
-    {/* MEH-1047: desktop editorial grid (Direction B) — hero at inline-start
-        + tall stacked secondary column (≤2 cells). The bottom cell of a
-        stacked pair carries the single view_all (N) overlay pill (gallery.view_all). */}
-    {!single && (
-      <div
-        className={`hidden md:grid gap-2 rounded-xl overflow-hidden border border-accent/30 h-[420px] lg:h-[460px] max-h-[460px] grid-cols-[62%_1fr] ${
-          images.length >= 3 ? "grid-rows-2" : ""
-        }`}
-        data-testid="gallery-grid"
-      >
-        {/* Hero cell — inline-start; spans both rows when a stacked pair exists */}
-        <ViewTransition name={landsInCell ? flightName : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
-        <Pressable
-          type="button"
-          data-replay-tap=""
-          onClick={(e) => openLightbox(0, e.currentTarget)}
-          aria-label={t("open_aria", { current: 1 })}
-          className={`relative overflow-hidden bg-background-alt focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-            images.length >= 3 ? "row-span-2" : ""
-          }`}
-          style={landing.src ? photoBackground(landing.src) : undefined}
-          data-testid="gallery-grid-hero"
-        >
-          {/* MEH-1047 LCP: images[0] is the desktop LCP → eager `priority`.
-              The mobile banner (below) is eager for its own breakpoint; every
-              other image (secondary cells, off-screen slides) is lazy via
-              next/image's default. Responsive dual-tree double-preloads the
-              hero on the hidden breakpoint, but `sizes` bounds that fetch
-              (~45vw mobile / ~60vw desktop) — accepted art-direction cost. */}
-          <ImageWithFallback
-            src={images[0]}
-            alt={imageAlt(1)}
-            fill
-            priority
-            fetchPriority="high" // Next 16 preloads a `priority` image without it
-            className="object-cover"
-            sizes="(min-width: 1024px) 40vw, 45vw"
-          />
-        </Pressable>
-        </ViewTransition>
-        {/* Secondary cells — images[1] (+ images[2] when 3+). */}
-        {images.slice(1, 3).map((src, i) => {
-          const idx = i + 1;
-          const isPillCell = images.length >= 3 && idx === 2;
-          return (
-            <Pressable
-              key={idx}
-              type="button"
-              data-replay-tap=""
-              onClick={(e) => openLightbox(idx, e.currentTarget)}
-              aria-label={
-                isPillCell
-                  ? t("view_all", { n: images.length })
-                  : t("open_aria", { current: idx + 1 })
-              }
-              className="relative overflow-hidden bg-background-alt focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              data-testid={isPillCell ? "gallery-grid-pill-cell" : "gallery-grid-cell"}
-            >
-              <ImageWithFallback
-                src={src}
-                alt={imageAlt(idx + 1)}
-                fill
-                className="object-cover"
-                sizes="(min-width: 1024px) 25vw, 30vw"
-              />
-              {isPillCell && (
-                <span
-                  className="absolute bottom-3 end-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-sm font-label-md text-white shadow-lg pointer-events-none"
-                  data-testid="gallery-all-pill"
-                >
-                  <Images size={16} weight="bold" aria-hidden="true" />
-                  {t("view_all", { n: images.length })}
-                </span>
-              )}
-            </Pressable>
-          );
-        })}
-      </div>
-    )}
     <div
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
-      // screen edge; a single image on md+ stands 380px instead of a strip.
-      className={`relative h-[min(78vw,340px)] md:h-[380px] md:rounded-xl overflow-hidden bg-background-alt${single ? "" : " md:hidden"}`}
+      // screen edge. 28/12 (Sapir): from md one photo as wide as the
+      // screen, with the name on it; the rest are behind «כל התמונות».
+      className="relative h-[min(60vw,340px)] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
       style={landing.src && current === 0 ? photoBackground(landing.src) : previewBackground(images[current])}
       data-testid="gallery-carousel"
       {...swipe}
@@ -475,9 +316,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             seen once never reloads — the carousel pattern of Swiper /
             Fancybox «preload prev/next». The neighbours keep next/image's
             native lazy loading on purpose: on a phone they sit in the
-            viewport (opacity-0), so the browser fetches them at once; on
-            desktop this carousel is display:none and a lazy image there is
-            never fetched — no wasted download next to the grid. Only the
+            viewport (opacity-0), so the browser fetches them at once. Only the
             current slide is visible; the rest are aria-hidden. */}
         {carouselSlides(current, images.length).map((i) => (
           <ImageWithFallback
@@ -489,45 +328,54 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             priority={i === 0}
             fetchPriority={i === 0 ? "high" : undefined}
             className={`object-cover${i === current ? "" : " opacity-0"}`}
-            sizes="(max-width: 768px) 100vw, 60vw"
+            sizes="100vw"
           />
         ))}
       </Pressable>
     </div>
-    {/* MEH-1334: mobile overlay for the imaged state — pinned over the hero
-        corner. MEH-2671: moved to top-END (left, RTL) with the heart leading,
-        per the Apple/Material bidi rule (actions trail; same order as the
-        desktop row: שמירה · שיתוף · עדכונים). z-20 clears the counter chip /
-        pill (z-10).
-        MEH-1693: the heart is BACK beside the share circle, reclaiming the
-        MEH-1047 slot it was pulled from. MEH-1334 decision 6 removed it to
-        kill a ❤️-hero/actions-row duplication; that duplication is gone now
-        that the row is desktop-only, so the removal's premise no longer
-        holds. All three circles (heart, share, bell) share one anatomy from
-        components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
-        so they match by construction rather than by copied class strings. */}
-    {/* Sapir 22/12: the start corner holds the way back alone. The counter
-        chip left it for the bottom-end corner (Airbnb's place for it): beside
-        «1/3» the arrow read as the gallery's «next» (visual review, 22/12). */}
+    {/* Sapir 22/12: the start corner holds the way back alone: beside
+        a photo control the arrow read as the gallery's «next» (visual review, 22/12). */}
     {backButton && (
-      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
+      <div className="absolute top-2 md:top-3 start-3 md:start-[max(0.75rem,calc(50%-35rem))] z-20 flex min-h-touch items-center" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
         {backButton}
       </div>
     )}
     {images.length > 1 && (
-      <div
-        // 56px up: the business card covers the photo's last 44px on a phone.
-        // A business with a video has «סרטון» in that corner: the counter
-        // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
-        data-testid="gallery-counter"
-      >
-        {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
-        {current + 1}/{images.length}
+      // 56px up: the business card covers the photo's last 44px on a phone.
+      // The end corner: the logo has the start one. «סרטון» stands there too,
+      // so with a video they are above it.
+      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
+        {images.slice(0, thumbCount(images.length)).map((src, i) => (
+          <SmallPhoto key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
+        ))}
+        {images.length > THUMBS_MAX && (
+          <SmallPhoto
+            src={images[THUMBS_MAX - 1]}
+            label={t("view_all", { n: images.length })}
+            on={current >= THUMBS_MAX - 1}
+            more={images.length - THUMBS_MAX + 1}
+            onClick={(e) => openLightbox(Math.max(current, THUMBS_MAX - 1), e.currentTarget)}
+          />
+        )}
       </div>
     )}
+    {images.length > 1 && (
+      <Pressable
+        type="button"
+        data-replay-tap=""
+        onClick={(e) => openLightbox(0, e.currentTarget)}
+        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden min-h-touch items-center gap-1.5 rounded-full bg-surface-card px-4 text-sm font-label-md text-text shadow-sm focus-ring md:inline-flex"
+        data-testid="gallery-all-pill"
+      >
+        <Images size={16} weight="bold" aria-hidden="true" />
+        {t("view_all", { n: images.length })}
+      </Pressable>
+    )}
+    {/* MEH-2671: heart, share, bell in the top-END corner (actions trail). The
+        three share one anatomy, components/ui/overlay-icon-button.js: a 32px
+        face in a 44px hit area (MEH-3115). */}
     {producerId && (
-      <div className="absolute top-2 md:top-3 end-3 z-20 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="photo">
+      <div className="absolute top-2 md:top-3 end-3 md:end-[max(0.75rem,calc(50%-35rem))] z-20 flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="photo">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
             arm above was gated when the preview shipped (MEH-2916) and this
             one was not — that card's probe fixture had `images: []`, so only
@@ -549,7 +397,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     )}
     {/* MEH-339: «סרטון» on the cover. Phone: bottom-end (logo bottom-start,
         circles top-end). md+: top-start of the hero, the one free corner
-        there («כל התמונות» is bottom-end, the counter is phone-only). */}
+        there («כל התמונות» is bottom-end, the small photos are phone-only). */}
     <VideoChip
       video={video}
       producerName={producerName}
@@ -557,21 +405,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // Before React knows how the visitor arrived the arrow is in the HTML,
       // hidden (data-from-map-only, globals.css): the chip then takes the
       // corner itself, so it does not move 48px after load.
-      className={`absolute bottom-14 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
-    />
-    {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
-        ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
-        corner is free on both layouts: the back arrow is top-start, the
-        circles top-end, the counter and «כל התמונות» bottom-end. pointer-events-none so a tap
-        there still opens the photo.
-        27/12: from lg only. Below it the logo stands in the business card,
-        beside the name (ProducerDetail). */}
-    <BusinessLogo
-      url={logoUrl}
-      size={72}
-      // React holds the movement up to 500 ms for an eager <img> inside it.
-      loading="lazy"
-      className="max-lg:hidden absolute bottom-5 start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
+      className={`absolute bottom-14 end-4 md:bottom-auto md:end-auto md:start-[max(1rem,calc(50%-35rem))] z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
     />
     </div>
     </ViewTransition>

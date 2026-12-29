@@ -31,6 +31,8 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import EmptyState from "@/components/ui/EmptyState";
+import { buttonLook } from "@/components/ui/Button";
+import { Link } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
 import { LIST_KEYS, groupOrders, pastDueOrders } from "@/lib/product-orders";
 import { owedOrders } from "@/lib/order-paid";  // MEH-3962
@@ -45,9 +47,13 @@ import ToolItemCard from "./ToolItemCard";  // MEH-4464
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
+const PREVIEW_PATH = "/producer/dashboard/orders/preview";
 const Empty = /** @type {any} */ (EmptyState);
 const PANEL_ID = "orders-panel";
 const tabId = (/** @type {string} */ key) => `orders-tab-btn-${key}`;
+
+/** The one status a tab's name says; «היום» and «הסתיימו» hold several. @type {Record<string, string>} */
+const TAB_STATUS = { proposed: "change_proposed", confirmed: "confirmed" };
 
 const NO_TOOLS = { today: [], done: [] };
 
@@ -116,15 +122,15 @@ function KindFilter({ kinds, value, onChange }) {
 
 /**
  * The open list's site orders and tool items, by the kind picked.
- * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, ended: boolean, handOver?: boolean }} props
+ * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, listStatus?: string, ended: boolean, handOver?: boolean }} props
  */
-function MixedList({ orders, tools, kind, onChanged, payLink, ended, handOver = false }) {
+function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended, handOver = false }) {
   const shownOrders = kind === "all" || kind === "order" ? orders : [];
   const shownTools = tools.filter((item) => kind === "all" || item.kind === kind);
   return (
     <ul className="space-y-3">
       {shownOrders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
+        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} listStatus={listStatus} />
       ))}
       {shownTools.map((item) => (
         <ToolItemCard key={item.key} item={item} ended={ended} handOver={handOver} />
@@ -186,9 +192,11 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean }} props
+ * MEH-4882: `canPractice` — ordering is set up and she is the owner, so the
+ * empty board offers a practice order (she picked this place, 26/12).
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean, canPractice?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true, canPractice = false }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -213,7 +221,19 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
-    return <Empty icon={Basket} circle title={t("empty_title")} description={t("empty")} />;
+    return (
+      <Empty
+        icon={Basket}
+        circle
+        title={t("empty_title")}
+        description={t("empty")}
+        action={canPractice && (
+          <Link href={PREVIEW_PATH} className={buttonLook("outlined", "md")} data-testid="orders-practice">
+            {t("practice_try")}
+          </Link>
+        )}
+      />
+    );
   }
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];
@@ -263,7 +283,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (
-                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} handOver={handOver} />
+                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} listStatus={TAB_STATUS[current]} ended={current === "done"} handOver={handOver} />
               )}
             </OrdersBulkSelect>
           </div>

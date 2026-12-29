@@ -74,7 +74,7 @@ def _m(day, at="10:00"):
     ids=["replaced", "added", "dropped"],
 )
 def test_a_changed_course_says_which_meeting_changed(old, new, lines, dropped):
-    assert _meeting_changes(old, new) == (lines, dropped)
+    assert _meeting_changes(old, new, "he") == (lines, dropped)
 
 
 def test_a_moved_event_names_the_old_time_too(monkeypatch):
@@ -133,7 +133,7 @@ def test_a_new_pickup_time_sent_with_a_new_branch_names_the_new_branch(
         headers=auth_header(owner),
     )
     assert res.status_code == 200, res.text
-    assert len(calls) == 1 and "הסניף החדש" in calls[0]["place"]
+    assert len(calls) == 1 and "הסניף החדש" in calls[0]["place"]["he"]
     assert "הסניף הישן" not in calls[0]["place"]
 
 
@@ -212,8 +212,8 @@ def test_the_host_link_never_leads_to_a_page_that_is_not_there(
 
     host = SimpleNamespace(id="p-1", kind=kind, status=status, slug=slug, is_test=False)
     item = SimpleNamespace(host=SimpleNamespace(producer=host))
-    assert _host_url(item) == (settings.frontend_url + path if path else "")
-    assert _host_url(SimpleNamespace(host=None)) == ""
+    assert _host_url(item, settings.frontend_url) == (settings.frontend_url + path if path else "")
+    assert _host_url(SimpleNamespace(host=None), "") == ""
 
 
 def test_the_two_waiting_list_mails_have_a_button_and_a_quiet_way_out():
@@ -228,7 +228,7 @@ def test_the_two_waiting_list_mails_have_a_button_and_a_quiet_way_out():
     )
     assert subject == "המשלוחים של משק <א> מגיעים עכשיו גם לגדרה"
     assert str(producer) in html
-    assert delivery_waitlist._unsubscribe_url(entry) in html
+    assert delivery_waitlist._unsubscribe_url(entry, "he") in html
     assert "משק &lt;א&gt;" in html and "משק <א>" not in html
     assert "\nלהסרה מהעדכונים: " in body
 

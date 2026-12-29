@@ -45,7 +45,7 @@ const channels = () => screen.queryAllByTestId(/^contact-channel-/);
 
 beforeEach(() => tracked.mockClear());
 
-describe("site orders: the clock line and every channel, no inline «להזמנה»", () => {
+describe("site orders: the clock line and every channel; «להזמנה» from md, a pill on a phone", () => {
   it("two channels: bare circles beside the clock, the main one last", () => {
     card(two);
     const row = screen.getByTestId("next-handover-row");
@@ -53,7 +53,11 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     const links = within(row).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("data-testid"))).toEqual(["contact-channel-phone", "site-order-contact"]);
     for (const a of links) expect(a).toHaveAttribute("aria-label");
-    expect(screen.queryByTestId("site-order-cta")).toBeNull();
+    // The phone has the floating pill; from md the button opens the card.
+    const cta = screen.getByTestId("site-order-cta");
+    expect(cta).toHaveTextContent("להזמנה");
+    expect(cta.parentElement.className).toBe("hidden md:block");
+    expect(cta.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 
@@ -63,33 +67,46 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     expect(screen.getByTestId("site-order-contact")).toHaveAttribute("href", expect.stringContaining("instagram.com/abc"));
   });
 
-  it("three channels: names under the circles, the main one first, and its click is counted", () => {
+  it("three channels people know: icons alone with a name for a screen reader, the main one first, and its click is counted", () => {
     card({ ...two, facebook: "https://facebook.com/abc" });
     expect(channels().map((c) => c.getAttribute("data-testid"))).toEqual([
       "contact-channel-whatsapp",
       "contact-channel-phone",
       "contact-channel-facebook",
     ]);
-    expect(channels()[0]).toHaveTextContent("וואטסאפ");
+    expect(channels()[0]).toHaveTextContent("");
+    expect(channels()[0]).toHaveAccessibleName("וואטסאפ");
     expect(screen.queryByTestId("contact-channels-more")).toBeNull();
     fireEvent.click(channels()[0]);
     expect(tracked).toHaveBeenCalledWith(7, "whatsapp");
   });
 
-  it("many channels: three and «עוד»; open shows them all", () => {
-    card(ten);
-    expect(channels()).toHaveLength(3);
-    fireEvent.click(screen.getByTestId("contact-channels-more"));
-    expect(channels()).toHaveLength(7);
+  it("a channel with no known icon in the row: every name is back", () => {
+    card({ ...two, external_order_form: "https://forms.gle/abc" });
+    expect(channels().map((link) => link.textContent).every(Boolean)).toBe(true);
   });
 
-  it("no channel: the clock line alone; no channel and no slot: nothing at all", () => {
+  it("many channels: three icons and «עוד»; open shows them all, with names; closed again, icons", () => {
+    card(ten);
+    const more = screen.getByTestId("contact-channels-more");
+    expect(channels()).toHaveLength(3);
+    expect(channels()[0]).toHaveTextContent("");
+    expect(more).toHaveTextContent("עוד");
+    fireEvent.click(more);
+    expect(channels()).toHaveLength(7);
+    expect(channels().map((link) => link.textContent).every(Boolean)).toBe(true);
+    fireEvent.click(more);
+    expect(channels()[0]).toHaveTextContent("");
+  });
+
+  it("no channel: the clock line alone; no channel and no slot: nothing on a phone, «להזמנה» from md", () => {
     const { unmount } = card(base);
     expect(screen.getByTestId("next-handover")).toBeInTheDocument();
     expect(within(screen.getByTestId("contact-card")).queryByRole("link")).toBeNull();
     unmount();
     card(base, { pending: false, text: null });
-    expect(screen.queryByTestId("contact-card")).toBeNull();
+    expect(screen.getByTestId("contact-card").className).toContain("hidden md:block");
+    expect(screen.getByTestId("site-order-cta")).toBeInTheDocument();
   });
 
   it("the menu on its way holds the line's height, without words", () => {
@@ -97,6 +114,12 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     const line = screen.getByTestId("next-handover");
     expect(line).toHaveTextContent("");
     expect(line.className).toContain("min-h-[1lh]");
+  });
+
+  it("reads as one of the facts: no divider above it, from the card's edge", () => {
+    card(ten, { pending: false, text: "איסוף מחר, מ-08:00" });
+    expect(screen.getByTestId("contact-card").className).not.toContain("border");
+    expect(screen.getByTestId("next-handover-row").className).not.toContain("ps-");
   });
 
   it("no free slot: no line, the circles stay", () => {

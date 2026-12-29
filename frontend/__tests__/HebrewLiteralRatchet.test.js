@@ -18,15 +18,16 @@
  *     text (resolved-questions), the business-page find box's spelling
  *     and synonym vocabulary (business-find-keywords, 15/12), the search's
  *     word forms and kind words (hebrew-search, offer-search, 22/12), the names
- *     of the days in a range an owner typed (long-dash, 23/12), legacy API
+ *     of the days in a range an owner typed (long-dash, 23/12), the words
+ *     that may stand around a fact in an owner's description (text-offers,
+ *     27/12), the product-group icon keywords (product-group-icons), legacy API
  *     `detail` strings (errors,
  *     rescue, use-admin-producers).
  *   - Deliberate: the dev gallery (fixtures, 404 in production), admin CSV
  *     headers (admin-producers-export, Hebrew-only per ADR-037),
  *     global-error.js (outside the i18n provider), constants.js (approved
  *     brand sentences and founder names read by server metadata),
- *     LanguageToggle («עברית / English» is bilingual by design), a nav-registry
- *     guard message that quotes he.json.
+ *     a nav-registry guard message that quotes he.json.
  *   - Formatters that already branch on the locale but still build the
  *     Hebrew form in code: distance («כ-N ק״מ»), utils formatPrice («מ-»),
  *     ui/Button's loading aria-label. Moving these means passing a

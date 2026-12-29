@@ -213,8 +213,7 @@ def _candidate_names(db: Session, token: str) -> list[str]:
         .join(Producer, Producer.id == Product.producer_id)
         .where(
             is_business(),
-            Product.is_draft.is_(False),
-            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+            Product.on_public_page(),  # MEH-3926
             close(Product.name),
         )
         .order_by(*similarity(Product.name))

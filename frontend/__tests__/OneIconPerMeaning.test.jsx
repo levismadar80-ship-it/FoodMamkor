@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-import { PersonSimpleWalk, Crosshair, Ticket, CookingPot, ChalkboardTeacher } from "@phosphor-icons/react";
+import { PersonSimpleWalk, Crosshair, Ticket, CookingPot, ChefHat } from "@phosphor-icons/react";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { ExperienceIcon, PickupIcon, WorkshopIcon } from "@/lib/fulfillment-icons";
 import { LocateMeIcon } from "@/lib/location-icons";
@@ -32,7 +32,7 @@ describe("one icon per meaning", () => {
     expect(chipIconComponent("experience")).toBe(ExperienceIcon);
     expect(same(ExperienceIcon, Ticket)).toBe(true);
     expect(CATEGORY_ICON["סדנה"]).toBe(WorkshopIcon);
-    expect(same(WorkshopIcon, ChalkboardTeacher)).toBe(true);
+    expect(same(WorkshopIcon, ChefHat)).toBe(true);
     expect(same(WorkshopIcon, CookingPot)).toBe(false);
     expect(CATEGORY_ICON["בישול"]).toBe(CookingPot);
   });

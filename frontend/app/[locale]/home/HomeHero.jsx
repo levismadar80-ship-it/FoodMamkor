@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import AssistantButton from "@/components/AssistantButton";
+import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 
@@ -90,27 +91,6 @@ export const HERO_END_ID = "home-hero-end";
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
-
-/**
- * MEH-4467: until the page knows whether it offers a city, the place button may
- * already read «חיפה?» (globals.css), so a tap waits and then does what it said.
- * @param {{ city: string | null, ready: boolean, onPick: (city: string) => void } | undefined} offer
- * @param {string | null | undefined} label the place already chosen, if any
- * @param {() => void} pickPlace opens the place dialog
- */
-function usePlaceTap(offer, label, pickPlace) {
-  const asked = useRef(false);
-  useEffect(() => {
-    if (!asked.current || !offer?.ready) return;
-    asked.current = false;
-    if (offer.city && !label) offer.onPick(offer.city);
-    else pickPlace();
-  });
-  return () => {
-    if (offer && !offer.ready) asked.current = true;
-    else pickPlace();
-  };
-}
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -205,18 +185,16 @@ function usePlaceTap(offer, label, pickPlace) {
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void, savedCity?: { city: string | null, ready: boolean, onPick: (city: string) => void }} }} props */
+/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const toolbar = useDiscoveryToolbarState("/");
-  const pickPlace = () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"));
-  const offer = discoveryEntry?.savedCity;
+  const onLocation = () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"));
   // From home's own state, not the toolbar's copy, which is registered later.
   const locationLabel = discoveryEntry
     ? cityLabel(discoveryEntry.city) || (discoveryEntry.near ? t("home.location.near_me") : null)
     : toolbar?.locationLabel;
-  const onLocation = usePlaceTap(offer, locationLabel, pickPlace);
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
@@ -224,8 +202,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
     locationAriaName: t("home.location.fulfillment_and_area"),
     onLocation,
     onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
-    savedCity: offer,
-    toolbar, reserveFilter: true, className: "shadow-sm",
+    toolbar, reserveFilter: true,
   };
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
 
@@ -354,23 +331,25 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           timelines are missing the flower stays in the row from the start, on
           a round surface that keeps it readable over the photo. The cart that
           closed this row is in the bottom bar. */}
-      <div className="mx-auto flex max-w-md items-center">
+      <div className="mx-auto flex max-w-md items-center isolate">
         <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} data-testid="home-hero-brand-mark"
           data-home-row-logo onClick={scrollHomeToTop}
-          className="focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface">
-          <SeedMark size={32} className="theme-light-only" />
-          <SeedMark size={32} variant="dark" className="theme-dark-only" />
+          className={`group focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface ${FLOATING_PRESS}`}>
+          <span className={`inline-flex ${FLOATING_ICON}`}>
+            <SeedMark size={32} className="theme-light-only" />
+            <SeedMark size={32} variant="dark" className="theme-dark-only" />
+          </span>
         </Link>
         <DiscoverySearchBar
           {...bar}
           locationTestId="home-entry-location"
+          filterTestId="home-hero-filter-button"
           searchTestId="home-search-entry"
           searchLabel={t("nav.search_label")}
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
-          filterTestId="home-hero-filter-button"
-          className={`${bar.className} min-w-0 flex-1`} />
+          className="min-w-0 flex-1" />
         {/* The assistant, in the place every page has it (Header.jsx). */}
-        <AssistantButton className="ms-[4px]" />
+        <AssistantButton className="ms-[8px]" />
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The
@@ -379,13 +358,14 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         the page on scroll. It opens centred, half over the photo's lower edge,
         and its slot is sticky: it docks in the header's centre column, where
         every other page has its search, and city and filter stay with it. Its
-        width is that column: at most 34rem, and the row minus its padding, two
-        gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
+        width is that column: at most 34rem, and the row minus its page-column
+        padding, two gaps and two 8rem sides (22rem; Header.jsx). From lg the
+        34rem is always the smaller. */}
     <div data-home-search-entry-desktop
       data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
-      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
-        <DiscoverySearchBar wide {...bar}
+      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-22rem))]">
+        <DiscoverySearchBar wide className="shadow-sm" {...bar}
           locationTestId="home-bar-location"
           searchTestId="home-search-entry-desktop"
           searchLabel={t("home.search.sr_label")}

@@ -37,15 +37,12 @@ from app.api_errors import api_error_detail
 # WHY the rename is refused (a licensing requirement) and WHERE it belongs
 # (a migration), or the admin retries in the UI and files a bug instead.
 #
-# The closing sentence says «הסמל» and not «האימוג'י» (Sapir, 06/09, rule 22):
-# MEH-2163 moves the category glyphs to a slug-keyed registry, so the word
-# "emoji" names an implementation that is on its way out. Same amendment, same
-# reason, as CATEGORY_SYSTEM_RENAME_ERROR_HE below. English twin in en.json:
-# "The symbol can still be updated."
+# MEH-4856: the closing sentence «אפשר לעדכן את הסמל» left this text and the
+# one below. No screen edits the symbol; it comes from the slug-keyed registry.
 CATEGORY_LICENSE_RENAME_ERROR_HE = (
     "לקטגוריה הזאת יש דרישת רישיון של משרד הבריאות שמזוהה לפי השם. "
     "שינוי השם מבטל את הדרישה עבור בתי העסק בקטגוריה, ולכן הוא נעשה במיגרציה "
-    "ולא במסך הניהול. אפשר לעדכן את הסמל."
+    "ולא במסך הניהול."
 )
 CATEGORY_NAME_TAKEN_ERROR_HE = "קטגוריה בשם זה כבר קיימת"
 
@@ -61,17 +58,10 @@ CATEGORY_NAME_TAKEN_ERROR_HE = "קטגוריה בשם זה כבר קיימת"
 # second authority over the same row is exactly what this closes, and the
 # sanctioned path already exists (a migration).
 #
-# Copy approved by Sapir 06/09 (rule 22), with one amendment she made on
-# approval: the closing sentence says «הסמל» and not «האימוג'י», because
-# MEH-2163 moves the category glyphs to a slug-keyed registry and the word
-# "emoji" goes stale the day that lands. English twin, approved with it:
-# "This is a system category — its name is set in code and changes only in a
-# migration, not in the admin screen. The symbol can still be updated."
-# Recorded here rather than as an en.json key because nothing reads such a
-# mirror (the MEH-1571 pair at the top of this block has one and it is dead).
+# Copy approved by Sapir 06/09 (rule 22), with a closing sentence about the
+# symbol that MEH-4856 dropped.
 CATEGORY_SYSTEM_RENAME_ERROR_HE = (
-    "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, "
-    "לא במסך הניהול. אפשר לעדכן את הסמל."
+    "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, לא במסך הניהול."
 )
 CATEGORY_SYSTEM_DELETE_ERROR_HE = (
     "זו קטגוריית מערכת ואי אפשר למחוק אותה ממסך הניהול. הסרה נעשית במיגרציה."
@@ -116,7 +106,6 @@ def create_category_row(db: Session, data: CategoryCreate) -> Category:
         )
     cat = Category(
         name=data.name,
-        emoji=data.emoji,
         slug=data.slug or resolve_unique_slug(db, data.name),
         requires_license=data.requires_license,  # MEH-3255
     )
@@ -161,8 +150,8 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
             detail=api_error_detail("category_not_found", "הקטגוריה לא נמצאה"),
         )
 
-    # Emoji-only edits skip both guards — nothing about the licensing lookup or
-    # the UNIQUE constraint depends on the emoji.
+    # Saving a row under its own name skips every guard. The stored emoji is
+    # never written here (MEH-4856): icons come from the slug-keyed registry.
     if data.name != cat.name:
         # MEH-1456 chunk 2b: ownership first. Every LICENSE_REQUIRED_CATEGORIES
         # name is also a seeded row, so the licensing guard below would answer
@@ -203,7 +192,6 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
             )
 
     cat.name = data.name  # type: ignore[assignment]
-    cat.emoji = data.emoji  # type: ignore[assignment]
     db.commit()
     db.refresh(cat)
     return cat

@@ -6,7 +6,8 @@ Purpose:  The owner's product create/update/delete and availability (pause,
           owner MCP tools call, so an AI app saves exactly what the
           dashboard saves: same checks, same AI review, same alerts.
 Touches:  products, product_tags, producers (availability columns) ·
-          BackgroundTasks (admin content ping, favourite alerts, stamp check).
+          BackgroundTasks (admin content ping, favourite alerts, stamp check,
+          the allergen email to bag and order holders).
 Does NOT: route, rate-limit or authenticate (routers/producer_me.py and
           services/mcp_owner_page_writes.py do), or save the business card
           (services/producer_owner_update.py update_owner_producer).
@@ -19,6 +20,8 @@ History:  moved verbatim from routers/producer_me.py for the owner MCP page
           delete_owner_product moved the same way (13/12/2026, owner MCP
           delete_product). MEH-4406: a stamp sent to review is queued for the
           AI check that approves it on a full match (packaging_stamp_auto).
+          MEH-4467: a change of a product's allergens reaches whoever holds a
+          bag of it or an open order with it.
 """
 
 from datetime import datetime, timezone
@@ -27,8 +30,14 @@ from typing import Any
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.limits import enforce_cap
-from app.models import Producer, Product, User
+from app.models import Producer, Product, RescueOffer, RescueOrder, User
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+    ProductOrderItem,
+)
 from app.schemas.catalog import OwnerProductOut
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
@@ -46,7 +55,9 @@ from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-362
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
-    not_owner_removed,
+    clear_featured,
+    own_pairs,
+    product_count,
     remove_synced_product,
     synced_from_live_source,
 )
@@ -59,6 +70,7 @@ from app.services.packaging_stamp import (
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
+from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
 
 
@@ -68,9 +80,7 @@ def create_owner_product(
     """POST /producers/me/products, end to end (commits)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
-        db.query(Product)
-        .filter(Product.producer_id == user.producer_id, not_owner_removed())
-        .count(),
+        product_count(db, user.producer_id),
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247
@@ -140,14 +150,72 @@ def update_owner_product(
         payload,
         bool(producer and _test_cause(producer, user)),
     )
+    if "pairs_with" in payload:
+        payload["pairs_with"] = own_pairs(db, product, payload["pairs_with"])
     before = stamp_snapshot(product)  # MEH-4254
+    declared = _allergen_lists(product)  # MEH-4467
     apply_product_update(product, payload)  # MEH-3569
     refresh_stamp_status(product, before)  # MEH-4254
     sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
     _queue_stamp_review(background_tasks, product, before)
+    if _allergen_lists(product) != declared:
+        _tell_allergen_holders(db, product, background_tasks)
     return product
+
+
+def _allergen_lists(product: Product) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What a product declares, «מכיל» and «עלול להכיל», in a stable order."""
+    return (
+        tuple(sorted(product.allergens or [])),
+        tuple(sorted(product.may_contain or [])),
+    )
+
+
+def _tell_allergen_holders(
+    db: Session, product: Product, background_tasks: BackgroundTasks
+) -> int:
+    """MEH-4467: the product's allergens changed. Tell whoever reserved a bag
+    of that one item (rescue_reads._allergens shows the product's own list) or
+    holds an open order with it. An order without a verified account has no
+    email, as in order_places._waiting_buyers. The usual bag of the business
+    is booking_cancellations.tell_bag_allergens_changed."""
+    now = utc_now()
+    bags = (
+        db.query(User.email)
+        .join(RescueOrder, RescueOrder.user_id == User.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .filter(
+            RescueOffer.product_id == product.id,
+            RescueOffer.pickup_end > now,
+            RescueOrder.status == "reserved",
+        )
+    )
+    orders = (
+        db.query(User.email)
+        .join(ProductOrder, ProductOrder.user_id == User.id)
+        .join(ProductOrderItem, ProductOrderItem.order_id == ProductOrder.id)
+        .filter(
+            ProductOrderItem.product_id == product.id,
+            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+            ProductOrder.slot_end > now,
+            User.email_verified.is_(True),
+        )
+    )
+    emails = {str(e) for (e,) in bags.union(orders) if e}
+    producer = db.get(Producer, product.producer_id)
+    name = str(producer.name) if producer else ""
+    for email in sorted(emails):
+        background_tasks.add_task(
+            send_pickup_updated,
+            email,
+            f"«{product.name}» מ{name}",
+            f"{name} עדכנו את רשימת האלרגנים של «{product.name}». כדאי לבדוק אותה.",
+            ("להזמנות שלי", f"{settings.frontend_url}/my-orders"),
+            test_cause=bool(producer and producer.is_test),
+        )
+    return len(emails)
 
 
 def _queue_stamp_review(
@@ -221,6 +289,7 @@ def delete_owner_product(db: Session, product: Product) -> bool:
     False when a connected source still sends it, so it is only hidden (a
     deleted row would come back as a new draft on the next sync, ADR-044 §7).
     The caller has already checked the product is hers (own_product_or_404)."""
+    clear_featured(product.producer, product)
     if synced_from_live_source(db, product):
         remove_synced_product(product)
         db.commit()

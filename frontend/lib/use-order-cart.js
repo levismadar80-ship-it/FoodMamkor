@@ -11,8 +11,11 @@
  *           (lib/order-cart-saved.js) and restored on the first menu load,
  *           checked against the menu read then; never inside the preview.
  *           Only her own changes (and «להזמין שוב») write it, so a product
- *           sold out for today stays saved. A second tab on the same
+ *           sold out for today stays saved; she is told once, on restore
+ *           (`cart.some_gone` / `cart.all_gone`). A second tab on the same
  *           business follows this one (`storage` event, MEH-4467).
+ *           On the first load, one toast says what left the saved cart or
+ *           changed its price since (lib/cart-changes.js, MEH-4467).
  * Does NOT: hold anything but product keys and quantities. The other
  *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
  *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
@@ -33,7 +36,10 @@ import { useTranslations } from "next-intl";
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { takeCartLink, takeOpenOrder } from "@/lib/order-link";
 import { rememberChannel } from "@/lib/order-channel";
-import { isSavedCartChange, readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { repricedLines, seenNow } from "@/lib/cart-changes"; // MEH-4467
+import { isSavedCartChange, noteUnavailable, readSavedCart, readSeen, saveCart, saveSeen, unavailableLines } from "@/lib/order-cart-saved";
+import { isolate } from "@/lib/bidi";
+import { shekelsText } from "@/lib/product-orders";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
@@ -101,11 +107,55 @@ const NO_PICKS = Object.freeze({});
 const NO_FREE = [];
 
 /**
+ * Notes which saved lines are gone. When that is new, returns what says so.
+ * @param {string} producerId
+ * @param {Record<string, number>} stillThere the saved lines that can still be ordered
+ * @param {(key: string) => string} tCart
+ */
+function noteGone(producerId, stillThere, tCart) {
+  if (!noteUnavailable(producerId, stillThere)) return null;
+  return Object.keys(stillThere).length > 0 ? tCart("some_gone") : tCart("all_gone");
+}
+
+/**
+ * MEH-4467: the saved lines whose price moved since she last saw them; today's
+ * prices are kept for the next visit.
+ * @param {string} producerId
+ * @param {Record<string, number>} saved
+ * @param {MenuProduct[]} products
+ */
+function noteRepriced(producerId, saved, products) {
+  const before = readSeen(producerId);
+  saveSeen(producerId, seenNow(saved, products, before));
+  return repricedLines(saved, products, before);
+}
+
+const PRICES_TOAST_MS = 8000; // names and prices to read, so longer than a plain message
+
+/**
+ * One toast for all that changed in her saved cart since the last visit.
+ * @param {(key: string, values?: Record<string, string>) => string} t
+ * @param {(key: string) => string} tCart
+ * @param {{ gone: string | null, moved: { name: string, price: number }[] }} changes
+ */
+function cartChangesToast(t, tCart, { gone, moved }) {
+  const names = moved.map((line) => t("cart_repriced_line", { name: isolate(line.name), price: shekelsText(line.price) })).join(", ");
+  const said = [gone, names && t("cart_repriced", { names })].filter(Boolean);
+  if (said.length === 0) return;
+  showToast.info(said.join(" "), {
+    ...(names ? { duration: PRICES_TOAST_MS } : {}),
+    ...(gone ? { action: { label: tCart("title"), href: "/cart" } } : {}),
+  });
+}
+
+/**
  * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
  * @returns {OrderCart}
  */
 export function useOrderCart(producer) {
   const t = useTranslations("order_again");
+  const tApi = useTranslations("error.api"); // MEH-4467: one sentence with the server's «not taking» answer
+  const tCart = useTranslations("cart");
   const producerId = producer?.id;
   // MEH-3746: the owner's preview shows the order form before ordering is on.
   // Only where the page opts in (OrderPreviewClient), never from preview mode
@@ -135,6 +185,9 @@ export function useOrderCart(producer) {
   const restoredFor = useRef(/** @type {string | null} */ (null));
   // The business whose cart the browser holds: from then on storage decides.
   const stored = useRef(/** @type {string | null} */ (null));
+  // MEH-4467: the menu her picks are made against, for the snapshot kept with
+  // them. A ref: `change` reads it and must not be rebuilt when it lands.
+  const products = useRef(/** @type {MenuProduct[]} */ ([]));
 
   // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
   // for the order she sends from here. Never in the owner's own preview.
@@ -156,6 +209,7 @@ export function useOrderCart(producer) {
       // never shows her menu.
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
+      products.current = loaded?.products ?? [];
       setReadFor(producerId);
       // Read with the menu, so the sheet opens in the same render that brings
       // the restored cart; a menu read that failed leaves it for a reload.
@@ -181,8 +235,16 @@ export function useOrderCart(producer) {
       // Restoring writes nothing back: a product sold out for today stays in
       // storage and returns when it is back (only her own changes save).
       const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
+      // What this read found gone, for the header's number. A failed read
+      // says nothing; no menu without a failure is a business that stopped.
+      const saysWhatIsLeft = !preview && (loaded || !broke);
+      const gone = saysWhatIsLeft ? noteGone(producerId, kept(readSavedCart(producerId) ?? {}), tCart) : null;
+      // Not beside «להזמין שוב» or a link: that cart is a new one.
+      const moved = loaded && !stash && saved ? noteRepriced(producerId, saved, loaded.products) : [];
       if (!stash || !loaded) {
         setPicks(restore);
+        // Said once, when it is first noted; from /cart she just read it there.
+        if (first && !fromCart) cartChangesToast(t, tCart, { gone, moved });
         return;
       }
       const again = applyOrderAgain({}, stash.lines, loaded.products);
@@ -200,7 +262,10 @@ export function useOrderCart(producer) {
       // whatever it holds, to stay right if that ever changes.
       setPicks((current) => {
         const next = applyOrderAgain(kept(first ? {} : current), stash.lines, loaded.products).picks;
-        if (!preview) saveCart(producerId, next);
+        if (!preview) {
+          saveCart(producerId, next);
+          saveSeen(producerId, seenNow(next, loaded.products, {}));
+        }
         return next;
       });
       stash.toast(t, again, stash.reason);
@@ -219,7 +284,7 @@ export function useOrderCart(producer) {
   useEffect(() => {
     if (!producerId || takesOrders) return;
     takeOpenOrder(); // nothing to open: only clean the address
-    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
+    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(tApi("orders_not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
 
@@ -249,10 +314,17 @@ export function useOrderCart(producer) {
         const next = setQty(current, { id, qty });
         // Her own change is what is saved (an empty cart removes the entry);
         // never from the owner's preview, never before this business's menu.
+        // A sold-out line she cannot see here stays saved beside it.
         if (producerId && !preview && restoredFor.current === producerId) {
           // Not saved (storage full): what is stored is older than her picks.
-          if (!saveCart(producerId, next)) stored.current = null;
-          else if (readSavedCart(producerId)) stored.current = producerId;
+          // Only a line this page does not show: one it shows is hers to remove.
+          const hidden = Object.entries(unavailableLines(producerId)).filter(([key]) => !(key in current));
+          const all = { ...next, ...Object.fromEntries(hidden) };
+          if (!saveCart(producerId, all)) stored.current = null;
+          else if (readSavedCart(producerId)) {
+            stored.current = producerId;
+            saveSeen(producerId, seenNow(all, products.current, readSeen(producerId)));
+          }
         }
         return next;
       });

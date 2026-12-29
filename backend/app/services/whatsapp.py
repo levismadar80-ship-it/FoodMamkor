@@ -557,7 +557,7 @@ def send_template(
         "type": "template",
         "template": {
             "name": template.name,
-            "language": {"code": template.language},
+            "language": {"code": template.send_language},
             "components": template.to_components(),
         },
     }
@@ -594,7 +594,7 @@ def send_template_result(
         "type": "template",
         "template": {
             "name": template.name,
-            "language": {"code": template.language},
+            "language": {"code": template.send_language},
             "components": template.to_components(),
         },
     }

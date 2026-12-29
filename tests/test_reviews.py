@@ -109,6 +109,41 @@ def test_post_review_rejects_producer_owner(client, db):
     assert r.json().get("detail") == "אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה"
 
 
+def test_post_review_rejects_the_business_order_staff(client, db):
+    """MEH-4467: staff of this business may not; of another business may."""
+    from datetime import timedelta
+
+    from app.models.producer_staff import ProducerStaff
+    from app.utils.clock import utc_now
+
+    theirs, other = make_producer(db), make_producer(db, name="עסק אחר")
+    for producer in (theirs, other):
+        make_user(
+            db, email=f"o-{producer.id}@example.com", role="producer"
+        ).producer_id = producer.id
+    worker = make_user(db, email="worker@example.com")
+    db.add(
+        ProducerStaff(
+            producer_id=theirs.id,
+            user_id=worker.id,
+            invited_email=worker.email,
+            expires_at=utc_now() + timedelta(days=7),
+            status="active",
+        )
+    )
+    db.commit()
+    for producer, status in ((theirs, 403), (other, 201)):
+        _wa_click(db, producer, worker)
+        r = client.post(
+            f"/producers/{producer.id}/reviews",
+            json={"stars": 5, "body": VALID_BODY},
+            headers=auth_header(worker),
+        )
+        assert r.status_code == status, r.text
+        if status == 403:
+            assert r.json()["detail"]["code"] == "review_own_workplace"
+
+
 # ---------------------------------------------------------------------------
 # MEH-2076: same-category conflict-of-interest guard.
 #

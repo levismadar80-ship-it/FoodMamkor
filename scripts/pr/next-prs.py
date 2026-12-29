@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""next-prs.py — which open PR can move forward now, in one read-only command.
+
+Usage:
+    python3 scripts/pr/next-prs.py
+    python3 scripts/pr/next-prs.py --self-test
+
+Why (Sapir 29/12/2026, «למה לא ידעת לעשות את זה לבד אוטומטית»): while a big
+branch waited for its checks, two finished PRs lay outside the queue until she
+asked. The merge-train skill runs this at every wait and after every landing.
+
+One line per open PR to staging, by what it needs next. Members of an open merge
+train (the `## Members` of its body) are counted, not listed. Whether a PR
+conflicts is GitHub's answer, not a local merge: a local merge settles
+docs/CHANGELOG.md by `.gitattributes`, GitHub does not (#8119).
+
+Reads only: it changes no label and merges nothing. GitHub works out
+`mergeable` on demand, so a PR it has not answered for says so; run it again.
+Needs gh (REST only). Exit 0, or 1 when GitHub could not be read.
+"""
+import json
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+REPO = "levismadar80-ship-it/FoodMamkor"
+GATE = "CI gate (required)"
+HEALTH = "Staging health"
+# What the queue's first door reads on every PR (.mergify.yml, queue_conditions).
+# Missing or cancelled is not green. `Full checks` starts only with the label.
+DOOR = (GATE, "Deploy gate (required)", "Repo guards")
+GREEN = {"success", "skipped", "neutral"}
+ORDER = ["QUEUE NOW", "FIX CONFLICT", "FIX RED", "ASK GITHUB AGAIN", "CHECKS RUNNING",
+         "DRAFT", "IN QUEUE", "NOT QUEUED YET", "STAGING RED", "HELD"]
+
+
+def api(path):
+    r = subprocess.run(["gh", "api", f"repos/{REPO}/{path}"], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"{path}: {r.stderr.strip()[:200]}")
+    return json.loads(r.stdout)
+
+
+def pages(path):
+    out, n = [], 1
+    while True:
+        got = api(f"{path}{'&' if '?' in path else '?'}per_page=100&page={n}")
+        got = got["check_runs"] if isinstance(got, dict) else got
+        out += got
+        if len(got) < 100:
+            return out
+        n += 1
+
+
+def members(body):
+    part = re.search(r"^## Members\s*$(.*?)(?=^## |\Z)", body or "", re.M | re.S)
+    return {int(n) for n in re.findall(r"#(\d+)\b", part.group(1))} if part else set()
+
+
+def latest(runs):
+    """The last run of each check: an older failure that was run again is not red."""
+    last = {}
+    for r in sorted(runs, key=lambda r: r.get("started_at") or ""):
+        last[r["name"]] = r
+    return last
+
+
+def as_runs(statuses):
+    """Commit statuses (Staging health, Visual review) in the shape of check runs."""
+    return [{"name": s["context"], "started_at": s["updated_at"], "conclusion": s["state"],
+             "status": "in_progress" if s["state"] == "pending" else "completed"} for s in statuses]
+
+
+def judge(pr, runs):
+    """(bucket, why) for one PR."""
+    labels = {x["name"] for x in pr["labels"]}
+    if "do-not-merge" in labels or "do not merge" in pr["title"].lower():
+        return "HELD", "do-not-merge, Sapir's to clear"
+    if pr["title"].startswith("merge queue: "):
+        return "IN QUEUE", "the queue's own check of the PRs it names"
+    if pr["mergeable"] is False:
+        return "FIX CONFLICT", "merge staging into it"
+    last = latest(runs)
+    health = last.pop(HEALTH, None)
+    red = sorted(n for n, r in last.items() if r["status"] == "completed"
+                 and r["conclusion"] not in GREEN | {"cancelled"})
+    if pr["draft"]:
+        return "DRAFT", "finished? then mark it ready; its session still works on it? leave it"
+    if any(r["status"] != "completed" for r in last.values()):
+        return "CHECKS RUNNING", "labelled for the queue" if "merge-queue" in labels else "no merge-queue label yet"
+    if red:
+        return "FIX RED", ", ".join(red)[:120]
+    door = [*DOOR, *(["Full checks"] if "merge-queue" in labels else [])]
+    shut = [n for n in door if last.get(n, {}).get("conclusion") != "success"]
+    if shut:
+        return "FIX RED", "not green on this head: " + ", ".join(shut)
+    if pr["mergeable"] is None:
+        return "ASK GITHUB AGAIN", "it has not worked out yet whether this conflicts"
+    if not health or health["conclusion"] != "success":
+        out = ", and it left the queue: find out why, and put it back when staging is green" if "dequeued" in labels else ""
+        return "STAGING RED", f"«{HEALTH}» is not green on this head{out}"
+    if "dequeued" in labels:
+        return "HELD", "it was in the queue and left: find out why before it returns"
+    if "queued" in labels:
+        return "IN QUEUE", ""
+    if "merge-queue" in labels:
+        return "NOT QUEUED YET", "labelled and green, but the queue did not take it (no `queued` label)"
+    return "QUEUE NOW", "green and no conflict: check rule 38, then the merge-queue label"
+
+
+def look(number):
+    full = api(f"pulls/{number}")
+    sha = full["head"]["sha"]
+    statuses = as_runs(api(f"commits/{sha}/status?per_page=100")["statuses"])
+    return (*judge(full, pages(f"commits/{sha}/check-runs") + statuses), full)
+
+
+def main():
+    listed = pages("pulls?state=open&base=staging")
+    inside = set().union(*(members(p["body"]) for p in listed)) if listed else set()
+    outside = [p["number"] for p in listed if p["number"] not in inside]
+    with ThreadPoolExecutor(8) as pool:
+        rows = list(pool.map(look, outside))
+    for bucket in ORDER:
+        for b, why, p in rows:
+            if b == bucket:
+                print(f"{b:17} #{p['number']}  {p['title'][:70]}  | {why}")
+    print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train")
+
+
+def self_test():
+    def run(name, end, at="2026-12-29T10:00", status="completed"):
+        return {"name": name, "conclusion": end, "status": status, "started_at": at}
+
+    def pr(**kw):
+        return {"labels": [], "title": "t", "mergeable": True, "draft": False, **kw}
+
+    def status(name, state):
+        return as_runs([{"context": name, "state": state, "updated_at": "2026-12-29T10:30"}])
+
+    ci = [run(n, "success") for n in (*DOOR, "Full checks")]
+    ok = [*ci, *status(HEALTH, "success")]
+    queue, taken = [{"name": "merge-queue"}], [{"name": "merge-queue"}, {"name": "queued"}]
+    cases = [
+        ("green, clean, no label", pr(), ok, "QUEUE NOW"),
+        ("the queue took it", pr(labels=taken), ok, "IN QUEUE"),
+        ("labelled, but the queue did not take it", pr(labels=queue), ok, "NOT QUEUED YET"),
+        ("green CI, staging red", pr(labels=queue), [*ci, *status(HEALTH, "failure")], "STAGING RED"),
+        ("put out by a red staging (#8337)", pr(labels=[*queue, {"name": "dequeued"}]),
+         [*ci, *status(HEALTH, "failure")], "STAGING RED"),
+        ("no staging health on this head", pr(), ci, "STAGING RED"),
+        ("a red status beside green CI", pr(), [*ok, *status("Visual review", "failure")], "FIX RED"),
+        ("a status still pending", pr(), [*ok, *status("Visual review", "pending")], "CHECKS RUNNING"),
+        ("no deploy gate", pr(), [r for r in ok if not r["name"].startswith("Deploy")], "FIX RED"),
+        ("labelled, no Full checks", pr(labels=queue), [r for r in ok if r["name"] != "Full checks"], "FIX RED"),
+        ("not labelled, no Full checks", pr(), [r for r in ok if r["name"] != "Full checks"], "QUEUE NOW"),
+        ("labelled, but in conflict", pr(labels=queue, mergeable=False), ok, "FIX CONFLICT"),
+        ("left the queue", pr(labels=[{"name": "dequeued"}]), ok, "HELD"),
+        ("GitHub has not answered", pr(mergeable=None), ok, "ASK GITHUB AGAIN"),
+        ("held beats green", pr(labels=[{"name": "do-not-merge"}]), ok, "HELD"),
+        ("held in the title", pr(title="[superseded, do not merge] x"), ok, "HELD"),
+        ("a draft", pr(draft=True), ok, "DRAFT"),
+        ("the queue's own draft", pr(title="merge queue: batch x checking #1 on staging", draft=True), ok, "IN QUEUE"),
+        ("still labelled, but the queue put it out", pr(labels=[{"name": "merge-queue"}, {"name": "dequeued"}]), ok, "HELD"),
+        ("a red check beside a green gate", pr(), [*ok, run("Visual", "failure")], "FIX RED"),
+        ("red, then green when run again", pr(),
+         [run(GATE, "failure", "2026-12-29T09:00"), *ok], "QUEUE NOW"),
+        ("green, then red when run again", pr(),
+         [*ok, run(GATE, "failure", "2026-12-29T11:00")], "FIX RED"),
+        ("still running", pr(), [*ok, run("e2e", None, status="in_progress")], "CHECKS RUNNING"),
+        ("a draft's red gate, the ready run going", pr(),
+         [run(GATE, "failure"), run("pytest", None, status="in_progress")], "CHECKS RUNNING"),
+        ("no gate on this head", pr(), [], "FIX RED"),
+        ("a cancelled gate is not green", pr(), [*ok, run(GATE, "cancelled", "2026-12-29T11:00")], "FIX RED"),
+    ]
+    bad = [f"{n}: {judge(p, r)[0]}, expected {want}" for n, p, r, want in cases if judge(p, r)[0] != want]
+    body = "x #1\n## Members\n- #22 @abc\n- #33 @def\n\n## Mutation\n#44"
+    if members(body) != {22, 33} or members(None) != set():
+        bad.append(f"members: {members(body)}")
+    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 2} cases)")
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    if "--self-test" in sys.argv[1:]:
+        sys.exit(self_test())
+    try:
+        main()
+    except (RuntimeError, ValueError) as e:
+        sys.exit(f"next-prs: GitHub could not be read: {e}")

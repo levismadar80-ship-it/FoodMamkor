@@ -128,7 +128,6 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
     if body.status == "published":
         row.published_via = body.via  # type: ignore[assignment]
         row.published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-        row.external_post_id = body.external_post_id  # type: ignore[assignment]
         row.post_url = body.post_url  # type: ignore[assignment]
         row.error = None  # type: ignore[assignment]
     elif body.status == "failed":

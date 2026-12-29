@@ -189,7 +189,6 @@ def test_every_refused_try_counts_like_the_dashboard(client, db, monkeypatch):
         raise HTTPException(status_code=409, detail="יש כבר יותר מדי סדנאות")
 
     _, _, token = _setup(client, db, monkeypatch)
-    monkeypatch.setattr(mod, "submit_experience_for", refuse)
     args = {
         "title": "סדנת לחם",
         "description": "תיאור ארוך מספיק כדי לעבור את הבדיקה של הטופס.",
@@ -202,6 +201,8 @@ def test_every_refused_try_counts_like_the_dashboard(client, db, monkeypatch):
         "registration_url": "https://example.com/signup",
     }
     preview = _ok(_call(client, token, "create_workshop", args))
+    # After the preview: it runs the same save, undone (MEH-4467).
+    monkeypatch.setattr(mod, "submit_experience_for", refuse)
     confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
     for _ in range(10):
         assert "יותר מדי" in _error(_call(client, token, "create_workshop", confirm))

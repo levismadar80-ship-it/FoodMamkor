@@ -294,7 +294,7 @@ function RoutineFields({ draft, set, each }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Input label={each ? t("qty_each") : tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={draft.qty} onChange={(e) => set({ qty: e.target.value })} data-testid="rescue-schedule-qty" />
-        <Input label={tf("price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="numeric" min={0} value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" />
+        <Input label={tf("price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min={0} step="any" value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" />
         {/* Hour and minute selects, not <input type="time">, which shows AM/PM
             on a device set to English (MEH-3823). min-w-0: MEH-2730. */}
         <div className="text-sm font-medium min-w-0" role="group" aria-labelledby={`${id}-from`}>
@@ -319,7 +319,7 @@ function MoreFields({ draft, set }) {
     <div className="space-y-4 pb-2 pt-1">
       <div>
         <FieldHelpLabel htmlFor={worthId} helpId={`${worthId}-help`} label={tf("worth")} help={tf("worth_help")} testId="rescue-schedule-worth-help" />
-        <Input id={worthId} startAdornment={MARKET.currencySymbol} aria-describedby={`${worthId}-help`} inline type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
+        <Input id={worthId} aria-describedby={`${worthId}-help`} inline startAdornment={MARKET.currencySymbol} type="number" min={0} step="any" inputMode="decimal" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
       </div>
       <Select label={tf("cancel")} size="md" value={draft.cancel_minutes} onChange={(/** @type {any} */ e) => set({ cancel_minutes: Number(e.target.value) })} data-testid="rescue-schedule-cancel">
         {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (

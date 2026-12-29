@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import ProducerStrip from "@/components/ProducerStrip";
 import { buttonLook } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import {
   EMPTY_PAGE_MIN,
   EMPTY_PAGE_READS,
@@ -57,6 +58,7 @@ export default function EmptyPageBusinesses({
 }) {
   const t = useTranslations("empty_pages");
   const tRoot = useTranslations();
+  const intent = useIntentPrefetch();
   const today = useIsraelToday();
   const read = useApi("/producers", {
     params: EMPTY_PAGE_READS[kind],
@@ -77,6 +79,7 @@ export default function EmptyPageBusinesses({
   }[kind];
   // The cart's list is longer than the row → the button opens the rest of it.
   const rest = kind === "order" && found.length > cols;
+  const listHref = rest ? "/producers?site_orders=true" : "/producers";
   // With no row, the empty state above already leaves its own room, and the
   // button starts where its text does: alone in the middle it belonged to nothing.
   const room = more || loading || found.length > 0;
@@ -95,7 +98,9 @@ export default function EmptyPageBusinesses({
       />
       <div className={room ? "mt-7 flex justify-center" : "flex"}>
         <Link
-          href={rest ? "/producers?site_orders=true" : "/producers"}
+          prefetch={false}
+          {...intent(listHref)}
+          href={listHref}
           data-testid="empty-page-all"
           className={buttonLook("primary", "md")}
         >

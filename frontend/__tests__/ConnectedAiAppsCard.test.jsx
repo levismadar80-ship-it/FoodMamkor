@@ -13,7 +13,7 @@ import { renderHe } from "./helpers/render-with-he";
 import { uuidFor } from "./helpers/contract-row";
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { id: 7 }, loading: false }),
@@ -45,6 +45,7 @@ function renderCard() {
 beforeEach(() => {
   api.get.mockReset();
   api.delete.mockReset();
+  api.patch.mockReset();
 });
 
 describe("ConnectedAiAppsCard", () => {
@@ -134,6 +135,45 @@ describe("ConnectedAiAppsCard", () => {
     fireEvent.click(within(r).getByRole("button", { name: C.confirm_submit }));
     expect(await within(r).findByText(he.settings.security.common.error_retry)).toBeTruthy();
     expect(screen.getAllByTestId("connected-app-row")).toHaveLength(1);
+  });
+
+  it("customer details: only an owner row has the switch, and it moves after the save", async () => {
+    api.get.mockResolvedValue({
+      data: [row("ChatGPT"), row("Claude", { audience: "owner", business_name: "משק השקד", customer_details: false })],
+    });
+    api.patch.mockResolvedValue({ status: 204 });
+    renderCard();
+    const rows = await screen.findAllByTestId("connected-app-row");
+    expect(within(rows[0]).queryByRole("switch")).toBeNull();
+    const sw = within(rows[1]).getByRole("switch", { name: C.customer_details });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(rows[1].textContent).toContain(tpl(C.customer_details_hint, { app: "Claude" }));
+    expect(rows[1].textContent).toContain(tpl(C.customer_details_after_off, { app: "Claude" }));
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+    expect(api.patch).toHaveBeenCalledWith(`/oauth/connections/${uuidFor("Claude")}`, { customer_details: true });
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
+    expect(api.patch).toHaveBeenLastCalledWith(`/oauth/connections/${uuidFor("Claude")}`, { customer_details: false });
+  });
+
+  it("customer details: a failed save leaves the switch where it was and says so", async () => {
+    api.get.mockResolvedValue({ data: [row("Claude", { audience: "owner", customer_details: true })] });
+    api.patch.mockRejectedValue({ response: { status: 500 } });
+    renderCard();
+    const sw = await screen.findByRole("switch");
+    fireEvent.click(sw);
+    expect(await screen.findByText(he.settings.security.common.error_retry)).toBeTruthy();
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("customer details: a connection that has ended leaves the list", async () => {
+    api.get.mockResolvedValueOnce({ data: [row("Claude", { audience: "owner", customer_details: false })] });
+    api.get.mockResolvedValue({ data: [] });
+    api.patch.mockRejectedValue({ response: { status: 404 } });
+    renderCard();
+    fireEvent.click(await screen.findByRole("switch"));
+    expect(await screen.findByText(C.empty, { exact: false })).toBeTruthy();
   });
 
   it("a payload that breaks the contract shows the error, not «no assistants»", async () => {

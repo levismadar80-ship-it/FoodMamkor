@@ -118,6 +118,10 @@ export const HomeCategoryGrid = forwardRef(
  */
 function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false, onNavigate }) {
   const intent = useIntentPrefetch();
+  // The URL can be valid yet fail at the image optimizer/CDN. Reuse the
+  // category's existing no-photo glyph for that URL only; a changed photo
+  // should be tried normally, and another category must stay unaffected.
+  const [failedImages, setFailedImages] = useState(/** @type {Map<string, string|null>} */ (new Map()));
   return (
     <>
         {tiles.map((tile, idx) => {
@@ -140,7 +144,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
           };
           const body = (
             <>
-                {tile.image ? (
+                {tile.image && failedImages.get(tile.key) !== tile.image ? (
                   <span className={frame} data-testid="home-category-image-frame">
                     <Image
                       data-testid="home-category-image"
@@ -150,6 +154,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
                       sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, (min-width: 480px) 76px, 19vw"}
                       className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
                       priority={!directory && idx < 2}
+                      onError={() => setFailedImages((prior) => new Map(prior).set(tile.key, tile.image))}
                     />
                   </span>
                 ) : (

@@ -13,7 +13,11 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {}))
 vi.mock("@/lib/empty-page-businesses-ssr", () => ({ emptyPageBusinesses: vi.fn() }));
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn(), getTranslations: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
-vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default }));
+vi.mock("@/i18n/navigation", async () => ({
+  // A business card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
+  Link: (await import("next/link")).default,
+}));
 
 import CartPage from "@/app/[locale]/cart/page";
 import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";

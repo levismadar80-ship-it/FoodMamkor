@@ -61,6 +61,23 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
 
 - [ ] **3.1 Language.** The UI is Hebrew, RTL; `en.json` exists but is not a
       full English site.
+      - **A new language on the site's screens (27/12/2026):** its texts
+        (`frontend/messages/<code>.json`, one line in
+        `frontend/i18n/messages.js`) and one entry in
+        `frontend/i18n/languages.js`. The addresses, dates, page direction,
+        search tags and the language buttons read that table;
+        `frontend/__tests__/AddALanguage.test.jsx` proves it with a made-up
+        language, and `language-table/no-two-languages` (eslint) reports code
+        that asks «is it English?».
+      - **Files that cannot read the table:** `frontend/public/robots.txt`,
+        the manifest and preview picture in `frontend/public/`,
+        `frontend/public/sw.js` (the offline page), the patterns in
+        `frontend/next.config.js` and `frontend/middleware.js`, and
+        `frontend/lib/agent-links.cjs`. The same test fails until each has the
+        new language; the offline page alone is not checked.
+      - **Backend:** `backend/app/services/indexnow.py` and `google_profile.py`
+        (addresses), and the business owner's assistant (`schemas/owner_chat.py`),
+        which answers in Hebrew or English.
 - [ ] **3.2 Kashrut.** Badges, certificate reading
       (`backend/app/services/kashrut_cert_reader.py`) and the dairy/meat
       fields. Keep, change or hide per country.
@@ -99,6 +116,15 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       new language picks it in WhatsApp Manager, nothing to write). Two names
       carry the language (`vacation_response_he_v3`, `favorite_alert_he_v1`)
       and need a language-free name for a new language.
+- [ ] **Another language for buyers, in the same country (27/12/2026).** The
+      emails and WhatsApp of an order need texts only: a texts file, one entry
+      in `backend/app/data/site_languages.py`, and the language's dict in
+      `whatsapp_template_bodies.py`. `tests/test_a_new_language.py` adds a
+      made-up language that way and reads every message. The site's screens
+      need `frontend/messages/<code>.json`, `frontend/i18n/routing.js`, a
+      language menu instead of the two-way switch (`LanguageToggle.jsx`), and
+      the places that ask «is it `en`?»: 44 in 36 files on 27/12 (`grep -rnE
+      "locale *[!=]== *[\"'](en|he)" frontend/{app,components,lib}`).
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).
 - [ ] **Accounts:** Google Business Profile, Meta / Instagram, analytics, ads

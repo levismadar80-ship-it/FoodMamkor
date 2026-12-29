@@ -66,7 +66,9 @@ const experienceRow = (over: Record<string, unknown>) => ({
   id: EX.approved, title: "סדנת מחמצת ביתית", description: "שלוש שעות של לישה, קיפול ואפייה — חוזרים הביתה עם מחמצת חיה.",
   image_url: null, category: "cooking", event_date: future(21), event_time: "10:00:00", duration_minutes: 180,
   location_type: "home", city: "חיפה", max_participants: 8, participants_count: 0, spots_left: 8, price_per_person: 120,
-  is_recurring: false, recurring_schedule: null, status: "approved", host: null, created_at: "2026-09-01T10:00:00Z",
+  is_recurring: false, recurring_schedule: null, status: "approved",
+  // The server names the host's business while it is public; a save then says «מופיעה באתר» (lib/experience-toast.js).
+  host: { name: "מאפיית שקד", producer_id: "77777777-7777-4777-8777-777777777777" }, created_at: "2026-09-01T10:00:00Z",
   address: "רחוב הגפן 3", requirements: null, lat: null, lng: null, is_active: true,
   moderation_status: null, moderation_reason: null, moderation_suggestion: null, admin_feedback: null, rejection_reason: null, ...over,
 });
@@ -275,10 +277,10 @@ test.describe("my events", () => {
     expect(writes, "nothing is sent before the answer").toHaveLength(0);
     await page.getByTestId("ask-first-confirm").click();
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
-    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["שכפול", "הפעלה", "מחיקה"]);
     await pick(page, r, "יום פתוח במאפייה", "הפעלה");
     await expect(r.getByText("פעיל", { exact: true })).toBeVisible();
-    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["ביטול", "מחיקה"]);
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["שכפול", "ביטול", "מחיקה"]);
     // MEH-2323: the page flips the tag OPTIMISTICALLY (events/page.js:55-59),
     // before the PUT is sent, so the tag above can be visible while the second
     // PUT is still in flight. Poll the recorded writes instead of reading them
@@ -333,7 +335,7 @@ test.describe("my experiences", () => {
       await expect(r.getByRole("link", { name: "עריכה" })).toBeVisible();
       expect(await menuItems(page, r, title), title).toEqual(
         // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js).
-        title === "סדנת מחמצת ביתית" ? ["ביטול", "מחיקה"] : ["מחיקה"],
+        title === "סדנת מחמצת ביתית" ? ["שכפול", "ביטול", "מחיקה"] : ["שכפול", "מחיקה"],
       );
     }
   });

@@ -59,6 +59,15 @@ describe("readFreeLine (the server's bounds)", () => {
     expect(readFreeLine({ name: "פת", qty: "99", price: "" })).toEqual({ line: { name: "פת", qty: 99, priceAgorot: 0 } });
   });
 
+  it("counts letters in any script, as the server does (MEH-4467)", () => {
+    for (const name of ["Торт", "كعكة", "Tarte"]) {
+      expect(readFreeLine({ name, qty: "1", price: "10" }).line?.name).toBe(name);
+    }
+    for (const name of ["12", "ــــ", "??"]) {
+      expect(readFreeLine({ name, qty: "1", price: "10" }).line).toBeUndefined();
+    }
+  });
+
   it("names the field that is wrong", () => {
     expect(readFreeLine({ name: "א", qty: "1", price: "5" })).toEqual({ error: "name" });
     expect(readFreeLine({ name: "12", qty: "1", price: "5" })).toEqual({ error: "name" });
@@ -96,6 +105,18 @@ describe("FreeLines on the manual order page", () => {
     type("free-line-name", "א");
     fireEvent.click(screen.getByTestId("free-line-add"));
     expect(screen.getByText(tf.error_name)).toBeInTheDocument();
+    expect(screen.queryAllByTestId("free-line")).toHaveLength(0);
+  });
+
+  it.each(["free-line-price", "free-line-name"])("Enter in %s adds nothing while the price cannot be read", (field) => {
+    wrap(<Page />);
+    fireEvent.click(screen.getByTestId("free-line-open"));
+    type("free-line-name", "עוגת יום הולדת");
+    const price = screen.getByTestId("free-line-price");
+    Object.defineProperty(price, "validity", { value: { badInput: true } }); // «12-5»
+    price.reportValidity = vi.fn();
+    fireEvent.keyDown(screen.getByTestId(field), { key: "Enter" });
+    expect(price.reportValidity).toHaveBeenCalledOnce();
     expect(screen.queryAllByTestId("free-line")).toHaveLength(0);
   });
 

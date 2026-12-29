@@ -162,13 +162,13 @@ class TestRegistrationCoverageGaps:
         captured = {}
         monkeypatch.setattr(
             "app.routers.auth._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
         monkeypatch.setattr(
             "app.routers.auth_register_producer._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
@@ -203,13 +203,13 @@ class TestRegistrationCoverageGaps:
         captured = {}
         monkeypatch.setattr(
             "app.routers.auth._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
         monkeypatch.setattr(
             "app.routers.auth_register_producer._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
@@ -435,7 +435,7 @@ class TestRegistrationCoverageGaps:
         )
         assert resp.status_code == 200
         welcome.assert_called_once_with(
-            "welcome_c@example.com", "צרכנית", "consumer", test_cause=False
+            "welcome_c@example.com", "צרכנית", "consumer", test_cause=False, locale="he"
         )
 
     def test_register_producer_dispatches_producer_welcome(

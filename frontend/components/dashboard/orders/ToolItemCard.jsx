@@ -66,7 +66,10 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
   const gb = item.kind === "group_buy";
   const href = gb ? groupBuyHref(item.data.id) : RESCUE_PATH;
   return (
-    <Card as="li" className="space-y-2" data-testid={`tool-card-${item.kind}`}>
+    // MEH-4467: the owner's card has one place to go, so its link is stretched over
+    // the whole card (docs/DESIGN.md «A row that opens something opens from
+    // anywhere on it»). Staff get the codes and no link, so nothing is stretched.
+    <Card as="li" className={handOver ? "space-y-2" : "relative space-y-2 transition-colors duration-fast hover:bg-background"} data-testid={`tool-card-${item.kind}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-text">{isolate(gb ? item.data.title : item.data.item_name || tKind("rescue"))}</p>
         <Badge>{gb ? tKind("group_buy") : tKind("rescue")}</Badge>
@@ -76,7 +79,7 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
       {handOver && gb && <GroupBuyPickupList gb={item.data} allowNoShow={false} defaultOpen />}
       {handOver && !gb && <BagCodesList orders={item.data.orders ?? []} />}
       {!handOver && (
-        <Link href={href} className="inline-block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm" data-testid="tool-card-link">
+        <Link href={href} className="inline-block text-sm font-semibold text-primary underline-offset-2 hover:underline focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary" data-testid="tool-card-link">
           {ended ? t("details_link") : t("codes_link")}
         </Link>
       )}

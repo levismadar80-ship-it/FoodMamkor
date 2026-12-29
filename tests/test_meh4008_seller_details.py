@@ -66,7 +66,7 @@ def test_the_confirmation_email_names_the_seller_and_her_number(db, monkeypatch)
     assert to == "reader-4008@example.com"
     assert shop.producer.name in subject
     assert f"המוכר: {shop.producer.name}" in body
-    assert "מס׳ עוסק / ת״ז 512345678" in body
+    assert "מס׳ עוסק 512345678" in body
     assert "מהמקור לא המוכרת ולא צד לעסקה" in body
     assert "/he/order/" in body  # the order page, token in the fragment
 

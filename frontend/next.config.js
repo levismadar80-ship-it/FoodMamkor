@@ -3,6 +3,9 @@
 // ESM module from this CommonJS config.
 require("jiti")(__filename)("./lib/env");
 
+// Before anything can ask the server: only Vercel builds on production.
+require("./lib/production-api-guard.cjs").assertNotLocalBuildOnProduction(process.env);
+
 // MEH-471: next-intl App Router plugin — wires getRequestConfig from i18n/request.js.
 const createNextIntlPlugin = require("next-intl/plugin");
 const withNextIntl = createNextIntlPlugin("./i18n/request.js");
@@ -149,6 +152,11 @@ const { API_CATALOG_TYPE } = require("./lib/agent-links.cjs");
 const PHOSPHOR_WEIGHTS = { keep: ["regular", "bold", "fill"], extra: { Leaf: ["thin"] } };
 
 const nextConfig = {
+  // In CI only: scripts/third-party-licenses-build-check.mjs reads which libraries
+  // the browser gets from these maps, then deletes them (MEH-4467).
+  // Left unset on Vercel, not false: Sentry makes and uploads its own maps there
+  // only when the option is undefined.
+  ...(process.env.CI && !process.env.VERCEL_ENV ? { productionBrowserSourceMaps: true } : {}),
   // MEH-4775: Next sends "X-Powered-By: Next.js" unless told not to.
   poweredByHeader: false,
   cacheComponents: true,

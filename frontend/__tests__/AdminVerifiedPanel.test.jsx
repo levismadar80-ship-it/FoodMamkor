@@ -30,6 +30,9 @@ describe("AdminVerifiedPanel", () => {
     await waitFor(() => expect(screen.getByTestId("verified-state-on")).toHaveTextContent(copy.doc_cosmetics));
     expect(api.post).toHaveBeenCalledWith("/admin/producers/p-9/grant-verified", { doc_type: "cosmetics" });
     expect(screen.getByTestId("verified-done")).toHaveTextContent(copy.done_granted);
+    // Above the buttons: under them it is off a phone's screen.
+    const said = screen.getByTestId("verified-done");
+    expect(said.compareDocumentPosition(screen.getByTestId("verified-grant")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("revokes only after the confirm step", async () => {

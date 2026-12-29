@@ -196,6 +196,11 @@ describe("canRepeatWeekly: what the server lets repeat (MEH-4467)", () => {
     expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 2 })]))).toBe(false);
     expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 5 })]))).toBe(true);
   });
+
+  it("a product sold only until a day: no, the server refuses it (MEH-4881)", () => {
+    expect(canRepeatWeekly(menuOf([dish({ available_until: "2099-01-20" })]))).toBe(false);
+    expect(canRepeatWeekly(menuOf([dish({ available_from: "2026-01-01" })]))).toBe(true);
+  });
 });
 
 // What the buyer's status read returns on top of the shared order fields.
@@ -225,7 +230,7 @@ describe("the buyer's status page", () => {
     const onChange = vi.fn();
     show(order({ repeat: "active" }), onChange);
     expect(screen.getByTestId("order-repeat").textContent).toContain(
-      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה של השבוע הבא נשלחת לבית העסק אחרי המועד של השבוע.",
+      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה הבאה תישלח לבית העסק אחרי האיסוף או המשלוח של השבוע.",
     );
     fireEvent.click(screen.getByTestId("order-repeat-stop"));
     expect(api.post).not.toHaveBeenCalled();

@@ -24,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 from app.schemas.password import PasswordField
+from app.schemas.product_sale import MultiBuyOut, ProductSaleOut, QtyDiscountStep
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.limits import SEARCH_TERM_IN_MAX
@@ -82,7 +83,6 @@ class CategoryIn(BaseModel):
     name: SanitizedLabelField = Field(
         max_length=100
     )  # MEH-4443: categories.name is String(100); the shared type cuts at 200
-    emoji: str | None = Field(default=None, max_length=10)
 
 
 class CategoryCreate(CategoryIn):
@@ -134,7 +134,9 @@ class ProfileUpdate(BaseModel):
     # really changes. A plain str like PasswordChange.current_password —
     # verify_password is the only authority on it.
     current_password: str | None = Field(None, max_length=256)
-    avatar_url: str | None = Field(None, max_length=500)
+    # MEH-4856: only `null`, which removes the photo. A new photo arrives as a
+    # file through POST /upload/avatar, never as an address the client names.
+    avatar_url: None = None
     city: str | None = Field(None, max_length=100)
     # MEH-1190: phone is the only UI path for OAuth users (who never pass
     # through UserRegister) to add a WhatsApp-alert number. Column already
@@ -204,6 +206,8 @@ class ProductHit(BaseModel):
     producer_id: UUID
     producer_name: str
     producer_slug: str | None = None
+    # False = sold out, the same answer the business page's order menu gives.
+    in_stock: bool = True
 
 
 class ProductCardOut(BaseModel):
@@ -227,6 +231,34 @@ class ProductCardOut(BaseModel):
     producer_slug: str | None = None
     producer_city: str | None = None
     can_add: bool = False
+    # What its «+» moves by (product_daily_stock.py); NULL = by one.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
+    sale: ProductSaleOut | None = None
+    multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None
+    in_stock: bool = True
+
+
+class CardProductOut(BaseModel):
+    """A product shown on a photo of its business's large card. The price
+    fields are the product row's, so the card words a price as the page does."""
+
+    name: str
+    image_url: str
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    price_unit: str | None = None
+    variants: list[ProductVariantOut] = []
+
+    model_config = {"from_attributes": True}
+
+
+class CardProductsOut(BaseModel):
+    """The products of one business's large card (GET /search/card-products)."""
+
+    producer_id: UUID
+    products: list[CardProductOut]
 
 
 class CategoryHit(BaseModel):
@@ -402,6 +434,12 @@ class ChatResponse(BaseModel):
 class StatsOut(BaseModel):
     producers_count: int
     categories_count: int
+
+
+class OpportunitiesTabOut(BaseModel):
+    """Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab)."""
+
+    shown: bool
 
 
 class NewsletterIn(BaseModel):

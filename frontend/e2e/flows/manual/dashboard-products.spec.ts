@@ -1,6 +1,7 @@
-import { test, expect, type Page } from "../_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "../_cloudinary-stub";
 import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
+import { openRowMenu } from "../_row-menu";
 import type { Route } from "@playwright/test";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
@@ -202,6 +203,22 @@ test.describe("products card — mount and add", () => {
     await expect(rowOf(page, "טסט-יחיד")).not.toContainText("–");
     expect(writes[0].body).toMatchObject({ name: "טסט-יחיד", price_min: 45, price_max: null });
   });
+
+  // MEH-4467: Chromium drops a comma typed into a number field, so «12,50» was saved as 1250.
+  for (const [typed, saved] of [["12,50", 12.5], ["1,250", 1250]] as const) {
+    test(`a price typed as «${typed}» is saved as ${saved}`, async ({ page }) => {
+      const writes: Rec[] = [];
+      await stubEdit(page, [product({ id: 1, name: "חלה" })], writes);
+      await openProducts(page);
+      await openAddForm(page);
+      await addForm(page).getByLabel("שם המוצר").fill("טסט-פסיק");
+      await addForm(page).getByLabel(/^מחיר מ-/).click();
+      await page.keyboard.type(typed);
+      await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
+      await expect.poll(() => writes.length).toBe(1);
+      expect(writes[0].body).toMatchObject({ price_min: saved });
+    });
+  }
 
   // MEH-2924 — no price: the row says «מחיר בפנייה» and the POST carries null, never 0.
   test("adding a product with no price shows «מחיר בפנייה» and posts price_min null", async ({ page }) => {
@@ -433,7 +450,8 @@ test.describe("products card — edit flow", () => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
     await openProducts(page);
-    await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
+    await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
+    await page.getByRole("menuitem", { name: "מחיקה" }).click();
     const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
@@ -443,7 +461,8 @@ test.describe("products card — edit flow", () => {
     expect(writes, "cancel must not DELETE").toHaveLength(0);
 
     const confirmDelete = async () => {
-      await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
+      await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
+      await page.getByRole("menuitem", { name: "מחיקה" }).click();
       await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
       await expect(page.getByText("המוצר נמחק")).toBeVisible();
       await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
@@ -459,4 +478,58 @@ test.describe("products card — edit flow", () => {
     await expect.poll(() => writes.length, { message: "the DELETE never left the browser", timeout: 15_000 }).toBe(1);
     expect(writes.map((w) => [w.method, w.url])).toEqual([["DELETE", "/producers/me/products/2"]]);
   });
+
+  // MEH-4821: the menu fitted the window but opened under the cookie notice, so «מחיקה» on a low row took no tap until the notice was answered.
+  // 40px above it: under the ⋮ the menu fits the window but not the room above the notice. Closer, it flips up either way and this proves nothing.
+  // The scroll closes the menu, so it is opened again there.
+  const reopenJustAboveNotice = async (trigger: Locator) => {
+    await trigger.evaluate((el) => {
+      const top = document.querySelector('[data-testid="cookie-banner"]')!.getBoundingClientRect().top;
+      window.scrollBy({ top: el.getBoundingClientRect().bottom - top + 40, behavior: "instant" });
+    });
+    await layoutSettled(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await trigger.click();
+  };
+  for (const { row, where, place } of [
+    { row: 1, where: "mid-screen", place: async () => {} },
+    { row: 9, where: "just above the notice", place: reopenJustAboveNotice },
+  ]) {
+    test(`the ⋮ of row ${row}, ${where}, opens where every item takes the tap while the cookie notice is up`, async ({ page }) => {
+      const writes: Rec[] = [];
+      await stubEdit(page, Array.from({ length: 9 }, (_, i) => product({ id: i + 1, name: `מוצר מספר ${i + 1}` })), writes);
+      await openProducts(page);
+      const notice = page.getByTestId("cookie-banner");
+      await expect(notice, "control: the notice is unanswered").toBeVisible();
+      const name = `מוצר מספר ${row}`;
+      const trigger = rowOf(page, name).getByRole("button", { name: `אפשרויות עבור: ${name}` });
+      await openRowMenu(trigger);
+      await place(trigger);
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      await layoutSettled(menu);
+      const items = menu.getByRole("menuitem");
+      await expect(items).toHaveText(["עריכה", "מחיקה"]);
+      const covered = await items.evaluateAll((els) =>
+        els.flatMap((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.top + 2, r.bottom - 2]
+            .map((y) => document.elementFromPoint(r.left + r.width / 2, y))
+            .filter((hit) => !el.contains(hit))
+            .map((hit) => `${el.textContent} is under ${hit?.closest("[data-testid]")?.getAttribute("data-testid") ?? hit?.tagName ?? "the screen edge"}`);
+        }));
+      expect(covered).toEqual([]);
+
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(trigger, "Escape gives the focus back to the ⋮").toBeFocused();
+      await trigger.click();
+      await items.filter({ hasText: "מחיקה" }).click();
+      const dialog = page.getByRole("dialog", { name: `למחוק את "${name}"?` });
+      await dialog.getByRole("button", { name: "ביטול" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(notice, "the notice is still there to answer").toBeVisible();
+      expect(writes).toHaveLength(0);
+    });
+  }
 });

@@ -64,6 +64,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -189,35 +191,35 @@ beforeEach(() => {
 });
 
 describe("the city in the header's bar on /producers (MEH-1503)", () => {
-  it("saved city present → filters instantly (?city=) without opening the modal", () => {
+  // Sapir 28/12: the button says «בחרו עיר», so a tap opens the window, where
+  // the city of the last visit waits first. It no longer applies it unasked.
+  it("saved city present → a tap opens the window and filters nothing by itself", async () => {
     savedCity = "תל אביב-יפו";
     show(<ProducersClient {...PROPS} />);
     fireEvent.click(screen.getByTestId("header-bar-location"));
 
-    expect(new URLSearchParams(window.location.search).get("city")).toBe("תל אביב-יפו");
-    expect(screen.queryByTestId("location-modal")).toBeNull();
-    // Same apply path as a modal pick → setUserCity runs (the MEH-1485
-    // write-back trigger) so a logged-in pick silently PUTs the profile city.
-    expect(setCityMock).toHaveBeenCalledWith("תל אביב-יפו");
-  });
-
-  it("no saved city → opens LocationModal (current behavior preserved)", () => {
-    savedCity = null;
-    show(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("header-bar-location"));
-
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
     expect(window.location.search).not.toContain("city=");
     expect(setCityMock).not.toHaveBeenCalled();
   });
 
-  it("active city filter → a tap opens the dialog, to change or clear it", () => {
+  it("no saved city → opens LocationModal (current behavior preserved)", async () => {
+    savedCity = null;
+    show(<ProducersClient {...PROPS} />);
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
+    expect(window.location.search).not.toContain("city=");
+    expect(setCityMock).not.toHaveBeenCalled();
+  });
+
+  it("active city filter → a tap opens the dialog, to change or clear it", async () => {
     params = { city: "חיפה" };
     savedCity = "תל אביב-יפו"; // a saved city must not replace the chosen one
     show(<ProducersClient {...PROPS} />);
     expect(screen.getByTestId("header-bar-location")).toHaveTextContent("חיפה");
     fireEvent.click(screen.getByTestId("header-bar-location"));
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
     expect(setCityMock).not.toHaveBeenCalled();
   });
 });
@@ -234,6 +236,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const showPanel = async () => {
     show(<ProducersClient {...PROPS} />);
     openPanel();
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
   };
   const TAG = "producers-active-when";

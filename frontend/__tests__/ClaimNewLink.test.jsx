@@ -53,9 +53,9 @@ beforeEach(() => {
 });
 
 describe("claim: ask for a new link", () => {
-  it("approved copy, word for word (Sapir 14/11)", () => {
+  it("approved copy, word for word (Sapir 14/11; the answer reworded 27/12, MEH-4467)", () => {
     expect(C.new_link).toBe("שלחו לי קישור חדש");
-    expect(C.new_link_sent).toBe("קיבלנו. קישור חדש בדרך למייל.");
+    expect(C.new_link_sent).toBe("קיבלנו את הבקשה. אם הקישור מוכר לנו, קישור חדש יגיע אליכם.");
   });
 
   it("a bare /claim with no link has only «צרו קשר»: there is no business to ask for", () => {

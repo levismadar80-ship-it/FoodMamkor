@@ -318,7 +318,7 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     room = 400;
     render(<ProducerCard producer={{ ...threeBadges, has_physical_location: false, offers_delivery: true, delivers: true }} />);
     const strip = screen.getByTestId("card-badge-strip");
-    expect(strip.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "bottom-3", "start-3"]));
+    expect(strip.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "bottom-2", "start-2", "sm:bottom-3", "sm:start-3"]));
     const body = screen.getByTestId("card-body");
     expect(body.contains(strip), "strip is not in the card body").toBe(false);
     // MEH-4222: the delivery fact is the body's «איך מקבלים» line now.

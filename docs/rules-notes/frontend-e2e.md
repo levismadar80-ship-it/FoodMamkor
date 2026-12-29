@@ -55,3 +55,17 @@
 ## Every form, nightly (MEH-4467)
 
 - `flows/97-every-form.spec.ts` + `flows/_form-check.ts` + `form-list.ts` — every form on the site is sent empty, with mistakes, right while the server fails, with no network, after the sign-in ended, and right (MEH-4467): each time words are seen and announced, a wrong form saves nothing, a failed one keeps what was typed, a saved one is there after a reload. Every photo field gets a wrong file, a failing server, no network and a photo that works (`UPLOADS`). A new form or photo field gets an entry in `form-list.ts` (`__tests__/FormListCoverage.test.js` fails without it); a form that saves empty on purpose, or whose button is locked, says why there. In CI the self-tests run in every E2E run and the forms at night, in the job «Every form (nightly)», on a database of its own: they save real rows, so never against staging. Run locally on a fresh example database before a PR that adds a form. Not seen: words typed behind a sign-in that are lost when it ends (the page moves to /login; the person is told), two windows, a very long text, the AI readers, the wording of a refusal.
+
+## The gallery of every page (`e2e/gallery/`, MEH-4467, 26/12/2026)
+`every-page.pictures.mts` takes a picture of every page of `axe-routes.ts` per
+role, and of the owner home's states, at 390 and 1280. `scripts/qa/gallery-site.mjs`
+compares them with the last night's through reg-cli, and the nightly job «Every
+form» of `e2e.yml` publishes the page on GitHub Pages. To read it as a list, open
+`reg.json` beside the page. It is not a test and blocks no merge.
+
+The pages are public, so the spec refuses any address but localhost, and the job
+has a backend of its own. Never point a local site at another API and publish.
+
+## A heading pressed under the block above it
+`screenChecks` warns about it on every captured screen; `flows/80-small-targets-phone.spec.ts`
+fails on it on the public pages.

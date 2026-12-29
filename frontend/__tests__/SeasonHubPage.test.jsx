@@ -24,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/components/ProducerCard", () => ({
-  default: ({ producer }) => <div data-testid="card">{producer.name}</div>,
+  default: ({ producer, statedBadges }) => <div data-testid="card" data-stated={String(statedBadges)}>{producer.name}</div>,
 }));
 vi.mock("@/components/public/RecipeCard", () => ({
   default: ({ recipe }) => <div data-testid="recipe">{recipe.title}</div>,
@@ -40,9 +40,10 @@ vi.mock("next-intl/server", () => ({
 }));
 
 import SeasonHubPage, { generateMetadata } from "@/app/[locale]/producers/season/page";
+import { SEASON_BADGES } from "@/lib/badges";
 import { holidayPages, holidaysByNextDate } from "@/lib/holiday-pages";
 
-const producer = (i) => ({ id: `p${i}`, name: `עסק ${i}`, slug: `biz-${i}` });
+const producer = (i) => ({ id: `p${i}`, name: `עסק ${i}`, slug: `biz-${i}`, in_season: true });
 
 function backend({ total = 0, listingOk = true, recipes = [], recipesOk = true } = {}) {
   serverFetch.mockImplementation(async (url) => {
@@ -79,6 +80,14 @@ describe("season hub", () => {
     expect(count(html, "card")).toBe(24);
     expect(html).toMatch(/holiday_pages.showing{&quot;shown&quot;:24,&quot;total&quot;:30}/);
     expect(count(html, "season-empty")).toBe(0);
+  });
+
+  it("does not repeat its own title: no season badge on a card, the second heading only for screen readers", async () => {
+    backend({ total: 2 });
+    const view = await render();
+    expect(count(view, "card")).toBe(2);
+    expect(view.match(new RegExp(`data-stated="${SEASON_BADGES}"`, "g"))).toHaveLength(2);
+    expect(view).toMatch(/<h2[^>]*id="season-businesses"[^>]*class="[^"]*sr-only|<h2[^>]*class="[^"]*sr-only[^"]*"[^>]*id="season-businesses"/);
   });
 
   it("more than one page: page 1 links to page 2, page 2 reads offset 24 and links back", async () => {

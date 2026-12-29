@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
 from app.models.product_orders import PRODUCT_PRICE_UNITS, WEIGHED_PRICE_UNITS
 from app.schemas.rescue import RescueOfferCreate
+from app.services import product_sale
 from app.utils.money import agorot_from_shekels
 
 # Every price unit counted per item: all of them but the weighed ones.
@@ -54,6 +55,15 @@ def regular_price_agorot(product: Product) -> int | None:
         return None
     if getattr(product, "variants", None):
         return None
+    # A running sale is what the item sells at now, so it is the most the
+    # offer may strike: never the higher price the sale replaced.
+    sale = (
+        product_sale.public_sale(product)
+        if getattr(product, "sale_price_agorot", None) is not None
+        else None
+    )
+    if sale:
+        return int(sale["price_agorot"])
     # Exact: Decimal shekels → integer agorot, no float, no rounding to ₪.
     return agorot_from_shekels(Decimal(low))
 
@@ -102,6 +112,15 @@ def item_fields(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
+    # MEH-4467: a rescue reservation asks nobody's age and checks no licence,
+    # unlike a product order (product_order_create._check_alcohol).
+    if product.contains_alcohol:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "rescue_item_alcohol", "אי אפשר לפרסם כאן מוצר שיש בו אלכוהול"
+            ),
+        )
     fields["product_id"] = product.id
     fields["item_name"] = body.item_name or product.name
     regular = regular_price_agorot(product)
@@ -113,6 +132,16 @@ def item_fields(
         # where there is no struck price («2 ק״ג עגבניות» of a per-kg product).
         fields["item_name"] = product.name
     return fields
+
+
+def product_has_alcohol(db: Session, product_id: Any) -> bool:
+    """MEH-4467: an item's product as it is now, for one that went up before
+    the business marked it."""
+    if product_id is None:
+        return False
+    return bool(
+        db.query(Product.contains_alcohol).filter(Product.id == product_id).scalar()
+    )
 
 
 def _typed_regular_price(body: RescueOfferCreate) -> int | None:

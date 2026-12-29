@@ -70,7 +70,7 @@ const GREEN = COLOR.primary;
 const GREEN_DEEP = "#1f4a3a";
 const CREAM = COLOR.background;
 // The amber petal from the mark (StoryCardCanvas.jsx:78) — the brand's own
-// gold, so the stars and the rule are not a new colour on the card.
+// gold, so the stars are not a new colour on the card.
 const GOLD = "#E0B266";
 const SERIF = `"Frank Ruhl Libre", serif`;
 const SANS = `"Heebo", sans-serif`;
@@ -84,11 +84,6 @@ const MAX_STARS = 5;
 const DIM_STAR_ALPHA = 0.28;
 const STAR_INNER_RATIO = 0.45;
 const STAR_POINTS = 10;
-// The gold rule at the quote's inline START (the RIGHT edge in RTL), mirroring
-// ReviewExcerpt.jsx's `border-s-[3px] border-accent` on the public page
-// (MEH-2596) — not a quote mark, which that ticket removed.
-const RULE_W = 6;
-const RULE_GAP = 34;
 const QUOTE_TOP = 700;
 const QUOTE_MAX = 72;
 const QUOTE_MIN = 44;
@@ -218,8 +213,7 @@ export async function drawReviewCard(canvas, producer, review, strings) {
 
   drawLockup(ctx, W / 2, STORY_SAFE_TOP + 50);
 
-  const right = W - SIDE;
-  const textRight = right - RULE_W - RULE_GAP;
+  const textRight = W - SIDE;
   const column = textRight - SIDE;
 
   ctx.textAlign = "right";
@@ -234,7 +228,7 @@ export async function drawReviewCard(canvas, producer, review, strings) {
 
   // A rating-only review is filtered out before it reaches this component (see
   // SHAREABLE below), so `lines` is non-empty in practice; the guard keeps a
-  // body-less review from drawing a zero-height rule.
+  // body-less review from measuring an empty string.
   const body = (review?.body || "").trim();
   const quote = body
     ? fitQuote(ctx, body, column, QUOTE_AREA_H)
@@ -247,21 +241,10 @@ export async function drawReviewCard(canvas, producer, review, strings) {
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `500 ${quote.size}px ${SERIF}`;
-  let firstBaseline = blockTop + quote.size;
-  let lastBaseline = firstBaseline;
+  // No gold bar beside the quote (Sapir 27/12), as on the public page.
   quote.lines.forEach((line, i) => {
-    lastBaseline = firstBaseline + i * quote.size * QUOTE_LH;
-    ctx.fillText(line, textRight, lastBaseline);
+    ctx.fillText(line, textRight, blockTop + quote.size * (1 + i * QUOTE_LH));
   });
-
-  // The gold rule spans the whole quote, cap-height to descender — not the
-  // single stub it was when it ran baseline-to-baseline on a one-line review.
-  if (quote.lines.length > 0) {
-    ctx.fillStyle = GOLD;
-    const ruleTop = firstBaseline - quote.size * 0.78;
-    const ruleBottom = lastBaseline + quote.size * 0.25;
-    ctx.fillRect(right - RULE_W, ruleTop, RULE_W, ruleBottom - ruleTop);
-  }
 
   // Fitted, then cut: a long business name used to run off the inline end.
   ctx.fillStyle = COLOR["green-50"];

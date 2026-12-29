@@ -27,6 +27,8 @@ import { readTextScale, scaleText } from "./_text-scale";
 
 /** Counters and beacons: they are sent per press on purpose, and change nothing the visitor owns. */
 const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error)$/;
+/** Reads that are sent as a POST, so that the token in them stays out of the address: they open the page. */
+const POSTED_READS = /\/((producer-claim|staff-invites)\/preview|product-orders\/(status|handover-list))$/;
 const GAP_MS = 25;
 const DEPTH = 2;
 const ALIKE = 3;
@@ -55,10 +57,11 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
  * Holds every write for good and lists it; answers a repeated read from the
  * first good answer (the 120-a-minute limit). Only the session's own refresh
  * goes through: a page whose token ran out would be pressed signed out.
+ * `given` answers a read (by its path) without asking the server.
  */
-async function holdEveryWrite(page: Page): Promise<string[]> {
+async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
   const sent: string[] = [];
-  const reads = new Map<string, Answer>();
+  const reads = new Map<string, Answer>(Object.entries(given).map(([path, json]) => [path, { status: 200, contentType: "application/json", body: Buffer.from(json) }]));
   // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),
   // and page.route does not see what a closing page sends: it deleted the recipe
   // that the next pages open. So the page itself sends nothing once it is leaving.
@@ -77,7 +80,7 @@ async function holdEveryWrite(page: Page): Promise<string[]> {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() !== "GET") {
-      if (url.pathname.endsWith("/auth/refresh")) return route.continue();
+      if (url.pathname.endsWith("/auth/refresh") || POSTED_READS.test(url.pathname)) return route.continue();
       if (COUNTERS.test(url.pathname)) return route.fulfill({ status: 204, body: "" });
       sent.push(`${request.method()} ${url.pathname}${url.search} ${(request.postData() ?? "").replace(PER_PRESS, "#").slice(0, 200)}`.trim());
       return; // never answered: the moment that matters is while the first one is out
@@ -323,8 +326,8 @@ class Presser {
   }
 }
 
-export async function pressEveryButtonTwice(page: Page, path: string, { chrome = false } = {}): Promise<PressReport> {
-  const sent = await holdEveryWrite(page);
+export async function pressEveryButtonTwice(page: Page, path: string, { chrome = false, given = {} as Record<string, string> } = {}): Promise<PressReport> {
+  const sent = await holdEveryWrite(page, given);
   await page.addInitScript(() => {
     localStorage.setItem("cookieConsent", "essential");
     window.open = () => null;

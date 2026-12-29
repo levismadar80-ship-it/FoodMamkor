@@ -42,11 +42,34 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
     expect(screen.queryByTestId("menu-strip")).toBeNull();
   });
 
-  it("3 products: the button, not the strip", async () => {
-    api.get.mockResolvedValue({ data: [product(1), product(2), product(3)] });
+  // MEH-4821: one «ייבוא מוצרים» instead of four buttons over the list.
+  it("3 products: the ways to import open and close from one button", async () => {
+    api.get.mockImplementation((url) => Promise.resolve({ data: url === "/producers/me/products" ? [product(1), product(2), product(3)] : [] }));
     renderSection();
-    expect(await screen.findByTestId("menu-button")).toBeInTheDocument();
+    const toggle = await screen.findByRole("button", { name: P.import_cta, expanded: false });
     expect(screen.queryByTestId("menu-strip")).toBeNull();
+    expect(screen.queryByTestId("menu-button")).toBeNull();
+    expect(screen.queryByTestId("catalog-button")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("menu-button")).toBeInTheDocument();
+    expect(await screen.findByTestId("catalog-button")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("menu-button")).toBeNull();
+  });
+
+  it("2 products: the strip as before, no import button", async () => {
+    api.get.mockResolvedValue({ data: [product(1), product(2)] });
+    renderSection();
+    expect(await screen.findByTestId("menu-strip")).toBeInTheDocument();
+    expect(screen.queryByTestId("products-import-toggle")).toBeNull();
+  });
+
+  it("a tap on the row's name opens its edit form", async () => {
+    api.get.mockResolvedValue({ data: [product(1)] });
+    renderSection();
+    fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "מוצר 1") }));
+    expect(screen.getByText(P.save_edit_cta)).toBeInTheDocument();
   });
 
   it("a failed product load: no menu entry point either", async () => {
@@ -67,7 +90,8 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
       .mockResolvedValueOnce({ data: { rows: [read], delivery: [] } })
       .mockResolvedValueOnce({ data: { created: 1, updated: 0, skipped_duplicates: [] } });
     renderSection();
-    fireEvent.click(await screen.findByTestId("whatsapp-entry"));
+    fireEvent.click(await screen.findByTestId("products-import-toggle"));
+    fireEvent.click(screen.getByTestId("whatsapp-entry"));
     fireEvent.change(screen.getByTestId("whatsapp-file-input"), {
       target: { files: [new File(["x"], "a.png", { type: "image/png" })] },
     });
@@ -83,7 +107,7 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
   it("rows from signup: publishing them leaves the summary on the screen", async () => {
     localStorage.clear();
     savePendingImport({ rows: [{ name: "חלה", price_min: 20 }], consentedAt: "2026-12-21T08:00:00Z" });
-    claimPendingImport("owner@example.com");
+    claimPendingImport("owner@example.com", { consentedAt: "2026-12-21T08:00:00Z" });
     api.get.mockResolvedValue({ data: [] });
     api.post.mockResolvedValue({ data: { created: 1, updated: 0, skipped_duplicates: [] } });
     renderSection({ accountEmail: "owner@example.com" });

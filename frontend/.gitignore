@@ -2,6 +2,8 @@ node_modules
 .next/
 out/
 .env.local
+# The pictures of every page (playwright.gallery.config.ts)
+/gallery/
 # Playwright transient test artifacts (traces, videos, DOM dumps)
 test-results/
 # MEH-1980: vitest --coverage output (v8 provider). Regenerated on every run

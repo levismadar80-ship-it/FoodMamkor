@@ -97,11 +97,12 @@ describe("the location dialog remembers the city itself", () => {
   });
 });
 
-describe("rescue offers the saved city", () => {
-  it("on its city button, never picked for the visitor", async () => {
+describe("the saved city on rescue", () => {
+  // The button says «בחרו עיר»; the city of the last visit waits in its window.
+  it("is neither picked for the visitor nor written on the city button", async () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
     show(<><TopBar route="/rescue" /><RescueList /></>);
-    expect(await screen.findByTestId("header-bar-location")).toHaveAccessibleName(/חיפה/);
+    expect((await screen.findByTestId("header-bar-location")).textContent).not.toContain("חיפה");
     expect(screen.queryByTestId("rescue-active-city")).toBeNull();
   });
 });

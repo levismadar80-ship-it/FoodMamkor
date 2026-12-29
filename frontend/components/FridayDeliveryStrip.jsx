@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Truck } from "@phosphor-icons/react";
@@ -36,7 +36,7 @@ function ProducerMiniCard({ producer }) {
   const imgError = failedSrc !== null && failedSrc === img;
 
   return (
-    <Link
+    <BusinessLink
       href={producerPath(producer)}
       className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface transition group"
       aria-label={producer.name}
@@ -58,7 +58,7 @@ function ProducerMiniCard({ producer }) {
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
-    </Link>
+    </BusinessLink>
   );
 }
 
@@ -72,7 +72,7 @@ export function FridayStripSkeleton() {
       aria-hidden="true"
       data-testid="friday-delivery-strip-skeleton"
     >
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-[78rem] mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <SkeletonBlock as="div" className="h-6 w-48 rounded" />
         </div>
@@ -173,7 +173,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
       // DO NOT pin dir here — the strip follows <html dir> so /en reads LTR
       // (useScrollAffordance resolves the nearest [dir] for its arrows).
     >
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-[78rem] mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <Truck size={20} weight="fill" className="text-primary" aria-hidden="true" />
           <Heading level={2} size={4} className="text-primary">

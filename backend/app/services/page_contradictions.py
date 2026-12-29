@@ -52,11 +52,11 @@ class Contradiction(TypedDict):
 # «מ-₪52», «מ200», «החל מ-29 ₪», «90», «35-60», «מ-₪99.9 לק״ג». What is left guard-ok: labels as owners write them
 # after the first number is the unit.
 _LABEL_RE = re.compile(
-    r"^(?:החל\s+)?(?:מ\s*[-–־]?\s*)?₪?\s*(?P<low>\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש[\"״]ח|שקלים)?"  # guard-ok: reads what owners wrote
-    r"(?:\s*[-–]\s*₪?\s*\d[\d,]*(?:\.\d+)?\s*(?:₪|ש[\"״]ח)?)?(?P<rest>.*)$"  # guard-ok: reads what owners wrote
+    r"^(?:החל\s++)?+(?:מ\s*+(?:[-–־]\s*+)?+)?+₪?+\s*+(?P<low>\d[\d,]*+(?:\.\d++)?+)\s*+(?:₪|ש[\"״]ח|שקלים)?+"  # guard-ok: reads what owners wrote
+    r"(?:\s*+[-–]\s*+₪?+\s*+\d[\d,]*+(?:\.\d++)?+\s*+(?:₪|ש[\"״]ח)?+)?+(?P<rest>.*)$"  # guard-ok: reads what owners wrote
 )
-_PER_KG_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*(?:ק[\"״']+ג|קג|קילו)\.?$")
-_PER_100G_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
+_PER_KG_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?(?:ק[\"״']+ג|קג|קילו)\.?$")
+_PER_100G_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
 # An add-on, a bag or a delivery fee kept as a product is not what the
 # starting price speaks of.
 _ADD_ON_RE = re.compile(
@@ -151,7 +151,7 @@ _UNSURE_RE = re.compile(
 _BY_ARRANGEMENT_RE = re.compile(r"בתיאום|נשלח\s+כתובת")
 
 
-def _said(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
+def _text_saying(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
     """The first sentence that says it plainly. Any doubt skips it: a false
     alarm costs more than a miss."""
     for text in texts:
@@ -214,17 +214,17 @@ def page_contradictions(
     if price:
         found.append(price)
     if field("offers_delivery"):
-        denied = _said(texts, _NO_DELIVERY_RE)
+        denied = _text_saying(texts, _NO_DELIVERY_RE)
         if denied:
             found.append(_from_text("delivery_off", denied))
     elif not field("partner_stores"):  # those shops may be the ones delivering
-        promised = _said(texts, _DELIVERY_RE)
+        promised = _text_saying(texts, _DELIVERY_RE)
         if promised:
             found.append(_from_text("delivery_on", promised))
     # A place of any kind is where one picks up; the text then says how.
     # An address being saved becomes one.
     if not (getattr(producer, "locations", None) or changes.get("address")):
-        pickup = _said(texts, _PICKUP_RE)
+        pickup = _text_saying(texts, _PICKUP_RE)
         if pickup:
             found.append(_from_text("pickup", pickup))
     return found

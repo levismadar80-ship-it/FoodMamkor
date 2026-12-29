@@ -15,6 +15,7 @@ import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import PricingCalculator from "@/components/PricingCalculator";
+import { pricingCalculatorCopy } from "@/lib/pricing-calculator-copy";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -29,6 +30,9 @@ const BLOCKS_STRUCTURE = [
   { type: "ol", key: "s0", count: 6 },
   { type: "details", key: "s1", list: { type: "p", key: "s2" } },
   { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  // 27/12/2026, refs MEH-4896: the order of the list, and where a discount is set.
+  { type: "details", key: "s5", list: { type: "p", key: "s6" } },
+  { type: "details", key: "s7", list: { type: "p", key: "s8" } },
 ];
 
 // MEH-4124: the calculator sits right after the jam-jar example (b3), and
@@ -39,7 +43,7 @@ const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "product-pricing")?.
 
 /**
  * @param {Array<object>} blocks
- * @param {Record<string, unknown>} copy  guides.pricing_calculator, read here on the server
+ * @param {Record<string, unknown>} copy  the calculator's words, read here on the server
  */
 function withCalculator(blocks, copy) {
   return [
@@ -54,12 +58,14 @@ export default async function ProductPricingGuidePage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "guides.product_pricing" });
   const guides = await getTranslations({ locale, namespace: "guides" });
+  const products = await getTranslations({ locale, namespace: "settings.products" });
+  const copy = pricingCalculatorCopy(guides.raw("pricing_calculator"), products.raw("form"));
   return (
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
-      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t), guides.raw("pricing_calculator"))}
+      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t), copy)}
       slug="product-pricing"
     />
   );

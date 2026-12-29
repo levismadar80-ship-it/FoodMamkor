@@ -9,7 +9,7 @@ Touches:  producers.delivery_zones (JSONB), delivery_areas (zone_name,
           free_delivery_above).
 Does NOT: validate (schemas/catalog.py DeliveryZoneIn + check_zones), or
           replace the city list (services/producer_me_writes.py _sync_delivery_areas,
-          services/admin_producer_writes.py _write_delivery_areas run first).
+          which the owner's save and the admin's edit both call).
 Related:  services/product_order_delivery.py (reads the copied threshold),
           services/listing_delivery_filters.py _delivery_day_condition (reads
           delivery_days).
@@ -228,6 +228,23 @@ def _zones_take_hours(
     if zones != stored:
         producer.delivery_zones = zones  # type: ignore[assignment]
     return {str(z.get("name")): z for z in zones}
+
+
+def zone_days_after(
+    db: Session, producer: Producer, times: list[tuple[str | None, int]]
+) -> dict[str, list[str]]:
+    """{zone: the days the page will name} for each zone whose days change if
+    she saves these (zone, weekday) times; what follow_order_hours will do."""
+    if not _takes_orders(db, producer):
+        return {}
+    days = {
+        str(z): [DELIVERY_DAYS[d] for d in sorted({d for n, d in times if n == z})]
+        for z in dict.fromkeys(name for name, _ in times)
+        if z
+    }
+    stored: Any = producer.delivery_zones or []
+    shown = {str(z.get("name")): z.get("delivery_days") for z in stored}
+    return {z: d for z, d in days.items() if z in shown and shown[z] != d}
 
 
 def follow_order_hours(db: Session, producer: Producer) -> None:

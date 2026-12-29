@@ -480,3 +480,71 @@ def test_the_course_email_lists_every_meeting_and_the_cancel_link(monkeypatch):
     assert got["subject"] == "המפגשים של «קורס גבנות» השתנו"
     assert "מפגש 1: 06.12.2026, 18:00\nמפגש 2: 13.12.2026, 19:30" in got["body"]
     assert "https://example.com/registration/abc" in got["html"]
+
+
+@pytest.mark.parametrize("last_ago, kept", [(-7, True), (5, True), (45, False)])
+def test_a_course_keeps_its_signups_until_after_its_last_meeting(db, last_ago, kept):
+    """MEH-4467: the purge counted 30 days from the FIRST meeting."""
+    from app.services.retention_purge import _purge_registrations
+
+    today = israel_today()
+    host = _owner(db, email="host@example.com")
+    ex = _course(
+        db,
+        host,
+        [_m(today - timedelta(days=60)), _m(today - timedelta(days=last_ago))],
+    )
+    db.add(
+        Registration(
+            experience_id=ex.id,
+            name="נועה",
+            email="n@example.com",
+            phone="0501234567",
+            cancel_token="t-4467",
+        )
+    )
+    db.commit()
+    _purge_registrations(db, today)
+    assert db.query(Registration).count() == (1 if kept else 0)
+# ---------- the nightly purge keeps a running course's sign-ups ----------
+
+
+class TestPurgeKeepsRunningCourse:
+    """Bug 1 (27/12): the purge aged a course's sign-ups out 30 days after its
+    FIRST meeting (event_date), while meetings were still to come; the cancel
+    link died and a cancelled meeting told nobody. A course ages out by its
+    LAST meeting."""
+
+    def _course_signed_up(self, db, first):
+        from app.models.models import Registration
+
+        host = _owner(db, email="c@example.com")
+        meetings = [_m(first + timedelta(weeks=i)) for i in range(10)]
+        ex = _course(db, host, meetings, max_participants=8)
+        db.add(
+            Registration(
+                name="דנה", phone="0527654321", email="stu@example.com",
+                cancel_token="course-tok", experience_id=ex.id,
+            )
+        )
+        db.commit()
+        return meetings
+
+    def test_kept_while_meetings_remain(self, db):
+        from app.services.retention_purge import _purge_registrations
+
+        first = israel_today() - timedelta(days=31)  # last meeting in 32 days
+        self._course_signed_up(db, first)
+        _purge_registrations(db, israel_today())
+        db.expire_all()
+        assert db.query(Registration).count() == 1
+
+    @pytest.mark.parametrize(("last_ago", "left"), [(30, 1), (31, 0)])
+    def test_ages_out_by_its_last_meeting(self, db, last_ago, left):
+        from app.services.retention_purge import _purge_registrations
+
+        first = israel_today() - timedelta(days=last_ago + 63)  # 9 weeks
+        self._course_signed_up(db, first)
+        _purge_registrations(db, israel_today())
+        db.expire_all()
+        assert db.query(Registration).count() == left

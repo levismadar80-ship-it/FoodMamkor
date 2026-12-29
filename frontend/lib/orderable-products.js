@@ -8,13 +8,13 @@
  *           PUT /producers/me/products/{id}/ordering ·
  *           PATCH /producers/me/products/ordering (many at once, MEH-4344)
  * Does NOT: change a product's price, name or unit — the product routes in
- *           producer_me.py own those. The PUT takes the whole row, so
- *           contains_alcohol is sent back unchanged; price_unit is left out
- *           (omitted = kept, MEH-2936).
+ *           producer_me.py own those. The PUT gets only the field that
+ *           changed; omitted = kept (MEH-2936, MEH-4467).
  * Related:  lib/product-orders.js (the orders, the list groups),
  *           backend/app/routers/product_order_offer.py
  * History:  MEH-3216 gaps (creation; split from product-orders.js, which is
- *           at its size limit) · MEH-4344 (saveProductsOrderingBulk)
+ *           at its size limit) · MEH-4344 (saveProductsOrderingBulk) ·
+ *           MEH-4467 (only the change is sent)
  */
 
 import api from "@/lib/api";
@@ -31,21 +31,14 @@ export async function loadProductsOrdering() {
 }
 
 /**
- * Save one product with one field changed; the rest of the row goes back
- * as it was read.
+ * Save one product with one field changed. Only the change is sent
+ * (MEH-4467): a row read before a «נגמר» elsewhere would put the product back
+ * on sale, as an old unit once came back over the product form's (MEH-2936).
  * @param {any} product
- * @param {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, variant_limits?: { id: string, daily_limit: number | null }[] }} change
+ * @param {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, min_order_qty?: number | null, order_qty_step?: number | null, pairs_with?: string[], variant_limits?: { id: string, daily_limit: number | null }[] }} change
  */
 export async function saveProductOrdering(product, change) {
-  const body = {
-    is_orderable: product.is_orderable,
-    in_stock: product.in_stock,
-    // MEH-2936: no price_unit — the product form owns it, and a row read
-    // before an edit there would send the old unit back over it.
-    contains_alcohol: product.contains_alcohol,
-    ...change,
-  };
-  const { data } = await api.put(`/producers/me/products/${product.id}/ordering`, body);
+  const { data } = await api.put(`/producers/me/products/${product.id}/ordering`, change);
   return { ...product, ...PutProductOrderingProducersMeProductsProductIdOrderingPutResponse.parse(data) };
 }
 

@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { ATTRIBUTE_LABELS } from "@/lib/attribute-labels";
 import { CHIPS_CONFIG, PRODUCERS_CHIPS_CONFIG } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
-import { BADGE_CONFIG } from "@/lib/badges";
+import { BADGE_CONFIG, BADGE_PRIORITY } from "@/lib/badges";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
 // Loaded here, not inside its test: the load alone took 4.7s of the test's 5s.
 import ProducerCard from "@/components/ProducerCard";
@@ -144,7 +144,9 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
     // MEH-2693: 13 → 14 (reservist_owned).
     // MEH-2716: 14 → 15 (rescue_saving).
     // MEH-4159: 15 → 20 (three certificate badges + two «בעונה»).
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(22);
+    // The count itself is pinned once, in badges.test.js.
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(BADGE_PRIORITY.length);
+    expect(BADGE_PRIORITY.length).toBeGreaterThan(10);
   });
 
   it("every badge that is also a filter axis agrees with it on scope + evidence", () => {

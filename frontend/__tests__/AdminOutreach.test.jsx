@@ -290,6 +290,34 @@ describe("AdminOutreachPage", () => {
     opened.mockRestore();
   });
 
+  it.each([
+    ["ended", -1, "tok-new"],
+    ["ends in 6 days", 6, "tok-new"],
+    ["has no end date", null, "tok-new"],
+    ["ends in 8 days", 8, "tok-old"],
+  ])("a saved link that %s: the message carries the right one (MEH-4467)", async (_name, days, token) => {
+    const now = Date.UTC(2026, 11, 29, 9);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    const inDays = (n) => new Date(now + n * 86_400_000).toISOString();
+    const lead = { ...sampleLead, prefill_token: "tok-old", prefill_token_expires_at: days === null ? null : inDays(days) };
+    const before = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...rest) =>
+      Promise.resolve(before(url, ...rest)).then((res) =>
+        res?.data?.some?.((x) => x.id === lead.id) ? { ...res, data: [lead] } : res));
+    api.post.mockResolvedValue({ data: { ...lead, prefill_token: "tok-new", prefill_token_expires_at: inDays(30) } });
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByText("וואטסאפ"));
+    const preview = await screen.findByText(/register\/producer\?prefill=/);
+    expect(preview.textContent.includes("tok-old")).toBe(token === "tok-old");
+    fireEvent.click(screen.getAllByText("פתיחה בוואטסאפ")[0]);
+    await waitFor(() => expect(decodeURIComponent(opened.mock.calls[0]?.[0] ?? "")).toContain(`prefill=${token}`));
+    opened.mockRestore();
+    clock.mockRestore();
+    api.get.mockImplementation(before);
+    api.post.mockResolvedValue({ data: {} });
+  });
+
   it("a template button says so when the link could not be made", async () => {
     showToast.error.mockClear();
     api.post.mockRejectedValueOnce(new Error("offline"));

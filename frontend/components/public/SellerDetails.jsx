@@ -6,9 +6,9 @@
  *           opens the seller's name, business number and city, with one line
  *           on why the law asks for them (Consumer Protection Law §14ג).
  *           The number is not in the visible text until she opens it.
- * Does NOT: know where the details come from: the order menu and the buyer's
- *           order page pass them, the other sales pass `load`, which runs on
- *           the first opening. Never on the public business page.
+ * Does NOT: know where the details come from: the owner's own order screens
+ *           and the buyer's order page pass them, a sale passes `load`, which
+ *           runs on the first opening. Never on the public business page.
  * Related:  components/public/OrderSheet.jsx (before the order) ·
  *           app/[locale]/order/[id]/OrderStatusClient.jsx (after it) ·
  *           components/public/NotAPartyLine.jsx and
@@ -30,13 +30,13 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string }} props
- *   number: empty → «עוד לא הוזן» (the owner's preview only; a buyer's menu always has one).
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
+ *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller" }) {
+export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
   const t = useTranslations("directory.seller");
   const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
@@ -81,6 +81,7 @@ export default function SellerDetails({ name = "", number, city, load = null, in
       />
       <div id={panelId} hidden={!open} className="mt-1 space-y-1" data-testid={`${testId}-details`}>
         {panel}
+        {children}
       </div>
     </div>
   );

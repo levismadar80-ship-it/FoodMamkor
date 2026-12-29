@@ -167,7 +167,10 @@ def build_email(  # noqa: PLR0913 — one mail, its optional parts
 
 
 def create_confirm_token(
-    producer_id: UUID, now: datetime | None = None, faq_id: UUID | None = None
+    producer_id: UUID,
+    now: datetime | None = None,
+    faq_id: UUID | None = None,
+    owner_id: UUID | None = None,
 ) -> str:
     now = now or datetime.now(timezone.utc)
     payload: dict[str, Any] = {
@@ -178,6 +181,9 @@ def create_confirm_token(
     }
     if faq_id is not None:
         payload["faq_id"] = str(faq_id)
+    # MEH-3256: the account it is mailed to (business_owner.link_still_hers).
+    if owner_id is not None:
+        payload["owner_id"] = str(owner_id)
     token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
     return token
 
@@ -186,6 +192,13 @@ def decode_confirm_token(token: str) -> tuple[UUID, UUID | None] | None:
     """The producer id and the answer the email asked about (if any), or None
     on ANY failure (signature, expiry, missing `exp`, other scope, malformed
     id). Never raises."""
+    link = decode_confirm_link(token)
+    return (link[0], link[1]) if link is not None else None
+
+
+def decode_confirm_link(token: str) -> tuple[UUID, UUID | None, UUID | None] | None:
+    """As decode_confirm_token, plus the account the email went to (None on a
+    link made before MEH-3256's follow-up, 27/12/2026)."""
     try:
         token_obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
         JWTClaimsRegistry(exp={"essential": True}).validate(token_obj.claims)
@@ -196,8 +209,11 @@ def decode_confirm_token(token: str) -> tuple[UUID, UUID | None] | None:
         return None
     try:
         faq_id = claims.get("faq_id")
-        return UUID(str(claims.get("producer_id"))), (
-            UUID(str(faq_id)) if faq_id else None
+        owner_id = claims.get("owner_id")
+        return (
+            UUID(str(claims.get("producer_id"))),
+            UUID(str(faq_id)) if faq_id else None,
+            UUID(str(owner_id)) if owner_id else None,
         )
     except (TypeError, ValueError):
         return None
@@ -430,7 +446,9 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 continue
             claimed = True
             old = _old_answer(db, pid, now)
-            token = create_confirm_token(pid, now, faq_id=old[0] if old else None)
+            token = create_confirm_token(
+                pid, now, faq_id=old[0] if old else None, owner_id=owner.id
+            )
             # MEH-3194: value first — last month's bookings and views.
             subject, body = build_email(
                 cand.name,

@@ -194,6 +194,9 @@ def test_preview_sends_nothing_and_confirm_sends_one_order(client, db, on):
     assert preview["preview"] is True and preview["applied"] is False
     assert preview["total_ils"] == 56
     assert preview["customer_name"] == "דנה לוי"
+    # The app is not given the seller's number, so it says where she reads it.
+    assert "פרטי המוכר" in preview["next_step"]
+    assert "business_id_number" not in str(preview)
     assert _count(db, me) == 0
 
     confirmed = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
@@ -348,6 +351,54 @@ def test_a_price_change_after_the_preview_makes_it_stale(client, db, on):
     assert _count(db, me) == 0
 
 
+def test_a_price_change_after_the_requote_still_refuses_the_order(
+    client, db, on, monkeypatch
+):
+    """The confirm re-quotes, then sends: a price the business changes in
+    between is caught by create_order under its locks (agreed), so no order
+    goes out at a price she was not shown."""
+    from app.services import mcp_customer_orders
+
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    real_quote = mcp_customer_orders._quote
+
+    def quote_then_price_moves(ctx, cart_):
+        quote = real_quote(ctx, cart_)
+        shop.bread.price_min = shop.bread.price_max = 280
+        db.commit()
+        return quote
+
+    monkeypatch.setattr(mcp_customer_orders, "_quote", quote_then_price_moves)
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert create_module.PRICE_MOVED_DETAIL["message"] in _error(
+        _call(client, token, "send_order", yes)
+    )
+    assert _count(db, me) == 0
+
+
+def test_a_retry_after_the_price_changed_says_already_sent(client, db, on):
+    """Review 27/12: the order went out, its answer was lost, then the price
+    changed. The retry used to say «does not match», and the assistant would
+    send it again."""
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    sent = _ok(_call(client, token, "send_order", yes))
+    shop.bread.price_min = shop.bread.price_max = 280
+    db.commit()
+    again = _ok(_call(client, token, "send_order", yes))
+    assert again["already_sent"] is True
+    assert again["order"]["id"] == sent["order"]["id"]
+    assert _count(db, me) == 1
+
+
 def test_a_cancel_token_dies_when_the_order_changes(client, db, on):
     me = _buyer(db)
     order = stored_order(db, _shop(db), user_id=me.id)
@@ -410,3 +461,18 @@ def test_she_can_cancel_a_guest_order_on_her_verified_phone(client, db, on):
     assert _ok(_call(client, token, "cancel_my_order", yes))["order"]["status"] == (
         "cancelled"
     )
+
+
+def test_send_order_takes_a_dishs_add_ons():
+    # MEH-4467 (handover bug 11): quote_order took option_ids and send_order
+    # refused them, so a dish with a required add-on could not be sent.
+    from app.services import mcp_customer_orders as tools
+
+    product, opt = uuid.uuid4(), uuid.uuid4()
+    line = tools._cart_line(
+        {"product_id": str(product), "qty": 1, "option_ids": [str(opt), str(opt)]}
+    )
+    assert line["option_ids"] == [str(opt), str(opt)]
+    schema = next(t for t in tools.ORDER_TOOLS if t["name"] == "send_order")
+    item = schema["inputSchema"]["properties"]["items"]["items"]
+    assert "option_ids" in item["properties"]

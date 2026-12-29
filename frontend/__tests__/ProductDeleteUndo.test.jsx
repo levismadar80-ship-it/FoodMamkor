@@ -44,7 +44,8 @@ async function open() {
   await tick();
 }
 function remove(name) {
-  fireEvent.click(screen.getByRole("button", { name: P.card.delete_aria_template.replace("{name}", name) }));
+  fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.questions.menu_aria.replace("{item}", name) }));
+  fireEvent.click(screen.getByRole("menuitem", { name: P.delete_confirm.confirm }));
   fireEvent.click(screen.getByRole("button", { name: P.delete_confirm.confirm }));
 }
 
@@ -199,5 +200,19 @@ describe("undo a product delete", () => {
     await tick(UNDO_MS);
     expect(names()).toEqual(["חלה", "לחם שיפון", "פוקצ'ה"]);
     expect(screen.getByText(P.errors.delete_failed)).toBeTruthy();
+  });
+
+  it("deleting the same product again closes its «not deleted»; another product's stays", async () => {
+    api.delete.mockRejectedValue(new Error("500"));
+    await open();
+    remove("חלה");
+    await tick(UNDO_MS);
+    remove("לחם שיפון");
+    expect(screen.getByText(P.errors.delete_failed)).toBeTruthy();
+    await tick();
+    fireEvent.click(screen.getByTestId("toast-action"));
+    remove("חלה");
+    expect(screen.queryByText(P.errors.delete_failed)).toBeNull();
+    expect(screen.getByText(P.toast_deleted)).toBeTruthy();
   });
 });

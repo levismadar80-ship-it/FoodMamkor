@@ -3,8 +3,9 @@ stayed, once; when it is back at the goal everyone hears it, once.
 
 Before: a leave reverted funded → open silently, and the one-way latch
 (funded_notified_at, MEH-1651) meant a re-crossing sent nothing either.
-The latch stays one-way; two more one-way stamps bound each participant to
-three emails in all, however often the group flaps. The business, which
+The latch stays one-way; two more stamps bound each participant to three
+emails in all, however often the group flaps, and whoever joins later still
+hears once that the group reached its goal (MEH-4467). The business, which
 prepares by the count, hears every drop and every return (MEH-4467).
 """
 
@@ -114,17 +115,48 @@ def test_back_at_goal_mails_every_member_once(client, db, mail):
     ]
 
 
-def test_a_second_flap_is_told_to_the_business_only(client, db, mail):
+def test_a_second_flap_is_told_to_the_business_and_the_new_member(client, db, mail):
     gb, (a, _b) = _funded_group(db)
     _leave(client, gb, a)
     newcomer = _join(client, db, gb, "new@example.com")
     _leave(client, gb, newcomer)
     _join(client, db, gb, "again@example.com")
-    assert [kind for kind, *_ in _to_members(mail)] == ["below", "funded"]
+    # Whoever was told once is not told again; the one who joined since is.
+    assert _to_members(mail)[2:] == [("funded", ["again@example.com"], None)]
     assert [kind for kind, *_ in _to_business(mail)] == [
         "group_buy_below_goal_business",
         "group_buy_back_at_goal_business",
     ] * 2
+
+
+def test_whoever_waits_below_the_goal_hears_when_it_is_reached(client, db, mail):
+    """Her join email says «נעדכן במייל כשהקבוצה תגיע ליעד», on any flap."""
+    gb, (a, b) = _funded_group(db)
+    _leave(client, gb, a)
+    newcomer = _join(client, db, gb, "new@example.com")  # back at the goal
+    _leave(client, gb, newcomer)
+    _leave(client, gb, b)
+    mail.clear()
+    _join(client, db, gb, "first@example.com")
+    assert _to_members(mail) == []
+    _join(client, db, gb, "second@example.com")
+    assert _to_members(mail) == [
+        ("funded", ["first@example.com", "second@example.com"], None)
+    ]
+
+
+def test_a_late_joiner_is_not_told_twice(client, db, mail):
+    gb, (a, _b) = _funded_group(db)
+    _leave(client, gb, a)
+    newcomer = _join(client, db, gb, "new@example.com")
+    _join(client, db, gb, "late@example.com")  # told on joining (MEH-3289)
+    _leave(client, gb, newcomer)
+    mail.clear()
+    gb.min_participants = 3
+    gb.status = "open"
+    db.commit()
+    _join(client, db, gb, "again@example.com")
+    assert _to_members(mail) == [("funded", ["again@example.com"], None)]
 
 
 def test_the_business_hears_the_count_and_the_goal(client, db, mail):
