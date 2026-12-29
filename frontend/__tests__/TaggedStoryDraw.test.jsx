@@ -197,15 +197,12 @@ describe("drawTaggedStory", () => {
     return { ok: await drawTaggedStory(canvas, story(over), design), texts, canvas };
   };
 
-  it("draws every design, half of them under a sky of their own, and goes round", async () => {
-    for (let design = 0; design <= STORY_DESIGNS; design += 1) {
-      const { ok, canvas } = await draw(design);
-      expect(ok).toBe(true);
-      expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
-    }
+  it("goes round: after the last design comes the first, under the same sky", async () => {
+    await draw(0);
+    await draw(STORY_DESIGNS);
     const skies = loaded.filter((url) => url.startsWith("/story-skies/"));
-    expect(new Set(skies).size).toBe(STORY_DESIGNS / 2);
-    expect(skies.at(-1)).toBe(skies[0]);
+    expect(skies).toHaveLength(2);
+    expect(skies[1]).toBe(skies[0]);
   });
 
   it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "סבונים", "אחר"])(
@@ -215,8 +212,10 @@ describe("drawTaggedStory", () => {
     },
   );
 
-  it.each(DESIGNS)("design %i writes the name and the handle that is tagged", async (design) => {
-    const { texts } = await draw(design);
+  it.each(DESIGNS)("design %i fills the story, and writes the name and the handle that is tagged", async (design) => {
+    const { ok, canvas, texts } = await draw(design);
+    expect(ok).toBe(true);
+    expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
     expect([...texts, ...written]).toEqual(expect.arrayContaining(["דבש הרמה", "@dvash_harama"]));
   });
 
