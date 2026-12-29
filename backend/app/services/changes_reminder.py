@@ -9,7 +9,7 @@ Does NOT: send the request itself (routers/admin_decisions.py), record «done»
           (routers/producer_me_review.py request_producer_review), or chase a
           draft (pending_nudge.py).
 Related:  services/admin_pending_reminder.py (the digest reads owner_owes_changes),
-          app/startup.py _run_followup_job (the daily run).
+          app/startup.py _run_followup_job (calls run_changes_reminders).
 History:  MEH-4467 (creation; copy approved by Sapir 30/12/2026).
 """
 
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
+from app.sentry import capture_background_exception
 from app.services import owner_email_prefs as prefs
 from app.services.business_owner import owner_account
 from app.services.email import send_email
@@ -131,3 +132,13 @@ def send_changes_reminders(db: Session) -> int:
             db.rollback()
             logger.warning("[CHANGES-REMINDER] one business failed", exc_info=True)
     return sent
+
+
+def run_changes_reminders(db: Session) -> None:
+    """The daily job's step: a crash is reported and never stops the next one."""
+    try:
+        logger.info("[CHANGES-REMINDER] sent=%s", send_changes_reminders(db))
+    except Exception as exc:  # noqa: BLE001 — see the docstring
+        db.rollback()
+        capture_background_exception(exc, task="changes_reminder")
+        logger.exception("[CHANGES-REMINDER] daily run crashed")

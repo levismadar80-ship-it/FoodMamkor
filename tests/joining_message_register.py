@@ -292,7 +292,7 @@ ELSEWHERE: dict[str, Says | No | Gap] = {
 JOB_STEPS: dict[str, str | No | Gap] = {
     # the 12:00 job (startup._run_followup_job)
     "send_due_followups": "the four emails after an approval (SILENCE: approved)",
-    "send_changes_reminders": "a business that owes us changes (SILENCE: changes)",
+    "run_changes_reminders": "a business that owes us changes (SILENCE: changes)",
     "send_pending_nudges": "the reminders of a draft (SILENCE: draft)",
     "send_holiday_hours_emails": No("a page that is live"),
     "send_freshness_emails": No("a page that is live and was not touched"),

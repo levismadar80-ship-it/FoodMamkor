@@ -304,18 +304,6 @@ async def _init_db_background(app: FastAPI) -> None:
         app.state.alembic_head = "unknown"
 
 
-def _run_changes_reminders(db: Any) -> None:
-    """MEH-4467: a business that was asked for changes and did not answer."""
-    from app.services.changes_reminder import send_changes_reminders
-
-    try:
-        log.info("[CHANGES-REMINDER] sent=%s", send_changes_reminders(db))
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="changes_reminder")
-        log.error("[CHANGES-REMINDER] daily run crashed", exc_info=True)
-
-
 def _run_holiday_hours(db: Any) -> None:
     """MEH-4568: the pre-holiday hours email, inside the daily tick. A crash
     is reported and never stops the jobs after it."""
@@ -349,6 +337,7 @@ def _run_followup_job() -> None:
     """
     from app.database import SessionLocal
     from app.services.onboarding_followup import send_due_followups
+    from app.services.changes_reminder import run_changes_reminders
     from app.services.pending_nudge import send_pending_nudges
     from app.services.page_freshness import send_freshness_emails
     from app.services.page_freshness_digest import send_stale_digest
@@ -394,8 +383,8 @@ def _run_followup_job() -> None:
             capture_background_exception(exc, task="pending_nudge")
             log.error("[PENDING-NUDGE] daily run crashed", exc_info=True)
 
-        # MEH-4467: day 3 and day 10 after a request for changes.
-        _run_changes_reminders(db)
+        # MEH-4467: day 3 and day 10 after a request for changes. Never raises.
+        run_changes_reminders(db)
 
         # Page freshness: the monthly "is everything still correct?" email
         # shares the daily tick. Off until `page_freshness_enabled` is set.

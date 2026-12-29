@@ -463,3 +463,18 @@ def test_the_reminder_counts_as_mail_of_that_day(db, sent):
     send_changes_reminders(db)
     db.refresh(producer)
     assert prefs.mailed_recently(producer)
+
+
+def test_a_crash_of_the_reminders_does_not_stop_the_daily_job(db, monkeypatch):
+    def crash(_db):
+        raise RuntimeError("boom")
+
+    reported = []
+    monkeypatch.setattr(changes_reminder, "send_changes_reminders", crash)
+    monkeypatch.setattr(
+        changes_reminder,
+        "capture_background_exception",
+        lambda exc, task: reported.append((str(exc), task)),
+    )
+    changes_reminder.run_changes_reminders(db)
+    assert reported == [("boom", "changes_reminder")]
