@@ -3,32 +3,40 @@ Module:   registration_reminders
 Purpose:  The evening before an event or a one-off workshop, each person who
           signed up on the site gets one reminder with the time, the place and
           her cancel link (MEH-3312). Fewer no-shows; a seat that will not be
-          used can still go to someone.
-Touches:  registrations (reminder_sent_at stamp), events / experiences
-          (read), Resend via registration_emails (after the commit).
-Does NOT: remind a recurring workshop's sign-up with no date — "tomorrow" is
-          unknown. One booked for a date is reminded the evening before that
-          date (MEH-3441). Does not decide the hour
+          used can still go to someone. The same evening, the business of a
+          workshop two days ahead with fewer people than its minimum gets
+          one email (MEH-4467).
+Touches:  registrations (reminder_sent_at stamp), events (read), experiences
+          (min_notice_for stamp), Resend via registration_emails (after the
+          commit).
+Does NOT: cancel a workshop below its minimum: the business decides, and its
+          cancel already mails the registrants. Does not remind a recurring
+          workshop's sign-up with no date — "tomorrow" is unknown. One
+          booked for a date is reminded the evening before that date (MEH-3441). Does not decide the hour
           (services/hebrew_calendar.py, REGISTRATION_REMINDER_CRON).
 Related:  services/booking_cancellations.py::registrant_message (same values
           as every registrant email); startup.py::register_scheduler_jobs
 History:  MEH-3312 (creation); MEH-3441 (dated workshop sign-ups);
           MEH-4467 (its job moved here from startup.py; Shabbat and festivals;
-          an item put off after its reminder is reminded again)
+          an item put off after its reminder is reminded again; the email
+          about a workshop below its minimum)
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
-from typing import Any
+from datetime import date, time, timedelta
+from typing import Any, NamedTuple
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.models.models import Event, Experience, Registration
+from app.config import settings
+from app.models.models import Event, Experience, Producer, Registration, User
 from app.sentry import capture_background_exception
 from app.services.booking_cancellations import is_test_item, registrant_message
+from app.services.email_dates import in_sentence_he
+from app.services.experience_sessions import taken, upcoming
 from app.services.hebrew_calendar import is_evening_run
 from app.services.job_heartbeat import (
     EVENING_REMINDER_HOUR,
@@ -37,7 +45,12 @@ from app.services.job_heartbeat import (
     cron_monitor_config,
     heartbeat,
 )
-from app.services.registration_emails import send_registration_reminder
+from app.services.producer_listing import is_business
+from app.services.registration_emails import (
+    send_owner_below_minimum,
+    send_registration_reminder,
+)
+from app.services.registrations import registered_counts
 from app.utils.clock import israel_day_start, israel_today, utc_now
 
 logger = logging.getLogger(__name__)
@@ -129,6 +142,87 @@ def send_registration_reminders(db: Session, today: date | None = None) -> int:
     return sent
 
 
+# How far ahead the business hears: time to tell people, and to cancel.
+MINIMUM_NOTICE_DAYS = 2
+
+
+class _Occasion(NamedTuple):
+    at: time | None
+    signed_up: int  # on the site
+    off_site: int  # the business's own count
+
+
+def _occasions(db: Session, ex: Experience, day: date) -> list[_Occasion]:
+    """What takes place on `day`: each of a recurring workshop's dates there,
+    or the workshop itself (a course by its first meeting)."""
+    if not ex.is_recurring:
+        signed_up = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[list-item, call-overload]
+        return [_Occasion(ex.event_time, signed_up, int(ex.participants_count or 0))]  # type: ignore[arg-type]
+    counts = taken(db, ex)
+    out: list[_Occasion] = []
+    for s in upcoming(ex):
+        if s["date"] == day.isoformat():
+            at = time.fromisoformat(s["time"])
+            out.append(_Occasion(at, counts.get((day, at), 0), s["participants_count"]))
+    return out
+
+
+def send_minimum_notices(db: Session, today: date | None = None) -> int:
+    """MEH-4467: the page says «נפתחת ב-N נרשמים לפחות», and nobody was told
+    when N was not reached. Stamp, commit, then send. Returns how many emails
+    went out. Only sign-ups on the site: with another method the site does not
+    know how many joined."""
+    day = (today or israel_today()) + timedelta(days=MINIMUM_NOTICE_DAYS)
+    workshops = (
+        db.query(Experience)
+        .join(User, Experience.host_user_id == User.id)
+        .join(Producer, User.producer_id == Producer.id)
+        .filter(
+            # A minimum of 1 is not shown on the page either.
+            Experience.min_participants > 1,
+            Experience.registration_method == "site_form",
+            User.email.isnot(None),
+            Experience.is_active.is_(True),
+            Experience.status != "rejected",
+            is_business(),
+            or_(Experience.is_recurring.is_(True), Experience.event_date == day),
+            Experience.min_notice_for.is_distinct_from(day),
+        )
+        .with_for_update(of=Experience, skip_locked=True)
+        .all()
+    )
+    queued: list[dict[str, Any]] = []
+    for ex in workshops:
+        for at, signed_up, off_site in _occasions(db, ex, day):
+            people = signed_up + off_site
+            # An edit in review does not hide people who already signed up; a
+            # workshop that was never approved has none, and no page.
+            shown = ex.status == "approved" or signed_up > 0
+            if not shown or people >= ex.min_participants:
+                continue
+            ex.min_notice_for = day  # type: ignore[assignment]
+            queued.append(
+                {
+                    "to": str(ex.host.email),
+                    "title": str(ex.title or ""),
+                    "when": in_sentence_he(day, at),
+                    "people": people,
+                    "minimum": int(ex.min_participants),
+                    "manage_url": f"{settings.frontend_url}/producer/dashboard/experiences",
+                    "test_cause": is_test_item(ex),
+                }
+            )
+    db.commit()
+    sent = 0
+    for mail in queued:
+        try:
+            send_owner_below_minimum(**mail)
+            sent += 1
+        except Exception:  # noqa: BLE001 — logged; the next one still goes out
+            logger.exception("workshop minimum notice failed")
+    return sent
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed evening raises an issue.
 @heartbeat(
     "registration-reminder-daily",
@@ -136,20 +230,26 @@ def send_registration_reminders(db: Session, today: date | None = None) -> int:
 )
 def run_registration_reminder_job() -> None:
     """MEH-3312: the evening-before reminder to on-site registrants. At the
-    day's one hour (hebrew_calendar). Fresh session per run; any exception is
-    swallowed so the scheduler thread never dies."""
+    day's one hour (hebrew_calendar), then the emails about workshops below
+    their minimum. Each has its own try, so one never costs the other its
+    evening; any exception is swallowed so the scheduler thread never dies."""
     if not is_evening_run(EVENING_REMINDER_HOUR, late=3):
         return
     from app.database import SessionLocal
 
     db = SessionLocal()
     try:
-        sent = send_registration_reminders(db)
-        logger.info("[REG-REMINDER] daily run complete sent=%s", sent)
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="registration_reminder")
-        logger.error("[REG-REMINDER] daily run crashed", exc_info=True)
+        for step, send in (
+            ("registration_reminder", send_registration_reminders),
+            ("workshop_minimum", send_minimum_notices),
+        ):
+            try:
+                sent = send(db)
+                logger.info("[REG-REMINDER] %s complete sent=%s", step, sent)
+            except Exception as exc:
+                db.rollback()
+                capture_background_exception(exc, task=step)
+                logger.error("[REG-REMINDER] %s crashed", step, exc_info=True)
     finally:
         db.close()
 

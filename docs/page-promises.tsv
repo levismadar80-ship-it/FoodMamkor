@@ -155,7 +155,7 @@ ExperienceUpdate	sessions	held	tests/test_meh3441_session_signups.py::test_a_dat
 ExperienceUpdate	event_date,event_time,course_meetings	held	tests/test_meh3227_event_change_emails.py::test_a_course_with_a_new_meeting_and_place_sends_one_email	
 ExperienceUpdate	is_recurring,recurring_schedule,by_arrangement	text	-	«כל יום ג׳», «בתיאום»: no date to hold
 ExperienceUpdate	max_participants,participants_count	held	tests/test_meh2763_registrations.py::test_full_experience_answers_409_even_for_a_listed_email	
-ExperienceUpdate	min_participants	gap	MEH-4467	«נפתחת ב-N נרשמים לפחות»: shown, and nobody is told when it is not reached. An email to the business waits for Sapir's wording
+ExperienceUpdate	min_participants	held	tests/test_workshop_minimum_notice.py::test_below_the_minimum_tells_the_business_once	Two evenings before, the business is told; the business decides
 ExperienceUpdate	price_per_person,price_on_request	by-person	backend/app/services/seller_details.py	paid to the business, not on the site; the sign-up email says to whom
 ExperienceUpdate	registration_method,registration_url	held	tests/test_meh2763_registrations.py::test_other_methods_take_no_site_signups	
 EventUpdate	title,description,category,city,location,image_url,lat,lng	text	-	what the event is and where

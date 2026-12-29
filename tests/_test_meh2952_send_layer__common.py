@@ -1324,6 +1324,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_owner_new_registration",
         "send_email",
     ): (1, OWN, "wrapper param ← producer.is_test / host_test_cause(host)"),
+    ("services/registration_emails.py", "send_owner_below_minimum", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← is_test_item(workshop) (MEH-4467)",
+    ),
     ("services/registration_emails.py", "send_owner_cancellation", "send_email"): (
         1,
         OWN,

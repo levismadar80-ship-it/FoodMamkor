@@ -1025,6 +1025,7 @@ experiences (
 
   max_participants int, participants_count int,  -- count: host-reported, clamped to max (MEH-2663); not counted while there are upcoming dates (MEH-4799)
   min_participants int,              -- nullable; minimum to run, ≤ max or 422 (MEH-2665, migration c4d8e1f05a27)
+  min_notice_for date,               -- MEH-4467: the day the business was told is below the minimum; NULL = never (migration d2f7a4c9e6b1)
   price_per_person numeric(10,2),    -- NULL/0 = free, unless price_on_request
   price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK experiences_price_on_request_check: then price_per_person NULL/0
   requirements text,                 -- "what to bring / prerequisites"

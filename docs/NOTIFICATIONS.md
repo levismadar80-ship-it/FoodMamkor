@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-111 send sites · 108 on a single channel.
+112 send sites · 109 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -110,6 +110,7 @@
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |
 | `services/registration_emails.py` | `_send_rows` | מייל | לקוחה |
+| `services/registration_emails.py` | `send_owner_below_minimum` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_cancellation` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_new_registration` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_registrant_course_changed` | מייל | לקוחה |

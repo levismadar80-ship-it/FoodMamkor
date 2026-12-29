@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1478 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -53,7 +53,7 @@
 | `email_outbox` | 14 | — |
 | `ended_sessions` | 4 | — |
 | `events` | 22 | producers |
-| `experiences` | 36 | users |
+| `experiences` | 37 | users |
 | `favorite_alerts` | 14 | producers, users |
 | `favorite_share_links` | 4 | users |
 | `favorites` | 4 | producers, users |
@@ -943,6 +943,7 @@
 | `lng` | `FLOAT` | yes |  |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `min_participants` | `INTEGER` | yes |  |  | business |
+| `min_notice_for` | `DATE` | yes |  |  | business |
 | `participants_count` | `INTEGER` | yes | app: `0` |  | business |
 | `price_per_person` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |

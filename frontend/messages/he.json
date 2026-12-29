@@ -4438,6 +4438,7 @@
         "registration_updated": "עדכון על הרשמה לאירוע, לנרשמים",
         "pickup_updated": "מקום איסוף או אלרגנים השתנו, למי שמחכה לאיסוף",
         "registration_reminder": "תזכורת לפני אירוע או סדנה, לנרשמים",
+        "workshop_below_minimum": "סדנה שלא הגיעה למינימום, לעסק",
         "owner_new_interest": "מתעניין חדש בחוויה, לעסק",
         "interest_date_opened": "נפתח מועד לחוויה, למתעניינים",
         "delivery_city_opened": "משלוחים הגיעו לעיר חדשה, ללקוח",

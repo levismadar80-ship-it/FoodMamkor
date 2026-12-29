@@ -277,6 +277,51 @@ def send_owner_cancellation(
     )
 
 
+# ---------- MEH-4467: a workshop below its minimum, two evenings before ----------
+
+
+def send_owner_below_minimum(  # noqa: PLR0913 — the facts of one email
+    to: str,
+    title: str,
+    when: str,
+    people: int,
+    minimum: int,
+    manage_url: str,
+    *,
+    test_cause: bool = False,
+) -> None:
+    """The page says the workshop opens at `minimum` sign-ups; the business
+    decides whether it takes place. Copy approved by Sapir on 29/12/2026, word
+    for word: change it only with a new approval."""
+    title = _one_line(title)
+    subject = f"«{title}»: עוד לא הגעתם למינימום"
+    facts = (
+        f"הסדנה «{title}» מתקיימת {when}. "
+        f"נרשמו {people}, והמינימום שקבעתם הוא {minimum}."
+    )
+    choice = (
+        "אם היא מתקיימת בכל זאת, אין צורך לעשות דבר. אם לא, אפשר לבטל אותה "
+        "בלוח הבקרה, ונשלח מייל למי שנרשמו באתר."
+    )
+    body = (
+        f"שלום,\n{facts}\n\n{choice}\n\n{OWNER_LIST_LABEL}: {manage_url}\n\nצוות מהמקור"
+    )
+    e = html_escape
+    html = _shell(
+        e(subject),
+        f"{greeting_html('שלום,')}{e(facts)}<br><br>\n{e(choice)}",
+        _button(manage_url, OWNER_LIST_LABEL),
+    )
+    send_email(
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="workshop_below_minimum",
+    )
+
+
 # ---------- MEH-3227 (D1): the visitor's sign-up was cancelled or moved ----------
 # Copy approved by Sapir on 14/11/2026 (copy doc «קופי לאישור — ביטולים
 # והודעות ללקוחות», «מאשרת הכל»). Gender-neutral (ADR-037).
