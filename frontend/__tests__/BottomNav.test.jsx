@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
+import { fingerPlace } from "@/lib/use-bar-mark";
 import { offerListMap } from "@/lib/card-view";
 
 const pathnameRef = { current: "/" };
@@ -453,6 +454,66 @@ describe("BottomNav", () => {
     userRef.current = null;
     render(<BottomNav />);
     expect(screen.getByText("חשבון")).toBeInTheDocument();
+  });
+});
+
+// Sapir 29/12: as Framework7's bar, in both directions. The movement itself: spec 74.
+describe("the mark under a finger", () => {
+  // Three tabs of 100px, from x=20.
+  const bar = { left: 20, right: 320, count: 3 };
+
+  it.each([
+    [true, 270, 0, 0],
+    [true, 70, 2, 200],
+    [true, 200, 1, 70],
+    [false, 70, 0, 0],
+    [false, 270, 2, 200],
+    [false, 200, 1, 130],
+  ])("counts from the start edge (rtl %s, finger at %i)", (rtl, x, slot, offset) => {
+    expect(fingerPlace({ ...bar, rtl, x })).toEqual({ slot, offset });
+  });
+
+  it.each([true, false])("stays inside the bar when the finger leaves it (rtl %s)", (rtl) => {
+    expect(fingerPlace({ ...bar, rtl, x: -500 })).toEqual(rtl ? { slot: 2, offset: 200 } : { slot: 0, offset: 0 });
+    expect(fingerPlace({ ...bar, rtl, x: 900 })).toEqual(rtl ? { slot: 0, offset: 0 } : { slot: 2, offset: 200 });
+  });
+
+  const touch = (target, type, clientX, pointerId = 1) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
+    Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: pointerId } });
+    act(() => { target.dispatchEvent(event); });
+  };
+  const setup = () => {
+    pathnameRef.current = "/";
+    const { container } = render(<BottomNav />);
+    const pill = container.querySelector("[data-bottom-nav-pill]");
+    pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320 });
+    return { pill, slot: () => container.querySelector("[data-bottom-nav-indicator]").dataset.selectedIndex };
+  };
+
+  it("follows the finger and opens the tab it is lifted from, not the one it landed on", () => {
+    const { pill, slot } = setup();
+    touch(pill, "pointerdown", 70);
+    expect(pill).toHaveAttribute("data-held");
+    touch(document, "pointermove", 170);
+    expect(slot()).toBe("1");
+    expect(pill.style.getPropertyValue("--finger")).toBe("100px");
+    // A second finger does not take the mark.
+    touch(document, "pointermove", 270, 2);
+    expect(slot()).toBe("1");
+    touch(document, "pointerup", 170);
+    expect(slot()).toBe("1");
+    expect(pill).not.toHaveAttribute("data-held");
+    expect(pill.style.getPropertyValue("--finger")).toBe("");
+  });
+
+  it("returns to the open tab when the touch is cancelled, and opens nothing", () => {
+    const { pill, slot } = setup();
+    touch(pill, "pointerdown", 270);
+    expect(slot()).toBe("2");
+    touch(document, "pointercancel", 270);
+    expect(slot()).toBe("0");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
