@@ -102,18 +102,21 @@ WORKSHOP = VISIT | {
     "recurring_schedule": ("בכל יום שלישי", "read only on a weekly workshop"),
     "sessions": ([_at(D2)], "dates sent for a one-date workshop are dropped"),
     "course_meetings": ([_at(D2), _at(D3)], TOLD),
+    "cancels_people": (0, "the owner's yes to a number she was shown, not a detail"),
 }
 # The other shapes of a workshop: only what the shape can change.
 PER_SHAPE = ("max_participants", "registration_method", "is_active", "event_date")
 SHARED = {name: VISIT[name] for name in (*PER_SHAPE, "event_time")}
 OWN_DATE = "her sign-up carries its own date from the list (MEH-3441)"
+# The owner was shown how many people the save cancels, and agreed.
+AGREED = {"cancels_people": 2}
 DATES = SHARED | {
     "event_date": (D2.isoformat(), OWN_DATE),
     "event_time": ("16:00", OWN_DATE),
-    "is_recurring": (False, TOLD),
+    "is_recurring": (False, TOLD, AGREED),
     "by_arrangement": (True, OWN_DATE),
     "recurring_schedule": ("בכל יום שלישי", OWN_DATE),
-    "sessions": ([_at(D2)], TOLD),
+    "sessions": ([_at(D2)], TOLD, AGREED),
     "course_meetings": ([_at(D2), _at(D3)], REFUSED),
     "participants_count": (3, REFUSED),  # counted per date (MEH-4799)
 }
@@ -590,7 +593,9 @@ def _holders_of_bread(db):
     noa = make_user(db, email="noa@ordered.example.com")
     order = stored_order(db, shop, "confirmed", user_id=noa.id)
     line = {"name": "חלה", "unit_price_agorot": 2800, "qty": 1}
-    db.add_all([row, ProductOrderItem(order_id=order.id, product_id=shop.bread.id, **line)])
+    db.add_all(
+        [row, ProductOrderItem(order_id=order.id, product_id=shop.bread.id, **line)]
+    )
     db.commit()
     return shop, f"/producers/me/products/{shop.bread.id}"
 

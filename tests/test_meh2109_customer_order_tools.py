@@ -374,7 +374,7 @@ def test_a_price_change_after_the_requote_still_refuses_the_order(
 
     monkeypatch.setattr(mcp_customer_orders, "_quote", quote_then_price_moves)
     yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
-    assert create_module.PRICE_MOVED_DETAIL in _error(
+    assert create_module.PRICE_MOVED_DETAIL["message"] in _error(
         _call(client, token, "send_order", yes)
     )
     assert _count(db, me) == 0

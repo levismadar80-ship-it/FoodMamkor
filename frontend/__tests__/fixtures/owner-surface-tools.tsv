@@ -19,6 +19,8 @@ POST /events	events
 GET /events/mine	events
 DELETE /events/{event_id}	events
 GET /events/{event_id}	none: a public read; signing in only adds detail
+POST /upload/person-photo/consent	none: admin only
+POST /upload/person-photo/orders	none: customer or visitor action, not a business tool
 PUT /events/{event_id}	events
 GET /events/{event_id}/registrations	events
 POST /events/{event_id}/registrations	none: customer or visitor action, not a business tool

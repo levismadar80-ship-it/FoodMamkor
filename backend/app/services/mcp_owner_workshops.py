@@ -239,6 +239,8 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # bound: one more of them, and she is shown the new number first.
     tied = {k: v for k, v in seen.items() if k not in _TALLIES}
     tied["cancels_people"] = cancels
+    # The preview says the number, so its dry run is not asked for it again.
+    edit.cancels_people = cancels
     if not _confirm_flag(arguments):
         row = dry_run(
             db,

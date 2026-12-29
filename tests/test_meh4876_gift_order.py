@@ -98,7 +98,7 @@ def test_a_pickup_or_a_weekly_order_is_not_a_gift(
 ):
     res = send(client, _delivering(db), sent, gift=GIFT, **over)
     assert res.status_code == 422, res.text
-    assert detail in res.text
+    assert detail["code"] in res.text
     assert db.query(ProductOrder).count() == 0
 
 
@@ -112,7 +112,7 @@ def test_the_recipient_may_have_a_mobile_or_a_landline(raw, stored):
 
 @pytest.mark.parametrize("raw", ["", "123", "+1 212 555 0100", "לא יודעת"])
 def test_a_phone_that_cannot_be_dialled_is_refused(raw):
-    with pytest.raises(ValidationError, match=GIFT_PHONE_DETAIL):
+    with pytest.raises(ValidationError, match=GIFT_PHONE_DETAIL["message"]):
         GiftIn(recipient_name="נועה", recipient_phone=raw)
 
 
@@ -207,7 +207,7 @@ def test_a_recipient_without_a_phone_cannot_be_stored(db):
 
 
 def test_a_mobile_one_digit_short_is_not_taken_for_a_landline():
-    with pytest.raises(ValidationError, match=GIFT_PHONE_DETAIL):
+    with pytest.raises(ValidationError, match=GIFT_PHONE_DETAIL["message"]):
         GiftIn(recipient_name="נועה", recipient_phone="050-123-456")
 
 
@@ -218,7 +218,9 @@ def test_the_calendar_and_the_tomorrow_email_say_whom_it_is_for(db):
         feed._event(gift, datetime.now(UTC))
     )
     assert "מתנה" not in "\n".join(feed._event(plain, datetime.now(UTC)))
-    _subject, body = build_tomorrow_email("מאפייה", gift.slot_start.date(), [gift], 0)
+    _subject, body = build_tomorrow_email(
+        "מאפייה", gift.slot_start.date(), [gift], 0, {}
+    )
     assert "דנה (מתנה עבור נועה)" in body
 
 

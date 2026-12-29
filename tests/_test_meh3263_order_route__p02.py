@@ -277,6 +277,8 @@ def test_only_the_state_service_assigns_an_orders_status():
     # Control: the probe sees the one real assignment, so its silence
     # elsewhere means "none", not "blind".
     assert by_file.pop("product_order_state.py"), "the probe found no writer at all"
+    # It names the product orders and cancels a rescue bag (RescueOrder.status).
+    assert len(by_file.pop("user_deletion.py")) == 1
     # The files are a fixed list, not whatever the glob happens to find.
     assert {
         "product_order_actions.py",

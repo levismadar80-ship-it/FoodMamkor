@@ -37,7 +37,7 @@ from hypothesis.stateful import (
     run_state_machine_as_test,
 )
 
-import app.routers.experiences as experiences_router
+import app.services.experience_writes as experience_writes
 from app.models.models import Event, Experience, Registration
 from app.services import registration_reminders
 from app.utils.clock import israel_day_start, israel_today
@@ -141,7 +141,7 @@ def machine_for(kind, client, db, mails):
             self.step += 1
 
         def _page_up(self):
-            """A workshop whose date moved waits for the admin's yes, and its page
+            """A workshop whose text changed waits for the admin's yes, and its page
             opens for nobody until then."""
             return self.event.is_active and (
                 kind == "event" or self.event.status == "approved"
@@ -237,6 +237,13 @@ def machine_for(kind, client, db, mails):
 
         # ---------- what the site does ----------
 
+        @precondition(lambda self: kind == "workshop" and self._page_up())
+        @rule()
+        def rewrite_the_text(self):
+            """New words wait for the admin's yes, and the page is down till then."""
+            assert self._edit(description=f"סדנת לחם, נוסח {self.step}, עם טעימות בסוף")
+            self._after()
+
         @precondition(
             lambda self: kind == "workshop" and self.event.status != "approved"
         )
@@ -324,13 +331,13 @@ MUST_REACH = {
 
 
 @pytest.fixture
-def approved(monkeypatch):
-    """The AI check of a workshop's text says yes."""
-    verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
-    monkeypatch.setattr(experiences_router, "validate_experience", lambda _: verdict)
+def left_to_the_admin(monkeypatch):
+    """The AI check of a workshop's text does not decide."""
+    verdict = {"status": "FLAGGED", "reason": None, "suggestion": None}
+    monkeypatch.setattr(experience_writes, "validate_experience", lambda _: verdict)
 
 
-@pytest.mark.usefixtures("approved")
+@pytest.mark.usefixtures("left_to_the_admin")
 @pytest.mark.parametrize("kind", KINDS)
 def test_any_sequence_keeps_every_promise(kind, client, db, mails):
     reached.clear()
