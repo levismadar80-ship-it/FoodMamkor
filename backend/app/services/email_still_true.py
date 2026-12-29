@@ -34,10 +34,16 @@ Check = Callable[[Session, Any, datetime], bool]
 CHECKS: dict[str, Check] = {**booking_still_true.CHECKS}
 
 
-def still_true(db: Session, row: EmailOutbox, now: datetime) -> bool:
-    """A check that fails is reported and the email goes out: a bug here may
-    let one late email through, never lose them all. In a savepoint, so a
-    database error does not take the row's lock with it."""
+# About her safety: never held back by a check that could not answer.
+URGENT = frozenset({"group_buy_allergens_changed"})
+
+
+def still_true(db: Session, row: EmailOutbox, now: datetime) -> bool | None:
+    """None: the check itself failed, which is reported. The email is then asked
+    about once more in two minutes (email_outbox._handle), and if there is still
+    no answer it goes out: a bug here may let one late email through, never lose
+    them all. In a savepoint, so a database error does not take the row's lock
+    with it."""
     check = CHECKS.get(str(row.kind))
     if check is None:
         return True
@@ -47,4 +53,4 @@ def still_true(db: Session, row: EmailOutbox, now: datetime) -> bool:
     except Exception as exc:  # noqa: BLE001 — see the docstring
         capture_background_exception(exc, task="email_still_true")
         log.exception("[EMAIL-OUTBOX] check failed (kind=%s)", row.kind)
-        return True
+        return True if int(row.attempts) or row.kind in URGENT else None

@@ -160,11 +160,34 @@ def test_a_check_that_breaks_never_costs_the_email(db, resend, out, monkeypatch)
     def broken(db, _row, _now):
         db.execute(email_outbox.EmailOutbox.__table__.select().where("nonsense"))
 
-    monkeypatch.setitem(email_still_true.CHECKS, "visitor_confirmation", broken)
+    safety = "group_buy_allergens_changed"
+    for kind in ("visitor_confirmation", safety):
+        monkeypatch.setitem(email_still_true.CHECKS, kind, broken)
+        email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף")
+    db.commit()
+    _later(db)
+    # The check gets a second chance to answer; what is about her safety does
+    # not wait for it.
+    assert _kinds(out) == [safety]
+    _later(db, minutes=6)
+    assert _kinds(out) == [safety, "visitor_confirmation"]
+
+
+def test_a_check_that_answers_the_second_time_is_obeyed(db, resend, out, monkeypatch):  # noqa: F811
+    answers = [ValueError("a blip"), False]
+
+    def check(_db, _row, _now):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setitem(email_still_true.CHECKS, "visitor_confirmation", check)
     email_outbox.enqueue_email(db, "visitor_confirmation", HER, "נושא", "גוף")
     db.commit()
     _later(db)
-    assert _kinds(out) == ["visitor_confirmation"]
+    assert _later(db, minutes=6) == [("visitor_confirmation", "not_relevant")]
+    assert _kinds(out) == []
 
 
 @pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
@@ -219,11 +242,12 @@ def test_nothing_happened_and_both_leave(client, db, resend, out):  # noqa: F811
         {"event_date": (israel_today() + timedelta(days=20)).isoformat()},
         {"event_time": "21:45"},
         {"location": "הברוש 9"},
+        {"location": "הרצל 1"},
     ],
-    ids=["date", "hour", "place"],
+    ids=["date", "hour", "place", "place, the start of the old one"],
 )
 def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, edit):  # noqa: F811
-    event, owner = _site_event(db)
+    event, owner = _site_event(db, location="הרצל 12")
     _sign_up(client, event)
     _quota_day(db, resend)
     r = client.put(f"/events/{event.id}", json=edit, headers=auth_header(owner))

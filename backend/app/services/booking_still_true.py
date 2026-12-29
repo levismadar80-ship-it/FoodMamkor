@@ -53,14 +53,19 @@ def _body_lines(row: Any) -> list[str]:
     return [_one_line(line) for line in str(row.body or "").splitlines()]
 
 
-def _says_other(row: Any, facts: Iterable[tuple[str, str]]) -> bool:
+def _says_other(row: Any, facts: Iterable[tuple[str, str]], words: Any) -> bool:
     """A «label: value» line of the email no longer gives today's value.
     A label that is not in the email, or a fact with no value now, is no
-    answer either way."""
+    answer either way. «value (instead of the old one)» gives the value too."""
     lines = _body_lines(row)
     for label, value in facts:
         said = [x for x in lines if x.startswith(f"{label}: ")]
-        if value and said and not said[0].startswith(f"{label}: {_one_line(value)}"):
+        if not (value and said):
+            continue
+        now = f"{label}: {_one_line(value)}"
+        instead = words.SIGNUP_INSTEAD.partition("{old}")[0].format(new=now)
+        # The whole value: «Example 1» is not still true of «Example 12».
+        if said[0] != now and not said[0].startswith(instead):
             return True
     return False
 
@@ -92,7 +97,7 @@ def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
         facts += [(words.WHEN, when), (words.ITEM_MOVED_WHEN, when)]
     if not item.price_on_request:
         facts.append((words.PRICE, _price_in(price, words)))
-    return _says_other(row, facts)
+    return _says_other(row, facts, words)
 
 
 def _signup(*statuses: str, facts: bool = False) -> Check:
