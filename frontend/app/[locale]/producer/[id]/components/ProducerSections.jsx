@@ -58,7 +58,7 @@ import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
-import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
+import { rowEstimateAgorot, rowEstimateKey, sharedEstimateKeys } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -426,7 +426,12 @@ export default function ProducerSections({
       (signatureProduct ? t("product_price.varies") : null);
   // With an update between the tabs and the products, the heading is seen again.
   const namedByTab = !producer.posts?.length;
-  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered };
+  // Said once when two or more share it (Sapir 28/12), and after the list:
+  // nothing to read stands between «מוצרים» and the products (27/12).
+  const sharedEstimates = sharedEstimateKeys(
+    (producer.products ?? []).flatMap((/** @type {any} */ p) => orderCart?.byId.get(String(p.id)) ?? []),
+  );
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered, sharedEstimates };
 
   return (
     <>
@@ -648,7 +653,7 @@ export default function ProducerSections({
                           carry them. Each row now names its own flags — icon +
                           the same label as the sheet (MEH-2584 icon+word). */}
                       <ProductDietPills product={product} t={t} />
-                      {orderable && typeof rowEstimateAgorot(orderable) === "number" && (
+                      {orderable && typeof rowEstimateAgorot(orderable) === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
                         <p className="text-xs text-fg-muted mt-1" data-testid="order-estimate">
                           {t(rowEstimateKey(orderable), { price: shekelsText(rowEstimateAgorot(orderable)) })}
                         </p>
@@ -714,6 +719,11 @@ export default function ProducerSections({
             />
           )}
 
+          {sharedEstimates.map((key) => (
+            <p key={key} className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="order-estimate-note">
+              {t(`${key}_note`)}
+            </p>
+          ))}
           {/* MEH-3585: said ONCE for the list, not on every product sheet,
               and only while at least one product has no allergen answer.
               Sapir 27/12: after the list, with the other food notes, not

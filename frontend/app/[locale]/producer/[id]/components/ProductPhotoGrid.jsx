@@ -66,9 +66,10 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
+ *   sharedEstimates?: string[],
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered }) {
+function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   const estimate = orderable ? rowEstimateAgorot(orderable) : null;
@@ -118,7 +119,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
               ? <ProductPrice product={product} />
               : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
           </p>
-          {typeof estimate === "number" && (
+          {typeof estimate === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
             <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
               {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
             </p>
@@ -175,6 +176,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
+ *   sharedEstimates?: string[],
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */

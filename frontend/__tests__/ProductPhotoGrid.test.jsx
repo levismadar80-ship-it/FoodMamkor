@@ -31,6 +31,19 @@ function show(props) {
   return { onOpen, change };
 }
 
+describe("the final-price line on a photo", () => {
+  const range = "producer.detail.order_cart.estimate_range";
+  const menu = [orderable("a", { price_is_estimate: true })];
+  it("shows on the product when no note says it for all", () => {
+    show({ products: [product("a")], menu });
+    expect(screen.getByTestId("order-estimate")).toHaveTextContent("עד 25");
+  });
+  it("leaves the product when the note says it for all", () => {
+    show({ products: [product("a")], menu, sharedEstimates: [range] });
+    expect(screen.queryByTestId("order-estimate")).toBeNull();
+  });
+});
+
 describe("when products are shown as photos", () => {
   it("only when every product has a photo", () => {
     expect(photoGridFits([product("a"), product("b")])).toBe(true);
