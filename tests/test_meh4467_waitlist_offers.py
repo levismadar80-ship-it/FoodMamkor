@@ -121,6 +121,33 @@ class TestAnOfferThatWasLostIsMadeAgain:
         assert _cancel(client, db, "a@example.com").status_code == 200
         assert _offers(mail) == ["x@example.com"]
 
+    def test_a_place_nobody_took_goes_to_the_next_in_line(
+        self, client, db, mail, monkeypatch
+    ):
+        """One a day, each of them once, and it stops when nobody is left."""
+        monkeypatch.setattr(
+            wl,
+            "send_waitlist_offer",
+            lambda to, m, url, test_cause=False: mail.append(("offer", to, m)),
+        )
+        self._event_full(client, db, ["w@example.com", "x@example.com"])
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == ["w@example.com"]
+        assert wl.pass_on_missed_offers(db) == 0  # her day is not over
+        # Yesterday's evening run, a moment later than today's.
+        self._stamp(db, "w@example.com", timedelta(hours=23, minutes=59))
+        assert wl.pass_on_missed_offers(db) == 1
+        assert _offers(mail) == ["w@example.com", "x@example.com"]
+        self._stamp(db, "x@example.com", timedelta(hours=25))
+        assert wl.pass_on_missed_offers(db) == 0
+
+    def test_a_place_that_was_taken_is_offered_to_nobody(self, client, db, mail):
+        ev = self._event_full(client, db, ["w@example.com", "x@example.com"])
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        self._stamp(db, "w@example.com", timedelta(hours=25))
+        assert _join_event(client, ev, "stranger@example.com").status_code == 201
+        assert wl.pass_on_missed_offers(db) == 0
+
 
 @pytest.mark.parametrize("cap", [3, None], ids=["higher", "removed"])
 def test_an_event_whose_cap_is_raised_offers_its_waitlist(

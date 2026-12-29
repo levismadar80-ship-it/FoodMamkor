@@ -2129,6 +2129,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > is not held. Re-submitting the form with the same email promotes her row.
 > MEH-4801: a workshop also offers what an edit opened (a lower off-site
 > number, a higher cap), per date, once its page is up (`offer_open_places`).
+> MEH-4467: a place offered about a day ago that nobody took goes to the next
+> in line who was never offered one, once an evening, with the reminders
+> (`pass_on_missed_offers`).
 > Service: `app/services/registration_waitlist.py`.
 >
 > **MEH-4423 — «מחיר בפנייה» on workshops and events (2026-12-08, business-types
@@ -2292,7 +2295,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > - `POST /group-buys/{id}/commit` also refuses (400) when the business stopped joins («בית העסק עצר את ההצטרפות לקבוצה הזאת») or the quantity passes `max_units` («נשארו רק N יחידות…» / «קבוצת הרכישה מלאה»); a join removes her waitlist row; a join into a `funded` group also emails the business a count and a unit total (no names, MEH-1651 privacy contract).
 > - `DELETE /group-buys/{id}/commit` — in the last 24 h before the deadline, a leave that would take a `funded` group below `min_participants` is 400 «אי אפשר לבטל עכשיו: נשארו פחות מ-24 שעות, ובלעדיכם הקבוצה תרד מתחת ליעד» (Kickstarter's rule). A leave offers the freed place to the waitlist.
 > - `PATCH /group-buys/{id}/commit` `{quantity: 1–100}` — her quantity, until the deadline, within `max_units`; a smaller quantity offers the freed units to the waitlist. 20/min.
-> - `POST /group-buys/{id}/waitlist` `{quantity}` — only when the group is full (people or units); 409 when there is room or the list holds 50. `DELETE /group-buys/{id}/waitlist` — leave it (404 when not on it). 20/min. A freed place emails the first row not yet offered whose quantity fits; the place is not held; each row is offered once (same rule as the events waitlist, MEH-3314).
+> - `POST /group-buys/{id}/waitlist` `{quantity}` — only when the group is full (people or units); 409 when there is room or the list holds 50. `DELETE /group-buys/{id}/waitlist` — leave it (404 when not on it). 20/min. A freed place emails the first row not yet offered whose quantity fits; the place is not held; each row is offered once (same rule as the events waitlist, MEH-3314). MEH-4467: a place nobody took goes to the next in line about a day later (`pass_on_missed_places`, with the evening pickup reminder).
 > - `PATCH /group-buys/{id}/settings` `{max_participants?, max_units?, outside_participants?, outside_units?, joins_open?, pickup_starts_at?, pickup_ends_at?}` — the owning business or an admin (403 otherwise); a field left out is unchanged, an explicit null clears a cap; a cap below what already joined is 400; raising a cap or reopening offers the waitlist. 30/min.
 >
 > **MEH-4802 — people who joined off the site (2026-12-24).** Migration `d4f7b1c9e6a2` (Expand-only) adds `group_buys.outside_participants` and `group_buys.outside_units` (INTEGER NOT NULL DEFAULT 0, CHECK `ck_group_buys_outside` both ≥ 0). The owner types them (`PATCH /group-buys/{id}/settings`, 0–10,000 and 0–100,000; null = unchanged; a number above the free places is lowered to them; the response carries the stored numbers and `status`). They share both caps with the site's joins and count toward `min_participants` (Sapir 24/12), so a new number can move `open` ↔ `funded` with the same one-time emails as a join or a leave; in the last 24 h one that would drop a funded group is 400 `group_buy_last_call_outside_refused`. They do not enter price tiers or the big-buyer price. `GroupBuyOut.outside_participants` is public (the group page says how many are off-site); `outside_units` is filled only on the owner's list. `commits_count` stays the site's own joins.

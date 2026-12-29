@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
 from app.rate_limit import TOO_MANY_TODAY, budget_left, within_budget
+from app.sentry import one_row
 from app.services import own_business  # MEH-3691
 from app.services.business_owner import owner_email
 from app.services.buyer_language import CustomerEmail
@@ -46,7 +47,9 @@ LAST_CALL = timedelta(hours=24)
 
 # MEH-3592 review: an offered row is offered again after this long, if the
 # place went to someone else; and at most this many emails per freed batch.
-REOFFER_AFTER = timedelta(hours=24)
+# MEH-4467: an hour under a day, so that the evening job finds the offer it made
+# yesterday at the same hour already over.
+REOFFER_AFTER = timedelta(hours=23)
 OFFER_BATCH = 10
 
 JOINS_CLOSED = "בית העסק עצר את ההצטרפות לקבוצה הזאת"
@@ -228,7 +231,7 @@ def is_waitlisted(gb: GroupBuy, user_id: Any) -> bool:
 
 
 def _next_in_line(
-    db: Session, gb_id: Any, left: int | None, skip: set[Any]
+    db: Session, gb_id: Any, left: int | None, skip: set[Any], never_only: bool
 ) -> GroupBuyWaitlist | None:
     """The first row never offered, else the oldest offered more than
     REOFFER_AFTER ago — so a place taken back (a quantity toggled down and up,
@@ -246,6 +249,8 @@ def _next_in_line(
     )
     if skip:
         q = q.filter(GroupBuyWaitlist.id.notin_(skip))
+    if never_only:
+        q = q.filter(GroupBuyWaitlist.offered_at.is_(None))
     if left is not None:
         q = q.filter(GroupBuyWaitlist.quantity <= left)
     return q.order_by(
@@ -255,7 +260,10 @@ def _next_in_line(
 
 
 def offer_freed_place(
-    db: Session, gb: GroupBuy, background_tasks: BackgroundTasks
+    db: Session,
+    gb: GroupBuy,
+    background_tasks: BackgroundTasks,
+    never_only: bool = False,
 ) -> int:
     """Places freed: email the next waitlisted visitors in line, one per free
     place (at most OFFER_BATCH a call), and stamp offered_at. The place is not
@@ -272,7 +280,7 @@ def offer_freed_place(
     told = 0
     skip: set[Any] = set()
     while told < min(free_people, OFFER_BATCH) and (left is None or left >= 1):
-        row = _next_in_line(db, gb.id, left, skip)
+        row = _next_in_line(db, gb.id, left, skip, never_only)
         if row is None:
             break
         skip.add(row.id)
@@ -291,6 +299,33 @@ def offer_freed_place(
         if left is not None:
             left -= int(row.quantity or 1)
     return told
+
+
+def pass_on_missed_places(db: Session) -> int:
+    """MEH-4467: a place offered over a day ago that nobody took goes to the
+    next in line, as for events (registration_waitlist.py). Only a group where
+    no offer stands now, and only whoever was never offered a place. Once a
+    day, with the pickup reminders. Returns how many were told."""
+    offered_at, day_ago = GroupBuyWaitlist.offered_at, utc_now() - REOFFER_AFTER
+    groups = (
+        db.query(GroupBuyWaitlist.group_buy_id)
+        .group_by(GroupBuyWaitlist.group_buy_id)
+        .having(func.max(offered_at) < day_ago)
+        .having(func.count(offered_at) < func.count())
+        .all()
+    )
+    mails: list[Any] = []
+    for (gb_id,) in groups:
+        with one_row(db, "group_buy_next_in_line", str(gb_id)):
+            gb = db.query(GroupBuy).filter(GroupBuy.id == gb_id).with_for_update()
+            queued = BackgroundTasks()
+            offer_freed_place(db, gb.one(), queued, never_only=True)
+            db.flush()
+            mails += queued.tasks
+    db.commit()  # stamped before the email, as every offer is
+    for mail in mails:
+        mail.func(*mail.args, **mail.kwargs)
+    return len(mails)
 
 
 def tell_owner_of_late_join(
