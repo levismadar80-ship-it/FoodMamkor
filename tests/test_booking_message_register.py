@@ -32,6 +32,7 @@ from tests.booking_message_register import (
     Played,
 )
 
+DELIVER = inspect.signature(email._deliver)  # read before a test replaces it
 WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 # A write route with one of these in its path is about a booking.
 ABOUT = ("registration", "event", "experience", "group-buys", "rescue", "waitlist")
@@ -97,8 +98,9 @@ def _composed(monkeypatch, name):
     """[(kind, subject and text)] of what the site's own sender hands over."""
     out = []
 
-    def deliver(_to, subject, body, *_, kind=None, **_kw):
-        out.append((kind, f"{subject}\n{body}"))
+    def deliver(*args, **kwargs):
+        got = DELIVER.bind(*args, **kwargs).arguments
+        out.append((got.get("kind"), f"{got['subject']}\n{got['body']}"))
         return "sent"
 
     monkeypatch.setattr(email, "_deliver", deliver)
