@@ -123,7 +123,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
 
   test.beforeAll(async ({ request }) => {
     const res = await readList(request, "/api/producers");
-    expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
+    expect(res.ok(), `GET /producers must respond 2xx, got ${res.status()}`).toBeTruthy();
     slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)
       .filter((s): s is string => !!s);
