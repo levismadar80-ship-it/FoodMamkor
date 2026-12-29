@@ -55,6 +55,10 @@ NO_HOUR = {("late", "shipping"), ("late", "open hour")}
 
 
 def _send(db, order, kind):
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "Pita", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
     row = owe_now(db, order, kind, "whatsapp")
     outbox.dispatch_due(db)
     db.refresh(row)

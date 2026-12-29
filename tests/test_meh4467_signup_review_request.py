@@ -180,12 +180,18 @@ def test_an_edit_in_review_does_not_undo_the_workshop(db, shop, sent):
     assert _run(db) == 1
 
 
+@pytest.mark.parametrize("by", ["account", "phone"])
 @pytest.mark.parametrize("outcome", ["pending", "sent"])
-def test_who_is_asked_after_an_order_is_not_asked_here(db, shop, sent, outcome):
+def test_who_is_asked_after_an_order_is_not_asked_here(db, shop, sent, outcome, by):
+    """By her account, or by the phone a guest ordered and signed up with."""
     producer, _ = shop
-    buyer = make_user(db, email=WHO)
+    buyer = make_user(db, email=WHO) if by == "account" else None
     order = stored_order(
-        db, SimpleNamespace(producer=producer), "handed", user_id=buyer.id
+        db,
+        SimpleNamespace(producer=producer),
+        "handed",
+        user_id=buyer.id if buyer else None,
+        customer_phone="972501112233" if by == "phone" else "972504445566",
     )
     db.add(
         ProductOrderNotification(
@@ -197,16 +203,22 @@ def test_who_is_asked_after_an_order_is_not_asked_here(db, shop, sent, outcome):
         )
     )
     db.commit()
-    _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO)
+    reg = _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO)
+    reg.phone = "0501112233"
+    db.commit()
     assert _run(db) == 0
 
 
 def test_who_was_asked_here_is_not_asked_after_an_order(db, shop, sent):
     producer, _ = shop
-    _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO.title())
-    assert not asked_after_signup(db, WHO, producer.id)
+    reg = _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO.title())
+    reg.phone = "0501112233"
+    db.commit()
+    assert not asked_after_signup(db, producer.id, email=WHO)
     assert _run(db) == 1
-    assert asked_after_signup(db, WHO, producer.id)
+    assert asked_after_signup(db, producer.id, email=WHO)
+    assert asked_after_signup(db, producer.id, phone="972501112233")
+    assert not asked_after_signup(db, producer.id, phone="972504445566")
 
 
 def test_a_reminder_that_crashes_does_not_cost_the_review_request(monkeypatch):

@@ -179,6 +179,7 @@ def _reservation(  # noqa: PLR0913 - one keyword per column of the file
         "customer_name": None,
         "pickup_code": code,
         "status": status_,
+        "fulfilment": None,
         "source": "site",
         "items": [{"name": name, "variant_name": None, "qty": qty}],
         "total_agorot": total,
@@ -225,6 +226,7 @@ def orders_export(
                 "customer_name": order.customer_name,
                 "pickup_code": None,
                 "status": order.status,
+                "fulfilment": order.fulfilment,
                 "source": order.source,
                 "items": [
                     {

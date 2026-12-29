@@ -199,11 +199,15 @@ def _took_place(
     return out
 
 
-def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
+def _wants_no_request(
+    db: Session, email: str, phone: str | None, producer: Producer
+) -> bool:
     """One «איך היה?» per person per business, like the one after an order
     (product_order_handed_message.review_refusal), and none to who already wrote or
     whose review of this business would be refused (reviews._check_reviewable)."""
-    if asked_after_signup(db, email, producer.id):
+    if asked_after_signup(db, producer.id, email=email, phone=phone):
+        return True
+    if asked_after_order(db, producer.id, phone=phone):
         return True
     user = db.query(User).filter(func.lower(User.email) == email).first()
     if user is None:
@@ -218,7 +222,7 @@ def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
         )
         .first()
     )
-    return wrote is not None or asked_after_order(db, user.id, producer.id)
+    return wrote is not None or asked_after_order(db, producer.id, user_id=user.id)
 
 
 def send_review_requests(db: Session, today: date | None = None) -> int:
@@ -238,7 +242,7 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
             continue
         if not is_business_row(producer, include_test=True):
             continue
-        if _wants_no_request(db, str(reg.email).lower(), producer):
+        if _wants_no_request(db, str(reg.email).lower(), reg.phone, producer):
             continue
         try:
             message = registrant_message(reg, item)

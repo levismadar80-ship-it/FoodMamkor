@@ -20,17 +20,31 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Registration, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.utils.phone import canonical_il_msisdn, local_digits
 
 
-def asked_after_signup(db: Session, email: str, producer_id: Any) -> bool:
-    """A review request went to this address after an event or a workshop."""
+def asked_after_signup(
+    db: Session, producer_id: Any, *, email: str | None = None, phone: str | None = None
+) -> bool:
+    """A review request went to this address, or to who signed up with this
+    phone, after an event or a workshop."""
+    same_person: list[Any] = []
+    if email:
+        same_person.append(func.lower(Registration.email) == email.lower())
+    number = canonical_il_msisdn(phone)
+    if number:
+        # A sign-up keeps the number as it was typed, separators off.
+        typed = (number, f"+{number}", local_digits(number))
+        same_person.append(Registration.phone.in_(typed))
+    if not same_person:
+        return False
     found = (
         db.query(Registration.id)
         .outerjoin(Event, Registration.event_id == Event.id)
         .outerjoin(Experience, Registration.experience_id == Experience.id)
         .outerjoin(User, Experience.host_user_id == User.id)
         .filter(
-            func.lower(Registration.email) == email.lower(),
+            or_(*same_person),
             Registration.review_requested_at.isnot(None),
             or_(Event.producer_id == producer_id, User.producer_id == producer_id),
         )
@@ -39,15 +53,26 @@ def asked_after_signup(db: Session, email: str, producer_id: Any) -> bool:
     return found is not None
 
 
-def asked_after_order(db: Session, user_id: Any, producer_id: Any) -> bool:
-    """A review request went to this account after an order, or is owed."""
+def asked_after_order(
+    db: Session, producer_id: Any, *, user_id: Any = None, phone: str | None = None
+) -> bool:
+    """A review request went to this account, or to this phone, after an
+    order, or is owed."""
+    same_person: list[Any] = []
+    if user_id is not None:
+        same_person.append(ProductOrder.user_id == user_id)
+    number = canonical_il_msisdn(phone)
+    if number:
+        same_person.append(ProductOrder.customer_phone == number)
+    if not same_person:
+        return False
     found = (
         db.query(ProductOrderNotification.id)
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
         .filter(
             ProductOrderNotification.kind == "review_request",
             ProductOrderNotification.outcome.in_(("pending", "sent")),
-            ProductOrder.user_id == user_id,
+            or_(*same_person),
             ProductOrder.producer_id == producer_id,
         )
         .first()

@@ -14,7 +14,8 @@ older dispatcher does not know the kinds and closes such a row as `failed`.
 
 Downgrade drops the column and puts the narrower CHECK back as NOT VALID, then
 validates it when no row of a new kind is stored. Where one is, it stays as a
-record and only new ones are refused.
+record. One still waiting to be sent is closed first (`skipped`): the narrower
+CHECK refuses any later write to it, and the older dispatcher would stop there.
 
 # DO NOT edit KINDS here without PRODUCT_ORDER_NOTICE_KINDS in
 #        app/models/product_orders.py: tests/test_meh3296_order_notifications.py
@@ -80,6 +81,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint(NAME, TABLE, type_="check")
+    op.execute(
+        f"UPDATE {TABLE} SET outcome = 'skipped' "
+        f"WHERE outcome = 'pending' AND {_check(ADDED)}"
+    )
     op.create_check_constraint(
         NAME,
         TABLE,

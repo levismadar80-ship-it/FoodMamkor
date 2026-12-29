@@ -61,14 +61,14 @@ def owe_update(
     return True
 
 
-def _to_pay_text(order: ProductOrder, words: ModuleType) -> str:
+def _new_total_text(order: ProductOrder, words: ModuleType) -> str:
     if order.paid_at is not None:
-        return ""  # «לתשלום» would ask for money already taken
+        return ""  # a sum beside «שולם» reads as asking for it again
     guessed = order.final_total_agorot is None and any(
         line.price_is_estimate for line in order.items
     )
     return str(
-        words.ORDER_UPDATE_TO_PAY.format(
+        words.ORDER_UPDATE_TOTAL.format(
             approx=words.ITEMS_REMOVED_UP_TO if guessed else "",
             total=shekels_text(facts._to_pay(order)),
         )
@@ -101,11 +101,12 @@ def items_removed(
     order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
 ) -> wt.WhatsAppTemplate:
     removed = cast("list[dict[str, Any]]", order.removed_items or [])
-    # One product in two lines (with and without a topping) is named once.
-    items = ", ".join(dict.fromkeys(_item_name(item) for item in removed))
+    # One product in two lines (with and without a topping) is named once, and
+    # the last to run out comes first: a long list is cut at its end.
+    items = ", ".join(dict.fromkeys(_item_name(item) for item in reversed(removed)))
     update = words.ORDER_UPDATE_REMOVED.format(
         items=wt.flatten_wa_param(items, _ITEMS_MAX_LEN)
-    ) + _to_pay_text(order, words)
+    ) + _new_total_text(order, words)
     return wt.ProductOrderUpdatedV1(business_name=name, update=update, link=link)
 
 
@@ -132,7 +133,7 @@ def edited(
     order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
 ) -> wt.WhatsAppTemplate:
     said = {"items": words.ORDER_UPDATE_ITEMS, "price": words.ORDER_UPDATE_PRICE}
-    update = said[_what_was_edited(order)] + _to_pay_text(order, words)
+    update = said[_what_was_edited(order)] + _new_total_text(order, words)
     return wt.ProductOrderUpdatedV1(business_name=name, update=update, link=link)
 
 
@@ -147,7 +148,7 @@ def write_edited(
     name = facts.wa_param(str(producer.name))
     body = words.EDITED_BODY[_what_was_edited(order)].format(
         business_name=name,
-        facts=facts.order_facts(order, words=words),
+        facts=facts.order_facts(order, words=words, total_line=words.EDITED_TOTAL_LINE),
         cancel=outbox._cancel_line(db, order, words),
         link=link,
     )

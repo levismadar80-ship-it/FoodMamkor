@@ -15,7 +15,10 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 
+vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
+
 import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import MyOrdersRow from "@/app/[locale]/my-orders/MyOrdersRow";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
@@ -96,7 +99,15 @@ describe("the owner's card", () => {
     submit(dialog);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/o-1/handed", body));
     expect((await screen.findByTestId("order-status")).textContent).toBe(LEFT);
+    expect(showToast.success).toHaveBeenCalledWith(`דנה לוי: ${LEFT}`);
     expect(screen.getByTestId("order-tracking").textContent.includes(NUMBER)).toBe(Boolean(typed));
+  });
+
+  it("its history says the parcel left", async () => {
+    api.get.mockResolvedValue({ data: { events: [{ at: "2026-11-20T07:00:00Z", actor: "business", actor_name: null, from_status: "confirmed", to_status: "handed", edit_note: null, late: false }] } });
+    show();
+    fireEvent.click(screen.getByTestId("order-history"));
+    expect((await screen.findByTestId("order-history-rows")).textContent).toContain(LEFT);
   });
 
   it("an order she added herself promises no message", () => {

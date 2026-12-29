@@ -32,6 +32,8 @@ from app.services import product_order_parcel as parcel
 from app.services import product_order_update_message as update_message
 from app.services import whatsapp
 from app.services.product_order_copy import PRICE_CHANGED_NOTE
+from app.services.product_order_edit import _put_back
+from app.services.product_order_news import still_relevant
 from app.services.product_order_state import Actor, apply_transition
 from app.services.product_order_views import buyer_view, review_url
 from app.utils.clock import utc_now
@@ -268,7 +270,7 @@ def test_an_address_asked_after_a_workshop_is_not_asked_by_whatsapp(db, monkeypa
     db.commit()
     monkeypatch.setattr(
         "app.services.product_order_handed_message.asked_after_signup",
-        lambda _db, email, producer_id: (
+        lambda _db, producer_id, *, email, phone: (
             (email, producer_id) == (buyer.email, shop.producer.id)
         ),
     )
@@ -330,7 +332,7 @@ def test_an_edit_says_what_changed(db, monkeypatch, notes, said):
     row = owe_now(db, order, "edited", "whatsapp")
     outbox.dispatch_due(db)
     assert outcome_of(db, row)[0] == "sent"
-    assert wire.wa[0][1].update.replace("\u200e", "") == f"{said}. לתשלום: 56 ₪"
+    assert wire.wa[0][1].update.replace("\u200e", "") == f"{said}. הסכום החדש: 56 ₪"
 
 
 def test_a_paid_order_is_not_asked_for_money_again(db, monkeypatch):
@@ -350,6 +352,8 @@ def test_an_edit_the_whatsapp_cannot_deliver_goes_by_email(db, monkeypatch):
     ((to, _, body, _),) = wire.mail
     assert to == "edited@example.com"
     assert "רשימת המוצרים בהזמנה שלכם" in body and "2 × חלה" in body
+    # Part of it may be paid already, so it is not asked for.
+    assert "הסכום החדש: 56 ₪" in body and "לתשלום" not in body
 
 
 def test_two_changes_in_a_row_are_one_message_and_a_later_one_is_another(
@@ -384,3 +388,39 @@ def test_handing_over_after_an_edit_drops_the_edit(db, monkeypatch):
     db.commit()
     outbox.dispatch_due(db, utc_now() + timedelta(minutes=6))
     assert wire.wa == []
+
+
+def test_a_parcel_that_left_right_after_an_edit_still_tells_what_changed(
+    db, monkeypatch
+):
+    """She does not see it until it arrives."""
+    wire = Wire(monkeypatch)
+    order = _edited(db, Shop(db), (0, ITEMS), fulfilment="shipping")
+    update_message.owe_update(db, order, "edited")
+    apply_transition(db, order, "handed", Actor("business"))
+    db.commit()
+    outbox.dispatch_due(db, utc_now() + timedelta(minutes=6))
+    names = {template.name for _, template, _ in wire.wa}
+    assert names == {"product_order_shipped_v1", "product_order_updated_v1"}
+
+
+def test_what_ran_out_last_is_named_first_and_what_is_back_is_not(db, monkeypatch):
+    wire = Wire(monkeypatch)
+
+    def gone(*names):
+        return [
+            {"name": n, "variant_name": None, "qty": 1, "price_unit": "unit"}
+            for n in names
+        ]
+
+    order = _edited(db, Shop(db), removed_items=gone("עוגה", "פיתה"))
+    owe_now(db, order, "items_removed", "whatsapp")
+    outbox.dispatch_due(db)
+    assert "אזל והוסר מההזמנה: פיתה, עוגה." in wire.wa[0][1].update
+    back = ProductOrderItem(name="עוגה", qty=1, unit_price_agorot=100)
+    _put_back(order, [back])
+    assert [item["name"] for item in order.removed_items] == ["פיתה"]
+    _put_back(order, [ProductOrderItem(name="פיתה", qty=1, unit_price_agorot=100)])
+    db.commit()
+    row = db.query(ProductOrderNotification).filter_by(order_id=order.id).one()
+    assert not still_relevant(row, _fresh(db, order), utc_now())

@@ -377,7 +377,7 @@ def test_a_confirmed_buyer_gets_one_whatsapp_for_all_of_it(client, db, flag_on, 
     ((_, template, _),) = wire.wa
     assert template.name == "product_order_updated_v1"
     assert template.update.replace("\u200e", "") == (
-        f"אזל והוסר מההזמנה: {shop.bread.name}, {shop.cheese.name}. לתשלום: 90 ₪"
+        f"אזל והוסר מההזמנה: {shop.cheese.name}, {shop.bread.name}. הסכום החדש: 90 ₪"
     )
     assert _row(db, order).outcome == "sent"
     assert wire.mail == [] and _row(db, order, "email") is None  # one message per event

@@ -140,8 +140,9 @@ def review_refusal(
         return "not_eligible"  # blocked, or the owner ordering from herself
     # Also an unverified address: this only stops a second «איך היה?».
     email = str(buyer.email) if buyer is not None and buyer.email else None
-    if _asked_before(db, order, producer) or (
-        email is not None and asked_after_signup(db, email, producer.id)
+    phone = cast("str | None", order.customer_phone)
+    if _asked_before(db, order, producer) or asked_after_signup(
+        db, producer.id, email=email, phone=phone
     ):
         return "asked_before"
     return "already_reviewed" if _reviewed(db, order, producer) else None

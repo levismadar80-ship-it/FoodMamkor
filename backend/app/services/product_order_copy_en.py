@@ -119,7 +119,8 @@ ORDER_UPDATE_LATE = (
 ORDER_UPDATE_REMOVED = "Sold out and removed: {items}"
 ORDER_UPDATE_ITEMS = "The list of products changed"
 ORDER_UPDATE_PRICE = "The final price changed"
-ORDER_UPDATE_TO_PAY = ". To pay: {approx}" + _SUM + "{total}"
+ORDER_UPDATE_TOTAL = ". New total: {approx}" + _SUM + "{total}"
+EDITED_TOTAL_LINE = "New total: " + _SUM + "{total}\n"
 EDITED_SUBJECT = ITEMS_REMOVED_SUBJECT
 EDITED_BODY = {
     "items": (

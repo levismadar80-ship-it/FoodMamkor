@@ -80,6 +80,10 @@ def _send(db, monkeypatch, kind, **over):
     if kind == "buyer_thanks":  # MEH-4867: not sent once the thank-you is erased
         over.setdefault("thanked_at", utc_now())
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "פיתה", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
         order.handover_start = order.slot_start + timedelta(hours=1)

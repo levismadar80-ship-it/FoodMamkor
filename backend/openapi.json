@@ -10680,6 +10680,17 @@
             ],
             "title": "Customer Name"
           },
+          "fulfilment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ExportItemOut"
@@ -10766,6 +10777,7 @@
           "customer_name",
           "pickup_code",
           "status",
+          "fulfilment",
           "source",
           "items",
           "total_agorot",

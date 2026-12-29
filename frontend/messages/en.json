@@ -4262,6 +4262,7 @@
         "product_order_custom": "New custom request for a business",
         "product_order_change": "Business asked to change an order",
         "product_order_closed": "Order cancelled",
+        "product_order_updated": "Update to a confirmed order, to the customer",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_today": "Reminder of today's pickup",
         "owner_email_failing": "Emails to the business are bouncing",
@@ -4678,7 +4679,7 @@
       "site_orders_hint": "Orders customers sent in the last 30 days, and where each stands. Not counted: orders a business entered itself, and the test businesses.",
       "site_orders_empty": "No orders were sent in the last 30 days.",
       "site_orders_total": "{count, plural, one {1 order} other {# orders}} to {businesses, plural, one {1 business} other {# businesses}}",
-      "site_orders_handed": "Handed to the customer",
+      "site_orders_handed": "Handed or sent to the customer",
       "site_orders_open": "Still open",
       "site_orders_not_done": "Did not happen (declined, cancelled, customer did not come)",
       "site_orders_via_ai": "Of these, {count, plural, one {1 was} other {# were}} sent through an AI agent.",
@@ -10579,7 +10580,7 @@
               "when": "When you tap «Parcel sent»"
             },
             "review_request": {
-              "title": "The day after hand-over",
+              "title": "The day after the order reaches the customer",
               "when": "A request to write a review, sent automatically"
             },
             "change_proposed": {
@@ -13827,7 +13828,7 @@
       },
       "review": {
         "title": "The day after",
-        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
+        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one gets a WhatsApp message. For nationwide shipping, the invitation goes out after the parcel should have arrived."
       }
     },
     "after_wa": "Hello, your order from Sample Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪55. Payment is made directly with the business, not through the site.",
@@ -14564,7 +14565,7 @@
         "edit_order_items": "Change the products in a customer's order",
         "update_order_status": "Update an order's status",
         "update_order_status_ready": "Mark an order ready for pickup",
-        "update_order_status_handed": "Mark an order handed over",
+        "update_order_status_handed": "Mark an order handed over or sent",
         "update_order_status_paid": "Mark an order paid",
         "update_order_status_unpaid": "Take back the paid mark",
         "update_order_status_no_show": "Mark that the customer did not come",

@@ -421,7 +421,9 @@ ORDER_UPDATE_LATE = (
 ORDER_UPDATE_REMOVED = "אזל והוסר מההזמנה: {items}"
 ORDER_UPDATE_ITEMS = "רשימת המוצרים השתנתה"
 ORDER_UPDATE_PRICE = "המחיר הסופי השתנה"
-ORDER_UPDATE_TO_PAY = ". לתשלום: {approx}{total}" + _SUM
+# «הסכום החדש», never «לתשלום»: part of it may have been paid already.
+ORDER_UPDATE_TOTAL = ". הסכום החדש: {approx}{total}" + _SUM
+EDITED_TOTAL_LINE = "הסכום החדש: {total} " + MARKET.currency_symbol + "\n"
 # The same by email, when that WhatsApp cannot reach the buyer.
 EDITED_SUBJECT = ITEMS_REMOVED_SUBJECT
 EDITED_BODY = {
