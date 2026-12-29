@@ -72,7 +72,7 @@ const CATS_B = [
 ];
 
 /** A category's name with its icon, as on /categories. @param {{ slug: string, children: import("react").ReactNode }} props */
-function CategoryName({ slug, children }) {
+function CategoryWithIcon({ slug, children }) {
   const { glyph: Glyph } = resolveCategoryGlyph(slug);
   const style = CATEGORY_STYLES[slug];
   return (
@@ -301,7 +301,7 @@ export default function AboutProcessClient() {
             <ul className="grid grid-cols-2 gap-x-6 gap-y-3 py-4 md:grid-cols-3">
               {CATS_A.map(({ key, slug }) => (
                 <li key={key} data-testid="process-matrix-row" className="font-headline-md font-bold text-lg leading-tight text-text">
-                  <CategoryName slug={slug}>{t(`matrix.catA.${key}`)}</CategoryName>
+                  <CategoryWithIcon slug={slug}>{t(`matrix.catA.${key}`)}</CategoryWithIcon>
                 </li>
               ))}
             </ul>
@@ -328,7 +328,7 @@ export default function AboutProcessClient() {
                   className="grid grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
                 >
                   <div className="font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
-                    <CategoryName slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryName>
+                    <CategoryWithIcon slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryWithIcon>
                   </div>
                   <div className="flex items-center flex-wrap gap-2">
                     <DeclaredTag />
