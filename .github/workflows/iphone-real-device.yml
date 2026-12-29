@@ -200,7 +200,7 @@ jobs:
         env:
           KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
         run: |
-          curl -sSfo "$RUNNER_TEMP/local.zip" https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
+          curl -sSfLo "$RUNNER_TEMP/local.zip" https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
           unzip -q "$RUNNER_TEMP/local.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/BrowserStackLocal" --key "$KEY" --local-identifier "$GITHUB_RUN_ID" --daemon start
 
@@ -221,6 +221,16 @@ jobs:
           code=0; wait $iphone || code=1; wait $android || code=1
           echo "— iPhone"; cat iphone.log; echo "— Android"; cat android.log
           exit $code
+
+      # A cloud session can read a job's log and not its artifacts.
+      - name: Print the pictures, small
+        if: always()
+        run: |
+          cd phones-out
+          for f in */*.png; do
+            convert "$f" -resize 390x -quality 60 "${f%.png}.jpg"
+            echo "@@PIC ${f%.png}.jpg"; base64 -w 3000 "${f%.png}.jpg"; echo "@@END"
+          done
 
       - name: Upload the pictures
         if: always()
