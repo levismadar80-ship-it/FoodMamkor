@@ -967,6 +967,19 @@ describe("LocationsEditor — dragging the pin", () => {
     expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
   });
 
+  it("a long press on the button below still gets its click: the map waits for the press, not for a clock (MEH-4467)", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    fireEvent.focus(screen.getByTestId("location-address"));
+    typeUnresolved();
+    fireEvent.pointerDown(screen.getByTestId("location-save"));
+    fireEvent.blur(screen.getByTestId("location-address"));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    fireEvent.click(document.body);
+    expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
+  });
+
   it("an unknown town keeps the line and the coordinate fields, with no map", async () => {
     await openAddForm();
     typeUnresolved();

@@ -33,6 +33,7 @@
 
 import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { afterPress } from "@/lib/press-in-progress";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
@@ -130,8 +131,6 @@ function useTownCenter(town) {
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
 const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
-// MEH-2944: longer than a tap or a click is held down.
-const PRESS_MS = 300;
 
 const EMPTY_FORM = {
   kind: "branch",
@@ -951,16 +950,16 @@ function LocationForm({
   // Leaving the field by pressing a button blurs it on the way down. A map that
   // opened right then would push the button from under the press and lose it,
   // so the map waits for the press to end.
-  const leaveTimer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  const cancelLeave = useRef(() => {});
+  useEffect(() => () => cancelLeave.current(), []);
   const typingPlaceProps = {
     onFocus: () => {
-      clearTimeout(leaveTimer.current);
+      cancelLeave.current();
       setTypingPlace(true);
     },
     onBlur: () => {
-      clearTimeout(leaveTimer.current);
-      leaveTimer.current = setTimeout(() => setTypingPlace(false), PRESS_MS);
+      cancelLeave.current();
+      cancelLeave.current = afterPress(() => setTypingPlace(false));
     },
   };
   const askPlace = addressUnresolved || (townMoved && !geocoded);
