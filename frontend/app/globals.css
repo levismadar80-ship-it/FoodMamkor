@@ -281,18 +281,16 @@
    remember. At night beige is almost the colour of the page (1.05:1), so there
    it is one lighter tone on every ground. Guard: ButtonQuietFill.test.js */
 :root {
-  --quiet-on-light: rgb(var(--color-background-alt));
+  --quiet-on-light: rgb(var(--color-button-quiet));
   --quiet-on-beige: rgb(var(--color-surface-card));
   --quiet-fill: var(--quiet-on-light);
 }
 :root[data-theme="dark"] {
-  --quiet-on-light: rgb(var(--color-border));
-  --quiet-on-beige: rgb(var(--color-border));
+  --quiet-on-beige: rgb(var(--color-button-quiet));
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --quiet-on-light: rgb(var(--color-border));
-    --quiet-on-beige: rgb(var(--color-border));
+    --quiet-on-beige: rgb(var(--color-button-quiet));
   }
 }
 .bg-background-alt {

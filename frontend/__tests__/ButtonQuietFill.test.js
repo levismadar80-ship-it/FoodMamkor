@@ -29,10 +29,11 @@ const contrast = (a, b) => {
 
 /** The token a `--quiet-on-…` variable takes from the block of `selector`. */
 function tokenOf(selector, name) {
-  const at = css.indexOf(`${selector} {\n  --quiet-on-light`);
+  const at = css.indexOf(`${selector} {\n  --quiet-on-`);
   expect(at, `${selector} sets the quiet fill`).toBeGreaterThan(-1);
   const block = css.slice(at, css.indexOf("}", at));
-  return block.match(new RegExp(`--quiet-on-${name}: rgb\\(var\\(--color-([a-z-]+)\\)\\)`))[1];
+  const own = block.match(new RegExp(`--quiet-on-${name}: rgb\\(var\\(--color-([a-z-]+)\\)\\)`));
+  return own ? own[1] : tokenOf(":root", name); // the night block names only what differs
 }
 
 const GROUNDS = { light: ["background", "surface", "surface-card", "surface-floating"], beige: ["background-alt"] };
@@ -50,13 +51,14 @@ describe("the quiet button's fill", () => {
     for (const [kind, grounds] of Object.entries(GROUNDS)) {
       const button = fill[tokenOf(selector, kind)];
       expect(contrast(button, ink.text), `${mode} words on ${button}`).toBeGreaterThan(7);
-      // 1.18 is the beige on the cream page, the weakest pair. Not a WCAG floor: the words carry the button.
-      for (const ground of grounds) expect(contrast(button, fill[ground]), `${mode} ${button} on ${ground}`).toBeGreaterThan(1.18);
+      // Not a WCAG floor: the words carry the button. 1.2 is the weakest night pair; on cream the
+      // first beige stood at 1.19 and looked faded (Sapir 30/12/2026).
+      for (const ground of grounds) expect(contrast(button, fill[ground]), `${mode} ${button} on ${ground}`).toBeGreaterThan(kind === "light" && mode === "light" ? 1.4 : 1.2);
     }
   });
 
   it("a phone that follows the device takes the night values too", () => {
-    const pick = (selector) => css.match(new RegExp(`${selector.replace(/[[\]]/g, "\\$&")} \\{\\s*((?:--quiet-on-[^;]+;\\s*){2})`))[1].replace(/\s+/g, " ");
+    const pick = (selector) => css.match(new RegExp(`${selector.replace(/[[\]]/g, "\\$&")} \\{\\s*((?:--quiet-on-[^;]+;\\s*){1})`))[1].replace(/\s+/g, " ");
     expect(pick(':root[data-theme="system"]')).toBe(pick(':root[data-theme="dark"]'));
   });
 
