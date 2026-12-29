@@ -24,16 +24,18 @@ import { tryNativeShare } from "@/lib/share-link";
 import { getWhatsAppHref } from "@/lib/utils";
 
 /**
- * @param {{ text: string, size?: "sm" | "md", testId?: string }} props
+ * `text` may be a function: it is then written at the tap, not when the page was drawn.
+ * @param {{ text: string | (() => string), size?: "sm" | "md", testId?: string }} props
  */
 export default function ShareCodeButton({ text, size = "sm", testId = "rescue-share-code" }) {
   const t = useTranslations("rescue");
   const onClick = async () => {
+    const words = typeof text === "function" ? text() : text;
     // The sheet where the phone has one; elsewhere WhatsApp with the text
     // ready, which is where a friend is usually asked in Israel.
     // A refused sheet ("unavailable") falls back too; a cancel is an answer.
-    if ((await tryNativeShare({ text })) !== "unavailable") return;
-    window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer");
+    if ((await tryNativeShare({ text: words })) !== "unavailable") return;
+    window.open(getWhatsAppHref("", words), "_blank", "noopener,noreferrer");
   };
   return (
     <Button

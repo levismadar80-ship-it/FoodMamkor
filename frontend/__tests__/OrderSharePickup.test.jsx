@@ -2,7 +2,7 @@
  * MEH-4467 — «שיתוף פרטי האיסוף» on the buyer's order page: when the button
  * shows, and the exact message it sends (Sapir approved it 29/12/2026).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -11,6 +11,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
+import { markOrderRead } from "@/lib/order-read-age";
 
 const base = {
   id: "0a000000-0000-4000-8000-00000000000a",
@@ -50,7 +51,10 @@ const sentText = async (over) => {
   return share.mock.calls[0][0].text.replace(/[\u2060-\u2069]/g, "").replace(/\u00a0/g, " ");
 };
 
+beforeEach(markOrderRead);
+
 afterEach(() => {
+  vi.useRealTimers();
   Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
 });
 
@@ -88,6 +92,23 @@ describe("«שיתוף פרטי האיסוף» on an order (MEH-4467)", () => {
     expect(await sentText({ due_at_pickup_agorot: null, pickup_address: null, time_coordinated: true })).toBe(
       ["הקוד לאיסוף ההזמנה במאפיית הדוגמה: 4821", "יום חמישי 31.12", "אומרים את הקוד באיסוף"].join("\n"),
     );
+  });
+
+  // The business logged a payment or changed the price and the page could not
+  // hear of it: an old sum must not go out.
+  it("no sum when the server has not answered for over a minute since the page was drawn", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    markOrderRead();
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    show({});
+    vi.setSystemTime(Date.now() + 61_000);
+    fireEvent.click(screen.getByTestId("order-share-pickup"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const { text } = share.mock.calls[0][0];
+    expect(text).toContain("4821");
+    expect(text).not.toContain("₪");
+    expect(text.split("\n").at(-1)).toBe("אומרים את הקוד באיסוף");
   });
 
   it("a day order sends the hour the business agreed to", async () => {

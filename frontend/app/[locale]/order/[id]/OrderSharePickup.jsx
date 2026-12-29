@@ -16,6 +16,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import ShareCodeButton from "@/components/ui/ShareCodeButton";
+import { orderReadRecently } from "@/lib/order-read-age";
 import { dayLabel, handoverOf, rangeEnds, shekelsText } from "@/lib/product-orders";
 
 const COLLECTABLE = new Set(["confirmed", "ready"]);
@@ -31,7 +32,9 @@ function sharePickupText(order, t, tBag, locale) {
   const { start, end, open } = handoverOf(order);
   const { from, until } = rangeEnds(start, end);
   const day = dayLabel(start, locale);
-  const due = order.due_at_pickup_agorot;
+  // The business may have logged a payment or set another price since the last
+  // answer; without a recent one the message says no sum.
+  const due = orderReadRecently() ? order.due_at_pickup_agorot : null;
   return [
     t("share.line_code_at", { business: order.producer_name, code: order.pickup_code }),
     open ? day : `${day}, ${from}–${until}`,
@@ -49,5 +52,5 @@ export default function OrderSharePickup({ order }) {
   const tBag = useTranslations("rescue");
   const locale = useLocale();
   if (order.fulfilment !== "pickup" || !COLLECTABLE.has(order.status) || !order.pickup_code || order.cant_come) return null;
-  return <ShareCodeButton text={sharePickupText(order, t, tBag, locale)} size="md" testId="order-share-pickup" />;
+  return <ShareCodeButton text={() => sharePickupText(order, t, tBag, locale)} size="md" testId="order-share-pickup" />;
 }

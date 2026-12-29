@@ -15,6 +15,7 @@
  */
 
 import api from "@/lib/api";
+import { markOrderRead } from "@/lib/order-read-age";
 import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import {
   AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse,
@@ -67,7 +68,9 @@ const authFor = (ref) => (ref.token ? /** @type {any} */ ({ _noAuth: true }) : u
 /** @param {object} ref */
 export async function readStatus(ref) {
   const { data } = await api.post("/product-orders/status", ref, authFor(ref));
-  return ReadOrderStatusProductOrdersStatusPostResponse.parse(data);
+  const order = ReadOrderStatusProductOrdersStatusPostResponse.parse(data);
+  markOrderRead();
+  return order;
 }
 
 /** @param {object} ref */
