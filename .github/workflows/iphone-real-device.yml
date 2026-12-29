@@ -216,7 +216,7 @@ jobs:
           options() { printf '"deviceName":"%s","osVersion":"%s","realMobile":"true","local":"true","localIdentifier":"%s","video":"false","projectName":"whole order","sessionName":"%s"' "$1" "$2" "$GITHUB_RUN_ID" "$1"; }
           BASE=http://bs-local.com:3080 OUT=phones-out/iphone PHONE_NUMBER=0500000091 \
             CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"bstack:options\":{$(options "iPhone 17" 26),\"appiumVersion\":\"2.6.0\"}}" \
-            LABEL_PROBE=https://mehamakor.co.il/meshek-dvir-kfar-netter node scripts/phones/order_round.mjs > iphone.log 2>&1 & iphone=$!
+            LABEL_PROBE=1 node scripts/phones/order_round.mjs > iphone.log 2>&1 & iphone=$!
           BASE=https://localhost:3443 OUT=phones-out/android PHONE_NUMBER=0500000092 \
             CAPS="{\"browserName\":\"chrome\",\"acceptInsecureCerts\":true,\"bstack:options\":{$(options "Samsung Galaxy S25" 15.0)}}" \
             node scripts/phones/order_round.mjs > android.log 2>&1 & android=$!

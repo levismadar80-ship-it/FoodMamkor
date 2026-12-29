@@ -660,7 +660,7 @@ function sendLabel(quote, t, manual) {
  * @param {{ text: string }} props */
 function SendLabel({ text }) {
   const [words, sum] = text.split(" · ");
-  if (!sum) return text;
+  if (!sum && !(typeof window !== "undefined" && window.__label === "shape")) return text;
   return (
     <span className="flex flex-wrap items-center justify-center gap-x-3">
       <span>{words}</span>

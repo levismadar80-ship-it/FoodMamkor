@@ -63,12 +63,18 @@ async function finger(css) {
   const web = await call("GET", `${S}/context`).catch(() => null);
   if (!web) return tap(css); // chromedriver on a computer
   const spot = await js(`const r = arguments[0].getBoundingClientRect(), v = visualViewport;
-    return { words: arguments[0].innerText.trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
+    return { words: arguments[0].innerText.trim().split("\n")[0].trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
     if (JSON.parse(CAPS).platformName === "iOS") {
       const button = await call("POST", `${S}/element`, { using: "xpath", value: `//XCUIElementTypeButton[contains(@label,'${spot.words}')]` });
       await call("POST", `${S}/element/${button[ELEMENT]}/click`, {});
+      return console.log(`touched «${spot.words}»`);
+    }
+    // By its name, as it stands now: the keyboard's own bar may have moved it since.
+    const own = await call("POST", `${S}/element`, { using: "xpath", value: `//android.widget.Button[contains(@text,'${spot.words}')]` }).catch(() => null);
+    if (own) {
+      await call("POST", `${S}/element/${own[ELEMENT]}/click`, {});
       return console.log(`touched «${spot.words}»`);
     }
     // The page starts where the address bar ends.
@@ -119,10 +125,14 @@ async function look(name) {
 
 /** The send button on the live site in a few looks. Opens the form only, nothing is sent. */
 async function labelProbe(url) {
-  const looks = { asis: "", still: "BTN{transition:none!important}", clear: "BTN{opacity:1!important}", wide: "BTN>span{width:100%}", grid: "BTN{display:grid!important}", asis2: "" };
+  const foot = at("order-sheet-footer"), span = `${at("order-sheet-send")} > span`;
+  const looks = {
+    asis: "", shape: "", span: `${span}{will-change:transform}`, foot: `${foot}{position:relative!important}`,
+    layer: `${foot}{will-change:transform}`, noanim: ".enter-sheet{animation:none!important}", asis2: "",
+  };
   for (const [name, rule] of Object.entries(looks)) {
     await call("POST", `${S}/url`, { url });
-    await js("localStorage.setItem('cookieConsent', 'essential'); const s = new CSSStyleSheet(); s.replaceSync(arguments[0]); document.adoptedStyleSheets = [s]", rule.replaceAll("BTN", at("order-sheet-send")));
+    await js("localStorage.setItem('cookieConsent', 'essential'); const s = new CSSStyleSheet(); s.replaceSync(arguments[0]); document.adoptedStyleSheets = [s]; window.__label = arguments[1]", rule, name);
     await pause(2_000);
     if (!(await js("return !!document.querySelector(arguments[0])?.getClientRects().length", at("order-bar-open")))) await tap(at("order-add"));
     await tap(at("order-bar-open"));
@@ -130,12 +140,13 @@ async function labelProbe(url) {
     await pause(3_000);
     await look(`label-${name}`);
   }
+  await js("localStorage.clear(); sessionStorage.clear()"); // the round fills its own cart
 }
 
 const buyer = `אורחת ${Date.now()}`;
 let step = "open the site";
 try {
-  if (process.env.LABEL_PROBE) await labelProbe(process.env.LABEL_PROBE).catch((e) => console.log("label probe:", e.message));
+  if (process.env.LABEL_PROBE) await labelProbe(`${BASE}/order-journey-demo`).catch((e) => console.log("label probe:", e.message));
   await go("/order-journey-demo");
   await js("localStorage.setItem('cookieConsent', 'essential')");
   await go("/order-journey-demo");
