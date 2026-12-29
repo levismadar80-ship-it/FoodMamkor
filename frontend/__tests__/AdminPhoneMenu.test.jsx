@@ -93,7 +93,7 @@ describe("admin phone menu", () => {
     await open();
     for (const path of ["/admin/users", "/admin"]) {
       nav.pathname = path;
-      await act(async () => rerender(<AdminLayout><div>page</div></AdminLayout>));
+      rerender(<AdminLayout><div>page</div></AdminLayout>);
       expect(screen.queryByTestId("admin-menu"), path).toBeNull();
     }
   });
@@ -106,7 +106,7 @@ describe("admin phone menu", () => {
     const { rerender, AdminLayout } = await renderAt("/admin/billing", ZERO);
     expect(shown()).toEqual(["/admin/billing"]);
     nav.pathname = "/admin/help";
-    await act(async () => rerender(<AdminLayout><div>page</div></AdminLayout>));
+    rerender(<AdminLayout><div>page</div></AdminLayout>);
     expect(shown()).toEqual(["/admin/billing", "/admin/help"]);
     seen.mockRestore();
   });
