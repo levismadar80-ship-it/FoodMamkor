@@ -208,8 +208,10 @@ def test_scheduler_job_failures_are_captured(
     # only; stubbed for the same reason as the nudge pass above, or this test
     # picks up a second capture from the _FakeSession one day a week.
     monkeypatch.setattr("app.services.signup_fill_digest.check_signup_fill", lambda _db: None)
-    # Keep the test off the database: the handler opens its own session.
+    # Keep the test off the database: the handler opens its own session, and the
+    # one-server-at-a-time lock is Postgres's (tests/test_jobs_on_two_servers.py).
     monkeypatch.setattr("app.database.SessionLocal", lambda: _FakeSession())
+    monkeypatch.setattr("app.services.nightly_reported.scan_lock", lambda *_a: contextlib.nullcontext(True))
 
     getattr(startup_mod, job_attr)()  # must swallow, not raise
 
