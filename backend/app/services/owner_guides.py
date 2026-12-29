@@ -161,9 +161,9 @@ _QR = re.compile(
 _NOT_THE_CARD = re.compile(
     r"שי?ל(?:ם|מ(?!ה(?!\w)))|תשלו[מם]|אשראי|פייבוקס|(?<!\w)[ובהלמש]{0,2}ביט(?!\w)"
     r"|כסף|העבר[הת]|\b(?:pay\w*|bit|credit|money|transfer)\b"
-    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר\w*\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
+    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר(?:(?!למוצר)\w)*+\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
     r"|products?\s+bar[\s-]?code|bar[\s-]?code\s+(?:for|of|to)\s+(?:\w+\s+)?product"
-    r"|(?:עסק|חנות)\w*\s+(?:\w+\s+)?מופיע"
+    r"|(?:עסק|חנות)(?:(?!עסק|חנות)\w)*+\s++(?:\w++\s++)?מופיע"
     r"|\b(?:business|shop|store)\s+(?:\w+\s+)?(?:appear|show|listed)",
     re.IGNORECASE,
 )
