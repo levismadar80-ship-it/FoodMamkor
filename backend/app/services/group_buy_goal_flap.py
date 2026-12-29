@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     CustomerEmail,
     booking_words,
@@ -89,7 +90,11 @@ def _tell_business(
     emails = owner_emails(db, gb.producer)
     if emails:
         background_tasks.add_task(
-            send_business_news, emails, news, test_cause=bool(gb.producer.is_test)
+            send_business_news,
+            emails,
+            news,
+            test_cause=bool(gb.producer.is_test),
+            group_buy_id=str(gb.id),
         )
 
 
@@ -134,6 +139,7 @@ def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
             **language_frame(to, subject, body),
             test_cause=test_cause,
             kind="group_buy_below_goal",
+            about=cause_ref("group_buy", group_buy_id),
         )
 
 

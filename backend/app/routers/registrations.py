@@ -86,6 +86,7 @@ from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.booking_cancellations import experience_place  # MEH-4361
 from app.services.buyer_language import (  # MEH-4467
     SiteLocale,
@@ -349,7 +350,14 @@ def _queue_mail(
     try:
         mail = _COMPOSERS[kind](m)
         enqueue_email(
-            db, kind, to, mail.subject, mail.body, html=mail.html, test_cause=test_cause
+            db,
+            kind,
+            to,
+            mail.subject,
+            mail.body,
+            html=mail.html,
+            test_cause=test_cause,
+            about=m.about,
         )
     except Exception as exc:  # noqa: BLE001 — reported, never raised
         capture_background_exception(exc, task="email_outbox_enqueue")
@@ -429,6 +437,7 @@ def sign_up_for_event(
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, event, producer, language),
             locale=language,
+            about=cause_ref("registration", reg.id),
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -457,6 +466,7 @@ def sign_up_for_event(
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
                 manage_url=f"{settings.frontend_url}/producer/dashboard/events",
+                about=cause_ref("registration", reg.id),
             ),
             test_cause=bool(producer and producer.is_test),  # MEH-2952
         )
@@ -524,6 +534,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, ex, business, locale),
             locale=locale,
+            about=cause_ref("registration", reg.id),
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
@@ -560,6 +571,7 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             ),
             # MEH-2884: experiences tab, where the host sees this registration.
             manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
+            about=cause_ref("registration", reg.id),
         ),
         test_cause=host_test_cause(host),  # MEH-2952
     )

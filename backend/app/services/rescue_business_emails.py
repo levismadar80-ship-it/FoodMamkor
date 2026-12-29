@@ -24,6 +24,7 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.models import RescueOffer, RescueOrder
 from app.services.booking_cancellations import owner_emails
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
@@ -56,6 +57,7 @@ class BusinessReservation:
     late: bool = False
     # The buyer cancelled, so the business's own cancellation terms decide.
     by_customer: bool = False
+    about: str | None = None  # MEH-4467: the reservation, for a late send
 
 
 def _qty_line(qty: int) -> str:
@@ -89,7 +91,9 @@ def send_business_reservation_email(
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
-    send_email(to, subject, body, test_cause=test_cause, kind="rescue_business")
+    send_email(
+        to, subject, body, test_cause=test_cause, kind="rescue_business", about=m.about
+    )
 
 
 def queue_business_reservation_email(
@@ -114,6 +118,7 @@ def queue_business_reservation_email(
         pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
         tomorrow=today is not None and day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]
         prepay=prepay_from_info(producer.payment_info),  # MEH-3897
+        about=cause_ref("rescue_order", order.id),
     )
     recipients = owner_emails(db, producer)
     for to in recipients:

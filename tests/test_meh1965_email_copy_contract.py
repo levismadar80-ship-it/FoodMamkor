@@ -79,7 +79,7 @@ from app.routers import marketing
 from app.routers import admin_decisions as admin
 from app.services import auth_emails, experience_notifications
 from app.services import group_buy_notifications as gb
-from app.services import pending_nudge
+from app.services import changes_reminder, pending_nudge
 
 # --- the corpus -------------------------------------------------------------
 #
@@ -209,6 +209,13 @@ _CORPUS = [
     ("pending-nudge", pending_nudge, lambda: pending_nudge.send_email(
         "her@example.com",
         *pending_nudge._build_email("רות", list(pending_nudge._ITEM_COPY.values()), 1))),
+    ("pending-nudge-last", pending_nudge, lambda: pending_nudge.send_email(
+        "her@example.com",
+        *pending_nudge._build_last_email(
+            "רות", "הלחם של רות", list(pending_nudge._ITEM_COPY.values())))),
+    ("changes-reminder", changes_reminder, lambda: changes_reminder.send_email(
+        "her@example.com",
+        *changes_reminder.build_changes_email("הלחם של רות", "יש להוסיף תמונה אחת"))),
 ]
 
 

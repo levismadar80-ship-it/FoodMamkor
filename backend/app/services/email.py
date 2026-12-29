@@ -300,6 +300,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     test_cause: bool = False,
     headers: dict[str, str] | None = None,
     kind: str | None = None,
+    about: str | None = None,
 ) -> None:
     """Send a plain-text + HTML email via Resend. Always fail-open.
 
@@ -328,6 +329,9 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     MEH-3839: `kind` names the email ("order_new", "weekly_summary") and is
     sent as a Resend tag; omitted or invalid → "other".
 
+    MEH-4467: `about` names what the email is about («registration:<id>»), so
+    one that waits in the queue is checked again before it goes out.
+
     MEH-3402 is a SEPARATE, environment-level layer: outside production a
     recipient that is not a staff address is redirected to ADMIN_EMAIL
     (services/outbound_guard.py), whatever `test_cause` says.
@@ -351,7 +355,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         # Lazy: email_quota_wait imports this module.
         from app.services.email_quota_wait import keep_for_later
 
-        keep_for_later(kind, to, subject, body, html, reply_to)
+        keep_for_later(kind, to, subject, body, html, reply_to, about)
 
 
 def send_email_result(  # noqa: PLR0913 — the same arguments as send_email

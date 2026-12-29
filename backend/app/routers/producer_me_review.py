@@ -495,10 +495,10 @@ def request_producer_review(
 ) -> dict[str, Any]:
     """Producer-initiated "I'm done — please re-check" ping (MEH-1236).
 
-    Notification-only: NO schema change. The `requested_changes` /
-    `changes_requested_at` columns are deliberately left untouched (they are
-    admin-owned; only approve/reject/request-changes in admin.py write them) —
-    this closes the resubmit loop without inventing a "resubmitted" DB state.
+    The `requested_changes` / `changes_requested_at` columns are deliberately
+    left untouched (they are admin-owned; only approve/reject/request-changes
+    in admin.py write them). MEH-4467: `changes_done_at` records that she
+    answered them, which stops the reminders (services/changes_reminder.py).
 
     Pending-only: mirrors admin.request_producer_changes:599 — a re-review
     request only makes sense while the producer is still in the approval queue,
@@ -583,8 +583,19 @@ def request_producer_review(
         producer_is_test = _test_cause(producer, user)  # MEH-2952
         producer.status = "pending"  # type: ignore[assignment]
         producer.resubmission_count = new_count  # type: ignore[assignment]
-        producer.resubmitted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        resubmitted_at = datetime.now(timezone.utc)
+        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]
+        owner_email = user.email
         db.commit()
+        # MEH-4467: the same «we got it, three business days» a first request
+        # gets; the admin's clock restarts from this moment too.
+        background_tasks.add_task(
+            send_submission_confirmation,
+            owner_email,  # type: ignore[arg-type]
+            producer_name,  # type: ignore[arg-type]
+            resubmitted_at,
+            test_cause=producer_is_test,
+        )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
             producer_name,  # type: ignore[arg-type]
@@ -598,6 +609,10 @@ def request_producer_review(
             "resubmission_count": new_count,
         }
 
+    if producer.requested_changes:
+        # MEH-4467: it is the admin's turn again; the reminders stop here.
+        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        db.commit()
     background_tasks.add_task(
         notify_admin_producer_resubmit,
         producer.name,  # type: ignore[arg-type]
@@ -727,9 +742,9 @@ def submit_for_review(
     # outage must not retract that.
     #
     # Placed AFTER the 409/422 raises above, which is what keeps the promise
-    # honest: this fires only on the real draft→pending transition, never on a
-    # rejected re-submit and never on MEH-1236's request-review ping (a
-    # different endpoint entirely, untouched).
+    # honest: this fires only when the request really enters the queue. A
+    # rejected re-submit does too (request_producer_review, MEH-4467);
+    # MEH-1236's ping on a pending business does not.
     background_tasks.add_task(
         send_submission_confirmation,
         owner_email,  # type: ignore[arg-type]

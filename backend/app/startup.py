@@ -337,6 +337,7 @@ def _run_followup_job() -> None:
     """
     from app.database import SessionLocal
     from app.services.onboarding_followup import send_due_followups
+    from app.services.changes_reminder import run_changes_reminders
     from app.services.pending_nudge import send_pending_nudges
     from app.services.page_freshness import send_freshness_emails
     from app.services.page_freshness_digest import send_stale_digest
@@ -381,6 +382,9 @@ def _run_followup_job() -> None:
             # separate filterable stream from the follow-up sequence.
             capture_background_exception(exc, task="pending_nudge")
             log.error("[PENDING-NUDGE] daily run crashed", exc_info=True)
+
+        # MEH-4467: day 3 and day 10 after a request for changes. Never raises.
+        run_changes_reminders(db)
 
         # Page freshness: the monthly "is everything still correct?" email
         # shares the daily tick. Off until `page_freshness_enabled` is set.

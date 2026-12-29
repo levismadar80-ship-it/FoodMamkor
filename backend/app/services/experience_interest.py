@@ -34,6 +34,7 @@ from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     booking_words,
     buyer_locale,
@@ -176,6 +177,7 @@ def sign_up(
             mail.body,
             html=mail.html,
             test_cause=host_test_cause(host),
+            about=cause_ref("registration", reg.id),
         )
     db.commit()
     return INTERESTED
@@ -306,5 +308,6 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
             m.body,
             html=m.html,
             test_cause=test,
+            about=cause_ref("registration", reg.id),
         )
     return len(rows)

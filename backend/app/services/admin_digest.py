@@ -111,12 +111,22 @@ def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
 
     # Name and city are typed by the owner: flattened so neither can add a
     # line (a fake link) to the email.
-    names = "; ".join(
-        f"{_sanitize_wa_param(w.name)} "
-        f"({_sanitize_wa_param(w.city or '') or 'לא צוין'}), {w.days} ימי עסקים"
-        for w in overdue
-    )
-    return [f"בתי עסק שמחכים לאישור יותר מיומיים: {names}"]
+    # MEH-4467: two lines, by whose turn it is (approved by Sapir 30/12/2026).
+    titles = {
+        False: "בתי עסק שמחכים לאישור יותר מיומיים",
+        True: "בתי עסק שביקשנו מהם תיקונים ועוד לא חזרו",
+    }
+    lines = []
+    for owners_turn, title in titles.items():
+        names = "; ".join(
+            f"{_sanitize_wa_param(w.name)} "
+            f"({_sanitize_wa_param(w.city or '') or 'לא צוין'}), {w.days} ימי עסקים"
+            for w in overdue
+            if w.owners_turn == owners_turn
+        )
+        if names:
+            lines.append(f"{title}: {names}")
+    return lines
 
 
 def build_email(sections: dict[str, list[str]]) -> tuple[str, str]:

@@ -143,6 +143,7 @@ class VisitorEmail:
     seller: str = ""
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
@@ -193,6 +194,7 @@ class OwnerNewEmail:
     manage_url: str
     party_size: int = 1  # MEH-3315: a «כמה אנשים» line when above 1
     session_text: str = ""  # MEH-3441: «המועד: 04.12.2026, 10:00», when booked by date
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
 
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
@@ -299,6 +301,7 @@ class RegistrantEmail:
     changes: tuple[tuple[str, str], ...] = ()
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
 
 
 def _with_day(sentence: str, day: str) -> str:
@@ -424,7 +427,13 @@ def send_registrant_course_changed(
         lang=m.locale,
     )
     send_email(
-        to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="registration_moved",
+        about=m.about,
     )
 
 
@@ -469,6 +478,7 @@ def send_registrant_method_changed(
         contact=(host, m.host_url),
         button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
+        about=m.about,
     )
 
 
@@ -495,6 +505,7 @@ def send_registrant_details_changed(
         contact=(host, m.host_url),
         button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
+        about=m.about,
     )
 
 
@@ -550,7 +561,15 @@ def _send_rows(  # noqa: PLR0913 — the parts of one email, all by name
         + _quiet_link(m.cancel_url, words.SIGNUP_CANCEL),
         lang=m.locale,
     )
-    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+    send_email(
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind=kind,
+        about=m.about,
+    )
 
 
 def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
@@ -564,6 +583,7 @@ def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
     button: tuple[str, str],
     contact: tuple[str, str] = ("", ""),
     cancel_url: str = "",
+    about: str | None = None,
 ) -> None:
     """Sentences, then one filled `button` (label, url) and a quiet cancel link.
     `contact` = (business, its page): the last line, which sends her to the
@@ -586,7 +606,9 @@ def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
         + (_quiet_link(cancel_url, words.SIGNUP_CANCEL) if cancel_url else ""),
         lang=locale,
     )
-    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+    send_email(
+        to, subject, body, html=html, test_cause=test_cause, kind=kind, about=about
+    )
 
 
 def _event_when(m: VisitorEmail | RegistrantEmail) -> str:
@@ -674,5 +696,11 @@ def send_waitlist_offer(
         lang=m.locale,
     )
     send_email(
-        to, subject, body, html=html, test_cause=test_cause, kind="waitlist_offer"
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="waitlist_offer",
+        about=m.about,
     )

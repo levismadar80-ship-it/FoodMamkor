@@ -255,6 +255,7 @@ email_log.resend_email_id	messages	the log of an email we sent: its kind, when, 
 email_log.resent_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.updated_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.user_id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_outbox.about	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.attempts	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.body	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.created_at	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
@@ -722,6 +723,8 @@ producers.availability_confirmed_at	business	a business page
 producers.availability_state	business	a business page
 producers.availability_status	business	a business page
 producers.avg_rating	business	a business page
+producers.changes_done_at	business	a business page
+producers.changes_reminder_sent_at	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -50,7 +50,7 @@
 | `delivery_waitlist` | 13 | producers, users |
 | `email_events` | 10 | users |
 | `email_log` | 12 | users |
-| `email_outbox` | 14 | — |
+| `email_outbox` | 15 | — |
 | `ended_sessions` | 4 | — |
 | `events` | 22 | producers |
 | `experiences` | 36 | users |
@@ -98,7 +98,7 @@
 | `producer_staff` | 15 | producer_locations, producers, users |
 | `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 7 | producers, users |
-| `producers` | 153 | products, users |
+| `producers` | 155 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -851,6 +851,7 @@
 | `body` | `TEXT` | yes |  |  | messages |
 | `html` | `TEXT` | yes |  |  | messages |
 | `reply_to` | `VARCHAR(320)` | yes |  |  | messages |
+| `about` | `VARCHAR(60)` | yes |  |  | messages |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | messages |
 | `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | messages |
@@ -2174,6 +2175,8 @@
 | `owner_invite_code_attempts` | `INTEGER` | yes |  |  | business |
 | `requested_changes` | `TEXT` | yes |  |  | business |
 | `changes_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_done_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_2_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_3_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_4_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |

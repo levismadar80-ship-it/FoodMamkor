@@ -1086,6 +1086,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer.is_test or owner.is_test",
     ),
+    ("services/changes_reminder.py", "send_changes_reminders", "send_email"): (
+        1,
+        OWN,
+        "p.is_test or owner.is_test",
+    ),
     ("services/pending_nudge.py", "send_pending_nudges", "send_email"): (
         1,
         OWN,
