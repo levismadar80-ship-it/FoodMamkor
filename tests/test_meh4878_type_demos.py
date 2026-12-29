@@ -67,6 +67,14 @@ def test_the_public_page_answers(client, seeded, spec):
     assert len(res.json()["products"]) == len(spec["products"])
 
 
+def test_photos_need_cloudinary_like_the_other_demo_businesses(monkeypatch):
+    spec = TYPE_BUSINESSES[0]
+    monkeypatch.setattr(seed_type_demos.settings, "cloudinary_cloud_name", "")
+    assert seed_type_demos._producer(spec).images == []
+    monkeypatch.setattr(seed_type_demos.settings, "cloudinary_cloud_name", "demo")
+    assert seed_type_demos._producer(spec).images == spec["images"]
+
+
 def test_the_release_check_finds_every_row(seeded):
     found = scan(seeded)["hits"]["producers_admin_notes_demo"]
     assert len(found) == len(TYPE_BUSINESSES)

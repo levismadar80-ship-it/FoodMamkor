@@ -32,6 +32,7 @@ from typing import Any
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.auth import hash_password  # noqa: E402  # after the sys.path shim
+from app.config import settings  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.models import Category, Producer, ProducerCategory, Product, User  # noqa: E402
 from app.models.catalog import ProducerLocation  # noqa: E402
@@ -53,6 +54,16 @@ BUSINESS_ID_NUMBER = "000000018"
 # so a plain «N days ahead» put every one of them on a Friday evening.
 TUESDAY = 1  # date.weekday()
 PRODUCT_KEYS = ("name", "description", "price_min", "price_max", "price_unit")
+
+
+def _photos(spec: dict[str, Any]) -> list[str]:
+    """The business's photos, on a database that has Cloudinary (staging).
+
+    A local one gets none, as the demo businesses of seed_demo_producers.py: the
+    order of the list is new in every database, so the photos on the first
+    cards, and with them the page weight that CI compares, changed by chance.
+    """
+    return spec["images"] if settings.cloudinary_cloud_name else []
 
 
 def _producer(spec: dict[str, Any]) -> Producer:
@@ -77,9 +88,9 @@ def _producer(spec: dict[str, Any]) -> Producer:
                 "phone",
                 "short_description",
                 "description",
-                "images",
             )
         },
+        images=_photos(spec),
         **columns,
         kind="producer",
         status="approved",
