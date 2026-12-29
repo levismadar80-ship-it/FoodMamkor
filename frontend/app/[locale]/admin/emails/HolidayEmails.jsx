@@ -43,7 +43,6 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import DateTimeField from "@/components/ui/DateTimeField";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StatePill from "@/components/ui/StatePill";
@@ -141,15 +140,19 @@ function EditForm({ email, onChanged, onStale, onClose }) {
       }}
     >
       <RequiredNote />
-      <Input
+      {/* Two rows: on a phone one row cut the end of the subject. It becomes a
+          mail header, so a line break turns into a space. */}
+      <Textarea
         size="sm"
+        className="resize-none"
         label={t("holiday_emails.fields.subject")}
         helperText={t("holiday_emails.fields.subject_hint")}
         required
         minLength={3}
+        rows={2}
         {...serverTextLimit(LIMITS.subject)}
         value={subject}
-        onChange={(e) => set({ subject: e.target.value })}
+        onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => set({ subject: e.target.value.replace(/[\r\n]+/g, " ") })}
       />
       <Textarea
         size="sm"

@@ -101,7 +101,7 @@ describe("the coming holiday emails", () => {
     await open();
     const box = await card();
     fireEvent.click(button(box, he.admin.common.edit));
-    fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "נושא חדש" } });
+    fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "נושא\nחדש" } });
     apiMock.put.mockResolvedValueOnce({ data: { ...EMAIL, subject: "נושא חדש" } });
     fireEvent.submit(within(box).getByTestId("holiday-email-form"));
     expect(await within(box).findByText("פרסומת: נושא חדש")).toBeTruthy();
