@@ -103,3 +103,17 @@ def test_a_body_edit_never_replaces_a_waiting_label_run():
     assert lane("labeled", "mergify[bot]", BATCH) == lane("opened", "mergify[bot]", BATCH)
     assert lane("edited", "mergify[bot]", BATCH) != lane("labeled", "mergify[bot]", BATCH)
     assert lane("edited", "someone", FEATURE) == lane("labeled", "someone", FEATURE)
+
+
+def test_a_red_leg_ends_the_batch_and_nothing_else_does():
+    """MEH-4467: the queue reads each leg's own red instead of waiting for CI
+    gate, and only of legs that CI gate would fail on anyway."""
+    rules = yaml.safe_load((ROOT / ".mergify.yml").read_text(encoding="utf-8"))["queue_rules"]
+    (red,) = [c for r in rules for c in r["merge_conditions"] if isinstance(c, str) and "check-failure" in c]
+    assert red.startswith("-check-failure~=^")
+    matcher = re.compile(red.split("~=", 1)[1])
+    needed = set(JOBS["ci-gate"]["needs"])
+    shards = {"pytest-shard", "frontend-vitest-shard"}  # needed through `pytest` and `frontend-vitest`
+    hit = {k for k, j in JOBS.items() if matcher.search(j["name"])}
+    assert hit <= needed | shards
+    assert hit >= shards | {"frontend-knip", "frontend-tsc-strict", "backend-mypy", "lint-backend", "build", "pytest", "frontend-vitest"}
