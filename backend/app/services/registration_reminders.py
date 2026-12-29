@@ -195,7 +195,7 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
     )
     dashboard = f"{settings.frontend_url}/producer/dashboard/experiences"
     told: list[Any] = []
-    queued: list[dict[str, Any]] = []
+    queued: list[tuple[dict[str, Any], bool]] = []
     for ex in workshops:
         for at, signed_up, off_site in _occasions(db, ex, day):
             people = signed_up + off_site
@@ -205,20 +205,18 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
             if not shown or people >= ex.min_participants:
                 continue
             told.append(ex.id)
-            queued.append(
-                {
-                    "to": str(ex.host.email),
-                    "title": str(ex.title or ""),
-                    "when": in_sentence_he(day, at),
-                    "people": people,
-                    "minimum": int(ex.min_participants),
-                    # One date is called off by taking it off the list in the
-                    # form; «ביטול» in the list calls off every date.
-                    "dates_url": f"{dashboard}/{ex.id}/edit" if ex.is_recurring else "",
-                    "manage_url": dashboard,
-                    "test_cause": is_test_item(ex),
-                }
-            )
+            mail: dict[str, Any] = {
+                "to": str(ex.host.email),
+                "title": str(ex.title or ""),
+                "when": in_sentence_he(day, at),
+                "people": people,
+                "minimum": int(ex.min_participants),
+                # One date is called off by taking it off the list in the
+                # form; «ביטול» in the list calls off every date.
+                "dates_url": f"{dashboard}/{ex.id}/edit" if ex.is_recurring else "",
+                "manage_url": dashboard,
+            }
+            queued.append((mail, is_test_item(ex)))
     if told:
         # updated_at stays: an admin's approve is refused when it moves.
         db.query(Experience).filter(Experience.id.in_(told)).update(
@@ -227,9 +225,9 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
         )
     db.commit()
     sent = 0
-    for mail in queued:
+    for mail, test_cause in queued:
         try:
-            send_owner_below_minimum(**mail)
+            send_owner_below_minimum(**mail, test_cause=test_cause)
             sent += 1
         except Exception:  # noqa: BLE001 — logged; the next one still goes out
             logger.exception("workshop minimum notice failed")
