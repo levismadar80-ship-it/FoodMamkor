@@ -120,6 +120,7 @@ function MissingPhotoRow({ product, onSaved }) {
           <input
             type="file"
             accept="image/*"
+            data-testid="product-photos-input"
             className="sr-only"
             aria-label={`${action}: ${product.name}`}
             disabled={uploading}
