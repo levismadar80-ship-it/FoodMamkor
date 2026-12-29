@@ -869,7 +869,8 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
         check_zones(self.delivery_zones)
         # MEH-3511: a nationwide business MAY have zones — areas on other
         # terms («גוש דן, אקספרס») that win over «כל הארץ» in their cities.
-        # The flat city list stays exclusive with nationwide (DB CHECK).
+        # The flat city list stays exclusive with nationwide (the
+        # nationwide-XOR-cities validators; its DB CHECK left with MEH-903).
         return self
 
     @field_validator("delivery_days_min", "delivery_days_max")

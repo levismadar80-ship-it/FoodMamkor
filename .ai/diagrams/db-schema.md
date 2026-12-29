@@ -983,7 +983,7 @@ erDiagram
 > with `has_physical_location`.
 
 > **MEH-272 producer CHECK constraints (migration `f9a2c7d41b83` + ORM
-> `__table_args__`):** `producers` carries two CHECK constraints — a producer
+> `__table_args__`):** `producers` got two CHECK constraints — a producer
 > must be reachable (`producer_location_mode`: `has_physical_location OR
 > offers_delivery`) and nationwide-delivery excludes an explicit city list
 > (`delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND
@@ -992,7 +992,7 @@ erDiagram
 > baseline, so fresh DBs lacked them; MEH-272 declares them in the model and
 > re-adds them idempotently (`IF NOT EXISTS`). Pydantic `model_validator`
 > guards the API layer; these protect direct-SQL paths (seeds, imports, psql).
-> `delivery_nationwide_xor_cities` left with the old `delivery_cities` column
+> Only the first is still there: `delivery_nationwide_xor_cities` left with the old `delivery_cities` column
 > (MEH-903, revision `8ec6d047f15a`): the cities are rows of `delivery_areas`.
 
 > **MEH-1255 delivery-exclusion (migration `e7c4b1f95a2d` + ORM

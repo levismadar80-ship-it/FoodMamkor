@@ -210,8 +210,8 @@ class ProducerListOut(BaseModel):
     opening_hours: str | None = None
     # MEH-291: 4-value durable enum — the only availability field on the
     # contract. MEH-2272 (MEH-1854 chunk 3b) removed the two derived legacy
-    # fields that MEH-2271 left here for one release; MEH-2273 drops their
-    # columns.
+    # fields that MEH-2271 left here for one release; their
+    # columns were dropped by 8ec6d047f15a.
     availability_state: str = "accepting_orders"
     # MEH-155: optional vacation end date — auto-cleared when past.
     vacation_until: date | None = None

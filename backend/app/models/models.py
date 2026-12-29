@@ -491,7 +491,7 @@ class Producer(ProducerNotificationColumns, Base):
     risk_reasoning = Column(Text, nullable=True)
     # MEH-291 enum that replaced is_available_today + availability_status.
     # Values: accepting_orders | on_vacation (MEH-2782 removed available_today /
-    # full_this_week). The two legacy columns above are dropped by MEH-2273.
+    # full_this_week). Both old columns were dropped by 8ec6d047f15a.
     availability_state = Column(
         String(32),
         nullable=False,

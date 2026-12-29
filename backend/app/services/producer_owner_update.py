@@ -417,7 +417,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         #                          and the legacy pair a derived view, so the
         #                          desync this row was blocking a raw PUT from
         #                          creating is no longer reachable. The
-        #                          column's removal is MEH-2273, not this.
+        #                          column itself was dropped by 8ec6d047f15a.
         # MEH-2521: two more closed, same reason — no owner editor exists:
         #   organic_certified    → no owner UI writes it, and its public badge
         #                          was removed by MEH-1259 — no surface renders it.
@@ -428,8 +428,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # opening hours (previously admin-only). delivery_area_cities is still
         # popped + processed separately below. The (has_physical_location OR
         # offers_delivery) and nationwide-XOR-cities invariants are enforced by
-        # ProducerUpdate._validate_location_mode (schemas.py) + the DB CHECK
-        # constraints (models.py) — this only opens the write path.
+        # ProducerUpdate._validate_location_mode (schemas.py); the first also by
+        # a DB CHECK (models.py) — this only opens the write path.
         "has_physical_location",
         "offers_delivery",
         # MEH-2447: «איסוף או ביקור בתיאום מראש», edited in DeliveryCard.
