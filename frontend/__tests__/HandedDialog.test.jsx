@@ -33,6 +33,6 @@ describe("HandedDialog", () => {
   it("asks for no code on a parcel", () => {
     open("shipping", ParcelLeftDialog);
     expect(screen.queryByLabelText(LABEL)).toBeNull();
-    expect(screen.getByRole("button", { name: "נמסרה ללקוח" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "החבילה נשלחה" })).toBeTruthy();
   });
 });
