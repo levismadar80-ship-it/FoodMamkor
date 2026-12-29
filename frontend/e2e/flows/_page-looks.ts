@@ -3,7 +3,8 @@
  * Purpose:  How a loaded page looks to someone on a phone, measured in one
  *           visit: controls a finger can hit, whole words, room above each
  *           heading, no sideways scroll on a tablet, text that can be read in
- *           dark mode, and no sentence said on every row. One visit for all,
+ *           dark mode, no sentence said on every row, and the boxes of one row
+ *           of a form on one line. One visit for all,
  *           because opening the page is what costs the time.
  * How:      94-every-page-big-text.spec.ts opens every page of ../axe-routes.ts
  *           at 375px and calls expectLooks() before it enlarges the text. A page
@@ -23,6 +24,7 @@ import { axeScan } from "../_axe-scan.mjs";
 import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { blockCounts, repeats, textStill } from "./_repeated-copy";
+import { unevenFields } from "./_uneven-fields";
 
 export const PHONE_WIDTHS = [375, 360, 320];
 const TABLET = { width: 768, height: 1024 };
@@ -39,6 +41,8 @@ export type Looks = {
   "dark-contrast": string[];
   /** Our own sentence painted on every row (68-repeated-copy.spec.ts). */
   "repeated-copy": string[];
+  /** Two boxes of one row that do not start on one line, or are not one size. */
+  "uneven-fields": string[];
 };
 
 /** The new width is laid out and painted. */
@@ -98,12 +102,14 @@ export async function pageLooks(page: Page): Promise<Looks> {
   const said = repeats(await blockCounts(page));
   const small = await layout(page, "mobile", 3);
   const spaces = (await headingSpaceChecks(page)).out.map((f) => f.detail);
+  const uneven = (await page.evaluate(unevenFields)).uneven;
   const labels = await cutAt(page, PHONE_WIDTHS);
   await resize(page, TABLET);
   const wide = await sidewaysOverflow(page, "tablet");
   await resize(page, COMPUTER);
   await textStill(page);
   const saidWide = repeats(await blockCounts(page));
+  const unevenWide = (await page.evaluate(unevenFields)).uneven;
   await dark(page, true);
   const desk = await darkContrast(page);
   await resize(page, before);
@@ -117,6 +123,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
     "tablet-overflow": wide,
     "dark-contrast": [...desk.faint.map((f) => `1280px: ${f}`), ...phone.faint.map((f) => `${before.width}px: ${f}`)],
     "repeated-copy": [...said, ...saidWide.map((s) => `${COMPUTER.width}px: ${s}`)],
+    "uneven-fields": [...uneven, ...unevenWide.map((s) => `${COMPUTER.width}px: ${s}`)],
   };
 }
 

@@ -15,6 +15,7 @@ import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 import { readList } from "./_list-read";
 import { expectLooks } from "./_page-looks";
+import { unevenFields } from "./_uneven-fields";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -163,6 +164,17 @@ test.describe("control: the reader sees what does not fit", () => {
     await page.setContent(html(`<p style="width:200px">בלחיצה מאשרים את <a href="#">תנאי השימוש באתר</a> ואת <a href="#">מדיניות הפרטיות המלאה</a></p>`));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).overlapping).toEqual([]);
+  });
+
+  test("two boxes of one row at different heights or of different sizes are found; an even row is not", async ({ page }) => {
+    const field = (label: string, height = 44) => `<div style="width:140px"><label>${label}<input style="display:block;width:120px;height:${height}px;box-sizing:border-box"></label></div>`;
+    const row = (...fields: string[]) => page.setContent(html(`<div style="display:flex;gap:8px">${fields.join("")}</div>`));
+    await row(field("מחיר"), field("מקסימום משתתפים, לא חובה"));
+    expect((await page.evaluate(unevenFields)).uneven, "a label of two lines").toHaveLength(1);
+    await row(field("כותרת"), field("קטגוריה", 38));
+    expect((await page.evaluate(unevenFields)).uneven, "a smaller box").toHaveLength(1);
+    await row(field("מחיר"), field("מקסימום"));
+    expect(await page.evaluate(unevenFields)).toEqual({ measured: 2, uneven: [] });
   });
 });
 

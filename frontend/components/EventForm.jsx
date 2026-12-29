@@ -360,6 +360,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               error={fieldErrors.title}
             />
             <Select
+              size="md"
               id="category"
               label={t("field_category_label")}
               value={form.category}
@@ -503,7 +504,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </FormSection>
 
         <FormSection title={tForm("sections.price_signup")}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-5 items-start">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 md:gap-5 items-start">
             <div>
               <Input
                 id="price"

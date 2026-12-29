@@ -690,7 +690,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-17 — primary contact method + business email. */}
           <Field label={t("producers.form.fields.primary_contact")}>
-            <Select inline size="sm"
+            <Select inline size="md"
               value={form.primary_contact_method}
               onChange={(e) => update("primary_contact_method", e.target.value)}
               className="w-full"

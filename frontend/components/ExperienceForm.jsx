@@ -604,7 +604,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           {/* MEH-2708: id ties the <label> to the control — without it axe
               reported select-name (critical) and a screen reader read no name. */}
           <Field id="experience-category" label={t("field_category")}>
-            <Select inline size="sm"
+            <Select inline size="md"
               id="experience-category"
               value={form.category}
               onChange={setField("category")}
@@ -620,7 +620,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Field>
         </div>
         <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
           <Textarea
             id="experience-description"
             aria-required={true}
@@ -944,7 +943,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </FormSection>
 
       <FormSection title={tEventForm("sections.price_signup")}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-4 items-start">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 md:gap-4 items-start">
           <div>
             <Input
               id="experience-price"
