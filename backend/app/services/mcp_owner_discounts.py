@@ -31,10 +31,8 @@ from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
 from app.services import product_multi_buy, product_sale
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _product_view, discount_view
+from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import (
-    _CONFIRM,
-    _WRITE,
-    _apply,
     _confirm_flag,
     _known_page_args,
     _page_preview,

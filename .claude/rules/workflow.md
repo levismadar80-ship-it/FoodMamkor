@@ -467,7 +467,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Linear grooming | `backlog-groom` |
     | A vendor that gets user data, the DPA register, a new outside service | Legal plugin: `legal:vendor-check`, `legal:compliance-check`; still `israeli-privacy-shield`. Signing a DPA or accepting terms stays with the owner |
     | Numbers from PostHog or the database, a weekly report | Data plugin: `data:analyze`, then `data:validate-data` before the owner sees them |
-    | Any code PR | `simplify` before each commit (rule 51); `mehamakor-dod`; a fix: `mehamakor-past-bugs`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and when touching `frontend/app` or `frontend/components` also `web-design-guidelines` and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the matching `rules/` file, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
+    | Any code PR | `simplify` before each commit (rule 51); `mehamakor-dod`; a fix: `mehamakor-past-bugs`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and when touching `frontend/app` or `frontend/components` also `web-design-guidelines` and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then the matching `rules/` file, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
     **Plugin skills (MEH-4731).** A name with a colon (`legal:vendor-check`)
     comes from a plugin on the owner's claude.ai account and loads only in a
