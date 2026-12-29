@@ -542,5 +542,11 @@ export function tooLongRefusal(err) {
  */
 export function fieldRefusal(err) {
   const detail = err?.response?.data?.detail;
-  return tooLongRefusal(err) ?? (err?.response?.status === 422 && Array.isArray(detail) ? detailToMessage(detail) : null);
+  const tooLong = tooLongRefusal(err);
+  if (tooLong || err?.response?.status !== 422 || !Array.isArray(detail)) return tooLong;
+  const said = detailToMessage(detail);
+  // With a code it is in the page's language. Without one the server has it in Hebrew only.
+  const coded = detail.every((item) => item?.ctx?.code);
+  const ownLanguage = /[א-ת]/.test(said ?? "") && (document.documentElement.lang || "he") === "he";
+  return coded || ownLanguage ? said : null;
 }

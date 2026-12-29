@@ -168,12 +168,20 @@ describe("OwnBusinessRequestClient", () => {
     );
   });
 
-  it("MEH-4467: a wrong Instagram username is named, not «try again»", async () => {
-    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "invalid_instagram", loc: ["body", "instagram"], msg: "the server's sentence" }] } } });
-    render(<OwnBusinessRequestClient />);
-    fill();
-    fireEvent.click(screen.getByTestId("own-request-submit"));
-    expect(await screen.findByTestId("own-request-error")).toHaveTextContent("the server's sentence");
+  it.each([
+    ["he", "כתובת המייל לא תקינה"],
+    ["en", "recommend.error_generic"], // the server has this one in Hebrew only
+  ])("MEH-4467: a refused field is named, in the page's language only (%s)", async (lang, shown) => {
+    document.documentElement.lang = lang;
+    try {
+      api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "value_error", loc: ["body", "suggester_email"], msg: "כתובת המייל לא תקינה" }] } } });
+      render(<OwnBusinessRequestClient />);
+      fill();
+      fireEvent.click(screen.getByTestId("own-request-submit"));
+      expect(await screen.findByTestId("own-request-error")).toHaveTextContent(shown);
+    } finally {
+      document.documentElement.removeAttribute("lang");
+    }
   });
 
   it("a failed post keeps the form and shows the error", async () => {
