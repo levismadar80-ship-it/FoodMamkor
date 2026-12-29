@@ -54,7 +54,7 @@ in them.
 
 ## Licence
 
-All four families are licensed under the **SIL Open Font License 1.1**, which
+All the families are licensed under the **SIL Open Font License 1.1**, which
 permits redistribution — including bundling the font files in an application —
 provided the licence travels with them and the fonts are not sold on their own.
 

@@ -128,6 +128,10 @@ export function posterWords(ctx, story, spec) {
   };
 }
 
+/** U+2068…U+2069: a line in Latin letters keeps its own direction, so «Joe's Co.»
+ * does not start with its full stop. @param {string} text */
+export const isolated = (text) => `\u2068${text}\u2069`;
+
 /** @param {Ctx} g @param {Line[]} lines @param {Point} [off] */
 export function writeLines(g, lines, [dx, dy] = [0, 0]) {
   g.textAlign = "center";
@@ -135,7 +139,7 @@ export function writeLines(g, lines, [dx, dy] = [0, 0]) {
   g.globalAlpha = 1;
   for (const { text, x, y, size, weight, face = FACE } of lines) {
     g.font = `${weight} ${size}px ${face}`;
-    g.fillText(text, x + dx, y + dy);
+    g.fillText(isolated(text), x + dx, y + dy);
   }
 }
 
