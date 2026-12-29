@@ -382,6 +382,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "bulk_offer": "MEH-4698: set on GET /producers cards only (None on the business page); an agent reads quantity prices from the group buys themselves.",
+    "site_order_minimum_agorot": "Set on list cards only (None on the business page); get_order_menu gives the minimum.",
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
     "ambassador": "Internal programme flag.",

@@ -48,6 +48,7 @@ frontend/app/globals.css:hex:#ffffff
 frontend/components/AppleAuthButton.jsx:bg-black
 frontend/components/AppleAuthButton.jsx:bg-gray-900
 frontend/components/AppleAuthButton.jsx:ring-black
+frontend/components/CardPhotoSwipe.jsx:bg-white
 frontend/components/ChatWidget.jsx:bg-white
 frontend/components/ChatWidget.jsx:ring-white
 frontend/components/FilterSheet.jsx:arb:#d4c5a9

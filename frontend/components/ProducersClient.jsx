@@ -78,7 +78,9 @@ import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
-import DiscoveryMapLink from "@/components/DiscoveryMapLink";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
+import ListCount from "@/components/ListCount";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useHydrated, useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
@@ -1009,7 +1011,7 @@ export default function ProducersClient({
   const savedCityOffered = useSavedCityOffer(savedUserCity, (city) => handleCitySelected(city, { fromAreaPicker: true }));
   useNoteChosenWay(discoveryFulfillmentMode(chips));
   const headerConnected = useMobileDiscoveryToolbar({
-    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
+    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
     locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true), savedCity: savedCityOffered,
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
@@ -1035,10 +1037,11 @@ export default function ProducersClient({
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
   // 26/12 (Sapir's screenshot: the name three times above one card) it no
   // longer does: the lit chip in the category row names it (and, beside other
-  // filters, the removable category tag). No map button beside it on
-  // the phone: the header's map button already keeps the filters.
+  // filters, the removable category tag).
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = countText();
+  // From md up the line is drawn only when it has something to say.
+  const hasWideLine = Boolean(counterText) || hasActiveChips || sortedPage.status !== "ok";
   function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
@@ -1049,9 +1052,7 @@ export default function ProducersClient({
     const loaded = Math.max(baseItems.length + appendItems.length, shownItems.length);
     // MEH-159: use liveTotal (refreshed on scroll + tab focus) so the counter
     // stays correct after admin deletes producers mid-session.
-    return loaded >= liveTotal
-      ? t("discovery.result_count", { count: liveTotal })
-      : t("discovery.showing_count", { loaded, total: liveTotal });
+    return <ListCount loaded={loaded} total={liveTotal} />;
   }
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
@@ -1327,9 +1328,6 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
-          desktop instead of sitting beside the sort. */}
-      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
       {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
       {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow found={products} />}
       {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
@@ -1337,13 +1335,13 @@ export default function ProducersClient({
 
       {/* One mount of each action, below the pinned rows and, on a search, below
           the product and offer rows, so the count sits on the businesses it counts. MEH-3080
-          (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
-          drops this row like Airbnb / Wolt: the count rides «סינון»'s show
-          button and is the list's title line with the category (card 15/12 17:17), sort moves into the
-          sheet, and the map is beside the search. */}
-      {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
-        <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
-          <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
+          (Sapir 15/12, «להסיר את השורה»): with the header connected the phone's
+          sort moves into the sheet. Beside the count the phone has the view
+          switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
+          map floats at the bottom centre. */}
+        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+          <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link">
+          <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
             <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"
               {...countHeadingProps(counterText)}>
@@ -1353,12 +1351,12 @@ export default function ProducersClient({
               {!showFilterEmpty && renderSort("producers-sort")}
             </div>
           </div>
+          </BusinessListBar>
         </div>
-      )}
 
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
-        <SkeletonProducerGrid count={8} />
+        <SkeletonProducerGrid followsView count={8} />
       ) : listFailed ? (
         <ListLoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (
@@ -1385,7 +1383,7 @@ export default function ProducersClient({
         // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
         <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
           <BusinessListHeading />
-          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
+          <BusinessCardGrid data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
               {startsArrangement(shownItems, i) && <ArrangementHeading className="col-span-full mt-2" />}
@@ -1403,7 +1401,7 @@ export default function ProducersClient({
               </div>
               </Fragment>
             ))}
-          </div>
+          </BusinessCardGrid>
 
           {/* Sapir 15/12: a filter that leaves 1–3 businesses offers the way
               out under them, as Etsy and Airbnb do, instead of half a screen. */}

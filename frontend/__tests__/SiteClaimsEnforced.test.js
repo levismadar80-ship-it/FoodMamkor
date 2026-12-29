@@ -66,7 +66,7 @@ export const OUTSIDE_SCOPE = {
     "hub_alert_hint", "empty_pages", "account_deleted", "order_status",
     "order_again", "product_price", "my_orders", "prepay", "order_repeat",
     "hub_faq", "time_of_day", "oauth_authorize", "dish_choice", "cart",
-    "choice_disclosure", "punch_card",
+    "choice_disclosure", "punch_card", "list_view",
   ],
   "the public business page: its badge lines and notices do make claims, and are not covered yet": [
     "producer",

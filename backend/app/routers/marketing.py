@@ -32,6 +32,7 @@ from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
+from app.services.offer_supply import opportunities_tab_shown
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
 )
@@ -56,6 +57,7 @@ from app.schemas.schemas import (
     NewsletterConfirmIn,
     NewsletterIn,
     NewsletterUnsubscribeIn,
+    OpportunitiesTabOut,
     WeeklySummaryUnsubscribeIn,
     StatsOut,
 )
@@ -201,6 +203,15 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
         producers_count=int(producers_count),
         categories_count=int(categories_count),
     )
+
+
+@router.get("/opportunities-tab", response_model=OpportunitiesTabOut)
+@limiter.limit("60/minute", key_func=public_read_key)
+def get_opportunities_tab(
+    request: Request, db: Session = Depends(get_db)
+) -> OpportunitiesTabOut:
+    """Whether the phone's bottom bar has «הזדמנויות» (28/12/2026)."""
+    return OpportunitiesTabOut(shown=opportunities_tab_shown(db))
 
 
 # MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and

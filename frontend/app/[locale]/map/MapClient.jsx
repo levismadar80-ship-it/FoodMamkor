@@ -726,12 +726,14 @@ export default function MapPage({ initialChipGate = null }) {
   const listChips = Object.fromEntries(Object.entries(filters.chipState).filter(
     ([key, active]) => active === true && FILTER_AXES[key]?.surfaces?.includes("producers"),
   ));
-  const listHref = scopedList || discovery.text ? discoveryListHref({
+  // The phone sheet's switch always leads to the list, with what can go along.
+  const switchListHref = discoveryListHref({
     ...discovery,
     city: filters.urlCity,
     intent: scopedDelivery ? "delivery" : filters.urlCity ? "nearby" : "",
     categoryIds: matchingCategoryIds,
-  }, listChips) : null;
+  }, listChips);
+  const listHref = scopedList || discovery.text ? switchListHref : null;
   const scopeDetails = (
     <>
       {discovery.text && (
@@ -785,6 +787,9 @@ export default function MapPage({ initialChipGate = null }) {
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
+      // On a phone the sheet carries the way back, except in the states that
+      // give its line to a message.
+      listLinkOnPhone={!feed.loading && (cityZero || (filters.visibleProducers.length === 0 && Boolean(feed.loadError || filters.hasActiveFilters)))}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
@@ -1200,6 +1205,7 @@ export default function MapPage({ initialChipGate = null }) {
             fetch so the sheet shows a list skeleton instead of flashing an
             empty "0" state before the first /producers response lands. */}
         <MapBottomSheet
+          listHref={switchListHref}
           snap={hints.sheetSnap}
           onSnapChange={hints.setSheetSnap}
           // MEH-2639: in the city-zero state the row below the count is the

@@ -55,6 +55,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: () => null, ShoppingCartSimple: () => null, // the cart button (MEH-4821)
   House: (props) => <span {...props} />,
   MapTrifold: (props) => <span {...props} />,
+  Tag: (props) => <span {...props} />,
   Flower: (props) => <span {...props} />,
   CalendarBlank: (props) => <span {...props} />,
   Basket: (props) => <span {...props} />, ShoppingBagOpen: (props) => <span {...props} />,

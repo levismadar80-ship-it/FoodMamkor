@@ -130,6 +130,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
   ],
   "/": [
+    "list_view",
     "badges",
     "common",
     "events",
@@ -234,6 +235,7 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "holidays",
     "home",
+    "list_view",
     "map",
     "opening_hours",
     "order_again",
@@ -290,7 +292,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
   "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
+  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
@@ -301,7 +303,7 @@ export const ROUTE_NAMESPACES = {
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
+  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
   "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
@@ -348,7 +350,7 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
@@ -371,6 +373,8 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "map",
     "opening_hours",
+    "price_unit",
+    "product_variants",
     "rescue",
     "settings",
     "stories",

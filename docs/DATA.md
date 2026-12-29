@@ -3532,6 +3532,7 @@ POST /reports/review           🌐 public (optional auth), rate-limited 5/day/I
 
 ```
 GET  /stats                      public — { producers_count, categories_count, cities_count }
+GET  /opportunities-tab          public — { shown }: whether «הזדמנויות» joined the phone's bottom bar. True from the first read that finds three businesses with something open (events, experiences, group buys, surprise bags); that read writes `admin_settings.opportunities_tab_since`, and it stays true (MEH-4467)
 POST /newsletter                 public — { email } → MEH-3300 double opt-in: writes NOTHING; a new
                                  address gets a confirmation email (signed token, scope
                                  `newsletter_confirm`, exp 48 h); an address that already agreed to
@@ -3755,6 +3756,10 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
                                  offers (bool, default false — also fill `offers`)
                                  returns { producers, products, offers, cities, categories, corrected_query }
+                                 rate-limited 60/minute per IP
+GET  /search/card-products public — no parameters
+                                 returns [CardProductsOut]: producer_id, products (at most 2: the photos
+                                 a visitor swipes to on the large phone card, with name and price)
                                  rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
                                  returns [ProductCardOut]: id, name, image_url, price_min, price_max,

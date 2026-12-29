@@ -10,8 +10,6 @@ import he from "../messages/he.json";
 // navigation stack into it. Its own contract is asserted in
 // __tests__/EnSearchNotice.test.jsx, including the /he absence case.
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
-// The map button beside the search has its own spec (HeaderMapLink.test.jsx).
-vi.mock("@/components/HeaderMapLink", () => ({ default: () => <i data-testid="header-map" />, YIELDS_TO_MAP: "" }));
 
 
 // MEH-1684 — hero search-zone redesign. This file carries the ticket's two

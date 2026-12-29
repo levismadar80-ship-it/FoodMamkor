@@ -100,6 +100,18 @@ export function freeDeliveryThreshold(offer, today) {
   return { value: offer.threshold_value, unit: offer.threshold_unit };
 }
 
+/**
+ * Whether the business card's photo shows this offer. Not a free-delivery total
+ * (the delivery line says it) and not a first-order promo (business page only).
+ * @param {any} offer
+ * @param {string} today `YYYY-MM-DD` in Israel, from useIsraelToday().
+ */
+export function isPhotoOffer(offer, today) {
+  if (!offer || !OFFER_TYPES.has(offer.offer_type) || offer.offer_type === "first_order") return false;
+  if (offer.offer_type === CUSTOM && !(offer.headline ?? "").trim()) return false;
+  return isWithinWindow(offer, today) && !freeDeliveryThreshold(offer, today);
+}
+
 export default function OfferBadge({ offer, variant = "badge", className = "" }) {
   const t = useTranslations("producer.offer");
   const today = useIsraelToday();
@@ -174,6 +186,20 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     );
   } else {
     content = t(`text.${offer.offer_type}`);
+  }
+
+  // First in the line of badges on the business card's photo: a long offer takes
+  // two lines and then «…» (Sapir 28/12); the business page has it whole.
+  if (variant === "photo") {
+    return (
+      <span
+        data-testid="offer-chip"
+        className={`inline-flex min-w-0 items-start gap-1 rounded-xl border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
+      >
+        <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-photo-lead="">{content}</span>
+      </span>
+    );
   }
 
   if (variant === "chip") {

@@ -5979,6 +5979,89 @@
         "title": "BuyerReportIn",
         "type": "object"
       },
+      "CardProductOut": {
+        "description": "A product shown on a photo of its business's large card. The price\nfields are the product row's, so the card words a price as the page does.",
+        "properties": {
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "image_url"
+        ],
+        "title": "CardProductOut",
+        "type": "object"
+      },
+      "CardProductsOut": {
+        "description": "The products of one business's large card (GET /search/card-products).",
+        "properties": {
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/CardProductOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "products"
+        ],
+        "title": "CardProductsOut",
+        "type": "object"
+      },
       "CartReminderOut": {
         "properties": {
           "on": {
@@ -15840,6 +15923,20 @@
         "title": "OfferHit",
         "type": "object"
       },
+      "OpportunitiesTabOut": {
+        "description": "Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab).",
+        "properties": {
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shown"
+        ],
+        "title": "OpportunitiesTabOut",
+        "type": "object"
+      },
       "OptionGroupProductsIn": {
         "additionalProperties": false,
         "description": "Every dish that uses the group, from the group's side («להחיל על…»).",
@@ -24330,6 +24427,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -26615,6 +26723,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -27702,6 +27821,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [
@@ -30343,6 +30473,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [
@@ -56002,6 +56143,28 @@
         ]
       }
     },
+    "/opportunities-tab": {
+      "get": {
+        "description": "Whether the phone's bottom bar has «הזדמנויות» (28/12/2026).",
+        "operationId": "get_opportunities_tab_opportunities_tab_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunitiesTabOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Opportunities Tab",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
     "/order-destinations/unsubscribe": {
       "post": {
         "description": "The page's POST. The token is the authorization; idempotent.",
@@ -68861,6 +69024,32 @@
           }
         },
         "summary": "Smart Search",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/card-products": {
+      "get": {
+        "description": "The products on the photos of the large card, by business (28/12/2026).",
+        "operationId": "list_card_products_search_card_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardProductsOut"
+                  },
+                  "title": "Response List Card Products Search Card Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Card Products",
         "tags": [
           "search"
         ]

@@ -8,14 +8,12 @@
  *           the `data-has-cart` flag on <html>.
  * Does NOT: hold or add up a cart: each business keeps its own
  *           (lib/order-cart-saved.js) and /cart lists them.
- * Look:     empty = a ring with a green bag; with items = filled green and a
- *           count. Both take the same room, so nothing moves when the browser
+ * Look:     a circle beside the pill; with items the whole circle is green and
+ *           has a count. Both take the same room, so nothing moves when the browser
  *           learns there is a cart. The fill is decided before the first paint
  *           (lib/prehydration-flags-inline.js); the count comes with React.
- * Raised:   the circle rises above the bar because it overflows the link from
- *           its end (justify-end). The link itself is never raised: its empty
- *           corners would take taps meant for the card under them (spec 71).
- * Motion:   the count jumps when a product lands in the cart
+ * Motion:   under the finger it swells and its icon fades a little, as the tabs do;
+ *           the count jumps when a product lands in the cart
  *           (lib/fly-to-cart.js), never on page load or with reduced motion.
  * History:  MEH-4821 (25/12/2026). The founder asked for the cart at the
  *           bottom, not in the middle and not as one more tab. Precedents:
@@ -34,8 +32,9 @@ import { useHydrated } from "@/lib/use-client-store";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-/** @param {{ current: boolean, labelClassName: string }} props */
-export default function BottomNavCart({ current, labelClassName }) {
+/** `open`: marked as the open place; not while the account sheet covers the page.
+ *  @param {{ current: boolean, open?: boolean }} props */
+export default function BottomNavCart({ current, open = current }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   const hydrated = useHydrated();
@@ -55,27 +54,28 @@ export default function BottomNavCart({ current, labelClassName }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`relative flex w-14 shrink-0 flex-col items-center justify-end gap-0.5 rounded-lg pb-1 focus-ring ${current ? "text-text" : "text-fg-muted"}`}
+      className={`group pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-[color,background-color,transform] duration-200 ease-quart motion-safe:active:scale-[1.04] motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
+      <span className="absolute inset-0 -z-10 rounded-full shadow-lg" aria-hidden="true" />
+      {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
       <span
         data-nav-cart-bag=""
-        className={`relative flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
-          current ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
-        }`}
+        className="relative flex size-[26px] shrink-0 items-center justify-center transition-opacity duration-[120ms] group-active:opacity-60"
       >
-        <ShoppingCartSimple size={20} aria-hidden="true" />
-        {count > 0 && (
-          <span
-            aria-hidden="true"
-            data-testid="bottom-nav-cart-count"
-            className="pointer-events-none absolute -top-1 -start-2 min-w-[18px] min-h-[18px] rounded-full bg-surface px-[4px] text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary"
-          >
-            {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
-          </span>
-        )}
+        {/* icon-ok: 26, as the tabs beside it */}
+        <ShoppingCartSimple size={26} weight={open ? "fill" : "regular"} stroke="currentColor" strokeWidth={4} aria-hidden="true" />
       </span>
-      {/* The name starts with the visible word (WCAG 2.5.3). */}
-      <span className={`shrink-0 ${labelClassName} ${current ? "font-semibold" : ""}`}>{t("nav.cart")}</span>
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          data-testid="bottom-nav-cart-count"
+          className="pointer-events-none absolute -top-1 -start-1 min-w-[18px] min-h-[18px] rounded-full bg-surface px-[4px] text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary"
+        >
+          {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
+        </span>
+      )}
+      {/* No visible word: the drawing of a cart says it (Sapir 28/12). */}
+      <span className="sr-only">{t("nav.cart")}</span>
       {count > 0 && <span className="sr-only">{t("nav.cart_items", { count })}</span>}
     </Link>
   );

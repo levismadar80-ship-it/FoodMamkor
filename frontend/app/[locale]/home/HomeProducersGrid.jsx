@@ -27,10 +27,13 @@ import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 import FilterSheet from "@/components/FilterSheet";
 import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
-import DiscoveryMapLink from "@/components/DiscoveryMapLink";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
+import ListCount from "@/components/ListCount";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
+import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { cityMatchKey } from "@/lib/order-delivery-days";
@@ -323,7 +326,7 @@ export function HomeProducersGrid({
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     locationLabel: cityLabel(cityActive) || (geoActive ? t("home.location.near_me") : null),
-    onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
+    onLocation: onPickLocation,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length + Number(Boolean(filters.available_on)),
     connectedOnServer: true, // as on /producers: the first frame already has «בחרו עיר», nothing swaps on hydration
@@ -400,7 +403,6 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !filters.available_on && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
-  const categoryMapAction = !showCategoryFallback && tiles.length > 0;
   // MEH-3821: the skeleton is for the first load only. A filter change (city,
   // day, category) keeps the current results on screen, dimmed, until the new
   // set arrives — as Nielsen Norman's faceted-search guidance does. Swapping
@@ -431,8 +433,13 @@ export function HomeProducersGrid({
   // «עכשיו בעונה» stands inside the whole list, and in the same slot of its
   // skeleton, so it does not jump when the cards arrive. A filtered list or a
   // short one is not cut in the middle: the row follows it.
+  // A shelf keeps two in a row, also inside a list shown as large cards.
   const seasonRow = seasonRowOf(inSeason).length > 0
-    ? <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />
+    ? (
+      <FollowsCardView.Provider value={false}>
+        <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />
+      </FollowsCardView.Provider>
+    )
     : null;
   const seasonInSkeleton = showSkeleton && unfiltered;
   const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
@@ -569,51 +576,34 @@ export function HomeProducersGrid({
         </div>
       )}
 
-      {/* The map: from md up the same floating pill as /producers (Sapir 15/12,
-          decision card «כפתור צף למטה במרכז»: one map pattern on every
-          discovery list, Airbnb-style), so desktop no longer has a row holding
-          only a «מפה» pill. On a phone the map is beside the search; the inline
-          pill stays only as the fallback when category tiles are unavailable. */}
-      <DiscoveryMapLink
-        href={mapKeepsScope ? scopedMapHref : "/map"}
-        label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-        testId="home-map-link"
-        floating
-      />
-      {/* The whole bar waits with the list, not only the count: left empty, its
+      {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
+          md up the count shows only on a narrowed list, and the map is the same
+          floating pill as /producers (Sapir 15/12, one map pattern on every list).
+          The whole bar waits with the list, not only the count: left empty, its
           margin (and md:min-h-11) pushed the skeleton down. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${holdResultCount ? "flex md:min-h-11" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
-        data-home-filter-hide
-        data-testid="home-results-toolbar">
-        <div>
-          {holdResultCount && (
-            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-testid="producers-counter" aria-live="polite">
-              {/* The same sentence as /producers: the count alone once all are shown. */}
-              {visibleCount >= producersTotal
-                ? t("producers.discovery.result_count", { count: producersTotal })
-                : t("producers.discovery.showing_count", { loaded: visibleCount, total: producersTotal })}
-            </p>
-          )}
-        </div>
-          {!categoryMapAction && (
-            <span className="md:hidden">
-              <DiscoveryMapLink
-                href={mapKeepsScope ? scopedMapHref : "/map"}
-                label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-                testId="home-map-link-phone"
-              />
-            </span>
-          )}
-      </div>
+      <BusinessListBar
+        mapHref={scopedMapHref}
+        mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+        mapTestId="home-map-link"
+        attrs={{ "data-home-filter-hide": "" }}
+        className={`max-md:-mt-5 md:mb-2 ${holdResultCount ? "md:min-h-11" : "md:hidden"}`}
+        data-testid="home-results-toolbar"
+      >
+        {producersTotal > 0 && !feedFailed && (
+          <p className={`text-sm text-fg-muted ${showSkeleton || producersLoading ? "invisible" : ""} ${showResultCount ? "" : "md:invisible"}`} data-testid="producers-counter" aria-live="polite">
+            <ListCount loaded={visibleCount} total={producersTotal} />
+          </p>
+        )}
+      </BusinessListBar>
 
       <div data-home-filter-pending data-testid="home-filter-pending">
-        <SkeletonProducerGrid count={4} />
+        <SkeletonProducerGrid followsView count={4} />
       </div>
 
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
+          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -650,7 +640,7 @@ export function HomeProducersGrid({
               Appending a tall row must not move cards the reader already saw.
               Result cards are visible immediately; only decorative sections
               may replay a reveal when an observer or the route remounts. */}
-          <div key={shownSet.key} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <BusinessCardGrid key={shownSet.key} columns="home" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
@@ -662,7 +652,7 @@ export function HomeProducersGrid({
                 )}
               </Fragment>
             ))}
-          </div>
+          </BusinessCardGrid>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
               removing the day BEFORE the region fallback — the day is the
               narrowest filter, so it is the first thing to relax. */}

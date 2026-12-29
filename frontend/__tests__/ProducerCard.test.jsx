@@ -474,11 +474,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     const line = screen.getByTestId("location-line");
     expect(line.textContent).toContain("חלב וגבינות");
     expect(line.textContent).not.toContain("רחובות");
-    // One row holds both: the lead text truncates, the place keeps its room.
+    // One row holds both; from sm the category gives way first.
     const row = screen.getByTestId("card-context");
     expect(row).toContainElement(line);
     expect(row).toContainElement(place);
-    expect(place.className.split(/\s+/)).toContain("shrink-0");
+    expect(place).toHaveClass("sm:shrink-0");
+    expect(line).toHaveClass("max-sm:hidden");
   });
 
   it("keeps the distance in the line under the name when there is no city", () => {
@@ -546,8 +547,11 @@ describe("ProducerCard — Phase B anatomy", () => {
       />,
     );
     const distance = screen.getByTestId("distance-pill");
-    // MEH-2440: distance belongs to the place, so it rides in the city line.
-    expect(screen.getByTestId("card-place")).toContainElement(distance);
+    // After the town, on its line, and outside it: a long town is cut with «…»
+    // and a distance is never cut (Sapir 28/12).
+    expect(screen.getByTestId("card-context")).toContainElement(distance);
+    expect(screen.getByTestId("card-place")).not.toContainElement(distance);
+    expect(screen.getByTestId("card-place").compareDocumentPosition(distance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // MEH-1301: Hebrew locale unit; >=10 km integer. MEH-1307: no "ממך" tail.
     expect(distance.textContent).toMatch(/ק״מ$/);
     expect(distance.textContent).not.toContain("ממך");
@@ -621,12 +625,23 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
   });
 
-  it("with no city and no distance, the category-only line shows from sm; a rating still shows", () => {
+  // Sapir 28/12: every card has the same lines, so with no town the category
+  // stands in its place, on a phone too, and only there.
+  it("with no city and no distance, the category stands on the town's line; a rating still shows", () => {
     const { rerender } = render(<ProducerCard producer={{ ...fullProducer, city: null, reviews_count: 0 }} />);
-    expect(screen.getByTestId("card-context")).toHaveClass("hidden", "sm:flex");
+    expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
+    expect(screen.getByTestId("card-context")).toContainElement(screen.getByTestId("location-line"));
+    expect(screen.queryByTestId("card-category-short")).not.toBeInTheDocument();
     rerender(<ProducerCard producer={{ ...fullProducer, city: null }} />);
-    expect(screen.getByTestId("card-context")).not.toHaveClass("hidden");
     expect(screen.getByTestId("card-rating")).toBeInTheDocument();
+  });
+
+  // Sapir 28/12: after a name of two lines, the whole category and not three
+  // words of a sentence. globals.css «Six text lines» shows one or the other.
+  it("a card with a town carries the category for a phone, beside the sentence", () => {
+    render(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-category-short")).toHaveTextContent("חלב וגבינות");
+    expect(screen.getByTestId("card-description")).toHaveAttribute("data-gives-way");
   });
 
   it("falls back to top_product_name when short_description is null", () => {
@@ -767,17 +782,20 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35 ₪");
   });
 
-  it("puts a grey sign before every service, and «הזמנה במהמקור» gets its own green line", () => {
+  it("says the services on one line after one sign, and «הזמנה במהמקור» on its own green line", () => {
     render(
       <ProducerCard
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
     const line = screen.getByTestId("card-fulfillment");
-    expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
-    // Sapir 26/12: one sign per fact, hidden from screen readers (the word says it).
-    expect([...line.children].map((fact) => fact.querySelector("[aria-hidden]")?.getAttribute("data-testid"))).toEqual(["icon-truck", "icon-walk", "icon-storefront"]);
-    expect(line.className).toMatch(/text-fg-muted/);
+    expect(screen.getByTestId("card-delivery-terms")).toHaveTextContent(/^משלוח: 29 ₪$/);
+    expect(screen.getByTestId("card-delivery-short")).toHaveTextContent(/^משלוח$/);
+    expect(line).toHaveTextContent("· איסוף עצמי · חנות");
+    // Sapir 28/12: one line, so one sign; a second line made the card taller.
+    expect(within(line).getByTestId("icon-truck")).toBeInTheDocument();
+    expect(within(line).queryByTestId("icon-walk")).not.toBeInTheDocument();
+    expect(line).toHaveClass("truncate");
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -1384,12 +1402,12 @@ describe("ProducerCard — imagePriority (MEH-2233)", () => {
 // MEH-4088: the server pages (home, /producers) send their card lists through
 // slimCardList. The card must draw the same thing from the slim row, and the
 // slim row must be smaller: the long description, every photo after the
-// first, and the empty fields of each location are not read by a card.
+// third, and the empty fields of each location are not read by a card.
 describe("ProducerCard — the slim server row draws the same card (MEH-4088)", () => {
   const rich = {
     ...fullProducer,
     description: "סיפור ארוך על החווה, ".repeat(40),
-    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
+    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg", "https://example.com/4.jpg"],
     delivery_fee: 25,
     delivery_areas: [
       { city: "רחובות", delivery_fee: 20 },
@@ -1411,14 +1429,15 @@ describe("ProducerCard — the slim server row draws the same card (MEH-4088)", 
     expect(html(slim)).toBe(full);
   });
 
-  it("the slim row carries no long description, one photo and no empty location fields", () => {
+  it("the slim row carries no long description, at most three photos and no empty location fields", () => {
     const [slim] = slimCardList([rich]);
     expect("description" in slim).toBe(false);
-    expect(slim.images).toEqual(["https://example.com/photo.jpg"]);
+    // The large card turns between three photos (CardPhotoSwipe.jsx).
+    expect(slim.images).toEqual(rich.images.slice(0, 3));
     expect(slim.locations.map((l) => Object.keys(l).length)).toEqual([6, 7]);
     expect(slim.locations[1]).toEqual({ kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, precision: "approximate" });
     expect(slim.delivery_areas.map((a) => a.city)).toEqual(["רחובות", "יבנה"]);
-    expect(rich.images).toHaveLength(3);
+    expect(rich.images).toHaveLength(4);
     expect(rich.description).toBeTruthy();
   });
 
@@ -1433,7 +1452,9 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const name = "מחלבהמקומית".repeat(9);
     render(<div lang="he" dir="rtl"><ProducerCard producer={{ ...minimalProducer, name }} /></div>);
     const title = screen.getByRole("heading", { name });
-    expect(title).toHaveAttribute("dir", "auto");
+    // The page picks the side (BlockDirAutoGuard); the <bdi> keeps the name's own order.
+    expect(title).not.toHaveAttribute("dir");
+    expect(within(title).getByText(name).tagName).toBe("BDI");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
     expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
@@ -1454,7 +1475,7 @@ describe("ProducerCard — every card in a row keeps the row's size", () => {
 
 // MEH-4870: only the holiday pages pass a line; every other list stays as it was.
 describe("ProducerCard — «הזמנה עד» on a holiday page", () => {
-  it("shows the line under the name, quieter once closed, and nothing without one", () => {
+  it("shows the line on the photo, quieter once closed, and nothing without one", () => {
     const { rerender } = render(<ProducerCard producer={minimalProducer} orderByLine={{ text: "הזמנה עד ד׳ 10.2", closed: false }} />);
     expect(screen.getByTestId("card-order-by")).toHaveTextContent("הזמנה עד ד׳ 10.2");
     expect(screen.getByTestId("card-order-by")).toHaveClass("text-primary");

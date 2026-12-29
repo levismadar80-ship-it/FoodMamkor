@@ -1140,26 +1140,24 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     category gets the seed alone. With a logo (MEH-3894, Sapir 26/11/2026) the
     logo stands in the middle instead (80px circle, `contain`), no icon, no seed.
   - **Badges on the photo, one line (MEH-3508, Sapir 20/11/2026):** the badge
-    row (max 2 + «+N») sits bottom-start on the photo (`bottom-3 start-3`) and
-    never wraps. TrustBadge sits in the card body under the place line
-    (`card-meta-pills`). Nothing to show →
+    row (max 2 + «+N») sits bottom-start on the photo and never wraps. An offer,
+    or a tier-4 TrustBadge, is its first pill and takes one of the two places
+    (Sapir 28/12). Nothing to show →
     no strip, no row. The «+N» panel and badge tooltips avoid the strip, so
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
   - **Fact lines (MEH-3508; MEH-4222; signs: Sapir 26/12/2026):** under a thin
     divider, first «איך מקבלים» — the map card's facts
-    (`lib/fulfillment-tags.js`), each with its own 14px bold glyph before the
-    word (truck, walker, shop front; calendar for «בתיאום מראש», which is said only when the
-    business chose it: nothing declared, nothing said), all in
-    `fg-muted`: green stays for «הזמנה במהמקור» and for an open status. The fee
+    (`lib/fulfillment-tags.js`) on one line after one 14px bold glyph, with «·»
+    between them (28/12; «בתיאום מראש» is said only when the
+    business chose it: nothing declared, nothing said), in `text`: green stays for «הזמנה במהמקור» and for an open status. The fee
     is on the delivery word (`components/CardFulfillmentLine.jsx`).
     Then how to order: «הזמנה במהמקור» in `primary`, bold, with a bag, for a
     business that takes site orders; otherwise «הזמנה באתר העסק» in
     muted text. «הזמנה בוואטסאפ» is said on the business page only (26/12/2026). (Sapir:
     «אני רוצה שיזמינו באתר»; every business can switch it on for free, so
-    ADR-042 holds.) Then order window (clock,
-    `primary`; an open self-service fridge is the same kind of line, not a pill),
-    then the offer. Left the card on 26/12/2026 (Sapir: a line stays only if it helps
+    ADR-042 holds.) What is open now and the offer are on the photo («Business
+    cards are one size»). Left the card on 26/12/2026 (Sapir: a line stays only if it helps
     a visitor choose): «נשמר N פעמים», the count of one or two reviews, and the
     quantity price for a business buyer. The card's badges leave out «חדש» and
     «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
@@ -1496,8 +1494,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   A business that takes site orders shows the bar as «להזמנה» with the contact
   as a round icon beside it (MEH-4001); still one bottom layer.
   Since MEH-3027 the contact bar takes the pill's shape in its place: a
-  floating `rounded-full` CTA with the BottomNav shell's gutters (14px sides,
-  safe-area + 16px bottom), no full-width strip and no rating beside it — a
+  floating `rounded-full` CTA (14px sides, safe-area + 16px bottom; the bar
+  itself has 24px sides from 360px up, MEH-4467), no full-width strip and no rating beside it — a
   small-radius rectangle flush to the bottom was clipped by iPhone's rounded
   screen corners, because `env(safe-area-inset-bottom)` is 0 without
   `viewport-fit=cover`.
@@ -1506,8 +1504,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   the header there shows the account button (`HeaderAccountButton`, MEH-4821),
   which opens the same account sheet, and no cart.
   At the end of `BottomNav` the cart is a round button of its own, apart from
-  the tabs (`BottomNavCart`, MEH-4821): a ring when empty, filled green with a
-  count when a cart is saved. It is the only round button at the bottom of a
+  the tabs (`BottomNavCart`, MEH-4821): white when empty, filled green with a
+  count when a cart is saved, never with a word under it. It is the only round button at the bottom of a
   phone screen (the assistant opens from beside the search). The bar holds at
   most five places, the cart included.
 - **Never hardcode a stacked-chrome offset in px/vh.** A sticky layer that sits
@@ -1792,8 +1790,8 @@ icons doing the same job look the same anywhere on the site.
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
 
-  The cart was the square `ShoppingBag`, which at 20px reads as a box; the
-  word under it says «עגלה», so it is a cart.
+  The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
+  is known without a word, and the bottom bar shows none under it.
   `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
   this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
   does for AI; a new use adds its file there. The other rows are read by the reviewer.
@@ -2202,24 +2200,54 @@ of a recipe. Without it the eye cannot run along a row to compare.
   `data-row-card`, the box under its photo `data-row-card-body` with exactly two
   children. A card with no photo says `data-row-card="2"`. A new list of
   business cards needs nothing.
-- A business card has four rows: the photo, the name, the description with the
-  place line, the order lines. The description always takes two lines, so the
-  town is level. The rating stands at the end of the town's line, and drops
-  under a long town: the town is never cut and never moves (26/12/2026). On a
-  phone a pin opens the line; wider, the category does.
-- The description stays at two lines: at one line 21 of 24 were cut after about
-  three words, and the category in its place said the same on card after card.
-- Names are not cut to one line (Sapir asked for research, 26/12). Wolt and
-  Airbnb do cut, on phone cards 253 and 325px wide; ours are two in a row, about
-  180px, and on a phone 14 of 33 names would lose their end. A short name has a
-  free line under it only when a card beside it has a two-line name.
+- A business card needs no shared rows: it is one size («Business cards are one
+  size», below).
 
 - On a phone with enlarged text (from about 140%) business cards stand one in a
   row: two in a row left about one word a line. Same file, just above the rule.
 
-Held by `e2e/flows/45-card-grid-equal-height.spec.ts`, which makes an uneven row
-on `/` and `/producers` and measures it at 390 and 1280, and
-checks one card in a row on a phone at 200% text.
+## Business cards are one size (28/12/2026)
+
+Sapir 28/12: «הכרטיסים בגדלים שונים». Every business card of a page has the
+same width and height, whatever its name, description and services are. A card
+never grows for a fact; the fact gets a fixed place or is left to the business
+page.
+
+- **Six text lines, always:** three for the name and the description together,
+  one for the place, one for how to receive, one for how to order. A line with
+  nothing to say stays blank. The heights are in `globals.css` («Six text
+  lines»), in rem, so they grow with the reader's text; the loading card uses
+  the same ones.
+- **The name is never cut to one line.** It takes one or two of the three
+  lines (14 of 33 names need two on a phone), and the description takes what is
+  left. After a two-line name on a phone the whole category stands there and not
+  three words of a sentence.
+- **The place line** is one line. On a phone: town, distance, rating; the
+  distance is left out when it has no room, never cut, and /en drops the pin,
+  because English town names are longer. With no town the category stands there,
+  with its own sign. From 640px the category opens the line.
+- **How to receive** is one line with one sign and a «·» between services. The
+  delivery price and minimum need a card 12rem wide (a computer, or the large
+  phone card); two in a row on a phone say only the service.
+- **What is open now is on the photo**, top start corner: «פתוח עד 19:00»,
+  «מקרר פתוח», a holiday, an opening day, a pre-order. Closed for orders says
+  nothing on the card; the business page says when it opens. The pill clears the
+  heart's 44px, and under 360px of screen it stands one row lower.
+- **An offer** is the first badge at the bottom of the photo: up to two lines,
+  then «…» (Sapir 28/12). One that needs the second line has only «+N» beside it.
+
+Files: `components/CardWords.jsx`, `CardFulfillmentLine.jsx`,
+`CardPhotoStatus.jsx`. Held by `e2e/flows/45-card-grid-equal-height.spec.ts`:
+it makes the hard cards itself and measures every card of `/` and `/producers` at
+320, 375, 768 and 1440, `/en` at 375, and one card in a row at 200% text.
+
+**Every pair of the card's options (28/12/2026).** A business card has 12
+options (photo, logo, badges, town, offer, order…). `e2e/visual/card-pairs.spec.ts`
+builds the fewest businesses in which every two options meet, shows them in the
+list and on the map at 390, 768 and 1440, and fails when words lie on words,
+leave the card, are cut, or when a «·» is left at the end of a line. The
+name, the description, a long town, a long line of services and an owner's own
+offer may end in «…»; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
 
 **Every pair of the card's options (28/12/2026).** A business card has 12
 options (photo, logo, badges, town, offer, order…). `e2e/visual/card-pairs.spec.ts`

@@ -101,7 +101,7 @@ describe("HomeSeasonalNow", () => {
   it("leaves «בעונה» off its cards: the section's heading says it (26/12)", () => {
     cardProps.length = 0;
     render(<HomeSeasonalNow producers={rows(3).map((p) => ({ ...p, in_season: "oil" }))} />);
-    expect(cardProps.map((p) => p.producer.in_season)).toEqual([null, null, null]);
+    expect(cardProps.map((p) => p.statedBadges)).toEqual([SEASON_BADGES, SEASON_BADGES, SEASON_BADGES]);
   });
 
   it("tags its cards with their own referrer", () => {

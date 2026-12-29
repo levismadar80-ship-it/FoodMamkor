@@ -1944,6 +1944,7 @@
       }
     },
     "card": {
+      "open_until": "Open till {time}",
       "contact": {
         "website": "Website",
         "facebook": "Facebook",
@@ -2022,7 +2023,9 @@
       "card_free_above": "free over {amount}",
       "card_delivery_sr": "Delivery",
       "product_discount": "Want to lower the price of one product?",
-      "product_discount_cta": "To your products"
+      "product_discount_cta": "To your products",
+      "card_minimum": "minimum {amount}",
+      "card_delivery_sr": "Delivery"
     },
     "extra_hours": {
       "heading": "More hours",
@@ -15512,5 +15515,10 @@
     "group_buy_order": "Group buy order",
     "rescue_bag": "Surprise bag",
     "product_order": "Product order"
+  },
+  "list_view": {
+    "group": "List view",
+    "two": "Two businesses in a row",
+    "large": "One business in a row"
   }
 }

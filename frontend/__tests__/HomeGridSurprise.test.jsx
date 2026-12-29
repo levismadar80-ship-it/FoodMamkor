@@ -174,6 +174,7 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     // Train 11: the skeleton is one first page (HOME_FIRST_PAGE, #6406).
     expect(cells.length - 9, "the rest of the first page after it").toBe(HOME_FIRST_PAGE - 8);
     expect(slot).toHaveClass("col-span-full");
+    expect(slot.parentElement).toHaveClass("grid-cols-2");
   });
 
 });

@@ -1292,6 +1292,7 @@ from app.schemas.site import (  # noqa: E402
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
+    CardProductsOut as CardProductsOut,
     ProductCardOut as ProductCardOut,
     ItemClickIn as ItemClickIn,  # MEH-4623
     ProductHit as ProductHit,
@@ -1307,6 +1308,7 @@ from app.schemas.site import (  # noqa: E402
     StaticPageOut as StaticPageOut,
     StaticPageUpdate as StaticPageUpdate,
     StatsOut as StatsOut,
+    OpportunitiesTabOut as OpportunitiesTabOut,
     StoryCardUploadRequest as StoryCardUploadRequest,
     UserAdminOut as UserAdminOut,
     UserRoleUpdate as UserRoleUpdate,

@@ -89,6 +89,7 @@ function FilterChipsBarLayout({
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
+  listLinkOnPhone = false,
   // MEH-4239: the params of the list on screen; null = no numbers.
   listParams = null,
   sheetOpen,
@@ -224,12 +225,12 @@ function FilterChipsBarLayout({
           {tagStrip(true)}
           {/* Sapir 15/12: the «רשימה» link joins the applied-filters row
               instead of taking a row of its own above the map. */}
-          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+          {matchingListLink && <div className={`ms-auto ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
         </div>
       ) : activeTags.length > 0 ? (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           {tagStrip(true)}
-          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+          {matchingListLink && <div className={`ms-auto ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
         </div>
       ) : null}
       {/* The categories only: city and «סינון» are in the header's bar at
@@ -256,7 +257,7 @@ function FilterChipsBarLayout({
       {showDeliveryContextBanner && (
         <DeliveryContextBanner key={cityFilter} city={cityFilter} />
       )}
-      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className="mt-1">{matchingListLink}</div>}
+      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className={`mt-1 ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
     </div>
   );
 }

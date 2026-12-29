@@ -43,7 +43,7 @@ import { useHubNavGate } from "@/lib/use-hub-nav-gate";
  * data-gated nav affordance (Header's experiences link, the Footer's links).
  */
 export const HUB_TABS = Object.freeze([
-  // MEH-3125: `group` = the nav entry the tab sits under (lib/hub-landing.js).
+  // MEH-3125: `group` = the half of the row the tab belongs to (lib/hub-landing.js).
   { value: "events", href: "/events", labelKey: "tab_events", local: true, group: HUB_GROUPS.whatsOn },
   // «חוויות», not «חוויות וסדנאות» — the short form is the TAB ROW's only;
   // the route's own H1 and metadata keep the full name.

@@ -14,6 +14,10 @@ const PIXEL =
   '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#9a7b4f"/></svg>';
 // These may end in «…»: the business page shows them whole.
 const MAY_BE_CUT = ["card-identity", "card-description", "card-title"];
+// The list card is one size (Sapir 28/12), so there each of these is one line.
+const ONE_LINE = ["card-place", "location-line", "card-category-short", "card-fulfillment"]
+  .map((id) => `[data-testid=producer-card] [data-testid=${id}]`)
+  .join(",");
 
 async function mockBusinesses(page: Page) {
   // Last registered wins, so the catch-all goes first.
@@ -26,7 +30,7 @@ async function mockBusinesses(page: Page) {
 }
 
 /** Runs in the page. One line per fault, with the options of that card. */
-function faults({ selector, mayBeCut }: { selector: string; mayBeCut: string[] }) {
+function faults({ selector, mayBeCut, oneLine }: { selector: string; mayBeCut: string[]; oneLine: string }) {
   type Piece = { box: DOMRect; el: Element; text: string };
   const found: string[] = [];
   const shown = (el: Element) => {
@@ -36,6 +40,12 @@ function faults({ selector, mayBeCut }: { selector: string; mayBeCut: string[] }
   };
   const meet = (a: DOMRect, b: DOMRect, x: number, y: number) =>
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > x && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > y;
+
+  // A distance with no room beside the town is left out whole, under its line.
+  const leftOut = (el: Element) => {
+    const distance = el.closest("[data-card-distance]");
+    return Boolean(distance && distance.getBoundingClientRect().top >= distance.parentElement!.getBoundingClientRect().bottom - 1);
+  };
 
   for (const card of document.querySelectorAll(selector)) {
     if (!shown(card)) continue;
@@ -48,7 +58,7 @@ function faults({ selector, mayBeCut }: { selector: string; mayBeCut: string[] }
       const node = walker.currentNode as Text;
       const el = node.parentElement as Element;
       const text = node.data.trim();
-      if (!text || !shown(el) || el.closest(".sr-only,[hidden]")) continue;
+      if (!text || !shown(el) || el.closest(".sr-only,[hidden]") || leftOut(el)) continue;
       let cut = false;
       for (let up: Element | null = el; up && up !== card; up = up.parentElement) {
         const clips = /hidden|clip/.test(getComputedStyle(up).overflow);
@@ -62,7 +72,7 @@ function faults({ selector, mayBeCut }: { selector: string; mayBeCut: string[] }
         const part = el.closest("[data-testid]")?.getAttribute("data-testid") ?? "";
         // An offer gets two lines before its «…»; one cut line hid what you get.
         const lines = el.clientHeight / Number.parseFloat(getComputedStyle(el).lineHeight);
-        const wholeEnough = part === "offer-chip" && lines > 1.5;
+        const wholeEnough = (part === "offer-chip" && lines > 1.5) || Boolean(el.closest(oneLine));
         if (!wholeEnough && !mayBeCut.includes(part) && !el.closest("h3")) found.push(`${name}: cut in ${part}: ${text}`);
         continue;
       }
@@ -127,7 +137,7 @@ for (const viewport of SCREENS) {
         const cards = page.locator(place.card).filter({ visible: true });
         await expect(cards).toHaveCount(BUSINESSES.length, { timeout: 15_000 });
         await page.evaluate(() => document.fonts.ready);
-        expect(await page.evaluate(faults, { selector: place.card, mayBeCut: MAY_BE_CUT })).toEqual([]);
+        expect(await page.evaluate(faults, { selector: place.card, mayBeCut: MAY_BE_CUT, oneLine: ONE_LINE })).toEqual([]);
       });
     });
   }

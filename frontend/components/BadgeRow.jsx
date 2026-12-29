@@ -464,7 +464,9 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-compact"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
-              {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}
+              {/* On the narrowest phones a card's pill keeps its words, not its
+                  glyph: beside «+N» there is no room for both at 320px. */}
+              {icon && <span aria-hidden="true" className={`inline-flex shrink-0 ${compact ? "max-[359px]:hidden" : ""}`}>{icon}</span>}
               {/* MEH-4339: on a card the label is ONE line — a short card label
                   (cardLabel) where the full one is too long, and an ellipsis if
                   even that does not fit (large text). A card badge that broke

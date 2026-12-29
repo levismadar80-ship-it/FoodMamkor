@@ -33,6 +33,7 @@ from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import product_order_repeat as rep
 from app.services.buyer_language import words_in
+from app.services.email_branding import TEXT
 from app.services.email_layout import text_to_html
 from app.utils.clock import utc_now
 from tests import test_meh3933_order_repeats as repeats
@@ -200,7 +201,7 @@ def test_the_items_and_the_sum_are_drawn_as_a_card(db, mail, status):
         assert wanted in cells
     assert cells[cells.index("Delivery fee") + 1] == "₪15"
     assert cells[cells.index("To pay") + 1] == "₪71"
-    assert "font-weight:bold;font-size:15px;color:#1c1a17;text-align:left" in html
+    assert f"font-weight:bold;font-size:15px;color:{TEXT};text-align:left" in html
 
 
 def test_towns_are_shown_by_their_english_name(db, mail):
