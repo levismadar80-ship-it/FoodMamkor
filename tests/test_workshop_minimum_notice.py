@@ -124,6 +124,15 @@ def test_a_workshop_not_open_on_the_site_is_left_alone(db, mails, field, value):
     assert mod.send_minimum_notices(db) == 0
 
 
+def test_the_stamp_does_not_look_like_an_edit(db, mails):
+    """An admin's approve is refused when updated_at moved since the list."""
+    _, ex = _workshop(db)
+    before = ex.updated_at
+    assert mod.send_minimum_notices(db) == 1
+    db.refresh(ex)
+    assert ex.min_notice_for is not None and ex.updated_at == before
+
+
 def test_an_edit_in_review_does_not_hide_people_who_signed_up(db, mails):
     _, ex = _workshop(db)
     _signup(db, ex, "a@example.com")
@@ -152,6 +161,8 @@ def test_each_date_of_a_recurring_workshop_is_counted_alone(db, mails):
     db.commit()
     assert mod.send_minimum_notices(db) == 1
     assert "בשעה 18:00" in mails[0][2] and "נרשמו 1," in mails[0][2]
+    # «ביטול» in the list calls off every date, so the button opens the dates.
+    assert f"/producer/dashboard/experiences/{ex.id}/edit" in mails[0][3]["html"]
     # The last place is taken on the site.
     reg = _signup(db, ex, "now@example.com")
     reg.session_date, reg.session_time = day, AT

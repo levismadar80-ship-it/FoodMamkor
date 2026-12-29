@@ -188,19 +188,23 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
             or_(Experience.is_recurring.is_(True), Experience.event_date == day),
             Experience.min_notice_for.is_distinct_from(day),
         )
-        .with_for_update(of=Experience, skip_locked=True)
+        # Waits for a save in progress: the job looks at a day once, so a
+        # skipped row would never be told. The stamp keeps it to one email.
+        .with_for_update(of=Experience)
         .all()
     )
+    dashboard = f"{settings.frontend_url}/producer/dashboard/experiences"
+    told: list[Any] = []
     queued: list[dict[str, Any]] = []
     for ex in workshops:
         for at, signed_up, off_site in _occasions(db, ex, day):
             people = signed_up + off_site
-            # An edit in review does not hide people who already signed up; a
-            # workshop that was never approved has none, and no page.
+            # Not on the site now, and nobody signed up there: no one was
+            # promised. An edit in review does not hide those who did.
             shown = ex.status == "approved" or signed_up > 0
             if not shown or people >= ex.min_participants:
                 continue
-            ex.min_notice_for = day  # type: ignore[assignment]
+            told.append(ex.id)
             queued.append(
                 {
                     "to": str(ex.host.email),
@@ -208,10 +212,19 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
                     "when": in_sentence_he(day, at),
                     "people": people,
                     "minimum": int(ex.min_participants),
-                    "manage_url": f"{settings.frontend_url}/producer/dashboard/experiences",
+                    # One date is called off by taking it off the list in the
+                    # form; «ביטול» in the list calls off every date.
+                    "dates_url": f"{dashboard}/{ex.id}/edit" if ex.is_recurring else "",
+                    "manage_url": dashboard,
                     "test_cause": is_test_item(ex),
                 }
             )
+    if told:
+        # updated_at stays: an admin's approve is refused when it moves.
+        db.query(Experience).filter(Experience.id.in_(told)).update(
+            {"min_notice_for": day, "updated_at": Experience.updated_at},
+            synchronize_session=False,
+        )
     db.commit()
     sent = 0
     for mail in queued:

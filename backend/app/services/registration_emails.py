@@ -84,6 +84,7 @@ def linked_name(sentence: str, name: str, url: str) -> str:
 
 
 OWNER_LIST_LABEL = "לרשימת הנרשמים"
+OWNER_DATES_LABEL = "לעריכת המועדים"
 
 
 def _quiet_link(url: str, label: str) -> str:
@@ -288,12 +289,16 @@ def send_owner_below_minimum(  # noqa: PLR0913 — the facts of one email
     minimum: int,
     manage_url: str,
     *,
+    dates_url: str = "",
     test_cause: bool = False,
 ) -> None:
-    """The page says the workshop opens at `minimum` sign-ups; the business
+    """`dates_url`: where one date of several is taken off. The page says the workshop opens at `minimum` sign-ups; the business
     decides whether it takes place. Copy approved by Sapir on 29/12/2026, word
     for word: change it only with a new approval."""
     title = _one_line(title)
+    url, label = (
+        (dates_url, OWNER_DATES_LABEL) if dates_url else (manage_url, OWNER_LIST_LABEL)
+    )
     subject = f"«{title}»: עוד לא הגעתם למינימום"
     facts = (
         f"הסדנה «{title}» מתקיימת {when}. "
@@ -303,14 +308,12 @@ def send_owner_below_minimum(  # noqa: PLR0913 — the facts of one email
         "אם היא מתקיימת בכל זאת, אין צורך לעשות דבר. אם לא, אפשר לבטל אותה "
         "בלוח הבקרה, ונשלח מייל למי שנרשמו באתר."
     )
-    body = (
-        f"שלום,\n{facts}\n\n{choice}\n\n{OWNER_LIST_LABEL}: {manage_url}\n\nצוות מהמקור"
-    )
+    body = f"שלום,\n{facts}\n\n{choice}\n\n{label}: {url}\n\nצוות מהמקור"
     e = html_escape
     html = _shell(
         e(subject),
         f"{greeting_html('שלום,')}{e(facts)}<br><br>\n{e(choice)}",
-        _button(manage_url, OWNER_LIST_LABEL),
+        _button(url, label),
     )
     send_email(
         to,
