@@ -18,6 +18,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Leaf } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -94,6 +95,7 @@ export default function ProducerStrip({
   // early return, not after it.
   const cityLabel = useCityLabel();
   const [failedImgs, setFailedImgs] = useState({});
+  const intent = useIntentPrefetch();
   if (!items.length && !placeholderCount) return null;
   // MEH-2743: still loading → the same section with empty card frames, so the
   // height matches the loaded strip (no jump when the real cards replace it).
@@ -156,7 +158,10 @@ export default function ProducerStrip({
             const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
               <BusinessCardActionSurface key={p.id} className={`relative ${look.card}`} hasPhoto={onPhoto}>
+                {/* Nothing on sight: three cards put ~130 KB of the business page into /events. */}
                 <Link
+                  prefetch={false}
+                  {...intent(href)}
                   href={href}
                   data-testid={testIds.card}
                   className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"

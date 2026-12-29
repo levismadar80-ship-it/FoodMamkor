@@ -81,6 +81,7 @@ export default function RegisterNameCheck({ name }) {
         {matches.map((m) => (
           <li key={m.id} data-testid="register-name-check-match">
             <Link
+              prefetch={false}
               href={producerPath(m)}
               target="_blank"
               rel="noopener"

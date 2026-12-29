@@ -735,7 +735,7 @@ export default function ProductSheet({
             {product.source_producer?.slug && (
               <p className="text-sm text-fg-muted" data-testid="product-sheet-made-by">
                 {t("producer.detail.sections.products.made_by")}{" "}
-                <Link href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
+                <Link prefetch={false} href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
               </p>
             )}
 

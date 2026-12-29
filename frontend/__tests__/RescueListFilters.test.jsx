@@ -53,6 +53,8 @@ vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmi
   </div>
 ) }));
 vi.mock("@/i18n/navigation", () => ({
+  // A business card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={typeof href === "string" ? href : "#"} {...rest}>
