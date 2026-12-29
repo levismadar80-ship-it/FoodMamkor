@@ -71,7 +71,7 @@ export default function ProductPhotosPanel({ products, today, asked = false, liv
             {missing > 0 && live && open && ` ${t("live_note")}`}
           </p>
         </div>
-        <Button type="button" variant="outlined" size="sm" aria-expanded={open} aria-controls={listId} onClick={() => setToggled(!open)}>
+        <Button type="button" variant={open ? "text" : "outlined"} size="sm" aria-expanded={open} aria-controls={listId} onClick={() => setToggled(!open)}>
           {open ? tCommon("close") : t("open")}
         </Button>
       </div>
