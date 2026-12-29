@@ -242,7 +242,7 @@ LAST_LINE = (
     "כזה. הקוד מוחק את השורה ומוסיף קישור, אז אל תזכירי אותה."
 )
 
-_LINKS = re.compile(r"\S*(?:://|@|\w\.[A-Za-z]{2})\S*")
+_LINKS = re.compile(r"(?<!\S)\S*(?:://|@|\w\.[A-Za-z]{2})\S*")
 _HEBREW_WORD = re.compile(r"[\u05D0-\u05EA][\u0590-\u05FF״׳\"']*")
 _LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z'’]*")
 _MIN_ENGLISH_WORDS = 2
