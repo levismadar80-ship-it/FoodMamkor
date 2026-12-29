@@ -37,7 +37,7 @@ import { afterPress } from "@/lib/press-in-progress";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
-import useLocationsReadFailed from "./use-locations-read-failed";
+import useLocationsReadFailed from "@/hooks/useLocationsReadFailed";
 import LocationAddressState from "@/components/LocationAddressState";
 import { Field, TextInput } from "@/components/LocationField";
 // MEH-3512: pickup days + own order cutoff, as fields.
