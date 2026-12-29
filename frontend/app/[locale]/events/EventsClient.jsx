@@ -37,6 +37,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import HubFaqLink from "@/components/HubFaqLink";
 import CalendarView from "@/components/CalendarView";
+import EventsCalendarCard from "@/components/EventsCalendarCard";
 // MEH-2497: the date-rail row (and its row normalizer) now lives in one shared
 // component, so the home «אירועים קרובים» preview renders the same row.
 import EventEntryRow, { CATEGORY_ICON, toEventEntry } from "@/components/EventEntryRow";
@@ -436,6 +437,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // compare so it settles after one extra render.
   const [lastChipKeys, setLastChipKeys] = useState(/** @type {{ tab: string | null, keys: string[] }} */ ({ tab: null, keys: [] }));
   const settled = !busy && !loadError;
+  // Not over a skeleton (see the add line at the end). The feed's own end
+  // space shrinks with it, or the two paddings add up to a gap of 80px.
+  const calendarCard = settled && !isExp;
   const settledKeys = settledChips.map((c) => c.key);
   if (settled && (lastChipKeys.tab !== tab || lastChipKeys.keys.join("\u0000") !== settledKeys.join("\u0000"))) {
     setLastChipKeys({ tab, keys: settledKeys });
@@ -615,7 +619,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-7xl mx-auto px-4 pt-4 pb-8" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
+      <section className={`max-w-7xl mx-auto px-4 pt-4 ${calendarCard ? "pb-6" : "pb-8"}`} data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
           <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
@@ -677,6 +681,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         )}
       </section>
+
+      {calendarCard && <EventsCalendarCard city={city} cityName={cityLabel(city)} />}
 
       {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
           business owners, so it left the tab row at the top, where every
