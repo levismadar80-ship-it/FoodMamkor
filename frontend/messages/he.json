@@ -14003,9 +14003,7 @@
   },
   "order_status": {
     "share": {
-      "line_code_at": "הקוד לאיסוף ההזמנה ב{business}: {code}",
-      "line_say": "אומרים את הקוד באיסוף",
-      "line_say_pay": "אומרים את הקוד באיסוף ומשלמים {price} ₪"
+      "line_code_at": "הקוד לאיסוף ההזמנה ב{business}: {code}"
     },
     "gift": {
       "for": "מתנה עבור {name}",

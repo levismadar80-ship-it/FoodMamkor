@@ -39,7 +39,7 @@ const show = (over, props = {}) =>
     </NextIntlClientProvider>,
   );
 
-/** What the phone's share sheet was given, without the direction marks. */
+/** What the phone's share sheet was given, without the direction marks and the no-break space before the ₪. */
 const sentText = async (over) => {
   const share = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, "share", { configurable: true, value: share });
@@ -47,7 +47,7 @@ const sentText = async (over) => {
   fireEvent.click(screen.getByTestId("order-share-pickup"));
   await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
   expect(Object.keys(share.mock.calls[0][0])).toEqual(["text"]);
-  return share.mock.calls[0][0].text.replace(/[\u2060-\u2069]/g, "");
+  return share.mock.calls[0][0].text.replace(/[\u2060-\u2069]/g, "").replace(/\u00a0/g, " ");
 };
 
 afterEach(() => {

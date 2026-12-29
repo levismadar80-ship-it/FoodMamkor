@@ -14013,9 +14013,7 @@
   },
   "order_status": {
     "share": {
-      "line_code_at": "Pickup code for the order at {business}: {code}",
-      "line_say": "Say the code at pickup",
-      "line_say_pay": "Say the code at pickup and pay ₪{price}"
+      "line_code_at": "Pickup code for the order at {business}: {code}"
     },
     "gift": {
       "for": "A gift for {name}",

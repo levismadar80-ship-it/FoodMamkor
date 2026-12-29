@@ -24,9 +24,10 @@ const COLLECTABLE = new Set(["confirmed", "ready"]);
  * One fact per line; a line with nothing to say is left out.
  * @param {any} order
  * @param {(key: string, values?: Record<string, string>) => string} t  the `order_status` namespace
+ * @param {(key: string, values?: Record<string, string>) => string} tBag  the `rescue` namespace: a bag says the same at the counter
  * @param {string} locale
  */
-export function sharePickupText(order, t, locale) {
+function sharePickupText(order, t, tBag, locale) {
   const { start, end, open } = handoverOf(order);
   const { from, until } = rangeEnds(start, end);
   const day = dayLabel(start, locale);
@@ -36,7 +37,7 @@ export function sharePickupText(order, t, locale) {
     open ? day : `${day}, ${from}–${until}`,
     order.pickup_address,
     order.pickup_address && order.pickup_note ? t("pickup_note", { note: order.pickup_note }) : null,
-    due ? t("share.line_say_pay", { price: shekelsText(due) }) : t("share.line_say"),
+    due ? tBag("share.line_say_pay", { price: shekelsText(due) }) : tBag("confirm.say_at_counter"),
   ]
     .filter(Boolean)
     .join("\n");
@@ -45,7 +46,8 @@ export function sharePickupText(order, t, locale) {
 /** @param {{ order: any }} props */
 export default function OrderSharePickup({ order }) {
   const t = useTranslations("order_status");
+  const tBag = useTranslations("rescue");
   const locale = useLocale();
   if (order.fulfilment !== "pickup" || !COLLECTABLE.has(order.status) || !order.pickup_code || order.cant_come) return null;
-  return <ShareCodeButton text={sharePickupText(order, t, locale)} size="md" testId="order-share-pickup" />;
+  return <ShareCodeButton text={sharePickupText(order, t, tBag, locale)} size="md" testId="order-share-pickup" />;
 }
