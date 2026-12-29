@@ -196,6 +196,7 @@ type Producer = {
   categories?: Category[];
   reviews_count?: number;
   contact_name?: string | null;
+  phone?: string | null;
   availability_state?: string | null;
   order_window?: Record<string, unknown> | null;
   special_hours?: Record<string, unknown> | null;
@@ -603,10 +604,12 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
   //   אין כפתורי מפה/שיתוף כפולים בעמודה הראשית; כפתור שיתוף אחד לכל מסך.
   test("exactly one share control is visible per viewport, and the main column carries no second share or map control", async ({ page }) => {
     const list = await catalog(page);
+    // The card is drawn only for a business with a way to reach it (ContactCard
+    // hasContact, #8224), and the catalog's first one changes from run to run.
     const target = pick(
       list,
-      (p) => renderableImages(p.images).length > 0,
-      "a business with at least one image",
+      (p) => renderableImages(p.images).length > 0 && !!p.phone?.trim(),
+      "a business with at least one image and a phone",
     );
     const root = await openProducer(page, target.id);
 
