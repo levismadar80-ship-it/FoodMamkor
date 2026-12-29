@@ -70,8 +70,8 @@ const OPEN = new Set(["scheduled", "few_businesses", "draft"]);
  * @typedef {(email: HolidayEmail) => void} OnChanged
  */
 
-// Written into the automatic subject: SUBJECT in backend/app/services/holiday_campaign_auto.py.
-const A_WEEK = "בעוד שבוע"; // i18n-ok: the words of the email, Hebrew in every locale
+// The words of the email, Hebrew in every locale: A_WEEK in holiday_campaign_auto.py.
+const A_WEEK = SHARED.holiday_subject_a_week;
 
 /** @param {any} at @param {string} locale */
 const sendTime = (at, locale) => ({

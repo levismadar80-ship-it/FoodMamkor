@@ -78,6 +78,7 @@ def build() -> dict[str, object]:
         category_slug,
         delivery_validation,
         draft_preview,
+        holiday_campaign_auto,
         human_check,
         password_policy,
         product_order_create,
@@ -284,6 +285,8 @@ def build() -> dict[str, object]:
         "zone_name_max": catalog.ZONE_NAME_MAX,
         "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
         "max_special_dates": schemas.MAX_SPECIAL_DATES,
+        # MEH-4210: the words of the automatic subject that a moved email makes wrong.
+        "holiday_subject_a_week": holiday_campaign_auto.A_WEEK,
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
         "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,

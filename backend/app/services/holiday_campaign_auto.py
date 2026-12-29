@@ -69,7 +69,9 @@ HOLIDAYS: tuple[Holiday, ...] = (
     Holiday("shavuot", "שבועות", "shavuot", "dairy"),
 )
 
-SUBJECT = "{name} בעוד שבוע: בתי עסק מקומיים לקראת החג"
+# The admin screen looks for these words, to say when a moved email makes them wrong.
+A_WEEK = "בעוד שבוע"
+SUBJECT = "{name} " + A_WEEK + ": בתי עסק מקומיים לקראת החג"
 # The holiday begins the evening before its first day, and orders are planned
 # for that evening (wording: Sapir 29/12/2026).
 BODY = (
