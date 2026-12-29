@@ -39,8 +39,10 @@ const SLUG = "order-journey-demo";
 const OWNER_EMAIL = "order-owner@example.com";
 // Exact strings on the backend's OTP_TEST_NUMBERS allow-list; one per test,
 // so neither spends the other's three codes an hour per phone.
-const GUEST_PHONE = "0500000091";
-const SIGNED_IN_PHONE = "0500000092";
+// The nightly job walks it on Safari's engine too, on the same database, and
+// 97-every-form asks for codes with 91 and 92 too: Safari has its own two.
+const PHONES = { chromium: ["0500000091", "0500000092"], webkit: ["0500000094", "0500000095"] };
+const phonesOf = (browserName: string) => PHONES[browserName === "webkit" ? "webkit" : "chromium"];
 const TEST_CODE = "246810";
 
 test.describe("order journey (MEH-4084)", () => {
@@ -50,9 +52,9 @@ test.describe("order journey (MEH-4084)", () => {
   test.skip(({ isMobile }) => !isMobile, "the phone projects only (code sends per hour)");
   test.describe.configure({ timeout: 120_000 });
 
-  test("a guest orders, the owner confirms, the buyer cancels", async ({ page, browser }) => {
+  test("a guest orders, the owner confirms, the buyer cancels", async ({ page, browser, browserName }) => {
     const buyerName = `אורחת ${Date.now()}`;
-    const orderUrl = await sendOrder(page, { name: buyerName, phone: GUEST_PHONE });
+    const orderUrl = await sendOrder(page, { name: buyerName, phone: phonesOf(browserName)[0] });
 
     await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
 
@@ -79,7 +81,7 @@ test.describe("order journey (MEH-4084)", () => {
     await cancel(page);
   });
 
-  test("a signed-in buyer finds the order in «ההזמנות שלי» and cancels it", async ({ browser }) => {
+  test("a signed-in buyer finds the order in «ההזמנות שלי» and cancels it", async ({ browser, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on a file global-setup writes from env, not on the page
     test.skip(!fixtureExists("consumer"), "global-setup provisioned no consumer (DEMO_CONSUMER_PASSWORD unset)");
     await ensureFreshFixture("consumer"); // minted once in global-setup, 15-minute TTL
@@ -89,7 +91,7 @@ test.describe("order journey (MEH-4084)", () => {
       // A retry starts from an account with no phone, as the first try did.
       await clearAccountPhone(page);
       const buyerName = `מחוברת ${Date.now()}`;
-      const orderUrl = await sendOrder(page, { name: buyerName, phone: SIGNED_IN_PHONE });
+      const orderUrl = await sendOrder(page, { name: buyerName, phone: phonesOf(browserName)[1] });
       const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop();
 
       await page.goto("/my-orders");
@@ -106,7 +108,7 @@ test.describe("order journey (MEH-4084)", () => {
       await expect(page.getByTestId("order-bar-open")).toBeInViewport();
       await page.getByTestId("order-bar-open").click();
       const sheet = page.getByTestId("order-sheet");
-      await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(SIGNED_IN_PHONE);
+      await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(phonesOf(browserName)[1]);
       await expect(sheet.getByTestId("order-sheet-send-code")).toHaveCount(0);
     } finally {
       await context.close();

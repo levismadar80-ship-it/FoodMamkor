@@ -1469,35 +1469,6 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # MEH-4467: no order was sent on Safari in any run: the WebKit jobs use
-      # staging's backend, where no business takes orders. The three journeys
-      # only: the rest of the order specs look at screens Chromium covers.
-      - name: Install Safari's engine
-        id: webkit
-        if: ${{ !cancelled() && steps.orders.outcome != 'skipped' }}
-        working-directory: frontend
-        run: npx playwright install --with-deps webkit
-
-      - name: Walk three orders on Safari
-        id: safari_orders
-        if: ${{ !cancelled() && steps.webkit.outcome == 'success' }}
-        timeout-minutes: 10
-        working-directory: frontend
-        run: |
-          mv playwright-report orders-chromium-report 2>/dev/null || true
-          npx playwright test 57-order-journey 98-delivery-order-journey 99-custom-and-weekly-orders --project=webkit-iphone13 --workers=1 --retries=1
-          node -e '
-            const s = require("./playwright-report/results.json").stats;
-            console.log("ran", s.expected + s.flaky, "tests,", s.skipped, "skipped,", s.flaky, "passed only on the second try");
-            if (s.skipped || !(s.expected + s.flaky)) { console.log("::error::an order did not run on Safari"); process.exit(1); }'
-        env:
-          PW_WEBKIT: "1"
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
-          CI: "true"
-          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
-          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
-          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
-
       - name: Send every form and photo
         id: forms
         # A red order step does not cost the night its forms.
@@ -1534,6 +1505,47 @@ jobs:
           name: every-form-report
           path: |
             frontend/examples-report/
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+      # MEH-4467: no order was sent on Safari in any run: the WebKit jobs use
+      # staging's backend, where no business takes orders. The three journeys
+      # only: the rest of the order specs look at screens Chromium covers. Last,
+      # after the forms' report is kept: the walk leaves the example customer
+      # with a proven phone and orders of its own, and the forms start without.
+      - name: Install Safari's engine
+        id: webkit
+        if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
+        working-directory: frontend
+        run: npx playwright install --with-deps webkit
+
+      - name: Walk three orders on Safari
+        id: safari_orders
+        if: ${{ !cancelled() && steps.webkit.outcome == 'success' }}
+        timeout-minutes: 10
+        working-directory: frontend
+        run: |
+          npx playwright test 57-order-journey 98-delivery-order-journey 99-custom-and-weekly-orders --project=webkit-iphone13 --workers=1 --retries=1
+          node -e '
+            const s = require("./playwright-report/results.json").stats;
+            console.log("ran", s.expected + s.flaky, "tests,", s.skipped, "skipped,", s.flaky, "passed only on the second try");
+            if (s.skipped || !(s.expected + s.flaky)) { console.log("::error::an order did not run on Safari"); process.exit(1); }'
+        env:
+          PW_WEBKIT: "1"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Upload the Safari report
+        if: always() && steps.safari_orders.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safari-orders-report
+          path: |
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7

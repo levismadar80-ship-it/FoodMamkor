@@ -92,6 +92,8 @@ function valueFor(field: { type: string; words: string; mode: string }, kind: Ki
   if (type === "email") return right ? `form-check-${Date.now()}@example.com` : "form-check@";
   if (type === "tel" || /phone|טלפון|whatsapp|וואטסאפ/i.test(words)) return right ? "0501234567" : "12";
   if (type === "url" || /https?:|website|link|url|קישור/i.test(words)) return right ? "https://example.com/form-check" : "http//x";
+  // The server takes a username only (backend/app/schemas/schemas.py `_normalize_instagram`).
+  if (/instagram|אינסטגרם/i.test(words)) return right ? "form_check" : "לא שם משתמש";
   if (type === "password") return right ? "Form-check-12345!" : "1";
   if (type === "date" || type === "datetime-local") {
     const day = new Date(Date.now() + (right ? 30 : -400) * 86_400_000).toISOString().slice(0, 10);
@@ -287,17 +289,22 @@ class FormOnPage {
     let blank = kind === "wrong" && !wrongCanBe;
     this.wrongs = wrongCanBe ? 1 : 0;
     let [words, times, days] = [0, 0, 0];
-    for (const field of await form.locator(FIELDS).filter({ visible: true }).all()) {
-      if (!(await field.isEditable().catch(() => false))) continue;
-      const about = await field.evaluate((el: HTMLInputElement | HTMLSelectElement) => ({
-        type: el instanceof HTMLSelectElement ? "select" : el.type,
-        mode: el.inputMode,
-        checked: el instanceof HTMLInputElement && el.checked,
-        required: el.required || el.ariaRequired === "true",
-        words: [el.id, el.name, el.dataset.testid, el.getAttribute("aria-label"), el.labels?.[0]?.innerText, el.getAttribute("placeholder")].filter(Boolean).join(" "),
-        max: el instanceof HTMLInputElement ? el.maxLength : -1,
-        options: el instanceof HTMLSelectElement ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : [],
-      }));
+    // One look at all the fields: asked one by one, each question finds its field anew, and the 82 of the
+    // admin's business form took 84 to 90 of the test's 90 seconds in the nightly run (MEH-4883).
+    const fields = form.locator(FIELDS).filter({ visible: true });
+    const facts = await fields.evaluateAll((all) => (all as Array<HTMLInputElement | HTMLSelectElement>).map((el) => ({
+      open: !el.matches(":disabled") && !(el as HTMLInputElement).readOnly,
+      type: el instanceof HTMLSelectElement ? "select" : el.type,
+      mode: el.inputMode,
+      checked: el instanceof HTMLInputElement && el.checked,
+      required: el.required || el.ariaRequired === "true",
+      words: [el.id, el.name, el.dataset.testid, el.getAttribute("aria-label"), el.labels?.[0]?.innerText, el.getAttribute("placeholder")].filter(Boolean).join(" "),
+      max: el instanceof HTMLInputElement ? el.maxLength : -1,
+      options: el instanceof HTMLSelectElement ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : [],
+    })));
+    for (const [i, about] of facts.entries()) {
+      const field = fields.nth(i);
+      if (!about.open && !(await field.isEditable().catch(() => false))) continue; // a choice above may have opened it
       const given = Object.entries(this.entry.values ?? {}).find(([key]) => about.words.includes(key))?.[1];
       const own = /^DEMO_\w+_PASSWORD$/.test(given ?? "") ? (process.env[given!] ?? "") : given;
       if (about.type === "radio") continue;
