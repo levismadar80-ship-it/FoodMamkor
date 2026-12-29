@@ -55,6 +55,23 @@ async function tap(css, ms) {
   await pause(300);
   await call("POST", `${S}/element/${id}/click`, {});
 }
+/** A real touch by the phone's own system: the browser driver's click also takes the focus on its way. */
+async function finger(css) {
+  const id = await seen(css);
+  await js("arguments[0].scrollIntoView({ block: 'center', behavior: 'instant' })", { [ELEMENT]: id });
+  await pause(500);
+  const words = await js("return arguments[0].innerText.trim()", { [ELEMENT]: id });
+  const web = await call("GET", `${S}/context`).catch(() => null);
+  if (!web) return tap(css); // chromedriver on a computer
+  await call("POST", `${S}/context`, { name: "NATIVE_APP" });
+  try {
+    const all = await call("POST", `${S}/elements`, { using: "xpath", value: `//*[contains(@text,'${words}') or contains(@label,'${words}')]` });
+    console.log(`touch «${words}»: ${all.length} on the phone's screen`);
+    await call("POST", `${S}/element/${all.at(-1)[ELEMENT]}/click`, {});
+  } finally {
+    await call("POST", `${S}/context`, { name: web });
+  }
+}
 async function type(css, text) {
   const id = await seen(css);
   await js("arguments[0].scrollIntoView({ block: 'center', behavior: 'instant' })", { [ELEMENT]: id });
@@ -90,7 +107,12 @@ async function trustOwnCertificate() {
     const press = (e) => { e?.click(); return e?.outerHTML.slice(0, 200) };
     return [press(all.find((e) => /details/i.test(e.id + e.textContent))), press(all.findLast((e) => /visit/i.test(e.textContent)))]`);
   console.log("certificate page:", JSON.stringify(said));
-  await pause(2_000);
+  await pause(1_500);
+  // Safari asks once more, in a window of its own.
+  console.log("alert:", await call("GET", `${S}/alert/text`).catch((e) => e.message));
+  await call("POST", `${S}/alert/accept`, {}).catch((e) => console.log("accept:", e.message));
+  await pause(4_000);
+  if (await js("return !!document.querySelector('[data-testid]')").catch(() => false)) return;
   const web = await call("GET", `${S}/context`);
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
@@ -100,10 +122,14 @@ async function trustOwnCertificate() {
       const source = await call("GET", `${S}/source`);
       console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 1500));
     }
+  } catch (error) {
+    console.log("the phone's window:", error.message); // gone by itself: the site is opening
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
   await pause(3_000);
+  await go("/order-journey-demo").catch(() => {});
+  await look("after-the-certificate");
   await seen("[data-testid]");
 }
 
@@ -125,6 +151,22 @@ try {
   await pause(2_500); // the price arrives
   await look("order-sheet");
 
+  if (process.env.LABEL_PROBE) {
+    const css = {
+      asis: "", asis2: "", still: "transition: none !important", clear: "opacity: 1 !important; transition: none !important",
+      wide: "", flat: "transform: none !important; will-change: auto !important; transition: none !important",
+    };
+    for (const [name, rule] of Object.entries(css)) {
+      await go("/order-journey-demo");
+      await js("document.head.insertAdjacentHTML('beforeend', arguments[0])", `<style>${at("order-sheet-send")} { ${rule} } ${name === "wide" ? `${at("order-sheet-send")} > span { width: 100% }` : ""}</style>`);
+      if (!(await js(`return !!document.querySelector('${at("order-bar-open")}')?.getClientRects().length`))) await tap(at("order-add"));
+      await tap(at("order-bar-open"));
+      await seen(at("order-sheet"));
+      await pause(2_500);
+      await look(`label-${name}`);
+    }
+  }
+
   step = "pick a day and a time";
   await js(`[...document.querySelectorAll('[data-testid="order-sheet-day"] [role=radio]:not([disabled])')][2].click()`);
   await tap(`${at("order-sheet-slot")} [role=radio]`);
@@ -134,7 +176,9 @@ try {
   await type(at("order-sheet-name"), buyer);
   await type(at("order-sheet-phone"), PHONE_NUMBER);
   await look("typing");
-  await tap(at("order-sheet-send-code"));
+  await finger(at("order-sheet-send-code"));
+  await pause(2_500);
+  await look("code-sent");
   await type(at("order-sheet-code"), "246810");
   await pause(1_500);
   await look("before-send");
