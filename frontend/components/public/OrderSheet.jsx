@@ -123,6 +123,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 import { useCityLabel } from "@/lib/place-names-context";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -490,7 +491,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <OrderAddressFields address={form.address} details={form.details} autoComplete={fills.address} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}

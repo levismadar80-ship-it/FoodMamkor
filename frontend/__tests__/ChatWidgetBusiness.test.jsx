@@ -126,10 +126,11 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     }, { timeout: 60000 });
   });
 
-  it("closing the panel leaves no launcher behind and returns focus to the page's button", () => {
+  // An iPhone gives a tapped button no focus (lib/opener.js).
+  it.each([["focused", true], ["tapped on an iPhone", false]])("closing the panel leaves no launcher behind and returns focus to the page's button (%s)", (_name, focused) => {
     renderPage();
     const trigger = screen.getByTestId("business-chat-open");
-    trigger.focus();
+    if (focused) trigger.focus();
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: B.page_title.replace("{name}", PRODUCER.name) })).toBeInTheDocument();
     screen.getByLabelText(he.chat.input_label).focus(); // focus is inside the panel now

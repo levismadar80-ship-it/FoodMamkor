@@ -14,8 +14,7 @@ import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
-import { env } from "@/lib/env";
-import { getWhatsAppChatHref } from "@/lib/utils";
+import { supportChatHref } from "@/lib/support-chat";
 import { validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -30,6 +29,8 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -49,6 +50,7 @@ export default function ContactClient() {
   // privacy-link label site-wide, not a new string.
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const chatHref = supportChatHref();
   const [form, setForm] = useState(EMPTY_FORM);
   // MEH-3112: a signed-in visitor finds her own name and email in place.
   const refillFromAccount = useAccountPrefill(setForm, CONTACT_PREFILL);
@@ -170,10 +172,10 @@ export default function ContactClient() {
                 Same copy as dashboard.producer.status.support; the dashboard
                 namespace is route-scoped (lib/client-messages.js), so /contact
                 carries its own keys. */}
-            <p className="flex items-center gap-2 flex-wrap mb-2">
+            {chatHref && <p className="flex items-center gap-2 flex-wrap mb-2">
               <WhatsappLogo size={16} weight="fill" className="text-[#25D366]" aria-hidden="true" />
               <ExternalLink
-                href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
+                href={chatHref}
                 newTab
                 data-testid="contact-whatsapp"
                 // MEH-4821: 44px to a finger with nothing moved. The two lines are
@@ -183,7 +185,7 @@ export default function ContactClient() {
                 {t("whatsapp_label")}
               </ExternalLink>
               <span className="text-fg-muted"><HoursText text={t("whatsapp_hours")} /></span>
-            </p>
+            </p>}
             <p className="flex items-center gap-2 flex-wrap">
               <Envelope size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
@@ -207,6 +209,7 @@ export default function ContactClient() {
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input
               id="contact-name"
+              {...serverTextLimit(SHARED.field_max.ContactIn.name)}
               type="text"
               autoComplete="name"
               label={t("field_name_label")}
@@ -217,6 +220,7 @@ export default function ContactClient() {
             />
             <Input
               id="contact-email"
+              {...serverTextLimit(SHARED.field_max.ContactIn.email)}
               type="email"
               autoComplete="email"
               label={t("field_email_label")}
@@ -256,6 +260,7 @@ export default function ContactClient() {
               </label>
               <Textarea inline size="md"
                 id="contact-message"
+                {...serverTextLimit(SHARED.field_max.ContactIn.message)}
                 value={form.message}
                 onChange={set("message")}
                 required

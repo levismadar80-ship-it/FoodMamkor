@@ -82,6 +82,31 @@ export function withoutShown(rows, shownIds) {
 }
 
 /**
+ * What the shelf holds before it asks: the server's answer, when there is one.
+ * @param {any} seeded the seed's holiday @param {any} seed
+ * @returns {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }}
+ */
+function firstResult(seeded, seed) {
+  if (!seeded) return { query: null, href: null, rows: [] };
+  return { query: queryOf(seeded) ?? null, href: seed?.href ?? null, rows: seed?.rows ?? [], categoryCount: seed?.categoryCount };
+}
+
+/**
+ * The holiday's heading, and the small line above it.
+ * @param {any} holiday @param {any} tHoliday translations of `holidays` @param {any} t of `group_buys.holiday_banner`
+ */
+function holidayHead(holiday, tHoliday, t) {
+  const key = holiday.key;
+  const name = tHoliday(`${key}.name`);
+  // A holiday without shelf words of its own falls back to the words it
+  // already has: heading → name, subline → tagline, link → cta.
+  const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
+  const label = holiday.upcoming ? t("eyebrow", { name }) : name;
+  // Hidden when it would repeat the heading.
+  return { heading, eyebrow: label === heading ? null : label };
+}
+
+/**
  * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number>, seasonIds?: Array<string | number>, stories?: import("@/lib/stories").Story[] }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
@@ -128,13 +153,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], seasonIds
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
-  const [result, setResult] = useState(() => {
-    return /** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ (
-      seeded
-        ? { query: queryOf(seeded) ?? null, href: seed?.href ?? null, rows: seed?.rows ?? [], categoryCount: seed?.categoryCount }
-        : { query: null, href: null, rows: [] }
-    );
-  });
+  const [result, setResult] = useState(() => firstResult(seeded, seed));
 
   useEffect(() => {
     api
@@ -188,14 +207,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], seasonIds
     : null;
   if (!headHoliday) return sentinel;
 
-  const key = headHoliday.key;
-  const name = tHoliday(`${key}.name`);
-  // A holiday without shelf words of its own falls back to the words it
-  // already has: heading → name, subline → tagline, link → cta.
-  const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
-  const label = headHoliday.upcoming ? t("eyebrow", { name }) : name;
-  // Hidden when it would repeat the heading.
-  const eyebrow = label === heading ? null : label;
+  const { eyebrow, heading } = holidayHead(headHoliday, tHoliday, t);
 
   return (
     <section

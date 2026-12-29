@@ -18,6 +18,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, type Page, type Request } from "@playwright/test";
 import { EXAMPLE_LINKS, OWN_TEST, pagesOf, type ScanEntry } from "../axe-routes";
+import en from "../../messages/en.json";
+import he from "../../messages/he.json";
+import { watchFailedReads } from "./_owner-sweep";
 import { stableCatalog } from "./_stable-catalog";
 
 export type SignedInRole = "producer" | "consumer" | "admin";
@@ -54,6 +57,47 @@ export async function expectLoaded(page: Page, reads: () => string[], target: st
   await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
   await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
   await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
+}
+
+/** The heading of app/[locale]/error.js. */
+export const crashHeading = (locale: "he" | "en"): string => (locale === "en" ? en : he).errors.boundary.heading;
+
+/**
+ * The page that was asked for: a 200 with a heading is also what a redirect to
+ * another page and the site's own crash screen give, and their controls fit.
+ */
+export async function expectAsked(page: Page, target: string, lands?: string): Promise<void> {
+  const locale = target.startsWith("/en/") || target === "/en" ? "en" : "he";
+  const prefix = locale === "en" ? "/en" : "";
+  const [, businessId] = /^\/producer\/([0-9a-f-]{36})$/.exec(target.slice(prefix.length)) ?? [];
+  // A business page moves to the business's own short address: that one, no other.
+  const business = businessId ? await (await page.request.get(`/api/producers/${businessId}`)).json() : null;
+  const asked = (lands && `${prefix}${lands}`) ?? (business?.slug ? `${prefix}/${business.slug}` : new URL(target, page.url()).pathname);
+  const plain = (address: string) => decodeURI(address).replace(/(.)\/$/, "$1"); // «/en/» opens «/en»
+  await expect.poll(() => plain(new URL(page.url()).pathname), { message: `${target} stays on its own address` }).toBe(plain(asked));
+  await expect(page.getByRole("heading", { name: crashHeading(locale) }), `${target} did not crash`).toHaveCount(0);
+  expect(rawKeys(await page.locator("body").innerText()), `${target} shows words, not the name of a missing message`).toEqual([]);
+}
+
+/** Two PRs can each be right and leave a page asking for a message the other one moved (/join/compare, 25/12). */
+function rawKeys(text: string): string[] {
+  return (text.match(/(?<![\w./@-])[a-z]\w*(?:\.\w+)+/g) ?? []).filter((word) => Object.hasOwn(he, word.split(".")[0]));
+}
+
+/**
+ * Opens the page and refuses one that is not whole: another address, the crash
+ * screen, or a read the server refused. Its rows were never drawn, so whatever
+ * is measured next would pass on what is missing.
+ */
+export async function openWhole(page: Page, target: string, lands?: string): Promise<void> {
+  const reads = openReads(page);
+  const failed = watchFailedReads(page, new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000").origin);
+  const res = await page.goto(target);
+  expect(res?.status(), `${target} answers 200`).toBe(200);
+  await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
+  await expectLoaded(page, reads, target);
+  await expectAsked(page, target, lands);
+  expect(failed, `control: every read answered on ${target}`).toEqual([]);
 }
 
 /** The address to open: fixed, made for this run (EXAMPLE_PAGES), or built from the first stable row of a feed. */

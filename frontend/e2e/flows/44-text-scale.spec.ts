@@ -383,7 +383,7 @@ test.describe("text scale: the home location control stays readable (MEH-3986, M
     await scale(page, "200%");
     await expect(async () => {
       const r = await page.evaluate(() => {
-        const W = window.innerWidth;
+        const W = document.documentElement.clientWidth;
         const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
         const place = q("home-entry-location");
         const items = [

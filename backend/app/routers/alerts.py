@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.data.cities import town_key
-from app.database import end_transaction, get_db
+from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
@@ -445,6 +445,26 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     )
 
 
+def _told_today(
+    db: Session, alert: FavoriteAlert, channel: str, alert_type: str
+) -> bool:
+    """`_recently_sent` for one person of the fan-out. A read that failed skips
+    this person only: without the answer a second message in a day could go out,
+    and an exception here would end the fan-out for everyone after them."""
+    try:
+        with db.begin_nested():
+            return _recently_sent(
+                db,
+                alert.user_id,  # type: ignore[arg-type]
+                alert.producer_id,  # type: ignore[arg-type]
+                channel,
+                alert_type,
+            )
+    except Exception as exc:  # noqa: BLE001 — one person's read, not the fan-out
+        log.warning("alert skipped, daily cap unread: %s", type(exc).__name__)
+        return True
+
+
 def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out unchanged (MEH-4281)
     db: Session,
     producer_id: UUID,
@@ -475,12 +495,8 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
         # Scale-out lets two workers pass _recently_sent concurrently and
         # double-send; closing it needs a unique constraint on
         # (user_id, producer_id, channel, window-bucket) or an advisory lock.
-        if alert.push_subscription and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_PUSH,
-            alert_type,
+        if alert.push_subscription and not _told_today(
+            db, alert, _CHANNEL_PUSH, alert_type
         ):
             try:
                 send_push_notification(
@@ -497,14 +513,11 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                     alert_type,
                 )
             except Exception as exc:
+                rollback_or_log(db, "alert push")
                 log.warning("push failed for user %s: %s", alert.user_id, exc)
 
-        if _alert_whatsapp_reachable(alert) and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_WHATSAPP,
-            alert_type,
+        if _alert_whatsapp_reachable(alert) and not _told_today(
+            db, alert, _CHANNEL_WHATSAPP, alert_type
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the
@@ -531,6 +544,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                     alert_type,
                 )
             except Exception as exc:
+                rollback_or_log(db, "alert whatsapp")
                 log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
 
 

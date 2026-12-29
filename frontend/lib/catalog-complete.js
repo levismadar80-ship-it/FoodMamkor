@@ -10,12 +10,14 @@
  *           producer-filters, which seven component tests mock by hand).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 /**
- * The largest page GET /producers returns (backend `limit` le=100,
- * producers.py:221). Only a FALLBACK for completeness: with an X-Total-Count
+ * The largest page GET /producers returns (limits.py
+ * PRODUCERS_PAGE_MAX). Only a FALLBACK for completeness: with an X-Total-Count
  * the total decides.
  */
-export const CATALOG_PAGE_MAX = 100;
+export const CATALOG_PAGE_MAX = SHARED.producers_page_max;
 
 /**
  * Is a response of `sent` rows the whole catalog? Counts the rows the server

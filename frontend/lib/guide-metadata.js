@@ -2,9 +2,8 @@
 // MEH-3590: one generateMetadata for the three business guides — they were
 // three copies, and the share image had to be added to each by hand.
 import { getTranslations } from "next-intl/server";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 
 /**
  * @param {string} locale
@@ -25,15 +24,13 @@ export async function buildGuideMetadata(locale, { namespace, path }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title,
     description,
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(title, locale),
       description,
+      path,
+      locale,
       type: "article",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      // MEH-3590: a page-level openGraph replaces the layout's, image included.
-      images: [siteOgImageUrl(locale)],
-    },
+    }),
     alternates: buildAlternates(path, locale),
   };
 }

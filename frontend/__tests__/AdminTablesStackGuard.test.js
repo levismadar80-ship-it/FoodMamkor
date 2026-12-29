@@ -6,7 +6,7 @@ import { parse } from "@babel/parser";
 // MEH-2426: at 375 the admin tables either clipped their actions column behind
 // `overflow-hidden` (/admin/experiences — approve/reject at x < 0, no way to
 // reach them) or pushed it behind a sideways scroll. The fix is one shared
-// rule in globals.css that turns each row into a card below md.
+// rule in globals.css that turns each row into a card below lg (md until 29/12/2026).
 //
 // MEH-3531: that rule is now the DEFAULT for every <table> under the admin
 // shell (`[data-admin-root]` on AdminLayoutClient's root), so a new admin
@@ -188,11 +188,21 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
     expect(cellsWithoutHeading(src)).toEqual([]);
   });
 
-  it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {
+  // The row turns into a card at lg; a cell that still switches at md would
+  // draw half a table inside a card on a tablet.
+  it.each(files.map((f) => [f.rel, f.src]))("%s: its cells switch at lg, with the row", (_rel, src) => {
+    // Everything drawn inside the table, plus a file-level row constant. A tap
+    // height (`md:min-h-8`) is about the pointer, not the layout.
+    const tables = [...src.matchAll(/<(DataTable|table)\b[\s\S]*?<\/\1>|^(?:export )?const [A-Z_]+ = "[^"]*"/gm)].map((m) => m[0]);
+    const atMd = tables.flatMap((x) => x.match(/(?:max-)?\bmd:(?!min-[hw]-)[\w[\]().:-]+/g) ?? []);
+    expect(atMd).toEqual([]);
+  });
+
+  it("the shared rule exists in globals.css, scoped below lg, and is the admin default", () => {
     const css = fs.readFileSync(path.join(FRONTEND, "app", "globals.css"), "utf8");
     const SEL = ':is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"]))';
     const esc = SEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    expect(css).toMatch(new RegExp(`@media \\(max-width: 767\\.98px\\)\\s*\\{[\\s\\S]*?${esc} tr`));
+    expect(css).toMatch(new RegExp(`@media \\(max-width: 1023\\.98px\\)\\s*\\{(?:(?!@media)[\\s\\S])*?${esc} tr`));
     expect(css).toMatch(new RegExp(`${esc} td\\[data-label\\]::before\\s*\\{[^}]*content:\\s*attr\\(data-label\\)`));
     // The compact variant must keep its own class: a selector that rewrote it
     // to the :is() above would be invalid CSS and drop silently.

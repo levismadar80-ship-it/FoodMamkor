@@ -268,8 +268,8 @@ export function SkeletonDashboardPage({ label, className = "", testId }) {
 }
 
 /**
- * Admin data table. md and up: a header line + `rows` lines of `cols` cells.
- * Below md: one card per row, three label/value lines — the same shape the
+ * Admin data table. lg and up: a header line + `rows` lines of `cols` cells.
+ * Below lg: one card per row, three label/value lines — the same shape the
  * `.table-stack` tables (MEH-2426) collapse to, so nothing scrolls sideways.
  * `rowsOnly`: inside a real table, which already draws the frame and the header.
  *
@@ -280,7 +280,7 @@ export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, cla
   return (
     <SkeletonStatus label={label} className={className} testId={testId}>
       <div
-        className={`hidden md:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
+        className={`hidden lg:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
         aria-hidden="true"
         data-testid="skeleton-table-wide"
       >
@@ -310,7 +310,7 @@ export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, cla
           </div>
         ))}
       </div>
-      <div className="md:hidden space-y-3" aria-hidden="true" data-testid="skeleton-table-stack">
+      <div className="lg:hidden space-y-3" aria-hidden="true" data-testid="skeleton-table-stack">
         {Array.from({ length: Math.min(rows, 4) }).map((_, r) => (
           <div key={r} className="bg-surface-card border border-border rounded-md px-4 py-3 space-y-2">
             {[0, 1, 2].map((l) => (

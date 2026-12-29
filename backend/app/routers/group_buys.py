@@ -51,7 +51,7 @@ from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
 from app.listing_filters import PUBLIC_STATUS_TABS
 from app.api_errors import api_error_detail
-from app.services.group_buy_views import _enrich
+from app.services.group_buy_views import _enrich, close_stopped
 from app.services.group_buy_join_mails import (
     _maybe_notify_funded,
     _notify_late_joiner,
@@ -112,7 +112,8 @@ def list_group_buys(
         .limit(PUBLIC_LIST_LIMIT)
         .all()
     )
-    return [_enrich(gb) for gb in (items if is_open else reversed(items))]
+    rows = [_enrich(gb) for gb in (items if is_open else reversed(items))]
+    return close_stopped(db, rows)
 
 
 # DO NOT move this below `/{group_buy_id}` — FastAPI matches in declaration
@@ -192,7 +193,9 @@ def get_group_buy(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
         )
-    return _enrich(gb, current_user)
+    out = _enrich(gb, current_user)
+    # The business's own page keeps its own switch (GroupBuyOwnerSettings).
+    return out if is_owner else close_stopped(db, [out])[0]
 
 
 @router.get("/{group_buy_id}/seller", response_model=SellerDetailsOut)

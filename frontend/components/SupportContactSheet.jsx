@@ -15,9 +15,8 @@
 import { useTranslations } from "next-intl";
 import { BookOpenText, ChatText, EnvelopeSimple, Sparkle, WhatsappLogo } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
-import { getWhatsAppChatHref } from "@/lib/utils";
+import { supportChatHref } from "@/lib/support-chat";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import { GUIDES_INDEX_PATH } from "@/lib/owner-guides";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -36,6 +35,7 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
   const t = useTranslations("dashboard.producer.status.support");
   const tAssistant = useTranslations("owner_assistant");
   const tGuides = useTranslations("dashboard.producer.guides");
+  const chatHref = supportChatHref();
   return (
     <Dialog onClose={onClose} label={t("section_aria")} size="sm" mobileSheet className="space-y-4" testId="support-contact-sheet">
       <Heading level={2} size={3}>{t("heading")}</Heading>
@@ -62,8 +62,8 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
           <p className="text-xs text-fg-muted">{t("guides_hint")}</p>
         </div>
       </LocaleLink>
-      <ExternalLink
-        href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
+      {chatHref && <ExternalLink
+        href={chatHref}
         newTab
         data-testid="support-whatsapp"
         className={ROW}
@@ -73,7 +73,7 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
           <p className="text-sm font-medium">{t("whatsapp_label")}</p>
           <p className="text-xs text-fg-muted"><HoursText text={t("whatsapp_hours")} /></p>
         </div>
-      </ExternalLink>
+      </ExternalLink>}
       <ExternalLink href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>
         <EnvelopeSimple size={24} className="text-primary shrink-0" aria-hidden="true" />
         <div className="min-w-0 [overflow-wrap:anywhere]">

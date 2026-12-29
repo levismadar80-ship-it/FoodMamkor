@@ -42,6 +42,7 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
 import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
+import { currentOpener } from "@/lib/opener";
 import BusinessTagline from "./BusinessTagline";
 
 // Google answers with a rating only from this many reviews (backend
@@ -207,7 +208,7 @@ export default function ProducerHeader({
   const alertsOpener = useRef(null);
   const panelVisible = showAlerts && alertsOpen;
   useEffect(() => {
-    if (panelVisible) alertsOpener.current = document.activeElement;
+    if (panelVisible) alertsOpener.current = currentOpener();
   }, [panelVisible]);
   // A press, never touchstart: a swipe back that starts on the scrim closed the
   // panel before the phone's Back arrived, and Back then left the page.

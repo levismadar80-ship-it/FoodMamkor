@@ -38,6 +38,7 @@
 
 import CoverageCtaToggle from "@/components/dashboard/CoverageCtaToggle";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-1157: locale-aware router — push("/login") lands on /{locale}/login
 // instead of dropping an /en session onto the default-locale page.
 // MEH-1408: usePathname feeds router.push({pathname, query:{group}}) for the
@@ -115,6 +116,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
+import useReloadCards, { withLiveLocations } from "@/hooks/useReloadCards"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -208,29 +210,6 @@ export default function ProducerDashboardEditPage() {
   );
 }
 
-/** The business as the page shows it: places she moved since it was read.
- * @param {any} profile @param {any[] | null} liveLocations */
-const withLiveLocations = (profile, liveLocations) => profile && { ...profile, locations: liveLocations ?? profile.locations };
-
-/**
- * Reads the business again. Whether a card holds unsaved typing is read when
- * the answer lands, so what she typed meanwhile is not reseeded (MEH-2572).
- * @param {{ anyDirty: boolean, setProfile: Function, setLiveLocations: Function, setFillKey: Function }} setters
- * @returns {(onReseed?: () => void) => Promise<void>}
- */
-function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) {
-  const dirtyNow = useRef(false);
-  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
-  return (onReseed) =>
-    api.get("/producers/me").then((r) => {
-      setProfile(r.data);
-      setLiveLocations(null);
-      if (dirtyNow.current) return;
-      onReseed?.();
-      setFillKey((/** @type {number} */ k) => k + 1);
-    }, () => {});
-}
-
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -256,6 +235,8 @@ function EditPageInner() {
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-3788: «ספרו לנו על העסק» is for a page that is still empty (no
   // description, or the registration placeholder); after that the writer
   // inside «תיאור העסק» is the one entry. Latched: a save from the panel
@@ -305,7 +286,9 @@ function EditPageInner() {
   const [productsCount, setProductsCount] = useState(null);
   // MEH-2937: LocationsEditor reports its live list here (null until it loads).
   const [liveLocations, setLiveLocations] = useState(null);
+  const [locationsFailed, setLocationsFailed] = useState(false);
   const [locationsRefresh, setLocationsRefresh] = useState(0); // MEH-3790
+  const rereadLocations = () => setLocationsRefresh((n) => n + 1);
 
   // MEH-2207: the LIVE primary contact channel, as selected in the contact
   // card's form — not the saved value. Seeded from the profile so the notice
@@ -369,7 +352,7 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  const reloadCards = useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey });
+  const reloadCards = useReloadCards({ anyDirty, setProfile, rereadLocations, setFillKey });
   useOwnerPageUpdated(() => { reloadCards(); });
   // Here, above the cards' key, so the offers outlive the reseed an accept makes.
   const textOffers = useTextOffers(withLiveLocations(profile, liveLocations), reloadCards);
@@ -390,10 +373,15 @@ function EditPageInner() {
         if (err?.response?.status === 401) {
           router.push("/login");
         } else {
-          setProfile(null);
+          setLoadFailed(true);
         }
       });
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, attempt]);
+
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1100: the refresh / tab-close prompt and the in-app link confirm,
   // while any card is dirty. MEH-3785 moved both into a hook the offer page
@@ -463,6 +451,12 @@ function EditPageInner() {
   }, [group]);
 
   if (authLoading || !user || user.role !== "producer") return null;
+
+  // Only while there is nothing to edit: a later read that fails must not take
+  // the open cards, and what is typed in them, off the screen.
+  if (loadFailed && !profile) {
+    return <ListLoadError message={t("section_errors.profile")} onRetry={retryLoad} testId="edit-load-error" />;
+  }
 
   if (!profile) {
     return (
@@ -774,7 +768,7 @@ function EditPageInner() {
           onDelivery={takeCatalogDelivery} onOpenDelivery={openDelivery}
           // MEH-4590: a menu changes products only, so only their list remounts
           // and the panel keeps the line that says what was published.
-          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
+          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); rereadLocations(); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
@@ -1098,7 +1092,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          <LocationsEditor onLocationsChange={setLiveLocations} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
+          <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
         {/* MEH-1242 PR5 — location-mode + delivery editor (owner now writes
@@ -1149,7 +1143,8 @@ function EditPageInner() {
           onToggle={() => toggleKey("hours")}
           onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
           reportDirty={reportDirty}
-          onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
+          onHoursSaved={rereadLocations}
+          locationsFailed={locationsFailed}
           onGoToLocations={() => {
             setOpenKey("locations");
             document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });

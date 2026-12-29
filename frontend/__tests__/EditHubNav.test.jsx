@@ -70,6 +70,20 @@ beforeEach(() => {
 });
 
 describe("Edit hub-and-spoke navigation (MEH-1408)", () => {
+  // Until 29/12/2026 a failed read left the grey placeholder up for good.
+  it("a failed read of the business says so, and «נסו שוב» opens the page", async () => {
+    let fail = true;
+    api.get.mockImplementation((url) => {
+      if (url !== "/producers/me") return Promise.resolve({ data: [] });
+      return fail ? Promise.reject(new Error("network")) : Promise.resolve({ data: PROFILE });
+    });
+    mount();
+    const again = await screen.findByTestId("edit-load-error-retry");
+    fail = false;
+    fireEvent.click(again);
+    expect(await screen.findByTestId("edit-hub")).toBeInTheDocument();
+  });
+
   // MEH-2433: five groups, in the order Sapir approved 27/10 (owner-dashboard
   // audit, finding 12). Asserting the ORDER, not just presence: the point of
   // the change was that products stopped being buried.

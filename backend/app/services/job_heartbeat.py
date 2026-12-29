@@ -34,6 +34,9 @@ History:  MEH-3155 (creation, 14/11/2026: found by the repo health scan,
           fingerprint, so 3 per 6 h got through. Check-ins now bypass it).
           MEH-4146 (02/12/2026: each job runs in outbound_guard.scheduled_job,
           so outside production it sends no email or WhatsApp).
+          MEH-4467 (29/12/2026: build_scheduler, the threads and lateness the
+          jobs share. APScheduler's own defaults are ten threads, against two
+          connections kept for jobs, and a grace of one second).
 """
 
 from __future__ import annotations
@@ -45,7 +48,10 @@ from collections.abc import Callable
 from typing import Any
 
 import structlog
+from apscheduler.executors.pool import ThreadPoolExecutor
+from apscheduler.schedulers.background import BackgroundScheduler
 
+from app.db_bulkhead import POOL_HEADROOM
 from app.market import MARKET  # MEH-4444
 
 log = structlog.get_logger("mehamakor.job_heartbeat")
@@ -341,3 +347,30 @@ def _safe_checkin(**kwargs: Any) -> str | None:
             ),
         )
         return None
+
+
+# The short jobs that run every few minutes (order pushes, the email queue,
+# the staleness check) have a thread of their own, so a long nightly job can
+# delay other daily jobs but never an order.
+TICKS = "ticks"
+TICK_THREADS = 1
+
+# With few threads a job waits its turn. Late is right, skipped is not: this is
+# how late a job may start when its registration does not say.
+DEFAULT_GRACE_SECONDS = 3600
+TICK_GRACE_SECONDS = 300
+
+
+def build_scheduler() -> BackgroundScheduler:
+    """All threads together equal POOL_HEADROOM, the connections the request
+    gate leaves free for jobs: one session a job. A job that sends mail opens a
+    second one for a moment (email_log.record_send) and may wait for it like
+    any late comer. Raise the threads only with POOL_HEADROOM."""
+    return BackgroundScheduler(
+        timezone="UTC",
+        executors={
+            "default": ThreadPoolExecutor(POOL_HEADROOM - TICK_THREADS),
+            TICKS: ThreadPoolExecutor(TICK_THREADS),
+        },
+        job_defaults={"misfire_grace_time": DEFAULT_GRACE_SECONDS},
+    )

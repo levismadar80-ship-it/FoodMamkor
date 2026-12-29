@@ -347,6 +347,34 @@ function DismissRow({ row, onDismiss, text }) {
   return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
 }
 
+/** MEH-3745: hover is the only cue a row is a link, and a phone has no hover. */
+function RowCaret({ done }) {
+  return (
+    <CaretLeft
+      size={14}
+      aria-hidden="true"
+      data-testid="row-caret"
+      className={`ms-auto shrink-0 ltr:rotate-180 ${done ? "text-fg-muted" : "text-primary"}`}
+    />
+  );
+}
+
+/** The presence check found this one missing (MEH-4407). */
+function CheckNote({ row, checkGaps, t }) {
+  if (row.done || !checkGaps.includes(CHECK_QUESTION[row.key])) return null;
+  return <span className="block text-xs font-normal text-fg-muted" data-testid={`completeness-check-${row.key}`}>{t("from_check")}</span>;
+}
+
+/**
+ * MEH-3886: the WhatsApp code row is always open while undone. It
+ * depends on no other step, and as a grey line behind «מוצר» it left an
+ * owner with no button to press (Farmerim, 26/11). Google Business
+ * Profile and Airbnb keep their verify action reachable at any point.
+ * The email row too (23/12): sign-up ends with «not arrived? send it
+ * again from the dashboard», and VerifyBanner leaves the job to this row.
+ */
+const opensWhileUndone = (row) => SHARED_GATE_LABELS.has(row.key) && !row.done;
+
 function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined, checkGaps = [], quiet = false }) {
   const openKey = rows.find((r) => !r.done)?.key;
   const anyMenu = rows.some((r) => canDismiss(r, onDismiss));
@@ -354,18 +382,9 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
       {rows.map((r) => {
         const text = labelOf(r);
-        const note = !r.done && checkGaps.includes(CHECK_QUESTION[r.key]) && (
-          <span className="block text-xs font-normal text-fg-muted" data-testid={`completeness-check-${r.key}`}>{t("from_check")}</span>
-        );
-        const status = <span className="sr-only">{r.done ? t("checklist_done") : t("checklist_todo")}</span>;
-        // MEH-3886: the WhatsApp code row is always open while undone. It
-        // depends on no other step, and as a grey line behind «מוצר» it left an
-        // owner with no button to press (Farmerim, 26/11). Google Business
-        // Profile and Airbnb keep their verify action reachable at any point.
-        // The email row too (23/12): sign-up ends with «not arrived? send it
-        // again from the dashboard», and VerifyBanner leaves the job to this row.
-        const alwaysOpen = Boolean(openContent) && SHARED_GATE_LABELS.has(r.key) && !r.done;
-        if (r.key === openKey || alwaysOpen) {
+        const note = <CheckNote row={r} checkGaps={checkGaps} t={t} />;
+        const status = <span className="sr-only">{t(r.done ? "checklist_done" : "checklist_todo")}</span>;
+        if (r.key === openKey || (openContent && opensWhileUndone(r))) {
           // One filled button per card (visual review on #8046, 27/12): the
           // first open row holds it; a verify row kept open behind it stays
           // reachable at secondary emphasis.
@@ -412,13 +431,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
                 <RowMark done={r.done} />
                 <span className={r.done ? "text-text" : "text-primary font-medium"}>{text}{note}</span>
                 {status}
-                {/* MEH-3745: hover is the only cue a row is a link, and a phone has no hover. */}
-                <CaretLeft
-                  size={14}
-                  aria-hidden="true"
-                  data-testid="row-caret"
-                  className={`ms-auto shrink-0 ltr:rotate-180 ${r.done ? "text-fg-muted" : "text-primary"}`}
-                />
+                <RowCaret done={r.done} />
               </Link>
             )}
             <DismissRow row={r} onDismiss={onDismiss} text={text} />

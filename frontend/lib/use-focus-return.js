@@ -1,9 +1,10 @@
 // @ts-check
 import { useEffect } from "react";
+import { currentOpener, returnFocus } from "@/lib/opener";
 
 /**
  * WCAG 2.1 AA — 2.4.3 Focus Order.
- * Remembers document.activeElement when `open` becomes true and gives focus
+ * Remembers what opened the modal (lib/opener.js) when `open` becomes true and gives focus
  * back to it when the modal closes.
  *
  * MEH-3271: the return rides the effect cleanup, so it also happens when the
@@ -16,9 +17,7 @@ import { useEffect } from "react";
 export function useFocusReturn(open) {
   useEffect(() => {
     if (!open) return undefined;
-    const trigger = document.activeElement;
-    return () => {
-      if (trigger instanceof HTMLElement && document.contains(trigger)) trigger.focus();
-    };
+    const opener = currentOpener();
+    return () => returnFocus(opener);
   }, [open]);
 }
