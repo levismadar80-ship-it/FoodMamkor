@@ -1436,12 +1436,17 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
    guide](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/)).
 2. Next to each part, write the question it answers. Two parts that answer one
    question become one. A part that answers none is not added, or goes.
-3. Build in that order. When it works, go over it once more and take out what the
-   person can do without: a greeting, a card with a number nobody acts on, a second
-   button to the same place, a line that repeats the title. Prices, limits,
+3. Read the whole screen once more for anything said or offered twice (a
+   sentence, a price, a button, a heading), the parts you did not touch
+   included, and take one of the two out. Take out too what the person can do
+   without: a greeting, a card with a number nobody acts on. Prices, limits,
    dates, conditions and what cannot be undone stay (27/12/2026).
-4. Put it in the PR body on one line:
-   `Screen order: 1 <part>: <question>; 2 …; removed: <part or none>`.
+4. Build in that order, and put it in the PR body on one line:
+   `Screen order: 1 <part>: <question>; 2 …; said twice: <what, or none>; removed: <what, or none>`.
+   A change that adds and moves nothing: `Screen order: n/a — <reason>`.
+
+`scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
+without that line (warns until 04/01/2027).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
