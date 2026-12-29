@@ -48,6 +48,8 @@ CHECKLIST = """\
    path>` shows a loading state (that shot is meant to show placeholders),
    `<route> at 320 show <selector>` a narrower or wider screen,
    `<route> pretend <api path> with <json>` a screen behind a switch that is off,
+   `<route> pretend <api path> header X-<name> with <json>` a part that waits for a header
+   the staging server does not send yet,
    `<route> fail <api path>` what the page says when that request got no answer,
    `<route> built with NEXT_PUBLIC_X=value` a part drawn only when a build setting is on,
    `<route> crash frame` the last error page (app/global-error.js), and
@@ -305,7 +307,7 @@ def brief(folder, body, out_path):
                          "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
-                         "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+                         "that is off on staging, or a part its server does not know yet: judge how the screen looks, and take no fact about the server from it")
         if s.get("built"):
             lines.append("  - synthetic: this shot was opened as if the site was built with that setting, and no such build was checked; the live site may not "
                          "have it: judge how the screen looks, and take no fact about the live site from it")

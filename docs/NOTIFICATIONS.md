@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-121 send sites · 118 on a single channel.
+111 send sites · 108 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -89,18 +89,9 @@
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
 | `services/group_buy_goal_flap.py` | `send_below_goal_emails` | מייל | לקוחה |
 | `services/group_buy_no_show.py` | `send_group_buy_no_show_email` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_allergens_changed` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_cancelled` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_cancelled_delisted` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_expired` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_final_price` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_funded` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_participant_joined` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_pickup_changed` | מייל | לקוחה |
-| `services/group_buy_notifications.py` | `notify_pickup_reminder` | מייל | לקוחה |
+| `services/group_buy_notifications.py` | `_tell_participant` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
-| `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `send_business_news` | מייל | בעלת העסק |
 | `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
 | `services/holiday_hours.py` | `send_holiday_hours_emails` | מייל | בעלת העסק |
@@ -118,11 +109,10 @@
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |
+| `services/registration_emails.py` | `_send_rows` | מייל | לקוחה |
 | `services/registration_emails.py` | `send_owner_cancellation` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_new_registration` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_registrant_course_changed` | מייל | לקוחה |
-| `services/registration_emails.py` | `send_registrant_moved` | מייל | לקוחה |
-| `services/registration_emails.py` | `send_registration_reminder` | מייל | לקוחה |
 | `services/registration_emails.py` | `send_visitor_confirmation` | מייל | לקוחה |
 | `services/registration_emails.py` | `send_waitlist_confirmation` | מייל | לקוחה |
 | `services/registration_emails.py` | `send_waitlist_offer` | מייל | לקוחה |

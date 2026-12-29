@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1474 columns.
+113 tables, 1477 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,7 +47,7 @@
 | `cities` | 6 | — |
 | `contact_messages` | 6 | — |
 | `delivery_areas` | 15 | producers |
-| `delivery_waitlist` | 12 | producers, users |
+| `delivery_waitlist` | 13 | producers, users |
 | `email_events` | 10 | users |
 | `email_log` | 12 | users |
 | `email_outbox` | 14 | — |
@@ -115,7 +115,7 @@
 | `product_tags` | 8 | products, users |
 | `product_variants` | 11 | products |
 | `products` | 60 | catalog_connections, producers |
-| `registrations` | 18 | events, experiences |
+| `registrations` | 19 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
@@ -131,7 +131,7 @@
 | `social_posts` | 17 | producers |
 | `static_pages` | 5 | — |
 | `user_phone_otp_tokens` | 10 | users |
-| `users` | 31 | producers |
+| `users` | 32 | producers |
 
 ### `admin_audit_log`
 
@@ -771,7 +771,12 @@
 | `wants_to_host` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `host_confirm_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `host_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
+| `buyer_locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+
+**CHECK**
+
+- `delivery_waitlist_buyer_locale_check`: `buyer_locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 
@@ -2777,6 +2782,7 @@
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
 | `session_time` | `TIME WITHOUT TIME ZONE` | yes |  |  | registrations |
+| `buyer_locale` | `VARCHAR(2)` | yes |  |  | registrations |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | registrations |
 
 **CHECK**
@@ -2787,6 +2793,7 @@
 - `ck_registrations_session_experience`: `session_date IS NULL OR experience_id IS NOT NULL`
 - `ck_registrations_session_time_needs_date`: `session_time IS NULL OR session_date IS NOT NULL`
 - `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted', 'interested')`
+- `registrations_buyer_locale_check`: `buyer_locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 
@@ -3183,7 +3190,12 @@
 | `rescue_no_show_count` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `rescue_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `group_buy_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+
+**CHECK**
+
+- `users_locale_check`: `locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 
