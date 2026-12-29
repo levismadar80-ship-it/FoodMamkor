@@ -70,8 +70,10 @@ HOLIDAYS: tuple[Holiday, ...] = (
 )
 
 SUBJECT = "{name} בעוד שבוע: בתי עסק מקומיים לקראת החג"
+# The holiday begins the evening before its first day, and orders are planned
+# for that evening (wording: Sapir 29/12/2026).
 BODY = (
-    "תאריך החג: {day}.\n\n"
+    "החג מתחיל ב{eve}, בערב.\n\n"
     "בעמוד החג ריכזנו בתי עסק מקומיים שמוכרים לקראתו. "
     "יש עוד זמן להזמין ולתאם איסוף או משלוח ישירות מול בית העסק."
 )
@@ -179,7 +181,7 @@ def automatic_campaign(holiday: Holiday, day: date) -> dict[str, Any]:
     return {
         "holiday_key": holiday.key,
         "subject": SUBJECT.format(name=holiday.name),
-        "body": BODY.format(name=holiday.name, day=day_text(day)),
+        "body": BODY.format(eve=day_text(day - timedelta(days=1))),
         "cta_path": holiday_page_path(holiday),
         "send_at": send_at_for(day),
     }
