@@ -102,8 +102,8 @@ function sizeFor(ctx, lines, { weight, max, min, width = TEXT_WIDTH }) {
   return null;
 }
 
-/** The name in two even lines. A dash is the first place to break, and then it
- * is dropped: the new line does its work.
+/** The name in two even lines. A dash, or brackets round the end, is the first
+ * place to break, and then it is dropped: the new line does its work.
  * @param {Ctx} ctx @param {string} name @returns {string[]} */
 function twoLines(ctx, name) {
   const words = name.split(/\s+/);
@@ -111,9 +111,9 @@ function twoLines(ctx, name) {
   let least = Infinity;
   for (let i = 1; i < words.length; i += 1) {
     const [first, last] = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    const lines = [first.replace(/ [—–-]$/, ""), last.replace(/^[—–-] /, "")];
-    const dash = lines[0] !== first || lines[1] !== last;
-    const wide = Math.max(...lines.map((line) => widthOf(ctx, line, 800, 100))) * (dash ? 0.6 : 1);
+    const lines = [first.replace(/ [—–-]$/, ""), last.replace(/^[—–-] /, "").replace(/^\(([^()]*)\)$/, "$1")];
+    const natural = lines[0] !== first || lines[1] !== last;
+    const wide = Math.max(...lines.map((line) => widthOf(ctx, line, 800, 100))) * (natural ? 0.6 : 1);
     if (wide < least) [best, least] = [lines, wide];
   }
   return best;

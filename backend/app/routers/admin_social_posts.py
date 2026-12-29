@@ -61,7 +61,7 @@ LIST_LIMIT = 200
 
 def _is_vegan(producer: Producer) -> bool:
     """The whole business is vegan: said in its details, or in its own words
-    when the detail was never filled in. The story then shows no goats."""
+    when the detail was never filled in. The story then shows no animals."""
     words = f"{producer.name} {producer.short_description or ''}"
     return producer.vegan_scope == "all" or (
         producer.vegan_scope == "unknown" and "טבעונ" in words

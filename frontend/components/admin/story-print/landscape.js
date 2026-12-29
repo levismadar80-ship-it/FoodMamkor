@@ -4,12 +4,15 @@
  * Module:   landscape
  * Purpose:  What stands in the fields of the tagged story, by what the business
  *           sells (MEH-4467, Sapir 29/12): rows of lettuce, an orchard, hives,
- *           olive trees, goats, wheat for a bakery, or a village with anemones
- *           for everything else.
+ *           olive trees, goats, wheat for bread, cakes among strawberries, pots
+ *           among pumpkins, pickle jars, hens, cows, lavender, vines; or a
+ *           village with anemones for everything else.
  * Does NOT: draw the hills, the sun, the sign or the words
  *           (components/admin/tagged-story-draw.js), or print (print-kit.js).
+ *           The pieces for the kitchens, animals and herbs are in pieces.js.
  */
 
+import { PAPER, SHADED, berryBush, cake, lavender, pickleJar, pot, pumpkin, stamp, vine } from "./pieces";
 import { W, blob, slab, carve, curve, cut, oneShape, leaf, nib, outline, print, tip, TAU } from "./print-kit";
 
 /** @typedef {import("./print-kit").Ctx} Ctx */
@@ -17,7 +20,7 @@ import { W, blob, slab, carve, curve, cut, oneShape, leaf, nib, outline, print, 
 /** @typedef {import("./print-kit").Point} Point */
 /** @typedef {import("./print-kit").Rng} Rng */
 /** @typedef {"dawn"|"noon"|"dusk"} Time */
-/** @typedef {"crops"|"orchard"|"honey"|"olives"|"goats"|"wheat"|"village"} Scene */
+/** @typedef {"crops"|"orchard"|"honey"|"olives"|"goats"|"wheat"|"cakes"|"kitchen"|"pickles"|"hens"|"pasture"|"lavender"|"vineyard"|"village"} Scene */
 /** @typedef {Partial<Record<Ink, number>>} Tones */
 /** One cut shape. `line`: only its outline, that wide. `over`: printed on top of
  * what is there, without clearing it. `within`: kept inside another shape.
@@ -32,25 +35,21 @@ const COLORS = {
     lettuce: { yellow: 1, green: 0.62 }, purpleLight: { pink: 0.3, indigo: 0.08 }, purple: { pink: 0.75, indigo: 0.35 },
     leaf: { green: 1, yellow: 0.5 }, light: { yellow: 1, green: 0.32 }, silver: { green: 0.5, indigo: 0.3 },
     dark: { indigo: 0.95, green: 0.7 }, warm: { orange: 1, pink: 0.35 }, sunny: { yellow: 1 }, red: { pink: 1, orange: 0.9 },
-    wood: { orange: 0.75, indigo: 0.35 },
+    wood: { orange: 0.75, indigo: 0.35 }, pale: { pink: 0.3 }, grape: { pink: 0.75, indigo: 0.35 },
   },
   noon: {
     lettuce: { yellow: 1, green: 0.8 }, purpleLight: { indigo: 0.2, orange: 0.12 }, purple: { indigo: 0.55, orange: 0.3 },
     leaf: { green: 1, yellow: 0.4 }, light: { yellow: 0.9, green: 0.5 }, silver: { green: 0.6, blue: 0.35 },
     dark: { indigo: 0.95, green: 0.7 }, warm: { orange: 1 }, sunny: { yellow: 1 }, red: { orange: 1 },
-    wood: { orange: 0.85, indigo: 0.4 },
+    wood: { orange: 0.85, indigo: 0.4 }, pale: { yellow: 0.35 }, grape: { indigo: 0.6, blue: 0.3 },
   },
   dusk: {
     lettuce: { pink: 0.75, yellow: 0.3, violet: 0.25 }, purpleLight: { violet: 0.4, pink: 0.25 }, purple: { violet: 0.9, pink: 0.3 },
     leaf: { indigo: 0.75, violet: 0.4 }, light: { pink: 0.55, yellow: 0.35 }, silver: { violet: 0.55, indigo: 0.25 },
     dark: { indigo: 1, violet: 0.7 }, warm: { orange: 1, pink: 0.3 }, sunny: { yellow: 1 }, red: { orange: 1, pink: 0.8 },
-    wood: { orange: 0.6, indigo: 0.55 },
+    wood: { orange: 0.6, indigo: 0.55 }, pale: { pink: 0.35 }, grape: { pink: 1 },
   },
 };
-/** Paper: the shape is cleared and takes no ink. @type {Tones} */
-const PAPER = {};
-const SHADED = { indigo: 0.24 };
-
 /** The first category that has a landscape decides. @type {[RegExp, Scene][]} */
 const SCENE_BY_CATEGORY = [
   [/דבש/, "honey"],
@@ -59,14 +58,23 @@ const SCENE_BY_CATEGORY = [
   [/ירק/, "crops"],
   [/פירות/, "orchard"],
   [/לחם|לחמים/, "wheat"],
+  [/עוג|שוקולד/, "cakes"],
+  [/בישול|מוכנים/, "kitchen"],
+  [/כבוש/, "pickles"],
+  [/ביצים/, "hens"],
+  [/בשר/, "pasture"],
+  [/יין|משקאות/, "vineyard"],
+  [/מרפא|תבלינ|סבונ|קוסמטיקה|נרות/, "lavender"],
 ];
 
-/** Vegan cheese is in the dairy category too, so a vegan business gets no goats.
+const ANIMALS = new Set(["goats", "hens", "pasture"]);
+
+/** Vegan cheese is in the dairy category too, so a vegan business gets no animals.
  * @param {string[]} categories @param {boolean} [vegan] @returns {Scene} */
 export function sceneFor(categories, vegan = false) {
   for (const name of categories) {
     const scene = SCENE_BY_CATEGORY.find(([words]) => words.test(name))?.[1];
-    if (scene && !(vegan && scene === "goats")) return scene;
+    if (scene && !(vegan && ANIMALS.has(scene))) return scene;
   }
   return "village";
 }
@@ -295,6 +303,24 @@ function scatter(count, r, depth) {
   return Array.from({ length: count }, (_, k) => [((k * 0.618034) % 1) * 1190 - 55 + (r() - 0.5) * 45, 1405 + depth(k / count) * 475]);
 }
 
+const ROWS = [1412, 1436, 1466, 1504, 1552, 1612, 1684, 1768, 1864];
+
+/** One plant after another between the furrows, larger as they come near.
+ * @param {(x: number, y: number, s: number, k: number) => Piece[]} plant @param {number[]} [rows] @returns {Piece[]} */
+function planted(plant, rows = ROWS) {
+  const between = Array.from({ length: 28 }, (_, k) => curve(furrow(k - 13.5), false));
+  return rows.flatMap((y) =>
+    between.flatMap((line, k) => {
+      const [x] = line.find((p) => p[1] >= y) || line[0];
+      return x < -70 || x > W + 70 ? [] : plant(x, y, 4 + (y - 1395) * 0.122, k);
+    }),
+  );
+}
+
+/** Whether a plant would show from under what stands in the two corners.
+ * @param {number} x @param {number} y */
+const inCorner = (x, y) => y > 1590 && (x < 330 || x > 750);
+
 /** Each scene but its house: on the far hill (mid), in the field, in the air.
  * @type {Record<Scene, (t: Tools, ground: (x: number) => number, lit: boolean) => Partial<Props>>} */
 const SCENES = {
@@ -309,13 +335,7 @@ const SCENES = {
         mid.push({ path: blob(x, y - s * 0.1, s * 1.2, s * 0.8, t.r, 2, 8), ink: (i + j) % 3 ? t.c.lettuce : t.c.purple });
       }
     }
-    const between = Array.from({ length: 28 }, (_, k) => curve(furrow(k - 13.5), false));
-    const near = [1412, 1436, 1466, 1504, 1552, 1612, 1684, 1768, 1864].flatMap((y) =>
-      between.flatMap((line, k) => {
-        const [x] = line.find((p) => p[1] >= y) || line[0];
-        return x < -70 || x > W + 70 ? [] : lettuce(x, y, 4 + (y - 1395) * 0.122, t, k % 3 === 0);
-      }),
-    );
+    const near = planted((x, y, s, k) => lettuce(x, y, s, t, k % 3 === 0));
     return { mid, near };
   },
   orchard: (t, ground) => trees(t, ground, true),
@@ -356,6 +376,56 @@ const SCENES = {
     );
     return { mid: SCENES.village(t, ground, lit).mid, near };
   },
+  cakes: (t, ground, lit) => ({
+    mid: SCENES.village(t, ground, lit).mid,
+    near: [...planted((x, y, s) => (inCorner(x, y) ? [] : berryBush(x, y, s * 0.8, t))), ...cake(168, 1868, 250, t), ...cake(912, 1868, 250, t)],
+  }),
+  kitchen: (t, ground, lit) => ({
+    mid: SCENES.village(t, ground, lit).mid,
+    near: [...planted((x, y, s, k) => (k % 2 || inCorner(x, y) ? [] : pumpkin(x, y, s * 0.72, t))), ...pot(170, 1868, 250, t), ...pot(910, 1868, 250, t)],
+  }),
+  pickles: (t, ground, lit) => ({
+    mid: SCENES.crops(t, ground, lit).mid,
+    near: [...planted((x, y, s) => (inCorner(x, y) ? [] : lettuce(x, y, s, t, false))), ...pickleJar(158, 1872, 210, t), ...pickleJar(922, 1872, 210, t)],
+  }),
+  hens(t, ground) {
+    /** @type {[number, number, number, 1 | -1][]} */
+    const flock = [[280, 48, 46, 1], [382, 70, 52, -1], [505, 54, 46, 1], [625, 72, 50, -1]];
+    /** @type {[number, number, number, 1 | -1][]} */
+    const chicks = [[322, 1858, 62, 1], [402, 1812, 52, 1], [742, 1866, 62, -1], [668, 1818, 50, -1], [560, 1872, 56, 1]];
+    return {
+      mid: flock.flatMap(([x, d, s, look]) => stamp("rooster", x, ground(x) + d, s, t, look)),
+      near: [
+        ...scatter(40, t.r, (u) => u).flatMap(([x, y]) => anemone(x, y, 4 + (y - 1400) * 0.02, t, t.c.light)),
+        ...stamp("rooster", 150, 1868, 262, t, 1),
+        ...stamp("rooster", 930, 1868, 262, t, -1),
+        ...chicks.flatMap(([x, y, s, look]) => stamp("babyChick", x, y, s, t, look)),
+      ],
+    };
+  },
+  pasture(t, ground) {
+    /** @type {[number, number, number, 1 | -1][]} */
+    const herd = [[285, 54, 50, 1], [400, 74, 56, -1], [530, 60, 50, 1], [650, 76, 54, -1]];
+    return {
+      mid: herd.flatMap(([x, d, s, look]) => stamp("cow", x, ground(x) + d, s, t, look)),
+      near: [
+        ...scatter(44, t.r, (u) => u).flatMap(([x, y], k) => anemone(x, y, 4 + (y - 1400) * 0.03, t, k % 3 ? t.c.light : t.c.sunny)),
+        ...stamp("cow", 172, 1868, 262, t, 1),
+        ...stamp("cow", 910, 1868, 262, t, -1),
+      ],
+    };
+  },
+  lavender: (t, ground, lit) => ({
+    mid: SCENES.village(t, ground, lit).mid,
+    near: planted((x, y, s) => lavender(x, y, s * 0.95, t), [...ROWS, 1960]),
+  }),
+  vineyard(t, ground, lit) {
+    const back = [[60, 1470], [196, 1460], [332, 1455], [470, 1452], [610, 1452], [748, 1455], [884, 1460], [1022, 1470]];
+    return {
+      mid: SCENES.village(t, ground, lit).mid,
+      near: [...back.flatMap(([x, b]) => vine(x, b, 92, t)), ...vine(158, 1885, 290, t), ...vine(925, 1885, 290, t)],
+    };
+  },
   village(t, ground, lit) {
     const homes = [[262, 74, 26], [352, 92, 50], [470, 70, 34], [566, 84, 56], [664, 66, 30]];
     return {
@@ -378,13 +448,15 @@ function trees(t, ground, fruit) {
   };
 }
 
+const NO_SMOKE = new Set(["honey", "village", "wheat", "cakes", "kitchen", "lavender", "vineyard"]);
+
 /** @param {Scene} scene @param {Time} time @param {Rng} r @param {(x: number) => number} ground the far hill's line @returns {Props} */
 export function landscape(scene, time, r, ground) {
   const t = { r, c: COLORS[time] };
   const lit = time === "dusk";
   const { mid = [], near = [], air = [] } = SCENES[scene](t, ground, lit);
   // The nearest house: no smoke next to the hives or over the village's own.
-  const home = house(770, ground(820) + 30, 104, t, { roof: t.c.red, smoke: scene !== "honey" && scene !== "village" && scene !== "wheat", lit });
+  const home = house(770, ground(820) + 30, 104, t, { roof: t.c.red, smoke: !NO_SMOKE.has(scene), lit });
   return { mid: [...mid, ...home], near, air };
 }
 

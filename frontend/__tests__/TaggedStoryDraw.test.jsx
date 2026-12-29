@@ -77,9 +77,11 @@ describe("storyLayout", () => {
     expect(at.meta.y).toBeLessThan(SUN_TOP);
   });
 
-  it("drops the dash where a long name breaks in two", () => {
-    const { name } = storyLayout(recorder().ctx, story({ name: "טעם של בית הרים – כרמלה בצלאל" }));
-    expect(name.map((l) => l.text)).toEqual(["טעם של בית הרים", "כרמלה בצלאל"]);
+  it.each([
+    ["טעם של בית הרים – כרמלה בצלאל", ["טעם של בית הרים", "כרמלה בצלאל"]],
+    ["שיקוי (Shikui Herbals)", ["שיקוי", "Shikui Herbals"]],
+  ])("%s breaks at the dash or the brackets, and drops them", (name, lines) => {
+    expect(storyLayout(recorder().ctx, story({ name })).name.map((l) => l.text)).toEqual(lines);
   });
 
   it("prints the handle on the spot the server tags", () => {
@@ -98,12 +100,24 @@ describe("sceneFor", () => {
     [["פירות"], "orchard"],
     [["לחמים ואפייה", "עוגות וקינוחים"], "wheat"],
     [["גבינות ומוצרי חלב"], "goats"],
-    [["עוגות וקינוחים", "דבש"], "honey"],
-    [["בישול לפי הזמנה"], "village"],
+    [["עוגות וקינוחים", "דבש"], "cakes"],
+    [["שוקולד וממתקים בוטיק"], "cakes"],
+    [["בישול לפי הזמנה"], "kitchen"],
+    [["מוצרים מוכנים"], "kitchen"],
+    [["מותססים וכבושים"], "pickles"],
+    [["ביצים"], "hens"],
+    [["בשר"], "pasture"],
+    [["יין, בירה ומשקאות"], "vineyard"],
+    [["תבלינים וצמחי תיבול"], "lavender"],
+    [["צמחי מרפא ותוספים"], "lavender"],
+    [["סבונים טבעיים"], "lavender"],
+    [["נרות וארומה"], "lavender"],
+    [["דגים"], "village"],
     [[], "village"],
   ])("%j → %s", (categories, scene) => expect(sceneFor(categories)).toBe(scene));
 
-  it("shows no goats for a vegan business", () => {
+  it("shows no animals for a vegan business", () => {
+    expect(sceneFor(["ביצים", "בשר"], true)).toBe("village");
     expect(sceneFor(["גבינות ומוצרי חלב"], true)).toBe("village");
     expect(sceneFor(["גבינות ומוצרי חלב", "דבש"], true)).toBe("honey");
   });
@@ -143,10 +157,10 @@ describe("drawTaggedStory", () => {
     vi.restoreAllMocks();
   });
 
-  const draw = async (design) => {
+  const draw = async (design, over) => {
     const { ctx, texts } = recorder();
     const canvas = { getContext: () => ctx };
-    return { ok: await drawTaggedStory(canvas, story(), design), texts, canvas };
+    return { ok: await drawTaggedStory(canvas, story(over), design), texts, canvas };
   };
 
   it("has a sky of its own for each design, and goes round", async () => {
@@ -159,6 +173,11 @@ describe("drawTaggedStory", () => {
     expect(new Set(skies).size).toBe(STORY_DESIGNS);
     expect(skies[STORY_DESIGNS]).toBe(skies[0]);
   });
+
+  it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "אחר"])(
+    "draws the field of %s",
+    async (category) => expect((await draw(2, { categories: [category] })).ok).toBe(true),
+  );
 
   it.each(["res.cloudinary.com", "story-skies"])("draws nothing when %s does not load", async (part) => {
     missing = part;
