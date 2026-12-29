@@ -59,6 +59,15 @@ _OPEN_STATUSES = ("queued",)
 LIST_LIMIT = 200
 
 
+def _is_vegan(producer: Producer) -> bool:
+    """The whole business is vegan: said in its details, or in its own words
+    when the detail was never filled in. The story then shows no goats."""
+    words = f"{producer.name} {producer.short_description or ''}"
+    return producer.vegan_scope == "all" or (
+        producer.vegan_scope == "unknown" and "טבעונ" in words
+    )
+
+
 def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
     return SocialPostOut(
         id=row.id,
@@ -83,6 +92,7 @@ def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
         producer_status=producer.status if producer else None,
         producer_city=producer.city if producer else None,
         producer_categories=[c.name for c in producer.categories] if producer else [],
+        producer_vegan=bool(producer) and _is_vegan(producer),
     )
 
 

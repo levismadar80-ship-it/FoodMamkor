@@ -40653,6 +40653,11 @@
             ],
             "title": "Producer Status"
           },
+          "producer_vegan": {
+            "default": false,
+            "title": "Producer Vegan",
+            "type": "boolean"
+          },
           "published_at": {
             "anyOf": [
               {

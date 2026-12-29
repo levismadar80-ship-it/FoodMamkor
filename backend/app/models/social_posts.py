@@ -31,7 +31,7 @@ SOCIAL_CONSENT_SOURCES = ("register", "claim", "dashboard", "whatsapp_admin")
 # Where on the story image the business is tagged, as shares of its width and
 # height from the top left (Meta's user_tags). The card prints the @handle on
 # this spot (frontend/components/admin/tagged-story-draw.js reads it).
-STORY_TAG = {"x": 0.8, "y": 0.8}
+STORY_TAG = {"x": 0.5, "y": 0.8}
 
 
 class SocialPost(Base):

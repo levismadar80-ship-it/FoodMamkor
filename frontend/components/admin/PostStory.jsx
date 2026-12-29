@@ -60,6 +60,7 @@ export function usePostStory(row) {
           name: row.producer_name,
           city: row.producer_city,
           categories: categories ? categories.split("\n") : [],
+          vegan: row.producer_vegan,
           handle: row.collaborator,
           kicker,
         };
@@ -73,7 +74,7 @@ export function usePostStory(row) {
     return () => {
       live = false;
     };
-  }, [needed, row.image_url, row.producer_name, row.producer_city, categories, row.collaborator, kicker, attempt, design]);
+  }, [needed, row.image_url, row.producer_name, row.producer_city, categories, row.producer_vegan, row.collaborator, kicker, attempt, design]);
 
   const retry = () => {
     setDone(null);

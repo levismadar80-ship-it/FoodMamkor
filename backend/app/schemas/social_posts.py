@@ -57,6 +57,7 @@ class SocialPostOut(BaseModel):
     # For the story card the admin screen draws (MEH-4467).
     producer_city: str | None = None
     producer_categories: list[str] = []
+    producer_vegan: bool = False
 
 
 class SocialPostApproveIn(BaseModel):

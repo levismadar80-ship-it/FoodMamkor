@@ -4392,7 +4392,7 @@
       }
     },
     "social_posts": {
-      "subtitle": "An Instagram and Facebook post for every business on the site that agreed, one a day at 12:00. A post approved here goes out on its own, followed by an Instagram story that tags the business. One not approved moves to the next day.",
+      "subtitle": "An Instagram and Facebook post for every business on the site that agreed, one a day at 12:00. A post approved here goes out on its own; one not approved moves to the next day.",
       "tabs": {
         "open": "Queued",
         "done": "Past posts"

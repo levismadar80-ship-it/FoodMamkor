@@ -20,6 +20,7 @@ import pytest
 import app.routers.admin_social_posts as route
 import app.services.social_publisher as pub
 from app.config import settings
+from app.models.models import Producer
 from app.models.social_posts import STORY_TAG
 from app.schemas.social_posts import STORY_IMAGE_MAX_CHARS
 from app.services.image_refs import referenced_public_ids
@@ -190,6 +191,21 @@ def test_the_list_carries_what_the_story_card_prints(client, db, approve):
     [item] = client.get(LIST, headers=auth_header(admin)).json()
     assert item["producer_city"] == "כרמיאל"
     assert item["producer_categories"] == [c.name for c in p.categories]
+
+
+@pytest.mark.parametrize(
+    "scope, words, vegan",
+    [
+        ("all", "גבינות", True),
+        ("unknown", "מחלבה טבעונית", True),
+        ("unknown", "גבינות עיזים", False),
+        ("unknown", None, False),
+        ("some", "גם מוצרים טבעוניים", False),
+    ],
+)
+def test_a_vegan_business_is_marked_for_the_story_card(scope, words, vegan):
+    producer = Producer(name="מחלבה", short_description=words, vegan_scope=scope)
+    assert route._is_vegan(producer) is vegan
 
 
 # --- publish -------------------------------------------------------------------

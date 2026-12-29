@@ -1,49 +1,45 @@
 /**
  * MEH-4467 — the tagged story (components/admin/tagged-story-draw.js).
- * Every design × (short name, long name, no city, many categories): the words
- * stay clear of each other and inside Instagram's safe band, and the @handle is
- * printed where the server tags it. No photo → nothing is drawn.
- * jsdom has no canvas, so a recording context measures by letter count.
+ * The words (short name, long name, no city, many categories) stay clear of each
+ * other, of the sun and of Instagram's own bars; the @handle is printed where
+ * the server tags it; the fields fit what the business sells; and a missing
+ * photo or sky draws nothing.
+ * jsdom has no canvas, so a recording context measures by letter count. How it
+ * looks is checked by eye on real renders, not here.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SHARED from "@/lib/server-constants.json";
-import { STORY_DESIGNS, drawTaggedStory } from "@/components/admin/tagged-story-draw";
+import { STORY_DESIGNS, drawTaggedStory, storyLayout } from "@/components/admin/tagged-story-draw";
+import { sceneFor } from "@/components/admin/story-print/landscape";
 import { STORY_SAFE_BOTTOM } from "@/components/StoryCardCanvas";
 
 const LETTER = 0.55; // a letter's width as a share of the font size
 const SAFE_TOP = 250;
 const SAFE_SIDE = 60;
+const SUN_TOP = 1088 - 350 - 92; // the tips of the rays
+
+const plain = (t) => t.replace(/[\u2066\u2069]/g, "");
 
 const recorder = () => {
   const texts = [];
   const state = { font: "10px x" };
   const size = () => parseFloat(state.font.split(" ").find((part) => part.endsWith("px")));
-  const width = (t) => t.replace(/[\u2066\u2069]/g, "").length * size() * LETTER;
   const ctx = new Proxy(state, {
     get: (o, k) => {
-      if (k === "measureText") return (t) => ({ width: width(t) });
-      if (k === "fillText") return (t, x, y) => texts.push({ t, x, y, size: size(), w: width(t) });
+      if (k === "measureText") return (t) => ({ width: plain(t).length * size() * LETTER });
+      if (k === "fillText") return (t) => texts.push(plain(t));
+      if (k === "getImageData" || k === "createImageData") {
+        return (...a) => {
+          const [w, h] = a.slice(-2);
+          return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+        };
+      }
+      if (["createLinearGradient", "createRadialGradient", "createPattern"].includes(k)) return () => ({ addColorStop() {}, setTransform() {} });
       return k in o ? o[k] : () => {};
     },
   });
   return { ctx, texts };
 };
-
-let photoLoads;
-beforeEach(() => {
-  photoLoads = true;
-  vi.stubGlobal(
-    "Image",
-    class {
-      width = 1080;
-      height = 1350;
-      set src(_url) {
-        queueMicrotask(() => (photoLoads ? this.onload() : this.onerror()));
-      }
-    },
-  );
-});
-afterEach(() => vi.unstubAllGlobals());
 
 const story = (over = {}) => ({
   photoUrl: "https://res.cloudinary.com/x/image/upload/a.jpg",
@@ -55,59 +51,123 @@ const story = (over = {}) => ({
   ...over,
 });
 
-const draw = async (over, design) => {
-  const { ctx, texts } = recorder();
-  const canvas = { getContext: () => ctx };
-  const ok = await drawTaggedStory(canvas, story(over), design);
-  return { ok, texts, canvas };
-};
-
 const CASES = {
   short: {},
   long: { name: "טעם של בית – המטבח של כרמלה בצלאל מהרי ירושלים", categories: ["בישול לפי הזמנה", "עוגות וקינוחים"] },
   "no city": { city: null },
+  "no city and no category": { city: null, categories: [] },
   "many categories": { city: "בנימינה-גבעת עדה", categories: ["שמנים", "קוסמטיקה טבעית", "ירקות", "פירות"] },
+  "the longest handle": { handle: "a".repeat(30) },
 };
 
-describe.each([0, 1, 2])("design %i", (design) => {
-  it.each(Object.keys(CASES))("%s: every line fits and none touches the next", async (key) => {
-    const { ok, texts, canvas } = await draw(CASES[key], design);
-    expect(ok).toBe(true);
-    expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
-    texts.forEach((l) => {
+describe("storyLayout", () => {
+  it.each(Object.keys(CASES))("%s: every line fits and none touches the next", (key) => {
+    const at = storyLayout(recorder().ctx, story(CASES[key]));
+    const above = [at.kicker, ...at.name, at.meta];
+    [...above, at.handle].forEach((l) => {
+      const half = (plain(l.text).length * l.size * LETTER) / 2;
+      expect(l.x - half).toBeGreaterThanOrEqual(SAFE_SIDE);
+      expect(l.x + half).toBeLessThanOrEqual(1080 - SAFE_SIDE);
       expect(l.y - l.size).toBeGreaterThan(SAFE_TOP);
       expect(l.y).toBeLessThan(STORY_SAFE_BOTTOM);
     });
-    // The words on the right: label, name, city · categories, @handle.
-    const words = texts.filter((l) => l.x > 540 && l.t);
-    expect(words[words.length - 1].t).toContain("@dvash_harama");
-    words.forEach((l) => expect(l.x - l.w).toBeGreaterThanOrEqual(SAFE_SIDE));
-    for (let i = 1; i < words.length; i += 1) {
-      expect(words[i].y - words[i - 1].y).toBeGreaterThanOrEqual(words[i].size);
+    for (let i = 1; i < above.length; i += 1) {
+      expect(above[i].y - above[i - 1].y).toBeGreaterThanOrEqual(above[i].size);
     }
+    expect(at.meta.y).toBeLessThan(SUN_TOP);
   });
 
-  it("prints the handle on the spot the server tags", async () => {
-    const { texts } = await draw({}, design);
-    const handle = texts.find((l) => l.t.includes("@dvash_harama"));
-    const tag = { x: SHARED.story_tag.x * 1080, y: SHARED.story_tag.y * 1920 };
-    expect(tag.x).toBeLessThan(handle.x);
-    expect(tag.x).toBeGreaterThan(handle.x - handle.w);
-    expect(Math.abs(handle.y - tag.y)).toBeLessThan(handle.size);
+  it("drops the dash where a long name breaks in two", () => {
+    const { name } = storyLayout(recorder().ctx, story({ name: "טעם של בית הרים – כרמלה בצלאל" }));
+    expect(name.map((l) => l.text)).toEqual(["טעם של בית הרים", "כרמלה בצלאל"]);
+  });
+
+  it("prints the handle on the spot the server tags", () => {
+    const { handle } = storyLayout(recorder().ctx, story());
+    expect(plain(handle.text)).toBe("@dvash_harama");
+    expect(handle.x).toBe(SHARED.story_tag.x * 1080);
+    expect(Math.abs(handle.y - SHARED.story_tag.y * 1920)).toBeLessThan(handle.size);
+  });
+});
+
+describe("sceneFor", () => {
+  it.each([
+    [["דבש"], "honey"],
+    [["שמנים", "קוסמטיקה טבעית"], "olives"],
+    [["ירקות", "פירות"], "crops"],
+    [["פירות"], "orchard"],
+    [["לחמים ואפייה", "עוגות וקינוחים"], "wheat"],
+    [["גבינות ומוצרי חלב"], "goats"],
+    [["עוגות וקינוחים", "דבש"], "honey"],
+    [["בישול לפי הזמנה"], "village"],
+    [[], "village"],
+  ])("%j → %s", (categories, scene) => expect(sceneFor(categories)).toBe(scene));
+
+  it("shows no goats for a vegan business", () => {
+    expect(sceneFor(["גבינות ומוצרי חלב"], true)).toBe("village");
+    expect(sceneFor(["גבינות ומוצרי חלב", "דבש"], true)).toBe("honey");
   });
 });
 
 describe("drawTaggedStory", () => {
-  it("has three designs, and goes round", async () => {
-    expect(STORY_DESIGNS).toBe(3);
-    const [first, fourth] = [await draw({}, 0), await draw({}, 3)];
-    expect(fourth.texts).toEqual(first.texts);
+  let missing;
+  let loaded;
+  const newCanvas = document.createElement.bind(document);
+  beforeEach(() => {
+    [missing, loaded] = ["", []];
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = 1080;
+        height = 1350;
+        set src(url) {
+          loaded.push(url);
+          queueMicrotask(() => (missing && url.includes(missing) ? this.onerror() : this.onload()));
+        }
+      },
+    );
+    vi.stubGlobal(
+      "Path2D",
+      class {
+        constructor() {
+          return new Proxy({}, { get: () => () => {} });
+        }
+      },
+    );
+    vi.spyOn(document, "createElement").mockImplementation((tag, ...rest) =>
+      tag === "canvas" ? { getContext: () => recorder().ctx } : newCanvas(tag, ...rest),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it("a photo that does not load draws nothing", async () => {
-    photoLoads = false;
-    const { ok, texts } = await draw({}, 0);
+  const draw = async (design) => {
+    const { ctx, texts } = recorder();
+    const canvas = { getContext: () => ctx };
+    return { ok: await drawTaggedStory(canvas, story(), design), texts, canvas };
+  };
+
+  it("has a sky of its own for each design, and goes round", async () => {
+    for (let design = 0; design <= STORY_DESIGNS; design += 1) {
+      const { ok, canvas } = await draw(design);
+      expect(ok).toBe(true);
+      expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
+    }
+    const skies = loaded.filter((url) => url.startsWith("/story-skies/"));
+    expect(new Set(skies).size).toBe(STORY_DESIGNS);
+    expect(skies[STORY_DESIGNS]).toBe(skies[0]);
+  });
+
+  it.each(["res.cloudinary.com", "story-skies"])("draws nothing when %s does not load", async (part) => {
+    missing = part;
+    const { ok, texts } = await draw(0);
     expect(ok).toBe(false);
     expect(texts).toEqual([]);
+  });
+
+  it("draws nothing with no 2D context", async () => {
+    expect(await drawTaggedStory({ getContext: () => null }, story(), 0)).toBe(false);
   });
 });
