@@ -141,7 +141,7 @@ def test_post_review_rejects_the_business_order_staff(client, db):
         )
         assert r.status_code == status, r.text
         if status == 403:
-            assert r.json()["detail"]["code"] == "review_own_staff"
+            assert r.json()["detail"]["code"] == "review_own_workplace"
 
 
 # ---------------------------------------------------------------------------

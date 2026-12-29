@@ -36,8 +36,9 @@ import re  # noqa: E402 — kept beside the only block that uses it
 # Sentry's `request_info.url` and the `route` tag are bound from the raw path
 # in middleware.py, and `before_send` does no URL redaction — so a sampled
 # trace or any captured exception on one of these routes shipped a live
-# credential to a third-party processor. Railway's access log keeps its own
-# copy; that one is not ours to scrub, and it is recorded as a residual risk.
+# credential to a third-party processor. uvicorn's access log goes through the
+# same list since MEH-4861 (logging_config.py). Railway's edge keeps its own log;
+# that one is not ours to scrub, and it is recorded as a residual risk.
 #
 # `producer_claim.py:76-81` is the written decision this restores on the
 # server side: it moved the claim preview to a POST specifically so the token
@@ -100,28 +101,33 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # PII) and /home-products/rate/<token_urlsafe(32)> — same 40-char floor.
     (re.compile(r"(/prefill|/rate)/[\w-]{40,}"), r"\1/[token]"),
     # MEH-3273: any `token=` / `*_token=` query value (`/verify-email?token=`,
-    # `/reset-password?token=`, `/newsletter/unsubscribe?token=`). Anchored on
+    # `/reset-password?token=`, `/newsletter/unsubscribe?token=`, and Meta's
+    # `hub.verify_token=`, with a dot, MEH-4861). Anchored on
     # `?`/`&` or the start, so it also covers a bare query string.
     (
-        re.compile(r"((?:^|[?&])[\w-]*token=)[^&#\s]*", re.IGNORECASE),
+        re.compile(r"((?:^|[?&])[\w.-]*token=)[^&#\s]*", re.IGNORECASE),
         r"\1[token]",
     ),
     # MEH-4467: ?rt=<token>, the owner's review-invite link (30 days), and
     # ?prefill=<token>, the sign-up link that returns a lead's name and phone.
-    (re.compile(r"((?:^|[?&])(?:rt|prefill)=)[^&#\s]*"), r"\1[token]"),
+    # ?endpoint=<url>, a device's push address: whoever holds it can write to the
+    # device (business_push.py, MEH-4861).
+    (re.compile(r"((?:^|[?&])(?:rt|prefill|endpoint)=)[^&#\s]*"), r"\1[token]"),
     # MEH-4467: ?q=<what someone searched for>. Not a token, but /privacy says
     # search words are deleted after 90 days, and Sentry keeps its own time.
     # Same names in the browser: SEARCH_QUERY in frontend/lib/claim-token.js.
+    # `search` is the admin lists' box, where a name or an email is typed (MEH-4861).
     # sentry-sdk hands over the query already decoded, with real spaces and a
     # typed «&», so a value runs until the next `&key=`.
     (
-        re.compile(r"((?:^|[?&])(?:q|st|name)=)(?:(?!&[\w-]+=).)+", re.DOTALL),
+        re.compile(r"((?:^|[?&])(?:q|st|name|search)=)(?:(?!&[\w-]+=).)+", re.DOTALL),
         r"\1[search]",
     ),
     # The same, percent-encoded inside a `redirect=` value (a Referer).
     (
         re.compile(
-            r"((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s])+", re.IGNORECASE
+            r"((?:%3F|%26)(?:q|st|name|search)%3D)(?:(?!%26|%23)[^&#\s])+",
+            re.IGNORECASE,
         ),
         r"\1[search]",
     ),

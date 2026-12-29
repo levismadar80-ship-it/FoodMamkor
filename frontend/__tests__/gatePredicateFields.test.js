@@ -58,6 +58,10 @@ const TRUTHY = {
   delivery_fee: 0,
   free_delivery_above: 300,
   delivery_areas: [{ city: "חיפה", delivery_fee: 0 }],
+  // MEH-4467: «כניסה נגישה» reads the places, «דירוג 4 ומעלה» the two numbers.
+  locations: [{ ...ROW.locations?.[0], precision: "exact", place_features: ["accessible_entrance"] }],
+  avg_rating: 4.5,
+  reviews_count: 3,
 };
 
 /** The fields `predicate` reads from a producer. */

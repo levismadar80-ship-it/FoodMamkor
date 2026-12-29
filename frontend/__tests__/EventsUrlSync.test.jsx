@@ -75,7 +75,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
+      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X", "UsersThree",
     ].map((name) => [name, Stub]),

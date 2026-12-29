@@ -206,7 +206,7 @@ export function CustomQuestionsCard({
           />
         ))}
       </div>
-      <CardSaveButton t={t} saving={saving} saved={saved} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
     </div>
   );
 }

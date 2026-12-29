@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
 
@@ -7,6 +8,21 @@ import { hydrated } from "./_hydrated";
  * always shows the current-month grid with day cells ≥ 44×44 for touch.
  */
 const CALENDAR_URL = `/events?city=${encodeURIComponent("תל אביב")}`;
+
+/** One button named for the other view, at every width (Sapir 28/12/2026). */
+const viewControl = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** Presses «לוח שנה» and waits until the press was taken. */
+async function openCalendar(page: Page) {
+  const calendar = viewControl(page, "לוח שנה");
+  await expect(calendar).toBeVisible({ timeout: 20_000 });
+  // Server HTML: a click before React owns it is dropped (WebKit, run 51138287766).
+  await hydrated(calendar, "the calendar control");
+  await calendar.click();
+  // Said on its own: in run 51896668882 (26/12, WebKit, once) the grid never came, and nothing told a lost press from a list that was not read.
+  await expect(page.getByTestId("events-view-other"), "the press on the calendar was taken")
+    .toHaveText("רשימה");
+}
 
 test.describe("Calendar view on /events", () => {
   // Mock the /events API so CalendarView renders regardless of DB state.
@@ -40,39 +56,41 @@ test.describe("Calendar view on /events", () => {
   test("toggle swaps to calendar mode and renders the grid", async ({ page }) => {
     await page.goto(CALENDAR_URL);
     await page.waitForLoadState("domcontentloaded");
-    // View-mode tablist is always rendered (not data-dependent) — explicit wait
-    // avoids flaky getByRole assertions if React hydration is still settling.
-    await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
-
-    const listTab = page.getByRole("tab", { name: "רשימה", exact: true });
-    const calendarTab = page.getByRole("tab", { name: "לוח שנה", exact: true });
-
-    await expect(listTab).toBeVisible();
-    await expect(calendarTab).toBeVisible();
-    await expect(listTab).toHaveAttribute("aria-selected", "true");
-
-    // The tabs are server HTML: a click before React owns them is dropped.
-    await hydrated(calendarTab, "the calendar tab");
-    await calendarTab.click();
-
-    await expect(calendarTab).toHaveAttribute("aria-selected", "true");
+    await openCalendar(page);
     const grid = page.getByRole("grid", { name: "לוח שנה" });
     await expect(grid).toBeVisible();
 
     await expect(page.getByRole("button", { name: "חודש קודם" })).toBeVisible();
     await expect(page.getByRole("button", { name: "חודש הבא" })).toBeVisible();
+
+    await viewControl(page, "רשימה").click();
+    await expect(grid).toHaveCount(0);
+    await expect(viewControl(page, "לוח שנה")).toBeVisible();
+  });
+
+  for (const width of [390, 1280]) test(`at ${width}px the view button stands at the end of the row of kinds`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    // Two kinds: a list of one kind draws no row of kinds.
+    await page.route("**/api/events**", (route) => route.fulfill({
+      json: ["שוק", "קטיף"].map((category, id) => ({ id, title: category, event_date: "2026-05-15", city: "תל אביב", category, price: 0, producer_name: "חוות בדיקה" })),
+    }));
+    await page.goto(CALENDAR_URL);
+    await expect(page.getByTestId("events-chips-category").getByRole("button", { name: "קטיף" })).toBeVisible({ timeout: 20_000 });
+    const button = page.getByTestId("events-view-other");
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    const kinds = page.getByTestId("events-chips-category");
+    await expect(kinds).toBeVisible();
+    const [chip, view, row] = [await kinds.getByRole("button").first().boundingBox(), await button.boundingBox(), await kinds.boundingBox()];
+    expect(Math.abs(chip!.y - view!.y), "one line").toBeLessThanOrEqual(1);
+    expect(view!.height, "one height").toBe(chip!.height);
+    expect(row!.x, "the kinds end where the button begins").toBeGreaterThanOrEqual(view!.x + view!.width);
+    expect(view!.x, "inside the screen").toBeGreaterThanOrEqual(0);
   });
 
   test("day cells meet the 44px touch target", async ({ page }) => {
     await page.goto(CALENDAR_URL);
     await page.waitForLoadState("domcontentloaded");
-    await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
-    const calendarTab = page.getByRole("tab", { name: "לוח שנה", exact: true });
-    // Dropped on WebKit in run 51138287766: the click came before hydration.
-    await hydrated(calendarTab, "the calendar tab");
-    await calendarTab.click();
-    // Said on its own: in run 51896668882 (26/12, WebKit, once) the grid never came, and nothing told a lost press from a list that was not read.
-    await expect(calendarTab, "the press on the calendar tab was taken").toHaveAttribute("aria-selected", "true");
+    await openCalendar(page);
 
     const grid = page.getByRole("grid", { name: "לוח שנה" });
     await expect(grid).toBeVisible();

@@ -38,7 +38,7 @@
 
 import { flushSync } from "react-dom";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -69,11 +69,14 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { usePinTown } from "@/lib/use-pin-town";
+import SHARED from "@/lib/server-constants.json";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -136,6 +139,22 @@ function sessionsPayload(rows) {
   return rows
     .filter((s) => s.date && s.time)
     .map((s) => ({ date: s.date, time: s.time, participants_count: s.participants_count ?? 0 }));
+}
+
+/** Whether the form has a dates list: it is shown, checked and sent, or none of
+ * the three. MEH-4020: a saved by-arrangement workshop opens a date here (that
+ * is what emails the visitors who asked); a new one has none (the API drops
+ * them). The rows stay in the form while another choice hides the list. */
+function hasDatesList(form, isEdit) {
+  return form.is_recurring && (!form.by_arrangement || isEdit);
+}
+
+/** The people on the saved dates that `kept` leaves out: the server cancels
+ * their sign-ups and emails each of them (experience_writes._sessions_edit). */
+function peopleLosingDates(saved, kept) {
+  const key = (s) => `${s.date} ${String(s.time).slice(0, 5)}`;
+  const stay = new Set(kept.map(key));
+  return (saved?.sessions ?? []).filter((s) => !stay.has(key(s))).reduce((sum, s) => sum + (s.registered ?? 0), 0);
 }
 
 function seed(initial) {
@@ -245,7 +264,7 @@ function isUrl(value) {
   }
 }
 
-function validateExperienceForm(f, t, tReg) {
+function validateExperienceForm(f, t, tReg, isEdit) {
   /** @type {Record<string, string>} */
   const errors = {};
   if (f.title.trim().length < 4) errors.title = t("error_title_short");
@@ -262,7 +281,7 @@ function validateExperienceForm(f, t, tReg) {
   } else if (!f.by_arrangement && !f.event_date) errors.event_date = t("error_date_required");
   // MEH-3447: a date row with only its date or only its time would be dropped
   // on save; the field shows «בחרו מועד.» on it instead.
-  if (f.is_recurring && (f.sessions ?? []).some(isHalfSession)) errors.sessions = "incomplete";
+  if (hasDatesList(f, isEdit) && (f.sessions ?? []).some(isHalfSession)) errors.sessions = "incomplete";
   // MEH-2013: both are labelled `*` and neither was enforced anywhere. city
   // additionally gates /experiences' city filter, so a city-less experience
   // is invisible on the main discovery axis.
@@ -317,6 +336,7 @@ function validateExperienceForm(f, t, tReg) {
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
   const tReg = useTranslations("registration.form");
+  const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
   // MEH-1981: notice-at-collection (copy approved verbatim 02/09, rule 22).
   const tNotice = useTranslations("privacy.collection_notice");
@@ -331,12 +351,18 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
+  // MEH-4467: the last whole town she had, under which the map point stands.
+  const townMoves = usePinTown(form);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
-  const debounceRef = useRef(null);
   const isEdit = mode === "edit";
+  // The row as this form shows it. The page can read it again meanwhile (she
+  // left and came back) while the fields stay, so what she was told and what
+  // the server compares with come from here, never from the newer row.
+  const [opened] = useState(initial);
+  const { ask, question } = useAskFirst();
 
   const setField = fieldSetter(setForm, setFieldErrors);
 
@@ -352,12 +378,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     });
   };
 
-  const setCityField = useCallback((value) => {
-    setForm((f) => ({ ...f, city: value }));
+  const setCityField = useCallback((value, meta) => {
+    // MEH-4467: a known town other than the one the map point was set in is
+    // another place, so the point goes. CitySearch reports every keystroke:
+    // only a whole known town counts, and filling an empty town keeps it.
+    const point = townMoves(value, meta);
+    setForm((f) => ({ ...f, city: value, ...point }));
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
     clearFieldError(setFieldErrors, "city");
-  }, [setForm]);
+  }, [setForm, townMoves]);
 
   const setLocationType = useCallback((value) => {
     setForm((f) => ({ ...f, location_type: value }));
@@ -381,45 +411,47 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   });
   const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
-  // Debounced real-time moderation check (create + edit both re-validate).
-  const checkContent = useMemo(
-    () => (payload) => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(async () => {
-        if (!payload.title || payload.title.length < 4) {
-          setVerdict(null);
-          return;
-        }
-        setChecking(true);
-        try {
-          const r = await api.post("/experiences/validate", payload);
-          setVerdict(r.data);
-        } catch {
-          setVerdict(null);
-        } finally {
-          setChecking(false);
-        }
-      }, 1500);
-    },
-    []
-  );
-
+  // Debounced real-time moderation check (create + edit both re-validate). An
+  // answer counts only while the text it was asked about is still in the form:
+  // answers can arrive out of order, and an old rejection blocks the submit.
   useEffect(() => {
-    checkContent({
-      title: form.title,
-      description: form.description,
-      category: form.category || undefined,
-      city: form.city || undefined,
-      // MEH-2013: omit rather than send "" now that the form starts unselected
-      // — matching how category/city above are already sent.
-      location_type: form.location_type || undefined,
-      price_per_person:
-        form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
-      // MEH-4423: without it the live check reads an empty price as «חינם».
-      price_on_request: Boolean(form.price_on_request),
-      max_participants: form.max_participants ? Number(form.max_participants) : undefined,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let current = true;
+    const timer = setTimeout(async () => {
+      if (form.title.length < 4) {
+        setVerdict(null);
+        setChecking(false);
+        return;
+      }
+      setChecking(true);
+      /** @type {any} */
+      let answer = null;
+      try {
+        const r = await api.post("/experiences/validate", {
+          title: form.title,
+          description: form.description,
+          category: form.category || undefined,
+          city: form.city || undefined,
+          // MEH-2013: omit rather than send "" now that the form starts unselected
+          // — matching how category/city above are already sent.
+          location_type: form.location_type || undefined,
+          price_per_person:
+            form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
+          // MEH-4423: without it the live check reads an empty price as «חינם».
+          price_on_request: Boolean(form.price_on_request),
+          max_participants: form.max_participants ? Number(form.max_participants) : undefined,
+        });
+        answer = r.data;
+      } catch {
+        // No verdict: the server checks again on the submit itself.
+      }
+      if (!current) return;
+      setVerdict(answer);
+      setChecking(false);
+    }, 1500);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [
     form.title,
     form.description,
@@ -436,7 +468,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     setServerError("");
     setUnverifiedHits(0);
 
-    const errors = validateExperienceForm(form, t, tReg);
+    const errors = validateExperienceForm(form, t, tReg, isEdit);
     if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("business_events.consent_required");
     if (Object.keys(errors).length > 0) {
       // Drawn before the focus: an error on the minimum opens the row it is in,
@@ -485,29 +517,52 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
       // not sent. The server drops past dates and refuses bad ones (422).
-      // MEH-4020: a new by-arrangement workshop has no dates (the API drops them).
-      ...(form.is_recurring && !(form.by_arrangement && !isEdit) ? { sessions: sessionsPayload(form.sessions) } : {}),
+      ...(hasDatesList(form, isEdit) ? { sessions: sessionsPayload(form.sessions) } : {}),
       registration_method: form.registration_method,
       registration_url:
         form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
     };
 
+    // The × of one date asked before it took it off; leaving them all asks here.
+    const losing = isEdit ? peopleLosingDates(opened, payload.sessions ?? []) : 0;
+    if (losing > 0 && !form.is_recurring) askToCancel(t("sessions_remove_all_confirm", { count: losing }), payload, losing);
+    else await send(payload, losing);
+  };
+
+  /** Not awaited: the question closes, and the form shows the save and its error. */
+  const askToCancel = (title, payload, people) =>
+    ask({
+      title,
+      confirm: t("save_cta"),
+      run: () => {
+        send(payload, people);
+      },
+    });
+
+  /** `people`: how many she knows this save cancels. When someone signed up
+   * since the form was opened the server refuses, and she is asked again. */
+  const send = async (values, people = 0) => {
+    const payload = people > 0 ? { ...values, cancels_people: people } : values;
     setSubmitting(true);
     try {
       // REUSES: components/EventForm.jsx (MEH-3873) — the admin routes take the
       // owner's body plus `owner_consent: true`.
       const r = adminProducerId
         ? isEdit
-          ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, initial))
+          ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, opened))
           : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
         : isEdit
-          ? await api.put(`/experiences/${initial.id}`, withSeen(payload, initial))
+          ? await api.put(`/experiences/${initial.id}`, withSeen(payload, opened))
           : await api.post("/experiences", payload);
       forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (isUnverifiedEmailError(err)) setUnverifiedHits((h) => h + 1);
+      else if (detail?.code === "workshop_cancels_people") {
+        const now = detail.params.count;
+        askToCancel(tApi("workshop_cancels_people", { count: now }), values, now);
+      }
       else if (detail && typeof detail === "object" && detail.reason) setServerError(detail.reason);
       else if (typeof detail === "string") setServerError(detail);
       // MEH-2766: «איך נרשמים?» prerequisites answer {code, message}.
@@ -751,10 +806,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             />
           )}
         </div>}
-        {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. MEH-4020:
-            a saved by-arrangement workshop opens a date here (that is what
-            emails the visitors who asked); a new one has none yet. */}
-        {(whenMode(form) === "many" || (form.by_arrangement && isEdit)) && (
+        {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. */}
+        {hasDatesList(form, isEdit) && (
           <div>
             {!form.by_arrangement && (
               <Input
@@ -781,8 +834,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             id="experience-duration"
             label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
-            min="15"
-            max="1440"
+            min={SHARED.field_range.ExperienceCreate.duration_minutes.min}
+            max={SHARED.field_range.ExperienceCreate.duration_minutes.max}
             value={form.duration_minutes}
             onChange={setField("duration_minutes")}
             placeholder={t("field_duration_placeholder")}
@@ -867,7 +920,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             <AddressSearch
               id="experience-address"
               value={form.address}
-              onChange={(val) => setForm((f) => ({ ...f, address: val }))}
+              // MEH-4467: a typed address is not the suggestion that set the pin.
+              onChange={(val) => setForm((f) => (f.address === val ? f : { ...f, address: val, lat: null, lng: null }))}
               onSelect={(picked) =>
                 setForm((f) => ({
                   ...f,
@@ -996,6 +1050,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         onCancel={onCancel}
         cancelHref={cancelHref}
       />
+      {question}
     </form>
   );
 }

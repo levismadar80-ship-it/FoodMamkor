@@ -10,12 +10,13 @@
  *           and account deletion clear every saved address).
  */
 import { notifyClientStore } from "@/lib/use-client-store";
+import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {{ city: string, address: string }} DeliveryAddress */
 
 const PREFIX = "mehamakor:delivery-address:v1:";
-const CITY_MAX = 100;
-const ADDRESS_MAX = 500;
+const CITY_MAX = SHARED.field_max.OrderCreateIn.delivery_city;
+const ADDRESS_MAX = SHARED.field_max.OrderCreateIn.delivery_address;
 
 /** @param {string} accountId */
 const addressKey = (accountId) => `${PREFIX}${accountId}`;

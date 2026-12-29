@@ -18,6 +18,7 @@
  *           _cloudinary-stub (e2e-fake-token-fixture-guard.sh).
  * History:  MEH-4707 (creation, Sapir 17/12: «תתקן בכל המקומות לפי מה
  *           שplaywright ממליצים»). MEH-4888: the page's own writes.
+ *           MEH-4467: the language of the site.
  *
  * ── WHY ─────────────────────────────────────────────────────────────────────
  * Playwright's authentication guide: authenticate once in setup, save
@@ -39,7 +40,8 @@
  * The orders board reports, 0.8 s after a waiting order is on screen, that the
  * business saw it (lib/use-order-seen.js). No spec step causes it, so whether a
  * spec failed depended on how long it stayed (MEH-4888). It is answered here
- * and never reaches the backend. A path goes in PAGE_OWN_WRITES only when the
+ * and never reaches the backend. So is the site's language, sent once when an
+ * account opens the site in another one (lib/account-locale.js). A path goes in PAGE_OWN_WRITES only when the
  * page sends it with no press; a write that follows a press still fails.
  *
  * ── WHY THE FALLBACK ────────────────────────────────────────────────────────
@@ -55,8 +57,11 @@ export type SessionRole = "producer" | "consumer" | "admin";
 
 const API_PATH = /\/api\//;
 const REFRESH_PATH = /\/api\/auth\/refresh$/;
-/** Path → the body the real route would answer when nothing was new. */
-const PAGE_OWN_WRITES = new Map<string, unknown>([["/api/producers/me/product-orders/seen", { seen: 0 }]]);
+/** Method and path → what the real route would answer when nothing was new. */
+const PAGE_OWN_WRITES = new Map<string, { json: unknown } | { status: number }>([
+  ["POST /api/producers/me/product-orders/seen", { json: { seen: 0 } }],
+  ["PUT /api/users/me/locale", { status: 204 }],
+]);
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const UNSTUBBED_STATUS = 599;
 const FALLBACK_TOKEN = "e2e-token";
@@ -97,8 +102,9 @@ export async function blockUnstubbedWrites(context: BrowserContext): Promise<voi
         await route.fallback();
         return;
       }
-      if (req.method() === "POST" && PAGE_OWN_WRITES.has(pathname)) {
-        await route.fulfill({ json: PAGE_OWN_WRITES.get(pathname) });
+      const own = PAGE_OWN_WRITES.get(`${req.method()} ${pathname}`);
+      if (own) {
+        await route.fulfill(own);
         return;
       }
       const msg = writeMessage(req.method(), req.url());

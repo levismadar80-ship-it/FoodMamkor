@@ -18,9 +18,10 @@
 import { DELIVERY_DAYS } from "./delivery-days";
 import { agorotToShekels, shekelsToAgorot } from "./money";
 import { agorotFromInput, shekelsPlain } from "./product-orders";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX).
-const TRANSIT_MAX = 14;
+const TRANSIT_MAX = SHARED.shipping_transit_days_max;
 
 /** @param {any} value @returns {number | null} */
 const amount = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);

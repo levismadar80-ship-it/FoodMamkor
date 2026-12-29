@@ -1,5 +1,5 @@
 """
-The brand header shared by every HTML email (MEH-2834 PR 2).
+The brand header (MEH-2834 PR 2) and the colours of every HTML email.
 
 One function, one image: the horizontal Hebrew lockup served from the
 frontend's public folder (frontend/public/email-logo.png, 272×68 for a
@@ -38,6 +38,23 @@ from html import escape as html_escape
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES  # MEH-4467
 from app.market import MARKET  # MEH-4443
 
+# Every colour an email uses (MEH-4467). Each is a design token of
+# frontend/tailwind.tokens.json, except PAGE_BG and CARD_BG: after a token
+# change, scripts/brand_colors.py rewrites them, and brand-colors-guard.sh fails
+# a colour written by hand anywhere else in backend/app.
+BRAND = "#2e6853"
+BRAND_LIGHT = "#eaf3de"
+SURFACE = "#ffffff"
+TEXT = "#1C1A17"
+MUTED = "#4B4840"
+SMALL_PRINT = "#545048"
+CARD_BORDER = "#E5DFD3"
+# The frame around an email has its own approved look; the site's background
+# may change without it (ADR-050).
+PAGE_BG = "#F5F0E8"
+# The details card inside an email. No token has this shade.
+CARD_BG = "#faf7f2"
+
 # Public, unauthenticated, no redirect. Not an env var on purpose: every
 # environment must load the image from the one host a mail client can reach.
 EMAIL_ASSET_ORIGIN = f"https://{MARKET.site_domain}"
@@ -63,7 +80,7 @@ def email_logo_html(lang: str = DEFAULT_LANGUAGE) -> str:
     return (
         f'<img src="{html_escape(email_logo_url())}" width="{EMAIL_LOGO_WIDTH}" height="{EMAIL_LOGO_HEIGHT}" '
         f'alt="{EMAIL_LOGO_ALT}" style="display:block;border:0;margin:0 0 24px auto;'
-        'color:#2e6853;font-size:18px;font-weight:bold;font-family:Arial,Helvetica,sans-serif">'
+        f'color:{BRAND};font-size:18px;font-weight:bold;font-family:Arial,Helvetica,sans-serif">'
     )
 
 

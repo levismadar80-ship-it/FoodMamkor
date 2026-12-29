@@ -36,7 +36,7 @@ def _facts(**over):
 def test_the_refusal_names_the_minimum_and_what_is_missing(subtotal, missing):
     with pytest.raises(delivery.DeliveryRefused) as refused:
         delivery.quote(_facts(area_min_order=100), "חדרה", subtotal)
-    assert refused.value.detail == (
+    assert detail_text(refused.value.detail) == (
         f"המינימום להזמנה במשלוח הוא 100\u00a0₪. חסרים עוד {missing}\u00a0₪."
     )
 
@@ -85,7 +85,7 @@ def test_a_business_wide_minimum_names_its_amount_too(client, db, flag_on):
         },
     )
     assert res.status_code == 409, res.text
-    assert res.json()["detail"] == (
+    assert detail_text(res.json()["detail"]) == (
         "המינימום להזמנה במשלוח הוא 150 ₪. חסרים עוד 122 ₪."
     )
 

@@ -7,8 +7,9 @@ Purpose:  Admin «ניתוק בעלים» — unlink a business from its current
 Touches:  users (the owner row: role, producer_id, is_producer,
           token_version), producers (`owner_invite_accepted_at` cleared),
           share_links (every /c/ claim code for the page expired, MEH-4106),
-          the staff, order destinations and push browsers of the business
-          (services/staff_membership.end_business_access).
+          the staff, order destinations and push browsers of the business,
+          catalog_connections and where the money goes
+          (services/business_owner.forget_owner_access, MEH-4467).
           Background: services/owner_detach.send_owner_detached_email.
 Does NOT: delete the account (she keeps her favourites and reviews), touch the
           business's content or status (it stays live), or invite the new
@@ -38,12 +39,12 @@ from app.services import admin_passkey
 from app.services.account_guards import is_super_admin
 from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
+from app.services.business_owner import forget_owner_access  # MEH-4467
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
 from app.services.sanitization import first_name_of
 from app.services.social_consent import set_consent  # MEH-3326
-from app.services.staff_membership import end_business_access
 from app.services.submission_gate import LIVE_EXPERIENCE_STATUSES
 from app.utils.clock import israel_today
 
@@ -156,8 +157,11 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     forget_feed(db, producer.id)
     # MEH-4232: the same for the list links she sent to a host or a driver.
     forget_links(db, producer.id)
-    # Her staff, and the inboxes and phones that got a copy of every order.
-    end_business_access(db, producer.id)
+    # Her staff, the inboxes and phones that got a copy of every order (both came
+    # back to life with the next owner), the sheet or shop her products were read
+    # from, and her payment link. Ordering goes off until the next owner switches
+    # it on.
+    forget_owner_access(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)

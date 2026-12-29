@@ -28,6 +28,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminMatchLine from "@/components/admin/AdminMatchLine";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -43,8 +44,8 @@ const FILL_STATUSES = ["draft", "pending"];
  *   merge_blocked?: string | null }} IdentityMatch
  */
 
-/** @param {{ match: IdentityMatch, fills: boolean, busy: boolean, onMerge: () => void }} props */
-function MergeControl({ match, fills, busy, onMerge }) {
+/** @param {{ match: IdentityMatch, fills: boolean, busy: boolean, blocked: boolean, onMerge: () => void }} props */
+function MergeControl({ match, fills, busy, blocked, onMerge }) {
   const t = useTranslations("admin.producers.identity_matches");
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
@@ -62,8 +63,9 @@ function MergeControl({ match, fills, busy, onMerge }) {
   return (
     <div role="group" aria-label={t("merge")} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs">
       <p>{fills ? t("confirm_fill", values) : t("confirm_remove_only", values)}</p>
+      {blocked && <InlineMessage tone="info" size="sm">{t("unsaved")}</InlineMessage>}
       <ActionRow>
-        <Button variant="dangerOutlined" size="sm" loading={busy} disabled={busy} onClick={onMerge}>
+        <Button variant="dangerOutlined" size="sm" loading={busy} disabled={busy || blocked} onClick={onMerge}>
           {t("confirm_yes")}
         </Button>
         <Button variant="outlined" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
@@ -110,9 +112,10 @@ function useMatches({ producerId }) {
 }
 
 /**
- * @param {{ producerId: string, status: string, onMerged: () => void }} props
+ * @param {{ producerId: string, status: string, blocked?: boolean, onMerged: () => void }} props
+ *   blocked: the page holds unsaved edits; a merge reloads it and would drop them.
  */
-export default function AdminIdentityMatchesPanel({ producerId, status, onMerged }) {
+export default function AdminIdentityMatchesPanel({ producerId, status, blocked = false, onMerged }) {
   const t = useTranslations("admin.producers.identity_matches");
   const { state, load, busyId, merge } = useMatches({ producerId });
   const fills = FILL_STATUSES.includes(status);
@@ -137,6 +140,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
                 match={m}
                 fills={fills}
                 busy={busyId === m.producer_id}
+                blocked={blocked}
                 onMerge={() => merge({ otherId: m.producer_id, onMerged })}
               />
             </li>

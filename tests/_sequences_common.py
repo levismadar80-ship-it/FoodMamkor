@@ -1,0 +1,78 @@
+"""Shared by the sequence tests (tests/test_*_sequences.py, Refs MEH-4467):
+how long they play, and every email that leaves the app. Not collected by
+pytest (no `test_` prefix).
+
+Each of those files plays random sequences of what people and the business do
+to one thing (Hypothesis's RuleBasedStateMachine) and checks, after every
+step, what everyone was promised. The runs are derandomized: CI plays the same
+sequences every time, so a red run is never a fluke.
+"""
+
+from collections import Counter
+from itertools import count
+
+import pytest
+from hypothesis import HealthCheck, Phase, settings
+
+import app.services.email as email_module
+import tests.conftest
+from app.models.billing import BillableEvent
+from app.models.models import User
+from app.rate_limit import limiter
+
+RUNS = settings(
+    max_examples=60,
+    stateful_step_count=14,
+    deadline=None,
+    derandomize=True,
+    database=None,
+    suppress_health_check=list(HealthCheck),
+    # No «explain» phase: it replays a failure many times and says little here.
+    phases=(Phase.explicit, Phase.generate, Phase.shrink),
+)
+example = count()  # one number per played sequence, so addresses never repeat
+reached: Counter = Counter()  # what the played sequences got to, per test
+
+
+@pytest.fixture
+def mails(monkeypatch):
+    """Every email that leaves the app, at its last step: [(to, kind)]."""
+    out: list[tuple[str, str | None]] = []
+
+    def deliver(
+        to, subject, body, html=None, reply_to=None, headers=None, kind=None, **_
+    ):
+        out.append((to, kind))
+        return "sent"
+
+    monkeypatch.setattr(email_module, "_deliver", deliver)
+    monkeypatch.setattr(limiter, "enabled", False)
+    # Nobody signs in with a password here, and hashing one for every played
+    # sequence was a tenth of the run.
+    monkeypatch.setattr(tests.conftest, "hash_password", lambda _: "x")
+    return out
+
+
+def buyers(db, how_many, tag):
+    """Accounts that only ever send a token, so no password is hashed."""
+    people = [
+        User(
+            email=f"p{i}-{tag}@seq.example.com",
+            name="דנה כהן",
+            password_hash="x",
+            role="consumer",
+            email_verified=True,
+        )
+        for i in range(how_many)
+    ]
+    db.add_all(people)
+    db.commit()
+    return people
+
+
+def charged(db, kind):
+    """What the business is counted for now: {the order's id}."""
+    rows = db.query(BillableEvent.source_id).filter(
+        BillableEvent.kind == kind, BillableEvent.status == "counted"
+    )
+    return {source_id for (source_id,) in rows}

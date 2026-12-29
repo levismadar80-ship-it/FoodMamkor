@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Linter } from "eslint";
 
@@ -58,9 +58,7 @@ import { formatDate, formatEventDate } from "@/lib/format-date";
 import { buildAlternates, buildEntityTitle, OG_ALTERNATE_LOCALES, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { pageUrl, parseMdPath } from "@/lib/page-md";
-import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS, rememberedNearMe } from "@/lib/home-near-me";
 import { topCategoryList } from "@/lib/top-categories";
-import { runFlagsScript } from "./helpers/run-flags-script";
 import languageTable from "../eslint-rules/language-table.mjs";
 
 // Every language of the site but the made-up one, so a real third is checked too.
@@ -116,53 +114,6 @@ describe("a made-up third language", () => {
   it("leaves a link to one language alone", () => {
     render(<LanguageToggle to="he" variant="bare">back to Hebrew</LanguageToggle>);
     expect(screen.getAllByRole("button")).toHaveLength(1);
-  });
-});
-
-// The script in <head> runs before React and cannot import: each case is asked of
-// it and of rememberedNearMe(), which decides the same thing after React starts.
-describe("the saved town before the first paint", () => {
-  const HOUR = 3_600_000;
-  const FIX = '{"lat":32.8,"lng":35}';
-  const html = document.documentElement;
-  const offered = (address) => {
-    window.history.replaceState(null, "", address);
-    html.removeAttribute("data-saved-city");
-    runFlagsScript();
-    return html.hasAttribute("data-saved-city");
-  };
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-23T08:00:00Z"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    window.localStorage.clear();
-    window.history.replaceState(null, "", "/");
-    html.removeAttribute("data-saved-city");
-    html.style.removeProperty("--saved-city");
-  });
-
-  it.each([
-    ["a fresh mark", () => Date.now() - HOUR, FIX, true],
-    ["a mark older than a week", () => Date.now() - NEAR_ME_MAX_AGE_MS - HOUR, FIX, false],
-    ["a mark that is not a time", () => "yes", FIX, false],
-    ["a mark with no end", () => "Infinity", FIX, false],
-    ["a fresh mark and a broken place", () => Date.now(), "{", false],
-    ["a fresh mark and a place without numbers", () => Date.now(), '{"lat":"32"}', false],
-    ["a fresh mark and no place", () => Date.now(), null, false],
-  ])("%s", (_name, mark, fix, near) => {
-    window.localStorage.setItem("user_city", "חיפה");
-    window.localStorage.setItem(NEAR_ME_KEY, String(mark()));
-    if (fix) window.localStorage.setItem("user_location", fix);
-    expect(offered("/")).toBe(!near);
-    expect(offered("/map")).toBe(true);
-    expect(offered("/?city=x")).toBe(false);
-    // The stored name is Hebrew, so no other language shows it before React.
-    for (const code of LOCALES.filter((c) => localePrefix(c))) {
-      expect([code, offered(`/${code}`), offered(`/${code}/map`)]).toEqual([code, false, false]);
-    }
-    expect(rememberedNearMe() !== null).toBe(near);
   });
 });
 

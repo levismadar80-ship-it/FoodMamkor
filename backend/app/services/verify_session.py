@@ -29,6 +29,7 @@ from app.auth import (
 )
 from app.config import settings
 from app.models import User
+from app.logging_config import log_session_opened
 
 VERIFIED_DETAIL = "המייל אומת בהצלחה"
 SIGNUP_MARKER = "__Secure-SignupMarker"
@@ -116,6 +117,7 @@ def verify_email_session(
     fingerprint = generate_fingerprint()
     session_id = set_refresh_cookie(response, user)
     set_fingerprint_cookie(response, fingerprint)
+    log_session_opened(user.id, user.role)
     response.delete_cookie(
         SIGNUP_MARKER, path="/api/auth", httponly=True, secure=True, samesite="lax"
     )

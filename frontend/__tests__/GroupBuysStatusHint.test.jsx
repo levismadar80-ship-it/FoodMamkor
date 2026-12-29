@@ -28,13 +28,13 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data
 const hint = () => screen.queryByTestId("group-buys-status-hint")?.textContent ?? null;
 
 describe("the help line and the status line", () => {
-  it("shows the same «שאלות נפוצות» link as /rescue in the help line under the tabs", () => {
+  it("shows the same «שאלות נפוצות» link as /rescue at the end of the subtitle", () => {
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     const link = screen.getByTestId("hub-faq-link-list");
-    expect(screen.getByTestId("hub-help")).toContainElement(link);
+    expect(screen.getByTestId("hub-head-subtitle")).toContainElement(link);
     expect(link).toHaveAttribute("href", expect.stringContaining("/group-buys#"));
-    // Not in the head: the tab row sits at the same height on all four tabs.
-    expect(screen.getByTestId("hub-head")).not.toContainElement(link);
+    // Above the tabs, so nothing stands between them and the filters (Sapir 28/12).
+    expect(link.compareDocumentPosition(screen.getAllByRole("tablist")[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each([

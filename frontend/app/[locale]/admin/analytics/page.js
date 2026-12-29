@@ -10,6 +10,7 @@ import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
+import AdminProductDiscounts from "@/components/admin/AdminProductDiscounts";
 import AdminSiteOrders from "@/components/admin/AdminSiteOrders";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -105,6 +106,9 @@ export default function AdminAnalyticsPage() {
 
       {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
       <AdminSiteOrders orders={data.site_orders} />
+
+      {/* Refs MEH-4896 (27/12): how many businesses use the discounts. */}
+      <AdminProductDiscounts discounts={data.product_discounts} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}

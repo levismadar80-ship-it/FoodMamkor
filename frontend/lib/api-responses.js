@@ -91,6 +91,7 @@ import {
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
   SearchProductsSearchProductsGetResponse,
+  ListCardProductsSearchCardProductsGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
   ReadKashrutCertAdminKashrutReadCertPostResponse,
@@ -281,6 +282,8 @@ export const MySlotAlertsSchema = GetMySlotAlertsProducersProducerIdSlotAlertsMi
 export const SiteSearchSchema = SmartSearchSearchGetResponse;
 /** Product cards on the search results page (components/SearchProductRow.jsx). */
 export const SearchProductsSchema = SearchProductsSearchProductsGetResponse;
+/** The products on the photos of the large card, by business (components/CardPhotoSwipe.jsx). */
+export const CardProductsSchema = ListCardProductsSearchCardProductsGetResponse;
 /** The product after the admin set or cleared its source. */
 export const AdminProductSourceSchema =
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse;

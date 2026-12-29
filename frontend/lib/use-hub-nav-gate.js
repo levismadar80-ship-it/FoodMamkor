@@ -103,7 +103,7 @@ function loadAny(gate) {
 /**
  * @param {"groupBuys" | "rescue"} hub
  * @returns {boolean} whether the nav should show that hub's link (Footer, the
- * hub tab row, and the Header's and BottomNav's hub link).
+ * hub tab row), and whether the BottomNav's «הזדמנויות» can open it.
  * Starts from the server's answer (MEH-4060), like the events/experiences
  * gates. FAIL-CLOSED when there is none: starts false (no hydration flash),
  * stays false on any error, 404 or malformed body. Ignores a response that

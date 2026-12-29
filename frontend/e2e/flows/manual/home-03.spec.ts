@@ -892,7 +892,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 });
 
-test("neighboring business cards start their descriptions and details rows at one height", async ({ page }) => {
+test("neighboring business cards start their details rows at one height", async ({ page }) => {
   await consent(page);
   await gotoWithFeed(page);
   const grid = scope(page).getByTestId("home-producers-grid");
@@ -902,19 +902,17 @@ test("neighboring business cards start their descriptions and details rows at on
   await page.evaluate(() => document.fonts.ready);
   const layout = await grid.evaluate((el) => {
     const cards = [...el.querySelectorAll('[data-testid="producer-card"]')].map((card) => {
-      const context = card.querySelector('[data-testid="card-context-zone"]')!;
       const details = card.querySelector('[data-testid="card-logistics"]')!;
       const media = card.querySelector('[data-testid="producer-card-media"]')!;
       return {
         top: Math.round(card.getBoundingClientRect().top),
         divider: details.getBoundingClientRect().top,
-        context: context.getBoundingClientRect().top,
         stroke: getComputedStyle(details).borderBlockStartWidth,
         detailsOverflow: details.scrollWidth - details.clientWidth,
         mediaHeight: media.getBoundingClientRect().height,
       };
     });
-    return { cards, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+    return { cards };
   });
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
@@ -922,9 +920,8 @@ test("neighboring business cards start their descriptions and details rows at on
   // of the 15/12 card with no line); the details row still never spills sideways.
   expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
-  // Sapir 26/12/2026: the description starts at one height across the row.
-  const contexts = firstRow.map((card) => card.context);
-  expect(layout.hasSubgrid ? Math.max(...contexts) - Math.min(...contexts) : 0).toBeLessThanOrEqual(1);
+  // Sapir 28/12/2026: the name and the description share three lines, so the
+  // description follows its own name; the town and the details keep one height.
   const dividers = firstRow.map((card) => card.divider);
-  expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
+  expect(Math.max(...dividers) - Math.min(...dividers)).toBeLessThanOrEqual(1);
 });

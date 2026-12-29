@@ -18,8 +18,9 @@
 import { useTranslations } from "next-intl";
 import FormFillBox from "@/components/FormFillBox";
 import { suggestZoneName } from "./DeliveryZonesEditor";
+import SHARED from "@/lib/server-constants.json";
 
-const MAX_ZONES = 20; // backend MAX_DELIVERY_ZONES (app/limits.py)
+const MAX_ZONES = SHARED.max_delivery_zones;
 
 /** @param {unknown} v @returns {string[]} */
 const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);

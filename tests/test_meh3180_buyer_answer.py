@@ -257,9 +257,9 @@ def test_a_deleted_account_takes_its_answer_with_it(db, regular_user):
 # --- the email ------------------------------------------------------------------
 
 
-def marked(db, user, mark=True):
+def marked(db, user, mark=True, **over):
     shop = Shop(db)
-    order = ended_order(db, shop, "confirmed", user_id=user.id if user else None)
+    order = ended_order(db, shop, "confirmed", user_id=user.id if user else None, **over)
     if mark:
         actions.business_no_show(db, order.id, BUSINESS)
         db.commit()
@@ -298,6 +298,20 @@ def test_she_gets_one_email_an_hour_after_the_mark(db, regular_user, monkeypatch
     assert "לא הגעתם לקבל את ההזמנה" in subject
     assert f"#t={status_token_for(str(order.idempotency_key))}" in body
     assert "אחרי פעמיים שלא מגיעים בתוך 90 יום" in body
+    assert "{" not in body
+
+
+def test_a_delivery_is_not_said_to_have_been_missed_by_her(
+    db, regular_user, monkeypatch
+):
+    """MEH-4467: the business comes to her, so she did not «not come»."""
+    wire = Wire(monkeypatch)
+    make_due(db, marked(db, regular_user, fulfilment="delivery"))
+    assert outbox.dispatch_due(db) == 1
+    ((_to, subject, body, _test),) = wire.mail
+    assert "לא נמסרה לכם" in subject
+    assert "אחרי פעמיים כאלה בתוך 90 יום" in body
+    assert "הגעתם" not in subject + body
     assert "{" not in body
 
 

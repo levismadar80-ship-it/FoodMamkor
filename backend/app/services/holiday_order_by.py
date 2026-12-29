@@ -305,7 +305,7 @@ def _shortest_leads(
     return {producer_id: int(days) for producer_id, days in rows}
 
 
-def _entry(
+def _order_by_of(
     deadlines: list[datetime], now: datetime, may_take_more: bool
 ) -> dict[str, Any] | None:
     """The earliest deadline still open; closed when all have passed; None when
@@ -407,7 +407,7 @@ def holiday_order_by(
             or bool(row is not None and row.custom_requests)
             or any(not days or cutoff is None for days, cutoff in stated)
         )
-        entry = _entry(deadlines, now, may_take_more)
+        entry = _order_by_of(deadlines, now, may_take_more)
         if entry is not None:
             found[str(producer.id)] = entry
     return found

@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.models import InboundMessage
 from app.models.product_orders import ProductOrder
 from app.services import whatsapp
+from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
@@ -44,13 +45,6 @@ CANT_PREFIX = "cant:"
 _PREFIXES = {PAYLOAD_PREFIX: "arrive", CANT_PREFIX: "cant"}
 # An order the buyer can still come for: taken on, not yet handed or closed.
 _OPEN = ("confirmed", "ready")
-
-THANKS_TEXT = "תודה, בית העסק {business_name} יודע שאתם מגיעים."
-CANT_TEXT = (
-    "קיבלנו. ההזמנה עדיין שמורה, ובית העסק {business_name} יחזור אליכם "
-    "כדי לתאם מועד אחר."
-)
-NOT_OPEN_TEXT = "ההזמנה שלכם מבית העסק {business_name} כבר לא פעילה. לכל הפרטים: {link}"
 
 
 def payload_for(order: ProductOrder) -> str:
@@ -139,15 +133,18 @@ def _reply(db: Session, order: ProductOrder, outcome: str, to: str) -> None:
     from app.services.product_order_outbox import order_people
 
     _, _, test = order_people(db, order.producer, order)
+    words = buyer_words(order)
     if outcome in ("confirmed", "already"):
-        body = THANKS_TEXT.format(business_name=order.producer.name)
+        body = words.ARRIVAL_THANKS.format(business_name=order.producer.name)
     elif outcome in ("cant", "already_cant"):
-        body = CANT_TEXT.format(business_name=order.producer.name)
+        body = words.ARRIVAL_CANT.format(business_name=order.producer.name)
     else:
         link = buyer_link(order)
         if link is None:
             return
-        body = NOT_OPEN_TEXT.format(business_name=order.producer.name, link=link)
+        body = words.ARRIVAL_NOT_OPEN.format(
+            business_name=order.producer.name, link=link
+        )
     try:
         # Inside the 24-hour window: she has just written to us.
         whatsapp.send_text(to, body, test_cause=test)

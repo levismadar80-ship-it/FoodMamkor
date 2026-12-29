@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -116,6 +116,57 @@ describe("a cancel by the business, a pickup she can't come to", () => {
     show(order({ status, fulfilment: "pickup", cant_come: true }));
     expect(screen.getByTestId("order-confirmed-pickup").textContent).toBe("כתבתם שלא תוכלו להגיע, והודענו לבית העסק. לתיאום מועד אחר אפשר לפנות אליו.");
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
+  });
+});
+
+// MEH-4467: «נגמר» on a product she ordered. 0 / 1 / many, and an older server.
+describe("what ran out and came off the order", () => {
+  it.each([[undefined], [[]]])("nothing removed (%s) draws nothing", (removed_items) => {
+    show(order({ status: "confirmed", removed_items }));
+    expect(screen.queryByTestId("order-removed-items")).toBeNull();
+  });
+
+  it("one product: its quantity and size, under the reason", () => {
+    show(order({ status: "confirmed", removed_items: [{ name: "חלה", variant_name: "גדולה", qty: 2, price_unit: "unit" }] }));
+    const box = screen.getByTestId("order-removed-items");
+    expect(box.textContent).toContain("אזל אצל בית העסק והוסר מההזמנה:");
+    expect(within(box).getAllByRole("listitem")).toHaveLength(1);
+    expect(box.textContent).toMatch(/2 × .*חלה.*גדולה/);
+  });
+
+  it("many: a weighed product by its weight", () => {
+    show(order({ status: "confirmed", removed_items: [
+      { name: "חלה", variant_name: null, qty: 1, price_unit: "unit" },
+      { name: "גבינה", variant_name: null, qty: 3, price_unit: "100g" },
+    ] }));
+    const items = within(screen.getByTestId("order-removed-items")).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[1].textContent).toContain("300 גרם");
+  });
+});
+
+// MEH-4467: what she wrote in the form, while there is still time to fix it.
+describe("her own details", () => {
+  it.each(["pending", "change_proposed", "confirmed", "ready"])("%s: her name and the end of her phone; no note, no note line", (status) => {
+    show(order({ status }));
+    expect(screen.getByTestId("order-my-details").textContent).toMatch(/דנה.*טלפון שמסתיים ב-67/);
+    expect(screen.queryByTestId("order-my-note")).toBeNull();
+  });
+
+  it("her note is shown as she wrote it", () => {
+    show(order({ status: "confirmed", note: "לצלצל בכניסה ב" }));
+    expect(screen.getByTestId("order-my-note").textContent).toContain("לצלצל בכניסה ב");
+  });
+
+  it.each(["handed", "cancelled", "declined", "expired", "no_show"])("%s: nothing left to fix, so nothing is shown", (status) => {
+    show(order({ status, can_cancel: false, note: "לצלצל" }));
+    expect(screen.queryByTestId("order-my-details")).toBeNull();
+  });
+
+  it("a custom request shows its text once, as the request itself", () => {
+    show(order({ status: "confirmed", is_custom: true, guests: 20, items: [], note: "עוגה לשבת" }));
+    expect(screen.queryByTestId("order-my-note")).toBeNull();
+    expect(screen.getByTestId("order-custom").textContent).toContain("עוגה לשבת");
   });
 });
 
@@ -371,6 +422,20 @@ describe("acting on the order", () => {
     await act(async () => fireEvent.click(screen.getByTestId("order-cancel-confirm")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/cancel", { token: TOKEN }, { _noAuth: true });
     expect(onChange.mock.calls[0][0].status).toBe("cancelled");
+  });
+
+  it("once cancelled, the focus is on «ההזמנה בוטלה» and not lost with the button at the bottom", async () => {
+    api.post.mockResolvedValue({ data: order({ status: "cancelled", can_cancel: false }) });
+    const view = show(order(), (next) => view.rerender(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderStatusView order={next} onChange={() => {}} refOf={() => ({ token: TOKEN })} />
+      </NextIntlClientProvider>,
+    ));
+    screen.getByTestId("order-cancel").focus();
+    fireEvent.click(screen.getByTestId("order-cancel"));
+    fireEvent.click(screen.getByTestId("order-cancel-confirm"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("order-headline-focus")).toHaveFocus();
   });
 
   it("a proposal she did not answer: said once, in the headline", () => {

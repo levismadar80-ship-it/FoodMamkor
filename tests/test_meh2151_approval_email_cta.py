@@ -41,6 +41,7 @@ import pytest
 
 import app.routers.admin_decisions as admin_module
 from app.config import settings
+from app.services import email_branding
 from app.services.admin_producer_emails import (
     _APPROVED_COMMUNITY_BLOCK,
     _APPROVED_DASHBOARD_LABEL,
@@ -425,9 +426,14 @@ def _raw_interpolation_sites(source: str) -> list[str]:
     `email_logo_html()`, which escapes its only dynamic value (the URL) itself;
     tests/test_email_logo.py pins its markup. `signoff` (MEH-3594) is the team
     sign-off from `email_signoff_html()`, which escapes its only dynamic value
-    (the icon URL) itself.
+    (the icon URL) itself. A name of email_branding.py is allowed while its value
+    is six hex digits, which hold nothing to escape (MEH-4467).
     """
-    allowed_locals = {"button", "community", "safe_name", "logo", "signoff"}
+    allowed_locals = {"button", "community", "safe_name", "logo", "signoff"} | {
+        name
+        for name, value in vars(email_branding).items()
+        if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(value))
+    }
     return [
         site
         for site in re.findall(r"\{([^{}]+)\}", source)
@@ -449,6 +455,7 @@ def test_escape_probe_discriminates():
     assert _raw_interpolation_sites(wrapped) == []
     assert _raw_interpolation_sites(raw) == ["SITE_DOMAIN"]
     assert _raw_interpolation_sites(allowed) == []
+    assert _raw_interpolation_sites('f"color:{MUTED};{SUBTLE}"') == ["SUBTLE"]
     # Anchored to a real file from this repo, not only to synthetic strings
     # (MEH-1909): a probe proven on shapes I invented has not been shown to
     # recognise the shape this repo actually uses.

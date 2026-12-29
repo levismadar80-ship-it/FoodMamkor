@@ -1,8 +1,10 @@
 // MEH-3734 — after joining, the member card says what happens next, how she
 // pays, and how to leave: the «לא יודעת למה נרשמתי, לא יודעת איך לבטל» report
 // (Sapir 23/11). Renders the panel the detail page uses.
-import { describe, it, expect, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -97,5 +99,41 @@ describe("member card: what happens next (MEH-3734)", () => {
   it("an open group with no deadline shows no «next» line rather than «…עד ,…»", () => {
     panel({ deadline: null });
     expect(text("group-buy-member-next")).toBeNull();
+  });
+});
+
+// MEH-4467: what she typed is what is asked for. Past the room left the server
+// refuses and says how much there is; nothing smaller is saved in its place.
+describe("member card: changing the quantity", () => {
+  const LEFT = "נשארו רק שתי יחידות בקבוצה הזאת";
+  const save = async (typed, over = {}) => {
+    panel({ units_left: 2, user_commit: { quantity: 1 }, ...over });
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("group-buy-qty-save"));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+  };
+  beforeEach(() => vi.clearAllMocks());
+
+  it("more than the room left: asks for that number, shows the server's reason, no «updated»", async () => {
+    api.patch.mockRejectedValueOnce({ response: { status: 400, data: { detail: LEFT } } });
+    await save("9");
+    expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 9 });
+    expect(await screen.findByText(LEFT)).toBeInTheDocument();
+    expect(showToast.success).not.toHaveBeenCalled();
+    expect(screen.getByRole("spinbutton")).toHaveValue(9);
+  });
+
+  it("room that opened since the page loaded is used", async () => {
+    api.patch.mockResolvedValueOnce({ data: {} });
+    await save("5");
+    expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 5 });
+    await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("quantity_updated_toast"));
+  });
+
+  it.each([["", 0], ["250", 250]])("«%s» is not turned into another number", async (typed, sent) => {
+    api.patch.mockRejectedValueOnce({ response: { status: 422, data: {} } });
+    await save(typed, { units_left: null });
+    expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: sent });
+    expect(await screen.findByText("errors.action_failed")).toBeInTheDocument();
   });
 });

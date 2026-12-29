@@ -105,7 +105,7 @@ test.beforeAll(() => {
     throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const bodies = new Set(PRODUCERS.flatMap((p) => ((p.kashrut_supervision as { bodies: { code: string }[] } | undefined)?.bodies ?? []).map((b) => b.code)));
   if ((SUPERVISOR_CODES as string[]).some((code) => !bodies.has(code)))
-    throw new Error("every «מי משגיח» body needs one fixture business, or its gated chip is absent (MEH-4467)");
+    throw new Error("every «השגחה של בד״ץ או רב» body needs one fixture business, or its gated chip is absent (MEH-4467)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
@@ -471,7 +471,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //                        under the option (`chip-subtext-<key>`, Sapir 23/12) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
-  //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
+  //     · the diet group → a list of rows with NO per-row ⓘ and ONE group-level
   //                        scope line, `filters.sheet.diet_scope` (:279-283).
   //       MEH-1508 chunk 3ב-2 added two business-scope pills after the line;
   //       MEH-2677 removed them again (card badge only).
@@ -647,6 +647,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       })
       .toBe(true);
     await filtersButton(page).click();
+    // «מחיר ואיכות» waits closed behind its heading (MEH-4467).
+    await sheetPanel(page).getByTestId("filter-fold-quality").click();
     const verified = sheetPanel(page).getByTestId("chip-verified");
     await expect(verified).toBeVisible();
     await verified.click();

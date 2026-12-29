@@ -10,8 +10,6 @@ import he from "../messages/he.json";
 // navigation stack into it. Its own contract is asserted in
 // __tests__/EnSearchNotice.test.jsx, including the /he absence case.
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
-// The map button beside the search has its own spec (HeaderMapLink.test.jsx).
-vi.mock("@/components/HeaderMapLink", () => ({ default: () => <i data-testid="header-map" />, YIELDS_TO_MAP: "" }));
 
 
 // MEH-1684 — hero search-zone redesign. This file carries the ticket's two
@@ -411,23 +409,4 @@ it.each(["/producers", "/map"])("restores the committed query from %s before the
   } finally {
     window.history.replaceState(null, "", current);
   }
-});
-
-// MEH-4467: the place button is on the page before the saved-city offer is known.
-describe("HomeHero — a tap on the place button before the offer is ready", () => {
-  const hero = (savedCity, onPick) => <HomeHero discoveryEntry={{ onPick, savedCity }} />;
-  it.each([
-    ["applies the offered city", "חיפה", 1, 0],
-    ["opens the place dialog when no city is offered", null, 0, 1],
-  ])("%s, once, when it is", (_name, city, applied, opened) => {
-    const onPick = vi.fn();
-    const pickCity = vi.fn();
-    const { rerender } = render(hero({ city: null, ready: false, onPick: pickCity }, onPick));
-    fireEvent.click(screen.getByTestId("home-entry-location"));
-    expect(onPick).not.toHaveBeenCalled();
-    rerender(hero({ city, ready: true, onPick: pickCity }, onPick));
-    rerender(hero({ city, ready: true, onPick: pickCity }, onPick));
-    expect(pickCity).toHaveBeenCalledTimes(applied);
-    expect(onPick).toHaveBeenCalledTimes(opened);
-  });
 });

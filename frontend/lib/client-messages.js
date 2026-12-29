@@ -83,11 +83,13 @@ export const CORE_NAMESPACES = [
   "home",
   "join",
   "kashrut",
+  "map", // MEH-4467: only «משלוח לכל הארץ» of the filter (CORE_SUBTREES)
   "map_category_chips",
   "modals",
   "my_orders",
   "nav",
   "opening_hours", // MEH-4300: only its heading (CORE_SUBTREES)
+  "place_features", // MEH-4467: only the filter's own words (CORE_SUBTREES)
   "pricing",
   "privacy",
   "producer",
@@ -128,6 +130,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
   ],
   "/": [
+    "list_view",
     "badges",
     "common",
     "events",
@@ -232,6 +235,7 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "holidays",
     "home",
+    "list_view",
     "map",
     "opening_hours",
     "order_again",
@@ -288,7 +292,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
   "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
+  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
@@ -299,7 +303,7 @@ export const ROUTE_NAMESPACES = {
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
+  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
   "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
@@ -346,7 +350,7 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
@@ -369,6 +373,8 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "map",
     "opening_hours",
+    "price_unit",
+    "product_variants",
     "rescue",
     "settings",
     "stories",
@@ -463,9 +469,13 @@ export const CORE_SUBTREES = {
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
+  // MEH-4467: «משלוח לכל הארץ» of the «סינון» panel, the business card's own words.
+  map: ["producer_card.fulfillment.delivery_nationwide"],
   // MEH-4300: the header's search on a business page (BusinessQuickFind) is
   // drawn above that page's own messages; it names the opening hours.
   opening_hours: ["heading"],
+  // MEH-4467: «כניסה נגישה» of the «סינון» panel (labelKey, lib/filter-taxonomy.js).
+  place_features: ["items.accessible_entrance"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,
@@ -564,7 +574,7 @@ export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
  */
 export const ROUTE_KEEPS = {
   "/": {
-    experiences: ["new"],
+    experiences: ["detail", "new"],
     favorites: ["button", "guest"],
     group_buys: ["delivery", "friday_delivery", "holiday_banner", "list"],
     map: ["applied", "chip_scroll", "errors", "filter", "homepage_mini", "producer_card"],

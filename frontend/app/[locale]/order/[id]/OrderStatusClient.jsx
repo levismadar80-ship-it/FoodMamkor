@@ -9,7 +9,8 @@
  * Touches:  lib/buyer-order.js (POST /product-orders/status…). Reads the
  *           token from `#t=` once and keeps it in memory only.
  * Does NOT: take payment (paid directly to the business, ADR-042 §5), or show
- *           the buyer's own phone or address. A link that no longer opens an
+ *           the buyer's address or her whole phone (OrderMyDetails.jsx: its last
+ *           two digits). A link that no longer opens an
  *           order says so on the page (also when ordering is switched off: the
  *           server answers both with 404); an address with no token is the
  *           site's 404.
@@ -66,6 +67,7 @@ const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
+import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
@@ -78,6 +80,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderRemovedItems from "./OrderRemovedItems";
 import OrderThanks from "./OrderThanks";  // MEH-4867
 import OrderSentTo from "./OrderSentTo";  // MEH-4859
 
@@ -295,12 +298,16 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
   );
 }
 
-/** @param {{ onConfirm: () => void, onClose: () => void, busy: boolean, error: string | null }} props */
-function CancelDialog({ onConfirm, onClose, busy, error }) {
+/**
+ * `headline`: once the order is cancelled the button that opened this is gone,
+ * so the focus goes to the words «ההזמנה בוטלה» and the page scrolls to them.
+ * @param {{ onConfirm: () => void, onClose: () => void, busy: boolean, error: string | null, headline: () => HTMLElement | null }} props
+ */
+function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
   const t = useTranslations("order_status");
   const id = "order-cancel-dialog";
   return (
-    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
+    <Dialog labelledBy={id} size="sm" onClose={onClose} fallbackFocus={headline} testId={id} dismissible={!busy}>
       <div className="space-y-4">
         <Heading level={2} size={4} id={id}>{t("cancel_confirm")}</Heading>
         <p className="text-sm text-fg-muted">{t("cancel_body")}</p>
@@ -334,6 +341,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const inFlight = useRef(false);
   // The order was sent a moment ago, from the sheet: the logo's flower opens
   // once over «נשלחה». Drawn over the page, so nothing here moves.
+  const headlineRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dotRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
   useEffect(() => {
     if (takeOrderSent(order.id)) playSaveBloom(dotRef.current, { variant: "flower" });
@@ -392,6 +400,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const close = () => {
     if (!state.busy) setState({});
   };
+  // Under the buttons that were pressed: at the foot of the page nobody saw it.
+  const refused = state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>;
   const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
@@ -402,7 +412,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         <span data-testid="order-business-photo" className="shrink-0">
           <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
         </span>
-        <div className="min-w-0">
+        <div ref={headlineRef} tabIndex={-1} data-testid="order-headline-focus" className="min-w-0 scroll-mt-24 focus:outline-none">
           <SectionHeading size="content" data-testid="order-headline">
             {t(view.headline)}
           </SectionHeading>
@@ -418,6 +428,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       <OrderProgress status={order.status} fulfilment={order.fulfilment} seen={order.seen_by_business === true} dotRef={dotRef} />
       {/* MEH-3180: «הגעתי», «קיבלתי» or not; drawn only when the server asks. */}
       <OrderAnswer order={order} busy={Boolean(state.busy)} onAnswer={(answer) => run((ref) => reportOrder(ref, answer))} />
+      {!view.proposal && refused}
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: isolate(order.business_note) })}</p>
@@ -484,7 +495,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
+      {view.proposal && refused}
       <Lines order={order} />
+      {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
+      <OrderRemovedItems items={order.removed_items} />
+      {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
+      <OrderMyDetails order={order} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
       {view.toPay && <PriceParts order={order} />}
@@ -519,7 +535,6 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         customerName={order.customer_name}
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
-      {state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
@@ -551,6 +566,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           error={state.error ?? null}
           onClose={() => setState({})}
           onConfirm={() => run(cancelOrder)}
+          headline={() => headlineRef.current}
         />
       )}
     </div>

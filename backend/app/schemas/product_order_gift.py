@@ -14,17 +14,27 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.api_errors import api_error_detail
 from app.market import MARKET
 from app.utils.phone import split_number
+from app.validation_messages import coded
 
 # users.name and OrderCreateIn.customer_name have the same cap (MEH-4443).
 GIFT_NAME_MAX = 200
 GIFT_MESSAGE_MAX = 300
 
-GIFT_NAME_DETAIL = "צריך למלא את השם של מי שמקבל את המתנה"
-GIFT_PHONE_DETAIL = "צריך טלפון ישראלי תקין של מי שמקבל את המתנה"
-GIFT_NEEDS_DELIVERY_DETAIL = "אפשר לשלוח מתנה רק במשלוח"
-GIFT_NO_REPEAT_DETAIL = "הזמנה במתנה אי אפשר להזמין כל שבוע"
+GIFT_NAME_DETAIL = api_error_detail(
+    "order_gift_name", "צריך למלא את השם של מי שמקבל את המתנה"
+)
+GIFT_PHONE_DETAIL = api_error_detail(
+    "order_gift_phone", "צריך טלפון ישראלי תקין של מי שמקבל את המתנה"
+)
+GIFT_NEEDS_DELIVERY_DETAIL = api_error_detail(
+    "order_gift_needs_delivery", "אפשר לשלוח מתנה רק במשלוח"
+)
+GIFT_NO_REPEAT_DETAIL = api_error_detail(
+    "order_gift_no_repeat", "הזמנה במתנה אי אפשר להזמין כל שבוע"
+)
 
 _LETTER = re.compile(r"[א-תa-zA-Z]")
 _MIN_LETTERS = 2
@@ -52,7 +62,7 @@ class GiftIn(BaseModel):
     def _real_name(cls, value: str) -> str:
         cleaned = " ".join(value.split())
         if len(_LETTER.findall(cleaned)) < _MIN_LETTERS:
-            raise ValueError(GIFT_NAME_DETAIL)
+            raise coded(GIFT_NAME_DETAIL)
         return cleaned
 
     @field_validator("recipient_phone")
@@ -65,7 +75,7 @@ class GiftIn(BaseModel):
             or parts[0] != MARKET.phone_country_code
             or not _dialled(parts[1])
         ):
-            raise ValueError(GIFT_PHONE_DETAIL)
+            raise coded(GIFT_PHONE_DETAIL)
         return parts[0] + parts[1]
 
     @field_validator("message")

@@ -1,7 +1,7 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
-import { openAllInfoRows } from "../_info-rows";
+import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
 import { readList } from "./_list-read";
 
@@ -53,6 +53,13 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
 /** Differences that are the design, not a gap. A new difference gets a fix,
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
+  {
+    page: /^\/events$/,
+    side: "desktop",
+    key: /^link https:\/\/calendar\.google\.com$/,
+    reason: "Google adds a calendar by its address only on a computer; the phone has the note that says so (EventsCalendarCard.jsx).",
+    card: "MEH-4467",
+  },
   {
     page: /^\/map$/,
     side: "desktop",
@@ -264,6 +271,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     // The phone's closed rows on a business page hold what desktop shows open
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
+    await openAllContactChannels(page);
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page

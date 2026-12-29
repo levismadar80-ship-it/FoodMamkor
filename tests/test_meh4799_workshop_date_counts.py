@@ -223,3 +223,24 @@ class TestHerAssistant:
         _ok(_confirm(client, token, "update_workshop", args))
         kept = [s["participants_count"] for s in _row(db, ex.id).sessions]
         assert kept == [3, 0]
+
+    def test_the_preview_says_how_many_people_the_save_cancels(
+        self, client, db, monkeypatch
+    ):
+        from test_meh3441_session_signups import _reg
+
+        ex, token = self._dated(client, db, monkeypatch)
+        _reg(db, ex, "a@example.com", D1)
+        dates = [{"date": D2.isoformat(), "time": "10:00"}]
+        args = {"workshop_id": str(ex.id), "sessions": dates}
+        shown = _ok(_call(client, token, "update_workshop", args))
+        assert "told by email: 1)" in shown["action"]
+
+        # One more signs up before her yes: the old preview no longer holds.
+        _reg(db, ex, "b@example.com", D1)
+        yes = {**args, "confirm": True, "confirm_token": shown["confirm_token"]}
+        assert _error(_call(client, token, "update_workshop", yes))
+        assert len(_row(db, ex.id).sessions) == 1
+
+        _ok(_confirm(client, token, "update_workshop", args))
+        assert _row(db, ex.id).sessions[0]["date"] == D2.isoformat()

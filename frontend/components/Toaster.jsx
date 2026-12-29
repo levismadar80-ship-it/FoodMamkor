@@ -1,10 +1,12 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 
 const ICON_SIZE = 18;
@@ -17,6 +19,27 @@ const DEFAULT_ICONS = {
   error: <WarningCircle size={ICON_SIZE} weight="fill" />,
   info: <Info size={ICON_SIZE} weight="fill" />,
 };
+
+/**
+ * On a phone a `mobileSheet` dialog covers the toast stack whole (toasts are
+ * under dialogs on purpose), so a failed send showed nothing. The same error is
+ * written inside the open sheet as well, under its buttons, for as long as the
+ * toast stays (MEH-4467). `components/ui/Dialog.jsx` leaves the empty place.
+ * @param {{ place: Element, message: any }} props
+ */
+function SheetError({ place, message }) {
+  const line = useRef(/** @type {HTMLElement | null} */ (null));
+  useEffect(() => {
+    line.current?.scrollIntoView?.({ block: "nearest" });
+  }, [message]);
+  return createPortal(
+    <InlineMessage ref={line} className="mt-3" data-testid="sheet-error">{message}</InlineMessage>,
+    place,
+  );
+}
+
+/** The place in the sheet that is open now (the last one drawn), if any. */
+const openSheetPlace = () => [...document.querySelectorAll("[data-sheet-error]")].at(-1) ?? null;
 
 /**
  * Renders the toast queue fixed to the bottom-center of the viewport.
@@ -44,7 +67,12 @@ export default function Toaster() {
 
   if (toasts.length === 0) return null;
 
+  const lastError = toasts.filter((t) => t.type === "error").at(-1);
+  const sheet = lastError ? openSheetPlace() : null;
+
   return (
+    <>
+    {sheet && lastError && <SheetError place={sheet} message={lastError.message} />}
     <div
       // MEH-1499: the mobile bottom offset consumes CookieBanner's
       // `--cookie-banner-h` (published on <html> via ResizeObserver, MEH-850) so a
@@ -146,5 +174,6 @@ export default function Toaster() {
         }
       `}</style>
     </div>
+    </>
   );
 }

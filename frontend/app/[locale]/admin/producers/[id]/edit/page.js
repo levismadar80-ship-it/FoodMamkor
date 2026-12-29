@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -47,8 +47,17 @@ import PageTitle from "@/components/ui/PageTitle";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import { useUrlSearch } from "@/lib/use-client-store";
 
-/** @type {{ key: string|null, producer: any, loadError: boolean }} */
-const NO_READ = { key: null, producer: null, loadError: false };
+/**
+ * `producer`: the business as it is now. `formSeed`: the read the details form
+ * was filled from; a newer read of the business never replaces what is typed
+ * there (MEH-4467). `catalog`: its products, with what the admin added or
+ * deleted on this page.
+ * @type {{ key: string|null, producer: any, formSeed: any, catalog: any[], loadError: boolean }}
+ */
+const NO_READ = { key: null, producer: null, formSeed: null, catalog: [], loadError: false };
+
+/** MEH-3926: hidden products are not in `products` (the public catalogue). @param {any} producer */
+const catalogOf = (producer) => [...(producer?.products || []), ...(producer?.hidden_products || [])];
 
 const TABS = ["details", "products", "delivery", "events", "owner", "badges", "orders", "tools"];
 const TAB_PREFIX = "admin-edit";
@@ -84,10 +93,10 @@ export default function EditProducerPage() {
   const fetching = read.key !== readKey;
   // The last loaded producer stays during a reload (the skeleton hides it),
   // so useDraftImport keeps its extension photos instead of re-asking.
-  const producer = read.producer;
+  const { producer, catalog } = read;
   const loadError = !fetching && read.loadError;
-  /** Replace the shown producer without a new read (after a save / import). */
-  const setProducer = (next) => setRead((r) => ({ ...r, producer: next }));
+  /** The business changed on the server; what is typed in the details form stays. */
+  const setProducer = (next) => setRead((r) => ({ ...r, producer: next, catalog: catalogOf(next) }));
   const [fillKey, setFillKey] = useState(0); // MEH-3483: remount the forms after a page fill
   // MEH-3472: the organizer orders the WHOLE catalog the admin is building —
   // published products (producer.products) and drafts (reported by the
@@ -105,7 +114,7 @@ export default function EditProducerPage() {
   // MEH-3915: which sections with their own «שמירה» hold unsaved edits. The
   // form's «שמרו שינויים» saves only its own fields and then leaves the page,
   // which threw away a delivery fee typed into «משלוחים ואיסוף» unseen.
-  const { reportDirty, unsavedSections } = useUnsavedSections();
+  const { reportDirty, unsavedSections, formUnsaved } = useUnsavedSections();
   // `?tab=` opens a section by link; a pick rewrites it on the same path.
   const fromUrl = new URLSearchParams(useUrlSearch()).get("tab") ?? "";
   const [picked, setPicked] = useState(/** @type {string|null} */ (null));
@@ -124,6 +133,17 @@ export default function EditProducerPage() {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
   }, [user, loading, router]);
 
+  // MEH-4467: Back to this page runs the read again (the page was kept alive).
+  // Text typed in the details and not saved stays; its «what I saw» stays with it.
+  const showRead = useEffectEvent((/** @type {any} */ data) =>
+    setRead((prev) => ({
+      key: readKey,
+      producer: data,
+      formSeed: prev.key === readKey && formUnsaved ? prev.formSeed : data,
+      catalog: catalogOf(data),
+      loadError: false,
+    })));
+
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
@@ -136,13 +156,13 @@ export default function EditProducerPage() {
       // wiped producer_license_number '1234567' -> '' and address -> NULL.
       .get(`/admin/producers/${id}`)
       .then((r) => {
-        if (!cancelled) setRead({ key: readKey, producer: r.data, loadError: false });
+        if (!cancelled) showRead(r.data);
       })
       .catch((err) => {
         if (cancelled) return;
         // A real 404 keeps the existing "not found" copy; anything else — network
         // down, 500, timeout — is a load failure the admin can retry.
-        setRead({ key: readKey, producer: null, loadError: err?.response?.status !== 404 });
+        setRead({ ...NO_READ, key: readKey, loadError: err?.response?.status !== 404 });
       });
     return () => {
       cancelled = true;
@@ -152,10 +172,11 @@ export default function EditProducerPage() {
   const organizeProducts = useMemo(
     () =>
       // MEH-3926: set_order wants every product of the business, hidden ones too.
-      [...(producer?.products || []), ...(producer?.hidden_products || []), ...drafts].map((p) =>
+      // MEH-4467: with what was added or deleted here, or the server refuses the order.
+      [...catalog, ...drafts].map((p) =>
         organizeEdits[p.id] ? { ...p, ...organizeEdits[p.id] } : p,
       ),
-    [producer, drafts, organizeEdits],
+    [catalog, drafts, organizeEdits],
   );
   /** @param {any[]} next */
   const recordOrganizeEdits = (next) =>
@@ -164,14 +185,17 @@ export default function EditProducerPage() {
       ...Object.fromEntries(next.map((p) => [p.id, { position: p.position, group_id: p.group_id }])),
     }));
 
-  // MEH-3456: after drafts are approved the page re-reads the producer
-  // without the skeleton, so the import panel keeps its result line and only
-  // the product lists pick up the new rows.
-  const refreshProducts = () => {
+  /** The products panel added, changed or deleted a row. @param {(list: any[]) => any[]} update */
+  const updateCatalog = (update) => setRead((r) => ({ ...r, catalog: update(r.catalog) }));
+
+  // MEH-3456: after drafts are approved (or the page got an owner, or went
+  // live, MEH-4467) the page re-reads the producer without the skeleton: the
+  // panel that acted keeps its result line, and unsaved text stays in every tab.
+  const refreshProducer = () => {
     api
       .get(`/admin/producers/${id}`)
       .then((r) => setProducer(r.data))
-      .catch(() => {});  // the import panel already reported its own success
+      .catch(() => {});  // the panel that acted already reported its own success
   };
 
   // MEH-3818: the form's category list, read with the producer so the form
@@ -191,7 +215,7 @@ export default function EditProducerPage() {
   if (loadError || !producer) {
     return (
       <div className="max-w-5xl mx-auto py-8">
-        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <BackLink href="/admin/producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2 mb-6">
           {loadError ? t("producers.list.title") : t("producers.edit.not_found")}
         </PageTitle>
@@ -212,15 +236,11 @@ export default function EditProducerPage() {
     producer.status === "draft" ||
     (["approved", "inactive"].includes(producer.status) && producer.has_owner === false);
 
-  // MEH-3926: the products the admin hid are not in `products` (the public
-  // catalogue); both panels list them too, marked, to show them again.
-  const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
-
   // No top padding on a phone: the admin content already pads there.
   return (
     <div className="max-w-5xl mx-auto pb-8 md:pt-8">
       <div className="mb-6">
-        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <BackLink href="/admin/producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
         {/* Page freshness: when the owner last pressed «כן, הכול נכון» in the
             monthly email. Absent until she has; the stale filter on the list
@@ -257,7 +277,7 @@ export default function EditProducerPage() {
         <AdminAboutFieldHints producer={producer} />
         <ProducerForm
           key={`form-${fillKey}`}
-          initial={producer}
+          initial={read.formSeed}
           producerId={id}
           unsavedSections={unsavedSections}
           reportDirty={reportDirty}
@@ -275,11 +295,9 @@ export default function EditProducerPage() {
             hydrate it keeps the read-only panel below. */}
         {productsEditable && (
           <DraftProductsPanel
-            // Same key as the read-only panel below: a new product list (after
-            // approving imported products) remounts it, so it is never stale.
-            key={adminProducts.map((p) => p.id).join(",")}
             producerId={String(id)}
-            initialProducts={adminProducts}
+            initialProducts={catalog}
+            onListChange={updateCatalog}
             // «on the site within minutes» is true of a live page only; a hidden
             // page reads the draft copy (until she gets the page).
             live={producer.status === "approved"}
@@ -289,11 +307,9 @@ export default function EditProducerPage() {
             same photo button per product; the panel above already carries it. */}
         {!productsEditable && (
           <AdminProductImagesPanel
-            // A new product list (after approving drafts) remounts it, so it
-            // never shows a stale list.
-            key={adminProducts.map((p) => p.id).join(",")}
             producerId={String(id)}
-            initialProducts={adminProducts}
+            initialProducts={catalog}
+            onListChange={updateCatalog}
           />
         )}
         {/* MEH-3472: the owner's organizer, against the admin routes (same
@@ -348,7 +364,7 @@ export default function EditProducerPage() {
         <AccountLinkPanel
           producerId={String(id)}
           producer={producer}
-          onChanged={() => setReloadKey((k) => k + 1)}
+          onChanged={refreshProducer}
         />
         {/* MEH-3377: the two steps for a business that says yes on WhatsApp
             without opening an account — show it the page (preview link; since MEH-4370 it can also claim), then
@@ -364,7 +380,7 @@ export default function EditProducerPage() {
               producerId={id}
               onPublished={() => {
                 showToast.success(t("producers.consent_publish.published"));
-                setReloadKey((k) => k + 1);
+                refreshProducer();
               }}
             />
           </>
@@ -431,22 +447,23 @@ export default function EditProducerPage() {
         <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
         <AdminProductImport
           producerId={String(id)}
-          onApproved={refreshProducts}
+          onApproved={refreshProducer}
           onDraftsChange={setDrafts}
           groupsVersion={groupsVersion}
         />
-        {/* MEH-3915: `blocked` — its save remounts the panels below, which would
-            drop their unsaved edits. */}
+        {/* MEH-3915: `blocked` — its save refills the details form and the
+            delivery panels, which would drop their unsaved edits. */}
         <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
-          blocked={unsavedSections.length > 0}
+          blocked={formUnsaved || unsavedSections.length > 0}
           saveUrl={`/admin/producers/${id}`}
-          onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setFillKey((k) => k + 1); })} />
+          onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setRead((cur) => ({ ...cur, formSeed: r.data })); setFillKey((k) => k + 1); })} />
         {/* MEH-3885: another page of the same business (same phone, email,
             website, Instagram or Facebook) — listed on demand, and a
             never-published one with its own owner merged into this page. */}
         <AdminIdentityMatchesPanel
           producerId={String(id)}
           status={producer.status}
+          blocked={formUnsaved || unsavedSections.length > 0}
           onMerged={() => setReloadKey((k) => k + 1)}
         />
       </EditTabPanel>

@@ -232,6 +232,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Homepage hero (Ken Burns background); its search pill moved to the header sheet in MEH-3080 | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
 | ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
+| ✅ | v1 | Large card on a phone: swiped photos are products with name and price; the delivery minimum shows in the delivery line, on a card whose business has one minimum everywhere it delivers | `frontend/components/CardPhotoSwipe.jsx`, `CardFulfillmentLine.jsx`, `GET /search/card-products` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |
 | ✅ | v1 | Map (`/map`) — Leaflet + clustering + category-colored markers | `frontend/app/[locale]/map/MapClient.jsx`, `MapComponent.jsx` |
 | ✅ | v1 | "חפשי באזור זה" (search-this-area) — Airbnb pattern, committed bounds | `MapClient.jsx` |
@@ -351,7 +352,7 @@ stored.
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | PWA: manifest with map and favorites shortcuts, install row in the account menu, offline page (MEH-4793) | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `frontend/components/InstallPrompt.jsx`, `frontend/public/sw.js` (push + offline page, registered by `frontend/components/ServiceWorkerRegister.jsx`), `frontend/public/offline.html`, `frontend/public/offline-en.html` |
-| ✅ | v1 | Responsive bottom navigation: up to four tabs (home, events, opportunities, account; the map is a round button beside the search, `HeaderMapLink.jsx`, MEH-4467) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
+| ✅ | v1 | Responsive bottom navigation: home, map and account in a floating pill, and the cart in a circle of its own beside it (MEH-4821, MEH-4467), the same on every page. «הזדמנויות» (events, experiences, group buys, surprise bags) joins after the map by itself once three businesses have something open, and stays (`opportunities_tab_shown` in `backend/app/services/offer_supply.py`). Above each list of businesses: `BusinessListBar.jsx`, with two cards in a row or one large card | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
 | ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |

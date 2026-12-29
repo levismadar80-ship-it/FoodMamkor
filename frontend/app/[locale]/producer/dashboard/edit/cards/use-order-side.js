@@ -117,8 +117,10 @@ export function useOrderSide(saveUrl, form, saved) {
         // `seen` for all of it: a parcel switched off in another window stays
         // off. A price the page's own save just moved (price_follows_page) is
         // the same value here, which the server does not call a conflict.
+        const sent = parcel;
         if (changed) setSettings(await saveSettings(withSeen({ ...onlyKeys(settings, REQUIRED_SETTINGS), ...body }, settings)));
-        setParcel(null);
+        // MEH-4467: a parcel price typed while this save was on its way stays.
+        setParcel((p) => (p === sent ? null : p));
       }
       await refreshHours();
     },

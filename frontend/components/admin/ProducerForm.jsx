@@ -2,7 +2,7 @@
 "use client";
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
@@ -212,7 +212,9 @@ function changedOnly(payload, form, seed) {
   // while this form is open; an unrelated admin save must not put the
   // page-open values back. Same rule as reservist_owned.
   if (same(form.owner_bio?.trim(), seed.owner_bio?.trim?.() ?? seed.owner_bio)) delete out.owner_bio;
-  for (const k of ["owner_photo_url", "logo_url"]) if (same(form[k], seed[k])) delete out[k]; // MEH-3611: logo too
+  // MEH-3611: logo too. MEH-4467: Instagram, or a value saved before the
+  // server checked it would refuse a save that never touched it.
+  for (const k of ["owner_photo_url", "logo_url", "instagram"]) if (same(form[k], seed[k])) delete out[k];
   // MEH-3339: each travels only when the admin changed it — the server judges
   // the pair on the stored state, so an unchanged number need not be resent
   // (resending it would revert a number the owner changed meanwhile).
@@ -265,7 +267,8 @@ function Field({ label, children, full = false }) {
  *   onPrefillApplied?: (() => void) | null, logoCandidate?: string | null }} props
  *   unsavedSections — MEH-3915: titles of the edit page's sections that have
  *   their own save and hold unsaved edits; while any does, the save waits.
- *   reportDirty — handed to the locations editor below, which is one of them.
+ *   reportDirty — this form reports itself as "form"; also handed to the
+ *   locations editor below, which is one of them.
  *   prefill — MEH-4049/4141: the «הוסף למהמקור» extension's values (create: and
  *   tick «טיוטה»; a draft's edit: its empty fields only, lib/extension-import.js).
  *   galleryExtra — MEH-4049: drawn under the gallery picker with its uploader
@@ -350,6 +353,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [formFor, setFormFor] = useState(initial);
   // MEH-4467: the hours picker seeds its rows once, so a refill remounts it.
   const [hoursSeed, setHoursSeed] = useState(0);
+  // MEH-4467: the form as the server has it now, after a save and after an
+  // owner photo (stored by its upload); what differs from it is unsaved.
+  const [stored, setStored] = useState(() => (initial ? formFromInitial(initial) : null));
   const [hoursValid, setHoursValid] = useState(true);
   const [hoursBlocked, setHoursBlocked] = useState(false);
   const hoursRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -360,8 +366,19 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       setHoursValid(true);
       setSeed(seedFromInitial(initial));
       setForm(formFromInitial(initial));
+      setStored(formFromInitial(initial));
     }
   }
+
+  // MEH-4467: the page-fill save refills this form, so it waits while there is
+  // unsaved text here.
+  const unsaved = useMemo(
+    () => Boolean(stored) && JSON.stringify(form) !== JSON.stringify(stored),
+    [form, stored],
+  );
+  useEffect(() => {
+    reportDirty?.("form", unsaved);
+  }, [reportDirty, unsaved]);
 
   // MEH-4049: the extension's values, on the create form only, once.
   useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
@@ -571,6 +588,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             ...changedOnly(payload, form, seed),
             ...(reservistChanged && { reservist_owned: !!form.reservist_owned }),
           }, initial));
+          setStored(form);
           showToast.success(tRoot("settings.profile.saved_msg"));
         } else if (asDraft) {
           // MEH-2325: land on the draft's edit page, where the claim-link
@@ -579,13 +597,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           showToast.success(t("producers.form.toast_draft"));
           const created = ProducerAdminCreatedSchema.safeParse(r.data);
           // The draft exists either way; without an id the list is where she finds it.
-          router.push(created.success ? `/admin/producers/${created.data.id}/edit` : "/admin?tab=producers");
+          router.push(created.success ? `/admin/producers/${created.data.id}/edit` : "/admin/producers");
           return;
         } else {
           await api.post("/admin/producers", { ...payload, allow_duplicate: allowDuplicate });
           showToast.success(t("producers.form.toast_created"));
         }
-        router.push("/admin?tab=producers");
+        router.push("/admin/producers");
       },
       (err) => {
         const found = duplicateMatchesOf(err);
@@ -976,7 +994,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 `form.is_recommended` (live) condition looks like a stale-data
                 bug and is not one, for a reason that lives at the OTHER end of
                 this file: a successful save calls
-                `router.push("/admin?tab=producers")` (:525), so the form
+                `router.push("/admin/producers")` (:525), so the form
                 navigates away and no one is ever left looking at a stamp the
                 save has just invalidated. Re-entering through the edit page
                 refetches. Before a save, ticking the box shows «מעולם לא»,
@@ -1278,6 +1296,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           photoUrl={form.owner_photo_url}
           onBioChange={(v) => update("owner_bio", v)}
           onPhotoChange={(v) => update("owner_photo_url", v)}
+          onPhotoStored={(v) => {
+            update("owner_photo_url", v);
+            setStored((s) => (s ? { ...s, owner_photo_url: v } : s));
+          }}
         />
       </Section>
 
@@ -1445,7 +1467,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         </Button>
         <Button
           type="button"
-          onClick={() => router.push("/admin?tab=producers")}
+          onClick={() => router.push("/admin/producers")}
           variant="outlined" size="lg"
         >
           {t("common.cancel")}

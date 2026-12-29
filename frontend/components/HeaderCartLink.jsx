@@ -27,6 +27,7 @@ import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import { CART_BADGE_MAX } from "@/lib/cart-badge";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
@@ -37,11 +38,12 @@ export default function HeaderCartLink({ className = "" }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   return (
-    <Link
+    <FloatingShape
+      as={Link}
       prefetch={false}
       href="/cart"
       data-testid="header-cart-link"
-      className={`relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring ${className}`}
+      className={`group shrink-0 inline-flex items-center justify-center size-touch text-text max-md:text-fg-muted hover:text-primary md:transition-colors md:duration-fast md:ease-quart focus-ring ${className}`}
     >
       {/* 22/12: the badge sits on the bag's own corner (a span the size of
         the icon), not on the 44px tap box's corner, where it floated apart
@@ -52,7 +54,7 @@ export default function HeaderCartLink({ className = "" }) {
         does not hold the badge's visible digit; the badge stays aria-hidden. */}
       <span className="sr-only">{t("nav.cart_aria", { count })}</span>
       <span className="relative inline-flex">
-        <ShoppingCartSimple size={24} aria-hidden="true" />
+        <ShoppingCartSimple size={24} aria-hidden="true" className={FLOATING_ICON} />
         {count > 0 && (
           <span
             aria-hidden="true"
@@ -63,6 +65,6 @@ export default function HeaderCartLink({ className = "" }) {
           </span>
         )}
       </span>
-    </Link>
+    </FloatingShape>
   );
 }

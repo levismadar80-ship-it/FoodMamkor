@@ -75,6 +75,22 @@ describe("Admin ProducerForm — second phone (MEH-3339)", () => {
   });
 });
 
+// MEH-4467: the server now checks an Instagram name; one stored before that
+// must not refuse a save that never touched it.
+describe("Admin ProducerForm: Instagram travels only when changed", () => {
+  it("an untouched value stays out, a changed one is sent", async () => {
+    wrap(<ProducerForm producerId="p-9" initial={{ ...INITIAL, instagram: "אין לי" }} />);
+    await screen.findByText(FORM.sections.basic);
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(putBody()).not.toHaveProperty("instagram");
+    fireEvent.change(screen.getByLabelText(new RegExp(FORM.fields.instagram)), { target: { value: "sandra" } });
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(api.put.mock.calls[1][1].instagram).toBe("sandra");
+  });
+});
+
 // MEH-4364: a label with no number made «צור עסק» look dead — the 422 lived
 // only in a 2.8 s toast at the bottom of a long form.
 describe("Admin ProducerForm — label with no number, failed save (MEH-4364)", () => {
