@@ -13156,6 +13156,11 @@
             "title": "Body",
             "type": "string"
           },
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          },
           "seen": {
             "anyOf": [
               {
@@ -13182,6 +13187,7 @@
           }
         },
         "required": [
+          "holiday_day",
           "subject",
           "body",
           "send_at"
@@ -13425,6 +13431,21 @@
           "open_until"
         ],
         "title": "HolidayOrderByOut",
+        "type": "object"
+      },
+      "HolidaySeasonIn": {
+        "description": "The holiday date on the card the admin pressed: a card left open past\nthe holiday must not change next year's email.",
+        "properties": {
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_day"
+        ],
+        "title": "HolidaySeasonIn",
         "type": "object"
       },
       "IdentityCheckIn": {
@@ -43776,6 +43797,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -43823,6 +43854,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

@@ -111,6 +111,7 @@ describe("the coming holiday emails", () => {
           subject: "נושא חדש",
           body: EMAIL.body,
           send_at: "2027-01-16T08:00:00.000Z",
+          holiday_day: "2027-01-23",
           seen: { subject: EMAIL.subject, body: EMAIL.body, send_at: EMAIL.send_at },
         },
       ],
@@ -167,6 +168,21 @@ describe("the coming holiday emails", () => {
     expect(button(box, M.restore)).toBeTruthy();
   });
 
+  it("a form left open past the holiday: refused, and next year's email opens with its own text", async () => {
+    const NEXT = { ...EMAIL, holiday_day: "2028-02-12", send_at: "2028-02-05T08:00:00Z", expected_at: "2028-02-06T08:05:00Z" };
+    await open();
+    const box = await card();
+    fireEvent.click(button(box, he.admin.common.edit));
+    fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "נושא חדש" } });
+    apiMock.get.mockResolvedValue({ data: { recipients: 1, upcoming: [NEXT], sent: [] } });
+    apiMock.put.mockRejectedValueOnce(refusal(409, "campaign_season_changed", "עבר"));
+    fireEvent.submit(within(box).getByTestId("holiday-email-form"));
+    await waitFor(() => expect(screen.queryByTestId("holiday-email-form")).toBeNull());
+    expect(toastMock.error).toHaveBeenCalledWith(he.error.api.campaign_season_changed);
+    fireEvent.click(button(await card(), he.admin.common.edit));
+    expect(within(await card()).getByLabelText(new RegExp(M.fields.subject)).value).toBe(EMAIL.subject);
+  });
+
   it("another tab and back keeps what was typed; «ביטול» drops it", async () => {
     await open();
     const subject = async () => within(await card()).getByLabelText(new RegExp(M.fields.subject));
@@ -191,7 +207,10 @@ describe("the coming holiday emails", () => {
     apiMock.post.mockResolvedValueOnce({ data: EMAIL });
     fireEvent.click(restore);
     expect(await within(box).findByRole("button", { name: M.cancel_send })).toBeTruthy();
-    expect(apiMock.post.mock.calls).toEqual([[`${PATH}/tu_bishvat/cancel`], [`${PATH}/tu_bishvat/restore`]]);
+    expect(apiMock.post.mock.calls).toEqual([
+      [`${PATH}/tu_bishvat/cancel`, { holiday_day: "2027-01-23" }],
+      [`${PATH}/tu_bishvat/restore`, { holiday_day: "2027-01-23" }],
+    ]);
   });
 
   it("an email that went out meanwhile: says so and reads the list again", async () => {

@@ -24,6 +24,7 @@ URL = "/admin/holiday-campaigns"
 # Tu Bishvat 5787 is Saturday 23/01/2027. Its email is due Saturday 16/01 at
 # 10:00 Israel, inside Shabbat, so the job sends it after Shabbat is out.
 DAY = date(2027, 1, 23)
+PURIM = date(2027, 3, 23)
 DUE = datetime(2027, 1, 16, 8, 0, tzinfo=UTC)
 NOW = datetime(2026, 12, 29, 8, 0, tzinfo=UTC)
 JOB_TIME = datetime(2027, 1, 15, 8, 5, tzinfo=UTC)
@@ -89,8 +90,13 @@ def _iso(value):
 
 
 def _put(client, admin, **kw):
-    body = {**TEXT, "send_at": DUE.isoformat(), **kw}
+    body = {**TEXT, "send_at": DUE.isoformat(), "holiday_day": str(DAY), **kw}
     return client.put(f"{URL}/{KEY}", json=body, headers=admin)
+
+
+def _press(client, admin, action, key=KEY, day=DAY):
+    body = {"holiday_day": str(day)}
+    return client.post(f"{URL}/{key}/{action}", json=body, headers=admin)
 
 
 @pytest.mark.parametrize(
@@ -220,7 +226,9 @@ class TestChange:
     ):
         before = _iso(send_at) - timedelta(days=5)
         monkeypatch.setattr(admin_svc, "utc_now", lambda: before)
-        r = client.put(f"{URL}/{key}", json={**TEXT, "send_at": send_at}, headers=admin)
+        body = {**TEXT, "send_at": send_at}
+        body["holiday_day"] = str(auto.next_day(key, before.date()))
+        r = client.put(f"{URL}/{key}", json=body, headers=admin)
         assert r.status_code == 422, r.text
         assert r.json()["detail"]["code"] == "campaign_send_at_late"
 
@@ -271,7 +279,11 @@ class TestChange:
         send its own email as well."""
         r = client.put(
             f"{URL}/purim",
-            json={**TEXT, "send_at": "2027-01-05T10:00:00Z"},
+            json={
+                **TEXT,
+                "send_at": "2027-01-05T10:00:00Z",
+                "holiday_day": str(PURIM),
+            },
             headers=admin,
         )
         assert r.json()["detail"]["code"] == "campaign_send_at_season"
@@ -294,7 +306,7 @@ class TestChange:
         assert _put(client, admin, subject="שלום\r\nBcc: x@y.co").status_code == 422
 
     def test_an_unknown_holiday(self, client, db, admin):
-        body = {**TEXT, "send_at": DUE.isoformat()}
+        body = {**TEXT, "send_at": DUE.isoformat(), "holiday_day": str(DAY)}
         assert client.put(f"{URL}/pesach", json=body, headers=admin).status_code == 404
 
     @pytest.mark.parametrize("action", ["put", "cancel"])
@@ -318,7 +330,7 @@ class TestChange:
         if action == "put":
             r = _put(client, admin)
         else:
-            r = client.post(f"{URL}/{KEY}/cancel", headers=admin)
+            r = _press(client, admin, "cancel")
         assert r.status_code == 409
         assert r.json()["detail"]["code"] == "campaign_already_sent"
         assert _rows(db)[0].status == "sending"
@@ -330,7 +342,7 @@ class TestCancel:
     ):
         _fruit_page(db)
         _subscriber(db)
-        r = client.post(f"{URL}/{KEY}/cancel", headers=admin)
+        r = _press(client, admin, "cancel")
         assert r.json()["state"] == "cancelled"
         assert auto.ensure_auto_campaigns(db, now=JOB_TIME) == 0
         svc.send_due(db, now=svc.expected_send(DUE))
@@ -340,8 +352,8 @@ class TestCancel:
         _fruit_page(db)
         _subscriber(db)
         _put(client, admin)
-        client.post(f"{URL}/{KEY}/cancel", headers=admin)
-        r = client.post(f"{URL}/{KEY}/restore", headers=admin)
+        _press(client, admin, "cancel")
+        r = _press(client, admin, "restore")
         assert r.json()["state"] == "scheduled"
         assert r.json()["subject"] == TEXT["subject"]
         svc.send_due(db, now=svc.expected_send(DUE))
@@ -349,31 +361,31 @@ class TestCancel:
 
     def test_pressing_twice_changes_nothing(self, client, db, admin):
         for path in ("cancel", "cancel", "restore", "restore"):
-            assert client.post(f"{URL}/{KEY}/{path}", headers=admin).status_code == 200
+            assert _press(client, admin, path).status_code == 200
         assert [r.status for r in _rows(db)] == ["approved"]
 
     def test_a_cancelled_email_is_restored_before_it_is_changed(
         self, client, db, admin
     ):
-        client.post(f"{URL}/{KEY}/cancel", headers=admin)
+        _press(client, admin, "cancel")
         r = _put(client, admin)
         assert r.status_code == 409
         assert r.json()["detail"]["code"] == "campaign_cancelled"
 
     def test_restore_after_its_time_is_refused(self, client, db, admin, monkeypatch):
-        client.post(f"{URL}/{KEY}/cancel", headers=admin)
+        _press(client, admin, "cancel")
         monkeypatch.setattr(admin_svc, "utc_now", lambda: DUE + timedelta(hours=49))
         assert _one(client, admin)["state"] == "missed"  # no button that must fail
-        r = client.post(f"{URL}/{KEY}/restore", headers=admin)
+        r = _press(client, admin, "restore")
         assert r.json()["detail"]["code"] == "campaign_send_at_past"
 
     def test_restore_with_no_run_left_is_refused(self, client, db, admin, monkeypatch):
         """Under 48 hours have passed, but the job runs again only after them."""
-        client.post(f"{URL}/purim/cancel", headers=admin)
+        _press(client, admin, "cancel", "purim", PURIM)
         evening = datetime(2027, 3, 17, 18, 0, tzinfo=UTC)
         monkeypatch.setattr(admin_svc, "utc_now", lambda: evening)
         assert _one(client, admin, "purim")["state"] == "missed"
-        r = client.post(f"{URL}/purim/restore", headers=admin)
+        r = _press(client, admin, "restore", "purim", PURIM)
         assert r.json()["detail"]["code"] == "campaign_send_at_past"
 
     def test_a_held_email_never_shows_a_time_that_passed(
@@ -387,11 +399,55 @@ class TestCancel:
         assert shown == noon + timedelta(minutes=35)
 
 
+@pytest.mark.parametrize("written", [False, True])
+@pytest.mark.parametrize("action", ["put", "cancel", "restore"])
+def test_a_card_from_last_season_changes_nothing(
+    client, db, admin, monkeypatch, action, written
+):
+    """The card was read before Tu Bishvat 2027 and pressed after it, when the
+    next one is a year away: refused, and the 2028 email stays as it was."""
+    shown = _one(client, admin)["holiday_day"]
+    after = datetime(2027, 1, 23, 22, 1, tzinfo=UTC)  # 00:01 on the 24th in Israel
+    monkeypatch.setattr(admin_svc, "utc_now", lambda: after)
+    following = date.fromisoformat(_one(client, admin)["holiday_day"])
+    assert following.year == 2028
+    if written:
+        email = auto.automatic_campaign(admin_svc._holiday(KEY), following)
+        status = "cancelled" if action == "restore" else "approved"
+        db.add(HolidayCampaign(**email, status=status))
+        db.commit()
+
+    def state():
+        return [(r.status, r.subject, r.send_at, r.approved_by) for r in _rows(db)]
+
+    before = state()
+    if action == "put":
+        send_at = datetime(following.year, 2, 1, 8, 0, tzinfo=UTC).isoformat()
+        r = _put(client, admin, holiday_day=shown, send_at=send_at)
+    else:
+        r = _press(client, admin, action, day=shown)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "campaign_season_changed"
+    assert state() == before
+    assert len(before) == int(written)
+
+
+def test_on_the_holiday_itself_it_is_still_this_season(client, db, admin, monkeypatch):
+    last = datetime(2027, 1, 23, 21, 59, tzinfo=UTC)
+    monkeypatch.setattr(admin_svc, "utc_now", lambda: last)
+    assert _press(client, admin, "cancel").status_code == 200
+
+
+def test_a_write_must_name_its_season(client, db, admin):
+    assert client.post(f"{URL}/{KEY}/cancel", headers=admin).status_code == 422
+    assert client.post(f"{URL}/{KEY}/restore", headers=admin).status_code == 422
+    body = {**TEXT, "send_at": DUE.isoformat()}
+    assert client.put(f"{URL}/{KEY}", json=body, headers=admin).status_code == 422
+
+
 def test_two_writers_at_once_leave_one_row(db):
     """The job and an admin write the same season's row at the same moment.
     The lock lets the second see the first's row; without it there are two."""
-    admin_id = make_user(db, email="b@example.com", role="admin").id
-    db.commit()
     first, second = SessionLocal(), SessionLocal()
     try:
         auto.lock_season(first, KEY)
@@ -399,9 +455,7 @@ def test_two_writers_at_once_leave_one_row(db):
         done = threading.Event()
 
         def cancel():
-            admin_svc.set_cancelled(
-                second, KEY, cancelled=True, admin_id=admin_id, now=JOB_TIME
-            )
+            admin_svc.cancel(second, KEY, DAY, now=JOB_TIME)
             done.set()
 
         thread = threading.Thread(target=cancel)

@@ -16,7 +16,7 @@
 
 | Rows | Count | covered | weak | GAP | n/a |
 |---|---|---|---|---|---|
-| API routes (actor actions) | 597 | 564 | 18 | 15 | 0 |
+| API routes (actor actions) | 597 | 562 | 20 | 15 | 0 |
 | — negative cell of gated routes (401/403) | 441 | 286 | 0 | 155 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 76 | 73 | 2 | 1 | 0 |
@@ -505,10 +505,10 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 430 | POST | `/admin/kashrut/{request_id}/reject` | `admin_kashrut.reject_kashrut_request` | admin | `tests/test_meh2518_kashrut_real_expiry.py:302` | `tests/test_expansion_admin_authz.py:34` (table row) | — | 9 |
 | 431 | POST | `/admin/kashrut/{request_id}/revoke` | `admin_kashrut.revoke_kashrut_badge` | admin | `tests/test_meh2518_kashrut_real_expiry.py:202` | `tests/test_expansion_admin_authz.py:35` (table row) | — | 7 |
 | 432 | POST | `/admin/kashrut/expiry-reminders` | `admin_kashrut.kashrut_expiry_reminders` | admin | `tests/_test_meh2952_send_layer__p01.py:419` | `tests/test_meh1673_kashrut_expiry_reminders.py:208` | — | 7 |
-| 433 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_holiday_emails` | admin | `tests/test_meh4210_holiday_emails_admin.py:115` | GAP | — | 5 |
-| 434 | PUT | `/admin/holiday-campaigns/{holiday_key}` | `admin_holiday_campaigns.change_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:93` | GAP | — | 7 |
-| 435 | POST | `/admin/holiday-campaigns/{holiday_key}/cancel` | `admin_holiday_campaigns.cancel_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:333` | GAP | — | 7 |
-| 436 | POST | `/admin/holiday-campaigns/{holiday_key}/restore` | `admin_holiday_campaigns.restore_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:344` | GAP | — | 7 |
+| 433 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_holiday_emails` | admin | `tests/test_meh4210_holiday_emails_admin.py:121` | GAP | — | 5 |
+| 434 | PUT | `/admin/holiday-campaigns/{holiday_key}` | `admin_holiday_campaigns.change_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:94` | GAP | — | 7 |
+| 435 | POST | `/admin/holiday-campaigns/{holiday_key}/cancel` | `admin_holiday_campaigns.cancel_holiday_email` | admin | weak `tests/test_meh4210_holiday_emails_admin.py:442` (only error-path calls) | GAP | — | 9 |
+| 436 | POST | `/admin/holiday-campaigns/{holiday_key}/restore` | `admin_holiday_campaigns.restore_holiday_email` | admin | weak `tests/test_meh4210_holiday_emails_admin.py:443` (only error-path calls) | GAP | — | 9 |
 | 437 | POST | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_unsubscribe` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:211` | n/a | — | 4 |
 | 438 | GET | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_landing` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:226` | n/a | — | 3 |
 | 439 | GET | `/admin/checklist-items` | `admin_checklist.list_checklist_items` | admin | `tests/test_admin_checklist.py:215` | `tests/test_admin_checklist.py:629` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:218` | 3 |

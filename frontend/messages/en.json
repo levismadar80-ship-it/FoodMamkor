@@ -879,6 +879,7 @@
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
       "campaign_send_at_season": "The send time must be in the month before the holiday",
+      "campaign_season_changed": "This holiday has passed, so nothing was changed. You now see next year's email",
       "campaign_cancelled": "Sending was cancelled. Resume it before editing the email",
       "unsubscribe_link_invalid": "The link is invalid or has expired.",
       "no_linked_business": "No business is linked to this account",

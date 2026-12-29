@@ -23,6 +23,7 @@ from app.schemas.holiday_campaigns import (
     HolidayEmailIn,
     HolidayEmailOut,
     HolidayEmailsOut,
+    HolidaySeasonIn,
 )
 from app.services import holiday_campaign_admin as emails
 
@@ -56,10 +57,11 @@ def change_holiday_email(
 def cancel_holiday_email(
     request: Request,
     holiday_key: str,
-    admin: User = Depends(require_admin),
+    body: HolidaySeasonIn,
+    _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return emails.set_cancelled(db, holiday_key, cancelled=True, admin_id=admin.id)  # type: ignore[arg-type]
+    return emails.cancel(db, holiday_key, body.holiday_day)
 
 
 @router.post("/{holiday_key}/restore", response_model=HolidayEmailOut)
@@ -67,7 +69,8 @@ def cancel_holiday_email(
 def restore_holiday_email(
     request: Request,
     holiday_key: str,
+    body: HolidaySeasonIn,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return emails.set_cancelled(db, holiday_key, cancelled=False, admin_id=admin.id)  # type: ignore[arg-type]
+    return emails.restore(db, holiday_key, body.holiday_day, admin_id=admin.id)  # type: ignore[arg-type]

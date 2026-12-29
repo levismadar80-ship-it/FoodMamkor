@@ -16,7 +16,14 @@ from app.models.utc_datetime import as_utc
 from app.schemas.seen import SeenMixin
 
 
-class HolidayEmailIn(SeenMixin):
+class HolidaySeasonIn(BaseModel):
+    """The holiday date on the card the admin pressed: a card left open past
+    the holiday must not change next year's email."""
+
+    holiday_day: date
+
+
+class HolidayEmailIn(HolidaySeasonIn, SeenMixin):
     # No control characters: the subject becomes a mail header.
     subject: str = Field(min_length=3, max_length=110, pattern=r"^[^\x00-\x1f\x7f]+$")
     body: str = Field(min_length=10, max_length=4000)

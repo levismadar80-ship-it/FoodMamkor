@@ -161,6 +161,26 @@ def _check_send_at(send_at: datetime, day: date, now: datetime) -> None:
         )
 
 
+def _open_season(
+    db: Session, key: str, shown: date, now: datetime
+) -> tuple[Holiday, date, HolidayCampaign | None]:
+    """The holiday, its date and its row, locked for a write. `shown` is the
+    date on the card that was pressed: once that holiday has passed, the next
+    season is another email, one the admin has not seen."""
+    holiday = _holiday(key)
+    day = next_day(key, _campaign_day(now))
+    if shown != day:
+        raise _campaign_refusal(
+            api_error_detail(
+                "campaign_season_changed",
+                "החג הזה כבר עבר, ושום דבר לא השתנה. עכשיו מוצג המייל של השנה הבאה",
+            ),
+            409,
+        )
+    lock_season(db, key)
+    return holiday, day, season_row(db, key, day)
+
+
 def _update_if_still(
     db: Session,
     row: HolidayCampaign,
@@ -198,10 +218,7 @@ def change(
     another admin changed since the form was opened is kept; the same field
     changed by both is refused."""
     at = now or utc_now()
-    holiday = _holiday(key)
-    day = next_day(key, _campaign_day(at))
-    lock_season(db, key)
-    row = season_row(db, key, day)
+    holiday, day, row = _open_season(db, key, data.holiday_day, at)
     if row is not None and row.status == "cancelled":
         raise _campaign_refusal(
             api_error_detail(
@@ -249,31 +266,34 @@ def _refuse_if_too_late(send_at: datetime, now: datetime) -> None:
         )
 
 
-def set_cancelled(
+def cancel(
+    db: Session, key: str, shown: date, *, now: datetime | None = None
+) -> dict[str, Any]:
+    """No email for this season. Asking twice changes nothing."""
+    at = now or utc_now()
+    holiday, day, row = _open_season(db, key, shown, at)
+    if row is None:
+        db.add(HolidayCampaign(**automatic_campaign(holiday, day), status="cancelled"))
+    elif row.status != "cancelled":
+        _update_if_still(db, row, OPEN, {"status": "cancelled"})
+    db.commit()
+    return _email_view(db, holiday, at)
+
+
+def restore(
     db: Session,
     key: str,
+    shown: date,
     *,
-    cancelled: bool,
     admin_id: UUID,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Cancel this season's email, or take the cancel back. Asking twice for
-    the same thing changes nothing."""
+    """Take this season's cancel back. Asking twice changes nothing."""
     at = now or utc_now()
-    holiday = _holiday(key)
-    day = next_day(key, _campaign_day(at))
-    lock_season(db, key)
-    row = season_row(db, key, day)
-    approval = {"status": "approved", "approved_at": at, "approved_by": admin_id}
-    if row is None:
-        if cancelled:
-            db.add(
-                HolidayCampaign(**automatic_campaign(holiday, day), status="cancelled")
-            )
-    elif cancelled and row.status != "cancelled":
-        _update_if_still(db, row, OPEN, {"status": "cancelled"})
-    elif not cancelled and row.status == "cancelled":
+    holiday, _day, row = _open_season(db, key, shown, at)
+    if row is not None and row.status == "cancelled":
         _refuse_if_too_late(as_utc(row.send_at), at)  # type: ignore[arg-type]
+        approval = {"status": "approved", "approved_at": at, "approved_by": admin_id}
         _update_if_still(db, row, ("cancelled",), approval)
     db.commit()
     return _email_view(db, holiday, at)

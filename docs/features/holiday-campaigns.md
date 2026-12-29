@@ -4,7 +4,7 @@
 
 **Routes**
 * `/admin/emails`, לשונית «לקראת חגים».
-* `GET /admin/holiday-campaigns`, ‏`PUT …/{holiday_key}`, ‏`POST …/{holiday_key}/cancel`, ‏`POST …/{holiday_key}/restore` ב-`backend/app/routers/admin_holiday_campaigns.py`. הכתובת היא לפי החג ולא לפי שורה, כי עד שבוע לפני החג אין עדיין שורה.
+* `GET /admin/holiday-campaigns`, ‏`PUT …/{holiday_key}`, ‏`POST …/{holiday_key}/cancel`, ‏`POST …/{holiday_key}/restore` ב-`backend/app/routers/admin_holiday_campaigns.py`. הכתובת היא לפי החג ולא לפי שורה, כי עד שבוע לפני החג אין עדיין שורה. כל שינוי נושא גם את `holiday_day` שבכרטיס: אחרי שהחג עבר הוא נדחה (409 `campaign_season_changed`), כדי שמסך שנשאר פתוח לא ישנה את המייל של השנה הבאה.
 * `POST/GET /newsletter/unsubscribe/one-click` ב-`backend/app/routers/newsletter_one_click.py` — ההסרה בקליק אחד מתוך תוכנת המייל.
 
 **קבצים מרכזיים**

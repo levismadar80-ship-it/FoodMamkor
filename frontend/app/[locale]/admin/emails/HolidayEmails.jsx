@@ -73,6 +73,11 @@ const OPEN = new Set(["scheduled", "few_businesses", "draft"]);
 // The words of the email, Hebrew in every locale: A_WEEK in holiday_campaign_auto.py.
 const A_WEEK = SHARED.holiday_subject_a_week;
 
+// Every write names the holiday date on the card, and the server refuses one that
+// has passed: a card left open must not change next year's email.
+const season = (/** @type {HolidayEmail} */ email) => ({ holiday_day: email.holiday_day });
+const cardKey = (/** @type {HolidayEmail} */ email) => `${email.holiday_key}:${email.holiday_day}`;
+
 /** @param {any} at @param {string} locale */
 const sendTime = (at, locale) => ({
   day: formatDate(at, locale, "long"),
@@ -95,7 +100,7 @@ function EditForm({ email, onChanged, onStale, onClose }) {
   // What the form was opened with, also after the card reads newer values.
   const [opened] = useState(email);
   const planned = isoToIsraelWallClock(opened.send_at);
-  const [form, setForm, forgetForm] = useKeptDraft(`holiday-email:${opened.holiday_key}`, {
+  const [form, setForm, forgetForm] = useKeptDraft(`holiday-email:${cardKey(opened)}`, {
     subject: opened.subject,
     body: opened.body,
     when: planned,
@@ -114,7 +119,10 @@ function EditForm({ email, onChanged, onStale, onClose }) {
     // A refused save keeps the form open with what she typed.
     run("save", async () => {
       const fields = { subject: subject.trim(), body: body.trim(), send_at: israelWallClockToIso(when) };
-      const res = await api.put(`/admin/holiday-campaigns/${opened.holiday_key}`, withSeen(fields, opened));
+      const res = await api.put(`/admin/holiday-campaigns/${opened.holiday_key}`, {
+        ...withSeen(fields, opened),
+        ...season(opened),
+      });
       forgetForm();
       showToast.success(t("common.saved_check"));
       onChanged(res.data);
@@ -227,12 +235,12 @@ function HolidayEmailCard({ email, onChanged, onStale }) {
 
   const cancel = () =>
     move(
-      () => api.post(`/admin/holiday-campaigns/${email.holiday_key}/cancel`),
+      () => api.post(`/admin/holiday-campaigns/${email.holiday_key}/cancel`, season(email)),
       t("holiday_emails.state.cancelled"),
     );
   const restore = () =>
     move(
-      () => api.post(`/admin/holiday-campaigns/${email.holiday_key}/restore`),
+      () => api.post(`/admin/holiday-campaigns/${email.holiday_key}/restore`, season(email)),
       t("holiday_emails.restored"),
     );
 
@@ -341,7 +349,7 @@ export default function HolidayEmails() {
         <ul className="space-y-4">
           {data.upcoming.map((email) => (
             <HolidayEmailCard
-              key={email.holiday_key}
+              key={cardKey(email)}
               email={mine[email.holiday_key] ?? email}
               onChanged={onChanged}
               onStale={list.reload}

@@ -3168,10 +3168,10 @@ POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}
                                                approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
 GET    /admin/holiday-campaigns                admin — MEH-4210: {recipients, upcoming, sent}: the next email of every holiday (nearest first, also before its row exists) with its state and real send time, and the last 12 sent
-PUT    /admin/holiday-campaigns/{holiday_key}  admin — {subject (no prefix), body, send_at, seen}; stays approved. 422 campaign_send_at_past / _season / _rest / _late
-                                               for a moved time; 409 campaign_cancelled, edit_conflict, or campaign_already_sent once the job claimed it
-POST   /admin/holiday-campaigns/{holiday_key}/cancel   admin — no email for this season; 409 campaign_already_sent
-POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — takes the cancel back; 422 campaign_send_at_past when no run is left within 48 h of send_at
+PUT    /admin/holiday-campaigns/{holiday_key}  admin — {holiday_day, subject (no prefix), body, send_at, seen}; stays approved. 422 campaign_send_at_past / _season / _rest / _late
+                                               for a moved time; 409 campaign_season_changed (holiday_day, the date on the card, has passed; also on the two below), campaign_cancelled, edit_conflict, or campaign_already_sent once the job claimed it
+POST   /admin/holiday-campaigns/{holiday_key}/cancel   admin — {holiday_day}: no email for this season; 409 campaign_already_sent
+POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — {holiday_day}: takes the cancel back; 422 campaign_send_at_past when no run is left within 48 h of send_at
 POST   /newsletter/unsubscribe/one-click?token= public, 300/hour — MEH-4210: RFC 8058 target of the campaign's
                                                List-Unsubscribe header; deletes the subscriber, idempotent, 400 on a bad token
 GET    /newsletter/unsubscribe/one-click?token= public, 60/hour — changes nothing, 303 to /newsletter/unsubscribe?token=

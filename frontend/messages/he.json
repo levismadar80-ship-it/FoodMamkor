@@ -878,6 +878,7 @@
       "campaign_send_at_past": "מועד השליחה כבר עבר",
       "campaign_send_at_rest": "מועד השליחה נופל בשבת או בחג. צריך לבחור מועד אחר",
       "campaign_send_at_season": "מועד השליחה צריך להיות בחודש שלפני החג",
+      "campaign_season_changed": "החג הזה כבר עבר, ושום דבר לא השתנה. עכשיו מוצג המייל של השנה הבאה",
       "campaign_cancelled": "השליחה בוטלה. כדי לערוך את המייל, צריך קודם לחדש אותה",
       "unsubscribe_link_invalid": "הקישור אינו תקין או שפג תוקפו.",
       "no_linked_business": "אין בית עסק מקושר",
