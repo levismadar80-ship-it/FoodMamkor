@@ -8,7 +8,8 @@
  *           `useFill`: the one fill glides between tabs, and fades out and in
  *           around a place that is not a tab (the cart, an info page).
  *           `useFingerMark`: the fill comes to the finger as it lands, follows
- *           it, and stays at the tab it is lifted from, which opens.
+ *           it, and stays at the tab it is lifted from, which opens. Moved off
+ *           the bar, it lets go: the mark returns and nothing opens.
  * Does NOT: say which page is open (`aria-current` reads the address), or draw.
  * Related:  components/BottomNav.jsx (only caller), components/BottomNavCart.jsx.
  * History:  Sapir 29/12/2026: the fill left the old tab, came back to it, and
@@ -69,6 +70,9 @@ export function fingerPlace({ x, left, right, count, rtl }) {
   return { slot: Math.round(offset / width), offset };
 }
 
+/** A thumb is not exact: this far above or below the bar it is still on it. */
+const REACH_PX = 24;
+
 /**
  * The finger's part of the bar. A mouse and a keyboard use the links as they are.
  * The fill's place under the finger is a CSS variable on the bar (`--finger`), so
@@ -81,26 +85,35 @@ export function useFingerMark() {
   const [held, setHeld] = useState(/** @type {number | null} */ (null));
   const bar = useCallback((/** @type {HTMLElement | null} */ el) => {
     if (!el) return undefined;
-    /** @type {{ id: number, slot: number, tabs: HTMLElement[], left: number, right: number, rtl: boolean } | null} */
+    /** @type {{ id: number, slot: number | null, moved: boolean, tabs: HTMLElement[], left: number, right: number, top: number, bottom: number, rtl: boolean } | null} */
     let finger = null;
+    const letGo = () => {
+      el.style.removeProperty("--finger");
+      setHeld(null);
+    };
     const follow = (/** @type {PointerEvent} */ event) => {
       if (!finger) return;
+      if (event.clientY < finger.top - REACH_PX || event.clientY > finger.bottom + REACH_PX) {
+        finger.slot = null;
+        letGo();
+        return;
+      }
       const { slot, offset } = fingerPlace({ ...finger, x: event.clientX, count: finger.tabs.length });
+      if (finger.slot !== null && finger.slot !== slot) finger.moved = true;
       finger.slot = slot;
       el.style.setProperty("--finger", `${offset}px`);
       setHeld(slot);
     };
     const leave = () => {
       finger = null;
-      el.style.removeProperty("--finger");
-      setHeld(null);
+      letGo();
     };
     const down = (/** @type {PointerEvent} */ event) => {
       const track = el.querySelector("[data-bar-track]");
       if (event.pointerType !== "touch" || finger || !track) return;
-      const { left, right } = track.getBoundingClientRect();
+      const { left, right, top, bottom } = track.getBoundingClientRect();
       const tabs = /** @type {HTMLElement[]} */ ([...track.querySelectorAll("a, button")]);
-      finger = { id: event.pointerId, slot: 0, tabs, left, right, rtl: getComputedStyle(track).direction === "rtl" };
+      finger = { id: event.pointerId, slot: null, moved: false, tabs, left, right, top, bottom, rtl: getComputedStyle(track).direction === "rtl" };
       follow(event);
     };
     const move = (/** @type {PointerEvent} */ event) => {
@@ -108,9 +121,11 @@ export function useFingerMark() {
     };
     const up = (/** @type {PointerEvent} */ event) => {
       if (!finger || event.pointerId !== finger.id) return;
-      const tab = finger.tabs[finger.slot];
+      const tab = finger.slot === null ? null : finger.tabs[finger.slot];
+      // Dragged back to the open page: a change of mind. A tap on it is a tap.
+      const back = finger.moved && tab?.getAttribute("aria-current") === "page";
       // The tab first: its place is already the marked one when the fill is let go.
-      tab.click();
+      if (!back) tab?.click();
       leave();
     };
     const cancel = (/** @type {PointerEvent} */ event) => {
