@@ -169,7 +169,7 @@ ORDERS_OFF_DETAIL = api_error_detail(
 )
 
 
-def not_taking_detail(producer: Producer | None, buyer: User | None, plain: str) -> Any:
+def not_taking_detail(producer: Producer | None, buyer: User | None, plain: Any) -> Any:
     """What a refused order, quote or code request answers when
     takes_orders() said no. A business on the site says it is not taking
     orders (it switched them off, it opens soon, billing stopped them), so a

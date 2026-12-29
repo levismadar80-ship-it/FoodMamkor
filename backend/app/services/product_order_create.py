@@ -305,7 +305,7 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         raise _conflict(BUSINESS_FULL_DETAIL)
 
 
-def _too_many_requests(detail: str) -> HTTPException:
+def _too_many_requests(detail: dict[str, Any] | str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail)
 
 
@@ -948,7 +948,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,
     # not even for a slot after it.
-    if business_rest_end(row.shabbat_observant, now) is not None:
+    if business_rest_end(bool(row.shabbat_observant), now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
     # A buyer sending her own order over the site is the only public flood

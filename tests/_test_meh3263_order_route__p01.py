@@ -473,7 +473,7 @@ def test_an_order_the_business_never_marked_does_not_hold_the_next_one(
     db.commit()
     res = send(client, shop, sent)  # the agreed hour is still ahead
     assert res.status_code == 409
-    assert create_module.BUSINESS_FULL_DETAIL in res.text
+    assert create_module.BUSINESS_FULL_DETAIL["message"] in res.text
     later.handover_end = utc_now() - timedelta(minutes=1)
     later.handover_start = utc_now() - timedelta(minutes=30)
     later.proposed_slot_end = utc_now() + timedelta(hours=1)

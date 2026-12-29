@@ -198,7 +198,7 @@ def test_a_weekly_order_on_a_festival_follows_the_business(
     shop = Shop(db)
     _due_repeat(client, db, sent, shop)
     # The job itself waits when it runs on Shabbat; this test runs on any day.
-    monkeypatch.setattr(create_module, "rest_end_if_inside", lambda now: None)
+    monkeypatch.setattr(create_module, "business_rest_end", lambda *_a: None)
     db.query(ProducerOrderSettings).update({"shabbat_observant": keeps_shabbat})
     db.commit()
     [repeat] = repeats._repeats(db, shop)

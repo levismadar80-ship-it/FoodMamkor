@@ -27,7 +27,6 @@ from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    SHIPPING_DAY,
     _no_links,  # noqa: PLC2701
     order_item_text,
 )
@@ -147,12 +146,12 @@ def _shipping(order: ProductOrder) -> bool:
     return str(order.fulfilment) == "shipping"
 
 
-def _hours_text(order: ProductOrder) -> str:
+def _hours_text(order: ProductOrder, words: ModuleType = hebrew) -> str:
     """«HH:MM–HH:MM» for an email, or «השעה בתיאום» while it is open."""
     if _shipping(order):
-        return SHIPPING_DAY
+        return str(words.SHIPPING_DAY)
     if _coordinating(order):
-        return COORDINATED_HOURS
+        return str(words.HOUR_OPEN)
     return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
 
 
@@ -227,7 +226,7 @@ def order_facts(
     it is the day the parcel leaves."""
     hours = ""
     if not _shipping(order):
-        value = words.HOURS_COORDINATED if _coordinating(order) else _hours_text(order)
+        value = words.HOURS_COORDINATED if _coordinating(order) else _hours_text(order, words)
         hours = words.HOURS_LINE.format(hours=value)
     day = _when_day(order, words) if _shipping(order) else _day(order.slot_start, words)
     # No sum once the business marked the order paid (MEH-3962 lets it from

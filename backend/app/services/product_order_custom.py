@@ -209,7 +209,7 @@ def create_custom_request(
     producer, row = _locked_business(db, body.producer_id, user)
     _check_gate(row)
     now = utc_now()
-    if business_rest_end(row.shabbat_observant, now) is not None:
+    if business_rest_end(bool(row.shabbat_observant), now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
     _check_business_burst(db, producer.id)

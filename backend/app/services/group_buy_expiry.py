@@ -168,7 +168,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
         .with_for_update(skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, str, str, str, bool]] = []
+    outbox: list[tuple[CustomerEmail, str, str, str, str, str, bool]] = []
     stamped = 0
     for gb in due:
         with one_row(db, "group_buy_final_price", str(gb.id)):

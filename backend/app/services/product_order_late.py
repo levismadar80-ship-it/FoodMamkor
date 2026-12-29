@@ -149,7 +149,7 @@ def write_late(
     )
     # A plain dash: the email frame keeps a range left to right by itself.
     first = f"{facts._hhmm(was[0])}–{facts._hhmm(was[1])}"
-    body = words.LATE_BODY.format(hours=facts._hours_text(order), was=first, link=link)
+    body = words.LATE_BODY.format(hours=facts._hours_text(order, words), was=first, link=link)
     return outbox._buyer_mail(order, address, (subject, body), test, "order_late")
 
 

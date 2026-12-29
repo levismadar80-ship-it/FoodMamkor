@@ -326,7 +326,7 @@ def _check_confirmable(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SLOT_PASSED_DETAIL
         )
-    detail = None
+    detail: dict[str, Any] | str | None = None
     if has_estimate and final_total_agorot is None:
         detail = NEEDS_FINAL_TOTAL_DETAIL
     elif not has_estimate and final_total_agorot is not None:

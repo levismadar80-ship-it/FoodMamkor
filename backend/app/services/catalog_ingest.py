@@ -427,7 +427,7 @@ def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     # too many of them to list, nothing is marked gone this run.
     # last_ok_at is still the previous good run: _close_run moves it after this.
     if unread is not None:
-        _mark_gone(synced, present | set(unread), counts, conn.last_ok_at)
+        _mark_gone(synced, present | set(unread), counts, conn.last_ok_at)  # type: ignore[arg-type]
 
 
 def _close_run(
