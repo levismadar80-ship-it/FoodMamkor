@@ -126,12 +126,8 @@ def _joiner_months_used(db: Session, producer: Any, month: Month) -> int:
         or 0
     )
     all_months = _joiner_months(producer)
-    notified = db.query(BillingNotice.id).filter(
-        BillingNotice.producer_id == producer.id,
-        BillingNotice.kind == "joiner_end",
-        BillingNotice.ends_on < month.start().date(),
-    )
-    if notified.first() is not None:
+    notified = billing_track.joiner_rate_ended(db, month.start().date())
+    if notified.filter(BillingNotice.producer_id == producer.id).first() is not None:
         # Even if one of them was lowered to nothing since: the business was
         # told in writing that the rate ends, and may have chosen a plan.
         return max(used, all_months)

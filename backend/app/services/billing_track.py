@@ -70,9 +70,7 @@ class PriceListChanged(Exception):
 
 def is_launch_joiner(producer: Producer) -> bool:
     """business terms §4 «early»: joined before the launch period ended (Israel date)."""
-    if pricing.LAUNCH_OVER_FROM is None:
-        return True
-    return joined_on(producer) < pricing.LAUNCH_OVER_FROM
+    return pricing.joined_in_launch(joined_on(producer), pricing.LAUNCH_OVER_FROM)
 
 
 def joined_on(producer: Any) -> date:
@@ -173,6 +171,14 @@ def running_track(db: Session, producer_id: Any) -> BillingTrack | None:
     )
 
 
+def joiner_rate_ended(db: Session, day: date) -> Any:
+    """The businesses whose reduced rate was over before `day`: the notice that
+    ends it has run out."""
+    return db.query(BillingNotice.producer_id).filter(
+        BillingNotice.kind == "joiner_end", BillingNotice.ends_on < day
+    )
+
+
 def at_reduced_rate(
     db: Session, producer: Producer, notice: BillingNotice | None
 ) -> bool:
@@ -183,12 +189,8 @@ def at_reduced_rate(
         return joiner_notice(str(notice.kind), producer)
     if not is_launch_joiner(producer):
         return False
-    ended = db.query(BillingNotice.id).filter(
-        BillingNotice.producer_id == producer.id,
-        BillingNotice.kind == "joiner_end",
-        BillingNotice.ends_on < israel_today(),
-    )
-    return ended.first() is None
+    ended = joiner_rate_ended(db, israel_today())
+    return ended.filter(BillingNotice.producer_id == producer.id).first() is None
 
 
 def chosen_for(db: Session, notice: BillingNotice) -> str | None:

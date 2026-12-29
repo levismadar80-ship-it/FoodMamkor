@@ -337,6 +337,14 @@ def exempt_dealer_ceiling(year: int) -> tuple[int, int]:
     return row, table[row]
 
 
+def joined_in_launch(joined_on: date, launch_over_from: date | None) -> bool:
+    """business terms §4 «early»: who gets the launch joiner's reduced rate.
+    The one rule: the charge (services/billing_statement.py) and what the admin
+    is told to expect (services/billing_summary.py) both ask here. None = the
+    launch still runs."""
+    return launch_over_from is None or joined_on < launch_over_from
+
+
 def billing_is_on() -> bool:
     return BILLING_PHASE == "billing"
 

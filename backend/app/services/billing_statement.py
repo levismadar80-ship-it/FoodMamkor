@@ -150,7 +150,7 @@ class Account:
         return pricing.price_list_told(self.told, first)
 
     def is_launch_joiner(self) -> bool:
-        return self.launch_over_from is None or self.joined_on < self.launch_over_from
+        return pricing.joined_in_launch(self.joined_on, self.launch_over_from)
 
     def has_joiner_rates(self) -> bool:
         months = pricing.price_list_on(self.joined_on).launch_joiner_months

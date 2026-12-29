@@ -207,11 +207,14 @@ def _bookings_by_business(
     )
     plain: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
     expected: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
+    ended = {
+        pid for (pid,) in billing_track.joiner_rate_ended(db, month.start().date())
+    }
     for event, producer in rows:
         quantity, base, fee = left_after_refund(event)
         booked = (event.kind, quantity, base)
         plain[producer.id].append((*booked, fee))
-        if billing_track.is_launch_joiner(producer):
+        if producer.id not in ended and billing_track.is_launch_joiner(producer):
             fee = subscriber_fee_agorot(
                 *booked, pricing.PRICE_LISTS[event.price_list_version]
             )
