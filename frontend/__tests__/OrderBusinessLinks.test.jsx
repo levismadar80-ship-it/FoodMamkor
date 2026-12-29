@@ -145,7 +145,7 @@ describe("the order page offers navigation only for an agreed pickup at a verifi
     page({ pickup_navigation_address: "הנשיא 5, זכרון יעקב" }, async () => { throw Object.assign(new Error("404"), { response: { status: 404 } }); });
     await settled();
     expect(screen.getByTestId("order-nav")).toBeTruthy();
-    expect(screen.queryByTestId("order-business")).toBeNull();
+    expect(screen.queryByTestId("order-business-link")).toBeNull();
   });
 
   it("ready pickup: the business block and navigation to the verified street", async () => {

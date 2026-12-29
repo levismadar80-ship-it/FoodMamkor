@@ -11,8 +11,8 @@
  * Does NOT: show the order itself (OrderStatusClient.jsx), or decide which
  *           channel a business uses (lib/contact-method.js), or build a nav URL
  *           (lib/nav-links.js). A business whose page cannot be read (a 404 for
- *           a hidden or seeded business, a bad body) shows nothing here; the
- *           rest of the order page is unchanged.
+ *           a hidden or seeded business, a bad body) shows only what the page
+ *           passes as children: help with the order, the seller's details.
  * Related:  components/PrimaryContactButton.jsx (the business page's
  *           contact button, rendered here as is),
  *           components/NavAppGlyphs.jsx AddressNavLinks.
@@ -28,6 +28,7 @@ import { Storefront } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
+import Card from "@/components/ui/Card";
 import { OrderBusinessSchema } from "@/lib/api-responses";
 import { addressNavLinks } from "@/lib/nav-links";
 import { producerPath } from "@/lib/producer-path";
@@ -62,15 +63,30 @@ export function OrderNav({ address = null }) {
 /**
  * @param {{
  *   producerId: string,
+ *   children?: import("react").ReactNode,
  *   updates?: ((producer: { id: string, name: string, slug?: string | null }) => import("react").ReactNode) | null,
  * }} props
  */
-export default function OrderBusinessLinks({ producerId, updates = null }) {
+export default function OrderBusinessLinks({ producerId, updates = null, children = null }) {
   const { data: producer } = useOrderBusiness(producerId);
-  if (!producer) return null;
+  if (!producer && !children) return null;
+  return (
+    <Card className="space-y-3" data-testid="order-business">
+      {producer && <BusinessRows producer={producer} updates={updates} />}
+      {/* Sapir 29/12: help with the order and the seller's details belong to
+          the business, not loose between two cards. */}
+      {children && (
+        <div className={producer ? "space-y-1 border-t border-border pt-3" : "space-y-1"} data-testid="order-help">{children}</div>
+      )}
+    </Card>
+  );
+}
+
+/** @param {{ producer: any, updates: any }} props */
+function BusinessRows({ producer, updates }) {
   const href = producerPath(producer);
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-surface p-4" data-testid="order-business">
+    <>
       {href ? (
         <Link href={href} className="-mt-2 inline-flex items-center gap-2 min-h-touch font-semibold text-primary hover:underline focus-ring" data-testid="order-business-link">
           <Storefront size={20} aria-hidden="true" />
@@ -84,6 +100,6 @@ export default function OrderBusinessLinks({ producerId, updates = null }) {
       {/* MEH-2526: a slot, so this module (which the cart imports for
           useOrderBusiness) does not import the updates button. */}
       {updates ? updates(producer) : null}
-    </div>
+    </>
   );
 }

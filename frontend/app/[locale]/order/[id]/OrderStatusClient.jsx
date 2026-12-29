@@ -132,6 +132,10 @@ function LateNote({ order }) {
 function Lines({ order }) {
   const t = useTranslations("order_status");
   const weighed = useWeighedLine();
+  const { data: business } = useOrderBusiness(order.producer_id);
+  // Sapir 29/12: each line opens its product in the shop. No link for a
+  // product deleted since, or a business whose page cannot be opened.
+  const shop = business ? producerPath(business) : null;
   // MEH-4389: a custom request has no lines: her guests and what she asked for.
   // Sapir 07/12: her request in one cream block, with the photo she sent.
   if (order.is_custom) {
@@ -149,15 +153,22 @@ function Lines({ order }) {
       </div>
     );
   }
+  const lineText = (/** @type {any} */ line) => {
+    const name = isolate(orderLineName(line));
+    return weighed({ ...line, name }) ?? t("line", { qty: line.qty, name });
+  };
   return (
     <ul className="text-sm text-text space-y-2" data-testid="order-lines">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`} className="flex items-center gap-3">
+        <li key={`${line.name}-${index}`} className="relative flex min-h-touch items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
           {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
           <span className="min-w-0">
-            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {shop && line.product_id ? (
+              // The link covers the whole row, the photo too.
+              <Link href={`${shop}?product=${line.product_id}`} className="font-semibold text-primary hover:underline focus-ring after:absolute after:inset-0" data-testid="order-line-link">{lineText(line)}</Link>
+            ) : lineText(line)}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
             {/* MEH-4866: once handed, how to keep it, in the business's own words. */}
             {line.storage_info && <span className="block text-xs text-fg-muted whitespace-pre-line break-words" data-testid="order-line-storage">{t("line_storage", { text: isolate(line.storage_info) })}</span>}
@@ -326,6 +337,7 @@ function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
 /** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any, practice?: boolean }} props */
 export function OrderStatusView({ order, onChange, refOf, business = null, practice = false }) {
   const t = useTranslations("order_status");
+  const tSeller = useTranslations("directory.seller");
   const locale = useLocale();
   const router = useRouter();
   const view = statusView(order);
@@ -532,27 +544,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         )}
         {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
         <OrderMyDetails order={order} />
-      </Card>
-      {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
-      <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
-      {/* MEH-3755: the business page and its contact button. */}
-      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates} />
-      {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
-      {order.seller_id_number && (
-        <div className="text-xs text-fg-muted">
-          <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
-        </div>
-      )}
-      {/* MEH-4871: next week's order, so after everything about this one: its
-          lines, its sum and its business. */}
-      <OrderShabbatReminder order={order} />
-      <Card className="space-y-3" data-testid="order-help">
-        {/* MEH-4118: the business first, then us — closed until she asks. */}
-        <OrderProblemHelp
-          producerId={order.producer_id}
-          customerName={order.customer_name}
-          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
-        />
+        {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
         {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
         {/* Alone, the cancel keeps its own width: it is not the main action. */}
         {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
@@ -567,6 +559,26 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
+      {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
+      <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
+      {/* MEH-3755: the business page and its contact button. */}
+      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates}>
+        {/* MEH-4118: the business first, then us — closed until she asks. */}
+        <OrderProblemHelp
+          producerId={order.producer_id}
+          customerName={order.customer_name}
+          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+        />
+        {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
+        {order.seller_id_number && (
+          <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller">
+            <p>{tSeller("not_a_party")}</p>
+          </SellerDetails>
+        )}
+      </OrderBusinessLinks>
+      {/* MEH-4871: next week's order, so after everything about this one: its
+          lines, its sum and its business. */}
+      <OrderShabbatReminder order={order} />
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
       {state.changing && (

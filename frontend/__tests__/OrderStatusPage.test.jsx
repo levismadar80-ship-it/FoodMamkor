@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => `order_status.${key}` }));
 // MEH-4005: the account offer reads sign-in; null = no provider, as before.
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value, useAuth: () => ({ user: null }) }));
 
 import { notFound } from "next/navigation";
 import api from "@/lib/api";
@@ -701,6 +701,31 @@ describe("a photo beside each dish (MEH-4518)", () => {
     expect(first.querySelector("img")).not.toBeNull();
     expect(second.querySelector("img")).toBeNull();
     expect(third.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent("-2.jpg"));
+  });
+});
+
+describe("each dish opens its product in the shop", () => {
+  const SHOP = "1c000000-0000-4000-8000-00000000000c";
+  const CAKE = "2d000000-0000-4000-8000-00000000000d";
+  const dish = (name, product_id) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, product_id });
+  const links = () => screen.queryAllByTestId("order-line-link").map((a) => [a.textContent, a.getAttribute("href")]);
+  const lines = [dish("חלה", CAKE), dish("עוגה", null)];
+
+  it("a line whose product still exists is a link, a deleted product is plain text", async () => {
+    api.get.mockResolvedValue({ data: { id: SHOP, name: "המאפייה של רותי", slug: "ruti" } });
+    show(order({ producer_id: SHOP, items: lines }));
+    await screen.findByTestId("order-line-link");
+    expect(links()).toEqual([["1 × \u2068חלה\u2069", `/ruti?product=${CAKE}`]]);
+    expect(screen.getByTestId("order-lines").textContent).toContain("עוגה");
+  });
+
+  it("a business whose page cannot be opened: no links, the lines stay", async () => {
+    const hidden = SHOP.replace("1c", "3e");
+    api.get.mockRejectedValue({ response: { status: 404 } });
+    show(order({ producer_id: hidden, items: lines }));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(links()).toEqual([]);
+    expect(screen.getByTestId("order-lines").textContent).toContain("חלה");
   });
 });
 
