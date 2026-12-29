@@ -58,9 +58,15 @@ STALE_AFTER = timedelta(days=2)
 # These say «היום» or «מחר», counted from the day they were queued: after that
 # Israel day they are wrong, so they are dropped (a quota hold lasts into the
 # next day, email_quota_wait). KIND / REMINDER_KIND / EVENING_REMINDER_KIND of
-# owner_tomorrow_email.py and rescue_reminders.py.
+# owner_tomorrow_email.py and rescue_reminders.py, and the sign-ups' «מחר»
+# (registration_emails.py), which a late run may send close to midnight.
 SAME_DAY_KINDS = frozenset(
-    {"owner_orders_tomorrow", "rescue_reminder", "rescue_reminder_eve"}
+    {
+        "owner_orders_tomorrow",
+        "registration_reminder",
+        "rescue_reminder",
+        "rescue_reminder_eve",
+    }
 )
 BATCH = 25
 # Set by the worker's SIGTERM handler (app/worker.py): the batch ends between

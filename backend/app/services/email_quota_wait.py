@@ -35,15 +35,20 @@ ORDER_GIVE_UP = timedelta(days=1)
 # a send fails, and never wait there for the quota.
 TRUE_FOR_MINUTES = frozenset(
     {
+        "delivery_city_opened",  # she asked for it, and is stamped as told
         "group_buy_back_at_goal_business",
         "group_buy_below_goal",
         "group_buy_below_goal_business",
         "group_buy_pickup_changed",
+        # The evening reminders are stamped before the send, so nothing else
+        # tries them again.
+        "group_buy_pickup_reminder",
         "group_buy_waitlist_place",
         "page_hidden",
         "pickup_updated",
         "prepay_refund",
         "registration_moved",
+        "registration_reminder",
         "registration_updated",
         "rescue_business",
         "rescue_cancelled",
