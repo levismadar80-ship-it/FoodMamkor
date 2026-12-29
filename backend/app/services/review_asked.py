@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Registration, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services.product_order_outbox import is_review_request
 from app.utils.phone import canonical_il_msisdn, local_digits
 
 
@@ -71,7 +72,7 @@ def asked_after_order(
         db.query(ProductOrderNotification.id)
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
         .filter(
-            ProductOrderNotification.kind == "review_request",
+            is_review_request(),
             ProductOrderNotification.outcome.in_(("pending", "sent")),
             or_(*same_person),
             ProductOrder.producer_id == producer_id,

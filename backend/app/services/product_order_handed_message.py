@@ -97,7 +97,7 @@ def _asked_before(db: Session, order: ProductOrder, producer: Producer) -> bool:
         db.query(ProductOrderNotification.id)
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
         .filter(
-            ProductOrderNotification.kind == "review_request",
+            outbox.is_review_request(),
             ProductOrderNotification.outcome == "sent",
             _same_buyer(order),
             ProductOrder.producer_id == producer.id,

@@ -339,6 +339,11 @@ def _handed() -> ModuleType:
     return product_order_handed_message
 
 
+def is_review_request() -> Any:
+    """The rows that ask «איך היה?», for the modules that count them."""
+    return ProductOrderNotification.kind == "review_request"
+
+
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
     """MEH-4113: every buyer by WhatsApp (template product_order_ready_v1,
     approved 01/12). MEH-4345: WhatsApp only; the email goes out only when the
