@@ -486,7 +486,7 @@ def test_kinds_built_at_runtime_are_listed():
         billing_bills.KIND_BILL,
         billing_bills.KIND_REMINDER,
         billing_unmarked_orders.KIND,
-        email_outbox.BILLING_LAST_KIND,
+        email_outbox.LAST_MONTH_KIND,
     }
     assert built - set(email_log.EMAIL_KINDS) == set()
 

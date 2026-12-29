@@ -44,7 +44,7 @@ from test_meh3180_running_account import days, entries  # noqa: F401
 @pytest.fixture
 def mid_april(switched_on, days, mail, monkeypatch):  # noqa: F811
     def queue_sends(to, subject, body, *, kind, **kwargs):
-        if kind != email_outbox.BILLING_LAST_KIND:
+        if kind != email_outbox.LAST_MONTH_KIND:
             return "sent"
         mail["sent"].append((to, subject, body))
         return mail["answer"]

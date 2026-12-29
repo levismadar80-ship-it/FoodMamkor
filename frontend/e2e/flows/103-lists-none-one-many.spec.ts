@@ -81,7 +81,7 @@ async function withRows(page: Page, screen: ListScreen, n: number) {
   await page.goto("about:blank"); // an address with a # opened again would not be read again
   // The newest route wins, so each count's routes stand over the last one's.
   for (const feed of feeds) {
-    const address = new RegExp(`^/api${feed.replace("*", "[0-9a-f-]{36}")}/?$`);
+    const address = new RegExp(`^/api${feed.replaceAll("*", "[0-9a-f-]{36}")}/?$`);
     const asked = (url: URL) =>
       address.test(url.pathname) && Object.entries(screen.query ?? {}).every(([k, v]) => url.searchParams.get(k) === v);
     await page.route(asked, async (route: Route) => {

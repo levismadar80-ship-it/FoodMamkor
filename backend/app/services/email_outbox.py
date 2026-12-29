@@ -63,7 +63,7 @@ SAME_DAY_KINDS = frozenset(
     {"owner_orders_tomorrow", "rescue_reminder", "rescue_reminder_eve"}
 )
 # services/billing_closing.py: what leaves starts days running.
-BILLING_LAST_KIND = "billing_last_month"
+LAST_MONTH_KIND = "billing_last_month"
 BATCH = 25
 # Set by the worker's SIGTERM handler (app/worker.py): the batch ends between
 # rows instead of after up to 25 sends.
@@ -254,7 +254,7 @@ def dispatch_due(
                     "[EMAIL-OUTBOX] no RESEND_API_KEY in this process — rows left for another dispatcher"
                 )
                 break
-            if outcome == "sent" and row.kind == BILLING_LAST_KIND:
+            if outcome == "sent" and row.kind == LAST_MONTH_KIND:
                 _start_its_days(db, row)
             db.commit()
         except Exception:  # noqa: BLE001 — one bad row must not stop the batch

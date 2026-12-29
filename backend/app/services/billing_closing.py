@@ -50,7 +50,7 @@ from app.services import (
 )
 from app.services.billing_summary import Month
 from app.services.email import send_email_result
-from app.services.email_outbox import BILLING_LAST_KIND, enqueue_email
+from app.services.email_outbox import LAST_MONTH_KIND, enqueue_email
 from app.utils.clock import israel_today, utc_now
 
 logger = logging.getLogger(__name__)
@@ -197,7 +197,7 @@ def _close_months(db: Session, producer: Any) -> None:
         if letter is not None:
             enqueue_email(
                 db,
-                BILLING_LAST_KIND,
+                LAST_MONTH_KIND,
                 letter.address,
                 letter.subject,
                 letter.body,
@@ -249,7 +249,7 @@ def _send_last(db: Session, statement_id: Any) -> bool:
         letter.address,
         letter.subject,
         letter.body,
-        kind=BILLING_LAST_KIND,
+        kind=LAST_MONTH_KIND,
         test_cause=letter.test,
     )
     if outcome != "sent":

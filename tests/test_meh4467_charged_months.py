@@ -806,8 +806,8 @@ def test_every_last_summary_leaves_once_and_is_counted(db, gone):
     assert billing_closing.send_last_summaries(db) == 2
     assert [row.status for row in gone.rows] == ["sent", "sent"]
     assert sorted((to, kind, test) for to, _, _, kind, test in gone.sent) == [
-        ("neighbour@farm.co.il", billing_closing.BILLING_LAST_KIND, False),
-        ("owner@farm.co.il", billing_closing.BILLING_LAST_KIND, False),
+        ("neighbour@farm.co.il", billing_closing.LAST_MONTH_KIND, False),
+        ("owner@farm.co.il", billing_closing.LAST_MONTH_KIND, False),
     ]
     for _, subject, body, *_ in gone.sent:
         assert subject == "מהמקור: הסיכום של מרץ 2027, 50 ₪"
