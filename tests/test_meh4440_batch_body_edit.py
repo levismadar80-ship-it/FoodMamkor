@@ -109,8 +109,12 @@ def test_a_red_leg_ends_the_batch_and_nothing_else_does():
     """MEH-4467: the queue reads each leg's own red instead of waiting for CI
     gate, and only of legs that CI gate would fail on anyway."""
     rules = yaml.safe_load((ROOT / ".mergify.yml").read_text(encoding="utf-8"))["queue_rules"]
-    (red,) = [c for r in rules for c in r["merge_conditions"] if isinstance(c, str) and "check-failure" in c]
+    ((red, cancelled),) = [
+        c["or"] for r in rules for c in r["merge_conditions"] if isinstance(c, dict) and "check-failure" in str(c)
+    ]
     assert red.startswith("-check-failure~=^")
+    # Mergify lists a cancelled check as failed too: with one, CI gate decides.
+    assert cancelled == red.replace("-check-failure", "check-cancelled", 1)
     matcher = re.compile(red.split("~=", 1)[1])
     needed = set(JOBS["ci-gate"]["needs"])
     shards = {"pytest-shard", "frontend-vitest-shard"}  # needed through `pytest` and `frontend-vitest`
