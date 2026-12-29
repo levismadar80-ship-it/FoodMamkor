@@ -513,13 +513,7 @@ html {
      term outside would double-count it exactly where it matters (notched
      phones). Fallback total 72 + 8 = 5rem, so the no-var render is unchanged.
      The md override below is untouched: no pill there, so no clearance. */
-  /* MEH-4821: nothing publishes --chat-fab-clearance since the phone has no
-     floating chat button; the 0 fallback applies. */
-  /* MEH-2835: + the mobile chat launcher's room while it is on screen
-     (ChatWidget publishes --chat-fab-clearance; absent → 0). The footer owns
-     this reserve (MEH-2824 rule below), so on pages that end in the green
-     footer the extra space is inside the green, not a cream strip. */
-  --bottom-inset: calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 8px + var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
+  --bottom-inset: calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 8px + var(--cookie-banner-h, 0px));
 
   scroll-padding-bottom: var(--bottom-inset);
 }
@@ -562,9 +556,7 @@ html:has(.z-sticky-bar, [data-bottom-bar]) {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the inset. The chat launcher's room is added by the
-     site footer alone (MEH-4300, rule beside MEH-2824's footer rule below),
-     so routes without the site footer (dashboard, /admin) keep 0 here. */
+     its live height is the inset. */
   html {
     --bottom-inset: var(--cookie-banner-h, 0px);
   }
@@ -791,16 +783,10 @@ body:has([data-meets-footer]) footer[data-site-footer] {
     padding-bottom: 0;
   }
   /* Below md 64px of green stay under the footer: the back-to-top button sits
-     there (MEH-4821; the floating chat button it was made for is gone).
-     It is a constant, for the reason of the
-     MEH-4300 rule below: the widget remounts on a route change and published
-     --chat-fab-clearance a frame or more after the page was shown, so the
-     footer grew 64px after Back from a business page (spec 58, staging and
-     preview 15/12). The live var is taken out and the same 64px put back as a
-     constant, so the first frame of every page already has it. Pages with the
-     site footer but no launcher keep it too, as green inside the footer. */
+     there. A constant, never a published height: one that arrived after the
+     page was shown made the footer grow after Back (MEH-4300, spec 58). */
   footer[data-site-footer] {
-    padding-bottom: calc(var(--bottom-inset) - var(--chat-fab-clearance, 0px) + 64px);
+    padding-bottom: calc(var(--bottom-inset) + 64px);
     /* MEH-3080: the reserve is a layout, never an animation. The reduced-motion
        rule above gives every element a 0.01ms transition on `all`, which holds
        the OLD padding for one frame whenever --bottom-inset changes with the
@@ -809,15 +795,9 @@ body:has([data-meets-footer]) footer[data-site-footer] {
        tall for a frame (spec 58, burn-in). */
     transition-property: none;
   }
-  /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
-     launcher (24px from the bottom + its 48px pill), which covered the
-     footer's last row («צרו קשר», «הגדרות עוגיות») at the end of every page.
-     Fixed, not published by ChatWidget: the widget is lazy and remounts on a
-     route change, so a published reserve arrived after the page was shown and
-     the page grew 72px after Back from a business page (spec 58, staging
-     10/12). Pages with the site footer but no launcher (a business page,
-     /favorites) keep it too, as green inside the footer, so Back changes
-     nothing. */
+  /* From md up 72px of green end the footer. Made for the floating chat button
+     (MEH-4300, gone since 29/12) and kept: a fixed height, the same on every
+     page, so Back changes nothing (spec 58). */
   @media (min-width: 768px) {
     footer[data-site-footer] {
       padding-bottom: calc(var(--bottom-inset) + 72px);

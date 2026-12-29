@@ -1,6 +1,7 @@
 // MEH-3540: part 1 of 2 of the former map.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
+import { assistantEntry } from "../_assistant";
 import { repeatedFactChecks } from "../../_screen-checks.mjs";
 import { test, expect } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
@@ -141,37 +142,31 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › chat FAB hidden on /map (map-quality PR 3)", () => {
-  // MT:PR3:1 — desktop: no «שאלו אותנו» launcher on /map; the legend toggle is
-  //   visible and opens the category list.
-  // MT:PR3:4 — the FAB stays on the rest of the site: `/` renders it (the CONTROL
-  //   that makes the absence above evidence). The producer-page half is chunk 8;
-  //   the dashboard subtree is ChatWidgetLazy.test.jsx:46/:52.
-  test("desktop: no chat launcher on /map while the legend toggle works — and the launcher IS on the home page", async ({ page }, info) => {
+test.describe("manual › the assistant is in the top bar of /map (map-quality PR 3)", () => {
+  // MT:PR3:1 — desktop: one way into the assistant on /map, in the top bar; the
+  //   legend toggle is visible and opens the category list.
+  // MT:PR3:4 — `/` has the same one button (29/12/2026: no floating button).
+  test("desktop: the assistant sits in the top bar while the legend toggle works — and in the same place on the home page", async ({ page }, info) => {
     desktopOnly(info, "desktop row only (MT:PR3:1) — the mobile row is not converted here");
     await stubExternal(page);
     await gotoMap(page);
     const shell = shellOf(page, info);
-    // The way in is the header's round button (Sapir 26/12), not a floating one.
-    await expect(page.getByTestId("header-assistant")).toBeVisible();
-    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
+    await expect(assistantEntry(page)).toHaveCount(1);
     const toggle = shell.getByTestId("map-legend-toggle");
     await expect(toggle).toBeVisible();
     await toggle.click();
     await expect(shell.getByTestId("map-legend-panel")).toBeVisible();
-    // CONTROL — the same launcher, one route over.
     await page.goto("/");
-    await expect(page.getByTestId("chat-launcher")).toHaveCount(1, FIRST_PAINT);
+    await expect(assistantEntry(page)).toHaveCount(1, FIRST_PAINT);
     await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1);
   });
 
-  // MT:PR3:3 — `/en/map`: no launcher in English either.
-  test("desktop: no chat launcher on /en/map", async ({ page }, info) => {
+  // MT:PR3:3 — `/en/map`: the same button, named in English.
+  test("desktop: one assistant button on /en/map, in English", async ({ page }, info) => {
     desktopOnly(info, "desktop row only (MT:PR3:3)");
     await stubExternal(page);
     await gotoMap(page, "/en/map");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(1); // the header's
-    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(1);
     await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
   });
 });

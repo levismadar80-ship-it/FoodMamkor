@@ -852,9 +852,13 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     }
   });
 
-  it("the assistant's button is beside the search on a phone, and not in the owner's or admin's screens (MEH-4821)", () => {
+  // At every width since 29/12/2026 (Sapir: one place on the whole site); it was
+  // here on a phone alone and floated in the corner on a computer.
+  it("the assistant's button is in the top bar at every width, and not in the owner's or admin's screens (MEH-4821)", () => {
     const { unmount } = render(<Header />);
-    expect(screen.getByTestId("header-assistant")).toHaveClass("md:hidden");
+    const button = screen.getByTestId("header-assistant");
+    expect(button.className).not.toMatch(/(?:^|\s)(?:max-)?(?:sm|md|lg|xl):hidden\b/);
+    expect(button).toHaveAccessibleName(/launcher_open_label/);
     unmount();
     for (const path of ["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"]) {
       pathnameRef.current = path;

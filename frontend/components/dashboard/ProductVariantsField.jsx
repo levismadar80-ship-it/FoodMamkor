@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import OptionalMark from "@/components/ui/OptionalMark";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -162,6 +163,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
     [next[i], next[i + by]] = [next[i + by], next[i]];
     return next;
   });
+  const removed = useRemovedRow(rows, setRows);
   const add = () => setRows((rs) => [...rs, { key: `new-${Date.now()}-${rs.length}`, id: null, name: "", price: "", cost: "", in_stock: true }]);
   const save = async () => {
     if (hasBadPrice(rows)) {
@@ -173,6 +175,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       return;
     }
     setSaving(true);
+    removed.forget(); // a stored size that was taken off is gone once this is saved
     setError("");
     try {
       const payload = bodyFrom(rows, withCost);
@@ -196,10 +199,11 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       {withCost && rows.length > 0 && <p className="text-xs text-fg-muted" data-testid="product-variant-cost-hint">{t("cost_hint")}</p>}
       {rows.map((row, i) => (
         <VariantRow key={row.key} row={row} index={i} last={i === rows.length - 1} edit={edit} move={move}
-          remove={() => setRows((rs) => rs.filter((_, n) => n !== i))} t={t}>
+          remove={() => removed.remove(i)} t={t}>
           {withCost && <CostField id={variantCostId(productId, row.key)} row={row} productPrice={productPrice} onChange={(cost) => edit(i, { cost })} />}
         </VariantRow>
       ))}
+      <RemovedRow name={rows.length < MAX_VARIANTS ? removed.gone?.name.trim() : null} onUndo={removed.putBack} />
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
       )}
@@ -236,15 +240,18 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
       >
         {t("in_stock")}
       </Checkbox>
+      {/* The bin is apart from the arrows, which are pressed again and again (29/12). */}
+      <div className="flex flex-1 items-center">
       <IconButton className={ICON_BTN} disabled={index === 0} onClick={() => move(index, -1)} label={t("move_up", { name: label })}>
         <ArrowUp size={18} aria-hidden="true" />
       </IconButton>
       <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={t("move_down", { name: label })}>
         <ArrowDown size={18} aria-hidden="true" />
       </IconButton>
-      <IconButton className={ICON_BTN} onClick={remove} label={t("remove", { name: label })}>
+      <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={t("remove", { name: label })}>
         <Trash size={18} aria-hidden="true" />
       </IconButton>
+      </div>
     </div>
   );
 }

@@ -60,7 +60,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import OffNotice from "@/components/ui/OffNotice";
-import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -308,8 +308,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   };
   const infoRow = "flex items-center gap-3 px-4 py-3";
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-surface-card text-accent grid place-items-center";
-  const actionBtn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
     <PreviewModeProvider active={inert}>
@@ -320,7 +318,22 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       <EntityCover
         imageUrl={ex.image_url || ex.owner_image_url /* MEH-3894, as events */}
         alt={ex.title}
-        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
+        actions={(
+          <>
+            <SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />
+            {/* Not before the approval: the link opens for nobody else. */}
+            {isApproved && !preview && (
+              <ShareButton
+                variant="overlay"
+                subject="experience"
+                url={pageUrl}
+                title={ex.title}
+                city={ex.city}
+                category={cat ? tCat(cat.labelKey) : undefined}
+              />
+            )}
+          </>
+        )}
         testIdPrefix="experience"
       />
 
@@ -531,7 +544,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </div>
               </div>
             )}
-            {(isApproved || showCta) && (
+            {(showCta || (canCalendar && !preview)) && (
               <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
                 {/* MEH-4821: the mark moves the phone's chat button aside for
                     the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
@@ -562,29 +575,18 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     ].filter(Boolean).join(" · ")}
                   />
                 )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page.
-                    Not before the approval: the link opens for nobody else. */}
-                {isApproved && !preview && (
-                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
-                  <ShareButton
-                    variant="outline"
-                    subject="experience"
-                    url={pageUrl}
-                    title={ex.title}
-                    city={ex.city}
-                    category={cat ? tCat(cat.labelKey) : undefined}
-                  />
-                  {canCalendar && (
-                    <Pressable
-                      type="button"
-                      onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
-                      data-testid="experience-add-to-calendar"
-                      className={actionBtn}
-                    >
-                      <CalendarPlus size={18} aria-hidden="true" />
-                      {tEv("add_to_calendar")}
-                    </Pressable>
-                  )}
+                {/* MEH-2549: add-to-calendar, as on the event page. Share is on the cover (29/12). */}
+                {canCalendar && !preview && (
+                <div className="flex" data-testid="experience-actions">
+                  <Button
+                    type="button"
+                    onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
+                    data-testid="experience-add-to-calendar"
+                    variant="outlined" size="lg" className="flex-1"
+                  >
+                    <CalendarPlus size={18} aria-hidden="true" />
+                    {tEv("add_to_calendar")}
+                  </Button>
                 </div>
                 )}
               </div>

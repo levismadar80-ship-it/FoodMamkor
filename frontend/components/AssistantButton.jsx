@@ -2,11 +2,10 @@
 "use client";
 /**
  * Module:   AssistantButton
- * Purpose:  The one door to the AI assistant on a phone (MEH-4821, Sapir
- *           25/12): a round button beside the search, in the same place on
- *           every page, and a row with words for the search screen. The map
- *           and the favourites show the button on a computer too. On a
- *           business page it opens the assistant about that business.
+ * Purpose:  The one door to the AI assistant (MEH-4821, Sapir 25/12; at every
+ *           width since 29/12): a round button beside the search, in the same
+ *           place on every page, and a row with words for the search screen. On
+ *           a business page it opens the assistant about that business.
  * Does NOT: draw the chat or call the API (ChatWidget.jsx); show on the owner
  *           dashboard or the admin (the dashboard has its own assistant in its
  *           tab row, components/owner-assistant/).
@@ -37,16 +36,19 @@ export default function AssistantButton({ askBusiness, className = "" }) {
         if (askBusiness) askBusiness("header");
         else openSiteChat("header");
       }}
-      className={`group grid size-touch shrink-0 place-items-center border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted ${className}`}
+      className={`group flex size-touch shrink-0 items-center justify-center gap-1.5 border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted xl:w-auto xl:px-3.5 ${className}`}
       data-testid={askBusiness ? "header-business-assistant" : "header-assistant"}>
       <Sparkle size={20} aria-hidden="true" className={`max-md:size-[24px] ${FLOATING_ICON}`} />
+      {/* A word where there is room: in tests of Amazon's assistant nobody
+          noticed the icon alone at the top (NN/g; Sapir 29/12). */}
+      <span className="hidden text-sm font-medium xl:inline">{t("launcher_word")}</span>
     </FloatingShape>
   );
 }
 
 /**
  * The row with words, at every width: on a computer the search opens over the
- * page and its corner button, so the row is the way in from there (Sapir 26/12).
+ * page and its header, so the row is the way in from there (Sapir 26/12).
  * @param {{ onClick: () => void }} props
  */
 export function AssistantRow({ onClick }) {

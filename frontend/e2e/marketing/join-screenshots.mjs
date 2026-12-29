@@ -623,9 +623,9 @@ async function mapDrawn(page) {
   }).toPass({ intervals: [300], timeout: 20_000 });
 }
 
-/** Hide the chat launcher + anything that must not appear in a marketing shot. */
+/** Hide anything that must not appear in a marketing shot. */
 const HIDE_CSS = `
-  [data-testid="chat-launcher"], [data-testid="chat-panel"],
+  [data-testid="chat-panel"],
   #chat-widget, .cookie-banner, [data-testid="cookie-banner"],
   [data-testid="install-prompt"] { display: none !important; }
 `;

@@ -29,6 +29,7 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
 import Checkbox from "@/components/ui/Checkbox";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 
@@ -162,6 +163,9 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     suggestZoneName(picked, (key, v) => t(`zone_name_suggest_${key}`, v));
 
   /** @param {number} i @param {Partial<ZoneForm>} patch */
+  const removed = useRemovedRow(zones, onChange);
+  // A city belongs to one zone: once it went to another, the old zone is not offered back.
+  const goneName = removed.gone && !removed.gone.cities.some((c) => zones.some((z) => z.cities.includes(c))) ? removed.gone.name.trim() : null;
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
 
   const add = () =>
@@ -199,7 +203,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       <ul className="space-y-3">
         {zones.map((z, i) => (
           <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
-            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
+            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => removed.remove(i)} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
                 <span className="block text-xs text-muted mb-1">{t("zone_cities_label")}</span>
@@ -250,6 +254,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
           </li>
         ))}
       </ul>
+      <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} onUndo={removed.putBack} />
       <Button
         size="sm"
         variant="outlined"

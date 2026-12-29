@@ -1231,6 +1231,7 @@
     }
   },
   "common": {
+    "row_removed": "“{name}” was removed from the list.",
     "add_to_google_calendar": "Add to Google Calendar",
     "add_to_iphone_calendar": "Add to iPhone calendar",
     "required_note": "Required field",
@@ -12105,8 +12106,8 @@
     "fallback_reply": "I couldn't understand the question. Could you rephrase it?",
     "error_rate_limit": "You sent a lot of messages in a short time. Try again in a minute",
     "error_generic": "Something went wrong. Try again in a moment",
-    "launcher_close_label": "Close the chat",
     "launcher_open_label": "Ask the assistant",
+    "launcher_word": "Assistant",
     "ask_row_hint": "AI answers about the site and its businesses",
     "panel_title": "Mehamakor AI assistant",
     "panel_close_label": "Close the assistant window",
@@ -12638,7 +12639,7 @@
     "counter_card": {
       "title": "Mehamakor surprise bag",
       "subtitle": "Ask for the code, check it, hand it over, mark it",
-      "print_hint": "To print: Ctrl+P (or Print in the browser menu). The card prints at A5.",
+      "print_hint": "The card prints at A5.",
       "back": "Back to surprise bags",
       "step": {
         "ask": "Ask the buyer for the code, four digits.",
