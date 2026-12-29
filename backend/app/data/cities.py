@@ -209,6 +209,7 @@ _CITY_REVERSED_PARENS = re.compile(r"\)([^()]*)\(")
 # MEH-2602: the official list spells «קרית» (one yod), the site's static list
 # and most owners type «קריית». Same town, so one key.
 _KIRYAT_DOUBLE_YOD = re.compile(r"(?<!\S)קריית(?!\S)")
+_HYPHEN = re.compile(r"(?:(?<!\s)\s+)?-\s*")
 
 
 def fix_reversed_parens(value: str) -> str:
@@ -387,7 +388,7 @@ def city_variants(value: str) -> list[str]:
     spellings |= {a for a, c in CITY_ALIASES.items() if c == canon}
     out: set[str] = set()
     for s in spellings:
-        forms = {s, re.sub(r"\s*-\s*", " - ", s), re.sub(r"\s*-\s*", "-", s)}
+        forms = {s, _HYPHEN.sub(" - ", s), _HYPHEN.sub("-", s)}
         for f in list(forms):
             forms.add(_KIRYAT_DOUBLE_YOD.sub("קרית", f))
             forms.add(re.sub(r"(?<!\S)קרית(?!\S)", "קריית", f))
