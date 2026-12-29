@@ -500,11 +500,9 @@ test.describe("producer_locations — multi-location E2E (MEH-1388)", () => {
     const near = (await res.json()) as Array<Producer & { distance_km?: number }>;
     const hit = near.find((p) => String(p.id) === String(multi!.id));
     expect(hit, "the multi-location business must be within radius of its nearest pin").toBeTruthy();
-    if (typeof hit?.distance_km === "number") {
-      // At most ~0.73km to the nearest pin (rounding) — under 1km, proving MIN-distance
-      // (its primary is farther away).
-      expect(hit.distance_km, "distance should equal the NEAREST location (≤ ~0.73km after rounding)").toBeLessThan(1);
-    }
+    // At most ~0.73km to the nearest pin (rounding) — under 1km, proving MIN-distance
+    // (its primary is farther away).
+    expect(hit!.distance_km, "distance should equal the NEAREST location (≤ ~0.73km after rounding)").toBeLessThan(1);
   });
 
   // (5) MEH-213 reversal (chunk 2): a delivery-only producer with a pickup

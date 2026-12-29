@@ -101,6 +101,17 @@ EMAIL_KINDS: dict[str, bool] = {
     "review_reply": True,
     "brand_post_live": True,
     "brand_post_failed": True,
+    # charging: each names a sum or a last day that may have moved since
+    "billing_notice": False,
+    "billing_notice_reminder": False,
+    "billing_track": False,
+    "billing_stopped": False,
+    "billing_unmarked_orders": False,
+    "billing_month": False,
+    "billing_last_month": False,
+    "billing_report_answer": False,
+    "billing_bill": False,
+    "billing_bill_reminder": False,
     # orders
     "order_new_order": True,
     "order_copy": False,
@@ -314,16 +325,14 @@ def record_send(
             if outcome != "failed":
                 warn_if_near_limit(db)
     except Exception as exc:  # noqa: BLE001 — a lost log row never costs an email
-        try:
-            capture_background_exception(exc, task="email_log")
-            # The class only: a database error can quote the row's values.
-            logger.warning(
-                "[EMAIL-LOG] row or day count failed (kind=%s): %s",
-                kind,
-                type(exc).__name__,
-            )
-        except Exception:  # noqa: BLE001 — reporting must not raise either
-            pass
+        # Neither call raises (capture_background_exception guards itself).
+        capture_background_exception(exc, task="email_log")
+        # The class only: a database error can quote the row's values.
+        logger.warning(
+            "[EMAIL-LOG] row or day count failed (kind=%s): %s",
+            kind,
+            type(exc).__name__,
+        )
 
 
 def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:

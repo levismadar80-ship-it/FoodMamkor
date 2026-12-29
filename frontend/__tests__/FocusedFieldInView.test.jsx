@@ -9,6 +9,7 @@ import FocusedFieldInView from "@/components/FocusedFieldInView";
  * Safari leaves it there, and that the scroll shows it: e2e/flows/88.
  */
 const HEADER = 60;
+const BOX = <textarea key="e" data-testid="target" aria-label="a" />;
 let scrolled;
 
 beforeEach(() => {
@@ -46,11 +47,28 @@ describe("FocusedFieldInView", () => {
   it("moves a tall text box whose first lines are under a second bar", () => {
     render(<nav data-testid="tabs" data-top-bar="always">x</nav>);
     document.elementFromPoint.mockReturnValue(screen.getByTestId("tabs"));
-    focusAt(HEADER + 10, <textarea data-testid="target" aria-label="a" />);
+    focusAt(HEADER + 10, BOX);
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
+  it("moves a tall text box cut at the foot of the screen, above the bar there", () => {
+    document.documentElement.style.scrollPaddingBottom = "80px";
+    focusAt(window.innerHeight - 80 - 40, BOX);
+    document.documentElement.style.scrollPaddingBottom = "";
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it("leaves that text box where it is under a finger or the mouse", () => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (selector) {
+      return selector !== "textarea:not(:active)" && matches.call(this, selector);
+    });
+    focusAt(window.innerHeight - 40, BOX);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
   it.each([
+    ["a text box that ends at the foot of the screen", window.innerHeight - 44, BOX],
     ["a field already clear of the header", HEADER, <input key="a" data-testid="target" aria-label="a" />],
     ["a button, which Safari places by itself", -12, <Button key="b" data-testid="target">a</Button>],
     ["a field in a dialog", -12, <div key="c" role="dialog"><input data-testid="target" aria-label="a" /></div>],

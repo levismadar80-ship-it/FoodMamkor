@@ -17,6 +17,7 @@ const { SHARE_MESSAGE, SITE, FALLBACK_TOAST } = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => {
     const flat = {
       h1: "שתפו את מהמקור",

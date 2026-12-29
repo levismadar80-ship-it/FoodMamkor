@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from app.config import WATCHDOG_INTERVAL_MINUTES, settings
 from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
+from app.services.job_heartbeat import TICK_GRACE_SECONDS, TICKS, build_scheduler
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
     ADMIN_PENDING_REMINDER_TZ,
@@ -51,7 +52,7 @@ def _redacted_db_url() -> str:
         port = f":{p.port}" if p.port else ""
         db = p.path.lstrip("/") or "?"
         return f"{p.scheme}://{host}{port}/{db}"
-    except Exception:
+    except Exception:  # noqa: BLE001 — the text it returns is the log line
         return "<unparseable>"
 
 
@@ -991,7 +992,8 @@ def _register_outbox_jobs(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=60,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
     _register_product_order_job(scheduler)
 
@@ -1013,7 +1015,8 @@ def _register_product_order_job(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=60,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
     log.info("[PRODUCT-ORDERS] job registered — every 2 minutes")
 
@@ -1088,7 +1091,8 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
             replace_existing=True,
             max_instances=1,
             coalesce=True,
-            misfire_grace_time=60,
+            misfire_grace_time=TICK_GRACE_SECONDS,
+            executor=TICKS,
         )
         log.info(
             "[WATCHDOG] job registered — every %d minutes", WATCHDOG_INTERVAL_MINUTES
@@ -1169,7 +1173,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # False and merging the feature sends nothing. Interval rather than cron
     # because pickup_start is per-offer; see _run_rescue_digest_job. The
     # watchdog's guards, for the same reason it has them: max_instances=1 +
-    # coalesce so a slow run cannot overlap the next tick, and a 60s grace so
+    # coalesce so a slow run cannot overlap the next tick, and a grace so
     # a brief pause runs it late instead of skipping a window.
     # MEH-3702: the rescue morning reminder, 08:00 Israel, pilot-gated. A
     # 3h grace runs it late after a deploy pause; a later restart skips the
@@ -1220,7 +1224,8 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
             replace_existing=True,
             max_instances=1,
             coalesce=True,
-            misfire_grace_time=60,
+            misfire_grace_time=TICK_GRACE_SECONDS,
+            executor=TICKS,
         )
         log.info(
             "[RESCUE-DIGEST] job registered — every %d minutes",
@@ -1322,7 +1327,8 @@ def _register_job_staleness_check(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=300,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
 
 
@@ -1408,9 +1414,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # emails. Single-replica Railway → no DB lock needed (Phase 2A decision).
     # (The staging weekly reset takes an advisory lock anyway — MEH-3630.)
     # 10:00 UTC = 13:00 Israel — after business start, before peak hours.
-    from apscheduler.schedulers.background import BackgroundScheduler
-
-    followup_scheduler = BackgroundScheduler(timezone="UTC")
+    followup_scheduler = build_scheduler()
     register_scheduler_jobs(followup_scheduler)
     followup_scheduler.start()
     app.state.followup_scheduler = followup_scheduler

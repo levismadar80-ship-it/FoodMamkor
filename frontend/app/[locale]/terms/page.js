@@ -103,7 +103,8 @@ function renderBody(id, t) {
       return (
         <>
           <p className="mb-3">{t("sections.report.intro")}</p>
-          <ul className="list-disc ps-6 space-y-2">
+          {/* 20px between the rows: two links with a 44px hit area follow each other. */}
+          <ul className="list-disc ps-6 space-y-5">
             <li>{t("sections.report.item_button")}</li>
             <li>
               {t.rich("sections.report.item_email", {
@@ -113,7 +114,7 @@ function renderBody(id, t) {
             <li>
               {t.rich("sections.report.item_form", {
                 contactlink: (chunks) => (
-                  <Link href="/contact" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                  <Link href="/contact" className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                     {chunks}
                   </Link>
                 ),

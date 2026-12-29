@@ -104,7 +104,7 @@ export default function ProducerDashboardInsightsPage() {
   // loading branch so a failure never falls through and reads as "loading".
   if (analyticsError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <DashboardPage template="overview" title={t("nav.insights")}>
         <Card padding="xl"
           data-testid="insights-load-error"
           className="text-center"
@@ -118,7 +118,7 @@ export default function ProducerDashboardInsightsPage() {
             {t("section_errors.retry_cta")}
           </Button>
         </Card>
-      </div>
+      </DashboardPage>
     );
   }
 

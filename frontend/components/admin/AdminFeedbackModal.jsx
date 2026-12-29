@@ -6,6 +6,7 @@
  *           queues: a title, the item line, a feedback textarea, cancel and
  *           send. The copy comes from the queue's own namespace
  *           (`<ns>.modal.*`), so each queue keeps its words.
+ *           An empty note is said at the field and not sent.
  * Does NOT: send anything (the page's onSubmit does) or decide which action
  *           is open (the page's state).
  * Related:  app/[locale]/admin/experiences/page.js,
@@ -13,9 +14,12 @@
  * History:  MEH-3623 (creation: the two queues carried the same 50-line
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
+import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import SHARED from "@/lib/server-form-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
@@ -38,6 +42,13 @@ export default function AdminFeedbackModal({
 }) {
   const titleId = `${ns === "recipes" ? "recipe" : "experience"}-feedback-title`;
   const changes = action === "changes";
+  const [asked, setAsked] = useState(false);
+  const missing = asked && !feedback.trim();
+  const submit = () => {
+    setAsked(true);
+    if (feedback.trim()) return onSubmit();
+    document.getElementById(`${titleId}-field`)?.focus();
+  };
   return (
     <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy={titleId}
@@ -50,21 +61,20 @@ export default function AdminFeedbackModal({
           {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
         </Heading>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
-        <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
-          {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
-        </label>
-        <Textarea inline size="sm"
+        <Textarea size="sm"
+          label={changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
           id={`${titleId}-field`}
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
+          {...serverTextLimit(SHARED.field_max.ExperienceModerationAction.feedback)}
           rows={5}
-          className="w-full"
+          error={missing ? t(`${ns}.validate_feedback`) : undefined}
           placeholder={
             changes ? t(`${ns}.modal.changes_placeholder`) : t(`${ns}.modal.reject_placeholder`)
           }
         />
         <ActionRow className="mt-4">
-          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
+          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={submit} disabled={busy}>
             {busy ? t("common.sending") : changes ? t("common.send_notes") : t(`${ns}.modal.reject_submit`)}
           </Button>
           <Button

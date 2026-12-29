@@ -809,6 +809,10 @@ erDiagram
     producers ||--o{ billing_state_changes : "state history (MEH-3180)"
     producers ||--o{ billing_receipt_details : "name, email, consent (MEH-3180)"
     producers ||--o{ billing_receipts : "documents issued to it (MEH-3180)"
+    producers ||--o{ billing_account_entries : "charges, payments, credits (MEH-3180)"
+    producers ||--o{ billing_payment_requests : "bills, one open (MEH-3180)"
+    billing_statements ||--o{ billing_payment_requests : "billed by (MEH-3180)"
+    billing_payment_requests ||--o{ billing_account_entries : "paid for by (MEH-3180)"
     billing_statements ||--o{ billing_receipts : "paid by (MEH-3180)"
     billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
@@ -1417,6 +1421,12 @@ erDiagram
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
 > `billing_receipt_details` (24/12/2026, migration `c4e7a1d9b3f6`): on whose name
 > receipts are issued, where they are emailed, and the dated consent.
+> `billing_notices.resend_email_id` and `undelivered_at` (29/12/2026, migration
+> `b8d4f2a6c1e9`): whether the notice's email arrived.
+> `billing_account_entries` and `billing_payment_requests` (29/12/2026, migration
+> `c3a9e5d7b2f4`): the running account, and the bills. Then `d6b1f8c4a7e2`:
+> `billable_events.refunded_agorot`, `billing_adjustments.refunded_agorot`,
+> `producers.owner_joined_on` (the day its first owner took a prepared page).
 > `billing_receipts` (25/12/2026, migration `d9f2b6a4c8e1`): each receipt or
 > refund document the provider issued. Nothing writes it yet.
 

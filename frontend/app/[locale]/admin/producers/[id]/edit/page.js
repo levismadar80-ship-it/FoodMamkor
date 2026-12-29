@@ -70,6 +70,7 @@ function EditTabPanel({ value, tab, children }) {
       id={pillPanelId(TAB_PREFIX, value)}
       aria-labelledby={pillTabId(TAB_PREFIX, value)}
       hidden={tab !== value}
+      className="max-w-4xl"
     >
       {children}
     </div>
@@ -443,20 +444,22 @@ export default function EditProducerPage() {
       <EditTabPanel value="tools" tab={tab}>
         {/* MEH-2312: catalog import from the business's existing store → drafts
             the admin approves. Any status: Sandra's page is approved and live. */}
-        {/* MEH-4415: which platform the catalog lives on, from the website link. */}
-        <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
-        <AdminProductImport
-          producerId={String(id)}
-          onApproved={refreshProducer}
-          onDraftsChange={setDrafts}
-          groupsVersion={groupsVersion}
-        />
-        {/* MEH-3915: `blocked` — its save refills the details form and the
-            delivery panels, which would drop their unsaved edits. */}
-        <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
-          blocked={formUnsaved || unsavedSections.length > 0}
-          saveUrl={`/admin/producers/${id}`}
-          onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setRead((cur) => ({ ...cur, formSeed: r.data })); setFillKey((k) => k + 1); })} />
+        <div className="mb-6 space-y-6">
+          {/* MEH-4415: which platform the catalog lives on, from the website link. */}
+          <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
+          <AdminProductImport
+            producerId={String(id)}
+            onApproved={refreshProducer}
+            onDraftsChange={setDrafts}
+            groupsVersion={groupsVersion}
+          />
+          {/* MEH-3915: `blocked` — its save refills the details form and the
+              delivery panels, which would drop their unsaved edits. */}
+          <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
+            blocked={formUnsaved || unsavedSections.length > 0}
+            saveUrl={`/admin/producers/${id}`}
+            onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setRead((cur) => ({ ...cur, formSeed: r.data })); setFillKey((k) => k + 1); })} />
+        </div>
         {/* MEH-3885: another page of the same business (same phone, email,
             website, Instagram or Facebook) — listed on demand, and a
             never-published one with its own owner merged into this page. */}

@@ -9,8 +9,9 @@
  * Touches:  GET /producers/me/product-orders (through lib/product-orders.js),
  *           the toast store.
  * Does NOT: block the save or change an order: the vacation is already saved,
- *           and an accepted order stays valid. Does not throw: no orders route
- *           (flag off, 404, offline) means no warning.
+ *           and an accepted order stays valid. Does not throw: no orders to
+ *           read here (ordering off, signed out) means no warning; a read that
+ *           failed says so, since «no warning» would mean «no orders» (MEH-4467).
  * Related:  lib/product-orders.js (israelDay, dayLabel, loadAcceptedOrders),
  *           producer/dashboard/page.js (vacation), edit/SpecialHoursEditor.jsx
  * History:  MEH-3770 (creation)
@@ -22,6 +23,8 @@ import { showToast } from "@/lib/toast";
 /** How many orders the toast names before the count speaks for the rest. */
 export const LISTED = 3;
 const TOAST_MS = 12000;
+/** The answers that mean this visitor has no orders to read: signed out, not an owner, ordering off. */
+const NO_ORDERS_HERE = [401, 403, 404];
 export const ORDERS_HREF = "/producer/dashboard/orders";
 
 /**
@@ -56,15 +59,21 @@ export function onClosedDays(orders, closed) {
 /**
  * @param {Closed} closed
  * @param {{ t: (key: string, values?: Record<string, any>) => string, locale: string }} i18n
- *   `t` scoped to producer.holiday_hours.closed_day_orders (the confirm page has no dashboard texts)
+ *   `t` scoped to producer.holiday_hours.closed_day_orders
  * @returns {Promise<number>} how many orders the warning named (0 = none shown)
  */
 export async function warnClosedDayOrders(closed, { t, locale }) {
   let hit = [];
   try {
     hit = onClosedDays(await loadAcceptedOrders(), closed);
-  } catch {
-    return 0; // no orders route here: nothing to warn about
+  } catch (err) {
+    if (!NO_ORDERS_HERE.includes(/** @type {any} */ (err)?.response?.status)) {
+      showToast.info(t("check_failed"), {
+        duration: TOAST_MS,
+        action: { label: t("action"), href: ORDERS_HREF },
+      });
+    }
+    return 0;
   }
   if (hit.length === 0) return 0;
   const list = hit

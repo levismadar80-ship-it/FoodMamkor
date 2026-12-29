@@ -103,6 +103,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { currentOpener, returnFocus } from "@/lib/opener";
 import { languageOf } from "@/i18n/languages";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -282,7 +283,7 @@ export default function ProductSheet({
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
-    const prevActive = document.activeElement;
+    const opener = currentOpener();
     closeRef.current?.focus();
     const releaseScroll = acquireScrollLock(document.body);
 
@@ -294,7 +295,7 @@ export default function ProductSheet({
     return () => {
       window.removeEventListener("keydown", onKey);
       releaseScroll();
-      if (prevActive instanceof HTMLElement) prevActive.focus();
+      returnFocus(opener);
     };
   }, [onClose]);
 
@@ -307,7 +308,7 @@ export default function ProductSheet({
   }, [product?.id]);
 
   // MEH-2045: arrow-key paging lives in its OWN listener rather than being
-  // folded into the modal effect above. That effect captures `prevActive` and
+  // folded into the modal effect above. That effect captures the opener and
   // moves focus every time it re-runs, so making it depend on `index` would
   // yank focus off the chevron the moment the user pages. This one only adds
   // and removes a listener, so re-running it per index change costs nothing.

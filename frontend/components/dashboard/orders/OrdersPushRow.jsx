@@ -107,7 +107,10 @@ function useTestPush(readAgain) {
       const limited = status === TOO_MANY;
       // Dead for every alert in this browser. Kept, it would be saved again by
       // the next switch-on (subscribeToPush reuses it) and never deliver.
-      if (status === GONE) await sub?.unsubscribe().catch(() => {});
+      if (status === GONE)
+        await sub?.unsubscribe().catch(() => {
+          // The browser keeps it; the row says «failed» either way.
+        });
       setResult(limited ? "limited" : "failed");
       if (!limited) readAgain();
     } finally {

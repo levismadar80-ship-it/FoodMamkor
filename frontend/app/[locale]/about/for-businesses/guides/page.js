@@ -14,9 +14,8 @@
  */
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 import { indexGuideCards } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
 import SampleScreen from "@/components/join/SampleScreen";
@@ -33,14 +32,12 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title,
     description: t("meta_description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(title, locale),
       description: t("og_description"),
-      type: "website",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
-    },
+      path: "/about/for-businesses/guides",
+      locale,
+    }),
     alternates: buildAlternates("/about/for-businesses/guides", locale),
   };
 }

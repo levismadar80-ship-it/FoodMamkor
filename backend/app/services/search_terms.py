@@ -26,6 +26,7 @@ History:  MEH-4613 (creation, 11/12/2026).
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterable
 from datetime import date, timedelta
@@ -36,8 +37,11 @@ from sqlalchemy import delete, func, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.database import rollback_or_log
 from app.models import ProducerSearchTermMonthly
 from app.utils.clock import israel_today
+
+logger = logging.getLogger(__name__)
 
 TERM_MAX = 60
 # A term searched fewer times than this in the month is shown as «פחות מ-5»,
@@ -120,8 +124,9 @@ def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> No
             )
         )
         db.commit()
-    except Exception:  # noqa: BLE001 — telemetry is fail-open by design
-        db.rollback()
+    except Exception as exc:  # noqa: BLE001 — telemetry is fail-open by design
+        logger.warning("[SEARCH-TERMS] shown not counted: %s", type(exc).__name__)
+        rollback_or_log(db, "search terms")
 
 
 def add_step(

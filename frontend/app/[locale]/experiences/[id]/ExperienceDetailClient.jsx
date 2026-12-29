@@ -548,6 +548,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     producerName={hostName}
                     url={ex.registration_url}
                     isFull={isFull}
+                    closed={Boolean(ex.signup_closed)}
                     sessions={ex.sessions ?? []}
                     maxParty={ex.max_participants}
                     pricePerPerson={ex.price_on_request ? null : ex.price_per_person}

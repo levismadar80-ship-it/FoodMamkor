@@ -31,6 +31,7 @@ from app import pricing
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.schemas.payment_link import prepay_link, shown_timing
+from app.services import capabilities  # MEH-3180
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
@@ -188,6 +189,10 @@ def public_offers_query(
             RescueOffer.pickup_end > utc_now() + RESERVE_CLOSES_BEFORE_END,
             *public_business_clauses(),
             pilot_town_clause(ProducerLocation.city, pilot),
+            # MEH-3180: nor one of a business whose orders are stopped.
+            ProducerLocation.producer_id.notin_(capabilities.stopped_businesses())
+            if pricing.billing_is_on()
+            else true(),
             # MEH-4467: nor an item whose product was marked as alcohol since:
             # refuse_reservation refuses it.
             ~exists().where(
@@ -430,7 +435,11 @@ def offer_detail(
     # cancelled even if stock remains, and a closed window beats stock.
     if offer.status == "cancelled":
         state = "cancelled"
-    elif offer.pickup_end <= utc_now() + RESERVE_CLOSES_BEFORE_END:
+    elif (
+        offer.pickup_end <= utc_now() + RESERVE_CLOSES_BEFORE_END
+        # MEH-3180: the business takes no new paid order.
+        or capabilities.orders_stopped(db, producer.id)
+    ):
         state = "ended"
     elif offer.qty_left < 1:
         state = "sold_out"

@@ -77,6 +77,8 @@ describe("ChatWidget launcher by width (MEH-4821)", () => {
     fireEvent.click(btn());
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
     expect(screen.getByTestId("chat-launcher")).toBeVisible();
+    // MEH-4467: at once. A question typed in the first moment is not lost.
+    expect(screen.getByPlaceholderText(he.chat.input_placeholder)).toHaveFocus();
   });
 });
 

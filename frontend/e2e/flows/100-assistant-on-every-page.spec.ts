@@ -12,8 +12,7 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
  * row showed only on a phone. The pages come
  * from ../sweep-pages.ts, so a new page is checked at every width by itself.
  *
- * The business page is not here: it has its own entry, about that business
- * (02-search-producer.spec.ts).
+ * On a business page the way in is the assistant about that business.
  */
 // /favorites is on the signed-in list of the site's pages, and opens for a guest too.
 const PAGES = [...sweepPages("assistant"), "/favorites"];

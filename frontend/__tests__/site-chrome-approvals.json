@@ -4,10 +4,6 @@
       "text": "גלו",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.add_business_short": {
-      "text": "הוסיפו עסק",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.map": {
       "text": "מפה",
       "approved": "on the live site in v1.5.50"
@@ -38,10 +34,6 @@
     },
     "nav.register": {
       "text": "הרשמה",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.add_business": {
-      "text": "הוסיפו את העסק שלכם",
       "approved": "on the live site in v1.5.50"
     },
     "nav.business_question": {
@@ -76,24 +68,12 @@
       "text": "סגירת התפריט",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.menu_open": {
-      "text": "פתיחת התפריט",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.lang_switch_to_en": {
       "text": "מעבר לאנגלית",
       "approved": "on the live site in v1.5.50"
     },
     "nav.lang_switch_to_he": {
       "text": "מעבר לעברית",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.lang_he": {
-      "text": "עברית",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.lang_en": {
-      "text": "EN",
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.events": {
@@ -184,14 +164,6 @@
       "text": "מה אפשר לעשות באתר",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.footer.cta_pitch": {
-      "text": "יש לכם עסק מזון מקומי?",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.footer.cta_subpitch": {
-      "text": "הצטרפו לקהילה הראשונה של בתי עסק מקומיים בישראל",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.footer.brand_aria": {
       "text": "מהמקור, דף הבית",
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מהמקור — דף הבית»"
@@ -218,10 +190,6 @@
     },
     "nav.footer.nav_aria": {
       "text": "ניווט ראשי בפוטר",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.footer.nav_heading": {
-      "text": "ניווט",
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.group_discover_heading": {

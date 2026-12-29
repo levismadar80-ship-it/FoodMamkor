@@ -10,6 +10,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import useBackCloses from "@/lib/use-back-closes";
+import { useFocusReturn } from "@/lib/use-focus-return";
 import usePhotoSwipe from "@/lib/use-photo-swipe";
 
 /**
@@ -78,6 +79,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
   const imgError = errorIndex === index;
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
+  useFocusReturn(true); // before the focus moves in, just below
 
   useEffect(() => {
     closeRef.current?.focus();
