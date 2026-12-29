@@ -102,6 +102,18 @@ const NO_PICKS = Object.freeze({});
 const NO_FREE = [];
 
 /**
+ * Notes which saved lines are gone. When that is new, returns what says so.
+ * @param {string} producerId
+ * @param {Record<string, number>} stillThere the saved lines that can still be ordered
+ * @param {(key: string) => string} tCart
+ */
+function noteGone(producerId, stillThere, tCart) {
+  if (!noteUnavailable(producerId, stillThere)) return null;
+  const text = Object.keys(stillThere).length > 0 ? tCart("some_gone") : tCart("all_gone");
+  return () => showToast.info(text, { action: { label: tCart("title"), href: "/cart" } });
+}
+
+/**
  * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
  * @returns {OrderCart}
  */
@@ -186,14 +198,12 @@ export function useOrderCart(producer) {
       const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
       // What this read found gone, for the header's number. A failed read
       // says nothing; no menu without a failure is a business that stopped.
-      const stillThere = !preview && (loaded || !broke) ? kept(readSavedCart(producerId) ?? {}) : null;
-      const newlyGone = stillThere !== null && noteUnavailable(producerId, stillThere);
+      const saysWhatIsLeft = !preview && (loaded || !broke);
+      const tellGone = saysWhatIsLeft ? noteGone(producerId, kept(readSavedCart(producerId) ?? {}), tCart) : null;
       if (!stash || !loaded) {
         setPicks(restore);
         // Said once, when it is first noted; from /cart she just read it there.
-        if (newlyGone && first && !fromCart) {
-          showToast.info(tCart(Object.keys(stillThere ?? {}).length ? "some_gone" : "all_gone"), { action: { label: tCart("title"), href: "/cart" } });
-        }
+        if (first && !fromCart) tellGone?.();
         return;
       }
       const again = applyOrderAgain({}, stash.lines, loaded.products);

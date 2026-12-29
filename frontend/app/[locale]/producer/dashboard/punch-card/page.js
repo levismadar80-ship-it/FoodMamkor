@@ -58,6 +58,34 @@ const formOf = (/** @type {any} */ card) => ({
   reward: card.reward ?? "",
 });
 
+/** What the typed form means beside the saved card. The server refuses a raise
+ * while the card is on too: a card must not move away from a customer.
+ * @param {any} saved @param {{ active: boolean, needed: string, reward: string }} form */
+function readForm(saved, form) {
+  const start = formOf(saved);
+  const isNew = saved.needed === null;
+  const needed = parseLimit(form.needed, RANGE);
+  const moved = !isNew && typeof needed === "number" ? needed - saved.needed : 0;
+  const reward = form.reward.trim();
+  const complete = typeof needed === "number" && reward !== "";
+  const raisedWhileOn = moved > 0 && saved.active && form.active;
+  return {
+    isNew, needed, reward, complete, raisedWhileOn,
+    raised: moved > 0,
+    lowered: moved < 0,
+    dirty: form.active !== start.active || form.needed !== start.needed || form.reward !== start.reward,
+    canSave: needed !== undefined && !raisedWhileOn && (complete || !form.active),
+  };
+}
+
+/** The line under the number of orders.
+ * @param {(key: string) => string} t @param {ReturnType<typeof readForm>} read @param {boolean} staysOn */
+function neededHelp(t, { lowered, raised }, staysOn) {
+  if (lowered) return t("needed_lowered");
+  if (staysOn) return t("needed_down_only");
+  return raised ? t("needed_raised") : undefined;
+}
+
 /** @param {{ saved: any, name: string, onSaved: (card: any) => void }} props */
 function PunchCardEditor({ saved, name, onSaved }) {
   const t = useTranslations("dashboard.producer.punch_card");
@@ -69,19 +97,10 @@ function PunchCardEditor({ saved, name, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  const start = formOf(saved);
-  const dirty = form.active !== start.active || form.needed !== start.needed || form.reward !== start.reward;
+  const read = readForm(saved, form);
+  const { isNew, needed, raised, raisedWhileOn, reward, complete, canSave, dirty } = read;
   useUnsavedGuard(dirty && !busy, tDash("unsaved_guard.confirm"));
 
-  const isNew = saved.needed === null;
-  const needed = parseLimit(form.needed, RANGE);
-  const raised = !isNew && typeof needed === "number" && needed > saved.needed;
-  const lowered = !isNew && typeof needed === "number" && needed < saved.needed;
-  // The server refuses it too: a card must not move away from a customer.
-  const raisedWhileOn = raised && saved.active && form.active;
-  const reward = form.reward.trim();
-  const complete = typeof needed === "number" && reward !== "";
-  const canSave = needed !== undefined && !raisedWhileOn && (complete || !form.active);
   const change = (/** @type {Partial<typeof form>} */ patch) => {
     setForm((prev) => ({ ...prev, ...patch }));
     setDone(false);
@@ -123,7 +142,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
             value={form.needed}
             onChange={(e) => change({ needed: e.target.value })}
             error={needed === undefined || (needed === null && form.active) ? t("needed_range", RANGE) : raisedWhileOn ? t("needed_down_only") : undefined}
-            helperText={lowered ? t("needed_lowered") : saved.active && form.active ? t("needed_down_only") : raised ? t("needed_raised") : undefined}
+            helperText={neededHelp(t, read, saved.active && form.active)}
             data-testid="punch-card-needed"
           />
           <Input

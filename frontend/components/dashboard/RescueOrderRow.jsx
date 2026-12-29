@@ -58,21 +58,30 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
         <span className="block">{t("qty", { qty: order.qty })}</span>
         {payment && !payment.deposit && payState}
       </span>
-      {open ? (
-        <Button size="sm" busy={busy} onClick={() => actions.handOver(order)} data-testid="rescue-order-hand" className="shrink-0 whitespace-nowrap">
-          {t("hand_over")}
-        </Button>
-      ) : order.status === "handed" ? (
-        <span className="text-sm text-fg-muted" data-testid="rescue-order-handed">
-          {t("handed_at", { time: israelTime(order.handed_at) || "" })}
-        </span>
-      ) : (
-        <span className="text-sm text-fg-muted">{t(`status.${order.status}`)}</span>
-      )}
+      <OrderHandover order={order} open={open} busy={busy} onHandOver={() => actions.handOver(order)} />
       <AdminRowMenu touch ariaLabel={tQ("menu_aria", { item: order.pickup_code })} items={menu} />
       {/* A deposit says more than fits beside the button: a line of its own. */}
       {payment?.deposit && <span className="basis-full text-sm text-fg-muted">{payState}</span>}
     </li>
+  );
+}
+
+/** «אשר מסירה» while the bag waits, and what became of it after.
+ * @param {{ order: any, open: boolean, busy: boolean, onHandOver: () => void }} props */
+function OrderHandover({ order, open, busy, onHandOver }) {
+  const t = useTranslations("rescue.dashboard");
+  if (open) {
+    return (
+      <Button size="sm" busy={busy} onClick={onHandOver} data-testid="rescue-order-hand" className="shrink-0 whitespace-nowrap">
+        {t("hand_over")}
+      </Button>
+    );
+  }
+  if (order.status !== "handed") return <span className="text-sm text-fg-muted">{t(`status.${order.status}`)}</span>;
+  return (
+    <span className="text-sm text-fg-muted" data-testid="rescue-order-handed">
+      {t("handed_at", { time: israelTime(order.handed_at) || "" })}
+    </span>
   );
 }
 

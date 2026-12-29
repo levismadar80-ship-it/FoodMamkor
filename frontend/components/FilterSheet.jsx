@@ -213,6 +213,63 @@ const APPLY_KEY = {
 // A stable default: a fresh [] per render would change on every render.
 const NO_RAIL_KEYS = [];
 
+/**
+ * `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+ * no full set to fall back on, and a failed list ends the wait too. Once seen
+ * in this opening, it does not go back to waiting.
+ * @param {boolean} open @param {boolean} hold
+ */
+function useGroupsWait(open, hold) {
+  const [seen, setSeen] = useState(false);
+  if (open && !hold && !seen) setSeen(true);
+  if (!open && seen) setSeen(false);
+  return hold && !seen;
+}
+
+/**
+ * The desktop panel's height, by the room under it.
+ * @param {boolean} open
+ * @param {import("react").RefObject<HTMLDivElement | null>} panelRef
+ * @param {import("react").RefObject<HTMLDivElement | null>} bodyRef
+ */
+function usePanelFit(open, panelRef, bodyRef) {
+  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
+  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
+  // full sheet ran 10px past the window's bottom edge. Cap it by where it
+  // actually starts — the same viewport measure as ui/Popover.jsx.
+  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
+  useLayoutEffect(() => {
+    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    /** @param {string} name a length in px kept on <html> */
+    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    // An unanswered cookie banner stands over the panel's buttons.
+    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
+      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
+    const fit = () => {
+      const el = panelRef.current;
+      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
+    };
+    fit();
+    // A bar in the middle of the screen leaves the panel half its height. The
+    // bar sticks under the header, so the page moves up by what is missing and
+    // the panel opens whole (as Airbnb's home does); it never moves further.
+    const el = panelRef.current;
+    const body = bodyRef.current;
+    if (el && body && el.closest("[data-top-bar]")) {
+      const hidden = body.scrollHeight - body.clientHeight;
+      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
+      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
+      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
+    }
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
+  }, [open, panelRef, bodyRef]);
+}
+
 export default function FilterSheet({
   open,
   onClose,
@@ -277,12 +334,7 @@ export default function FilterSheet({
   };
 
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
-  // `beforeGroups` waits for as long as it takes: unlike the numbers, there is
-  // no full set to fall back on, and a failed list ends the wait too.
-  const [groupsSeen, setGroupsSeen] = useState(false);
-  if (open && !holdBeforeGroups && !groupsSeen) setGroupsSeen(true);
-  if (!open && groupsSeen) setGroupsSeen(false);
-  const groupsWait = holdBeforeGroups && !groupsSeen;
+  const groupsWait = useGroupsWait(open, holdBeforeGroups);
   const holdChoices = choices === "hold" || groupsWait;
   // This opening began by waiting: the panel keeps the height it opened with.
   const [held, setHeld] = useState(false);
@@ -369,41 +421,7 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
-  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
-  // full sheet ran 10px past the window's bottom edge. Cap it by where it
-  // actually starts — the same viewport measure as ui/Popover.jsx.
-  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
-  useLayoutEffect(() => {
-    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
-    /** @param {string} name a length in px kept on <html> */
-    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-    // An unanswered cookie banner stands over the panel's buttons.
-    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
-      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
-    const fit = () => {
-      const el = panelRef.current;
-      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
-    };
-    fit();
-    // A bar in the middle of the screen leaves the panel half its height. The
-    // bar sticks under the header, so the page moves up by what is missing and
-    // the panel opens whole (as Airbnb's home does); it never moves further.
-    const el = panelRef.current;
-    const body = bodyRef.current;
-    if (el && body && el.closest("[data-top-bar]")) {
-      const hidden = body.scrollHeight - body.clientHeight;
-      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
-      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
-      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
-    }
-    window.addEventListener("resize", fit);
-    window.addEventListener("scroll", fit, { passive: true });
-    return () => {
-      window.removeEventListener("resize", fit);
-      window.removeEventListener("scroll", fit);
-    };
-  }, [open]);
+  usePanelFit(open, panelRef, bodyRef);
 
   if (!open) return null;
 
