@@ -1,6 +1,6 @@
 ---
 name: mehamakor-whatsapp-messages
-description: "כתיבת הודעות וואטסאפ שהאתר שולח (תבניות מטא). Use before writing or changing a WhatsApp template."
+description: "Use before writing or changing a WhatsApp message the site sends (Meta template)."
 ---
 
 # WhatsApp messages the site sends
