@@ -20,7 +20,7 @@ import { W, H, curve, nib, oneShape, slab } from "./print-kit";
 /** @typedef {"bread"|"cakes"|"kitchen"|"pickles"|"drinks"|"care"|"market"} TableScene */
 /** One thing on the table: where it stands and how big.
  * @typedef {(x: number, b: number, s: number, t: Tools) => Piece[]} Thing */
-/** @typedef {{ cloth: (t: Tools) => Piece[], big: [Thing, Thing], small: Thing[] }} Table */
+/** @typedef {{ cloth: (t: Tools) => Piece[], back: [Thing, Thing], front: [Thing, Thing, Thing] }} Table */
 
 /** The table's far edge. */
 export const TABLE_Y = 1396;
@@ -65,63 +65,48 @@ function boards({ r, c }) {
 /** @param {Parameters<typeof stamp>[0]} name @param {number} [k] its size next to the others @returns {Thing} */
 const thing = (name, k = 1) => (x, b, s, t) => [groundShadow(x, b, s * k * 0.42, t), ...stamp(name, x, b, s * k, t)];
 
-/** @type {Record<TableScene, Table>} */
+/** @param {number} k how light @param {Tones} ink @returns {Tones} */
+const soft = (k, ink) => Object.fromEntries(Object.entries(ink).map(([name, tone]) => [name, tone * k]));
+
+/** @type {Thing} A basket with three baguettes standing in it. */
+const breadBasket = (x, b, s, t) => [...[-0.2, 0.02, 0.22].flatMap((at) => stamp("baguetteBread", x + at * s, b - s * 0.3, s * 0.8, t)), ...thing("basket")(x, b, s, t)];
+/** @type {Thing} */
+const jar = (x, b, s, t) => pickleJar(x, b, s * 0.8, t);
+/** @type {Thing} */
+const squash = (x, b, s, t) => pumpkin(x, b - s * 0.3, s * 0.5, t);
+/** At sunset there is no green ink. In the fields that is the hour; food has to
+ * look like food, so here green is made of yellow and indigo.
+ * @param {Tools} t @returns {Tools} */
+const withGreens = (t) => (t.c.leaf.green ? t : { ...t, c: { ...t.c, leaf: { yellow: 1, indigo: 0.5 }, light: { yellow: 1, indigo: 0.2 }, lettuce: { yellow: 1, indigo: 0.3 } } });
+
+/** The cloth is pale, so that the food on it is what one sees.
+ * @type {Record<TableScene, Table>} */
 const TABLES = {
-  bread: {
-    cloth: boards,
-    big: [thing("bread", 0.95), (x, b, s, t) => [...[-0.2, 0.02, 0.22].flatMap((at) => stamp("baguetteBread", x + at * s, b - s * 0.3, s * 0.8, t)), ...thing("basket")(x, b, s, t)]],
-    small: [thing("croissant"), thing("bread", 0.9), thing("croissant")],
-  },
-  cakes: {
-    cloth: ({ c }) => checks(c.pale, c.red),
-    big: [cake, cake],
-    small: [thing("cupcake"), thing("strawberry", 0.7), thing("cupcake")],
-  },
-  kitchen: {
-    cloth: ({ c }) => checks(c.crumb, c.warm),
-    big: [pot, pot],
-    small: [thing("tomato", 0.8), (x, b, s, t) => pumpkin(x, b - s * 0.3, s * 0.48, t), thing("bellPepper", 0.85)],
-  },
-  pickles: {
-    cloth: boards,
-    big: [(x, b, s, t) => pickleJar(x, b, s * 0.86, t), (x, b, s, t) => pickleJar(x, b, s * 0.86, t)],
-    small: [(x, b, s, t) => pickleJar(x, b, s * 0.8, t), thing("bellPepper", 0.85), thing("tomato", 0.8)],
-  },
-  drinks: {
-    cloth: boards,
-    big: [bottle, bottle],
-    small: [thing("wineGlass"), thing("grapes", 0.9), thing("lemon", 0.75)],
-  },
-  care: {
-    cloth: ({ c }) => checks(c.purpleLight, c.purple),
-    big: [thing("candle"), thing("lotionBottle")],
-    small: [thing("soap", 0.8), thing("candle", 0.9), thing("pottedPlant")],
-  },
-  market: {
-    cloth: ({ c }) => checks(c.light, c.leaf),
-    big: [thing("basket"), thing("pottedPlant")],
-    small: [thing("lemon", 0.8), thing("pottedPlant"), thing("lemon", 0.8)],
-  },
+  bread: { cloth: boards, back: [breadBasket, thing("bread", 0.8)], front: [thing("bread", 0.95), thing("croissant"), thing("croissant", 0.9)] },
+  cakes: { cloth: ({ c }) => checks(soft(0.5, c.pale), soft(0.42, c.red)), back: [cake, thing("cupcake", 0.8)], front: [thing("cupcake", 0.85), thing("strawberry"), cake] },
+  kitchen: { cloth: ({ c }) => checks(soft(0.6, c.crumb), soft(0.4, c.warm)), back: [pot, squash], front: [thing("lemon"), thing("tomato"), thing("pottedPlant", 0.95)] },
+  pickles: { cloth: boards, back: [jar, thing("pottedPlant", 0.8)], front: [thing("tomato", 0.85), thing("lemon"), jar] },
+  drinks: { cloth: boards, back: [bottle, bottle], front: [thing("grapes", 0.9), thing("lemon"), thing("wineGlass")] },
+  care: { cloth: ({ c }) => checks(soft(0.4, c.purpleLight), soft(0.4, c.purple)), back: [thing("pottedPlant", 0.9), thing("lotionBottle", 0.9)], front: [thing("candle", 0.8), thing("soap"), thing("candle")] },
+  market: { cloth: ({ c }) => checks(soft(0.4, c.light), soft(0.4, c.leaf)), back: [thing("basket", 0.9), thing("pottedPlant", 0.9)], front: [thing("bread", 0.85), thing("lemon"), thing("tomato", 0.9)] },
 };
 
-/** Where the small things stand: [x, feet, size]. The sign is between them. */
-const PLACES = [
-  [70, 1486, 74], [182, 1472, 70], [898, 1472, 70], [1010, 1486, 74],
-  [60, 1590, 100], [1022, 1590, 100],
-  [402, 1866, 122], [540, 1884, 126], [680, 1866, 122],
-];
+/** Where they stand: [x, feet, size]. Two tall ones behind the sign, up against
+ * the sky on both sides of the sun; three in front, no two sides alike. */
+const BACK = [[164, 1552, 296], [938, 1534, 296]];
+const FRONT = [[236, 1858, 230], [452, 1884, 150], [836, 1866, 262]];
 
-/** @param {TableScene} scene @param {Tools} t @returns {{ mid: Piece[], near: Piece[] }} */
-export function laidTable(scene, t) {
-  const { cloth, big, small } = TABLES[scene];
+/** @param {TableScene} scene @param {Tools} tools @returns {{ mid: Piece[], near: Piece[] }} */
+export function laidTable(scene, tools) {
+  const t = withGreens(tools);
+  const { cloth, back, front } = TABLES[scene];
   return {
     mid: [],
     near: [
       ...cloth(t),
       { path: slab(-10, TABLE_Y - 4, W + 20, 9), ink: t.c.dark },
-      ...PLACES.flatMap(([x, b, s], i) => small[i % small.length](x, b, s, t)),
-      ...big[0](168, 1868, 250, t),
-      ...big[1](912, 1868, 250, t),
+      ...BACK.flatMap(([x, b, s], i) => back[i](x, b, s, t)),
+      ...FRONT.flatMap(([x, b, s], i) => front[i](x, b, s, t)),
     ],
   };
 }

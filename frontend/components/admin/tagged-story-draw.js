@@ -206,8 +206,8 @@ function sunRays() {
   return rays;
 }
 
-/** A board nailed to two posts, as wide as the handle needs.
- * On a table the posts stand on two feet; in a field they are in the ground.
+/** A board as wide as the handle needs: nailed to two posts in a field, and on
+ * a table a small board standing by itself, over its own shadow.
  * @param {number} width @param {import("./story-print/print-kit").Rng} r @param {boolean} table */
 function woodSign(width, r, table) {
   const [x0, x1] = [MID - width / 2, MID + width / 2];
@@ -225,7 +225,9 @@ function woodSign(width, r, table) {
   );
   return {
     board: cut(edge, r, 2, 3),
-    posts: oneShape(...[-0.32, 0.32].map((at) => nib([[MID + width * at, 1580], [MID + width * at + 2, 1650], [MID + width * at - 1, 1735]], () => 9)), ...(table ? [-0.32, 0.32] : []).map((at) => blob(MID + width * at, 1738, 62, 13, r, 1.5, 12))),
+    posts: table
+      ? blob(MID, 1602, width * 0.53, 17, r, 2, 18)
+      : oneShape(...[-0.32, 0.32].map((at) => nib([[MID + width * at, 1580], [MID + width * at + 2, 1650], [MID + width * at - 1, 1735]], () => 9))),
     grain: oneShape(...grain),
     nails: oneShape(...[-0.44, 0.44].map((at) => blob(MID + width * at, 1535, 5.5, 5.5, r, 0.4, 8))),
   };
@@ -375,13 +377,14 @@ function underTheInk(ctx, sky, photo, s) {
   lay();
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
-  ctx.drawImage(sky, 0, 0, W, H);
+  // The painted skies end where the hills begin; a table's edge is lower.
+  ctx.drawImage(sky, 0, 0, W, isTable(s.scene) ? H * 1.14 : H);
   ctx.restore();
   for (const shape of [...s.inSky, s.ring]) inside(ctx, shape, lay);
   // A little larger than the sun: a thin line on a photo's border stays out.
   inside(ctx, s.sun, () => drawCover(ctx, photo, SUN.x - SUN.r - 8, SUN.y - SUN.r - 8, SUN.r * 2 + 16, SUN.r * 2 + 16));
   const { hills, props } = s;
-  const solid = [...props.mid, ...props.air].filter((piece) => !piece.line && !piece.over && !piece.within).map((piece) => piece.path);
+  const solid = [...props.mid, ...(isTable(s.scene) ? props.near : []), ...props.air].filter((piece) => !piece.line && !piece.over && !piece.within).map((piece) => piece.path);
   for (const shape of [...(isTable(s.scene) ? [] : [hills.far, hills.mid]), hills.field, ...s.cypresses, ...solid]) inside(ctx, shape, lay);
 }
 
