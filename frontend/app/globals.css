@@ -1083,6 +1083,27 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     line-height: 44px;
   }
 }
+/* Sapir 29/12/2026: + and − are two circles, like the map's other buttons
+   (MiniMap.jsx, the «near me» button), not Leaflet's square box. The extra
+   class outranks leaflet.css, which loads later and rounds first and last. */
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar a {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid theme("borderColor.border");
+  border-radius: 9999px;
+  box-shadow: theme("boxShadow.lg");
+}
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar a:not(.leaflet-disabled) {
+  color: theme("textColor.primary");
+}
 /* MEH-953: Leaflet paints its buttons and the credit strip white with fixed
    colours, two white boxes on a dark map. Tokens, so both follow the theme.
    Colour only; one step more specific than leaflet.css, which loads later. */

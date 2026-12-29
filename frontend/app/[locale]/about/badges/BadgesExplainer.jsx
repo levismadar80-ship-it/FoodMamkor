@@ -135,7 +135,7 @@ export default function BadgesExplainer() {
     <section className="min-h-svh bg-background text-text">
       <article data-testid="badges-explainer" className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
-          <PageTitle kind="page" tone="primary" className="mb-5">
+          <PageTitle kind="page" className="mb-5">
             {t("h1")}
           </PageTitle>
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>

@@ -357,7 +357,7 @@ export default async function GuideArticle({
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}
           </p>
-          <PageTitle kind="page" tone="primary" className="mb-3">
+          <PageTitle kind="page" className="mb-3">
             {title}
           </PageTitle>
           {subtitle ? (

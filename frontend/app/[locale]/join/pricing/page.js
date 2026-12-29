@@ -112,7 +112,7 @@ export default async function PricingPage({ params }) {
         <header className="mb-8 sm:mb-10 sm:text-center">
           <SeedMark size={56} className="mb-4 hidden sm:mx-auto sm:block" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
+          <PageTitle kind="hero" className="mb-5 text-balance">
             {t("h1")}
           </PageTitle>
           <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>

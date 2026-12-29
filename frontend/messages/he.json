@@ -191,7 +191,7 @@
       "passkey_last": "בפעם הקודמת",
       "or": "או",
       "no_account": "אין עדיין חשבון?",
-      "register_cta": "הרשמה ←",
+      "register_cta": "הרשמה",
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "התחברות עם Google מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
       "oauth_terms_apple": "התחברות עם Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
@@ -447,7 +447,7 @@
         "actions": {
           "next": "הבא ←",
           "back": "שלב קודם",
-          "submit": "הצטרפו ←",
+          "submit": "הצטרפו",
           "submitting": "בשליחה…",
           "write_later": "אני אכתוב אחר כך",
           "edit_description": "ערכו תיאור",
