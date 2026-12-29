@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1474 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -98,7 +98,7 @@
 | `producer_staff` | 15 | producer_locations, producers, users |
 | `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 7 | producers, users |
-| `producers` | 153 | products, users |
+| `producers` | 150 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -2185,15 +2185,11 @@
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
 | `kashrut_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `delivery_cities` | `TEXT[]` | NOT NULL | server: `{}` |  | business |
-| `is_available_today` | `BOOLEAN` | NOT NULL | server: `false` |  | business |
-| `availability_status` | `VARCHAR(20)` | yes |  |  | business |
 
 **CHECK**
 
 - `ck_producers_amounts`: `delivery_min_order >= 0 AND delivery_fee >= 0 AND free_delivery_above >= 0 AND delivery_days_min >= 0 AND delivery_days_max >= 0`
 - `delivery_excluded_requires_nationwide`: `delivery_nationwide OR delivery_excluded_cities = '{}'::text[]`
-- `delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)`
 - `producer_cuisine_styles_cap`: `cardinality(cuisine_styles) <= 3`
 - `producer_kind_values`: `kind IN ('producer', 'organizer')`
 - `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0 OR sells_at_markets`

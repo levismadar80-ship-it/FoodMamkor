@@ -47,7 +47,6 @@ UNREADABLE = {
     "outbound_messages.status",
     "outreach_leads.status",
     "producer_name_change_requests.status",
-    "producers.availability_status",
     "producers.availability_state",
     "producers.status",
     "producers.video_status",

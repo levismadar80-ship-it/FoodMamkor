@@ -79,7 +79,6 @@ producer_name_change_requests.reason
 producer_reviews.edited_after_hidden_at
 producers.ambassador
 producers.availability_confirmed_at
-producers.availability_status
 producers.by_arrangement
 producers.changes_requested_at
 producers.claim_link_sent_at
@@ -88,7 +87,6 @@ producers.cuisine_styles
 producers.custom_questions
 producers.declaration_version
 producers.declared_at
-producers.delivery_cities
 producers.delivery_days_max
 producers.delivery_days_min
 producers.delivery_min_order
@@ -109,7 +107,6 @@ producers.grass_fed
 producers.import_consented_at
 producers.import_source_url
 producers.in_season_until
-producers.is_available_today
 producers.is_recommended
 producers.is_test
 producers.kashrut_dairy

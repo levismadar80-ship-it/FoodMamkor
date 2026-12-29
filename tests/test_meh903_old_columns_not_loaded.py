@@ -1,79 +1,91 @@
 """
-MEH-903 / MEH-2273 — the three old producer columns are on their way out.
-
-A deploy runs the migration while the previous server still answers. If that
-server's SELECT or INSERT names a dropped column, every business page, list and
-signup fails until it is replaced. So the ORM first stops naming them (this
-change) and they are dropped only in a later release. This file goes away with
-the columns.
+Module:   test_meh903_old_columns_not_loaded
+Purpose:  The three old producer columns are gone from the table, the revision
+          that drops them keeps every business row, and its way back gives a
+          table that the release before it can write to.
+Touches:  the test database only, in one rolled-back transaction.
+Related:  backend/alembic/versions/20261229_0900_8ec6d047f15a_meh903_drop_old_producer_columns.py
+          · docs/MIGRATIONS.md (the release-earlier step this file used to hold)
+History:  MEH-903 / MEH-2273 (creation: the ORM stops naming them; then the drop)
 """
 
 import pytest
-from sqlalchemy import event, select, text
+from _meh4467_alembic_ops import TestOps, load_revision
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
+from app.database import engine
 from app.models.models import Producer
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import make_producer
 
-OLD = ("is_available_today", "availability_status", "delivery_cities")
-
-
-@pytest.mark.parametrize("column", OLD)
-def test_a_business_query_does_not_name_the_old_column(column):
-    assert f"producers.{column}" not in str(select(Producer))
-
-
-@pytest.mark.parametrize(
-    "path", ["/producers", "/producers/{id}", "/producers/me", "/admin/producers"]
+OLD = {"is_available_today", "availability_status", "delivery_cities"}
+CHECK = "delivery_nationwide_xor_cities"
+revision = load_revision(
+    "20261229_0900_8ec6d047f15a_meh903_drop_old_producer_columns.py"
 )
-def test_the_main_reads_never_load_an_old_column(client, db, path):
-    owner = make_user(
-        db,
-        email="o903@test.co.il",
-        role="producer" if path.endswith("/me") else "admin",
-    )
-    producer = make_producer(db, delivery_cities=["חיפה"])
-    owner.producer_id = producer.id
-    db.commit()
-    url, headers = path.format(id=producer.id), auth_header(owner)
-    selects = []
-
-    def seen(_conn, _cursor, statement, *_rest):
-        if "FROM producers" in statement:
-            selects.append(statement)
-
-    engine = db.get_bind()
-    event.listen(engine, "before_cursor_execute", seen)
-    try:
-        res = client.get(url, headers=headers)
-    finally:
-        event.remove(engine, "before_cursor_execute", seen)
-    assert res.status_code == 200, res.text
-    assert any("producers.name" in s for s in selects), "no business was loaded"
-    for column in OLD:
-        assert not [s for s in selects if f"producers.{column}" in s]
 
 
-def test_a_new_business_does_not_name_an_old_column(db):
-    inserts = []
-
-    def seen(_conn, _cursor, statement, *_rest):
-        if statement.startswith("INSERT INTO producers "):
-            inserts.append(statement)
-
-    engine = db.get_bind()
-    event.listen(engine, "before_cursor_execute", seen)
-    try:
-        producer = make_producer(db)
-    finally:
-        event.remove(engine, "before_cursor_execute", seen)
-    assert inserts, "no business was written"
-    # RETURNING included: SQLAlchemy asks for a mapped column's server default.
-    for column in OLD:
-        assert not [s for s in inserts if column in s]
-    row = db.execute(
+def _held(conn) -> tuple[set[str], bool]:
+    """(which old columns the table has, whether it has the CHECK)"""
+    columns = conn.execute(
         text(
-            "SELECT delivery_cities, is_available_today FROM producers WHERE id = :id"
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = 'producers'"
+        )
+    ).scalars()
+    check = conn.execute(
+        text(
+            "SELECT count(*) FROM pg_constraint "
+            "WHERE conname = :c AND conrelid = 'producers'::regclass"
         ),
-        {"id": producer.id},
-    ).one()
-    assert tuple(row) == ([], False)
+        {"c": CHECK},
+    ).scalar_one()
+    return OLD & set(columns), bool(check)
+
+
+@pytest.fixture
+def conn(db, monkeypatch):
+    make_producer(db, name="משק העמודות", delivery_cities=["חיפה"])
+    db.commit()  # the session holds no lock while the shape changes
+    with engine.connect() as c:
+        trans = c.begin()
+        monkeypatch.setattr(revision, "op", TestOps(c))
+        try:
+            yield c
+        finally:
+            trans.rollback()
+
+
+def test_the_model_has_no_old_column():
+    assert not OLD & set(Producer.__table__.c.keys())
+    assert CHECK not in {c.name for c in Producer.__table__.constraints}
+
+
+def test_back_and_forward_keeps_the_businesses(conn):
+    assert _held(conn) == (set(), False)
+    revision.downgrade()
+    assert _held(conn) == (OLD, True)
+    row = "SELECT delivery_cities, is_available_today, availability_status FROM producers"
+    assert conn.execute(text(row)).all() == [([], False, None)]
+    revision.upgrade()
+    assert _held(conn) == (set(), False)
+    names = conn.execute(text("SELECT name FROM producers")).scalars().all()
+    assert names == ["משק העמודות"]
+
+
+def test_the_way_back_restores_the_check_too(conn):
+    revision.downgrade()
+    with pytest.raises(IntegrityError, match=CHECK):
+        conn.execute(
+            text(
+                "UPDATE producers SET offers_delivery = true, "
+                "delivery_nationwide = true, delivery_cities = '{חיפה}'"
+            )
+        )
+
+
+def test_a_business_page_answers_without_them(client, db):
+    producer = make_producer(db, delivery_cities=["חיפה"])
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["id"] == str(producer.id)
+    assert not OLD & set(body)

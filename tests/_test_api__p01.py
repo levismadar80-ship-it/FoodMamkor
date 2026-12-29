@@ -6,7 +6,6 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
-from sqlalchemy import text
 
 from app.models.models import Producer
 from app.models.models import User
@@ -675,15 +674,14 @@ class TestAuth:
         assert producer.has_physical_location is False
         assert producer.offers_delivery is True
         assert producer.delivery_nationwide is True
-        # MEH-1838 chunk A / Phase 0: delivery_cities is dead (MEH-903 A) —
-        # a nationwide registration correctly leaves it untouched too.
+        # MEH-1838 chunk A / Phase 0: the cities are delivery_areas rows
+        # (MEH-903) — a nationwide registration writes none.
         assert producer.delivery_areas == []
 
     def test_register_producer_city_list_persists_shape(self, client, db):
         """The flat city list must land as delivery_areas rows — the ONLY
         store producer_listing.py's delivery-city match reads
-        (producer_listing.py:258) — not the dead delivery_cities column
-        (Phase 0, MEH-903 A)."""
+        (producer_listing.py:258)."""
         from app.models.models import Producer
 
         resp = client.post(
@@ -700,17 +698,11 @@ class TestAuth:
         producer = db.query(Producer).filter(Producer.name == "חוות שרה").first()
         assert producer.offers_delivery is True
         assert producer.delivery_nationwide is False
-        # The dead column stays empty — proves the write did NOT go there.
-        old = db.scalar(
-            text("SELECT delivery_cities FROM producers WHERE id = :id"),
-            {"id": producer.id},
-        )
-        assert old == []
         assert {da.city for da in producer.delivery_areas} == {"חיפה", "ירושלים"}
 
     def test_register_producer_nationwide_and_city_list_both_set_422(self, client):
-        """Mirrors the DB CHECK delivery_nationwide_xor_cities — mutually
-        exclusive, blocked client-side before it ever reaches the CHECK."""
+        """Nationwide and a city list are mutually exclusive. The schema is the
+        only guard since MEH-903 dropped the old column with its DB CHECK."""
         resp = client.post(
             "/auth/register/producer",
             json={

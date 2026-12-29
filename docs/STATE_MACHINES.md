@@ -326,7 +326,6 @@ section above when it has transitions worth drawing.
 | Column | Section |
 |---|---|
 | `producers.status` | 2 |
-| `producers.availability_status` | legacy column, replaced by the availability enum and waiting for its drop migration |
 | `experiences.status` | 3 |
 | `experiences.moderation_status` | 3 |
 | `registrations.status` | 3 |

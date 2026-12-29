@@ -720,7 +720,6 @@ producers.admin_notes	business	a business page
 producers.ambassador	business	a business page
 producers.availability_confirmed_at	business	a business page
 producers.availability_state	business	a business page
-producers.availability_status	business	a business page
 producers.avg_rating	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
@@ -735,7 +734,6 @@ producers.custom_questions	business	a business page
 producers.dismissed_hints	business	dashboard tips the owner hid (MEH-4463), no personal data
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
-producers.delivery_cities	business	a business page
 producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
@@ -772,7 +770,6 @@ producers.id	business	a business page
 producers.images	business	a business page
 producers.in_season_until	business	a business page
 producers.instagram	business	a business page
-producers.is_available_today	business	a business page
 producers.is_recommended	business	a business page
 producers.is_test	business	a business page
 producers.kashrut_badges	business	a business page

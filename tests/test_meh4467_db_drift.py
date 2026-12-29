@@ -75,6 +75,10 @@ def conn(db, monkeypatch):
     )
     with deploy.connect() as c:
         trans = c.begin()
+        # The table as it was at this revision: 8ec6d047f15a dropped the column later.
+        c.execute(
+            text("ALTER TABLE producers ADD COLUMN availability_status varchar(20)")
+        )
         monkeypatch.setattr(revision, "op", TestOps(c))
         try:
             yield c

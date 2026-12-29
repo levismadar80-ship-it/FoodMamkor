@@ -347,7 +347,7 @@ NO_EDITOR = "no dashboard editor sends it; the owner's PUT ignores it"
 # test_meh1856_closed_write_paths.py checks that the owner's PUT does ignore some of them.
 BUSINESS_SKIP = {
     "farmer_declaration_accepted": "a confirm box; the stored answer is a date",
-    "delivery_cities": "legacy column, written by nobody (delivery_areas is the store)",
+    "delivery_cities": "short form of delivery_areas, stored by nobody (delivery_areas is the store)",
     "delivery_area_cities": "short form of delivery_areas, sent on admin create only",
 }
 OWNER_SKIP = BUSINESS_SKIP | {

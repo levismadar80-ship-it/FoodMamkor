@@ -8,7 +8,6 @@ after adding items, the missing fee: two dead ends in a row.
 """
 
 import pytest
-from sqlalchemy import text
 
 from app.models.models import DeliveryArea
 from app.models.product_orders import ProducerOrderSettings
@@ -67,19 +66,6 @@ def test_a_city_without_its_own_fee_and_no_business_fee_offers_pickup_only(
 def test_a_fee_with_no_city_served_offers_pickup_only(client, db, flag_on):
     shop = Shop(db)
     _delivers(db, shop, fee=20, cities=())
-    assert _ways(client, shop) == {"pickup"}
-
-
-def test_the_old_city_list_serves_nobody(client, db, flag_on):
-    # MEH-903: producers.delivery_cities is on its way out; only delivery_areas
-    # rows (or nationwide) say where she delivers.
-    shop = Shop(db)
-    _delivers(db, shop, fee=20, cities=())
-    db.execute(
-        text("UPDATE producers SET delivery_cities = ARRAY['חיפה'] WHERE id = :id"),
-        {"id": shop.producer.id},
-    )
-    db.commit()
     assert _ways(client, shop) == {"pickup"}
 
 

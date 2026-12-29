@@ -6,7 +6,6 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
-from sqlalchemy import text
 
 from app.services import people_photos
 from app.services.image_ownership import owner_key
@@ -750,14 +749,10 @@ class TestVacationBadgeClear:
     and reading it there would be reading the validator's own output.
 
     So the setups below put the producer on vacation the way every app write
-    path does — `availability_state = "on_vacation"` — instead of poking the
-    legacy column, which no code has written since chunk 3a. The invariant
+    path does — `availability_state = "on_vacation"` — the only column there
+    is since MEH-903 dropped the legacy one. The invariant
     under test is unchanged and still asserted: an expired vacation must not be
     served, neither as a status nor as a date.
-
-    `test_a_legacy_only_vacation_row_is_ignored` pins the other half of that
-    change deliberately, so the behaviour is a recorded decision rather than a
-    silent consequence.
     """
 
     def test_set_vacation_with_future_date(self, client, db):
@@ -816,36 +811,6 @@ class TestVacationBadgeClear:
         assert body["vacation_until"] is not None
 
     # MEH-2758: removed with the legacy endpoint it exercised (POST /producers/me/availability).
-
-    def test_a_legacy_only_vacation_row_is_ignored(self, client, db):
-        """MEH-2271, pinned deliberately: the legacy COLUMN no longer speaks.
-
-        A row carrying availability_status='vacation' with the enum left at its
-        default is the shape the two tests above used to build, and it is the
-        shape a pre-chunk-3a row froze into. Nothing writes it any more and
-        nothing reads it: the response reports what the ENUM says.
-
-        This is the intended consequence of making the enum the single
-        authority, recorded here rather than discovered later from a
-        mysteriously green suite. It is safe because the desync between the two
-        was measured at 0 of 29 rows on staging (06/09) before the switch — had
-        it been non-zero, those rows would have needed a backfill first.
-        """
-        from datetime import timedelta
-        producer = make_producer(db)
-        db.execute(
-            text("UPDATE producers SET availability_status = 'vacation' WHERE id = :id"),
-            {"id": producer.id},
-        )
-        producer.vacation_until = israel_today() + timedelta(days=3)
-        db.commit()
-        assert producer.availability_state == "accepting_orders"
-
-        body = client.get(f"/producers/{producer.id}").json()
-        assert body["availability_state"] == "accepting_orders"
-        # MEH-2272: and the stale column value has no field to leak through.
-        assert "availability_status" not in body
-        assert "is_available_today" not in body
 
     def test_switching_away_from_vacation_clears_date(self, client, db):
         """Setting state to accepting_orders must clear vacation_until."""
