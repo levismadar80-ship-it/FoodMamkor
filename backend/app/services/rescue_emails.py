@@ -108,6 +108,7 @@ class ReservationEmail:
     # MEH-4467: the language she reads. `seller`, `address` and the day words
     # are already in it; the business's own note is as the business wrote it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the reservation, for a late send
 
 
 def send_reservation_email(
@@ -115,7 +116,13 @@ def send_reservation_email(
 ) -> None:
     subject, body, html_body = render_reservation_email(m)
     send_email(
-        to, subject, body, html=html_body, test_cause=test_cause, kind="rescue_reserved"
+        to,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="rescue_reserved",
+        about=m.about,
     )
 
 

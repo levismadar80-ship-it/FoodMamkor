@@ -58,9 +58,15 @@ STALE_AFTER = timedelta(days=2)
 # These say «היום» or «מחר», counted from the day they were queued: after that
 # Israel day they are wrong, so they are dropped (a quota hold lasts into the
 # next day, email_quota_wait). KIND / REMINDER_KIND / EVENING_REMINDER_KIND of
-# owner_tomorrow_email.py and rescue_reminders.py.
+# owner_tomorrow_email.py and rescue_reminders.py, and the sign-ups' «מחר»
+# (registration_emails.py), which a late run may send close to midnight.
 SAME_DAY_KINDS = frozenset(
-    {"owner_orders_tomorrow", "rescue_reminder", "rescue_reminder_eve"}
+    {
+        "owner_orders_tomorrow",
+        "registration_reminder",
+        "rescue_reminder",
+        "rescue_reminder_eve",
+    }
 )
 BATCH = 25
 # Set by the worker's SIGTERM handler (app/worker.py): the batch ends between
@@ -86,11 +92,13 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
     reply_to: str | None = None,
     test_cause: bool = False,
     row_id: uuid.UUID | None = None,
+    about: str | None = None,
 ) -> None:
     """Owe one email. Adds the row to the caller's transaction; never commits.
 
     `row_id`: an id the caller derives from the cause, so the primary key
     itself refuses a second email about it (product_order_unreached_alert.py).
+    `about`: what it is about (booking_still_true.cause_ref), checked before each send.
 
     MEH-2952: an email caused by a test row is not queued at all — the same
     "nothing is sent" as `send_email(test_cause=True)`, logged the same way.
@@ -119,6 +127,7 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
             body=body,
             html=html,
             reply_to=reply_to,
+            about=about,
             send_after=utc_now(),
             **({"id": row_id} if row_id is not None else {}),
         )
@@ -128,7 +137,7 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
 def _clear(row: EmailOutbox) -> None:
     """A finished row keeps its kind, outcome and times — never the address or
     the words."""
-    row.to_email = row.subject = row.body = row.html = row.reply_to = None  # type: ignore[assignment]
+    row.to_email = row.subject = row.body = row.html = row.reply_to = row.about = None  # type: ignore[assignment]
 
 
 def _finish(row: EmailOutbox, outcome: str, now: datetime) -> None:
@@ -166,12 +175,18 @@ def _is_stale(row: EmailOutbox, now: datetime) -> bool:
     return today > queued
 
 
-def _handle(row: EmailOutbox, now: datetime) -> str:
+def _handle(db: Session, row: EmailOutbox, now: datetime) -> str:
     """Send one row and mark it. Returns the outcome; on "unconfigured" the
     row is NOT touched (the caller rolls back)."""
     if _is_stale(row, now):
         _finish(row, "stale", now)
         return "stale"
+    # MEH-4467. Lazy: its checks import modules that import this one.
+    from app.services.email_still_true import still_true
+
+    if not still_true(db, row, now):
+        _finish(row, "not_relevant", now)
+        return "not_relevant"
     # A retry of a send that timed out but left is not a second email.
     with email_service.idempotent_send(f"email-outbox/{row.id}"):
         outcome = email_service.send_email_result(
@@ -237,7 +252,7 @@ def dispatch_due(
             break
         row_id = row.id
         try:
-            outcome = _handle(row, row_now)
+            outcome = _handle(db, row, row_now)
             if outcome == _WAIT:
                 db.rollback()
                 log.error(

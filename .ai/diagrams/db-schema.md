@@ -523,6 +523,7 @@ erDiagram
         text body "nullable; cleared when finished"
         text html "nullable; cleared when finished"
         string reply_to "nullable; cleared when finished"
+        string about "nullable; the row it speaks of, registration:<id> (MEH-4467); cleared when finished"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved by a retry"
         int attempts "max 5, backoff 2 min doubling"

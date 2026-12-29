@@ -1,0 +1,412 @@
+"""MEH-4467: an email that waited in the queue is checked again before it goes
+out (app/services/email_still_true.py).
+
+Each case plays the real thing: the email is written by the site's own code,
+its first send fails, something happens, and the queue gets another turn.
+"""
+
+from datetime import timedelta
+
+import pytest
+from app.models import DeliveryArea
+from app.models.email_outbox import EmailOutbox
+from app.models.models import (
+    DeliveryWaitlistEntry,
+    GroupBuy,
+    GroupBuyCommit,
+    GroupBuyWaitlist,
+    Registration,
+    RescueOrder,
+)
+from app.services import (
+    delivery_waitlist,
+    email,
+    email_outbox,
+    email_still_true,
+    group_buy_notifications,
+    registration_reminders,
+    registration_waitlist,
+    rescue_reminders,
+)
+from app.services.email_log import EMAIL_KINDS
+from app.services.group_buy_pickup_text import pickup_lines
+from app.utils.clock import israel_today, utc_now
+
+from tests.conftest import auth_header, make_user
+from tests.test_email_quota_wait import DOWN, QUOTA, resend  # noqa: F401 — a fixture
+from tests.test_meh3227_delist_cascade import _business, _event, _signup
+from tests.test_meh3610_group_buy_bag_parity import _make_group_buy, _producer_user
+from tests.test_meh4019_by_arrangement import _join as _interest
+from tests.test_meh4019_by_arrangement import _put, _s, _workshop
+from tests.test_rescue import _seed_offer, rescue_on, shop  # noqa: F401, F811 — fixtures
+
+HER = "her@gmail.com"
+
+# Every email kind that has no check, and why. A new kind fails the test below
+# until it gets a check in email_still_true.CHECKS or a line here.
+NO_CHECK = {
+    "a fact that stays true": """
+        registration_cancelled registration_dropped rescue_cancelled prepay_refund
+        group_buy_cancelled group_buy_expired group_buy_closed_business welcome
+        page_merged owner_detach review_reply suggester_thanks contact_message
+        brand_post_live brand_post_failed access_request blocked_orders_customer
+        blocked_orders_business order_repeat_skipped_business
+        order_repeat_skipped_buyer order_repeat_stopped_business
+        order_repeat_stopped_buyer""",
+    "says what changed in a pickup, half an hour late at most": "pickup_updated",
+    "a secret or an account notice; never waits in the queue": """
+        verify_email password_reset password_changed passkey_changed email_changed
+        duplicate_signup account_deleted admin_app_connected staff_invite
+        owner_invite owner_invite_code order_destination_verify
+        delivery_host_confirm newsletter_confirm""",
+    "a mailing or a nudge; never waits in the queue": """
+        holiday_hours page_freshness pending_nudge submit_nudge weekly_summary
+        onboarding_2 onboarding_3 onboarding_4 onboarding_5 review_new
+        review_request cart_reminder newsletter_welcome campaign order_sample
+        name_change_approved name_change_rejected""",
+    "an order's message: product_order_news.still_relevant": """
+        order_new_order order_copy order_business_reminder order_buyer_cancelled
+        order_buyer_cant_come order_change_accepted order_buyer_thanks
+        order_expired order_change_unanswered order_change order_received
+        order_confirmed order_ready order_closed order_no_show
+        order_items_removed""",
+    "true on its day only: email_outbox.SAME_DAY_KINDS": "owner_orders_tomorrow",
+    "to the admin": """
+        admin_report admin_new_business admin_business_ready
+        admin_business_resubmitted admin_sensitive_edit admin_claim_link_request
+        admin_ops_alert admin_stale_pages admin_digest""",
+    "not decided yet: a business's page, being built in its own PR": """
+        submission_received producer_approved producer_changes_requested
+        producer_rejected page_hidden""",
+    "not decided yet: a late one can still contradict what happened since": """
+        owner_document_expiry recipe_approved recipe_changes recipe_rejected
+        experience_approved experience_changes experience_rejected
+        kashrut_approved kashrut_rejected video_approved video_rejected
+        slot_freed back_in_stock""",
+}
+
+
+def test_every_kind_has_a_check_or_a_reason():
+    listed = [kind for kinds in NO_CHECK.values() for kind in kinds.split()]
+    assert len(listed) == len(set(listed)), "a kind is listed twice"
+    both = set(listed) & set(email_still_true.CHECKS)
+    assert not both, f"has a check, so it needs no reason: {both}"
+    assert set(listed) | set(email_still_true.CHECKS) == set(EMAIL_KINDS)
+
+
+# ---------- the queue and the check ----------
+
+
+@pytest.fixture()
+def out(monkeypatch, resend):  # noqa: F811 — the fixture
+    """[(kind, text)] of what really left, in order. `resend["answers"]` first."""
+    left = []
+    real = email._call_resend
+
+    def call(client, params):
+        answer = real(client, params)
+        left.append((params["tags"][0]["value"], params["text"]))
+        return answer
+
+    monkeypatch.setattr(email, "_call_resend", call)
+    return left
+
+
+def _later(db, **after):
+    """The queue's next turn; twice, for an email queued by the first."""
+    db.expire_all()
+    now = utc_now() + timedelta(**(after or {"minutes": 3}))
+    email_outbox.dispatch_due(db, now=now)
+    email_outbox.dispatch_due(db, now=now)
+    return [
+        (r.kind, r.last_error)
+        for r in db.query(EmailOutbox).filter(EmailOutbox.outcome == "skipped")
+    ]
+
+
+def _kinds(out):
+    return [kind for kind, _ in out]
+
+
+def _site_event(db, **over):
+    producer, owner = _business(db)
+    event = _event(db, producer, **over)
+    event.registration_method = "site_form"
+    db.commit()
+    return event, owner
+
+
+def _sign_up(client, event, email_address=HER, **more):
+    body = {
+        "name": "דנה כהן",
+        "phone": "0501234567",
+        "email": email_address,
+        "party_size": 1,
+        "consent": True,
+    }
+    r = client.post(f"/events/{event.id}/registrations", json=body | more)
+    assert r.status_code == 201, r.text
+
+
+def _quota_day(db, resend):  # noqa: F811
+    """Everything queued now meets the quota and waits."""
+    db.expire_all()
+    for _ in range(db.query(EmailOutbox).filter_by(outcome="pending").count()):
+        resend["answers"] = [QUOTA]
+        email_outbox.dispatch_due(db, now=utc_now() + timedelta(seconds=5), limit=1)
+
+
+def test_a_check_that_breaks_never_costs_the_email(db, resend, out, monkeypatch):  # noqa: F811
+    def broken(db, _row, _now):
+        db.execute(email_outbox.EmailOutbox.__table__.select().where("nonsense"))
+
+    monkeypatch.setitem(email_still_true.CHECKS, "visitor_confirmation", broken)
+    email_outbox.enqueue_email(db, "visitor_confirmation", HER, "נושא", "גוף")
+    db.commit()
+    _later(db)
+    assert _kinds(out) == ["visitor_confirmation"]
+
+
+@pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
+def test_an_email_queued_before_the_column_goes_out(db, resend, out, kind):  # noqa: F811
+    email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף")
+    db.commit()
+    _later(db)
+    assert _kinds(out) == [kind]
+
+
+@pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
+def test_the_cause_was_deleted(db, resend, out, kind):  # noqa: F811
+    causes = ("registration", "rescue_order", "group_buy", "group_buy_commit")
+    for what in (*causes, "delivery_waitlist"):
+        about = f"{what}:00000000-0000-4000-8000-000000000000"
+        email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף", about=about)
+    db.commit()
+    dropped = _later(db)
+    # One cause is this kind's own; about any other the check raises, and the
+    # email goes out (test_a_check_that_breaks_never_costs_the_email).
+    assert dropped == [(kind, "not_relevant")]
+
+
+# ---------- sign-ups ----------
+
+
+def test_she_cancelled_before_her_confirmation_left(client, db, resend, out):  # noqa: F811
+    event, _ = _site_event(db)
+    _sign_up(client, event)
+    _quota_day(db, resend)
+    token = db.query(Registration).one().cancel_token
+    assert client.post(f"/registrations/{token}/cancel").status_code == 200
+    dropped = _later(db, hours=2)
+    assert _kinds(out) == ["registration_cancelled"]
+    assert sorted(dropped) == [
+        ("owner_new_registration", "not_relevant"),
+        ("visitor_confirmation", "not_relevant"),
+    ]
+
+
+def test_nothing_happened_and_both_leave(client, db, resend, out):  # noqa: F811
+    event, _ = _site_event(db)
+    _sign_up(client, event)
+    _quota_day(db, resend)
+    assert _later(db, hours=2) == []
+    assert sorted(_kinds(out)) == ["owner_new_registration", "visitor_confirmation"]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"event_date": (israel_today() + timedelta(days=20)).isoformat()},
+        {"event_time": "21:45"},
+        {"location": "הברוש 9"},
+    ],
+    ids=["date", "hour", "place"],
+)
+def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, edit):  # noqa: F811
+    event, owner = _site_event(db)
+    _sign_up(client, event)
+    _quota_day(db, resend)
+    r = client.put(f"/events/{event.id}", json=edit, headers=auth_header(owner))
+    assert r.status_code == 200, r.text
+    told = _kinds(out)
+    assert told in (["registration_moved"], ["registration_updated"])
+    _later(db, hours=2)
+    # The news of the change stands; the old date never follows it.
+    assert _kinds(out) == [*told, "owner_new_registration"]
+
+
+def test_the_reminder_after_she_cancelled(db, resend, out):  # noqa: F811
+    producer, _ = _business(db)
+    reg = _signup(db, _event(db, producer, days=1), HER)
+    resend["answers"] = [DOWN]
+    assert registration_reminders.send_registration_reminders(db) == 1
+    reg.status = "cancelled"
+    db.commit()
+    assert _later(db) == [("registration_reminder", "not_relevant")]
+    assert out == []
+
+
+@pytest.mark.parametrize("taken", [True, False])
+def test_the_offered_place_was_taken(client, db, resend, out, taken):  # noqa: F811
+    event, _ = _site_event(db, max_participants=1)
+    waiting = _signup(db, event, HER)
+    waiting.status = "waitlisted"
+    db.commit()
+    offers = registration_waitlist.offer_open_places(db, event)
+    db.commit()
+    assert len(offers) == 1
+    resend["answers"] = [DOWN]
+    to, message, url, test_cause = offers[0]
+    registration_waitlist.send_waitlist_offer(to, message, url, test_cause=test_cause)
+    if taken:
+        _signup(db, event, "other@gmail.com")
+    _later(db)
+    assert _kinds(out) == ([] if taken else ["waitlist_offer"])
+
+
+def test_a_date_that_closed_gives_her_the_next_one(client, db, resend, out):  # noqa: F811
+    host, ex = _workshop(db)
+    assert _interest(client, ex, HER).status_code == 201
+    _later(db)
+    out.clear()
+    first, second = (israel_today() + timedelta(days=d) for d in (9, 16))
+    r = _put(client, host, ex, sessions=[_s(first)])
+    assert r.status_code == 200, r.text
+    _quota_day(db, resend)
+    r = _put(client, host, ex, sessions=[_s(second)])
+    assert r.status_code == 200, r.text
+    _later(db, hours=2)
+    assert _kinds(out) == ["interest_date_opened"]
+    assert f"{second:%d.%m.%Y}" in out[0][1]
+
+
+# ---------- surprise bags ----------
+
+
+@pytest.mark.parametrize("cancels", [True, False])
+def test_the_pickup_code_after_a_cancel(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    resend,  # noqa: F811
+    out,
+    cancels,
+):
+    offer = _seed_offer(db, shop["location"])
+    user = make_user(db, email=HER)
+    db.commit()
+    resend["answers"] = [DOWN, DOWN]
+    r = client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 201, r.text
+    order = db.query(RescueOrder).one()
+    if cancels:
+        r = client.post(f"/rescue/orders/{order.id}/cancel", headers=auth_header(user))
+        assert r.status_code == 200, r.text
+    _later(db)
+    late = {"rescue_reserved"} & set(_kinds(out))
+    assert late == (set() if cancels else {"rescue_reserved"})
+    assert "rescue_business" not in _kinds(out) or not cancels
+
+
+def test_the_bag_reminder_after_the_pickup_ended(db, shop, resend, out):  # noqa: F811
+    offer = _seed_offer(db, shop["location"])
+    user = make_user(db, email=HER)
+    order = RescueOrder(offer_id=offer.id, user_id=user.id, qty=1, pickup_code="1234")
+    db.add(order)
+    db.commit()
+    rescue_reminders._queue(
+        db, "rescue_reminder", [order], utc_now(), "BAG_TODAY_SUBJECT"
+    )
+    offer.pickup_start = utc_now() - timedelta(hours=1)
+    offer.pickup_end = utc_now() + timedelta(minutes=1)
+    db.commit()
+    assert _later(db) == [("rescue_reminder", "not_relevant")]
+
+
+# ---------- group buys ----------
+
+
+@pytest.fixture()
+def group(db):
+    producer, _ = _producer_user(db, email="gb-owner@gmail.com")
+    gb = _make_group_buy(
+        db, producer, status="funded", deadline=utc_now() + timedelta(days=3)
+    )
+    gb.pickup_starts_at = utc_now() + timedelta(days=5)
+    gb.pickup_ends_at = gb.pickup_starts_at + timedelta(hours=3)
+    user = make_user(db, email=HER)
+    db.add(GroupBuyCommit(group_buy_id=gb.id, user_id=user.id, quantity=1))
+    db.commit()
+    return gb
+
+
+def _tell_goal(gb):
+    window = pickup_lines(gb.pickup_starts_at, gb.pickup_ends_at, None, None)
+    group_buy_notifications.notify_participant_funded(
+        HER, str(gb.title), "מאפייה", str(gb.id), "", pickup=window
+    )
+
+
+def _leave(db, gb):
+    db.query(GroupBuyCommit).delete()
+
+
+def _below(db, gb):
+    db.get(GroupBuy, gb.id).status = "open"
+
+
+def _move_pickup(db, gb):
+    gb = db.get(GroupBuy, gb.id)
+    gb.pickup_starts_at += timedelta(days=1)
+    gb.pickup_ends_at += timedelta(days=1)
+
+
+@pytest.mark.parametrize("happened", [None, _leave, _below, _move_pickup])
+def test_the_group_reached_its_goal(db, group, resend, out, happened):  # noqa: F811
+    resend["answers"] = [QUOTA]
+    _tell_goal(group)
+    if happened:
+        happened(db, group)
+    db.commit()
+    _later(db, hours=2)
+    assert _kinds(out) == ([] if happened else ["group_buy_goal_reached"])
+
+
+@pytest.mark.parametrize("full", [True, False])
+def test_a_freed_place_in_a_group(db, group, resend, out, full):  # noqa: F811
+    member = db.query(GroupBuyCommit).one()
+    db.add(GroupBuyWaitlist(group_buy_id=group.id, user_id=member.user_id))
+    group.max_participants = 1 if full else 2
+    db.commit()
+    resend["answers"] = [DOWN]
+    group_buy_notifications.send_waitlist_place(HER, str(group.title), str(group.id))
+    _later(db)
+    assert _kinds(out) == ([] if full else ["group_buy_waitlist_place"])
+
+
+# ---------- the delivery waiting list ----------
+
+
+@pytest.mark.parametrize("happened", ["nothing", "she left", "town closed"])
+def test_the_business_delivers_to_her_town(db, resend, out, happened):  # noqa: F811
+    producer, _ = _business(db)
+    area = DeliveryArea(producer_id=producer.id, city="חיפה")
+    db.add(area)
+    producer.offers_delivery = True
+    delivery_waitlist.add_entry(db, producer, email=HER, city="חיפה", user=None)
+    db.commit()
+    resend["answers"] = [DOWN]
+    delivery_waitlist.notify_cities(db, producer.id, ["חיפה"])
+    assert out == [] and db.query(EmailOutbox).count() == 1
+    if happened == "she left":
+        db.query(DeliveryWaitlistEntry).delete()
+    if happened == "town closed":
+        db.delete(db.merge(area))
+    db.commit()
+    _later(db)
+    assert _kinds(out) == (["delivery_city_opened"] if happened == "nothing" else [])
