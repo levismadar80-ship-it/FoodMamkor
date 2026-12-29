@@ -63,7 +63,7 @@ async function finger(css) {
   const web = await call("GET", `${S}/context`).catch(() => null);
   if (!web) return tap(css); // chromedriver on a computer
   const spot = await js(`const r = arguments[0].getBoundingClientRect(), v = visualViewport;
-    return { words: arguments[0].innerText.trim().split("\n")[0].trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
+    return { words: arguments[0].innerText.trim().split(/\\n/)[0].trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
     if (JSON.parse(CAPS).platformName === "iOS") {
@@ -125,10 +125,10 @@ async function look(name) {
 
 /** The send button on the live site in a few looks. Opens the form only, nothing is sent. */
 async function labelProbe(url) {
-  const foot = at("order-sheet-footer"), span = `${at("order-sheet-send")} > span`;
+  const btn = at("order-sheet-send");
   const looks = {
-    asis: "", shape: "", span: `${span}{will-change:transform}`, foot: `${foot}{position:relative!important}`,
-    layer: `${foot}{will-change:transform}`, noanim: ".enter-sheet{animation:none!important}", asis2: "",
+    asis: "", btn: `${btn}{will-change:transform}`, fade: `${btn}{will-change:opacity}`, rel: `${btn}{position:relative}`,
+    foot: `${at("order-sheet-footer")}{position:static!important}`, asis2: "",
   };
   for (const [name, rule] of Object.entries(looks)) {
     await call("POST", `${S}/url`, { url });
@@ -138,6 +138,7 @@ async function labelProbe(url) {
     await tap(at("order-bar-open"));
     await seen(at("order-sheet"));
     await pause(3_000);
+    if (name === "foot") await js("document.querySelector(arguments[0]).scrollIntoView({ block: 'end', behavior: 'instant' })", btn);
     await look(`label-${name}`);
   }
   await js("localStorage.clear(); sessionStorage.clear()"); // the round fills its own cart
