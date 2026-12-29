@@ -240,11 +240,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # («pricing.page.early_ends» in frontend/messages) waits for Sapir's words,
     # and the date is hers to set. The line goes when both are there.
     "terms11-launch-end-published",
-    # /privacy says the receipt details are kept seven years from the end of
-    # the tax year (billing_receipts in frontend/messages). Nothing deletes a
-    # row after that; the only delete is of a business never asked to pay
-    # (services/billing_receipt_details.py forget_unused).
-    "receipt-details-deleted-after-seven-years",
+    # /privacy says an address is kept only until the email leaves, and that a
+    # deleted account's details go at once (frontend/messages privacy). The
+    # last summary of a page that was deleted keeps its address for up to 90
+    # days (services/billing_closing.py ADDRESS_KEPT). The sentence is Sapir's.
+    "privacy-names-the-last-summary-address",
     # MEH-4843: business terms §4 «unpaid» names the surprise bag among what
     # closes only since TERMS_VERSION 2026-12v10. A business that
     # accepted an earlier version was never told: the written notice before

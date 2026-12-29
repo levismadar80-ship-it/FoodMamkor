@@ -375,6 +375,26 @@ class BillingStateChange(Base):
     )
 
 
+class BillingLastLetter(Base):
+    """Where the last summary of a deleted page is sent, for as long as it may
+    have to be sent again (services/billing_closing.py). The one place an
+    address outlives its page before a receipt exists, so the row goes as soon
+    as nothing more can be sent."""
+
+    __tablename__ = "billing_last_letters"
+
+    statement_id = sa.Column(
+        UUID(as_uuid=True),
+        sa.ForeignKey("billing_statements.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    email = sa.Column(sa.String(255), nullable=False)
+    # The deleted page's name: the email opens with it.
+    business = sa.Column(sa.String(255), nullable=False)
+    created_at = _created_at()
+    updated_at = _updated_at()
+
+
 class BillingReceiptDetails(Base):
     """On whose name a business's receipts are issued, where they are emailed,
     and its dated consent to get them that way. A change closes the row

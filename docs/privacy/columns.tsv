@@ -111,6 +111,11 @@ billing_adjustments.refunded_agorot	business	how much a business says it gave ba
 billing_adjustments.statement_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.status	business	a correction to a business's monthly statement and its reason
 billing_adjustments.updated_at	business	a correction to a business's monthly statement and its reason
+billing_last_letters.business	business	the name of a deleted page, to open its last monthly statement if that has to be sent again
+billing_last_letters.created_at	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.email	identity	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.statement_id	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.updated_at	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
 billing_notices.about	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.bounces	business	how many times a billing notice came back; a number
 billing_notices.created_at	business	a written billing notice sent to a business: which one and when, no address and no text

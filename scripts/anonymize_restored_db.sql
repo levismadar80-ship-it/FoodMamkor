@@ -162,6 +162,11 @@ UPDATE billing_receipt_details SET
     payer_name = 'redacted',
     email = 'receipts-' || id::text || '@example.com';
 
+-- MEH-3180: where a deleted page's last summary is sent again.
+UPDATE billing_last_letters SET
+    email = 'last@example.com',
+    business = 'redacted';
+
 -- MEH-3180: the link opens the real document, with the registered name on it.
 UPDATE billing_receipts SET
     document_url = 'https://example.com/receipt';

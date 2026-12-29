@@ -373,6 +373,8 @@ class SummaryLetter(NamedTuple):
     subject: str
     body: str
     test: bool
+    # Who the email opens with.
+    business: str
 
 
 def _days_to_report(statement: Any) -> date:
@@ -380,6 +382,20 @@ def _days_to_report(statement: Any) -> date:
     today = as_utc(utc_now()).astimezone(ISRAEL_TZ).date()
     prices = pricing.PRICE_LISTS[statement.price_list_version]
     return today + timedelta(days=prices.dispute_days)
+
+
+def letter_to(
+    statement: Any,
+    business: str,
+    address: str,
+    *,
+    leaving: bool = False,
+    test: bool = False,
+) -> SummaryLetter:
+    subject, body = build_summary_email(
+        business, statement, _days_to_report(statement), leaving=leaving
+    )
+    return SummaryLetter(address, subject, body, test, business)
 
 
 def write_letter(
@@ -391,11 +407,13 @@ def write_letter(
     if owner is None or not billing_mail.bounces_are_reported():
         logger.error("[BILLING-MONTH] no owner email for a summary, or no bounces")
         return None
-    subject, body = build_summary_email(
-        str(producer.name), statement, _days_to_report(statement), leaving=leaving
+    return letter_to(
+        statement,
+        str(producer.name),
+        str(owner.email),
+        leaving=leaving,
+        test=bool(owner.is_test or producer.is_test),
     )
-    test = bool(owner.is_test or producer.is_test)
-    return SummaryLetter(str(owner.email), subject, body, test)
 
 
 def told(statement: Any) -> None:
@@ -600,6 +618,7 @@ def run_billing_month_job() -> None:
     then write, send and close the monthly summaries. Nothing on Shabbat or a
     festival; the next day covers it."""
     from app.database import SessionLocal
+    from app.services.billing_closing import send_last_summaries
     from app.services.billing_unmarked_orders import follow_up_unmarked_orders
 
     if not pricing.BILLING_NOTICES_OPEN or is_rest_day(israel_today()):
@@ -615,7 +634,7 @@ def run_billing_month_job() -> None:
         billing_mail.take_back_undelivered(db)  # before anything closes on it
         db.commit()
         written = write_statements(db)
-        sent = send_summaries(db)
+        sent = send_summaries(db) + send_last_summaries(db)
         closed = close_summaries(db)
         credited = credit_cancelled(db)
         db.commit()
