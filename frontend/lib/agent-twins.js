@@ -17,12 +17,10 @@ import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { localePrefix } from "../i18n/languages.js";
+import { MESSAGES } from "../i18n/messages.js";
 import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "./ai-assistants";
 import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
-
-const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
 /** Owner-written text as plain Markdown text: no heading, quote or list of its own. */
 const asText = (s) => oneLine(s).replace(/^([#>*+-]|\d+\.)/, "\\$1");
@@ -71,7 +69,7 @@ const SECTION_URLS = {
 };
 
 /** The steps of an assistant that has its own; the rest share `item_custom`. */
-const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", "item_chatgpt"] };
+const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", "item_chatgpt"], Antigravity: ["item_antigravity"] };
 
 /**
  * «How to connect» as lines: on the page each step sits under an assistant's
@@ -152,8 +150,8 @@ function businessRow(p) {
  */
 export function buildBusinessMd(p, locale, now = new Date()) {
   const path = encodeURI(producerPath(p) || "");
-  const url = locale === "he" ? `${SITE_URL}${path}` : `${SITE_URL}/${locale}${path}`;
-  const names = CATEGORY_NAMES[locale];
+  const url = `${SITE_URL}${localePrefix(locale)}${path}`;
+  const names = MESSAGES[locale].category_names ?? {};
   const cats = (p.categories || []).map((c) => names[c?.slug]).filter(Boolean);
   const texts = [twinStatusLine(p, locale, now), asText(p.short_description), asText(p.description)];
   return join([

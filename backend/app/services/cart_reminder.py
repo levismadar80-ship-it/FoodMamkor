@@ -8,7 +8,8 @@ Touches:  DB tables saved_carts, cart_reminder_consents,
           services/email.send_email_result (List-Unsubscribe headers).
 Does NOT: run on a clock (services/cart_reminder_job.py), or read the
           browser's copy (frontend/lib/order-cart-saved.js). Never sends
-          without a consent row in the current wording: a reminder to buy is
+          without a consent row in the current wording, or in one of
+          CART_REMINDER_STILL_HOLD (saved_carts.py): a reminder to buy is
           advertising under s. 30A of the Communications Law, so it needs
           prior consent to advertising, the sender's name and contact,
           «פרסומת» at the start of the subject and a way out in every email.
@@ -36,6 +37,7 @@ from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
+    CART_REMINDER_STILL_HOLD,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
@@ -48,13 +50,17 @@ from app.services.advertising_mail import (
     SENDER_LINE,
     sender_line_html,
 )
-from app.services.email import send_email_result
+from app.services.email import idempotent_send, send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
 from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.product_order_copy import order_item_text
-from app.services.product_order_menu import menu_product_clause, takes_site_orders
+from app.services.product_order_menu import (
+    menu_product_clause,
+    on_break_with_no_dates,
+    takes_site_orders,
+)
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
 
@@ -144,7 +150,7 @@ def _consent_holds() -> Any:
     return and_(
         CartReminderConsent.withdrawn_at.is_(None),
         CartReminderConsent.consent_version.in_(
-            tuple(CART_REMINDER_CONSENT_VERSIONS.values())
+            (*CART_REMINDER_CONSENT_VERSIONS.values(), *CART_REMINDER_STILL_HOLD)
         ),
     )
 
@@ -485,7 +491,11 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)
-    if producer is None or not takes_site_orders(db, producer):
+    if (
+        producer is None
+        or not takes_site_orders(db, producer)
+        or on_break_with_no_dates(db, producer, now)
+    ):
         return "closed"
     lines = orderable_lines(db, producer, dict(cart.picks or {}))
     if not lines:
@@ -501,16 +511,18 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         page_link(producer, lines),
         email_link_token.token_page(UNSUBSCRIBE_PATH, token),
     )
-    outcome = send_email_result(
-        str(user.email),
-        reminder_subject(business),
-        plain,
-        html=html,
-        test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
-        kind=EMAIL_KIND,
-        headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
-        reply_to=ADVERTISING_REPLY_TO,
-    )
+    # A failed send is released and tried again; one that timed out may have left.
+    with idempotent_send(f"cart-reminder/{cart.id}"):
+        outcome = send_email_result(
+            str(user.email),
+            reminder_subject(business),
+            plain,
+            html=html,
+            test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
+            kind=EMAIL_KIND,
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
+            reply_to=ADVERTISING_REPLY_TO,
+        )
     if outcome in _RETRY:
         _release(db, cart, before)  # type: ignore[arg-type]
     return outcome

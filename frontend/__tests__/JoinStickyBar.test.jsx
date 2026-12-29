@@ -129,11 +129,13 @@ describe("visibility", () => {
 });
 
 describe("content", () => {
-  it("the meta line and one «פותחים חנות» to the same target as the hero", () => {
+  it("its own line and one «פותחים חנות» to the same target as the hero", () => {
     renderPage();
     heroPassed();
     closingFar();
-    expect(bar().textContent).toContain(he.join.meta_line);
+    expect(bar().textContent).toContain(he.join.sticky_line);
+    // MEH-4821: the hero and the benefits say «חינם» while the bar is up.
+    expect(bar().textContent).not.toContain("חינם");
     const cta = screen.getByTestId("join-sticky-cta");
     expect(cta.textContent).toBe(he.join.cta);
     expect(cta.getAttribute("href")).toMatch(/\/register\/producer$/);

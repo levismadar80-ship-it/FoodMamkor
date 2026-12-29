@@ -126,6 +126,14 @@ status = "active"
 set_in = ["github:variable"]
 purpose = "Optional repo variable: off stops merge-queue batches from running the full test suite; unset means they run it (MEH-3694)."
 
+[vars.CI]
+owner = "platform"
+integration = "github-actions"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to true by GitHub Actions on every run. The site build reads it to keep browser source maps for the third-party licences check."
+
 [vars.CI_MODE]
 owner = "ci"
 integration = "github"

@@ -259,9 +259,8 @@ async def upload_avatar(
         configure_cloudinary()
         # MEH-375: fixed public_id per user with overwrite=True so a
         # re-upload reuses the same Cloudinary slot instead of creating a
-        # new asset and orphaning the previous one. PATCH /users/me still
-        # needs an explicit destroy hook (chunk F) for the case where the
-        # user swaps avatar_url without going through this endpoint.
+        # new asset and orphaning the previous one. PATCH /users/me destroys
+        # it when the user removes the photo (MEH-4856).
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,

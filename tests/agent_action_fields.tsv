@@ -1,0 +1,105 @@
+# The fields of a form that its AI tool does not take under the same name (MEH-2109).
+# Checked by tests/test_meh2109_agent_actions.py for every «tool:» / «partial:» row of
+# agent_actions.tsv: a field added to the route's body and not to the tool fails CI
+# until it has a row here. The business page and product forms are held the same way
+# by test_meh2109_owner_mcp_write_parity.py.
+#
+# <METHOD /path, or * for every form>\t<field>\t<decision>
+# decision: as: <the tool's argument>  |  todo: <what>  |  no: <why>
+*	seen	no: MEH-3625, what a form was opened with, not a detail of the record
+PATCH /group-buys/{group_buy_id}/status	expected_status	no: the tool fills it from the status it previewed
+PATCH /producers/me/recipes/{recipe_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
+POST /events	image_url	no: photos are added in the dashboard (Sapir 13/12)
+POST /events	lat	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
+POST /events	lng	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
+POST /experiences	address	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+POST /experiences	course_meetings	todo: a course of several meetings
+POST /experiences	image_url	no: photos are added in the dashboard (Sapir 13/12)
+POST /experiences	lat	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+POST /experiences	lng	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+POST /group-buys	bulk_min_units	todo: cheaper price from a certain quantity
+POST /group-buys	bulk_price_per_unit	todo: cheaper price from a certain quantity
+POST /group-buys	pickup_location_id	todo: which of her places the pickup is at
+POST /group-buys	price_tiers	todo: cheaper price from a certain quantity
+POST /producers/me/locations	address	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/locations	is_primary	as: make_primary
+POST /producers/me/locations	lat	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/locations	lng	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/locations	location_precision	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
+POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
+POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
+POST /producers/me/product-orders/{order_id}/paid	paid	as: action
+POST /producers/me/recipes	image_url	no: photos are added in the dashboard (Sapir 13/12)
+POST /product-orders	channel	no: which link brought the buyer (?src=), read by the site itself
+POST /product-orders	code	no: the phone is proven by her connected account
+POST /product-orders	customer_name	no: taken from her connected account
+POST /product-orders	idempotency_key	no: the tool sets it from the confirm token
+POST /product-orders	phone	no: taken from her connected account
+POST /product-orders	producer_id	as: slug
+POST /product-orders	repeat_weekly	todo: repeat the order every week
+POST /product-orders/quote	producer_id	as: slug
+POST /product-orders/status	token	no: the link a guest opens her order with; an agent uses order_id under her account
+POST /product-orders/status/accept-change	token	no: the link a guest opens her order with; an agent uses order_id under her account
+POST /product-orders/status/cancel	token	no: the link a guest opens her order with; an agent uses order_id under her account
+POST /rescue/offers	item_image_url	no: photos are added in the dashboard (Sapir 13/12)
+POST /rescue/offers	price_agorot	as: price_ils
+POST /rescue/offers	value_max_agorot	as: value_max_ils
+POST /rescue/offers	value_min_agorot	as: value_min_ils
+PUT /events/{event_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
+PUT /events/{event_id}	lat	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
+PUT /events/{event_id}	lng	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
+PUT /experiences/{experience_id}	address	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	course_meetings	todo: a course of several meetings
+PUT /experiences/{experience_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	is_recurring	todo: turn a one-time workshop into a recurring one
+PUT /experiences/{experience_id}	lat	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	lng	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	location_type	todo: move a workshop between home and a public place
+PUT /producers/me/locations/{location_id}	address	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+PUT /producers/me/locations/{location_id}	is_primary	as: make_primary
+PUT /producers/me/locations/{location_id}	lat	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+PUT /producers/me/locations/{location_id}	lng	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+PUT /producers/me/locations/{location_id}	location_precision	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+PUT /producers/me/order-settings	min_order_agorot	as: min_order_ils
+PUT /producers/me/order-settings	shipping_enabled	todo: shipping by courier
+PUT /producers/me/order-settings	shipping_fee_agorot	todo: shipping by courier
+PUT /producers/me/order-settings	shipping_free_above_agorot	todo: shipping by courier
+PUT /producers/me/order-settings	shipping_transit_days	todo: shipping by courier
+PATCH /producers/me/products/ordering	in_stock	no: update_product has it
+PATCH /producers/me/products/ordering	is_orderable	as: can_order
+PATCH /producers/me/products/ordering	lead_days	as: days_ahead
+PUT /producers/me/products/{product_id}/ordering	contains_alcohol	no: she declares alcohol herself in the dashboard; it decides who may sell it
+PUT /producers/me/products/{product_id}/ordering	daily_limit	as: per_day
+PUT /producers/me/products/{product_id}/ordering	in_stock	no: update_product has it
+PUT /producers/me/products/{product_id}/ordering	is_orderable	as: can_order
+PUT /producers/me/products/{product_id}/ordering	lead_days	as: days_ahead
+PUT /producers/me/products/{product_id}/ordering	price_unit	no: update_product has it
+PUT /producers/me/products/{product_id}/ordering	variant_limits	no: per_day of each size, in set_product_sizes
+PUT /products/{product_id}/option-groups	group_ids	no: save_addon_group says it from the group's side, with product_ids
+PUT /products/{product_id}/variants	variants	as: sizes
+POST /producers/me/posts	body	as: text
+POST /producers/me/posts	image_url	no: photos are added in the dashboard (Sapir 13/12)
+PUT /producers/me/order-windows	windows	as: times
+PUT /producers/me/product-groups	groups	as: sections
+PUT /producers/me/product-groups/assign	moves	as: product_ids
+PUT /producers/me/products/{product_id}/group	group_id	as: section_id
+POST /producers/me/product-orders/sold-out	order_id	no: answers one order only; the tool answers every order of the day, and decline_order one of them
+POST /product-orders	expected_total_agorot	no: the screen sends the total it showed; the tool prices the cart again and signs the preview
+POST /product-orders	gift	no: another person's name and phone; the buyer types them on the order page herself
+POST /product-orders	runs_out	no: the buyer's own choice on the order page; without it, a product that ran out comes off the order
+PUT /producers/me/products/{product_id}/ordering	pairs_with	no: she picks them from her own products in the dashboard, beside their photos
+PUT /producers/me/product-orders/{order_id}/lines	items	as: change_lines
+PUT /producers/me/product-orders/{order_id}/lines	free_items	as: add_free_lines
+PUT /producers/me/product-orders/{order_id}/lines	keep	no: the tool fills it with the lines nobody asked to change
+PUT /producers/me/punch-card	needed	as: orders_needed
+POST /producers/me/product-orders/manual	age_declared	no: a consent tick; an order with alcohol is added in the dashboard
+POST /producers/me/product-orders/manual	channel	no: where the site's buyer came from; an order she adds has none
+POST /producers/me/product-orders/manual	code	no: the buyer's phone code, not asked of the owner
+POST /producers/me/product-orders/manual	expected_total_agorot	no: the confirm token already holds the price she was shown
+POST /producers/me/product-orders/manual	gift	no: the buyer marks a gift on the site's order form; an order she took herself has none
+POST /producers/me/product-orders/manual	idempotency_key	no: the tool sets it from the confirm token
+POST /producers/me/product-orders/manual	producer_id	no: the business of the connection, never an argument
+POST /producers/me/product-orders/manual	repeat_weekly	no: the route turns it off for an order she adds
+POST /producers/me/product-orders/manual	runs_out	no: the buyer picks it on the site's order form; with her own order she already spoke to the customer
+POST /producers/me/product-orders/manual/quote	producer_id	no: the business of the connection, never an argument

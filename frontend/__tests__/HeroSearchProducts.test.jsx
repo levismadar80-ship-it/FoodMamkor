@@ -25,7 +25,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href: _href, children, ...rest }) => <span {...rest}>{children}</span>,
 }));
 
-const products = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `שמן זית ${n}`, producer_id: "farm", producer_name: "בית הבד", producer_slug: "beit-habad" }));
+const products = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `שמן זית ${n}`, producer_id: "farm", producer_name: "בית הבד", producer_slug: "beit-habad", in_stock: n !== 2 }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => Promise.resolve({ data: { producers: [], products, categories: [], cities: [] } })) },
 }));
@@ -50,6 +50,7 @@ describe("header search: product suggestions", () => {
     const rows = within(section).getAllByRole("option");
     expect(rows).toHaveLength(3);
     expect(section.textContent).toContain(`${he.search.smart.product_by_prefix} בית הבד`);
+    expect(rows.map((row) => row.textContent.includes(he.producer.detail.order_cart.sold_out))).toEqual([false, true, false]);
     fireEvent.mouseDown(rows[0]);
     expect(push).toHaveBeenCalledWith("/beit-habad?product=p1");
   });

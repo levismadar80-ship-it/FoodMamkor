@@ -82,6 +82,15 @@ BULK_PRICE_ORDER = "המחיר בהנחת כמות צריך להיות נמוך 
 TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה להיות גדולה ממספר המשתתפים המינימלי"
 
 
+# A cap below the goal: the group could never reach it, and the daily job would
+# cancel it for whoever joined. The first is the settings form's own sentence
+# (routers/group_buy_capacity._set_max_participants).
+MAX_BELOW_TARGET = "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+MAX_UNITS_BELOW_TARGET = (
+    "מקסימום היחידות לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+)
+
+
 class PriceTierIn(BaseModel):
     # The floor is checked in GroupBuyCreate (above min_participants, which is
     # at least 2), so the message is Hebrew; 1 is only a sanity floor here.
@@ -222,6 +231,16 @@ class GroupBuyCreate(BaseModel):
     @classmethod
     def _pickup_to_naive_utc(cls, v: datetime | None) -> datetime | None:
         return _utc_or_none(v)
+
+    @model_validator(mode="after")
+    def _goal_within_the_caps(self) -> Self:
+        goal = self.min_participants
+        if self.max_participants is not None and self.max_participants < goal:
+            raise ValueError(MAX_BELOW_TARGET.format(min_participants=goal))
+        # Each participant takes at least one unit.
+        if self.max_units is not None and self.max_units < goal:
+            raise ValueError(MAX_UNITS_BELOW_TARGET.format(min_participants=goal))
+        return self
 
     @model_validator(mode="after")
     def _price_tiers_in_order(self) -> Self:
@@ -476,11 +495,6 @@ class CategoryRequestUpdate(BaseModel):
         return sanitize_text(v, max_length=1000)
 
 
-# The admin's internal note on a name-change decision; the reject window reads
-# it through lib/server-constants.json.
-NAME_CHANGE_NOTE_MAX = 1000
-
-
 # --- Producer name-change request (MEH-1872) ---
 # The owner-writable path for `name` that MEH-1851 removed. Shapes mirror
 # CategoryRequest* directly above — same status/admin_notes/reviewed_at triple.
@@ -528,17 +542,11 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     # No "merged" here — unlike a category, a name request has no third
     # disposition. Narrower on purpose rather than copied wholesale.
     status: str = Field(..., pattern="^(approved|rejected)$")
-    admin_notes: str | None = None
     # MEH-4467: written for the business, which reads it in the email about a
-    # rejection. `admin_notes` is the team's own note and is never mailed.
+    # rejection. Stored as the row's `admin_notes` (MEH-4856: no other writer).
     reason_for_business: str | None = Field(None, max_length=300)
 
     @field_validator("reason_for_business")
     @classmethod
     def _sanitize_reason_for_business(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=300)
-
-    @field_validator("admin_notes")
-    @classmethod
-    def _sanitize_admin_notes(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=NAME_CHANGE_NOTE_MAX)

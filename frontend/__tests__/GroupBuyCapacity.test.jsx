@@ -168,6 +168,18 @@ describe("participant", () => {
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 4 }));
   });
 
+  it("a quantity that cannot be read is not saved as 1", async () => {
+    await show({ ...member, max_units: 10, units_left: 3 });
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "" } });
+    Object.defineProperty(input, "validity", { value: { badInput: true } });
+    input.reportValidity = vi.fn();
+    vi.mocked(api.patch).mockClear();
+    fireEvent.click(screen.getByTestId("group-buy-qty-save"));
+    expect(input.reportValidity).toHaveBeenCalledOnce();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
   it("funded: the «ביטול» section names the last-day rule", async () => {
     await show({ ...member, status: "funded" });
     expect(text("group-buy-cancel")).toContain("cancel_body_funded");

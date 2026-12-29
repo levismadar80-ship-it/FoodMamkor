@@ -3,7 +3,8 @@ Module:   product_daily_stock
 Purpose:  Daily stock: how many units of a product (all its variants) or of
           one variant were already ordered for a pickup day, how many are
           left, the refusal of an order that would go past the limit, and the
-          owner's prep list («מה להכין») per day.
+          owner's prep list («מה להכין») per day. Also how many units one
+          order may ask for: a product's minimum and its step.
 Touches:  DB read only (product_orders, product_order_items, products,
           product_variants).
 Does NOT: write a limit — the owner's ordering route does
@@ -29,8 +30,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import true
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProductVariant
 from app.models.product_orders import (
+    PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     PRODUCT_ORDER_OPEN_STATUSES,
     ProductOrder,
     ProductOrderItem,
@@ -204,6 +207,128 @@ def _refuse_one(name: str, limit: int | None, used: int, asked: int) -> None:
         return
     detail = sold_out_detail(name) if left == 0 else only_left_detail(name, left)
     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+# ---- how many units one order may ask for -------------------------------------
+
+
+def _int_or_none(value: Any) -> int | None:
+    return None if value is None else int(value)
+
+
+def smallest_order(product: Any) -> int:
+    """The fewest units one order may take: the minimum, else one step, else 1."""
+    return int(product.min_order_qty or product.order_qty_step or 1)
+
+
+QUANTITY_RULE_FIELDS = ("min_order_qty", "order_qty_step", "daily_limit")
+
+
+def _most_a_day(
+    product: Any, daily_limit: Any, size_limits: dict[Any, int | None]
+) -> int | None:
+    """What can be ordered in a day: the product's own limit, or less when
+    every size has one. `size_limits` are the ones about to be saved."""
+    sizes = [size_limits.get(v.id, v.daily_limit) for v in product.variants]
+    tops = [] if daily_limit is None else [int(daily_limit)]
+    if sizes and None not in sizes:
+        tops.append(sum(int(limit) for limit in sizes))
+    return min(tops, default=None)
+
+
+def _nearest_minimum(minimum: int, step: int) -> int:
+    """A whole number of steps to offer: the next one up, or the one below it
+    when that is past what one order line takes."""
+    up = step * (minimum // step + 1)
+    return (
+        up if up <= PRODUCT_ORDER_MAX_QTY_PER_ITEM else step * max(1, minimum // step)
+    )
+
+
+def refuse_quantity_rule(
+    product: Any,
+    change: dict[str, Any],
+    size_limits: dict[Any, int | None] | None = None,
+) -> None:
+    """422 for a rule nobody could order by: a minimum that is not a whole
+    number of steps, or one above what the business makes in a day. Checks the
+    row as it will be, and only when `change` touches the rule or the limits."""
+    if not size_limits and not any(name in change for name in QUANTITY_RULE_FIELDS):
+        return
+    minimum, step, daily_limit = (
+        change.get(name, getattr(product, name)) for name in QUANTITY_RULE_FIELDS
+    )
+    if minimum is not None and step is not None and int(minimum) % int(step):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "product_min_not_in_steps",
+                "המינימום צריך להתחלק ב-{step}, למשל {example}",
+                step=int(step),
+                example=_nearest_minimum(int(minimum), int(step)),
+            ),
+        )
+    least = int(minimum or step or 1)
+    most = _most_a_day(product, daily_limit, size_limits or {})
+    # With no rule there is nothing to refuse: a limit of 0 is not ours.
+    if least > 1 and most is not None and least > most:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "product_min_above_daily",
+                "המינימום להזמנה, {least}, גדול ממה שאפשר להזמין ביום, {limit}",
+                least=least,
+                limit=most,
+            ),
+        )
+
+
+def _quantity_words(qty: int, price_unit: Any) -> int | str:
+    """The count as it reads: 3 of a «ל-100 גרם» product is «300 גרם»
+    (frontend/lib/order-basics.js weighedAmount)."""
+    if price_unit == "100g":
+        grams = qty * 100
+        return f"{grams} גרם" if grams < 1000 else f"{grams / 1000:g} ק״ג"
+    return f"{qty} ק״ג" if price_unit == "kg" else qty
+
+
+def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
+    """409 naming the first product ordered below its minimum or off its step.
+    All its lines (sizes, flavours, add-ons) are counted together."""
+    ids = {line.product_id for line in lines if line.product_id is not None}
+    asked: dict[Any, int] = defaultdict(int)
+    for line in lines:
+        asked[line.product_id] += int(line.qty)
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
+    # In the order of the lines, so the product named is always the same one.
+    for product_id, qty in asked.items():
+        product = products.get(product_id)
+        if product is None:
+            continue
+        least = smallest_order(product)
+        step = _int_or_none(product.order_qty_step)
+        if qty < least:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error_detail(
+                    "order_below_product_min",
+                    "את «{name}» מזמינים לפחות {least}, ובהזמנה יש {qty}",
+                    name=str(product.name),
+                    least=_quantity_words(least, product.price_unit),
+                    qty=_quantity_words(qty, product.price_unit),
+                ),
+            )
+        if step is not None and qty % step:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error_detail(
+                    "order_off_product_step",
+                    "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
+                    name=str(product.name),
+                    step=_quantity_words(step, product.price_unit),
+                    qty=_quantity_words(qty, product.price_unit),
+                ),
+            )
 
 
 def filled_by(db: Session, order: ProductOrder) -> list[str]:

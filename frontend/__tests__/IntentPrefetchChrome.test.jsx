@@ -38,7 +38,7 @@ vi.mock("@phosphor-icons/react", () => {
     MagnifyingGlass: icon, SealCheck: icon, Globe: icon,
     InstagramLogo: icon, FacebookLogo: icon, TiktokLogo: icon, YoutubeLogo: icon, ArrowRight: icon, CaretDown: icon,
     // MEH-4315: the account-menu icons Header imports now.
-    Basket: icon, ShoppingBagOpen: icon, ShoppingBag: icon, ShoppingCartSimple: icon, Gauge: icon, Gear: icon, Heart: icon, Lock: icon, Receipt: icon, SignIn: icon, SignOut: icon, Sparkle: icon, Storefront: icon,
+    Basket: icon, ShoppingBagOpen: icon, ShoppingBag: icon, ShoppingCartSimple: icon, Gauge: icon, Gear: icon, Heart: icon, Lock: icon, MapTrifold: icon, Receipt: icon, SignIn: icon, SignOut: icon, Sparkle: icon, Storefront: icon,
   };
 });
 
@@ -66,10 +66,10 @@ describe("header — prefetch on intent (MEH-3628)", () => {
 
   // MEH-3080: the pill's page links (and so their own-href prefetch) left the
   // desktop header; the logo above is the header's one page link now.
-  it("the pill has no page link but the logo to prefetch (MEH-3080)", () => {
+  it("the pill has no page link but the logo and the phone's map (MEH-3080)", () => {
     const { container } = render(<Header />);
     const links = [...container.querySelectorAll("header nav a")].map((a) => a.getAttribute("href"));
-    expect(links).not.toContain("/map");
+    expect(links.filter((href) => href === "/map")).toHaveLength(1);
     expect(links).not.toContain("/about");
   });
 });

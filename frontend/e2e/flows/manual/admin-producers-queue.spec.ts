@@ -1,12 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { signInAs } from "../_real-session";
-// The colour map the chips are painted from, imported rather than remembered (the
-// MEH-2168 lesson flows/33 records). Plain-JS module, no .d.ts — same import
-// flows/33 carries; the expect-error keeps this file at zero e2e-tsc errors.
 import fs from "node:fs";
 import path from "node:path";
-// @ts-expect-error TS7016 — untyped JS module
 import { PRODUCER_STATUS_COLORS, UNKNOWN_STATUS_COLOR } from "../../../lib/producer-status.js";
 
 // MEH-3170: the status labels moved from lib/producer-status.js to

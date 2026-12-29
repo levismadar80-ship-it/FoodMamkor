@@ -2,7 +2,8 @@
 Module:   product_order_buyer
 Purpose:  The buyer's side of on-site ordering: ask for a phone code, send an
           order, read its status, cancel it, accept a change the business
-          proposed, and list one's own orders when logged in.
+          proposed, thank the business privately once the order was handed
+          over, and list one's own orders when logged in.
 Touches:  DB through the product_order_* services. Sends ONE outbound
           message: the WhatsApp authentication template with the phone code.
 Does NOT: take the status token in a URL — it travels in the POST body, and
@@ -17,13 +18,14 @@ Related:  app/services/product_order_create.py, product_order_actions.py,
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
           (POST /product-orders/status/repeat/stop); MEH-4390
           (POST /product-orders/custom); MEH-3684
-          (POST /product-orders/phone-known, the device cookie)
+          (POST /product-orders/phone-known, the device cookie); MEH-4867
+          (POST /product-orders/status/thank)
 """
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app import pricing  # MEH-3180
@@ -55,9 +57,11 @@ from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_device as order_device  # MEH-3684
 from app.services import whatsapp
+from app.services.buyer_language import known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
+from app.services.product_order_thanks import send_thanks  # MEH-4867
 from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
@@ -67,7 +71,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_menu import is_test_run, takes_orders
+from app.services.product_order_menu import is_test_run, not_taking_detail, takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
@@ -85,6 +89,10 @@ router = APIRouter(tags=["product-orders"])
 NOT_FOUND_DETAIL = "לא נמצא"
 CODE_SENT_DETAIL = "קוד נשלח"
 MAX_OWN_ORDERS = 50
+# MEH-4467: `?locale=en` from the English site, so her emails are in English.
+# DO NOT move it into the body: OrderCreateIn refuses a field it does not know,
+# and a release can put the new site live before the new server (MEH-4575).
+SiteLocale = Annotated[str | None, Query(max_length=20)]
 
 _GATE = [Depends(require_product_orders_enabled)]
 
@@ -121,8 +129,9 @@ def send_order_phone_code(
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = order_settings(db, body.producer_id)
     if not takes_orders(producer, row, user):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, user, NOT_FOUND_DETAIL),
         )
     if test_code is None and not whatsapp.is_configured():
         raise HTTPException(
@@ -179,10 +188,11 @@ def phone_known(
     dependencies=_GATE,
 )
 @limiter.limit("20/hour")
-def send_order(
+def send_order(  # noqa: PLR0913 — FastAPI injects each of them
     request: Request,
     response: Response,
     body: OrderCreateIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -190,7 +200,9 @@ def send_order(
     logged-in buyer ordering to her own verified account phone (MEH-3680) and
     a guest whose browser proved this phone in the last 30 days (MEH-3684)."""
     device = request.cookies.get(order_device.COOKIE)
-    created = create_order(db, body, user, device=device)
+    created = create_order(
+        db, body, user, device=device, buyer_locale=known_language(locale)
+    )
     if created.guest_proof_id is not None:
         order_device.remember(response, created.guest_proof_id)
     _private(response)
@@ -204,17 +216,18 @@ def send_order(
     dependencies=_GATE,
 )
 @limiter.limit("20/hour")
-def send_custom_request(
+def send_custom_request(  # noqa: PLR0913 — FastAPI injects each of them
     request: Request,
     response: Response,
     body: CustomRequestIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,
     caps and status token as an order; the business answers with a price."""
     device = request.cookies.get(order_device.COOKIE)
-    created = create_custom_request(db, body, user, device)
+    created = create_custom_request(db, body, user, device, known_language(locale))
     if created.guest_proof_id is not None:
         order_device.remember(response, created.guest_proof_id)
     _private(response)
@@ -342,6 +355,25 @@ def report_own_order(
         )
     order = _own_order(db, body, user)
     order = record_answer(db, order.id, body.answer)
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/thank", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def thank_for_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerRefIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4867: a private thank-you to the business, once per order."""
+    order = _own_order(db, body, user)
+    order = send_thanks(db, order.id)
     db.commit()
     _private(response)
     return buyer_view(db, order)

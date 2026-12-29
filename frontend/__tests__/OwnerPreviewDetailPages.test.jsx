@@ -25,13 +25,16 @@ vi.mock("next/navigation", async (importOriginal) => ({
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: vi.fn(async () => (key) => key) }));
 vi.mock("@/app/[locale]/experiences/[id]/ExperienceDetailClient", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/events/[id]/EventDetailClient", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/group-buys/[id]/GroupBuyDetailClient", () => ({ default: () => null }));
 
 import { serverFetch } from "@/lib/server-fetch";
 import ExperienceClient from "@/app/[locale]/experiences/[id]/ExperienceDetailClient";
+import EventClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import GroupBuyClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import { isOwnerPreview } from "@/lib/owner-preview";
 import ExperiencePage, { generateMetadata as experienceMetadata } from "@/app/[locale]/experiences/[id]/page";
+import EventPage, { generateMetadata as eventMetadata } from "@/app/[locale]/events/[id]/page";
 import GroupBuyPage, { generateMetadata as groupBuyMetadata } from "@/app/[locale]/group-buys/[id]/page";
 
 const ID = "00000000-0000-0000-0000-000000000000";
@@ -67,6 +70,7 @@ describe("isOwnerPreview", () => {
 
 describe.each([
   ["experiences", ExperiencePage, experienceMetadata, ExperienceClient],
+  ["events", EventPage, eventMetadata, EventClient],
   ["group-buys", GroupBuyPage, groupBuyMetadata, GroupBuyClient],
 ])("/%s/<id> hidden from anonymous", (_name, Page, metadata, Client) => {
   it.each([{ preview: "1" }, { pending: "1" }])("with %o the page renders, noindex", async (search) => {

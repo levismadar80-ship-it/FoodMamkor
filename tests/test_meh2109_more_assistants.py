@@ -2,11 +2,15 @@
 connect, like Claude and ChatGPT; the name she sees comes from the app's
 callback, never from what the client calls itself; an app we have not
 allowed is refused and lands in her 08:00 digest, once.
+26/12: Antigravity too, by its metadata document or by registering.
 """
 
+from urllib.parse import parse_qs, urlsplit
+
 from app.models.email_outbox import EmailOutbox
-from app.services import admin_digest, oauth_clients
-from tests.test_owner_mcp_oauth import _authorize_params, _pkce
+from app.services import admin_digest, oauth_clients, oauth_server
+from tests.conftest import auth_header
+from tests.test_owner_mcp_oauth import _authorize_params, _call, _owner, _pkce
 
 PERPLEXITY = "https://www.perplexity.ai/rest/connections/oauth_callback"
 GEMINI = [
@@ -14,6 +18,10 @@ GEMINI = [
     for host in ("oauth-redirect", "oauth-redirect-sandbox", "oauth-redirect-test")
     for kind in ("r", "a")
 ]
+
+ANTIGRAVITY = "https://antigravity.google/oauth-callback"  # app, IDE, CLI
+ANTIGRAVITY_REMOTE = "https://antigravity.google.com/oauth/callback"
+ANTIGRAVITY_DOC = "https://antigravity.google/oauth/client-metadata.json"
 
 
 def _register(client, redirects, name):
@@ -187,3 +195,98 @@ def test_two_of_our_own_apps_mixed_leave_no_digest_line(client, db, monkeypatch)
     _register(client, [PERPLEXITY, "https://claude.ai/api/mcp/auth_callback"], "x")
     db.expire_all()
     assert _digest_lines(db) == []
+
+
+# --- Antigravity (Sapir, 26/12) ----------------------------------------------
+
+
+def _serve_antigravity_doc(monkeypatch):
+    """The published document, as its docs and readers of it describe it."""
+    fetched = []
+    monkeypatch.setattr(oauth_clients, "_cimd_cache", {})
+
+    def fetch(url):
+        fetched.append(url)
+        return {
+            "client_id": ANTIGRAVITY_DOC,
+            "client_name": "Google Antigravity",
+            "redirect_uris": [ANTIGRAVITY],
+            "token_endpoint_auth_method": "none",
+        }
+
+    monkeypatch.setattr(oauth_clients, "_fetch_cimd", fetch)
+    return fetched
+
+
+def test_antigravity_signs_in_with_its_metadata_document(client, db, monkeypatch):
+    # The whole sign-in: our metadata advertises CIMD, so the app, the IDE and
+    # the CLI send the document's URL as client_id and never register.
+    fetched = _serve_antigravity_doc(monkeypatch)
+    meta = client.get("/.well-known/oauth-authorization-server").json()
+    assert meta["client_id_metadata_document_supported"] is True
+    body = _check(client, ANTIGRAVITY_DOC, ANTIGRAVITY)
+    assert body["ok"] is True, body
+    assert body["client_name"] == "Antigravity"
+    assert body["client_host"] == "antigravity.google"
+    assert fetched == [ANTIGRAVITY_DOC]
+
+    user, _producer = _owner(db)
+    verifier, challenge = _pkce()
+    params = _authorize_params(ANTIGRAVITY_DOC, challenge)
+    params["redirect_uri"] = ANTIGRAVITY
+    r = client.post(
+        "/oauth/authorize/approve", json=params, headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    back = r.json()["redirect_to"]
+    assert back.startswith(ANTIGRAVITY + "?")
+    form = {
+        "grant_type": "authorization_code",
+        "code": parse_qs(urlsplit(back).query)["code"][0],
+        "redirect_uri": ANTIGRAVITY,
+        "client_id": ANTIGRAVITY_DOC,
+        "code_verifier": verifier,
+        "resource": oauth_server.resource_url(),
+    }
+    r = client.post("/oauth/token", data=form)
+    assert r.status_code == 200, r.text
+    assert _call(client, r.json()["access_token"]).status_code == 200
+
+
+def test_antigravity_document_may_not_ask_for_the_other_callback(client, monkeypatch):
+    _serve_antigravity_doc(monkeypatch)
+    assert _check(client, ANTIGRAVITY_DOC, ANTIGRAVITY_REMOTE)["ok"] is False
+
+
+def test_antigravity_registers_each_callback(client):
+    for uri in (ANTIGRAVITY, ANTIGRAVITY_REMOTE):
+        r = _register(client, [uri], "Google Antigravity")
+        assert r.status_code == 201, r.json()
+        body = _check(client, r.json()["client_id"], uri)
+        assert body["ok"] is True
+        assert body["client_name"] == "Antigravity"
+
+
+def test_only_antigravitys_exact_callbacks_and_document(client, monkeypatch):
+    for uri in (
+        "https://antigravity.google/oauth/callback",
+        "https://antigravity.google.com/oauth-callback",
+        "https://antigravity.google/oauth-callback/",
+        "https://antigravity.google/oauth-callback?x=1",
+        "https://antigravity.google/oauth-callback/../x",
+        "http://antigravity.google/oauth-callback",
+        "https://antigravity.google.evil.example/oauth-callback",
+        "https://x.antigravity.google/oauth-callback",
+        "http://localhost:8080/oauth-callback",
+        "antigravity://oauth-callback",
+    ):
+        assert not oauth_clients.redirect_allowed(uri), uri
+    fetched = _serve_antigravity_doc(monkeypatch)
+    for url in (
+        ANTIGRAVITY_DOC + "x",
+        ANTIGRAVITY_DOC + "?x=1",
+        "https://antigravity.google/other.json",
+        "https://antigravity.google.com/oauth/client-metadata.json",
+    ):
+        assert _check(client, url, ANTIGRAVITY)["ok"] is False, url
+    assert fetched == []

@@ -659,7 +659,7 @@ describe("RegistrationCta — not a party", () => {
     cta({ method: "site_form", producerName: "מאפיית שקד" });
     fireEvent.click(screen.getByTestId("registration-open"));
     expect(screen.getByTestId("registration-not-a-party").textContent).toBe(
-      "את העסקה עושים ישירות מול מאפיית שקד. מהמקור לא המוכרת ולא צד לעסקה.",
+      "העסקה היא מול מאפיית שקד, לא מול מהמקור.",
     );
   });
 

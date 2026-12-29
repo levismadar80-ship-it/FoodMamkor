@@ -66,6 +66,7 @@ def build() -> dict[str, object]:
         partner_stores,
         payment_link,
         product_order_buy,
+        product_order_gift,
         product_order_owner_add,
         product_options,
         product_organize,
@@ -80,6 +81,7 @@ def build() -> dict[str, object]:
         human_check,
         password_policy,
         product_order_create,
+        product_order_no_show,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
@@ -105,6 +107,10 @@ def build() -> dict[str, object]:
         "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
         "post_max_chars": producer_posts.POST_MAX_CHARS,
         "max_live_posts": limits.MAX_LIVE_POSTS,
+        # «כרטיסייה ללקוחות»: orders to a gift, and the gift's text.
+        "punch_card_min_needed": product_orders.PUNCH_CARD_MIN_NEEDED,
+        "punch_card_max_needed": product_orders.PUNCH_CARD_MAX_NEEDED,
+        "punch_card_reward_max": product_orders.PUNCH_CARD_REWARD_MAX,
         # MEH-3506: the business's own questions and answers.
         "faq_question_max": producer_faqs.FAQ_QUESTION_MAX,
         "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
@@ -129,6 +135,10 @@ def build() -> dict[str, object]:
         "listing_filters": {
             page: {name: list(values) for name, values in filters.items()}
             for page, filters in listing_filters.LISTING_FILTERS.items()
+        },
+        "rescue_pickup_hours": {
+            key: list(hours)
+            for key, hours in listing_filters.RESCUE_PICKUP_HOURS.items()
         },
         "rescue_bag_type_by_category": listing_filters.RESCUE_BAG_TYPE_BY_CATEGORY,
         # Pages the chat assistants may link to: path → label key.
@@ -211,6 +221,9 @@ def build() -> dict[str, object]:
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,
+        # MEH-4876: an order sent as a gift.
+        "order_gift_name_max": product_order_gift.GIFT_NAME_MAX,
+        "order_gift_message_max": product_order_gift.GIFT_MESSAGE_MAX,
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
@@ -227,10 +240,10 @@ def build() -> dict[str, object]:
         "order_day_before_min_notice_hours": int(
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
-        "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_no_show_limit": product_order_no_show.NO_SHOW_LIMIT,
         "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
         "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
-        "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
+        "order_no_show_window_days": product_order_no_show.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,
@@ -373,6 +386,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ReviewReportCreate": ("details", "reporter_email"),
         "ProducerInfoReportCreate": ("message", "reporter_email"),
         "ReportCreate": ("reason",),
+        "BusinessReportCreate": ("reason", "reporter_email"),
     },
     "app.schemas.reviews": {
         "ReviewReplyUpdate": ("reply",),

@@ -15,9 +15,16 @@
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
 //                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states] [--no-band]
-//                [--widths 390,1280] [--stale] [--commit SHA] [--no-save]
-//           --stale    only pages with no current picture in the shared set
-//                      (scripts/qa/screens.mjs check)
+//                [--widths 390,1280] [--stale] [--again "REASON"] [--commit SHA] [--no-save]
+//           Every page is measured, but one with a current picture in the
+//           shared set (scripts/qa/screens.mjs check) is not photographed
+//           again at 390 or 1280 (Sapir 24/12 and 28/12). A page with a
+//           finding at that width is photographed as it is now; its earlier picture is
+//           named for reference only. An address that is not local needs
+//           --commit, equal to this checkout, or no picture counts as
+//           current. The set holds no tablet pictures.
+//           --again    photograph it all the same, and say why
+//           --stale    skip those pages altogether
 //           --commit   the staging commit --base runs; a local server is taken
 //                      to run this checkout's HEAD
 //           --no-save  do not add the pictures to the shared set. By default an
@@ -199,7 +206,7 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null, stateFile: null, stale: false, commit: null, save: true };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null, stateFile: null, stale: false, again: null, commit: null, save: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -210,12 +217,17 @@ function args(argv) {
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
     else if (k === "--stale") a.stale = true;
+    else if (k === "--again") {
+      a.again = argv[++i]?.trim();
+      if (!a.again || a.again.startsWith("--")) throw new Error("--again needs a reason: why is the current picture not enough?");
+    }
     else if (k === "--commit") a.commit = argv[++i];
     else if (k === "--no-save") a.save = false;
     else if (k === "--no-states") a.states = false;
     else if (k === "--no-band") a.band = false;
     else if (k === "--widths") a.widths = argv[++i].split(",").map((s) => s.trim());
   }
+  if (a.stale && a.again) throw new Error("--stale skips pages with a picture and --again photographs them: pick one");
   if (!ROLES.has(a.role)) throw new Error("--role must be anon, owner, consumer or admin");
   Object.assign(a, sweepTarget(a.base, a.role, Boolean(a.stateFile)));
   // Signed-in pages can include private information even on a demo account.
@@ -235,6 +247,27 @@ function changedRoutes() {
 function localCommit() {
   const git = (...x) => execFileSync("git", x, { cwd: ROOT, encoding: "utf8" }).trim();
   return git("status", "--porcelain", "--", "frontend", "backend") ? null : git("rev-parse", "--short=9", "HEAD");
+}
+
+/**
+ * Why no earlier picture may stand for what this address shows, or null.
+ * A picture is judged against this checkout, so the address has to run it.
+ * The site does not say which commit it runs: --commit is the runner's word.
+ */
+export function reuseRefused({ local, commit }, head = localCommit()) {
+  if (!commit) return local ? null : "name the commit this address runs with --commit";
+  return resolveCommit(commit) === head ? null : `the address runs ${resolveCommit(commit)} and this checkout is ${head ?? "edited and not committed"}`;
+}
+
+/** The browser can draw the whole file: isPicture reads only its ends. `blank` is an empty page. */
+export async function decodes(blank, file) {
+  const url = `data:image/${/\.png$/i.test(file) ? "png" : "jpeg"};base64,${readFileSync(file).toString("base64")}`;
+  return blank.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img.naturalWidth > 0 && img.naturalHeight > 0;
+  }, url).catch(() => false);
 }
 
 /** A picture with a hole in it: not a picture of the page, so it is not shared. */
@@ -412,20 +445,25 @@ async function main() {
     console.log(`--changed: ${routes.length} page file(s) changed vs origin/staging`);
   }
   const known = [];
-  if (a.stale) {
+  const pictured = new Map(); // "<path> <width>" → the current picture in the shared set
+  if (a.stale || (a.shots && !a.again)) {
     const ask = Object.assign([...routes], { all });
-    const rows = readStore(storeDir());
+    const refused = reuseRefused(a);
+    if (refused) console.log(`no earlier picture counts as current: ${refused}`);
+    const rows = refused ? [] : readStore(storeDir());
     const since = changeReader(ROOT);
     const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
+    if (a.shots) for (const { current } of lines) if (current) pictured.set(`${current.route} ${current.width}`, { file: current.abs, commit: current.commit, taken: current.taken });
     const need = new Set(lines.filter((l) => !l.current).map((l) => l.route));
     // The pages that link to a sample may be skipped: the last picture's address is the sample.
-    for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
+    if (a.stale) for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
     const note = serverNote(lines, since);
     if (note) console.log(note);
-    console.log(`--stale: ${need.size} of ${routes.length} page(s) need a new picture`);
-    routes = routes.filter((r) => need.has(r));
+    console.log(`${need.size} of ${routes.length} page(s) need a new picture; the others are not photographed again (--again "<reason>" does)`);
+    if (a.stale) routes = routes.filter((r) => need.has(r));
     if (!routes.length) return;
   }
+  if (a.again) console.log(`photographing pages again: ${a.again}`);
   if (a.only) routes = routes.filter((r) => a.only.some((o) => o === r || routeRegExp(r).test(o)));
 
   const remote = !a.local;
@@ -471,6 +509,7 @@ async function main() {
     screens.push({ vpName, ctx, page, blocked });
   }
 
+  const blank = pictured.size ? await browser.newPage() : null;
   const layouts = new Map(); // path → { width: collectLayout() }
   const visit = async ({ vpName, page, blocked }, route, path) => {
     blocked.visual = 0;
@@ -489,7 +528,9 @@ async function main() {
           const p = (h || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/(he|en)(?=\/|$)/, "").replace(/[?#].*$/, "");
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
-        if (a.shots) {
+        const earlier = pictured.get(`${path} ${vpName}`);
+        row.picture = earlier && (await decodes(blank, earlier.file)) ? earlier : null;
+        const photograph = async () => {
           // A map differs on every shot: not a change (screens.mjs save).
           row.ignore = await page.$$eval(".leaflet-container, [data-screens-ignore]", (els) =>
             els.map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height)
@@ -500,7 +541,8 @@ async function main() {
             .screenshot({ path: shot, fullPage: true })
             .catch(() => page.screenshot({ path: shot }).then(() => { row.partial = true; }))
             .then(() => (row.shot = shot), (e) => row.problems.push(`[NO SHOT] ${String(e.message).split("\n")[0]}`));
-        }
+        };
+        if (a.shots && !row.picture) await photograph();
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
         row.metrics = { ...r.discovery.metrics, placementMeasured: r.placement.metrics.measured, keyActions: r.placement.metrics.keyActions };
@@ -521,6 +563,14 @@ async function main() {
           const st = await discoveryStates(page, { interactive: a.local });
           row.problems.push(...st.problems);
           row.states = st.ran;
+          row.stateProblems = st.problems.length;
+        }
+        // The earlier picture may show other content: a finding gets its own,
+        // from a fresh load, because the checks above scroll, open and go back.
+        if (a.shots && row.picture && row.problems.length) {
+          await page.goto(`${a.base}/he${path === "/" ? "" : path}`, { waitUntil: "load", timeout: 45_000 });
+          await settle(page);
+          await photograph();
         }
       }
     } catch (e) {
@@ -540,10 +590,13 @@ async function main() {
   // Rounds: a sample page carries links to other samples (a business page
   // links its category page), so repeat until a round finds nothing new.
   let todo = dynamics.filter((r) => !skipReason(r));
+  // Among the addresses the site links to, one that has a picture comes first.
+  const hasPicture = (h) => screens.some((s) => pictured.has(`${h} ${s.vpName}`));
+  const linked = () => [...hrefs].sort((x, y) => hasPicture(y) - hasPicture(x));
   for (let found = true; found && todo.length; ) {
     found = false;
     for (const r of [...todo]) {
-      const sample = sampleFor(r, [...hrefs], all);
+      const sample = sampleFor(r, linked(), all);
       if (!sample) continue;
       found = true;
       todo = todo.filter((x) => x !== r);
@@ -592,7 +645,7 @@ async function main() {
     "Read every screen below against docs/qa/discovery-page-checklist.md, then the pages the PR changed.",
     ...coverage.partial.map((p) => "Partial only: " + p.route + " missing widths " + p.missing.join(", ")),
     "",
-    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", ...r.problems.map((p) => `- ${p}`), ""]),
+    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", r.picture ? `Earlier picture (${r.picture.commit}, ${r.picture.taken.slice(0, 10)}), for reference, not proof of what is below${a.local ? "" : "; the version of this address is what --commit said, not read from the site"}: ${r.picture.file}` : "", r.stateProblems ? "No picture of the scrolled or opened state: a picture here shows the page as it opens." : "", ...r.problems.map((p) => `- ${p}`), ""]),
   ];
   writeFileSync(join(a.out, "flagged.md"), md.join("\n"));
 

@@ -10,7 +10,7 @@ Does NOT: route, authorize or commit — `routers/producer_me.py` does, and it
           that module).
 Related:  backend/app/routers/producer_me.py::update_my_producer ·
           backend/app/services/admin_producer_writes.py (reconcile_secondary_phone,
-          _apply_delivery_rows).
+          _sync_delivery_areas, fire_new_city_alerts).
 History:  MEH-3569 (moved verbatim from routers/producer_me.py, no behaviour
           change).
 """
@@ -18,7 +18,7 @@ History:  MEH-3569 (moved verbatim from routers/producer_me.py, no behaviour
 from typing import Any, cast
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -89,6 +89,47 @@ def _sync_delivery_areas(
         # cities — a zone is other terms, not a new city (no MEH-54 alert).
         return added
     return added + [c for c in zone_added if delivery_zones.city_key(c) not in had]
+
+
+def fire_new_city_alerts(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    producer: Producer,
+    new_cities: list[str],
+) -> None:
+    """Tell whoever waits for delivery to a city just added. Called after the
+    commit, by the owner's save and the admin's edit."""
+    if not new_cities:
+        return
+    # MEH-54: fire delivery area alerts for newly added cities.
+    # MEH-1360: targeted — only users whose User.city is among new_cities
+    # receive it; fire_alerts fills "{cities}" per recipient with only THEIR
+    # matched cities (a user in כרמיאל no longer hears about אילת).
+    from app.routers.alerts import AlertContent, fire_alerts
+
+    background_tasks.add_task(
+        fire_alerts,
+        db,
+        producer.id,  # type: ignore[arg-type]
+        "delivery_area",
+        AlertContent(
+            title=f"משלוחים חדשים: {producer.name}",
+            body="עכשיו מגיעים גם ל: {cities}",
+            url=f"/producer/{producer.id}",
+        ),
+        new_cities,
+    )
+    # MEH-2618: the no-account sibling of the alert above — everyone who
+    # left «תודיעו לי כשתגיעו ל{עיר}» for one of these cities gets her
+    # one email. Called through the module so tests can patch it.
+    from app.services import delivery_waitlist
+
+    background_tasks.add_task(
+        delivery_waitlist.notify_cities,
+        db,
+        producer.id,  # type: ignore[arg-type]
+        new_cities,
+    )
 
 
 def _replace_city_rows(
@@ -187,7 +228,6 @@ def _sync_active_offer(
             threshold_value=offer.get("threshold_value"),
             threshold_unit=offer.get("threshold_unit"),
             headline=offer.get("headline"),
-            starts_at=offer.get("starts_at"),
             expires_at=offer["expires_at"],
             # Hardcoded, never read from the payload. `is_active` is not a
             # ProducerOfferCreate field (see its docstring): a caller-supplied

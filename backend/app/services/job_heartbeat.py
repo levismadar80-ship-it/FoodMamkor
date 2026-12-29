@@ -206,6 +206,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4406: the licence / kashrut expiry reminder. Same plan limit
         # (MEH-3332).
         "document-expiry-daily",
+        # MEH-4467: the daily «we deliver to your town now» catch-up. Same plan
+        # limit (MEH-3332).
+        "delivery-waitlist-daily",
     }
 )
 

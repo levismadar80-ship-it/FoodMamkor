@@ -9,8 +9,7 @@ import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 let mockLocale = "he";
 vi.mock("next-intl", () => ({
   useLocale: () => mockLocale,
-  useTranslations: () => (key) =>
-    key === "lang_switch_target_name" ? (mockLocale === "he" ? "English" : "עברית") : key,
+  useTranslations: () => (key) => key,
 }));
 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>, 

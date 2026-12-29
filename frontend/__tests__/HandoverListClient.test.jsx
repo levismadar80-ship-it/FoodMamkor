@@ -64,6 +64,14 @@ describe("HandoverListClient", () => {
     expect(api.post).toHaveBeenCalledWith("/product-orders/handover-list", { token: TOKEN }, { _noAuth: true });
   });
 
+  it("a driver with a gift: the recipient's landline, and nothing to collect", async () => {
+    vi.mocked(api.post).mockResolvedValue(list({ fulfilment: "delivery", orders: [drop({ is_gift: true, collect_agorot: null, customer_phone: "97248123456" })] }));
+    show();
+    expect(await screen.findByTestId("handover-gift")).toHaveTextContent("מתנה · לא לגבות במסירה");
+    expect(screen.queryByTestId("handover-paid")).toBeNull();
+    expect(screen.getByTestId("handover-call")).toHaveTextContent("04-812-3456");
+  });
+
   it("a driver: phone, address and navigation, in driving order; a paid order says so", async () => {
     vi.mocked(api.post).mockResolvedValue(list({
       fulfilment: "delivery", place_label: "אזור צפון",

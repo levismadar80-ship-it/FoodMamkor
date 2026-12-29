@@ -384,17 +384,17 @@
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b62dc8f54a8627a2dff689c66e0e33885dcd48e72693c35d5afee469eceed549"
+      "computedHash": "83b39cbd0dd80f88af356aea0de531d11671fc2c95a22257460428ff3d9580c3"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "e6fc717ffff2958e506426230d54256d187eb3afdbf7fb5092e4119dca98d209"
+      "computedHash": "c58ac5eb4e207a711215f7a5dcf3c03ff0bb1db98636ac4b0b647e8ab8cb9303"
     },
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "97e683d831f7c38d5525a3dc62b387954aa2cc5c0eea70c9d0f51b6465a60ad5"
+      "computedHash": "bd18815a9f6545b6bd3c545d34380b1b34d6e771df12008ef6e6899f3eefbb74"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",

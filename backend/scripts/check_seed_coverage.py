@@ -439,7 +439,7 @@ EXEMPT_TABLES = {
     "product_option_links": "MEH-4572 which dish shows which add-on group — child rows of product_option_groups, set by an owner at runtime",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
-    "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
+    "producer_order_destinations": "MEH-4424 extra order destinations — added by an owner at runtime, live only once the person on it confirms; a seeded row would be a real phone or inbox that receives demo orders",
     "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
     "product_order_slot_alerts": "MEH-3216 follow-up «לעדכן אותי במייל אם יתפנה» — written only when a signed-in buyer taps the button on a full order time; a seeded row would email a real address when a demo time frees up",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
@@ -462,6 +462,7 @@ EXEMPT_TABLES = {
     # empty in a real environment; that is an operational gap, not a code-drift
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
+    "product_order_no_show_tombstones": "MEH-4467 hashed no-shows of orders that lost their buyer — written only when an account is deleted, runtime only",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
     "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",
     "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",

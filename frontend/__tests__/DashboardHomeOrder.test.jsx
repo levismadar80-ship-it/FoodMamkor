@@ -50,7 +50,6 @@ vi.mock("@/lib/api", () => {
 });
 
 import api from "@/lib/api";
-import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 // Frozen: a new business is one created up to 30 days before «now».

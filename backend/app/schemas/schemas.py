@@ -484,7 +484,7 @@ def _contact_method_validator(value: str | None) -> str | None:
 # whitespace-only normalises to None on all three: the dashboard sends "" for a
 # cleared field and must not 422. Precedent: _url_scheme_validator (scheme
 # guard) + _validate_referral_source (strip → None).
-_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s][^@\s.]*\.[^@\s]+$")
 # Matches the MEH-1537 Railway audit SQL exactly: strip every non-digit, then
 # optional 972 country code, optional leading 0, then 8-9 subscriber digits.
 _PHONE_DIGITS_RE = re.compile(r"^(972)?0?[0-9]{8,9}$")
@@ -1097,6 +1097,7 @@ from app.schemas.catalog import (  # noqa: E402
     ProducerLocationUpdate as ProducerLocationUpdate,
     ProducerOfferCreate as ProducerOfferCreate,
     ProducerOfferOut as ProducerOfferOut,
+    HolidayOrderByOut as HolidayOrderByOut,
     ProducerRandomOut as ProducerRandomOut,
     AdminProductPriceIn as AdminProductPriceIn,
     AdminProductRenameIn as AdminProductRenameIn,
@@ -1116,6 +1117,7 @@ from app.schemas.community import (  # noqa: E402
     EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
+    BusinessReportCreate as BusinessReportCreate,
     ReportCreate as ReportCreate,
     ReportOut as ReportOut,
     REVIEW_REPORT_REASONS as REVIEW_REPORT_REASONS,

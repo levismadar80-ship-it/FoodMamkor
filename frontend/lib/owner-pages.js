@@ -39,6 +39,7 @@ const OWNER_PAGES = Object.freeze({
   "/producer/dashboard/google-profile": "google_profile",
   "/producer/dashboard/share": "share",
   "/producer/dashboard/offer": "offer",
+  "/producer/dashboard/punch-card": "punch_card",
   "/producer/dashboard/followers": "followers",
   "/producer/dashboard/whats-new": "whats_new",
 });

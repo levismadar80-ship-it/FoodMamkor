@@ -10,6 +10,7 @@
  * History:  MEH-810 (creation) — open-redirect hardening; sibling of MEH-805;
  *           MEH-837 (added /register OAuth-success as a second consumer).
  */
+import { splitLocale } from "../i18n/languages.js";
 
 // Accept only a leading single "/" NOT followed by "/" or "\".
 // Rejects: absolute ("https://evil.com"), protocol-relative ("//evil.com"),
@@ -58,9 +59,9 @@ function isInternalPath(path) {
  */
 export function landingPath(raw, fallback = "/") {
   const path = safeInternalRedirect(raw, fallback);
-  const onEnglish = typeof window !== "undefined" && /^\/en(?=\/|$)/.test(window.location.pathname);
-  if (!onEnglish || /^\/en(?=[/?#]|$)/.test(path)) return path;
-  return `/en${path.replace(/^\/(?=[?#]|$)/, "")}`;
+  const prefix = typeof window === "undefined" ? "" : splitLocale(window.location.pathname).prefix;
+  if (!prefix || splitLocale(path).prefix) return path;
+  return `${prefix}${path.replace(/^\/(?=[?#]|$)/, "")}`;
 }
 
 /**
@@ -79,7 +80,7 @@ export function loginHrefBackHere() {
   // Callers push with next/navigation's router, which adds no locale prefix,
   // so an /en reader would otherwise land on the Hebrew login page (the
   // MEH-1157 family). Hebrew is the as-needed default and carries no prefix.
-  const prefix = /^\/en(?=\/|$)/.test(pathname) ? "/en" : "";
+  const prefix = splitLocale(pathname).prefix;
   return `${prefix}/login?redirect=${encodeURIComponent(pathname + search)}`;
 }
 
@@ -125,8 +126,7 @@ const TOKEN_PAGES =
  */
 export function isReturnablePath(path) {
   if (typeof path !== "string" || !isInternalPath(path)) return false;
-  const stripped = path.replace(/^\/(?:he|en)(?=\/|$|\?)/, "");
-  const bare = stripped.startsWith("/") ? stripped : `/${stripped}`;
+  const { bare } = splitLocale(path);
   return !NO_RETURN.test(bare) && !TOKEN_PAGES.test(bare);
 }
 
@@ -134,7 +134,6 @@ export function isReturnablePath(path) {
 export function loginLinkBackHere() {
   if (typeof window === "undefined") return "/login";
   const { pathname, search } = window.location;
-  const prefix = /^\/en(?=\/|$)/.test(pathname) ? "/en" : "";
-  const bare = pathname.replace(/^\/(?:he|en)(?=\/|$)/, "") || "/";
+  const { prefix, bare } = splitLocale(pathname);
   return loginLinkFor(bare + search, prefix);
 }

@@ -1,9 +1,13 @@
 // @ts-check
+import { locale as rootLocale } from "next/root-params";
+
 import EventsClient from "../events/EventsClient";
 import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
 import { FEW_ROWS } from "@/lib/empty-page-businesses";
 import { serverFetch } from "@/lib/server-fetch";
 import { API_URL } from "@/lib/env";
+import HubFaq from "@/components/HubFaq";
+import { WHATS_ON_FAQ } from "@/lib/whats-on-faq";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
 import { OFFER_CITY_GATE_SCRIPT } from "@/lib/offer-city-gate-inline";
@@ -23,6 +27,8 @@ import { OFFER_CITY_GATE_SCRIPT } from "@/lib/offer-city-gate-inline";
  *           half events, half experiences on a phone (20/11).
  */
 export default async function WhatsOnLayout({ children }) {
+  // The root param, not the params prop: awaiting it would suspend the layout (RouteMessagesScope).
+  const locale = await rootLocale();
   // MEH-2233: both lists are read here, on the server, so the first HTML
   // already holds the rows. Before, the list waited for the JS bundle and a
   // client request: the LCP (a row's text) landed at ~6.3s on a phone
@@ -43,7 +49,16 @@ export default async function WhatsOnLayout({ children }) {
           on the footer. Tab switches stay put: HubShell pushes scroll:false. */}
       {children}
       <script dangerouslySetInnerHTML={{ __html: OFFER_CITY_GATE_SCRIPT }} />
-      <EventsClient initialRows={{ events, experiences }} initialBusinesses={businesses} />
+      {/* Both tabs' questions are built here, on the server; EventsClient shows
+          the open tab's, under the list, so the page holds one #faq. */}
+      <EventsClient
+        initialRows={{ events, experiences }}
+        initialBusinesses={businesses}
+        faq={{
+          events: <HubFaq faq={WHATS_ON_FAQ.events} locale={locale} />,
+          experiences: <HubFaq faq={WHATS_ON_FAQ.experiences} locale={locale} />,
+        }}
+      />
     </RouteMessagesProvider>
   );
 }

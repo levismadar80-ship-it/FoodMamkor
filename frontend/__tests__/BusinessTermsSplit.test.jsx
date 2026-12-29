@@ -72,7 +72,8 @@ describe("terms split (MEH-4815)", () => {
     const general = MESSAGES[locale].terms.sections;
     const word = locale === "he" ? "סעיף" : "section";
     const titles = numbers(general);
-    const refs = JSON.stringify(MESSAGES[locale].terms).matchAll(new RegExp(`${word} (\\d+)(?:\\.(\\d+))?`, "g"));
+    const refs = [...JSON.stringify(MESSAGES[locale].terms).matchAll(new RegExp(`${word} (\\d+)(?:\\.(\\d+))?`, "g"))];
+    expect(refs.length, "the terms hold cross-references, so finding none means the pattern broke").toBeGreaterThan(0);
     for (const [, sec] of refs) expect(titles, `${word} ${sec}`).toContain(Number(sec));
   });
 });

@@ -7,6 +7,8 @@
  *           measures (the CI screen reviewer uses the same check, and its
  *           exceptions live there, each with its reason). Fix a finding with
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
+ *           On the public pages also headingSpaceChecks: a heading nearer to
+ *           the block above it than to its own content fails.
  * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
@@ -15,8 +17,8 @@
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
-import { runLayoutChecks } from "../_screen-checks.mjs";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
 
@@ -30,9 +32,9 @@ const PUBLIC = [
   // Seeded on the run's own backend only; on staging this address is a 404.
   ...(LOCAL_BACKEND ? [`/${MANY.slug}`] : []),
 ];
-// A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
+// Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
 // is a 404 by design when its build flag is off.
-const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);
+const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
 const ADMIN = [
   "/admin", "/admin/producers", "/admin/producers/new", "/admin/reviews", "/admin/reports", "/admin/outreach",
   "/admin/settings", "/admin/users", "/admin/group-buys", "/admin/content", "/admin/experiences",
@@ -77,6 +79,9 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
   for (const path of PUBLIC) {
     test(`${path}`, async ({ page, baseURL }) => {
       await expectNoSmallTarget(page, path, baseURL);
+      // Same visit, second measure (Sapir 27/12: «עכשיו בעונה» 5px under the green band).
+      const { out } = await headingSpaceChecks(page);
+      expect(out.map((f) => f.detail), `headings pressed under the block above on ${path}`).toEqual([]);
     });
   }
 

@@ -64,6 +64,7 @@ from app.services.producer_me_writes import (
     _resolve_top_product,
     _sync_active_offer,
     _sync_delivery_areas,
+    fire_new_city_alerts,
     reconcile_secondary_phone,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -692,36 +693,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         )
     _free_replaced_logo(db, producer, payload, old_logo_url)  # MEH-3611
 
-    # MEH-54: fire delivery area alerts for newly added cities.
-    # MEH-1360: targeted — only users whose User.city is among new_cities
-    # receive it; fire_alerts fills "{cities}" per recipient with only THEIR
-    # matched cities (a user in כרמיאל no longer hears about אילת).
-    if new_cities:
-        from app.routers.alerts import AlertContent, fire_alerts
-
-        background_tasks.add_task(
-            fire_alerts,
-            db,
-            producer.id,  # type: ignore[arg-type]
-            "delivery_area",
-            AlertContent(
-                title=f"משלוחים חדשים: {producer.name}",
-                body="עכשיו מגיעים גם ל: {cities}",
-                url=f"/producer/{producer.id}",
-            ),
-            new_cities,
-        )
-        # MEH-2618: the no-account sibling of the alert above — everyone who
-        # left «תודיעו לי כשתגיעו ל{עיר}» for one of these cities gets her
-        # one email. Called through the module so tests can patch it.
-        from app.services import delivery_waitlist
-
-        background_tasks.add_task(
-            delivery_waitlist.notify_cities,
-            db,
-            producer.id,  # type: ignore[arg-type]
-            new_cities,
-        )
+    fire_new_city_alerts(background_tasks, db, producer, new_cities)
 
     _maybe_fire_review_ready(background_tasks, db, producer, was_approvable, actor=user)
     # MEH-2073: notification only — runs after the commit above, adds a

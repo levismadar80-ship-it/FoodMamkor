@@ -33,7 +33,7 @@ import { useEventLinks } from "@/lib/preview-mode";
 //   shows the host cover, as its own page does (MEH-4486).
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
-//   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
+//   top. The hub card (GroupBuyListRow.jsx) is unchanged.
 const EVENTS_PREVIEW = 2;
 // MEH-2827 PR 7 (board FinalGroupBuyFlow, Sapir 08/11): two group buys, the
 // rest behind the same show-all text button the events use. Order unchanged.
@@ -200,7 +200,7 @@ export default function ProducerActivities({ producerId, events = [], experience
             ))}
           </div>
           {entries.length > EVENTS_PREVIEW && !showAll && (
-            // MEH-3052: the shared ShowMore (block).
+            // MEH-3052: the shared ShowMore.
             <ShowMore
               onClick={() => setShowAll(true)}
               label={t("events.show_all_count", { count: entries.length })}

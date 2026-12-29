@@ -27,6 +27,7 @@ import { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
 import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
@@ -168,7 +169,7 @@ export default function DaySheetClient() {
       {scope.kind !== "invalid" && <DayChips days={days} day={day} placeQuery={placeQuery} />}
       {filtered && (
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-text" data-testid="order-day-filtered">
-          {placeLabel && <span className="font-semibold">{t("day.only_shown", { label: isolate(placeLabel) })}</span>}
+          {placeLabel && <span className="font-semibold">{t("day.only_shown", { label: isolate(placeOnce(placeLabel)) })}</span>}
           <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold print:hidden" data-testid="order-day-show-all">
             {t("day.show_all")}
           </Link>

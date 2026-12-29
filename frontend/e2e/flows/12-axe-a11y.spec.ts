@@ -2,7 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
-import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
+import { EXAMPLE, EXAMPLE_LINKS, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 import { readList } from "./_list-read";
 
@@ -228,7 +228,9 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
   // The title is up before the rows: scan the loaded page, not its skeleton.
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
-  expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
+  // Waited for: a link page takes its token out of the address after it is up.
+  const lands = entry.lands ?? new URL(target, page.url()).pathname;
+  await expect.poll(() => new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(lands);
   const raw = await analyze(page);
   const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;
   summarize(label, results);
@@ -241,9 +243,25 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   }
 }
 
+/**
+ * A page that only sends the visitor on has nothing to scan; a link that lands
+ * on the wrong page, or on a 404, would still go unseen.
+ */
+const redirectsOf = (role: Role) => Object.entries(REDIRECTS).filter(([, entry]) => entry.role === role);
+
+async function expectSentOn(page: Page, address: string, to: string) {
+  const res = await page.goto(address);
+  expect(res?.status(), `${to} answers 200`).toBe(200);
+  await expect(page).toHaveURL((url) => url.pathname.replace(/^\/he(?=\/|$)/, "") === to);
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+}
+
 test.describe("axe a11y net — public pages", () => {
-  for (const entry of SCANNED.guest) {
-    test(entry.route, async ({ page }) => {
+  for (const [route, { from, to }] of redirectsOf("guest")) {
+    test(`an old address: ${route} opens ${to}`, ({ page }) => expectSentOn(page, from ?? route, to));
+  }
+  for (const entry of pagesOf("guest")) {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       await expectCleanScan(page, entry, entry.route);
     });
   }
@@ -256,8 +274,15 @@ for (const role of SIGNED_IN_ROLES) {
     // Read for every test, so a session refreshed by an earlier one is used.
     test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
-    for (const entry of SCANNED[role]) {
-      test(entry.route, async ({ page }) => {
+    for (const [route, { from, to }] of redirectsOf(role)) {
+      test(`an old address: ${route} opens ${to}`, async ({ page }) => {
+        await expectSentOn(page, from ?? route, to);
+        await keepRefreshedSession(page, role);
+      });
+    }
+
+    for (const entry of pagesOf(role)) {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // A bounced session lands on /login, which the address check in expectCleanScan()
         // refuses; the JWT the storageState injects is the second proof
         // (REUSES: flows/25-role-reachability.spec.ts assertAuthenticated).
@@ -267,5 +292,20 @@ for (const role of SIGNED_IN_ROLES) {
         await keepRefreshedSession(page, role);
       });
     }
+  });
+}
+
+// The demo owner's business is approved, and an approved owner is sent on to
+// the real page, so the preview needs an owner who still waits.
+// Her password is set by backend/scripts/example_links.py, so like the pages of
+// EXAMPLE_PAGES the test is there only in a run that made the examples.
+if (Object.keys(EXAMPLE_LINKS).length > 0) {
+  test(PREVIEW_PAGE.route, EXAMPLE, async ({ page }) => {
+    const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
+    expect(login.ok(), `${PREVIEW_PAGE.as} signs in`).toBe(true);
+    const { access_token: token } = (await login.json()) as { access_token: string };
+    await page.addInitScript((t) => localStorage.setItem("token", t), token);
+    await expectCleanScan(page, PREVIEW_PAGE, PREVIEW_PAGE.route);
+    await expect(page.getByTestId("producer-page-preview")).toBeVisible();
   });
 }

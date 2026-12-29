@@ -37,6 +37,7 @@ from app.services.mcp_business_out import (
     detail_extra,
     price_span,
     product_extra,
+    sale_by_size,
     summary_extra,
 )
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
@@ -270,6 +271,14 @@ def _product_summary(p: Any) -> dict[str, Any]:
             for v in p.variants
         ),
     )
+    sale, on_sale = getattr(p, "sale", None), sale_by_size(p)
+    if sale:  # a running sale is the price the order is charged
+        prices = [
+            on_sale[v.id].price_agorot
+            for v in p.variants
+            if v.in_stock and v.id in on_sale
+        ] or [sale.price_agorot]
+        span = min(prices) / AGOROT_PER_SHEKEL, max(prices) / AGOROT_PER_SHEKEL
     if span is not None:
         price = {
             "min": span[0],

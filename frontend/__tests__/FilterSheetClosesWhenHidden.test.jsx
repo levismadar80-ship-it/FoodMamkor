@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Activity, StrictMode, useState } from "react";
+import { Activity, StrictMode, useLayoutEffect, useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
@@ -51,5 +51,17 @@ describe("FilterSheet — a page hidden by Back takes its open sheet with it", (
     rerender(app("hidden"));
     rerender(app("visible"));
     await waitFor(() => expect(panel()).toBeNull());
+  });
+
+  it("hears an Escape pressed the moment it is on screen", () => {
+    // The sheet loads on demand, so it is drawn before its passive effects
+    // run; an Escape there was lost and the sheet covered the header (E2E 58).
+    const onClose = vi.fn();
+    function PressAtOnce() {
+      useLayoutEffect(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); }, []);
+      return <FilterSheet open onClose={onClose} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />;
+    }
+    render(<PressAtOnce />);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
