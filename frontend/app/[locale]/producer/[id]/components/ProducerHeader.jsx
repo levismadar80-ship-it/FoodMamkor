@@ -496,7 +496,19 @@ export default function ProducerHeader({
               className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
               aria-hidden="true"
             />
-            {statusLabel}
+            {/* The two halves wrap whole, so an hour is not left alone on a
+                second row; the dot is clipped at a row's start, as in the
+                facts line above. */}
+            <span className="overflow-x-clip">
+              <span className="-ms-3 flex flex-wrap">
+                {statusLabel?.split(" · ").map((half, i) => (
+                  <span key={half} className="relative ps-3 text-balance">
+                    {i > 0 && <span className="absolute start-0 w-3 text-center">{" · "}</span>}
+                    {half}
+                  </span>
+                ))}
+              </span>
+            </span>
           </span>
         </p>
       )}

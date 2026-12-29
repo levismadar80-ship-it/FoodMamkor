@@ -39,7 +39,7 @@ _REACH = re.compile(
     r"^[\s\-–:/]*(?:$|[לב\d]|עד\s|חינם|אזור|איזור|כל\s|ארצי|יי?שובי|סביבת|צפון|דרום|מרכז)"
 )
 _CITY_KEYS = frozenset(city_key(c) for c in ISRAEL_CITIES)
-_SPLIT = re.compile(r"\s*(?:[/,|+()]|\s[-–]\s)\s*")
+_SPLIT = re.compile(r"(?:(?<!\s)\s+)?(?:[/,|+()]|\s[-–]\s)\s*")
 
 
 def _known_city(text: str) -> str | None:
