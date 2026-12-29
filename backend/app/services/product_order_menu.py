@@ -102,7 +102,7 @@ def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
     )
 
 
-def _hours(ranges: list[dict[str, str]]) -> Hours:
+def _range_times(ranges: list[dict[str, str]]) -> Hours:
     return tuple(
         (time.fromisoformat(r["open"]), time.fromisoformat(r["close"])) for r in ranges
     )
@@ -127,7 +127,7 @@ def closed_days(producer: Producer) -> ClosedDays:
         # MEH-4467: the page shows these hours for that date.
         usual = _weekday_ranges(producer.order_window, day)
         try:
-            short[day] = (_hours(usual), _hours(entry["ranges"]))
+            short[day] = (_range_times(usual), _range_times(entry["ranges"]))
         except (KeyError, TypeError, ValueError):
             continue  # an old row in another shape changes nothing
     on_vacation = producer.availability_state == "on_vacation"
