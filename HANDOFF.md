@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-29 — גרסה 1.5.53 באתר החי, והרכבת הבאה (#8307, #8300)
+
+**שורה אחת:** ‏1.5.53 עלתה ב-29/12, ‏main ‏`1aa0ed29e`. ‏102 PRs מחכים יחד ב-#8300, שמחליף את #8232.
+
+**מה צריך לדעת לפני עבודה:** ‏PRs שחברים ב-#8300 לא ממזגים לבד ולא דוחפים אליהם. חזרה לגרסה הקודמת: ‏`6af6ca44d`; אין מיגרציה, אז אין מה להחזיר במסד.
+
+**הצעד הבא:** ‏מיזוג #8300, אחריו ה-PRs שמתנגשים איתו (#7999, #8233, #8238, #8239, #8255), ואז הגרסה הבאה.
+
 ## 2026-12-27 — חמש שורות קטנות סביב ההזמנה (PR #7957, #7958, #7960, #7963, #7964)
 
 **שורה אחת:** ‏חמשתם ב-staging מאז 27/12 ומחכים לגרסה הבאה.
