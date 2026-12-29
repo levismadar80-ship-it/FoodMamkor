@@ -162,6 +162,11 @@ BUYER_REPORTS_OPEN: bool = False
 # every business is a launch joiner (business terms §4 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
 LAUNCH_OVER_FROM: date | None = None
+# The day the price page began to show that date. The page shows it from this
+# day until the launch is over (frontend/lib/pricing.js launchEnd). Both are set
+# in the same change; tests/test_meh3180_launch_end.py holds the notice between
+# them and that the page has a sentence to show.
+LAUNCH_END_PUBLISHED_ON: date | None = None
 
 # MEH-3180: known holes that cost nothing while nothing is charged and must be
 # closed before the switch moves. A test keeps BILLING_PHASE at "launch" while
@@ -212,7 +217,10 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # §4 «early»: the end of the launch period is published on the price page
-    # price_change_notice_days ahead. Nothing publishes or checks that date.
+    # price_change_notice_days ahead. The page shows LAUNCH_OVER_FROM from
+    # LAUNCH_END_PUBLISHED_ON, but the sentence around the date
+    # («pricing.page.early_ends» in frontend/messages) waits for Sapir's words,
+    # and the date is hers to set. The line goes when both are there.
     "terms11-launch-end-published",
     # Who is a launch joiner is read from producers.created_at, and merging an
     # admin's draft into an owner's page keeps the draft's date

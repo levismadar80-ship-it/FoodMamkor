@@ -27,6 +27,7 @@ import json
 import sys
 import typing
 from dataclasses import asdict
+from datetime import timedelta
 from typing import get_args
 from pathlib import Path
 
@@ -114,6 +115,8 @@ def build() -> dict[str, object]:
     from app.slug_utils import LATIN_SLUG_MAX
     from app.utils import hebrew_search, phone
 
+    launch_over = pricing.LAUNCH_OVER_FROM
+    launch_end_shown = pricing.LAUNCH_END_PUBLISHED_ON
     values: dict[str, object] = {
         # Which categories ask for a manufacturer licence / a grower declaration.
         "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
@@ -194,6 +197,9 @@ def build() -> dict[str, object]:
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "billing_phase": pricing.BILLING_PHASE,
+        # The price page shows the end of the launch between these two days.
+        "launch_last_day": launch_over and str(launch_over - timedelta(days=1)),
+        "launch_end_published_on": launch_end_shown and str(launch_end_shown),
         # The approved sentences about charging appear with these switches:
         # business terms §4, the price page, /privacy, the no-show texts (MEH-3180).
         "billing_notices_open": pricing.BILLING_NOTICES_OPEN,
