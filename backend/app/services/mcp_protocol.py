@@ -43,7 +43,7 @@ from app.services import (
 from app.services.mcp_directory import ToolInputError
 from app.services.mcp_output_docs import OUTPUT_DOCS
 
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.3.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.4.0"}
 # MEH-2109: the logo and site every server names in its serverInfo (MCP
 # 2025-11-25 Implementation.icons / websiteUrl, SEP-973), so a client that
 # reads them shows the logo instead of a letter. Files: frontend/public/.
