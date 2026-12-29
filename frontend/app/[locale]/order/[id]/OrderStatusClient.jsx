@@ -51,6 +51,7 @@ import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, thankBusiness, tokenFromHash } from "@/lib/buyer-order";
+import { markOrderRead } from "@/lib/order-read-age";
 import { hoursText } from "@/lib/order-late";  // MEH-4035
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
@@ -634,6 +635,7 @@ export default function OrderStatusClient({ orderId }) {
     const body = buyerRef(orderId, tokenFromHash(window.location.hash));
     ref.current = body;
     let live = true;
+    const asked = Date.now();
     readStatus(body)
       .catch(async (/** @type {any} */ err) => {
         // MEH-4122: a link older than the token's month is dead, but an order
@@ -645,7 +647,7 @@ export default function OrderStatusClient({ orderId }) {
         ref.current = byId;
         return read;
       })
-      .then((read) => live && setOrder(read))
+      .then((read) => live && setOrder(markOrderRead(read, asked)))
       .catch((/** @type {any} */ err) => {
         if (!live) return;
         const code = err?.response?.status;
@@ -689,7 +691,7 @@ export default function OrderStatusClient({ orderId }) {
   // Her own cancel or accept: the last news is over.
   const showOwn = (/** @type {any} */ next) => {
     setNews("");
-    setOrder(next);
+    setOrder(markOrderRead(next));
   };
 
   if (missing) notFound();

@@ -2,7 +2,7 @@
  * MEH-4467 — «שיתוף פרטי האיסוף» on the buyer's order page: when the button
  * shows, and the exact message it sends (Sapir approved it 29/12/2026).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -33,10 +33,10 @@ const base = {
   can_cancel: true,
 };
 
-const show = (over, props = {}) =>
+const show = (over, props = {}, asked = Date.now()) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderStatusView order={{ ...base, ...over }} onChange={() => {}} refOf={() => ({})} {...props} />
+      <OrderStatusView order={markOrderRead({ ...base, ...over }, asked)} onChange={() => {}} refOf={() => ({})} {...props} />
     </NextIntlClientProvider>,
   );
 
@@ -50,8 +50,6 @@ const sentText = async (over) => {
   expect(Object.keys(share.mock.calls[0][0])).toEqual(["text"]);
   return share.mock.calls[0][0].text.replace(/[\u2060-\u2069]/g, "").replace(/\u00a0/g, " ");
 };
-
-beforeEach(markOrderRead);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -98,11 +96,12 @@ describe("«שיתוף פרטי האיסוף» on an order (MEH-4467)", () => {
   // hear of it: an old sum must not go out.
   it("no sum when the server has not answered for over a minute since the page was drawn", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    markOrderRead();
     const share = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
     show({});
     vi.setSystemTime(Date.now() + 61_000);
+    // Another order answering now says nothing about this one.
+    markOrderRead({ ...base, id: "0b000000-0000-4000-8000-00000000000b" });
     fireEvent.click(screen.getByTestId("order-share-pickup"));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const { text } = share.mock.calls[0][0];

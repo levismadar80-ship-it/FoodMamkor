@@ -34,7 +34,7 @@ function sharePickupText(order, t, tBag, locale) {
   const day = dayLabel(start, locale);
   // The business may have logged a payment or set another price since the last
   // answer; without a recent one the message says no sum.
-  const due = orderReadRecently() ? order.due_at_pickup_agorot : null;
+  const due = orderReadRecently(order) ? order.due_at_pickup_agorot : null;
   return [
     t("share.line_code_at", { business: order.producer_name, code: order.pickup_code }),
     open ? day : `${day}, ${from}–${until}`,
