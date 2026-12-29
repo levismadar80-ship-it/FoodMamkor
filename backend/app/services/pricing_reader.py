@@ -54,7 +54,7 @@ NOW_KEYS = (
 )
 # A number in the text: «1,500» is 1500, «2.5» and «0,5» are decimals.
 _NUMBER = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*")
-_NO_VAT = re.compile(r"(?:ללא|בלי|פטור\s*מ)\s*-?\s*מע[\"״']?מ")
+_NO_VAT = re.compile(r"(?:ללא|בלי|פטור\s*מ)\s*+(?:-\s*+)?+מע[\"״']?מ")
 # A sibling of form_filler._NUMBER (whole numbers only); a fix to how numbers
 # are read belongs in both.
 _GROUPED = re.compile(r"^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$")
