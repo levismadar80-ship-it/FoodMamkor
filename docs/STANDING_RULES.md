@@ -203,9 +203,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
      side, while the session does the next step.
   7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
      `pr-checks.yml`), or the run fails on env validation.
-- **Merge queue (MEH-4440; Sapir 13/12, 16/12, 29/12):** each ready PR enters alone.
-  Join only PRs that conflict or depend, about 10 (skill `merge-train`); record
-  members and heads. Prepare fixes in parallel. The `merge-queue` label goes on last, after rule 38's
+- **Merge queue (MEH-4440; Sapir 13/12, 16/12, 29/12):** a ready PR goes in alone.
+  Join only PRs that conflict or depend, up to 10 (`merge-train`); record
+  members, heads. Fix in parallel. The `merge-queue` label goes on last, after rule 38's
   self-check and with the PR's required checks green on its head. Mergify tests
   up to 10 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
   thread quotes the failing run and fixes it. On a conflict the owning thread
