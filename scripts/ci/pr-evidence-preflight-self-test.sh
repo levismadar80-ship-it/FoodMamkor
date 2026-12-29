@@ -7,7 +7,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 fixture="$tmp/fixture"
 mkdir -p "$fixture/scripts/ci" "$fixture/scripts/checks/lib" "$fixture/frontend/components" "$fixture/frontend/messages" "$fixture/.github/workflows" "$tmp/bin"
 cp -- "$source_root/scripts/ci/pr-evidence-preflight.sh" "$fixture/scripts/ci/"
-for guard in pr-evidence linear-close-line big-sites real-data business-types hebrew-copy-skills; do
+for guard in pr-evidence linear-close-line big-sites real-data business-types three-screens hebrew-copy-skills; do
   cp -- "$source_root/scripts/checks/$guard-guard.sh" "$fixture/scripts/checks/"
 done
 cp -- "$source_root/scripts/checks/lib/"{merge-queue-batch,exact-pr-diff}.sh "$fixture/scripts/checks/lib/"
