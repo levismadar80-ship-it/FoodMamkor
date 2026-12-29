@@ -196,7 +196,7 @@ describe("after the review (MEH-4012)", () => {
 
   // MEH-4467: a sum she typed was sent as «no new sum» when it could not be
   // read, so the buyer got the new time at the old price.
-  it.each([["150₪", 15000], ["abc", null]])("a proposal with a new time and «%s» as the sum", async (typed, agorot) => {
+  const proposeWithSum = (typed) => {
     const at = { ...ORDER, time_coordinated: false };
     const slot = { ...DAY_SLOTS[0], fulfilment: "pickup" };
     api.post.mockResolvedValue({ data: { ...at, status: "change_proposed" } });
@@ -206,13 +206,19 @@ describe("after the review (MEH-4012)", () => {
     fireEvent.change(screen.getByTestId("order-propose-total"), { target: { value: typed } });
     fireEvent.change(screen.getByLabelText(new RegExp(A.propose_note)), { target: { value: "מועד אחר" } });
     fireEvent.submit(screen.getByTestId("order-propose-dialog"));
-    if (agorot === null) {
-      expect(await screen.findByText(he.dashboard.producer.orders.payments.amount_invalid)).toBeInTheDocument();
-      expect(api.post).not.toHaveBeenCalled();
-      return;
-    }
+    return slot;
+  };
+
+  it("a proposal with a new time and «150₪» as the sum sends both", async () => {
+    const slot = proposeWithSum("150₪");
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post.mock.calls[0][1]).toMatchObject({ slot_start: slot.start, total_agorot: agorot });
+    expect(api.post.mock.calls[0][1]).toMatchObject({ slot_start: slot.start, total_agorot: 15000 });
+  });
+
+  it("a proposal with a new time and «abc» as the sum is not sent, and says why", async () => {
+    proposeWithSum("abc");
+    expect(await screen.findByText(he.dashboard.producer.orders.payments.amount_invalid)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("no-show waits for the agreed hour's end, not the day's", () => {

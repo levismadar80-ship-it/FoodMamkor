@@ -392,6 +392,7 @@ describe("products that can no longer be ordered", () => {
     const at = Date.now() - 1000;
     saveCart(SHOP, { [BREAD]: 1 }, at);
     noteUnavailable(SHOP, {});
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
     expect(JSON.parse(localStorage.getItem(`meh_cart_${SHOP}`)).at).toBe(at);
   });
 

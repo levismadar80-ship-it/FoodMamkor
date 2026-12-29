@@ -54,6 +54,7 @@ describe("the choice of view", () => {
     runFlagsScript();
     expect(root).toHaveAttribute("data-card-view", "large");
     fireEvent.click(option("two"));
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
     expect(localStorage.getItem(CARD_VIEW_KEY)).toBeNull();
     expect(root).not.toHaveAttribute("data-card-view");
   });
@@ -186,7 +187,7 @@ describe("the photos of a large card", () => {
     expect(screen.getAllByRole("img")).toHaveLength(2);
     Object.defineProperties(strip, { clientWidth: { value: 100 }, scrollLeft: { value: -100 } });
     fireEvent.scroll(strip);
-    const lit = [...screen.getByTestId("card-photo-dots").children].map((dot) => !dot.className.includes("opacity-50"));
+    const lit = screen.getAllByTestId("card-photo-dot").map((dot) => !dot.className.includes("opacity-50"));
     expect(lit).toEqual([false, true, false]);
     // A photo that does not load leaves the strip, with its dot.
     fireEvent.error(screen.getAllByRole("img")[0]);

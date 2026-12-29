@@ -45,9 +45,9 @@ describe("the city button of the search bar", () => {
   it("a small arrow follows the city on a phone, silent and not part of the name; the computer's bar has none", () => {
     const { rerender } = render(bar({}));
     const place = screen.getByTestId("place");
-    expect(place.querySelector("[data-city-arrow]")).toHaveAttribute("aria-hidden", "true");
+    expect(within(place).getByTestId("city-arrow")).toHaveAttribute("aria-hidden", "true");
     expect(place).toHaveTextContent(/^בחרו עיר$/);
     rerender(bar({ wide: true }));
-    expect(screen.getByTestId("place").querySelector("[data-city-arrow]")).toBeNull();
+    expect(screen.queryByTestId("city-arrow")).not.toBeInTheDocument();
   });
 });

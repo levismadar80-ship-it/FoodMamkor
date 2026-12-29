@@ -128,7 +128,7 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     expect(screen.getAllByTestId("home-seasonal-now")).toHaveLength(1);
     expect(cards()).toHaveLength(n);
     expect(follows(cards()[7], row())).toBe(true);
-    if (n > 8) expect(follows(row(), cards()[8])).toBe(true);
+    expect(cards().slice(8).every((card) => follows(row(), card))).toBe(true);
     expect(screen.getByTestId("home-producers-grid")).toContainElement(row());
     expect(screen.getByTestId("home-season-slot")).toHaveClass("col-span-full");
   });

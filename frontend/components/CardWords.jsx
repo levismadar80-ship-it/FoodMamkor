@@ -12,6 +12,7 @@
  */
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin } from "@phosphor-icons/react";
+import { isDefaultLocale } from "@/i18n/languages";
 import { Link } from "@/i18n/navigation";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
@@ -90,7 +91,7 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
 export default function CardWords({ producer, href, linkProps, leadText, distanceLabel, highlightQuery = null }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
-  const hebrew = useLocale() === "he";
+  const hebrew = isDefaultLocale(useLocale());
   const first = producer.categories?.[0];
   const category = first?.name ? categoryLabel(t, first) : undefined;
   const { glyph, isFallback } = resolveCategoryGlyph(first);

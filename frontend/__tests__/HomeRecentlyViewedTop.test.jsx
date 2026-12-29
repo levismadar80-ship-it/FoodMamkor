@@ -86,7 +86,7 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
     // page's side, so it carries the clamp (PR 8253).
     const text = screen.getByText(name);
     expect(text.tagName).toBe("BDI");
-    const line = text.parentElement;
+    const line = text.closest("[class]");
     expect(line.className).toContain("line-clamp-2");
     expect(line.className).not.toMatch(/\btruncate\b/);
     expect(line.getAttribute("dir")).toBeNull();

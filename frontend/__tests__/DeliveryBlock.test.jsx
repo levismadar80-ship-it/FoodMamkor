@@ -380,11 +380,11 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       lat: 32 + i / 100,
       lng: 35,
     }));
-    const { container } = render(
+    render(
       <DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ ...producer, locations }} />,
     );
     expect(screen.getByText("נקודה 04")).toBeInTheDocument();
-    expect(container.querySelectorAll("button[aria-expanded]").length).toBe(0);
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
   });
 
   it("MEH-1903: 5 pickup locations preview 3 + a toggle naming the 2 remaining", () => {
@@ -598,22 +598,22 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   // The single most likely way to break this: an off-by-one that hides a row at
   // exactly the limit. At 6 the markup must be what it was before the ticket.
   it("MEH-1903 boundary: exactly 6 rows render in full with ZERO toggles in the area section", () => {
-    const { container } = render(
+    render(
       <DeliveryBlock nationwide={false} areas={areaRows(6)} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
-    expect(container.querySelectorAll("li").length).toBe(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
     // Numeric assertion, not a name match: no disclosure control of any kind.
-    expect(container.querySelectorAll("button[aria-expanded]").length).toBe(0);
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
     expect(screen.queryByRole("button", { name: DISCLOSURE })).not.toBeInTheDocument();
   });
 
   it("MEH-4467: 7 rows (one over the cap) show all 7 with no toggle", () => {
-    const { container } = render(
+    render(
       <DeliveryBlock nationwide={false} areas={areaRows(7)} producer={producer} />,
     );
     expect(screen.getByText("עיר 07")).toBeInTheDocument();
-    expect(container.querySelectorAll("button[aria-expanded]").length).toBe(0);
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
   });
 
   it("MEH-1903 hoist: 8 rows preview 6 + a toggle that expands to all 8 and collapses back", () => {

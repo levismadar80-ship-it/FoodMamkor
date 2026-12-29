@@ -393,13 +393,13 @@ describe("MEH-1703 — Header link row matches the registry", () => {
   // answered) went with the link row in MEH-3080; none is drawn, answered or not.
   it("before the gates answer, the header holds no place for a hub link", () => {
     gatesSettledRef.current = false;
-    const { container } = render(<Header />);
-    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
+    render(<Header />);
+    expect(screen.queryAllByTestId("nav-link-pending")).toHaveLength(0);
   });
 
   it("once the gates answer «none», the held places are gone", () => {
-    const { container } = render(<Header />);
-    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
+    render(<Header />);
+    expect(screen.queryAllByTestId("nav-link-pending")).toHaveLength(0);
   });
 
   it("suppresses the login link on /login, per suppressOnRoute", () => {

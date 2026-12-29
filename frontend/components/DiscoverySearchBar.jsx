@@ -124,7 +124,7 @@ export default function DiscoverySearchBar({
           {/* pointer-events-none: a press belongs to the button, which stays,
               whatever words are swapped under it while the page loads. */}
           <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${wide ? "" : cityTextSize(place)}`}>{shownPlace}</span>
-          {!wide && <CaretDown size={12} weight="bold" aria-hidden="true" data-city-arrow="" className={`pointer-events-none -me-1.5 shrink-0${place.length > 9 ? " max-[374px]:hidden" : ""}`} />}
+          {!wide && <CaretDown size={12} weight="bold" aria-hidden="true" data-testid="city-arrow" className={`pointer-events-none -me-1.5 shrink-0${place.length > 9 ? " max-[374px]:hidden" : ""}`} />}
         </Pressable>
       )}
       <Pressable

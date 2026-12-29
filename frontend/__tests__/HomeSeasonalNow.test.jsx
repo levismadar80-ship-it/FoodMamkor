@@ -16,8 +16,8 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) =>
     [ns, key].filter(Boolean).join(".") === "home.seasonal.heading" ? "עכשיו בעונה" : key,
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("@/lib/use-intent-prefetch", () => ({ useIntentPrefetch: () => () => ({}) }));
 

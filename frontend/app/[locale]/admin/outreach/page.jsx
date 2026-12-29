@@ -721,6 +721,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
   const send = (fn) => run("link", fn, t("outreach.toasts.prefill_failed"));
 
   const ensureToken = async () => {
+    // eslint-disable-next-line react-hooks/purity -- runs on a press, never while rendering
     if (linkStillGood(lead, Date.now())) return lead;
     const r = await api.post(`/admin/outreach/${lead.id}/prefill-token`);
     onPrefillMinted(r.data);

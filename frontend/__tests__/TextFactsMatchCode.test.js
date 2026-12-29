@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import server from "../lib/server-constants.json";
+import { numberFormat } from "../lib/intl-cache";
 import { BANNER_ADVANCE_DAYS, DASHBOARD_ADVANCE_DAYS } from "../lib/holidays";
 
 const TWICE = { he: { 2: /פעמיים|(^|[^א-ת])(שתי|שני) (אי-הגעות|סלים)/ }, en: { 2: /twice|two (no-shows|bags|pickups)/i } };
@@ -24,7 +25,7 @@ const EVERY = { he: { 7: /פעם בשבוע/ }, en: { 7: /one a week|once a week
 const days = (n) => ({ he: new RegExp(`(^|\\D)${n} (יום|הימים)`), en: new RegExp(`(^|\\D)${n} days`, "i") });
 // The bare number, as each language writes it (10,000), and not inside a longer one.
 const num = (n) => {
-  const written = `(?:${n}|${n.toLocaleString("en-US")})`;
+  const written = `(?:${n}|${numberFormat("en-US").format(n)})`;
   return { he: new RegExp(`(^|[^\\d,.])${written}(?![\\d]|[,.]\\d)`), en: new RegExp(`(^|[^\\d,.])${written}(?![\\d]|[,.]\\d)`) };
 };
 const words = (table, n) => ({ he: table.he[n], en: table.en[n] });

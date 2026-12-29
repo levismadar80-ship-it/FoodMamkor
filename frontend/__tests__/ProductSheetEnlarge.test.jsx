@@ -7,6 +7,7 @@ import he from "@/messages/he.json";
 
 vi.mock("@/components/LazyLightbox", () => ({
   default: ({ images, onClose }) => (
+    // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
     <button type="button" data-testid="viewer" data-src={images[0]} onClick={onClose}>x</button>
   ),
 }));

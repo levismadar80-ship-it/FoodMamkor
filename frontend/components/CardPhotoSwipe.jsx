@@ -93,7 +93,7 @@ export default function CardPhotoSwipe({ producerId, images, name, aboveBadges =
       </div>
       <span data-testid="card-photo-dots" className="pointer-events-none absolute bottom-3 end-3 flex gap-1 rounded-full bg-black/45 px-2 py-1.5">
         {slides.map(({ url }, i) => (
-          <span key={url} className={`size-1.5 rounded-full bg-white ${i === index ? "" : "opacity-50"}`} />
+          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === index ? "" : "opacity-50"}`} />
         ))}
       </span>
     </>
