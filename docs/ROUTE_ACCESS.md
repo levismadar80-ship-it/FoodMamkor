@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-609 routes. admin: 177 · verified business owner: 22 · business owner: 128 · signed in: 119 · anyone (sign-in optional): 29 · anyone: 134
+610 routes. admin: 177 · verified business owner: 22 · business owner: 128 · signed in: 119 · anyone (sign-in optional): 29 · anyone: 135
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -260,6 +260,7 @@
 | POST | `/delivery-waitlist/unsubscribe` | anyone | 10 per 1 minute |
 | GET | `/events` | anyone (sign-in optional) | 120 per 1 minute |
 | POST | `/events` | verified business owner | 30 per 1 hour |
+| GET | `/events/calendar.ics` | anyone | 120 per 1 minute |
 | GET | `/events/mine` | business owner | — |
 | GET | `/events/upcoming` | anyone | 120 per 1 minute |
 | DELETE | `/events/{event_id}` | signed in | 60 per 1 hour |
