@@ -142,7 +142,7 @@ def _truncate_reasoning(raw: object) -> str | None:
 # nothing object-shaped can be recovered (caller fails open → NULL columns).
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
 _CODE_FENCE_OPEN_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*")
-_CODE_FENCE_CLOSE_RE = re.compile(r"\s*```$")
+_CODE_FENCE_CLOSE_RE = re.compile(r"(?:(?<!\s)\s+)?```$")
 
 
 def _extract_json_object(raw: str) -> dict[str, Any] | None:
