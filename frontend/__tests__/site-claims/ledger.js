@@ -117,7 +117,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.sold_out.a": {
-    sha: "deaf5e1a9193",
+    sha: "a5e32def466d",
     claims: [
       { says: "«נשארו» shows only when few are left", check: () => LOW_STOCK_AT >= 1 && LOW_STOCK_AT <= 5 },
       { says: "many left: no line", check: "vitest:__tests__/DailyStock.test.jsx::many left: no line yet" },
@@ -1203,7 +1203,7 @@ export const SITE_CLAIMS = {
   "presence_check.q.ai.example.other": { sha: "faa0d3529335", noClaim: "an example question to ask ChatGPT" },
   "presence_check.q.ai.area.mine": { sha: "5751588b2094", noClaim: "part of an example question to ask ChatGPT" },
   "presence_check.q.ai.area.city": { sha: "162153448ee2", noClaim: "part of an example question to ask ChatGPT" },
-  "presence_check.q.maps.a.yes_reviews": { sha: "7352b5ef3783", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.maps.a.yes_reviews": { sha: "efbd11d82f16", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.result.works.ordering": { sha: "664b4f441e70", noClaim: "a strength named from her own answers; it says nothing about the site" },
   "presence_check.q.maps.a.yes_few_reviews": { sha: "610fa19137fb", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.website.a.yes": { sha: "90366fa5c94a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
@@ -1256,6 +1256,19 @@ export const SITE_CLAIMS = {
     sha: "614e69976a9f",
     claims: [
       { says: "a customer joins on the site and the group is funded only at the number the business set", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
+    ],
+  },
+  "directory.seller.number": {
+    sha: "a0e4b585420f",
+    claims: [
+      { says: "the seller's number is shown once the buyer opens the details", check: "vitest:__tests__/SellerDetails.test.jsx::open: the full seller line and the law line; closing hides them again" },
+      { says: "and the server sends it only then", check: "pytest:tests/test_meh3262_order_windows.py::test_the_sellers_number_leaves_only_when_asked_for" },
+    ],
+  },
+  "directory.seller.no_number_yet": {
+    sha: "04882d8c0264",
+    claims: [
+      { says: "an owner with no number on file reads that it is missing", check: "vitest:__tests__/SellerDetails.test.jsx::no number yet (owner's preview): the same link, and «עוד לא הוזן» when open" },
     ],
   },
 };

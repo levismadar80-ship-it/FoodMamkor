@@ -194,7 +194,7 @@ def test_the_offer_works_for_a_workshop_too(client, db, offers):
     }
     ex.participants_count = 1
     tasks = BackgroundTasks()
-    wl.offer_after_outside_drop(db, ex, tasks, before=2)
+    wl.queue_offers(tasks, wl.offer_open_places(db, ex))
     assert [t.args[0] for t in tasks.tasks] == ["w@example.com"]
 
 

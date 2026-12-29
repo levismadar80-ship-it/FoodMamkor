@@ -1140,6 +1140,20 @@ function experienceEnd(date, time, durationMinutes) {
 }
 
 /**
+ * Who holds the workshop, with the public business page when there is one.
+ * MEH-3348 (the page), MEH-4467: a host with a business is named by it; her own
+ * name is not for a search engine.
+ */
+function experienceOrganizer(host) {
+  const organizer = host.producer_name
+    ? { "@type": "Organization", name: host.producer_name }
+    : { "@type": "Person", name: host.name };
+  if (host.producer_slug) organizer.url = `${SITE_URL}/${encodeURIComponent(host.producer_slug)}`;
+  else if (host.producer_id) organizer.url = `${SITE_URL}/producer/${host.producer_id}`;
+  return organizer;
+}
+
+/**
  * MEH-2478: schema.org/Event JSON-LD for /experiences/[id]. Google's event
  * docs ask for one Event per page with name + startDate + location, so this
  * returns null — no Event markup at all — unless the experience has a
@@ -1198,13 +1212,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
   };
   if (experience.description) ev.description = experience.description;
   if (experience.image_url) ev.image = structuredImageUrl(experience.image_url) || undefined;
-  if (experience.host?.name) {
-    ev.organizer = { "@type": "Person", name: experience.host.name };
-    // MEH-3348: the host's public business page, when she has one.
-    const host = experience.host;
-    if (host.producer_slug) ev.organizer.url = `${SITE_URL}/${encodeURIComponent(host.producer_slug)}`;
-    else if (host.producer_id) ev.organizer.url = `${SITE_URL}/producer/${host.producer_id}`;
-  }
+  if (experience.host?.name) ev.organizer = experienceOrganizer(experience.host);
   // MEH-3348: endDate = start + duration, only with a start time.
   const end = time ? experienceEnd(date, time, experience.duration_minutes) : null;
   if (end) ev.endDate = end;

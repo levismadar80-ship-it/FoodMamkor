@@ -7,15 +7,17 @@
 #           page answers 200, print the URL. Sibling of scripts/local-backend.sh.
 # Touches:  frontend/.next (the build), one `next start` process, a log file
 #           under ${LOCAL_FRONTEND_LOG_DIR:-/tmp}.
-# Does NOT: start a backend (the default API is production, read-only GETs;
-#           point LOCAL_FRONTEND_API at scripts/local-backend.sh for writes),
-#           run any test, or stop the server at the end (`--stop` does).
+# Does NOT: start a backend (scripts/local-backend.sh does, and has to answer
+#           first), run any test, or stop the server at the end (`--stop` does).
 # History:  MEH-4059 (creation, Sapir 30/11). Three results of the flicker
 #           work were void because an old `next start` still held the port:
 #           the new server exited with EADDRINUSE, the old build kept
 #           answering, and the probe measured code that was no longer there.
 #           A fourth run started the server without the env the config
 #           requires. This script makes each of those a loud failure.
+#           MEH-4467 (issue 8225): the default API was production, and a build
+#           is hundreds of requests to it. It is the local backend now, and
+#           next.config.js refuses production (lib/production-api-guard.cjs).
 #
 #   bash scripts/local-frontend.sh            build + serve on :3108
 #   bash scripts/local-frontend.sh --no-build serve the build that is there
@@ -23,13 +25,13 @@
 #
 # Env knobs:
 #   LOCAL_FRONTEND_PORT  (default 3108)
-#   LOCAL_FRONTEND_API   (default https://mehamakor.co.il/api)
+#   LOCAL_FRONTEND_API   (default http://localhost:8000)
 #   LOCAL_FRONTEND_LOG_DIR (default /tmp)
 set -euo pipefail
 
 cd "$(dirname "$0")/../frontend"
 PORT="${LOCAL_FRONTEND_PORT:-3108}"
-API="${LOCAL_FRONTEND_API:-https://mehamakor.co.il/api}"
+API="${LOCAL_FRONTEND_API:-http://localhost:8000}"
 LOG_DIR="${LOCAL_FRONTEND_LOG_DIR:-/tmp}"
 BUILD_LOG="$LOG_DIR/local-frontend-build.log"
 SERVE_LOG="$LOG_DIR/local-frontend-serve.log"
@@ -55,6 +57,12 @@ stop_server() {
 
 stop_server
 if [ "${1:-}" = "--stop" ]; then echo "local-frontend: stopped, :$PORT is free."; exit 0; fi
+
+if ! curl -sf -o /dev/null --max-time 10 "$API/health"; then
+  echo "local-frontend: no server answers at $API/health. Start one first:" >&2
+  echo "  nohup bash scripts/local-backend.sh >/tmp/local-backend.log 2>&1 &" >&2
+  exit 1
+fi
 
 if [ "${1:-}" != "--no-build" ]; then
   echo "local-frontend: building (log: $BUILD_LOG) ..."

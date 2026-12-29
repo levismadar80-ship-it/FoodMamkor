@@ -62,7 +62,7 @@ const loc = (o: Partial<Loc> & { id: number }): Loc => ({ kind: "branch", label:
 const PROFILE = {
   id: 7, name: "מאפיית שקד", city: "חיפה", phone: "050-1234567", primary_contact_method: "whatsapp", whatsapp: "050-1234567",
   phone_verified: true, has_physical_location: true, offers_delivery: false, delivery_nationwide: false, delivery_areas: [],
-  categories: [{ id: 2, name: "לחמים ואפייה" }], images: [{ id: 1, url: IMG }], products: [{ id: 1, name: "חלה" }],
+  categories: [{ id: 2, name: "לחמים ואפייה" }], images: [IMG], products: [{ id: 1, name: "חלה" }],
   short_description: "מאפייה שכונתית", description: "מאפייה שכונתית קטנה בלב חיפה",
 };
 

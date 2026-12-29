@@ -1,7 +1,7 @@
 /**
  * MEH-2312 — the admin import panel: pasted JSON goes to the import route,
  * bad JSON is caught before any request, drafts list with a count, and
- * «אישור כל הטיוטות» approves them all. States: 0 drafts · many drafts.
+ * «אישור הכול» approves them all. States: 0 drafts · many drafts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
@@ -35,7 +35,7 @@ describe("AdminProductImport (MEH-2312)", () => {
     wrap();
     expect(await screen.findByTestId("drafts-empty")).toHaveTextContent(T.drafts_empty);
     expect(screen.queryByTestId("draft-list-pending")).toBeNull();
-    expect(screen.queryByRole("button", { name: /אישור כל הטיוטות/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /אישור הכול/ })).toBeNull();
   });
 
   // MEH-3872: while the drafts load, the empty line's place is held unseen, so
@@ -93,7 +93,7 @@ describe("AdminProductImport (MEH-2312)", () => {
 
     api.post.mockResolvedValueOnce({ data: { approved: 2 } });
     api.get.mockResolvedValue({ data: [] });
-    fireEvent.click(screen.getByRole("button", { name: /אישור כל הטיוטות/ }));
+    fireEvent.click(screen.getByRole("button", { name: /אישור הכול/ }));
     await waitFor(() =>
       expect(api.post).toHaveBeenLastCalledWith("/admin/producers/p-1/product-drafts/approve", {
         product_ids: DRAFTS.map((d) => d.id),

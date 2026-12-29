@@ -18,6 +18,8 @@
 #           .claude/rules/security.md «Runtime guardrails in threads»
 LOG=/root/guardrails-setup.log
 REPO="$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)"
+# A git hook, not a Claude hook: it runs in every thread, whatever settings loaded.
+[ -d "$REPO/scripts/git-hooks" ] && git -C "$REPO" config core.hooksPath scripts/git-hooks
 if [ -f "$REPO/.claude/hooks/install_thread_settings.py" ]; then
   mkdir -p /etc/claude-code /tmp/guardrails-out
   if python3 "$REPO/.claude/hooks/install_thread_settings.py" --repo "$REPO" --out-dir /tmp/guardrails-out >>"$LOG" 2>&1; then

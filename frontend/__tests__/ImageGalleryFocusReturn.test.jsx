@@ -75,31 +75,18 @@ vi.mock("@phosphor-icons/react", () => ({
 const urls = (n) => Array.from({ length: n }, (_, i) => `https://res.cloudinary.com/x/img${i}.jpg`);
 
 describe("ImageGallery — focus returns to the invoker on close (MEH-1247)", () => {
-  it("desktop grid: closing returns focus to the hero cell that opened it, not the mobile banner", async () => {
+  it("«כל התמונות»: closing returns focus to the pill, not to the photo", async () => {
     render(<ImageGallery images={urls(3)} />);
-    const hero = screen.getByTestId("gallery-grid-hero");
+    const pill = screen.getByTestId("gallery-all-pill");
 
-    fireEvent.click(hero);
-    // lightbox open
-    const close = await screen.findByTestId("lightbox-close");
-    fireEvent.click(close);
-
-    expect(hero).toHaveFocus();
-  });
-
-  it("desktop grid: a secondary cell invoker regains focus on close", async () => {
-    render(<ImageGallery images={urls(3)} />);
-    const cell = screen.getByTestId("gallery-grid-cell");
-
-    fireEvent.click(cell);
+    fireEvent.click(pill);
     fireEvent.click(await screen.findByTestId("lightbox-close"));
 
-    expect(cell).toHaveFocus();
+    expect(pill).toHaveFocus();
   });
 
   it("single image: closing returns focus to the full-width banner button", async () => {
     render(<ImageGallery images={urls(1)} />);
-    // 1 image → no grid; the banner button carries the open_aria label
     const banner = screen.getByLabelText("הגדילו תמונה 1");
 
     fireEvent.click(banner);

@@ -65,7 +65,7 @@ describe("hub tile opens a card (MEH-3762)", () => {
   });
 
   it("organizer: the profile group has no categories card, so it never opens", async () => {
-    mount({ ...BASE, kind: "organizer", images: [{ url: "https://res.cloudinary.com/x/a.jpg" }] });
+    mount({ ...BASE, kind: "organizer", images: ["https://res.cloudinary.com/x/a.jpg"] });
     fireEvent.click(await screen.findByTestId("hub-card-profile"));
     await waitFor(() => expect(expanded("bio")).toBe("true"));
     expect(screen.queryByTestId("accordion-categories")).toBeNull();
@@ -83,7 +83,7 @@ describe("hub tile opens a card (MEH-3762)", () => {
   });
 
   it("several cards, the first filled: the first MISSING one opens", async () => {
-    mount({ ...BASE, images: [{ url: "https://res.cloudinary.com/x/a.jpg" }] });
+    mount({ ...BASE, images: ["https://res.cloudinary.com/x/a.jpg"] });
     fireEvent.click(await screen.findByTestId("hub-card-profile"));
     await waitFor(() => expect(expanded("categories")).toBe("true"));
     expect(expanded("images")).toBe("false");

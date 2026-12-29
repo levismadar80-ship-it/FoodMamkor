@@ -25,13 +25,13 @@ describe("public business action icons", () => {
 
   it("uses plain green ink and one tile-free contrast shade on photos", () => {
     const gallery = read("../components/ImageGallery.jsx");
-    const header = read("../app/[locale]/producer/[id]/components/ProducerHeader.jsx");
     const css = read("../app/globals.css");
     expect(gallery).toContain('data-business-actions="plain"');
     expect(gallery).toContain('data-business-actions="photo"');
-    expect(header).toContain('data-business-actions="plain"');
     expect(css).toContain("color: rgb(var(--color-primary))");
     expect(css).toContain('[data-business-photo]::after');
+    // At every width: the icons are on the photo on a computer too (Sapir 28/12).
+    expect(css).not.toMatch(/\[data-business-photo[^{]*::after\s*{\s*content:\s*none/);
     expect(css).toContain('background: linear-gradient(rgb(0 0 0 / .7)');
     expect(gallery).toContain('data-business-photo=');
     // The card marks its photo through BusinessCardActionSurface

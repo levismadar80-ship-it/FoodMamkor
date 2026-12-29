@@ -87,6 +87,7 @@ remembering.
 - [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
 - [ ] A changed screen: `Screen order: <parts in order>; said twice: <what, or none>; removed: <what, or none>`, or `n/a — <reason>` (docs/DESIGN.md «Screen order», `whole-screen-guard.sh`)
 - [ ] Pictures CI did not take: `Own pictures: <what the CI pictures do not show>`
+- [ ] A changed look: `Screens: phone: …; tablet: …; computer: …`, or `Screens: n/a — <why>` (`three-screens-guard.sh`)
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

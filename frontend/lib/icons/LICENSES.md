@@ -200,3 +200,17 @@ is not required by Google for these assets, and no endorsement is implied.
 CC0 summary: the author has waived all copyright and related rights to the
 work worldwide to the extent allowed by law. You can copy, modify, distribute,
 and use the work, even for commercial purposes, all without asking permission.
+
+---
+
+## Product group icons (MEH-3055, 28/12/2026)
+
+`frontend/public/icons/product-groups.svg`, built by
+`frontend/scripts/build-group-icons.mjs` from: Phosphor Icons (MIT), the
+category glyphs above (`OliveOil`, `Hive`, `Apple`, `Meat`, `Chocolate`,
+`Candle`), IconOven (MIT, Appic Marketing, <https://iconoven.com/icons>, copied
+verbatim: `soybean`, `pretzel`, `donut-sprinkle`, `macaron`, `candy`,
+`croissant`, `strawberry`, `grapes`, `watermelon`, `tomato`, `eggplant`,
+`onion`, `corn`, `pumpkin`, `mushroom`, `noodles`, `spaghetti`, `dumpling`,
+`sushi`, `milk`, `sausage`, `olive-branch`) and four icons drawn for this site (`warm-bowl`, `roulade`,
+`dessert-cup`, `muffin`).
