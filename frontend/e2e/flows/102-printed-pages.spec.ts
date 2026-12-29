@@ -17,6 +17,7 @@
 import type { Page } from "@playwright/test";
 
 import { test, expect } from "./_cloudinary-stub";
+import { buildHasFlagOn } from "./_owner-sweep";
 import { LOCAL_BACKEND, MANY, NO_LOCAL_BACKEND, ownerContext, seededOrders } from "./_delivery-days-shared";
 import { signInAs } from "./_real-session";
 import limits from "../../lib/server-constants.json";
@@ -142,8 +143,14 @@ test.describe("what a business prints is whole on the paper (MEH-4467)", () => {
   });
 
   for (const [kind, name] of [["the seed's name", undefined], ["the longest name", LONGEST_NAME]] as const) {
-    test(`the counter card, ${kind}`, async ({ page }) => {
+    // The card belongs to the surprise-bags pilot, off in the PR run's build:
+    // there the page has to be a 404. The nightly @example run builds with it on.
+    test(`the counter card, ${kind}`, { tag: "@example" }, async ({ page, request }) => {
       await openAsOwner(page, "/producer/dashboard/rescue/counter-card", name);
+      if (!(await buildHasFlagOn(request, "/rescue"))) {
+        await expect(page.locator("main")).toContainText("404", { timeout: 20_000 });
+        return;
+      }
       const shownName = page.getByTestId("counter-card-business-name");
       await expect(shownName).not.toBeEmpty({ timeout: 20_000 });
       const written = (await shownName.textContent()) ?? "";
