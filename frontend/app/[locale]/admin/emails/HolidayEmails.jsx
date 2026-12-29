@@ -39,6 +39,7 @@ import Card from "@/components/ui/Card";
 import DateTimeField from "@/components/ui/DateTimeField";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
+import RequiredNote from "@/components/ui/RequiredNote";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StatePill from "@/components/ui/StatePill";
 import Textarea from "@/components/ui/Textarea";
@@ -99,6 +100,7 @@ function EditForm({ email, onChanged, onClose }) {
         save();
       }}
     >
+      <RequiredNote />
       <Input
         size="sm"
         label={t("holiday_emails.fields.subject")}

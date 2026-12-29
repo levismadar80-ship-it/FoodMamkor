@@ -4396,9 +4396,9 @@
       }
     },
     "holiday_emails": {
-      "intro": "These emails go out on their own, usually a week before the holiday. Right now {count, plural, =0 {no subscribers have agreed to get them} one {one subscriber has agreed to get them} other {{count} subscribers have agreed to get them}}.",
+      "intro": "These emails go out on their own, usually a week before the holiday. Right now {count, plural, =0 {no one has agreed to get them} one {one person has agreed to get them} other {{count} people have agreed to get them}}.",
       "card_title": "{name}, {day}",
-      "subject_line": "פרסומת: {subject}",
+      "subject_line": "Advertisement: {subject}",
       "state": {
         "scheduled": "Will be sent",
         "few_businesses": "Won't be sent for now",
@@ -4416,7 +4416,7 @@
       "restored": "Sending resumed",
       "fields": {
         "subject": "Email subject",
-        "subject_hint": "The word \"פרסומת\" (advertisement) is added to the start on its own.",
+        "subject_hint": "The Hebrew word for \"advertisement\" is added to the start on its own.",
         "body": "Email text",
         "send_at": "When to send (Israel time)",
         "send_at_time": "Send time",
@@ -4424,7 +4424,7 @@
       },
       "sent_title": "Holiday emails already sent",
       "sent_empty": "No holiday emails have been sent yet.",
-      "sent_unknown": "Sending was cut off; it isn't known how many got it",
+      "sent_unknown": "Sending stopped midway; it isn't known how many got it",
       "sent_count": "{count, plural, =0 {Sent to no one} one {Sent to one person} other {Sent to {count} people}}"
     },
     "social_posts": {

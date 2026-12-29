@@ -72,7 +72,7 @@ describe("the coming holiday emails", () => {
     const when = within(box).getByTestId("holiday-email-when-sent").textContent;
     expect(when).toContain("יום ראשון, 17 בינואר");
     expect(when).toContain("10:05");
-    expect(screen.getByText(/12 מנויים אישרו/)).toBeTruthy();
+    expect(screen.getByText(/12 אנשים אישרו/)).toBeTruthy();
     expect(screen.getByTestId("holiday-emails-none-sent").textContent).toBe(M.sent_empty);
   });
 

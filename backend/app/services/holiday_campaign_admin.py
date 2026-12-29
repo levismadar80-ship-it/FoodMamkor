@@ -51,7 +51,7 @@ OPEN = ("draft", "approved")
 SENT_SHOWN = 12
 
 
-def _today(now: datetime) -> date:
+def _campaign_day(now: datetime) -> date:
     return as_utc(now).astimezone(ISRAEL_TZ).date()
 
 
@@ -64,7 +64,7 @@ def _holiday(key: str) -> Holiday:
     )
 
 
-def _state(
+def _email_state(
     row: HolidayCampaign | None, businesses: int, days_left: int, now: datetime
 ) -> str:
     """What will happen to this email, in one word for the screen."""
@@ -72,13 +72,13 @@ def _state(
         return str(row.status)
     if row is None and days_left < DAYS_AHEAD - 1:
         return "missed"  # the calendar no longer writes it this season
-    if row is not None and as_utc(row.send_at) < now - STALE_AFTER:
+    if row is not None and as_utc(row.send_at) < now - STALE_AFTER:  # type: ignore[arg-type]
         return "missed"
     return "scheduled" if businesses >= PAGE_MIN else "few_businesses"
 
 
-def _view(db: Session, holiday: Holiday, now: datetime) -> dict[str, Any]:
-    today = _today(now)
+def _email_view(db: Session, holiday: Holiday, now: datetime) -> dict[str, Any]:
+    today = _campaign_day(now)
     day = next_day(holiday.key, today)
     row = season_row(db, holiday.key, day)
     email = automatic_campaign(holiday, day)
@@ -90,13 +90,13 @@ def _view(db: Session, holiday: Holiday, now: datetime) -> dict[str, Any]:
         "holiday_name": holiday.name,
         "holiday_day": day,
         "expected_at": expected_send(email["send_at"]),
-        "state": _state(row, businesses, (day - today).days, now),
+        "state": _email_state(row, businesses, (day - today).days, now),
         "page_businesses": businesses,
         "page_min": PAGE_MIN,
     }
 
 
-def overview(db: Session, now: datetime | None = None) -> dict[str, Any]:
+def holiday_emails_overview(db: Session, now: datetime | None = None) -> dict[str, Any]:
     """The next email of every holiday, nearest first, and the last sent."""
     at = now or utc_now()
     sent = (
@@ -109,29 +109,31 @@ def overview(db: Session, now: datetime | None = None) -> dict[str, Any]:
     return {
         "recipients": len(recipients(db)),
         "upcoming": sorted(
-            (_view(db, h, at) for h in HOLIDAYS), key=lambda e: e["holiday_day"]
+            (_email_view(db, h, at) for h in HOLIDAYS), key=lambda e: e["holiday_day"]
         ),
         "sent": sent,
     }
 
 
-def _refuse(detail: dict[str, Any], status: int = 422) -> HTTPException:
+def _campaign_refusal(detail: dict[str, Any], status: int = 422) -> HTTPException:
     return HTTPException(status_code=status, detail=detail)
 
 
 def _check_send_at(send_at: datetime, day: date, now: datetime) -> None:
     if send_at <= now:
-        raise _refuse(api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר"))
+        raise _campaign_refusal(
+            api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר")
+        )
     # Inside the season's window, or the calendar would not see this row and
     # would write a second email for the same holiday.
-    if send_at < season_window(day)[0] or _today(send_at) >= day:
-        raise _refuse(
+    if send_at < season_window(day)[0] or _campaign_day(send_at) >= day:
+        raise _campaign_refusal(
             api_error_detail(
                 "campaign_send_at_season", "מועד השליחה צריך להיות בחודש שלפני החג"
             )
         )
     if in_rest_window(send_at):
-        raise _refuse(
+        raise _campaign_refusal(
             api_error_detail(
                 "campaign_send_at_rest",
                 "מועד השליחה נופל בשבת או בחג. צריך לבחור מועד אחר",
@@ -139,7 +141,7 @@ def _check_send_at(send_at: datetime, day: date, now: datetime) -> None:
         )
 
 
-def _write(
+def _update_if_still(
     db: Session,
     row: HolidayCampaign,
     from_states: tuple[str, ...],
@@ -155,7 +157,7 @@ def _write(
     )
     if not moved:
         db.rollback()
-        raise _refuse(
+        raise _campaign_refusal(
             api_error_detail(
                 "campaign_already_sent", "המייל כבר נשלח, ואי אפשר לשנות אותו"
             ),
@@ -177,11 +179,11 @@ def change(  # noqa: PLR0913 — the three fields of the form, named
     return to draft that nobody approves again would silently stop it."""
     at = now or utc_now()
     holiday = _holiday(key)
-    day = next_day(key, _today(at))
+    day = next_day(key, _campaign_day(at))
     lock_season(db, key)
     row = season_row(db, key, day)
     if row is not None and row.status == "cancelled":
-        raise _refuse(
+        raise _campaign_refusal(
             api_error_detail(
                 "campaign_cancelled",
                 "השליחה בוטלה. כדי לערוך את המייל, צריך קודם לחדש אותה",
@@ -189,7 +191,7 @@ def change(  # noqa: PLR0913 — the three fields of the form, named
             409,
         )
     automatic = automatic_campaign(holiday, day)
-    current = as_utc(row.send_at if row is not None else automatic["send_at"])
+    current = as_utc(row.send_at if row is not None else automatic["send_at"])  # type: ignore[arg-type]
     send_at = as_utc(send_at)
     # Checked only when it moves: the automatic time may itself fall on
     # Shabbat (the job then waits for its end), and a new sentence in the text
@@ -208,14 +210,16 @@ def change(  # noqa: PLR0913 — the three fields of the form, named
         _refuse_if_too_late(send_at, at)
         db.add(HolidayCampaign(**{**automatic, **values}))
     else:
-        _write(db, row, OPEN, values)
+        _update_if_still(db, row, OPEN, values)
     db.commit()
-    return _view(db, holiday, at)
+    return _email_view(db, holiday, at)
 
 
 def _refuse_if_too_late(send_at: datetime, now: datetime) -> None:
     if send_at < now - STALE_AFTER:
-        raise _refuse(api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר"))
+        raise _campaign_refusal(
+            api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר")
+        )
 
 
 def set_cancelled(
@@ -230,7 +234,7 @@ def set_cancelled(
     the same thing changes nothing."""
     at = now or utc_now()
     holiday = _holiday(key)
-    day = next_day(key, _today(at))
+    day = next_day(key, _campaign_day(at))
     lock_season(db, key)
     row = season_row(db, key, day)
     approval = {"status": "approved", "approved_at": at, "approved_by": admin_id}
@@ -240,9 +244,9 @@ def set_cancelled(
                 HolidayCampaign(**automatic_campaign(holiday, day), status="cancelled")
             )
     elif cancelled and row.status != "cancelled":
-        _write(db, row, OPEN, {"status": "cancelled"})
+        _update_if_still(db, row, OPEN, {"status": "cancelled"})
     elif not cancelled and row.status == "cancelled":
-        _refuse_if_too_late(as_utc(row.send_at), at)
-        _write(db, row, ("cancelled",), approval)
+        _refuse_if_too_late(as_utc(row.send_at), at)  # type: ignore[arg-type]
+        _update_if_still(db, row, ("cancelled",), approval)
     db.commit()
-    return _view(db, holiday, at)
+    return _email_view(db, holiday, at)

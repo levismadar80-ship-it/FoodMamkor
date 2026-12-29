@@ -36,7 +36,7 @@ def list_holiday_emails(
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return emails.overview(db)
+    return emails.holiday_emails_overview(db)
 
 
 @router.put("/{holiday_key}", response_model=HolidayEmailOut)
