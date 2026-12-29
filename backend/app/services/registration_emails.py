@@ -446,6 +446,26 @@ def send_registration_reminder(
     )
 
 
+def send_registration_review_request(
+    to: str, m: RegistrantEmail, review_url: str, test_cause: bool = False
+) -> None:
+    """MEH-4467: the evening after, «איך היה?» with the way to write a review."""
+    words = booking_words(m.locale)
+    title = _one_line(m.title)
+    _send_lines(
+        to,
+        words.HOW_WAS_IT_SUBJECT.format(title=title),
+        [
+            words.HOW_WAS_IT.format(title=title, host=_one_line(m.host_name)),
+            words.REVIEW_HELPS,
+        ],
+        m.locale,
+        kind="registration_review_request",
+        test_cause=test_cause,
+        button=(words.WRITE_REVIEW, review_url),
+    )
+
+
 def send_registrant_method_changed(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:

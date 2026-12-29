@@ -2777,6 +2777,7 @@
 | `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `waitlist_offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `review_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `interest_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |

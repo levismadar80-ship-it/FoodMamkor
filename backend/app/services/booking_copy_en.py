@@ -275,6 +275,13 @@ COURSE_SIGNUP_STANDS = "Your sign-up for the course still stands."
 ITEM_TOMORROW_SUBJECT = "Reminder: “{title}” is tomorrow"
 ITEM_TOMORROW = "See you tomorrow at “{title}”."
 
+HOW_WAS_IT_SUBJECT = "How was “{title}”?"
+HOW_WAS_IT = "You signed up for “{title}” by {host}."
+REVIEW_HELPS = (
+    "A short review helps others choose, and tells the business what you liked."
+)
+WRITE_REVIEW = "Write a review"
+
 SIGNUP_VALID_SUBJECT = "Your sign-up for “{title}” still stands"
 SIGNUPS_MOVED_AWAY = (
     "Sign-ups for “{title}” with {host} are no longer made through Mehamakor."

@@ -240,7 +240,7 @@ def _delete_in_batches(db: Session, model: Any, time_col: Any, cutoff: datetime)
     return delete_where_in_batches(db, model, time_col < cutoff)
 
 
-def _last_day(model: Any) -> ColumnElement[date]:
+def last_day(model: Any) -> ColumnElement[date]:
     """The item's last day: a course's (MEH-3898) LAST meeting, else its date.
 
     Bug 1, 27/12: a course's event_date is its FIRST meeting, so comparing it
@@ -263,7 +263,7 @@ def _purge_registrations(db: Session, today: date) -> int:
         (Registration.event_id, Event),
         (Registration.experience_id, Experience),
     ):
-        old_items = select(model.id).where(_last_day(model) < boundary)
+        old_items = select(model.id).where(last_day(model) < boundary)
         if model is Experience:
             # MEH-3219 B12: a recurring experience's event_date is its FIRST
             # occasion and it stays open after it, so its date says nothing

@@ -701,6 +701,7 @@ registrations (
   interest_notified_at,                          -- MEH-4019: the one «נפתח מועד» email went out
   created_at, cancelled_at,
   reminder_sent_at,                              -- MEH-3312
+  review_requested_at,                           -- MEH-4467: the one «איך היה» email went out
   waitlist_offered_at,                           -- MEH-3314: the one offer email went out
   party_size smallint DEFAULT 1 CHECK 1..10,     -- MEH-3315: places this sign-up takes
   attendance NULL|attended|no_show,              -- MEH-3315: the owner's note, blocks nothing
@@ -2117,6 +2118,13 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > MEH-4467 (27/12/2026): the stamp counts only for the day it was written. A
 > reminder goes out the day before, so an item put off after its reminder is
 > reminded again on the evening before the new date.
+> MEH-4467 (29/12/2026): the same job then asks for a review. Migration
+> `e4b7c1f9a5d2` adds `registrations.review_requested_at` (nullable). A
+> `registered` sign-up not marked `no_show` gets «איך היה ב«{title}»?» on the
+> evening after the item's last day (a course: its last meeting; a recurring
+> workshop: the date she booked), caught up for 3 days, with a review link. One
+> per person per business; not to who already wrote, was asked after an order,
+> is blocked or owns the business, and only for an approved business.
 >
 > **MEH-3314 — the waitlist (2026-11-18).** Migration `c9f5a3b7d2e8` adds
 > `registrations.waitlist_offered_at` and `'waitlisted'` to

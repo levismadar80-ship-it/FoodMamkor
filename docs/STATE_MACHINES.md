@@ -239,6 +239,7 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 | → interested | anyone (no account), on a workshop «בתיאום מראש» with no upcoming date (MEH-4019) | `services/experience_interest.py` `sign_up`, from `register_for_experience` | item row locked; fewer than 50 interested; a repeat email is a silent success; owner email «מתעניין חדש», no ledger row |
 | interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `services/experience_writes.py` `update_experience_row` and `services/content_publish.py` `publish_experience` (admin approve or auto-publish, MEH-4150) | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
 | interested → cancelled | the holder of the «הסרה» link | `routers/registrations.py` `cancel_registration` | no ledger, no owner email |
+| registered (stamped, status unchanged) | the evening after the last day | `services/registration_reminders.py` `send_review_requests` | one «איך היה» email per person per business (`review_requested_at`); not `no_show`, not who already wrote (MEH-4467) |
 | purged | scheduler | `services/retention_purge.py` | 30 days after the date; an `interested` row 180 days after it was left |
 
 ## 4. Surprise bags (`rescue_offers` × `rescue_orders`)
