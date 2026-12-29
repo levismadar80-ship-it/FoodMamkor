@@ -24,6 +24,10 @@
  * what leaves by itself). `{ duration }` overrides it; an error and a toast
  * with an action are never given less than their default (lifeOf).
  *
+ * An error raised because a write failed leaves early in one case only: the
+ * same write, sent again, was saved. «שגיאה בשליחה» never stays beside «תודה»
+ * (lib/write-outcome.js ties the two; no call site does anything).
+ *
  * The <Toaster /> component subscribes to this store and renders toasts
  * fixed to the bottom of the viewport. Mount it once in layout.js.
  *
@@ -31,6 +35,8 @@
  * never imports React/JSX. Default-icon-per-type resolution lives in
  * Toaster.jsx so the store stays a plain pub/sub.
  */
+
+import { failedWriteNow, onWriteSaved } from "./write-outcome";
 
 const DEFAULT_DURATION = 2800;
 const ERROR_DURATION = 6000;
@@ -122,13 +128,24 @@ function enqueue(message, type, options) {
   const icon = options && options.icon != null ? options.icon : null;
   // Keep the existing entry's React key so the Toaster updates it in place
   // (no exit/enter flicker) rather than remounting it.
-  const entry = { id: existing ? existing.id : id, key, message, type, icon, action, duration };
+  const about = type === "error" ? failedWriteNow() : null;
+  // One sentence can stand for two writes that failed the same way: it leaves
+  // when both were saved.
+  const writes = about ? [...new Set([...(existing?.writes ?? []), about])] : [];
+  const entry = { id: existing ? existing.id : id, key, message, type, icon, action, duration, writes };
   toasts = existing
     ? toasts.map((t) => (t.key === key ? entry : t))
     : [...toasts, entry];
   listeners.forEach((l) => l());
   startTimer(key, duration);
 }
+
+onWriteSaved((write) => {
+  for (const t of toasts.filter((x) => x.writes.includes(write))) {
+    t.writes = t.writes.filter((/** @type {string} */ w) => w !== write);
+    if (t.writes.length === 0) closeToast(t.key);
+  }
+});
 
 /** Close the toast raised with this `options.id` now. @param {string} id */
 export function dismissToast(id) {

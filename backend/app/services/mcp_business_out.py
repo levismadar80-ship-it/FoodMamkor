@@ -25,10 +25,9 @@ from app.diet_tags import DIET_TAGS
 from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.utils.money import AGOROT_PER_SHEKEL
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 from app.utils.clock import israel_iso
-
-AGOROT_PER_SHEKEL = 100
 
 # MEH-4467: goes wherever a supervising body is named without a checked «כשר».
 NO_RABBINATE_NOTE = (
@@ -382,6 +381,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "bulk_offer": "MEH-4698: set on GET /producers cards only (None on the business page); an agent reads quantity prices from the group buys themselves.",
+    "site_order_minimum_agorot": "Set on list cards only (None on the business page); get_order_menu gives the minimum.",
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
     "ambassador": "Internal programme flag.",

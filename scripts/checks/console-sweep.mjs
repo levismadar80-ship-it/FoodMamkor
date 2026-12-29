@@ -45,6 +45,7 @@
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { fixedPages } from "../../frontend/e2e/axe-routes.ts";
 
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
@@ -59,18 +60,9 @@ const DASHBOARD = has("--dashboard");
 const SELF_TEST = has("--self-test");
 const CONTROL = has("--control");
 
-const PUBLIC_ROUTES = [
-  "/", "/about", "/map", "/producers", "/search", "/login", "/register",
-  "/register/producer", "/forgot-password", "/contact", "/privacy", "/terms",
-  "/accessibility", "/events", "/experiences", "/group-buys", "/join",
-];
-const DASHBOARD_ROUTES = [
-  "/producer/dashboard", "/producer/dashboard/edit", "/producer/dashboard/tools",
-  "/producer/dashboard/insights", "/producer/dashboard/events",
-  "/producer/dashboard/events/new", "/producer/dashboard/experiences",
-  "/producer/dashboard/group-buys", "/producer/dashboard/recipes",
-  "/producer/dashboard/followers", "/settings", "/messages", "/favorites",
-];
+// Every page of the site, from the one list (needs Node 22.18+, which reads .ts).
+const PUBLIC_ROUTES = fixedPages("guest");
+const DASHBOARD_ROUTES = [...new Set([...fixedPages("producer"), ...fixedPages("consumer")])];
 const VIEWPORTS = [
   { name: "mobile", width: 390, height: 844, isMobile: true },
   { name: "desktop", width: 1440, height: 900, isMobile: false },

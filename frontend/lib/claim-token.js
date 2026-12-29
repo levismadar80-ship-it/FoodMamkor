@@ -254,8 +254,10 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 // (/reset-password, ResetPasswordClient reads it and leaves it in the address),
 // and a Back to that page sends a back_first_frame event with $current_url.
 // Any `token` query value is a credential here: redact it whole.
-const TOKEN_QUERY = /([?&](?:token|rt|prefill)=)[^&#\s"']+/g;
-const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+// `endpoint` is a device's push address: whoever holds it can write to the device
+// (MEH-4861).
+const TOKEN_QUERY = /([?&](?:token|rt|prefill|endpoint)=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill|endpoint)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
 // MEH-4467: GET /register/producer/prefill/<token>, the request that link makes;
 // it answers with the name and phone we hold for the business.
@@ -265,11 +267,12 @@ const PREFILL_PATH = /(\/prefill\/)[^&#/?\s"']+/g;
 // reads it makes). /privacy says they are deleted after 90 days, which only our
 // own database can keep; PostHog holds an event for a year. `q` is every
 // free-text search on the site, `st` the same words on the card links of its
-// results, `name` the same words on /recommend after a search with no result.
+// results, `name` the same words on /recommend after a search with no result,
+// `search` the admin lists' box, where a name or an email is typed (MEH-4861).
 // The start of the string counts too: Sentry keeps the query apart from the
 // address, with no `?`.
-const SEARCH_QUERY = /((?:^|[?&])(?:q|st|name)=)[^&#\s"']+/g;
-const SEARCH_QUERY_ENCODED = /((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+const SEARCH_QUERY = /((?:^|[?&])(?:q|st|name|search)=)[^&#\s"']+/g;
+const SEARCH_QUERY_ENCODED = /((?:%3F|%26)(?:q|st|name|search)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 // Sentry names a clicked button by its label, and «להסיר את החיפוש X» holds one.
 const CLICKED_LABEL = /\[aria-label="[^"]*"\]/g;
 // Next's own request header: the whole page tree, its query and path tokens as

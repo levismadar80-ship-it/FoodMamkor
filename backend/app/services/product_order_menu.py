@@ -169,7 +169,7 @@ ORDERS_OFF_DETAIL = api_error_detail(
 )
 
 
-def not_taking_detail(producer: Producer | None, buyer: User | None, plain: str) -> Any:
+def not_taking_detail(producer: Producer | None, buyer: User | None, plain: Any) -> Any:
     """What a refused order, quote or code request answers when
     takes_orders() said no. A business on the site says it is not taking
     orders (it switched them off, it opens soon, billing stopped them), so a
@@ -466,6 +466,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     """
     for p in producers:
         p.takes_site_orders = False
+        p.site_order_minimum_agorot = None
     if not producers or not product_orders_enabled():
         return producers
     ids = [p.id for p in producers]
@@ -486,6 +487,8 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
     for p in producers:
         p.takes_site_orders = p.id in ready
+        if p.id in ready:
+            p.site_order_minimum_agorot = by_producer[p.id].min_order_agorot
     attach_home_pickup(db, producers)  # MEH-4786
     return producers
 

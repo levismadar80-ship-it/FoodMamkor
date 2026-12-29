@@ -88,13 +88,14 @@ def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     )
 
 
-def submit_experience_for(
+def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, its dry run
     db: Session,
     host: User,
     data: ExperienceCreate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     """
     MEH-3873: the ONE create path — the owner's POST /experiences and the
@@ -112,6 +113,9 @@ def submit_experience_for(
          (MEH-4150, Sapir 02/12). FLAGGED, or an APPROVED the AI never gave
          (fail-open) → persist as status=pending, admin will review
       4. moderation_status is stored so admins see Claude's signal
+
+    `dry_run`: every check but Claude's, no commit; the caller rolls back
+    (services/mcp_confirm_token.py).
     """
     if _min_above_max(data.min_participants, data.max_participants):
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
@@ -144,7 +148,11 @@ def submit_experience_for(
 
     # Before the model reads the text, so a host at her cap spends no reading.
     _enforce_workshop_cap(db, host.id)
-    verdict = validate_experience(data.model_dump(mode="json"))
+    verdict: dict[str, Any] = (
+        {"status": "FLAGGED"}
+        if dry_run
+        else validate_experience(data.model_dump(mode="json"))
+    )
     if verdict["status"] == "REJECTED":
         raise HTTPException(
             status_code=400,
@@ -207,6 +215,10 @@ def submit_experience_for(
         moderation_suggestion=verdict.get("suggestion"),
     )
     db.add(ex)
+    if dry_run:
+        db.flush()
+        db.refresh(ex)  # as stored: a price is rounded there
+        return _serialize_detail(ex)
     db.commit()
     db.refresh(ex)
 
@@ -346,6 +358,18 @@ def _sessions_edit(ex: Experience, payload: dict[str, Any]) -> list[Any]:
     )
     payload["sessions"] = new or None
     return sessions_svc.removed(ex.sessions, new)  # type: ignore[arg-type]
+
+
+def people_cancelled_by(db: Session, ex: Experience, data: ExperienceUpdate) -> int:
+    """How many people this edit cancels by removing their dates, for a caller
+    that says so before it saves (the assistant's preview). 0 for an edit the
+    save itself refuses."""
+    payload = data.model_dump(exclude_unset=True)
+    try:
+        _by_arrangement_edit(ex, payload)
+        return sessions_svc.people_on(db, ex, _sessions_edit(ex, payload))
+    except HTTPException:
+        return 0
 
 
 def _course_edit(ex: Experience, payload: dict[str, Any]) -> None:
@@ -516,13 +540,24 @@ def _cap_returning_to_upcoming(
     _enforce_workshop_cap(db, ex.host_user_id)
 
 
-def update_experience_row(
+def _as_it_would_be(
+    db: Session, ex: Experience, payload: dict[str, Any]
+) -> dict[str, Any]:
+    """A dry run's answer: the edited row, unsaved. The caller rolls back."""
+    _clamp_tally(db, ex, payload)
+    db.flush()
+    db.refresh(ex)
+    return _serialize_detail(ex)
+
+
+def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
     db: Session,
     ex: Experience,
     data: ExperienceUpdate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,  # as in submit_experience_for
 ) -> dict[str, Any]:
     """MEH-3873: the ONE update path — the owner's PUT /experiences/{id} and
     the admin's PUT /admin/experiences/{id} both land here. The caller
@@ -585,13 +620,15 @@ def update_experience_row(
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
+    sessions_svc.refuse_unasked_cancellations(db, ex, gone, data.cancels_people)
     sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
-    before = item_state(ex)
+    before, old_meetings = item_state(ex), ex.course_meetings  # MEH-3898
     was_recurring, had_dates = bool(ex.is_recurring), sessions_svc.has_sessions(ex)
-    old_meetings = ex.course_meetings  # MEH-3898
     old_content = {field: getattr(ex, field) for field in _REVIEWED_FIELDS}
     for field, value in payload.items():
         setattr(ex, field, value)
+    if dry_run:  # before anyone is told of anything
+        return _as_it_would_be(db, ex, payload)
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.

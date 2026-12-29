@@ -569,6 +569,43 @@ class TestReviewCells:
         assert r.status_code == 200, r.text
         assert sent == []
 
+    def test_a_past_event_moved_forward_starts_with_no_signups(self, client, db, sent):
+        """MEH-4467: last time's guests held the places of the new date and got
+        its reminder."""
+        producer, owner = _business(db)
+        ev = _event(db, producer, days=-3, max_participants=1)
+        old = _signup(db, ev, "old@example.com")
+        new_day = israel_today() + timedelta(days=5)
+        r = client.put(
+            f"/events/{ev.id}",
+            json={"event_date": new_day.isoformat()},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+        assert _statuses(db, Registration, [old.id]) == [("cancelled",)]
+        r = client.post(
+            f"/events/{ev.id}/registrations",
+            json={
+                "name": "דנה כהן",
+                "phone": "052-7654321",
+                "email": "new@example.com",
+            },
+        )
+        assert r.status_code == 201, r.text
+
+    def test_moving_an_event_that_is_still_ahead_keeps_its_signups(
+        self, client, db, sent
+    ):
+        producer, owner = _business(db)
+        ev = _event(db, producer, days=3)
+        reg = _signup(db, ev, "guest@example.com")
+        later = (israel_today() + timedelta(days=5)).isoformat()
+        client.put(
+            f"/events/{ev.id}", json={"event_date": later}, headers=auth_header(owner)
+        )
+        assert _statuses(db, Registration, [reg.id]) == [("registered",)]
+        assert _kinds(sent) == [("send_registrant_moved", "guest@example.com")]
+
 
 # MEH-4467: midnight has always passed, so this start is behind us on any clock.
 EARLIER_TODAY = time(0, 0)
@@ -597,7 +634,37 @@ class TestAnItemThatAlreadyStartedToday:
         assert r.status_code in (200, 204), r.text
         assert [c for c in sent if c[1] == "came@example.com"] == []
         if how != "delete":
-            assert _statuses(db, Registration, [reg.id]) == [("registered",)]
+            # Moved to a new date, it starts with no sign-ups.
+            left = "cancelled" if how == "move" else "registered"
+            assert _statuses(db, Registration, [reg.id]) == [(left,)]
+
+    @pytest.mark.parametrize("how", ["delete", "cancel", "move", "delist"])
+    def test_guests_hear_while_the_event_is_still_on(self, client, db, sent, how):
+        """MEH-4467: an event of 10:00-18:00 called off at noon told nobody,
+        while the dialog promises that whoever signed up gets an email."""
+        producer, owner = _business(db)
+        ev = _event(db, producer, days=0, event_time=EARLIER_TODAY, end_time=time.max)
+        reg = _signup(db, ev, "later@example.com")
+        if how == "delete":
+            r = client.delete(f"/events/{ev.id}", headers=auth_header(owner))
+        elif how == "delist":
+            r = client.post(
+                f"/admin/producers/{producer.id}/toggle-status",
+                headers=auth_header(_admin(db)),
+            )
+        else:
+            later = (israel_today() + timedelta(days=7)).isoformat()
+            body = {"is_active": False} if how == "cancel" else {"event_date": later}
+            r = client.put(f"/events/{ev.id}", json=body, headers=auth_header(owner))
+        assert r.status_code in (200, 204), r.text
+        kind = {
+            "move": "send_registrant_moved",
+            "delist": "send_registrant_delisted",
+        }.get(how, "send_registrant_cancelled")
+        assert [c[0] for c in sent if c[1] == "later@example.com"] == [kind]
+        if how != "delete":
+            left = "registered" if how == "move" else "cancelled"
+            assert _statuses(db, Registration, [reg.id]) == [(left,)]
 
     def test_a_listed_date_that_started_today_stays(self, client, db, sent):
         _, owner = _business(db)

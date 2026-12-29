@@ -244,23 +244,25 @@ class TestRevisionShape:
 
 
 class TestFrontendTtlMatchesTheToken:
-    # AdminDraftLinkAge.jsx derives «בתוקף עד» / «הקישור פג» from its own
-    # CLAIM_LINK_TTL_DAYS. The token lifetime is auth.PRODUCER_CLAIM_TTL_DAYS.
-    # Two owners for one fact — this is the guard that keeps them one.
+    # AdminDraftLinkAge.jsx derives «בתוקף עד» / «הקישור פג» from the token's
+    # lifetime, auth.PRODUCER_CLAIM_TTL_DAYS, through the generated
+    # server-constants.json: one owner, and no number of its own.
     def test_admin_link_age_constant_equals_the_token_ttl(self):
-        import re
+        import json
 
         from app.auth import PRODUCER_CLAIM_TTL_DAYS
 
+        frontend = Path(__file__).resolve().parents[1] / "frontend"
         src = (
-            Path(__file__).resolve().parents[1]
-            / "frontend"
+            frontend
             / "app"
             / "[locale]"
             / "admin"
             / "producers"
             / "AdminDraftLinkAge.jsx"
         ).read_text(encoding="utf-8")
-        hits = re.findall(r"^const CLAIM_LINK_TTL_DAYS = (\d+);$", src, flags=re.M)
-        assert len(hits) == 1, hits  # exactly one definition, found
-        assert int(hits[0]) == PRODUCER_CLAIM_TTL_DAYS
+        assert "const CLAIM_LINK_TTL_DAYS = SHARED.claim_link_days;" in src
+        shared = json.loads(
+            (frontend / "lib/server-constants.json").read_text(encoding="utf-8")
+        )
+        assert shared["claim_link_days"] == PRODUCER_CLAIM_TTL_DAYS

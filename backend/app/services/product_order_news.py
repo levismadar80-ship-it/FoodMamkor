@@ -56,6 +56,8 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
     "buyer_thanks": ("handed",),  # MEH-4867
+    # MEH-4467: cancelled before it went out, and that news goes instead.
+    "items_removed": ("confirmed", "ready"),
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late_email")

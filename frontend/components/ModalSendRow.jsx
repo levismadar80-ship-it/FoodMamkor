@@ -17,12 +17,12 @@
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
-/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void }} props t: reads `submit`, `submit_loading`, `close` */
-export default function ModalSendRow({ t, loading, onClose }) {
+/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void, submitLabel?: string }} props t: reads `submit`, `submit_loading`, `close`; submitLabel replaces `submit` in a dialog that borrows another's words (MEH-4467) */
+export default function ModalSendRow({ t, loading, onClose, submitLabel }) {
   return (
     <ActionRow>
       <Button type="submit" disabled={loading} variant="primary" size="sm">
-        {loading ? t("submit_loading") : t("submit")}
+        {loading ? t("submit_loading") : submitLabel ?? t("submit")}
       </Button>
       <Button
         type="button"

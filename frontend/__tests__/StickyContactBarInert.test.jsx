@@ -68,4 +68,14 @@ describe("StickyContactBar — inert when hidden (MEH-1333)", () => {
     expect(bar).not.toHaveAttribute("inert");
     expect(screen.getByTestId("sticky-primary-cta")).toBeInTheDocument();
   });
+
+  // A full-page picture has no bottom edge, so a bar only moved below the
+  // screen was drawn over the page's own content.
+  it("is drawn only while it is shown", () => {
+    const { unmount } = renderBar(false);
+    expect(screen.getByTestId("sticky-primary-cta")).not.toBeVisible();
+    unmount();
+    renderBar(true);
+    expect(screen.getByTestId("sticky-primary-cta")).toBeVisible();
+  });
 });

@@ -158,6 +158,18 @@ export function placeCount(/** @type {ReturnType<typeof groupDay>} */ day) {
   return day.pickups.length + day.deliveries.length;
 }
 
+/** MEH-4467: the one place of a day that has only one, as a named scope, so
+ * its list can be handed over without first splitting a day that has nothing
+ * to split; null when the day has none or several.
+ * @param {ReturnType<typeof groupDay>} day
+ * @returns {DayPlace | null}
+ */
+export function onlyPlace(day) {
+  if (placeCount(day) !== 1) return null;
+  const [pickup] = day.pickups;
+  return pickup ? dayGroupScope("point", pickup.label) : dayGroupScope("zone", day.deliveries[0].label);
+}
+
 /**
  * «What to pack» for a filtered view, from the shown orders' own lines (the
  * server's prep list counts the whole day, so it would leak the other places).

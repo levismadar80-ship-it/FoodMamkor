@@ -35,7 +35,7 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
 import OrderSheetAllergy from "@/components/public/OrderSheetAllergy";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
-import { WayChoice } from "@/components/public/OrderSheetChoices";
+import { NameField, WayChoice } from "@/components/public/OrderSheetChoices";
 import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -174,7 +174,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           )}
         </FormPart>
         <FormPart title={t("section_contact")} testId="custom-request-section-contact">
-          <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
+          <NameField value={form.name} onChange={(name) => set({ name })} testId="custom-request-name" />
           <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
           {/* MEH-4232: whoever hands the order over may be someone else. */}
           <p className="text-xs text-fg-muted" data-testid="custom-request-privacy">{ts("privacy_line")}</p>

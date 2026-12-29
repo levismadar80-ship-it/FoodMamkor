@@ -10,10 +10,10 @@ import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
 import { trackEvent } from "@/lib/analytics";
-import { detailToMessage } from "@/lib/errors";
 import { humanCheck } from "@/lib/human-check";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { Link } from "@/i18n/navigation";
+import { submitRefusal } from "./submit-refusal";
 import AccountStep from "./steps/AccountStep";
 import DetailsStep from "./steps/DetailsStep";
 import CategoryStep from "./steps/CategoryStep";
@@ -94,6 +94,7 @@ function RegisterProducerPageBody({ routeKind }) {
   const routeIsOrganizer = routeKind === "organizer";
   const routePath = routeIsOrganizer ? "/register/organizer" : "/register/producer";
   const t = useTranslations();
+  const tPassword = useTranslations("auth.passwordValidation");
   // MEH-2827 PR 8: «הזמינו בתי עסק» opens the phone's own share sheet. The
   // approved message keeps its words; its link travels as `url` (iOS then
   // shares a link card), the rest as text. No sheet → copy the link.
@@ -862,7 +863,7 @@ function RegisterProducerPageBody({ routeKind }) {
       const isUpgradeResult = "access_token" in (res.data || {});
       setDidUpgrade(isUpgradeResult);
       // Before the draft is cleared: the products wait for this account only.
-      claimPendingImport(isUpgrade ? user?.email : form.email);
+      claimPendingImport(isUpgrade ? user?.email : form.email, form.import_consent);
       // MEH-1814: claim the render BEFORE the role can flip. Must stay above
       // the refreshUser() await below — moving it after reintroduces the
       // window where the gate outranks the success screen.
@@ -892,22 +893,16 @@ function RegisterProducerPageBody({ routeKind }) {
       // inbox-check UI keyed on didUpgrade === false.
       setStep(STEP.CONFIRM);
     } catch (err) {
-      const status = err.response?.status;
-      const detail = err.response?.data?.detail;
       // MEH-435: submit failure — {step} is STORY at submit time (the wizard
       // step the error surfaced on).
       trackEvent("producer_register_error", { step: STEP_NAME[step] });
-      // MEH-328: only upgrade path can return 409 post-refactor.
-      // isUpgrade frontend flag is sufficient for this error branch
-      // (non-upgrade 409 was removed in Chunk B).
-      if (status === 409 && isUpgrade) {
-        setError(t("auth.register.producer.errors.already_has_producer"));
+      const { atPassword, text } = submitRefusal(err, { isUpgrade, t, tPassword });
+      if (atPassword) {
+        requestFocus("producer-account-password");
+        goToStep(STEP.ACCOUNT);
+        setStepError(text);
       } else {
-        // MEH-957: a 422 returns `detail` as an ARRAY of Pydantic error
-        // objects; setting that into `error` rendered an array of objects as
-        // a React child and white-screened the form. detailToMessage()
-        // collapses string/array shapes to one sentence (null otherwise).
-        setError(detailToMessage(detail) || t("auth.register.producer.errors.generic"));
+        setError(text);
       }
     } finally {
       setLoading(false);

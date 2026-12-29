@@ -16,6 +16,7 @@ import OrderCard from "@/components/dashboard/orders/OrderCard";
 import OrderDayRow from "@/components/dashboard/orders/OrderDayRow";
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
 import { buttonsFor } from "@/components/dashboard/orders/OrderActions";
+import { ProposeDialog } from "@/components/dashboard/orders/OrderDialogs";
 
 const DAY_MS = 24 * 60 * 60 * 1000; // eslint-disable-line no-magic-numbers -- a day from now
 const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/cake.jpg";
@@ -68,6 +69,14 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     expect(screen.getByTestId("order-total").textContent).toBe("מחכה למחיר שלכם");
     expect(screen.queryByTestId("order-lines")).toBeNull();
     expect(screen.queryByTestId("order-custom-photo")).toBeNull();
+  });
+
+  it.each([
+    ["delivery", "המחיר, כולל המשלוח"],
+    ["pickup", "המחיר"],
+  ])("MEH-4467: the price of a %s is all the buyer pays, and the field says so", (fulfilment, label) => {
+    render(wrap(<ProposeDialog order={order({ fulfilment })} slots={[]} onClose={() => {}} onDone={() => {}} />));
+    expect(screen.getByTestId("order-propose-total")).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${label}( \\*)?$`)));
   });
 
   it("its deadline speaks of a price and a request, not an order", () => {

@@ -141,7 +141,7 @@ def test_the_customers_own_refusals_are_shown(client, db):
     before = table_counts(db)
     small = practice(client, shop)
     assert small.status_code in (409, 422)
-    assert isinstance(small.json()["detail"], str)
+    assert small.json()["detail"]["code"] == "order_below_minimum"
     assert table_counts(db) == before
 
     other = Shop(db)

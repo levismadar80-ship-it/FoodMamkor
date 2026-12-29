@@ -21,9 +21,13 @@
  *           /tiles/<version>/<he|en>/<z>/<x>/<y>.webp  →  one entry inside
  *           tiles/<version>/<he|en>/<z>/<x>>6>_<y>>6>.bin, written by
  *           scripts/map-tiles/pack.mjs. frontend/lib/basemap.js builds it.
+ *           /people/<reviews|avatars|owners|praise|orders|consent>/<20 hex>/<32 hex>[-320].jpg  →  the same
+ *           R2 key: a photo of a person, or a screenshot of what one wrote. It exists nowhere else, so a missing
+ *           one is a 404. Staging's photos are under /people/test/. Written by backend/app/services/people_photos.py.
  * History:  MEH-4190 (02/12 a Cloudinary proxy, never used by the site; 03/12
- *           replaced by this R2 reader; 14/12 the og crop; 26/12 a missing
- *           w1920 is answered with our w1200); MEH-953 (map tiles).
+ *           replaced by this R2 reader; 14/12 the og crop); MEH-953 (map tiles);
+ *           MEH-4837, MEH-4839 (photos of people); 26/12 a missing w1920 is
+ *           answered with our w1200.
  */
 const CLOUD = "dfzpscjks";
 const CLOUDINARY = `https://res.cloudinary.com/${CLOUD}/image/upload`;
@@ -144,6 +148,30 @@ async function serveTile(request, key, env, ctx) {
   return new Response(request.method === "HEAD" ? null : bytes, { headers });
 }
 
+// A photo of a person. A day in the browser, not a year: she can delete it.
+const PERSON = /^\/(people\/(?:test\/)?(?:reviews|avatars|owners|praise|orders|consent)\/[0-9a-f]{20}\/[0-9a-f]{32}(?:-320)?\.jpg)$/;
+const ONE_DAY = 86400;
+
+async function servePerson(request, key, env) {
+  let obj;
+  try {
+    obj = await env.IMAGES.get(key);
+  } catch {
+    return new Response("Storage error", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  // DO NOT redirect to Cloudinary here: these photos are never there (MEH-4837).
+  if (!obj) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  return new Response(request.method === "HEAD" ? null : obj.body, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      ETag: obj.httpEtag,
+      "Cache-Control": `public, max-age=${ONE_DAY}`,
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -152,6 +180,8 @@ export default {
     const { pathname } = new URL(request.url);
     const asTile = tileKey(pathname);
     if (asTile) return serveTile(request, asTile, env, ctx);
+    const person = PERSON.exec(pathname);
+    if (person) return servePerson(request, person[1], env);
     const k = parse(pathname);
     if (!k) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });

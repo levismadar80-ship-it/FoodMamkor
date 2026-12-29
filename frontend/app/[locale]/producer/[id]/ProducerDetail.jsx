@@ -27,6 +27,7 @@ import { useOwnerOrderMenu, usePreviewMode } from "@/lib/preview-mode"; // MEH-3
 import { BusinessChatDraftProvider, showsBusinessChat } from "./components/BusinessChatPrompt";
 import AssistantSidebar from "./components/AssistantSidebar";
 import ContactCard, { HandoverLine } from "./components/ContactCard";
+import DeliveryFeeLine from "./components/DeliveryFeeLine";
 import HowToGetLine from "./components/HowToGetLine";
 import OtherBusinesses from "./components/OtherBusinesses";
 import OwnerEditBar from "./components/OwnerEditBar";
@@ -110,8 +111,14 @@ const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending |
 /** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
  *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
 function HandoverOrHowLine({ producer, siteOrders, next }) {
-  if (!siteOrders) return <HowToGetLine producer={producer} />;
-  return <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />;
+  return (
+    <>
+      {siteOrders
+        ? <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />
+        : <HowToGetLine producer={producer} />}
+      <DeliveryFeeLine producer={producer} className="mt-1" />
+    </>
+  );
 }
 
 /**
@@ -495,9 +502,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <StickyContactBar
           producer={producer}
           isVacation={isVacation}
-          // «להזמנה» is not in the card, so on a phone the pill holds it from
-          // the start. From md the products are on the first screen, and the
-          // pill waits until the photo is gone.
+          // On a phone the card has no «להזמנה», so the pill holds it from the
+          // start. From md the card has it, and the pill waits until it is gone.
           isBarVisible={siteOrders || isBarVisible}
           cardButtonGone={isBarVisible}
         />

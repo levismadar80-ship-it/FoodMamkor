@@ -9,7 +9,7 @@
  * Does NOT: render anything, and does NOT decide WHERE the link goes — Header
  *           and Footer each own their own markup. (It used to say it never
  *           gates the BottomNav; since MEH-2965 it is one of the four reads
- *           behind the pill's «אירועים» tab.)
+ *           that choose the page the pill's «הזדמנויות» opens.)
  * Related:  backend/app/routers/experiences.py (`GET /experiences/count`, the
  *           one predicate this reads), components/Header.jsx +
  *           components/Footer.jsx (the two consumers).

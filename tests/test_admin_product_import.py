@@ -298,6 +298,30 @@ def test_too_many_rows_is_422(client, db):
     assert _import(client, db, producer, rows=rows).status_code == 422
 
 
+def test_hidden_marks_of_a_copied_cell_do_not_hide_the_value(client, db):
+    """A cell copied from a Hebrew sheet carries direction marks nobody sees:
+    the price was refused as missing and the unit as unknown."""
+    producer = make_producer(db)
+    rows = [
+        {
+            "name": "\u200fעגבניות",
+            "price": "\u200e₪\u200f12.50\u200e",
+            "unit": '\u200fלק"ג\u200e',
+        },
+        {"name": "עגבניות", "price": "\ufeff12"},
+        {"name": "מלפפון", "price": "\u202b8\u202c"},
+    ]
+    body = _import(client, db, producer, rows).json()
+    saved = {
+        p.name.strip("\u200f"): p
+        for p in db.query(Product).filter_by(producer_id=producer.id)
+    }
+    assert set(saved) == {"עגבניות", "מלפפון"}, body
+    assert float(saved["עגבניות"].price_min) == 12.5
+    assert saved["עגבניות"].price_unit == "kg"
+    assert float(saved["מלפפון"].price_min) == 8
+
+
 def test_prices_and_units_from_the_review(client, db):
     producer = make_producer(db)
     rows = [

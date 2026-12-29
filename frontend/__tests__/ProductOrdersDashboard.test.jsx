@@ -150,6 +150,10 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("מאושרות (2)");
     expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     expect(screen.getAllByTestId("order-card")).toHaveLength(2);
+    // The tab says «מאושרות»: only the card that differs names its status.
+    expect(screen.getAllByTestId("order-status").map((el) => el.textContent)).toEqual(["מוכנה לאיסוף"]);
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
+    expect(screen.queryByTestId("order-status")).toBeNull();
     fireEvent.click(screen.getByTestId("orders-tab-done"));
     const cards = screen.getAllByTestId("order-card");
     expect(cards).toHaveLength(1);

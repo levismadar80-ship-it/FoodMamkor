@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -47,6 +48,8 @@ import { MARKET } from "@/lib/site-region";
  * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional);
  *           MEH-4286 (live ownerless page, rename); MEH-4554 (sizes).
  */
+/** @type {any[]} */
+const NO_PRODUCTS = [];
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
 function validate(f, tErr) {
@@ -59,14 +62,26 @@ function validate(f, tErr) {
   return errors;
 }
 
-/** @param {{ producerId: string, initialProducts?: Array<any>, live?: boolean }} props */
-export default function DraftProductsPanel({ producerId, initialProducts = [], live = false }) {
+/**
+ * @param {{ producerId: string, initialProducts?: Array<any>, live?: boolean,
+ *   onListChange?: (update: (list: any[]) => any[]) => void }} props
+ *   onListChange — MEH-4467: every change to the rows, for the page's own list
+ *   (the order of the products is saved for all of them, or refused).
+ */
+export default function DraftProductsPanel({ producerId, initialProducts = NO_PRODUCTS, live = false, onListChange }) {
   const t = useTranslations("admin.producers.draft_products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tConfirm = useTranslations("settings.products.delete_confirm");
   const tProducts = useTranslations("settings.products");
-  const [products, setProducts] = useState(initialProducts);
+  // A new list from the page (approved imports) replaces the rows and keeps
+  // what is typed in the add form (MEH-4467: it used to remount the panel).
+  const [products, setRows] = useSeededState(initialProducts, () => initialProducts);
+  /** @param {(list: any[]) => any[]} update */
+  const setProducts = (update) => {
+    setRows(update);
+    onListChange?.(update);
+  };
   const [form, setForm] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [error, setError] = useState(null);

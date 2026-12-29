@@ -136,6 +136,10 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       OUT_DIR: ${{ github.workspace }}/pr-screenshots
       API_URL: https://foodmamkor-staging.up.railway.app
+      # On in the staging site's own build (docs/env-registry.toml), so the bag
+      # screens open here as they do there. Without it they were 404s, and a PR
+      # that changed them could not show them (#7999, 28/12).
+      NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
     steps:
       - name: Check out the capture scripts (this workflow's revision)
         # First: «Resolve the PR» reads a reused green through scripts/ci too (MEH-4467).

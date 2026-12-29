@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import LocationModal from "@/components/LocationModal";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -16,7 +15,7 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
@@ -62,13 +61,12 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     const next = value.trim();
     setCity(next);
   }, []);
-  // MEH-3736 → MEH-3857: the city the user saved on the site is offered as
-  // the first option of the empty city field, not filled in after the load.
+  // MEH-3736 → MEH-3857: the city the user saved on the site is offered
+  // first in the city window, not filled in after the load.
   // Filling it in changed the field and the chip row a moment after the first
   // paint (staging, iPhone, 25/11).
   const savedCity = useUserCityInRender();
   const [statusFilter, setStatusFilter] = useState("open");
-  const savedCityOffered = useSavedCityOffer(savedCity, submitCity);
   const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/group-buys");
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
@@ -141,7 +139,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     route: "/group-buys",
     ...searchPanelFor(loading || error || items.length > 0),
     scopeLabel: cityLabel(city) || undefined,
-    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true),
   });
 
   return (

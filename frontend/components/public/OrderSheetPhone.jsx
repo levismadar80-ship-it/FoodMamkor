@@ -19,7 +19,7 @@
  */
 
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -41,6 +41,7 @@ import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
  */
 export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const locale = useLocale();
   const apiError = useTranslations("error.api");
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
   // MEH-4467: the robot check's tick box, when there is one, shows in here.
@@ -62,7 +63,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     setBusy(true);
     setError(null);
     try {
-      await askPhoneCode({ producerId, phone }, box.current);
+      await askPhoneCode({ producerId, phone, locale }, box.current);
       setSentTo(phone.trim());
       onChange({ code: "" }); // the old code is dead, and a full box would not take the new one
     } catch (err) {

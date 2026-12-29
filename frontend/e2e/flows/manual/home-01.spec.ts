@@ -7,7 +7,7 @@ import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse,
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { R2_IMAGE_HOST } from "../../../lib/cloudinary.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "../../../lib/filter-taxonomy.js";
+import { axisApiParam, CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -105,7 +105,7 @@ test.beforeAll(() => {
     throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const bodies = new Set(PRODUCERS.flatMap((p) => ((p.kashrut_supervision as { bodies: { code: string }[] } | undefined)?.bodies ?? []).map((b) => b.code)));
   if ((SUPERVISOR_CODES as string[]).some((code) => !bodies.has(code)))
-    throw new Error("every «מי משגיח» body needs one fixture business, or its gated chip is absent (MEH-4467)");
+    throw new Error("every «השגחה של בד״ץ או רב» body needs one fixture business, or its gated chip is absent (MEH-4467)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
@@ -471,7 +471,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //                        under the option (`chip-subtext-<key>`, Sapir 23/12) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
-  //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
+  //     · the diet group → a list of rows with NO per-row ⓘ and ONE group-level
   //                        scope line, `filters.sheet.diet_scope` (:279-283).
   //       MEH-1508 chunk 3ב-2 added two business-scope pills after the line;
   //       MEH-2677 removed them again (card badge only).
@@ -488,7 +488,15 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // `open_for_orders_now` is clock-gated (see the fixture's order_window): freeze
     // the clock inside the window, or the suite reds for one minute a day.
     await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
-    await gotoFixtureFeed(page, "/", PRODUCERS);
+    // `gate: "facet"` choices (allergens, prices) wait for a number of their own.
+    const facets = Object.fromEntries(HOME_CHIPS.filter((c) => AXES[c.key]?.gate === "facet").map((c) => {
+      const [name, value] = axisApiParam(c.key);
+      return [value === true ? name : `${name}:${value}`, PRODUCERS.length];
+    }));
+    // Two gated choices no other row here needs: stars, and an entrance without a step.
+    const place = { id: "00000000-0000-4000-8000-000000000901", city: CITY, precision: "exact", is_primary: true, place_features: ["accessible_entrance"] };
+    const feed = PRODUCERS.map((p, i) => (i < 5 ? { ...p, avg_rating: 4.8, reviews_count: 9, locations: [place] } : p));
+    await gotoFixtureFeed(page, "/", feed, { facets });
     await filtersButton(page).click();
     const panel = sheetPanel(page);
     await expect(panel).toBeVisible(FIRST_PAINT);
@@ -508,6 +516,9 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // takes. A refinement axis (`parent`, MEH-4379) renders only under its
     // active parent row: closed → absent, open → present and labelled.
     const children = sheetChips.filter((c) => AXES[c.key]?.parent);
+    // A topic that matters to a few waits closed behind its heading (Sapir 28/12).
+    const folds = await panel.locator('[data-testid^="filter-fold-"][aria-expanded="false"]').evaluateAll((all) => all.map((el) => el.getAttribute("data-testid")!));
+    for (const id of folds) await panel.getByTestId(id).click();
     for (const chip of sheetChips.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }
@@ -647,6 +658,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       })
       .toBe(true);
     await filtersButton(page).click();
+    // «מחיר ואיכות» waits closed behind its heading (MEH-4467).
+    await sheetPanel(page).getByTestId("filter-fold-quality").click();
     const verified = sheetPanel(page).getByTestId("chip-verified");
     await expect(verified).toBeVisible();
     await verified.click();
@@ -690,13 +703,17 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   // MT:T12:20 — "load more" still works after a filtered result. DRIFT: the
   //   row calls it «הצגי עוד»; the live label is `home.producers.load_more`
   //   («הצגת עוד 4 בתי עסק» since MEH-3080), read from the JSON so a copy edit moves it.
-  test("load-more expands a filtered grid", async ({ page }) => {
+  test("load-more expands a filtered grid", async ({ page }, testInfo) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     await setPickupOnly(page, true);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
+    // A phone keeps the short words (components/ui/ListCount): read what is seen.
     await expect(counter(page)).toHaveText(
-      he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
+      isDesktop(testInfo)
+        ? he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length))
+        : icu(he.producers.discovery.result_count, PRODUCERS.length),
+      { useInnerText: true },
     );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();

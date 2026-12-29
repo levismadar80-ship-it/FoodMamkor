@@ -74,8 +74,8 @@ function loadAny() {
 
 /**
  * @returns {boolean} whether the nav should show its events link (the Footer's
- * «אירועים», and one of the four reads behind the Header's and BottomNav's hub
- * link).
+ * «אירועים», and one of the four reads that choose the page the BottomNav's
+ * «הזדמנויות» opens).
  * Starts from the server's answer (MEH-4060; the same value on the server
  * pass and the first client render, so no hydration flash). FAIL-CLOSED when
  * there is none: starts false and stays false on any error or malformed body.

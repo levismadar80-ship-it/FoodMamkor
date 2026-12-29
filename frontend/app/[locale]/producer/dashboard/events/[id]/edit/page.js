@@ -5,12 +5,13 @@
  * Producer event edit page — MEH-1405.
  *
  * Loads the event via GET /events/{id} (owner sees it even when inactive) and
- * renders <EventForm mode="edit">. On save, returns to the manage list.
+ * renders <EventForm mode="edit">. On save, says so and returns to the manage list.
  */
 
 import { useRouter } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { showToast } from "@/lib/toast";
 import { useOwnerItem } from "@/lib/use-owner-item";
 import OwnerItemState from "@/components/dashboard/OwnerItemState";
 import EventForm from "@/components/EventForm";
@@ -34,7 +35,10 @@ export default function EditEventPage() {
         <EventForm
           mode="edit"
           initial={event}
-          onSuccess={() => router.push(LIST_HREF)}
+          onSuccess={() => {
+            showToast.success(t("toast_updated"));
+            router.push(LIST_HREF);
+          }}
           cancelHref={LIST_HREF}
         />
       ) : (

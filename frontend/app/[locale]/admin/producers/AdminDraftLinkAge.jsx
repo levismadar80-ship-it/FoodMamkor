@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { israelDaysBetween } from "@/lib/israel-date";
 import { formatDate } from "@/lib/format-date";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   AdminDraftLinkAge
@@ -28,9 +29,8 @@ import { formatDate } from "@/lib/format-date";
  *     hour across a DST switch and flip the marker at the wrong moment.
  */
 
-// The claim token's lifetime — auth.PRODUCER_CLAIM_TTL_DAYS. A backend test
-// reads this line and fails if the two disagree.
-const CLAIM_LINK_TTL_DAYS = 14;
+// The claim token's lifetime — auth.PRODUCER_CLAIM_TTL_DAYS.
+const CLAIM_LINK_TTL_DAYS = SHARED.claim_link_days;
 // Calendar days without a claim before the row is marked as waiting.
 const WAITING_MARK_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;

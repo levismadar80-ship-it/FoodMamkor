@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import AboutProcessClient from "@/app/[locale]/about/process/AboutProcessClient";
 
 // MEH-2069: this VerifiedTag renders inside the bg-background-alt section
-// (#ede4d2, NOT the cream #f5f0e8 page default) — bg-accent/10 there computed
+// (#ede4d2, NOT the cream #fbf8f2 page default) — bg-accent/10 there computed
 // 3.68:1, AA fail for the 12.5px chip text (worse than the 4.07:1 cream case
 // MEH-2032/#2909 fixed in BadgeRow.jsx). Same usage-level fix: solid
 // bg-surface-card gets text-accent to 5.19:1, independent of the page
@@ -67,7 +67,7 @@ describe("/about/process steps on seeds (MEH-2833)", () => {
 
   it("number ink: cream on the dark seeds, text on gold — each ≥ 3:1 at 20px bold (large text)", () => {
     const { container } = render(<AboutProcessClient />);
-    const INK = { "text-background": "#F5F0E8", "text-text": "#1C1A17" };
+    const INK = { "text-background": "#FBF8F2", "text-text": "#1C1A17" };
     const marks = container.querySelectorAll('[data-testid="process-step-seed"]');
     expect(marks).toHaveLength(3); // a loop over none would pass vacuously
     for (const m of marks) {

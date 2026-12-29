@@ -1,0 +1,115 @@
+import { test, expect } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
+
+/**
+ * MEH-4467 (Sapir 28/12/2026): on a phone the line above a list of businesses
+ * chooses two cards in a row, one large card, or the map.
+ * WHAT IT CHECKS, in a real layout (BusinessListBar.test.jsx has the logic):
+ *  1. The choice is painted on the first frame of the next page: a list that
+ *     starts with two and turns into one would move under the finger.
+ *  2. Once the line has scrolled away «מפה» is still at hand, once: the tab of
+ *     the bottom bar, which opens this list's map.
+ *  3. From the map, Back returns to the same place and a view button to the list.
+ *  4. On the large card a finger brings in a product with its name and price,
+ *     clear of the dots, and a tap still opens the business.
+ *  5. With no results the sheet's line is a message, so the list has its own link.
+ */
+const PHONE = { width: 390, height: 760 };
+test.use({ viewport: PHONE });
+
+const columns = (page: import("@playwright/test").Page, grid: string) =>
+  page.getByTestId(grid).evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+
+test.beforeEach(async ({ page }, info) => {
+  test.skip(info.project.name === "desktop", "the switch is on phones only");
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+});
+
+test("the large card is kept from the list to home, from the first paint", async ({ page }) => {
+  await page.goto("/producers");
+  const large = page.locator('[data-view-option="large"]');
+  await hydrated(large, "large view button");
+  expect(await columns(page, "producers-grid")).toBe(2);
+  await large.click();
+  await expect.poll(() => columns(page, "producers-grid")).toBe(1);
+  const photo = (await page.getByTestId("producer-card-media").first().boundingBox())!;
+  expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
+  expect(photo.width).toBeGreaterThan(PHONE.width * 0.85);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  // Before any script of the page ran: the server's HTML is already one in a row.
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("html")).toHaveAttribute("data-card-view", "large");
+  await expect(page.getByTestId("home-producers-grid")).toBeAttached();
+  expect(await columns(page, "home-producers-grid")).toBe(1);
+});
+
+test("one «מפה» stays at hand once the line has scrolled away, and Back returns to the same place", async ({ page }) => {
+  await page.goto("/producers");
+  const bar = page.getByTestId("bottom-nav");
+  const atHand = bar.getByRole("link", { name: "מפה" });
+  await hydrated(page.getByTestId("list-view-map"), "map link");
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expect(page.getByTestId("list-view-map")).not.toBeInViewport();
+  await expect(page.getByTestId("producers-map-link")).toBeHidden(); // the wide screens' button
+  await expect(atHand).toBeInViewport();
+  const before = await page.evaluate(() => window.scrollY);
+  await atHand.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
+  // The phone's own Back returns to the same place; the button is a link to the list.
+  await page.goBack();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
+  await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
+  await page.goForward();
+  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
+});
+
+test("a finger on the large card brings in a product with its name and price", async ({ page, request }) => {
+  const rows = await (await request.get("/api/producers?limit=100")).json();
+  const long = "לחם מחמצת כפרי עם אגוזים ודבש מהגליל העליון";
+  const image_url = "https://res.cloudinary.com/demo/image/upload/bread.jpg";
+  let asked = 0;
+  await page.route("**/api/search/card-products", async (route) => {
+    asked += 1;
+    await route.fulfill({
+      json: rows.map((row: { id: string }) => ({ producer_id: row.id, products: [{ name: long, image_url, price_min: "25", variants: [] }] })),
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
+  await page.goto("/producers");
+  const card = page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-swipe") }).first();
+  const strip = card.getByTestId("card-photo-swipe");
+  await expect(strip).toBeVisible();
+  await strip.scrollIntoViewIfNeeded();
+  await strip.evaluate((el) => el.scrollTo({ left: (getComputedStyle(el).direction === "rtl" ? -1 : 1) * el.clientWidth, behavior: "instant" }));
+  const label = card.getByTestId("card-photo-product");
+  await expect(label).toBeInViewport();
+  await expect(label).toContainText("25");
+  // A long name is cut, not the price, and the label stays off the dots.
+  const [pill, dots, photo] = [(await label.boundingBox())!, (await card.getByTestId("card-photo-dots").boundingBox())!, (await strip.boundingBox())!];
+  expect(pill.x).toBeGreaterThan(dots.x + dots.width);
+  expect(pill.x + pill.width).toBeLessThanOrEqual(photo.x + photo.width);
+  expect(asked, "one answer serves every card").toBe(1);
+  await strip.click();
+  await expect.poll(() => new URL(page.url()).pathname).not.toBe("/producers"); // /producer/<id>, or the business's own address
+});
+
+test("a map with nothing to show still leads to the list", async ({ page }) => {
+  // The empty answer is given here: the real search also asks Google what the
+  // words mean, so letters like these can find something on some days (as in 16).
+  const answered: (string | null)[] = [];
+  await page.route(/\/producers\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    if (route.request().resourceType() === "document" || asked.has("_rsc") || !asked.has("q")) return route.fallback();
+    answered.push(asked.get("q"));
+    return route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } });
+  });
+  await page.goto("/map?q=zzzxxxqqq");
+  await expect(page.getByTestId("sheet-filtered-zero")).toBeVisible();
+  // The wide screen has the same link in its side panel, not drawn here.
+  const link = page.getByTestId("map-matching-list").filter({ visible: true });
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", /^\/producers\?q=zzzxxxqqq/);
+  expect(answered, "the empty answer came from this test").toContain("zzzxxxqqq");
+});

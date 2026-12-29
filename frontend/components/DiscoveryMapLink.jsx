@@ -20,9 +20,9 @@ import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/Disco
  * centre of the viewport, from md up, so the map stays one tap away while the
  * list scrolls. Airbnb and Google's local results float their map toggle the
  * same way; Baymard found shoppers miss a map link that sits in the sort and
- * filter row (baymard.com/blog/accommodations-split-view). Phones have the
- * map beside the search (HeaderMapLink.jsx), so the pill is hidden there: one map
- * button per screen. */
+ * filter row (baymard.com/blog/accommodations-split-view). Phones have the map
+ * in the bottom bar and in the line above the list (BusinessListBar.jsx), so the
+ * pill is hidden there. */
 export default function DiscoveryMapLink({ href, label, view = "map", testId, floating = false }) {
   const t = useTranslations();
   const Icon = view === "list" ? Rows : MapTrifold;

@@ -414,6 +414,16 @@ describe("precision derivation (MEH-1936)", () => {
     });
     expect(screen.getByTestId("location-precision").value).toBe("approximate");
   });
+
+  it.each([
+    ["approximate", "approximate"],
+    ["exact", "exact"],
+  ])("a picked address on a row saved as %s stays %s", async (saved, after) => {
+    await openEditForm({ id: 7, kind: "branch", city: "חיפה", address: "הנמל 5", lat: 32.818, lng: 34.999, location_precision: saved });
+    fireEvent.click(screen.getByTestId("address-pick"));
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
+    expect(screen.getByTestId("location-precision").value).toBe(after);
+  });
 });
 
 // MEH-213 bans free-text towns: `city` is CitySearch's canonical value, and the
@@ -969,5 +979,91 @@ describe("LocationsEditor — dragging the pin", () => {
     dropPin();
     expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
     expect(screen.getByTestId("location-precision")).toHaveValue("approximate");
+  });
+});
+
+// A pin belongs to the town it was set in: another town moves the map to that
+// town's centre and asks for the place again.
+describe("LocationsEditor — another town", () => {
+  const HAIFA = { lat: 32.79, lng: 34.98 };
+  const PINNED = { id: 6, kind: "branch", city: "זכרון יעקב", address: "דרך שרה 4", lat: 32.5731, lng: 34.9512, location_precision: "exact", is_primary: true };
+  const town = (value) => fireEvent.change(cityInput(), { target: { value } });
+  const savedBody = async () => {
+    apiMock.put.mockClear();
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    return apiMock.put.mock.calls[0][1];
+  };
+
+  it.each([
+    ["with an address", {}],
+    ["with a pin and no address", { address: "" }],
+  ])("a place %s: the map moves to the new town's centre, asks for the place, and the old pin is not saved", async (_what, over) => {
+    apiMock.state.center = HAIFA;
+    await openEditForm({ ...PINNED, ...over });
+    town("חיפה");
+    await waitFor(() => expect(screen.getByTestId("mini-map")).toHaveAttribute("data-lat", "32.79"));
+    expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_town_moved$/);
+    expect(await savedBody()).toMatchObject({ city: "חיפה", lat: null, lng: null });
+  });
+
+  it("choosing an address in the new town answers it", async () => {
+    apiMock.state.center = HAIFA;
+    await openEditForm(PINNED);
+    town("חיפה");
+    await screen.findByTestId("location-address-unresolved");
+    fireEvent.click(screen.getByTestId("address-pick"));
+    expect(screen.queryByTestId("location-address-unresolved")).toBeNull();
+    expect(await savedBody()).toMatchObject({ lat: 32.5731, location_precision: "exact" });
+  });
+
+  it("an address typed after the move that is not picked is «not found», as always", async () => {
+    apiMock.state.center = HAIFA;
+    await openEditForm(PINNED);
+    town("חיפה");
+    fireEvent.change(screen.getByTestId("location-address"), { target: { value: "דרך שלא קיימת" } });
+    await waitFor(() => expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_unresolved_map$/));
+  });
+
+  it("a new town whose centre is not known still says what to do, and only after she leaves the field", async () => {
+    await openEditForm(PINNED);
+    fireEvent.focus(cityInput());
+    town("חיפה");
+    expect(screen.queryByTestId("location-address-unresolved")).toBeNull();
+    fireEvent.blur(cityInput());
+    expect(await screen.findByTestId("location-address-unresolved")).toHaveTextContent(/address_town_moved$/);
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+  });
+
+  it("half a name keeps the pin", async () => {
+    await openEditForm(PINNED);
+    town("חי");
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
+  });
+
+  it("a wrong town and back: the pin is back and nothing is asked", async () => {
+    apiMock.state.center = HAIFA;
+    await openEditForm(PINNED);
+    town("חיפה");
+    await screen.findByTestId("location-address-unresolved");
+    town("זכרון יעקב");
+    expect(screen.queryByTestId("location-address-unresolved")).toBeNull();
+    expect(await savedBody()).toMatchObject({ lat: 32.5731, lng: 34.9512, location_precision: "exact" });
+  });
+
+  it("correcting the town to the one the picked address is in keeps its pin", async () => {
+    await openAddForm();
+    town("חיפה");
+    fireEvent.click(screen.getByTestId("address-pick")); // a street in זכרון יעקב
+    town("זכרון יעקב");
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
+  });
+
+  it("a place that never had a pin says nothing new", async () => {
+    apiMock.state.center = HAIFA;
+    await openEditForm({ ...PINNED, address: "", lat: null, lng: null });
+    town("חיפה");
+    expect(screen.queryByTestId("location-address-unresolved")).toBeNull();
+    expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 });

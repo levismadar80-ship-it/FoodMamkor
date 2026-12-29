@@ -245,6 +245,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
+    const sentForm = form;
     // Normalise: nationwide/cities only meaningful when delivering; cities
     // cleared when nationwide (matches admin form + the backend XOR guard).
     // MEH-1255: excluded list only meaningful in nationwide-delivery mode.
@@ -342,7 +343,16 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       };
       await orders?.save();
       setBaseline(asFields);
-      setForm(asFields);
+      // MEH-4467: what she typed while the save was on its way stays (and
+      // shows as unsaved); an unchanged form takes the stored values.
+      // A zone that was saved under a name keeps that name as its stored one,
+      // so the next save renames it instead of adding it again.
+      const storedName = new Map(asFields.zones.map((z) => [z.key, z.savedName]));
+      setForm((old) =>
+        old === sentForm
+          ? asFields
+          : { ...old, zones: old.zones.map((z) => (storedName.has(z.key) ? { ...z, savedName: storedName.get(z.key) } : z)) },
+      );
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
@@ -732,7 +742,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </InlineMessage>
       )}
 
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={handleSave} disabled={!dirty || blocked} className="mt-4" />
     </div>
   );
 }

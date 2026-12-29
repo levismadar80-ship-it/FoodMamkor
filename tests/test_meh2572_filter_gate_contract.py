@@ -20,7 +20,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from app.models import DeliveryArea, Product
+from app.models import DeliveryArea, Product, ProducerLocation
 from conftest import make_producer
 
 CONTRACT = (
@@ -42,6 +42,9 @@ AXES = {
     "no_added_sugar": "no_added_sugar=true",
     "grass_fed": "grass_fed=true",
     "free_delivery": "free_delivery=true",
+    "delivery_nationwide": "delivery_nationwide=true",
+    "accessible_entrance": "accessible_entrance=true",
+    "well_rated": "well_rated=true",
 }
 
 # What the site may read off a row to count it. A rule that reads another field
@@ -65,6 +68,9 @@ FIELDS = (
     "delivery_fee",
     "free_delivery_above",
     "delivery_areas",
+    "locations",
+    "avg_rating",
+    "reviews_count",
 )
 # A city row also carries a fresh id and dates: only its terms are compared.
 AREA_FIELDS = ("city", "delivery_fee", "free_delivery_above")
@@ -114,6 +120,9 @@ BUSINESSES = {
     },
     "nationwide, no fee stated": {"offers_delivery": True, "delivery_nationwide": True},
     "fee 0, no city": {"offers_delivery": True, "delivery_fee": 0},
+    "rated 4.0 as written, 3 reviews": {"avg_rating": 3.95, "reviews_count": 3},
+    "rated 3.9, 3 reviews": {"avg_rating": 3.9, "reviews_count": 3},
+    "rated 5, 2 reviews": {"avg_rating": 5, "reviews_count": 2},
 }
 # (the business's terms, its one city row's terms)
 CITY_DELIVERY = {
@@ -124,6 +133,21 @@ CITY_DELIVERY = {
     "city, the business's total": ({"free_delivery_above": 300}, {"delivery_fee": 20}),
     "city, no fee stated": ({}, {}),
     "city, fee 0, delivery off": ({"offers_delivery": False}, {"delivery_fee": 0}),
+}
+# (marks, the main place, an exact address) of each place
+PLACES = {
+    "step-free entrance": [(["dine_in", "accessible_entrance"], True, True)],
+    "accessible parking only": [(["accessible_parking"], True, True)],
+    "place with no marks": [(None, True, True)],
+    "step-free home point": [(["accessible_entrance"], True, False)],
+    "step-free, not the main place": [
+        (["dine_in"], True, True),
+        (["accessible_entrance"], False, True),
+    ],
+    "step-free, the main place is silent": [
+        (None, True, True),
+        (["accessible_entrance"], False, True),
+    ],
 }
 PRODUCTS = (
     "is_vegan",
@@ -144,6 +168,19 @@ def _seed(db) -> None:
         for field, value in {"offers_delivery": True, **own}.items():
             setattr(p, field, value)
         db.add(DeliveryArea(producer_id=p.id, city="חיפה", **area))
+    for name, places in PLACES.items():
+        p = make_producer(db, name=name)
+        for marks, main, exact in places:
+            db.add(
+                ProducerLocation(
+                    producer_id=p.id,
+                    kind="branch",
+                    city="חיפה",
+                    place_features=marks,
+                    is_primary=main,
+                    location_precision="exact" if exact else "approximate",
+                )
+            )
     for flag in PRODUCTS:
         p = make_producer(db, name=f"product {flag}")
         db.add(Product(producer_id=p.id, name="לחם", **{flag: True}))
@@ -156,15 +193,21 @@ def _rows(client, query: str = "") -> list[dict]:
     return res.json()
 
 
+PLACE_FIELDS = ("place_features", "is_primary", "precision")
+
+
 def _contract_row(row: dict) -> dict:
     areas = [{f: a[f] for f in AREA_FIELDS} for a in row["delivery_areas"]]
-    return {f: row[f] for f in FIELDS} | {"delivery_areas": areas}
+    places = [{f: p[f] for f in PLACE_FIELDS} for p in row["locations"]]
+    return {f: row[f] for f in FIELDS} | {"delivery_areas": areas, "locations": places}
 
 
 def test_the_server_half_of_the_filter_gate_contract(client, db):
     _seed(db)
     rows = sorted(_rows(client), key=lambda r: r["name"])
-    assert len(rows) == len(BUSINESSES) + len(CITY_DELIVERY) + len(PRODUCTS)
+    assert len(rows) == len(BUSINESSES) + len(CITY_DELIVERY) + len(PLACES) + len(
+        PRODUCTS
+    )
     matches = {
         axis: sorted(r["name"] for r in _rows(client, query))
         for axis, query in AXES.items()

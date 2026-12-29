@@ -82,6 +82,10 @@ const DATA_ROW_LINK = 'a[href*="/edit"]';
  *  the component itself uses. Anything else — including the module's own
  *  unknown-status fallback — is a status the badge does not know. */
 const KNOWN_STATUS_CLASSES = Object.values(PRODUCER_STATUS_COLORS);
+/** Approved is the usual state, so it is plain text and not a pill (MEH-4467). */
+const APPROVED_LABEL: string = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "messages/he.json"), "utf8"),
+).admin.producers.status_label.approved;
 function isKnownStatusClass(cls: string): boolean {
   return KNOWN_STATUS_CLASSES.some((known) => cls.includes(known));
 }
@@ -153,7 +157,9 @@ test.describe("MEH-217 chunk 2 — admin producers tab", () => {
     // asserted "not the fallback", so it was green on `bg-primary text-white`
     // while its own list still said `/bg-green/` for approved: green for two
     // reasons (MEH-2168 A′ finding on :105).
-    const badges = page.locator(TABLE_ROWS).first().locator("td").nth(4).locator("span").first();
+    // Approved carries no colour of its own, so the row is one that is not approved.
+    const badges = page.locator(TABLE_ROWS).locator("td:nth-child(5) span:first-child")
+      .filter({ hasNotText: APPROVED_LABEL }).first();
     const cls = (await badges.getAttribute("class")) || "";
     expect(
       isKnownStatusClass(cls),
@@ -200,42 +206,19 @@ test.describe("MEH-217 chunk 2 — admin producers tab", () => {
     // carried the rejected class, then nth(25) vanished mid-loop — once the
     // every-state seed (MEH-3761) put non-approved businesses at the top of
     // staging's unfiltered list. Wait for a state only the filtered render
-    // produces: every row's badge carries the approved class. A filter that
+    // produces: every row's state reads «מאושר». A filter that
     // really returns other statuses never reaches it, so this times out red.
-    const badgeClasses = () =>
-      page
-        .locator(TABLE_ROWS)
-        .evaluateAll((rows) =>
-          rows.map((r) => r.querySelectorAll("td")[4]?.querySelector("span")?.className ?? ""),
-        );
+    // The word and not the colour: approved is plain text (MEH-4467).
+    const states = page.locator(TABLE_ROWS).locator("td:nth-child(5) span:first-child");
     await expect
       .poll(
         async () => {
-          const classes = await badgeClasses();
-          return (
-            classes.length > 0 && classes.every((c) => c.includes(PRODUCER_STATUS_COLORS.approved))
-          );
+          const words = await states.allInnerTexts();
+          return words.length > 0 && words.every((w) => w.trim() === APPROVED_LABEL);
         },
         { message: "the table must settle on approved rows only", timeout: 15_000 },
       )
       .toBe(true);
-
-    const count = await page.locator(TABLE_ROWS).count();
-    expect(count, "the approved filter must return at least one row").toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const cellClass =
-        (await page
-          .locator(TABLE_ROWS)
-          .nth(i)
-          .locator("td")
-          .nth(4)
-          .locator("span")
-          .first()
-          .getAttribute("class")) || "";
-      expect(cellClass, `row ${i} must carry the approved status class after filtering`).toContain(
-        PRODUCER_STATUS_COLORS.approved,
-      );
-    }
   });
 
   test("§2B — search by producer name narrows to a matching row", async ({ page }) => {

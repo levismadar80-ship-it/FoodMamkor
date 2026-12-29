@@ -11,7 +11,11 @@ import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({
+  // A business card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
+  Link: ({ children, prefetch: _p, ...p }) => <a {...p}>{children}</a>,
+}));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt, src }) => <img alt={alt} src={src} />,
@@ -78,10 +82,14 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
     const name = "בדיקת הזמנות AI 13/12";
     const other = (id) => ({ id, slug: `s${id}`, name: `עסק ${id}`, city: "חיפה" });
     render(<HomeRecentlyViewed items={[{ id: 7, slug: "x", name, city: "חיפה" }, other(8), other(9)]} settled />);
-    const el = screen.getByText(name);
-    expect(el.className).toContain("line-clamp-2");
-    expect(el.className).not.toMatch(/\btruncate\b/);
-    expect(el.getAttribute("dir")).toBe("auto");
+    // <bdi> keeps the name in its own order; the line around it starts at the
+    // page's side, so it carries the clamp (PR 8253).
+    const text = screen.getByText(name);
+    expect(text.tagName).toBe("BDI");
+    const line = text.closest("[class]");
+    expect(line.className).toContain("line-clamp-2");
+    expect(line.className).not.toMatch(/\btruncate\b/);
+    expect(line.getAttribute("dir")).toBeNull();
   });
 });
 

@@ -161,6 +161,7 @@ def normalise(query: str) -> str:
     Geresh/gershayim and mid-word final letters are deliberately left alone:
     a stored name may hold a real ׳ or a compound like "אבןעזרא", and
     rewriting the query would stop it matching (fresh review, PR #4776).
+    sign_spellings adds the other ways to write such a sign instead.
     """
     return (query or "").translate(_NIQQUD)
 
@@ -330,20 +331,39 @@ def token_variants(token: str) -> list[str]:
     return variants
 
 
+# MEH-4467: one sign, several characters. A phone types ’ and ״ where the
+# owner's keyboard typed ' and ", and a pasted name brings a maqaf.
+_SAME_SIGN = ("'׳’‘", '"״”“', "-־–")
+# Room for two kinds of sign in one word (1 + 4 x 4). A token of every sign is
+# not a name, and must not multiply the query.
+_MAX_SPELLINGS = 17
+_SIGNS = re.compile("[" + re.escape("".join(_SAME_SIGN)) + "]")
+
+
+def sign_spellings(word: str) -> list[str]:
+    """«ג'ינג'ר» as every way its signs are written: ' ׳ ’ ‘, " ״ ” “, - ־ –.
+
+    Separate patterns, not a LIKE wildcard: «ד_ר» for «ד"ר» would match «דור».
+    The word as typed is always first; one without such a sign is alone.
+    """
+    spellings = [word]
+    for signs in _SAME_SIGN:
+        if any(sign in word for sign in signs):
+            folded = [w.translate({ord(c): signs[0] for c in signs}) for w in spellings]
+            spellings += [w.replace(signs[0], sign) for sign in signs for w in folded]
+    return list(dict.fromkeys(spellings))[:_MAX_SPELLINGS]
+
+
 def _patterns(variant: str) -> list[str]:
     """One variant as LIKE patterns; a mark becomes the one-character wildcard.
 
     Under three letters a wildcard matches too much («ג'ם» would find every
     «גרם»), so a short word tries each spelling of its mark instead.
     """
-    parts = _MARKS.split(variant)
+    parts = _SIGNS.split(variant)
     if len(parts) == 1 or len("".join(parts)) >= _MIN_LEN - 1:
         return ["%" + "_".join(escape_like(part) for part in parts) + "%"]
-    spellings = [variant]
-    for kinds in ("'׳’", '"״”'):
-        if any(mark in kinds for mark in variant):
-            spellings += [re.sub(f"[{kinds}]", mark, variant) for mark in kinds]
-    return [f"%{escape_like(spelling)}%" for spelling in spellings]
+    return [f"%{escape_like(spelling)}%" for spelling in sign_spellings(variant)]
 
 
 def _unmarked(token: str) -> list[str]:

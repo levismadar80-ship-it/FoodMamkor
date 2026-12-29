@@ -7,16 +7,20 @@ Purpose:  «נגמר» for a day (MEH-4296): a product ran out, so it comes off
           confirmed. The product is then marked «אזל כרגע» so no one orders it.
 Touches:  product_orders / product_order_items (rows locked), products.in_stock;
           the closing moves go through product_order_state, which owes the
-          buyer's message (product_order_outbox).
-Does NOT: message the buyer of an order that only lost a line: there is no
-          approved WhatsApp template for that (Sapir 16/12, no Meta template);
-          the owner's screen offers a ready WhatsApp text instead. Does NOT
+          buyer's message (product_order_outbox). An order that only lost a
+          line keeps what came off in product_orders.removed_items, which the
+          buyer's page shows; once it was confirmed, a buyer with an account is
+          owed an email too (product_order_items_removed_email).
+Does NOT: send that news by WhatsApp: there is no approved template for it
+          (Sapir 16/12, no Meta template); the owner's screen offers a ready
+          WhatsApp text instead, which is all a guest gets. Does NOT
           touch, and counts as skipped for her to handle on the order's own
           card: an order waiting for the buyer's answer to a proposed change
           (its proposed total was priced with the line), a weighed line whose
-          final price was already set (what that line cost is not known), and
-          an order with a payment already marked or logged (what is owed back
-          is hers to settle). An order whose buyer asked for a replacement or
+          final price was already set (what that line cost is not known), an
+          order the two sides agreed at a sum of its own (that sum may already
+          leave the product out), and an order with a payment already marked
+          or logged (what is owed back is hers to settle). An order whose buyer asked for a replacement or
           to be spoken to first (MEH-4875) is listed apart, untouched; once
           they spoke, the same call for that one order takes the line off.
           Does NOT recompute the delivery fee or check the
@@ -27,7 +31,8 @@ Does NOT: message the buyer of an order that only lost a line: there is no
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days),
           app/services/mcp_owner_order_status.py (her AI assistant: plan, then do)
-History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (the buyer's choice)
+History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (the buyer's choice);
+          MEH-4467 (the buyer is told, 27/12; an agreed sum is not lowered a second time)
 """
 
 from __future__ import annotations
@@ -45,11 +50,13 @@ from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
 )
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
+from app.services import product_order_items_removed_email as removed_email
 from app.services.owner_products import mark_owner_edits
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
@@ -86,6 +93,7 @@ class SoldOutResult:
     closed: list[ProductOrder] = field(default_factory=list)
     skipped: int = 0
     asked: list[ProductOrder] = field(default_factory=list)  # MEH-4875
+    emailed: int = 0  # of `changed`: buyers the site emails about it
 
 
 def _orders_with(  # noqa: PLR0913 — which orders, one part each
@@ -120,6 +128,18 @@ def _orders_with(  # noqa: PLR0913 — which orders, one part each
 
 def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
     removed = product_multi_buy.lines_total_agorot(lines)
+    # A new list: a change inside the old one is not saved (plain JSONB).
+    came_off = [
+        {
+            "name": ln.name,
+            "variant_name": ln.variant_name,
+            "qty": ln.qty,
+            "price_unit": ln.price_unit,
+        }
+        for ln in lines
+    ]
+    kept: Any = [*(order.removed_items or []), *came_off]
+    order.removed_items = kept
     for line in lines:
         order.items.remove(line)  # delete-orphan: the row goes with it
     estimated: Any = order.estimated_total_agorot
@@ -129,6 +149,22 @@ def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
     if final is not None:
         lowered_final: Any = max(0, int(final) - removed)
         order.final_total_agorot = lowered_final
+
+
+def _agreed_sum(db: Session, order: ProductOrder) -> bool:
+    """The total is a sum the buyer said yes to, not what the lines add up to.
+    «90 בלי הלחם» leaves the bread's line on the order, so taking its price
+    off would lower the sum a second time (MEH-4467). A weighed order's total
+    differs too; there the buyer's yes to a proposal tells the two apart."""
+    final: Any = order.final_total_agorot
+    if final is None or int(final) == int(order.estimated_total_agorot):
+        return False
+    if not any(line.price_is_estimate for line in order.items):
+        return True
+    accepted = db.query(ProductOrderEvent.id).filter_by(
+        order_id=order.id, from_status="change_proposed", to_status="confirmed"
+    )
+    return accepted.first() is not None
 
 
 def _paid_any(db: Session, order: ProductOrder) -> bool:
@@ -161,7 +197,7 @@ def _choice_verdict(
     if whole:
         # Nothing is left to price, so a final price set before does not matter.
         return "closed"
-    return "changed"
+    return "skipped" if _agreed_sum(db, order) else "changed"
 
 
 def _sold_out_one(  # noqa: PLR0913 — one argument per fact the move needs
@@ -243,6 +279,8 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         if order is None:  # it was just locked in this session
             continue
         getattr(out, verdict).append(order)  # changed, closed or asked
+        if verdict == "changed" and removed_email.owe_items_removed(db, order):
+            out.emailed += 1
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:

@@ -90,6 +90,7 @@ export function BusinessStrip({ businesses, heading, testId }) {
         {businesses.map((biz) => (
           <li key={biz.id}>
             <Link
+              prefetch={false}
               href={producerPath(biz) || "/producers"}
               className="flex w-20 flex-col items-center gap-1.5 rounded-md focus-ring"
               data-testid={`${testId}-item`}

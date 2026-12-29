@@ -11,6 +11,8 @@ const { getSpy } = vi.hoisted(() => ({ getSpy: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: { get: getSpy } }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/i18n/navigation", () => ({
+  // A card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
 vi.mock("@phosphor-icons/react", () => ({ Truck: () => null, CaretLeft: () => null, CaretRight: () => null }));

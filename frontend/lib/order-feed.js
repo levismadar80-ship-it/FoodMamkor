@@ -2,12 +2,12 @@
 /**
  * Module:   order-feed
  * Purpose:  The owner's private calendar link: read whether one is live, make
- *           a new one, turn it off, and the two «add to calendar» addresses
- *           (Google Calendar's subscribe link, the iPhone's webcal:).
+ *           a new one, turn it off.
  * Touches:  GET / POST / DELETE /producers/me/orders-calendar.
  * Does NOT: build the feed (backend/app/services/product_order_feed.py) or
  *           keep the link: it exists only in the answer that made it.
  * Related:  components/dashboard/orders/OrderCalendarFeedCard.jsx,
+ *           lib/calendar-links.js (the two «add to calendar» addresses),
  *           components/ui/AddToCalendarButton.jsx (one slot as an .ics file —
  *           this is the subscribed feed of every order)
  * History:  MEH-3962 (creation, 09/12/2026)
@@ -35,14 +35,4 @@ export async function createFeed() {
 
 export async function deleteFeed() {
   await api.delete(PATH);
-}
-
-/** webcal: opens the iPhone's (and Outlook's) «subscribe» dialog. */
-export function webcalHref(/** @type {string} */ url) {
-  return url.replace(/^https?:/, "webcal:");
-}
-
-/** Google Calendar's «add by URL» with the link filled in. */
-export function googleHref(/** @type {string} */ url) {
-  return `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalHref(url))}`;
 }

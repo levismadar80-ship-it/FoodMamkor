@@ -323,7 +323,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} data-testid="offer-save" className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={handleSave} disabled={!dirty || blocked} data-testid="offer-save" className="mt-4" />
     </div>
   );
 }

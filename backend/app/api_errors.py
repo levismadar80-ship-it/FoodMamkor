@@ -56,6 +56,12 @@ def detail_text(detail: Any) -> str:
     return str(detail)
 
 
+def detail_code(detail: Any) -> str | None:
+    """The stable code of an HTTPException detail, None for a bare sentence.
+    Server code that treats one refusal apart asks for its code, not its text."""
+    return detail.get("code") if isinstance(detail, dict) else None
+
+
 _BUSINESS_DECIDED = api_error_detail(
     "admin_business_status_changed",
     "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",

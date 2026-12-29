@@ -24,6 +24,7 @@ from app.services.producer_approval import (  # MEH-4467
     live_and_says_how,
 )
 from app.services.order_places import pickup_spots, tell_pickups_moved  # MEH-4467
+from app.services.product_order_repeat import stop_repeats_at_point  # MEH-4467
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -627,6 +628,7 @@ def drop_location(db: Session, loc: ProducerLocation) -> None:
     # rejected delete promotes nothing and moves no city, so it must ping
     # nothing either. That is asserted, not assumed.
     forget_point(db, loc.id)
+    stop_repeats_at_point(db, loc.id)  # MEH-4467
     db.delete(loc)
     assert_still_says_how(db, producer, says_how)  # MEH-4467
 

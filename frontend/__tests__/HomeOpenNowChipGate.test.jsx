@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
+import { showReal } from "./helpers/real-dynamic";
 import { OPEN_NOW_CHIP_MIN } from "@/lib/producer-filters";
 
 /**
@@ -22,6 +24,10 @@ import { OPEN_NOW_CHIP_MIN } from "@/lib/producer-filters";
 
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
+// The panel's code loads when it is opened; here it is there at once.
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+showReal({ HomeFilterPanel });
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);
@@ -49,12 +55,9 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p })
 // — render each chip handed in, so "is the axis OFFERED" stays a question about
 // HomeProducersGrid's list and not about the panel's internals.
 //
-// It deliberately ignores `open`. This suite is about the GATE — whether the
-// axis is in the list at all — and making every case click the trigger first
-// would test the disclosure on the way to testing the gate, so a broken trigger
-// would red seven gate cases and name none of them. That the sheet actually
-// opens is asserted where it belongs: HomePromotedFilters.test.jsx, and the
-// Playwright harness.
+// The panel is drawn only while it is open, so every case opens it by prop and
+// not by a click: a broken trigger would red seven gate cases and name none of
+// them. That a click opens it is asserted in HomePromotedFilters.test.jsx and e2e.
 // MEH-2748: the real sheet attaches chip words via useChipCopy(); the stand-in
 // runs the same resolver over he.json so the label it prints is the shipped one.
 vi.mock("@/components/FilterSheet", async () => {
@@ -140,7 +143,7 @@ const propsBase = (producers, overrides = {}) => ({
   // MEH-2173 wiring.
   onToggleChip: () => {},
   onClearChips: () => {},
-  filterSheetOpen: false,
+  filterSheetOpen: true,
   onToggleFilterSheet: () => {},
   onCloseFilterSheet: () => {},
   onClearCategory: () => {},
