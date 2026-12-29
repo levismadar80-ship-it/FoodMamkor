@@ -52,6 +52,9 @@ try:
     find('[data-testid="order-sheet-send"]')
     time.sleep(4)
     print("live label:", d.execute_script("return document.querySelector('[data-testid=order-sheet-send]').outerHTML"))
+    # Safari's own tip covers the foot of the screen: the row moves above it.
+    d.execute_script("document.querySelector('[data-testid=order-sheet-footer]').style.paddingBottom='250px'")
+    time.sleep(1)
     shot("live")
     for name, (before, setup, change) in VARIANTS.items():
         d.execute_script("""
