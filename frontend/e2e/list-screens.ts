@@ -138,7 +138,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "admin", route: "/admin/name-change-requests", feed: "/admin/name-change-requests", name: "requested_name" },
   { role: "admin", route: "/admin/category-requests", feed: "/admin/category-requests", name: "requested_name", row: { count: 1, examples: ["גבינות"], requests: [{ id: uuid(900), producer_id: null, producer_name: null, status: "pending", admin_notes: null, created_at: "2026-01-05T10:00:00+00:00", reviewed_at: null }] } },
   { role: "admin", route: "/admin/reports", feed: "/admin/reports", name: "producer_name", own: { producer_id: uuid } },
-  { role: "admin", route: "/admin/audit-log", feed: "/admin/audit-log", key: "items", name: "actor_email", most: 60, row: { action: "producer.approve", target_type: "producer", target_id: uuid(900), target_name: "בית עסק", details: null, created_at: "2026-01-05T10:00:00+00:00" } },
+  { role: "admin", route: "/admin/audit-log", feed: "/admin/audit-log", key: "items", name: "actor_email", most: 60, row: { action: "POST /admin/producers/{producer_id}/approve", target_type: "producer", target_id: uuid(900), target_name: "בית עסק", details: null, created_at: "2026-01-05T10:00:00+00:00" } },
   { role: "admin", route: "/admin/emails", feed: "/admin/emails", key: "items", name: "business_name", most: 60 },
   { role: "admin", route: "/admin/social-posts", feed: "/admin/social-posts", name: "producer_name", sample: { status: "queued", producer_id: uuid(900) } },
   { role: "admin", route: "/admin/testimonials", feed: "/admin/testimonials", name: "producer_name", own: { producer_id: uuid } },

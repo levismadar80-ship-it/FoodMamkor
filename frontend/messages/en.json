@@ -5207,7 +5207,14 @@
         "join_types": "Join types",
         "order_handover": "Order handover",
         "choice_disclosure": "Choice disclosure",
-        "help": "Help"
+        "help": "Help",
+        "ask_first": "Questions before an action",
+        "terms_business": "Terms for businesses",
+        "long_wait": "Long wait",
+        "listing_questions": "Questions about events and experiences",
+        "listing_hints": "Hints beside price and description",
+        "billing_kind": "Order kinds in billing",
+        "list_view": "List view"
       }
     },
     "testimonials": {

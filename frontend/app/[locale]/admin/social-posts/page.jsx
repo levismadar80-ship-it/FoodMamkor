@@ -309,8 +309,12 @@ export default function AdminSocialPostsPage() {
                           {row.status !== "queued" && row.error && (
                             <p className="text-xs text-fg-muted">{row.error}</p>
                           )}
-                          {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
-                          {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
+                          {row.status === "queued" && (
+                            <div className="flex flex-col gap-2">
+                              <ApproveButton row={row} onApproved={onApproved} />
+                              <OutcomeForm row={row} onDone={onDone} />
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

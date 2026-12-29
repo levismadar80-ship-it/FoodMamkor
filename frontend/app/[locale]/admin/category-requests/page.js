@@ -107,7 +107,7 @@ export default function AdminCategoryRequestsPage() {
             >
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-text">{group.requested_name}</span>
+                  <bdi className="font-semibold text-text">{group.requested_name}</bdi>
                   <span className="ms-2 bg-primary/10 text-primary-dark text-compact font-bold px-2 py-0.5 rounded-full">
                     {isWaiting
                       ? t("category_requests.waiting", { count: group.requests.length })

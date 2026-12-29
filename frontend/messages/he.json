@@ -5207,7 +5207,14 @@
         "join_types": "סוגי עסקים להצטרפות",
         "order_handover": "מסירת הזמנה",
         "choice_disclosure": "שינוי בחירה",
-        "help": "עזרה"
+        "help": "עזרה",
+        "ask_first": "שאלות לפני פעולה",
+        "terms_business": "תנאים לבתי עסק",
+        "long_wait": "המתנה ארוכה",
+        "listing_questions": "שאלות על אירועים וחוויות",
+        "listing_hints": "הסברים ליד מחיר ותיאור",
+        "billing_kind": "סוגי הזמנות בחיוב",
+        "list_view": "תצוגת הרשימה"
       }
     },
     "testimonials": {
