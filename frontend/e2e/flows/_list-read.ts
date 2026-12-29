@@ -1,8 +1,9 @@
 /**
  * Module:   _list-read
  * Purpose:  Read the public list of businesses from a test, and wait out the
- *           backend's per-address limit when it answers 429.
- * Does NOT: hide any other answer. A 5xx, a 404 or an empty list comes back on
+ *           backend's per-address limit when it answers 429, or a full server
+ *           when it answers 503 with `Retry-After`.
+ * Does NOT: hide any other answer. Another 5xx, a 404 or an empty list comes back on
  *           the first try, and a page that shows a 429 to a visitor is the
  *           page's own test, not this one.
  * Related:  e2e/login-retry.ts (the wait itself) · backend/app/routers/producers.py
@@ -32,7 +33,7 @@ export async function readList(request: APIRequestContext, url: string): Promise
       waited += waitMs;
       // 0 means no limit, and must stay 0.
       if (own > 0) info.setTimeout(own + waited);
-      info.annotations.push({ type: "rate-limited", description: `${url}: waited ${Math.round(waitMs / 1000)} s` });
+      info.annotations.push({ type: "rate-limited", description: `${url}: turned away, waited ${Math.round(waitMs / 1000)} s` });
     },
   });
   return response;
