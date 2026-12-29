@@ -1060,7 +1060,7 @@ export default function MapPage({ initialChipGate = null }) {
               scroll container's top edge. The control keeps -my-2.5 (compact count
               row); without top padding overflow-y-auto clipped the ring (the row is
               this container's top-flush child). */}
-          <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
+          <div data-own-scroll="" className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
             <div className="flex items-start justify-between mb-3">
               {/* MEH-826: locked count copy + "near you · {region}" subhead under it */}
               <div>

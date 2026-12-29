@@ -48,6 +48,7 @@ function Contents({ label, sections }) {
       <nav
         aria-label={label}
         data-testid="legal-contents-side"
+        data-own-scroll=""
         className="hidden lg:block sticky top-24 max-h-[calc(100svh-8rem)] overflow-y-auto"
       >
         <p className="mb-2 font-semibold text-text" aria-hidden="true">{label}</p>

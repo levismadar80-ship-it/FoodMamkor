@@ -420,6 +420,7 @@ export default function MapBottomSheet({
       <div
         ref={contentRef}
         data-testid="map-sheet-content"
+        data-own-scroll=""
         // MEH-4467: at PEEK the list has no visible height, so Tab moved
         // through businesses nobody could see. Keyboard focus opens the sheet.
         onFocus={(e) => {

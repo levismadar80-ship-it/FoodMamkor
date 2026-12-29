@@ -310,7 +310,7 @@ function AdminShell({ children }) {
           <p className="font-headline-md text-xl text-text">{t("common.brand_admin")}</p>
           <p className="text-fg-muted text-xs mt-1">{user.name}</p>
         </div>
-        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <nav data-own-scroll="" className="flex-1 px-3 py-4 overflow-y-auto">
           {NAV_SECTIONS.map((section) => {
             const items = itemsOf(section);
             const label = (

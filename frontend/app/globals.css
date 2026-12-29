@@ -247,8 +247,11 @@
 }
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
-   links scrolled the page up behind it. */
-:where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"])
+   links scrolled the page up behind it.
+   [data-own-scroll]: a panel that stands still beside or over the page and
+   scrolls its own list. The room for the header pushed the business picked on
+   the map 133px down a list 160-250px high, so its row opened cut (29/12). */
+:where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"], [data-own-scroll])
   :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
