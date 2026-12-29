@@ -1596,6 +1596,7 @@
             "packaging_stamp_photo_alt": "Photo of the stamp on the package"
           },
           "sheet_close_aria": "Close product details",
+          "sheet_photo_enlarge": "Enlarge the photo",
           "sheet_prev_aria": "Previous product",
           "sheet_next_aria": "Next product",
           "sheet_counter_aria": "Product {current} of {total}",
@@ -14047,6 +14048,7 @@
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",
+    "per_100ml": "per 100 ml",
     "list_title": "Options",
     "pick_hint": "Pick an option and add it",
     "editor_title": "Options (sizes or flavours)",
