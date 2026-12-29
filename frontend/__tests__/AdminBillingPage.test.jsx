@@ -263,7 +263,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
       "ספטמבר 2026שני בתי עסק היו משלמים, בסך הכול 90\u00A0₪",
       "אוגוסט 2026בית עסק אחד היה משלם, בסך הכול 60\u00A0₪",
       "יולי 2026אף בית עסק לא הגיע ל-1,000\u00A0₪",
-      "יוני 2026לא היו הזמנות דרך האתר",
+      "יוני 2026לא היו הזמנות באתר",
     ]);
     // MEH-3189: a month that had bookings can be exported; June (none) cannot.
     const hasCsv = lines.map((line) => line.querySelector("[data-testid^='admin-billing-csv-']") !== null);

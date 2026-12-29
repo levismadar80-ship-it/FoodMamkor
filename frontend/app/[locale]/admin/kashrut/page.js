@@ -57,6 +57,9 @@ export default function AdminKashrutPage() {
   // «נסו שוב» shows the loading rows; rows already on screen stay when a
   // later read fails, with the error above them.
   const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
+  // The part under the queue waits for the queue's first answer only, so another filter does not take it away.
+  const [queueSeen, setQueueSeen] = useState(false);
+  if (!loading && !queueSeen) setQueueSeen(true);
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -397,7 +400,8 @@ export default function AdminKashrutPage() {
             </ActionRow>
         </Dialog>
       )}
-      <div className="mt-8">
+      {/* MEH-4467: shown once the queue above has its height; an empty queue used to pull it up the screen. */}
+      <div className="mt-8" hidden={!queueSeen}>
       {/* MEH-4254: product package stamps — a product fact, not the badge above. */}
       <AdminPackagingStamps />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button

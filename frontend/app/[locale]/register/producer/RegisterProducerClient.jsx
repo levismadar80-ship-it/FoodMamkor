@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -411,8 +411,12 @@ function RegisterProducerPageBody({ routeKind }) {
   // StrictMode (dev) the effect body runs twice on mount, so a "have I run
   // before" flag is set by the first invocation and the second one scrolls a
   // page nobody navigated. A previous-value comparison is false on both.
+  // MEH-4467: a layout effect, so the jump comes before the new step is painted.
+  // A step set after an await (the final send, a sign-in) is not a click any
+  // more, so a plain effect ran one frame late: the shorter step was shown at
+  // the old scroll position first, and the footer flashed on screen.
   const prevStepRef = useRef(step);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = prevStepRef.current;
     prevStepRef.current = step;
     if (previous === step) return;

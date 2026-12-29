@@ -5270,6 +5270,7 @@
       "started": "The test started. Refresh the page in a few minutes to see where it stands.",
       "started_partial": "The test started with {ran} only. {skipped} reached its {limit, select, day {daily} other {monthly}} question limit; test with it once the limit resets.",
       "load_error": "We couldn't load the list of tests.",
+      "empty": "No tests yet.",
       "usage_month": "Questions sent this month (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "usage_day": "Questions sent in the last 24 hours (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "no_keys": "Neither Gemini nor Claude is connected yet, so a test cannot run. Their connection details are added in the site settings.",
