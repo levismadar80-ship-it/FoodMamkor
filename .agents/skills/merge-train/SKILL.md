@@ -8,6 +8,12 @@ description: "Land PRs on Mehamakor's staging: queue the clean ones, join only t
 The rules are in `.claude/rules/ci-and-merge.md`, and they win over this file.
 This is the order of work, and what went wrong before.
 
+**The default is no train** (Sapir, 29/12/2026): each PR is small and goes into the
+queue alone, as soon as it is ready. A joined branch is the exception, only for PRs
+that conflict with each other, about 10 at most. A PR that conflicts with nothing
+never waits for one. Joining 100 PRs on 28/12 cost a night of conflicts and
+failures that no one PR had alone.
+
 ## 0. Before anything
 1. Is staging green? `python3 scripts/ci/staging_health.py decide`, and look for an
    open issue with the label `ci-alert`. Red: go to step 6 first; nothing else merges.
@@ -34,7 +40,7 @@ Land the clean ones before starting on red or conflicting ones.
 
 ## 2. Clean PRs: straight to the queue
 - The `merge-queue` label, last, after the evidence of rule 38. Dated and security
-  PRs first, about 10 at a time. Mergify tests them together and splits a red batch.
+  PRs first. Mergify tests them together and splits a red batch.
 - Write the body and every label once, before marking ready. Each later edit of a
   label or body restarts checks. Never edit a `mergify/merge-queue/*` draft's body.
 - A PR can leave the queue without a word (a label change, a cancelled or red
@@ -42,7 +48,9 @@ Land the clean ones before starting on red or conflicting ones.
 - GitHub sends no event when staging moves into a conflict with a PR. Read
   `mergeable` again after each landing.
 
-## 3. Only PRs that conflict with each other: one joined branch
+## 3. Only PRs that conflict with each other: one joined branch, about 10 at most
+More than that: two branches, one after the other.
+
 **Join**
 - Branch `feature/meh-<N>-merge-train-<number>` from `origin/staging`; merge each head.
   On a conflict keep what both sides meant (`resolve-conflicts`). When you can't
