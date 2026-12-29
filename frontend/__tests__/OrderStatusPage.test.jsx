@@ -179,19 +179,24 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
-  // 23/12: the two buttons touched each other. They share one row with a gap;
-  // with neither button there is no empty row.
-  it("change and cancel sit in one spaced row, and no row is left when neither shows", () => {
+  // 23/12: the two buttons touched each other. 29/12 (Sapir): cancel is a quiet
+  // line of its own under a rule, after the change and not beside it; with
+  // neither there is no empty row.
+  it("cancel sits apart from change, last, and no row is left when neither shows", () => {
     const { unmount } = show(
       order({ items: [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }] }),
     );
-    const row = screen.getByTestId("order-actions");
-    expect(row.contains(screen.getByTestId("order-cancel"))).toBe(true);
-    expect(row.contains(screen.getByTestId("order-change"))).toBe(true);
-    expect(row.className).toMatch(/\bgap-\d/);
+    const actions = screen.getByTestId("order-actions");
+    const last = screen.getByTestId("order-cancel-row");
+    expect(actions.contains(screen.getByTestId("order-change"))).toBe(true);
+    expect(actions.contains(screen.getByTestId("order-cancel"))).toBe(false);
+    expect(last.contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(last.className).toMatch(/\bborder-t\b/);
+    expect(actions.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     show(order({ status: "handed", can_cancel: false }));
     expect(screen.queryByTestId("order-actions")).toBeNull();
+    expect(screen.queryByTestId("order-cancel-row")).toBeNull();
   });
 
   // Same bug, same page: after the order is handed over, the review button and

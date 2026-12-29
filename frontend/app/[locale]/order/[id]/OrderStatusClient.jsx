@@ -548,18 +548,19 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
         <OrderMyDetails order={order} />
         {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
-        {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
-        {/* Sapir 29/12: the cancel is an underlined line, not a pill: nobody
-            opens this page for it, and as a pill it was as loud as the calendar. */}
-        {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
+        {!view.proposal && canChangeOrder(order) && (
           <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
-            {canChangeOrder(order) && (
-              <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
-            )}
-            {view.cancel === "cancel" && (
-              <Button variant="text" size="sm" className="underline underline-offset-4 only:-ms-3" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
-            )}
+            <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           </ActionRow>
+        )}
+        {/* Sapir 29/12: the cancel is a quiet underlined line, last in the
+            card and under its own rule, so a thumb going for the change
+            does not land on it. Its deadline stays right above it. */}
+        {!view.proposal && view.cancel === "cancel" && (
+          <div className="border-t border-border pt-3" data-testid="order-cancel-row">
+            <CancelUntil order={order} show />
+            <Button variant="text" size="sm" className="-my-2 -ms-3 underline underline-offset-4" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
+          </div>
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
