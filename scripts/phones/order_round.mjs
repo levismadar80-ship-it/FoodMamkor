@@ -86,20 +86,24 @@ async function look(name) {
 async function trustOwnCertificate() {
   if (await js("return !!document.querySelector('[data-testid]')").catch(() => false)) return;
   await look("certificate").catch(() => {});
+  const said = await js(`const all = [...document.querySelectorAll("a, button")];
+    const press = (e) => { e?.click(); return e?.outerHTML.slice(0, 200) };
+    return [press(all.find((e) => /details/i.test(e.id + e.textContent))), press(all.findLast((e) => /visit/i.test(e.textContent)))]`);
+  console.log("certificate page:", JSON.stringify(said));
+  await pause(2_000);
   const web = await call("GET", `${S}/context`);
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
-  const press = async (label) => {
-    const found = await call("POST", `${S}/element`, { using: "xpath", value: `//*[contains(@label,'${label}') or contains(@name,'${label}')]` });
-    await call("POST", `${S}/element/${found[ELEMENT]}/click`, {});
-    await pause(1_500);
-  };
   try {
-    await press("Show Details");
-    await press("visit this website");
-    await press("Visit Website").catch(() => call("POST", `${S}/alert/accept`, {}));
+    const button = await call("POST", `${S}/element`, { using: "xpath", value: "//XCUIElementTypeButton[contains(@name,'Visit') or contains(@name,'Continue')]" }).catch(() => null);
+    if (button) await call("POST", `${S}/element/${button[ELEMENT]}/click`, {});
+    else {
+      const source = await call("GET", `${S}/source`);
+      console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 1500));
+    }
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
+  await pause(3_000);
   await seen("[data-testid]");
 }
 
@@ -202,6 +206,7 @@ try {
 } catch (error) {
   problems.push(`stopped at «${step}»: ${error.message}`);
   await look("stopped").catch(() => {});
+  console.log("messages:", await js("return [...document.querySelectorAll('[role=alert], [role=status]')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ')").catch(() => ""));
 } finally {
   await call("DELETE", S).catch(() => {});
 }

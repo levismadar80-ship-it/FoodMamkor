@@ -225,12 +225,17 @@ jobs:
       # A cloud session can read a job's log and not its artifacts.
       - name: Print the pictures, small
         if: always()
+        working-directory: frontend # sharp comes with Next
         run: |
-          cd phones-out
-          for f in */*.png; do
-            convert "$f" -resize 390x -quality 60 "${f%.png}.jpg"
-            echo "@@PIC ${f%.png}.jpg"; base64 -w 3000 "${f%.png}.jpg"; echo "@@END"
-          done
+          node -e '
+            const sharp = require("sharp"), fs = require("node:fs");
+            (async () => {
+              for (const phone of fs.readdirSync("../phones-out"))
+                for (const f of fs.readdirSync(`../phones-out/${phone}`).filter((n) => n.endsWith(".png"))) {
+                  const small = await sharp(`../phones-out/${phone}/${f}`).resize(390).jpeg({ quality: 60 }).toBuffer();
+                  console.log(`@@PIC ${phone}/${f.replace("png", "jpg")}\n${small.toString("base64").replace(/.{3000}/g, "$&\n")}\n@@END`);
+                }
+            })();'
 
       - name: Upload the pictures
         if: always()
