@@ -18,7 +18,8 @@ Whether a message should exist, and on which channel, is decided first by
    something to do, one sentence that says what happens if they don't.
 3. **Footer:** «צוות מהמקור».
 4. **Buttons:** the address goes here, never in the text. The label says what
-   opens («לפרטי ההזמנה»), up to 25 characters. Reply buttons first, then links.
+   opens («לפרטי ההזמנה»), up to 25 characters. Reply buttons or links, never both, and three
+   at most: WhatsApp on a computer does not show such a message.
 
 A one-time code has Meta's own fixed text and a copy button, with no link.
 
@@ -51,6 +52,8 @@ A button that opens an order is tried with one real test message first.
 
 ## Gotchas
 
+- 30/12/2026: two reminders had two reply buttons and a link button; another
+  thread saw in time that a computer would not show them. The link came off.
 - 30/12/2026: the pickup reminder said «אשרו בכפתור «אני מגיע/ה לאסוף»» right
   above a button with those words, and ten of 24 new texts said something twice.
   Every automatic check passed; Sapir saw it in the picture.

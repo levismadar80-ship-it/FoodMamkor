@@ -233,7 +233,33 @@ def test_the_shape_meta_takes_is_read_whole():
             {"type": "HEADER", "format": "TEXT", "text": GOOD["header"]},
             {"type": "BODY", "text": "אני מגיע/ה לאסוף? ענו למטה."},
             {"type": "FOOTER", "text": GOOD["footer"]},
-            {"type": "BUTTONS", "buttons": [{"text": b} for b in GOOD["buttons"]]},
+            {
+                "type": "BUTTONS",
+                "buttons": [
+                    {"type": "QUICK_REPLY", "text": b} for b in GOOD["buttons"]
+                ],
+            },
         ],
     }
     assert any("again in the button" in p for p in template_problems(template))
+
+
+@pytest.mark.parametrize(
+    ("kinds", "bad"),
+    [
+        (["QUICK_REPLY", "QUICK_REPLY"], False),
+        (["URL", "URL"], False),
+        (["QUICK_REPLY", "URL"], True),
+        (["URL"] * 4, True),
+    ],
+)
+def test_buttons_a_computer_cannot_show_are_refused(kinds, bad):
+    labels = ["כן", "לא", "אולי", "אחר"]
+    buttons = [{"type": k, "text": t} for k, t in zip(kinds, labels, strict=False)]
+    template = {
+        "components": [
+            {"type": "BODY", "text": "ההזמנה מוכנה."},
+            {"type": "BUTTONS", "buttons": buttons},
+        ]
+    }
+    assert any("desktop" in p for p in template_problems(template)) is bad

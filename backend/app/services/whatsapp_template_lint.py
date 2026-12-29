@@ -133,12 +133,23 @@ def message_problems(
 def template_problems(template: dict[str, Any]) -> list[str]:
     """`message_problems` for one template in the shape Meta's API takes."""
     by_type = {c["type"].upper(): c for c in template["components"]}
-    return message_problems(
+    buttons = by_type.get("BUTTONS", {}).get("buttons", [])
+    problems = message_problems(
         by_type["BODY"]["text"],
         by_type.get("HEADER", {}).get("text", ""),
         by_type.get("FOOTER", {}).get("text", ""),
-        tuple(b["text"] for b in by_type.get("BUTTONS", {}).get("buttons", [])),
+        tuple(b["text"] for b in buttons),
     )
+    # Meta's «Template components» page: neither can be read on WhatsApp for
+    # computers, which asks the reader to open the phone.
+    replies = sum(b["type"].upper() == "QUICK_REPLY" for b in buttons)
+    if 0 < replies < len(buttons):
+        problems.append(
+            "reply buttons and another kind together: unreadable on desktop"
+        )
+    if len(buttons) >= 4:
+        problems.append("4 buttons or more: unreadable on desktop")
+    return problems
 
 
 def _check_file(path: str) -> int:
