@@ -5,7 +5,7 @@
  * Purpose:  What the tagged story shows, by what the business sells (MEH-4467,
  *           Sapir 29/12). Those who grow or raise their food get fields: rows of
  *           lettuce, an orchard, hives, olive trees, goats, hens, cows, lavender.
- *           Everyone else gets a laid table in a town (town.js).
+ *           Everyone else gets a laid table (table.js).
  * Does NOT: draw the hills, the sun, the sign or the words
  *           (components/admin/tagged-story-draw.js), or print (print-kit.js).
  *           The animals and the lavender are in pieces.js.
@@ -13,7 +13,7 @@
 
 import { PAPER, SHADED, house, lavender, stamp } from "./pieces";
 import { W, blob, slab, carve, curve, cut, oneShape, leaf, nib, outline, print, tip, TAU } from "./print-kit";
-import { isTown, town } from "./town";
+import { isTable, laidTable } from "./table";
 
 /** @typedef {import("./print-kit").Ctx} Ctx */
 /** @typedef {import("./print-kit").Ink} Ink */
@@ -21,7 +21,7 @@ import { isTown, town } from "./town";
 /** @typedef {import("./print-kit").Rng} Rng */
 /** @typedef {"dawn"|"noon"|"dusk"} Time */
 /** @typedef {"crops"|"orchard"|"honey"|"olives"|"goats"|"hens"|"pasture"|"lavender"} Fields */
-/** @typedef {Fields | import("./town").TownScene} Scene */
+/** @typedef {Fields | import("./table").TableScene} Scene */
 /** @typedef {Partial<Record<Ink, number>>} Tones */
 /** One cut shape. `line`: only its outline, that wide. `over`: printed on top of
  * what is there, without clearing it. `within`: kept inside another shape.
@@ -381,7 +381,7 @@ const NO_SMOKE = new Set(["honey", "lavender"]);
 export function landscape(scene, time, r, ground) {
   const t = { r, c: COLORS[time] };
   const lit = time === "dusk";
-  if (isTown(scene)) return { ...town(scene, t, lit), air: [] };
+  if (isTable(scene)) return { ...laidTable(scene, t), air: [] };
   const { mid = [], near = [], air = [] } = SCENES[scene](t, ground, lit);
   // The nearest house: no smoke next to the hives or over the village's own.
   const home = house(770, ground(820) + 30, 104, t, { roof: t.c.red, smoke: !NO_SMOKE.has(scene), lit });

@@ -5,7 +5,7 @@
  * Purpose:  The things that stand in the tagged story, in the fields or on the
  *           table (MEH-4467, Sapir 29/12: more variety): a cake stand, a pot, a
  *           jar, a bottle, animals, lavender, a house.
- * Does NOT: decide which business gets which, or where they stand (landscape.js, town.js).
+ * Does NOT: decide which business gets which, or where they stand (landscape.js, table.js).
  */
 
 import { FLUENT } from "./fluent-shapes";

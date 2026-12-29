@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SHARED from "@/lib/server-constants.json";
 import { STORY_DESIGNS, drawTaggedStory, storyLayout } from "@/components/admin/tagged-story-draw";
 import { sceneFor } from "@/components/admin/story-print/landscape";
-import { isTown } from "@/components/admin/story-print/town";
+import { isTable } from "@/components/admin/story-print/table";
 import { STORY_SAFE_BOTTOM } from "@/components/StoryCardCanvas";
 
 const LETTER = 0.55; // a letter's width as a share of the font size
@@ -118,10 +118,10 @@ describe("sceneFor", () => {
   ])("%j → %s", (categories, scene) => expect(sceneFor(categories)).toBe(scene));
 
   it("keeps the fields for those who grow or raise their food", () => {
-    const inTown = (category) => isTown(sceneFor([category]));
-    expect(["ירקות", "פירות", "שמנים", "דבש", "גבינות", "ביצים", "בשר", "צמחי מרפא"].filter(inTown)).toEqual([]);
+    const onTable = (category) => isTable(sceneFor([category]));
+    expect(["ירקות", "פירות", "שמנים", "דבש", "גבינות", "ביצים", "בשר", "צמחי מרפא"].filter(onTable)).toEqual([]);
     const makers = ["לחמים ואפייה", "עוגות", "בישול לפי הזמנה", "מוצרים מוכנים", "כבושים", "יין", "סבונים", "אחר"];
-    expect(makers.filter(inTown)).toEqual(makers);
+    expect(makers.filter(onTable)).toEqual(makers);
   });
 
   it("shows no animals for a vegan business", () => {
