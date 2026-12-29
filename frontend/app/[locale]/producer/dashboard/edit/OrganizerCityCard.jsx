@@ -47,7 +47,8 @@ export default function OrganizerCityCard({ profile, onSave, reportDirty = () =>
       const payload = { city: trimmed };
       seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       setSavedCity(trimmed);
-      setCity(trimmed);
+      // MEH-4467: a town she typed while the save was on its way stays.
+      setCity((now) => (now === city ? trimmed : now));
       onSave({ city: trimmed });
       showToast.success(t("saved"));
     } catch (err) {

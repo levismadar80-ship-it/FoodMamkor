@@ -26,12 +26,12 @@ from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.product_variants import (
+    OwnerVariantOut,
     ProductVariantsIn,
-    ProductVariantsOut,
     ProductVariantsSavedOut,
 )
 from app.services import approved_edit_moderation  # MEH-4242
-from app.services.edit_conflict import merge_with_newer  # MEH-3625
+from app.services.edit_conflict import merge_with_newer, rows_of  # MEH-3625
 from app.services.owner_products import replace_variants
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
@@ -103,9 +103,25 @@ def _check_new_names(
     )
 
 
-def _variants_saved(product: Any) -> dict[str, Any]:
+def _knows_cost(seen: Any) -> bool:
+    """Whether the form was opened by a client that reads the cost. One opened
+    before the cost existed must not meet it as somebody else's edit."""
+    return any("cost_agorot" in row for row in rows_of((seen or {}).get("variants")))
+
+
+def _variants_read(product: Any, with_cost: bool) -> list[dict[str, Any]]:
+    """The options as this caller may read them: the cost is the owner's alone,
+    so the admin's editor neither gets it nor is compared with it."""
+    hidden = set() if with_cost else {"cost_agorot"}
+    return [
+        OwnerVariantOut.model_validate(v).model_dump(exclude=hidden)
+        for v in product.variants
+    ]
+
+
+def _variants_saved(product: Any, owner: bool) -> dict[str, Any]:
     return {
-        "variants": product.variants,
+        "variants": _variants_read(product, owner),
         "sale": product.public_sale,
         "sale_opens_at": product.sale_opens_at,
         "multi_buy": product.public_multi_buy,
@@ -128,19 +144,18 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     that named a deleted variant keep their copied name (SET NULL)."""
     _check_new_names(db, user, product_id, body, background_tasks)
     product = _writable_product(db, user, product_id)
+    owner = bool(user.role == "producer")
     if body.seen:  # MEH-3625: `_writable_product` holds the row
         db.refresh(product)
         body = merge_with_newer(
             body,
-            ProductVariantsOut.model_validate(
-                product, from_attributes=True
-            ).model_dump(),
+            {"variants": _variants_read(product, owner and _knows_cost(body.seen))},
         )
         if "variants" not in body.model_fields_set:
-            return _variants_saved(product)
-    replace_variants(db, product, body.variants)
+            return _variants_saved(product, owner)
+    replace_variants(db, product, body.variants, with_cost=owner)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
     product_restock.take_due(db, product)
-    return _variants_saved(product)
+    return _variants_saved(product, owner)

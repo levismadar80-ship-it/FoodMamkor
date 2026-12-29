@@ -196,7 +196,7 @@ describe("while she works", () => {
     render(wrap(<Page start={[order(1)]} />));
     api.post.mockResolvedValue({ data: order(1, { status: "declined" }) });
     fireEvent.click(screen.getByTestId("order-action-decline"));
-    fireEvent.click(within(screen.getByTestId("order-decline-dialog")).getByRole("button", { name: "שליחה" }));
+    fireEvent.click(within(screen.getByTestId("order-decline-dialog")).getByRole("button", { name: "לדחות" }));
     await waitFor(() => expect(section()).toBeNull());
     expect(said()).toBe("");
   });

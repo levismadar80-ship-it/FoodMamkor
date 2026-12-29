@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { playSaveBloom } from "@/lib/save-bloom";
 import { Link } from "@/i18n/navigation";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import {
@@ -145,11 +146,13 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
   // stays tappable for a retry; the toast says what the server objected to.
   const canSend = actionsOnly ? submissionMissingItems(producer).length === 0 : ready;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (/** @type {import("react").MouseEvent<HTMLElement>} */ event) => {
     if (submitting || !canSend) return;
+    const pressed = event.currentTarget;
     setSubmitting(true);
     try {
       await api.post("/producers/me/submit-for-review");
+      playSaveBloom(pressed, { variant: "flower" });
       showToast.success(t("toast_submitted"));
       setServerMissing(null);
       onSubmitted?.();

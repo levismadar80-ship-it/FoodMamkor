@@ -36,6 +36,7 @@ import SaveButton from "@/components/SaveButton";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
+import { FEW_SPOTS } from "@/lib/event-entry";
 import { downloadIcs } from "@/lib/event-ics";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import { comingDate } from "@/lib/event-date-filter";
@@ -90,9 +91,6 @@ function endTimeFrom(start, minutes) {
   if (!Number.isFinite(total) || total >= 24 * 60) return null;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
-
-// «נשארו N מקומות» shows at this many spots or fewer (approved 4/11).
-const FEW_SPOTS = 3;
 
 /** Approved at once: it shows on the site only when its business does (MEH-4467). */
 function JustApproved({ live }) {

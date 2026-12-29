@@ -369,7 +369,7 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "10939f53978e53a647b32046cf0a5518e0d64aece5495c3eaacf23f7ff55feaa"
+      "computedHash": "9acc1013accd1bab688d89afc785f7be4444d6d8fb1df8a636f3a9b98b64f6d5"
     },
     "mehamakor-business-photos": {
       "source": "local",
@@ -379,7 +379,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "4ac2cbdbd7d1b450cf7fcabfaddb13b787d7e5019c0933719d98ba7a364add9a"
+      "computedHash": "3f9dd28ea372cc70ba11caa6ebe6d31e9b6d6387367c15879858625f24f2b628"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bd18815a9f6545b6bd3c545d34380b1b34d6e771df12008ef6e6899f3eefbb74"
+      "computedHash": "b33092967d6ee083341ff697dfaadb81718125cf532d6eb875b069d72ea4fb84"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -431,10 +431,20 @@
       "sourceType": "local",
       "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
     },
+    "mehamakor-past-bugs": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "593281a8b4313a2445432a111fef04f412cd26dec474e997b046629ebab1096f"
+    },
     "mehamakor-social-comments": {
       "source": "local",
       "sourceType": "local",
       "computedHash": "29e492002dd9dde26cf9ac19894ef9bc56323a95268e647e26f5830fed720d2e"
+    },
+    "merge-train": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "03d032871f55c6c7c1064d49fd4f3c1ad87d7010b3c65b1755e0656676caaeb8"
     }
   }
 }

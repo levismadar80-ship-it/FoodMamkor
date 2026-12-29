@@ -32,7 +32,6 @@ const ALLOWED = {
     "app/[locale]/producer/dashboard/tools/page.js",
     "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx",
     "components/AlertPrefsPanel.jsx",
-    "components/BottomNav.jsx",
     "components/SearchOffers.jsx",
     "components/rescue/BagRow.jsx",
     "lib/chip-icons.js",

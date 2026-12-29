@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
   WhatsappLogo,
@@ -50,6 +51,7 @@ import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } fr
 import IconButton from "@/components/ui/IconButton";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Lightbox from "@/components/LazyLightbox"; // MEH-4467: the whole photo, on a tap
 import Pressable from "@/components/ui/Pressable";
 import { OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
@@ -215,6 +217,16 @@ export default function ProductSheet({
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925). Must sit
   // above the `if (!product) return null` below — hooks cannot be conditional.
   const [failedSrc, setFailedSrc] = useState(null);
+  // MEH-4467: the photo here is cropped; a tap opens all of it. While it is
+  // open the keys are the viewer's: Escape closes it and not the sheet too.
+  const [zoomed, setZoomed] = useState(false);
+  const zoomedRef = useRef(false);
+  const zoomRef = useRef(null);
+  const setZoom = (/** @type {boolean} */ on) => {
+    zoomedRef.current = on;
+    setZoomed(on);
+    if (!on) zoomRef.current?.focus();
+  };
 
   // MEH-2045. Paging is offered only when there is somewhere to page TO *and*
   // the caller wired the handlers — `total > 1` alone would render two dead
@@ -266,7 +278,7 @@ export default function ProductSheet({
     else if (!forward && canPrev) onPrev();
   };
 
-  useDialogEscape(true, onClose); // from the first moment: the sheet loads on demand
+  useDialogEscape(!zoomed, onClose); // from the first moment: the sheet loads on demand
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
@@ -275,6 +287,7 @@ export default function ProductSheet({
     const releaseScroll = acquireScrollLock(document.body);
 
     const onKey = (e) => {
+      if (zoomedRef.current) return;
       if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);
@@ -301,7 +314,7 @@ export default function ProductSheet({
   useEffect(() => {
     if (!canPage) return undefined;
     const onArrow = (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (zoomedRef.current || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       // In RTL, ArrowLeft advances and ArrowRight goes back — the same mapping
       // Lightbox.jsx:97-98 uses, and the one that matches which physical side
       // each logically-positioned chevron actually lands on. LTR is the mirror.
@@ -556,6 +569,7 @@ export default function ProductSheet({
             data-testid="product-sheet-media"
           >
             {hasPhoto ? (
+              <>
               <Image
                 src={img}
                 alt={product.name}
@@ -564,6 +578,16 @@ export default function ProductSheet({
                 sizes="(max-width: 768px) 100vw, 448px"
                 onError={() => setFailedSrc(img)}
               />
+              <Pressable
+                ref={zoomRef}
+                type="button"
+                onClick={() => setZoom(true)}
+                aria-label={t("producer.detail.sections.products.sheet_photo_enlarge")}
+                aria-haspopup="dialog"
+                data-testid="product-sheet-photo-enlarge"
+                className="absolute inset-0 cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              />
+              </>
             ) : bare ? null : (
               // MEH-1305 E: the same typographic no-photo cell the grid uses —
               // the product's initial in Frank Ruhl on a bg-primary/[0.06]
@@ -655,6 +679,8 @@ export default function ProductSheet({
             )}
           </div>
 
+          {zoomed && createPortal(<Lightbox images={[product.image_url]} startIndex={0} onClose={() => setZoom(false)} />, document.body)}
+
           <div className="flex flex-col gap-3 p-4">
             <Heading level={2} size={3} lang={hebrewLang(product.name)}>
               {product.name}
@@ -709,7 +735,7 @@ export default function ProductSheet({
             {product.source_producer?.slug && (
               <p className="text-sm text-fg-muted" data-testid="product-sheet-made-by">
                 {t("producer.detail.sections.products.made_by")}{" "}
-                <Link href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
+                <Link prefetch={false} href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
               </p>
             )}
 
@@ -811,7 +837,7 @@ export default function ProductSheet({
               // MEH-2999: a non-WhatsApp primary is recorded too (any channel
               // opens the server's review gate, MEH-2204).
               onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-              className={`${variant.className} flex min-h-touch items-center justify-center gap-2 rounded-md px-4 py-3 font-medium transition focus-visible:ring-2`}
+              className={`${variant.className} w-full text-center`}
             >
               <PrimaryIcon size={20} weight="fill" aria-hidden="true" />
               {waIsPrimary

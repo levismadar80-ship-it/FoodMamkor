@@ -42,6 +42,7 @@ import functools
 import os
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -68,7 +69,6 @@ IDENTITY_SCAN_CRON = "15 3 * * *"
 # clock. Three mornings because there is no persistent jobstore: a restart over
 # the 1st would otherwise lose the month. The service sends once per month.
 BILLING_START_SIGNAL_CRON = "0 5 1-3 * *"  # MEH-3413
-WATCHDOG_INTERVAL_MINUTES = 5  # MEH-509
 SEMANTIC_REFRESH_INTERVAL_MINUTES = 60  # MEH-4369: business embeddings
 RESCUE_DIGEST_INTERVAL_MINUTES = 5  # MEH-2756
 PRODUCT_ORDERS_INTERVAL_MINUTES = 2  # MEH-3296: order expiry + outbox tick
@@ -133,6 +133,21 @@ def cron_monitor_config(crontab: str, timezone: str = "UTC") -> dict[str, Any]:
         "checkin_margin": _DAILY_MARGIN_MIN,
         "max_runtime": _MAX_RUNTIME_MIN,
     }
+
+
+# How long after the server starts an interval job runs for the first time. An
+# IntervalTrigger alone waits a whole interval, and nothing remembers the old
+# server's last run, so a restart just before a run left almost two intervals
+# between check-ins: the release of 29/12/2026 missed Sentry's limit by eight
+# seconds. Not zero: the old server runs for about ten seconds beside the new
+# one, and a job must not run on both.
+FIRST_RUN_SECONDS = 30
+
+
+def first_run_at() -> datetime:
+    """`next_run_time=` of every interval job (tests/test_meh3155_job_heartbeat.py
+    fails on one that is registered without it)."""
+    return datetime.now(UTC) + timedelta(seconds=FIRST_RUN_SECONDS)
 
 
 def interval_monitor_config(minutes: int) -> dict[str, Any]:

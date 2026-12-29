@@ -11,6 +11,8 @@
  * History:  MEH-4406 (creation, 2026-12-07).
  */
 import BusinessListHeading from "@/components/BusinessListHeading";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
@@ -28,10 +30,11 @@ import { serializeJsonLd } from "@/lib/seo";
  *   backLabel: string,
  *   items: { id: string, name: string }[],
  *   referrer: string,
+ *   mapHref?: string,
  *   chipGroups: { heading: string, testId: string, links: { key: string, href: string, label: string }[] }[],
  * }} props
  */
-export default function LandingListingPage({ jsonLd, heading, countLine, hubLabel, backLabel, items, referrer, chipGroups }) {
+export default function LandingListingPage({ jsonLd, heading, countLine, hubLabel, backLabel, items, referrer, mapHref, chipGroups }) {
   return (
     // MEH-4605: a div, not <main> — the layout already renders <main id="main-content">.
     <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
@@ -40,16 +43,18 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
       )}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: hubLabel }, { label: heading }]} />
       <PageTitle>{heading}</PageTitle>
-      <p className="mt-3 text-base text-fg-muted" data-testid="landing-count-line">
-        {countLine}
-      </p>
+      <BusinessListBar mapHref={mapHref} noFloatingMap className="mt-3">
+        <p className="text-base text-fg-muted max-md:text-sm" data-testid="landing-count-line">
+          {countLine}
+        </p>
+      </BusinessListBar>
       <BusinessListHeading />
-      <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      <BusinessCardGrid className="mt-2 md:mt-8">
         {items.map((producer, i) => (
           // MEH-2233: the LCP here is a first-row card photo.
           <ProducerCard key={producer.id} producer={producer} referrer={referrer} imagePriority={cardImagePriority(i)} />
         ))}
-      </div>
+      </BusinessCardGrid>
       <div className="mt-2">
         {chipGroups.map((group) => (
           <LandingChipNav key={group.testId} heading={group.heading} testId={group.testId} links={group.links} />

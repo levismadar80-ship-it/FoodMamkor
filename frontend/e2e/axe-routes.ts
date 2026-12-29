@@ -198,8 +198,18 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
   ],
 };
 
+export type SweepRole = keyof typeof SCANNED;
+
+/** Every address of a role that can be written down: no id from a feed. */
+export function fixedPages(role: SweepRole): string[] {
+  const own = role === "guest" ? OWN_TEST.filter((route) => !route.includes("[")) : [];
+  return [...own, ...SCANNED[role].filter((e) => !e.api).map((e) => e.path ?? e.route)];
+}
+
 /** Written by backend/scripts/example_links.py in the nightly job «Every form (nightly)»: route, tab, address. */
-const EXAMPLES_FILE = path.join(__dirname, ".auth", "example-links.tsv");
+// The scripts that only read the list run as ES modules, where __dirname is not there.
+const HERE = typeof __dirname === "undefined" ? "" : __dirname;
+const EXAMPLES_FILE = path.join(HERE, ".auth", "example-links.tsv");
 export const EXAMPLE_LINKS: Record<string, string> = Object.fromEntries(
   (fs.existsSync(EXAMPLES_FILE) ? fs.readFileSync(EXAMPLES_FILE, "utf8") : "").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split("\t")),
 );

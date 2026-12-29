@@ -499,14 +499,35 @@ def test_an_order_that_cannot_be_closed_does_not_hold_back_the_rest(db, monkeypa
 def test_an_observant_business_takes_no_order_during_a_festival(
     client, db, flag_on, sent, monkeypatch
 ):
+    from app.services import product_order_clock as clock
     from app.services import product_order_create as create_module
 
     shop = Shop(db, shabbat_observant=True)
-    monkeypatch.setattr(create_module, "rest_end_if_inside", lambda now: now)
+    monkeypatch.setattr(clock, "rest_end_if_inside", lambda now: now)
     res = send(client, shop, sent)
     assert res.status_code == 409
-    assert create_module.RESTING_DETAIL in res.text
+    assert res.json()["detail"] == create_module.RESTING_DETAIL
     assert db.query(ProductOrder).count() == 0
+
+
+@pytest.mark.parametrize("observant", [True, False])
+def test_the_menu_says_when_an_observant_business_opens_again(
+    client, db, flag_on, monkeypatch, observant
+):
+    """MEH-4467: the buyer filled the whole form and was refused only on send.
+    The menu now carries the same rule, so the form says it first."""
+    from app.services import product_order_clock as clock
+
+    opens = utc_now() + timedelta(hours=5)
+    monkeypatch.setattr(clock, "rest_end_if_inside", lambda now: opens)
+    shop = Shop(db, shabbat_observant=observant)
+    menu = client.get(f"/producers/{shop.id}/order-menu")
+    assert menu.status_code == 200, menu.text
+    resting = menu.json()["resting_until"]
+    if observant:
+        assert datetime.fromisoformat(resting) == opens
+    else:
+        assert resting is None
 
 
 # --- review fixes ----------------------------------------------------------------

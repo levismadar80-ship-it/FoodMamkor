@@ -41,6 +41,8 @@ NUL_IN_TEXT = "יש בטקסט תו שאי אפשר לשמור. צריך להק�
 BAD_EMAIL = "כתובת המייל לא תקינה"
 BAD_LINK = "הקישור לא תקין"
 BAD_DATE = "התאריך לא תקין"
+# Approved word for word by Sapir, 27/12/2026 (MEH-4467).
+BAD_INSTAGRAM = "שם המשתמש באינסטגרם לא תקין. לדוגמה: {example}"
 OTHER = "אחד הפרטים לא תקין"
 
 _NUMBER_TYPES = frozenset(
@@ -141,6 +143,19 @@ def invalid_value(reason: str) -> PydanticCustomError:
     """For a validator: a request the site's own forms never send (a null
     flag, a list where an object goes). `reason` is English, for the client."""
     return PydanticCustomError("invalid_value", OTHER, {"reason": reason})
+
+
+def invalid_instagram() -> PydanticCustomError:
+    """For a validator: text that cannot be an Instagram username."""
+    return PydanticCustomError(
+        "invalid_instagram", BAD_INSTAGRAM, {"example": "your_business"}
+    )
+
+
+def coded(detail: Mapping[str, Any]) -> PydanticCustomError:
+    """For a validator whose sentence a buyer reads: an `api_error_detail`. The
+    site shows `error.api.<code>` in the page's language; `msg` stays Hebrew."""
+    return PydanticCustomError("coded", "{message}", dict(detail))
 
 
 def client_hint(error: Mapping[str, Any]) -> str:

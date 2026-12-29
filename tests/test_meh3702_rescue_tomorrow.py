@@ -348,10 +348,10 @@ class TestMorningReminder:
         _order(db, offer, fine, created_at=_yesterday_evening(), code="2222")
         real, bad_id = rescue_reminders._reminder_card, bad.id
 
-        def card(order, now):
+        def card(order, *rest):
             if order.id == bad_id:
                 raise ValueError("an order nobody expected")
-            return real(order, now)
+            return real(order, *rest)
 
         monkeypatch.setattr(rescue_reminders, "_reminder_card", card)
         counters = queue_morning_reminders(db, today=_today(), now=_at(_today(), 8))

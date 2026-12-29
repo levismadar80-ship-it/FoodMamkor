@@ -75,3 +75,7 @@ else
   # the warning text, not only the guard names: run-all prints each block between these rules
   printf '%s\n' "$ra" | awk '/^───── (WARN|FAIL): /{on=1} on{print} /^───── end /{on=0}' | head -60
 fi
+
+section "7. Documents nothing living points to (read for open work, then remove)"
+python3 $H/unlinked_docs.py --self-test || echo "ERROR: self-test failed — section 7 is void"
+python3 $H/unlinked_docs.py || echo "ERROR: scan failed (rc $?)"

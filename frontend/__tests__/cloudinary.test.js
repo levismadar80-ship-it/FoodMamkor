@@ -236,3 +236,27 @@ describe("previewPhotoUrl — the small copy shown while a photo loads", () => {
     expect(previewPhotoUrl(RAW, { aspectRatio: "4:5" })).toBeNull();
   });
 });
+
+// MEH-4837: a review photo in our own bucket has a 320px copy beside it.
+describe("photos of people (MEH-4837)", () => {
+  const ID = "0123456789abcdef0123/0123456789abcdef0123456789abcdef";
+  const review = `https://img.mehamakor.co.il/people/reviews/${ID}`;
+  const avatar = `https://img.mehamakor.co.il/people/avatars/${ID}.jpg`;
+
+  it("a small tile gets the small copy, a full view the photo itself", () => {
+    expect(optimizeCloudinary(`${review}.jpg`, { width: 128 })).toBe(`${review}-320.jpg`);
+    expect(optimizeCloudinary(`${review}.jpg`, { width: 640 })).toBe(`${review}.jpg`);
+    expect(optimizeCloudinary(`${review}.jpg`)).toBe(`${review}.jpg`);
+    expect(previewPhotoUrl(`${review}.jpg`)).toBe(`${review}-320.jpg`);
+  });
+
+  it("staging's review photos, in their own folder, too", () => {
+    const test = review.replace("/people/", "/people/test/");
+    expect(optimizeCloudinary(`${test}.jpg`, { width: 128 })).toBe(`${test}-320.jpg`);
+  });
+
+  it("a profile photo and an already small address stay as they are", () => {
+    expect(optimizeCloudinary(avatar, { width: 68 })).toBe(avatar);
+    expect(optimizeCloudinary(`${review}-320.jpg`, { width: 128 })).toBe(`${review}-320.jpg`);
+  });
+});

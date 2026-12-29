@@ -61,15 +61,22 @@ LIMIT_MIN = 1
 LIMIT_MAX = 999
 
 
-def sold_out_detail(name: str) -> str:
+def sold_out_detail(name: str) -> dict[str, Any]:
     """409: nothing left of «name» on the slot's day."""
-    return f"«{name}» אזל ליום שנבחר. אפשר לבחור יום אחר או להסיר אותו מההזמנה"
+    return api_error_detail(
+        "order_product_sold_out",
+        "«{name}» אזל ליום שנבחר. אפשר לבחור יום אחר או להסיר אותו מההזמנה",
+        name=name,
+    )
 
 
-def only_left_detail(name: str, left: int) -> str:
+def only_left_detail(name: str, left: int) -> dict[str, Any]:
     """409: fewer left of «name» on the slot's day than the order asks for."""
-    return (
-        f"ליום שנבחר נשארו רק {left} של «{name}». צריך להקטין את הכמות או לבחור יום אחר"
+    return api_error_detail(
+        "order_product_only_left",
+        "מ«{name}» אפשר להזמין עד {left} ליום שנבחר. צריך להקטין כמות או לבחור יום אחר",
+        name=name,
+        left=left,
     )
 
 

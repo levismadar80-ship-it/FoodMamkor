@@ -34,7 +34,6 @@ from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.services.business_owner import owner_account
-from app.services.order_access import active_staff_row
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -47,6 +46,7 @@ from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
 from app.cloudinary_utils import destroy_image, destroy_removed_images
 from app.api_errors import api_error_detail
+from app.limits import MAX_REVIEW_PHOTOS
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
@@ -380,7 +380,7 @@ def list_reviews_nested(
     )
     total = base.count()
     rows = (
-        base.order_by(ProducerReview.created_at.desc())
+        base.order_by(ProducerReview.created_at.desc(), ProducerReview.id)
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .all()
@@ -600,16 +600,6 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
             status_code=403,
             detail="אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה",
         )
-    # MEH-4467: nor her order staff. The terms (11.2) say a review by someone
-    # with an interest in the business is not published.
-    staff = active_staff_row(db, user.id)
-    if staff is not None and str(staff.producer_id) == str(producer_id):
-        raise HTTPException(
-            status_code=403,
-            detail=api_error_detail(
-                "review_own_staff", "אי אפשר לכתוב ביקורת על בית עסק שאתם בצוות שלו"
-            ),
-        )
 
     # Guard 2b (MEH-2076): a business owner cannot review a DIRECT competitor —
     # any business whose category set intersects hers. Policy (Sapir 14/08):
@@ -618,7 +608,8 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # Sits BEFORE the contact gate on purpose: it must hold no matter how the
     # reviewer got past that gate — a click today, a signed invite link once
     # MEH-1428 lands — so it cannot be attached to either of those paths.
-    # MEH-4900: a staff member is of the business as its owner is.
+    # MEH-4900: a staff member is of the business as its owner is. The terms
+    # (11.2) say a review by someone with an interest in it is not published.
     employer = works_at(db, user)
     if employer is not None and str(employer) == str(producer_id):
         raise HTTPException(
@@ -1256,7 +1247,7 @@ def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, An
     if not hidden and photo.is_hidden:
         # Unhide would show a 4th photo: the author added one after the hide,
         # and her next save (max 3) would then be a 422.
-        if review_photos.visible_count(review) >= review_photos.MAX_REVIEW_PHOTOS:
+        if review_photos.visible_count(review) >= MAX_REVIEW_PHOTOS:
             raise HTTPException(
                 status_code=409,
                 detail=api_error_detail(

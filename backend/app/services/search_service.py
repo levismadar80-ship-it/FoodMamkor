@@ -39,23 +39,29 @@ from __future__ import annotations
 
 import logging
 
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.orm import Session
 
 from app.cuisine_styles import CUISINE_STYLES
 from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.models import Producer
+from app.allergens import FILTER_ALLERGENS
 from app.services import llm_query_fallback, semantic_search
+from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.natural_search import search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
+from app.utils.hebrew_search import sign_spellings
+from app.utils.pasted_text import search_text
+from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +93,8 @@ class SearchFilters:
     delivery_days: list[str] | None = None
     has_delivery: bool | None = None
     free_delivery: bool | None = None  # MEH-4074: «משלוח חינם», also from a total
+    delivery_nationwide: bool | None = None  # MEH-4467: «משלוח לכל הארץ»
+    accessible_entrance: bool | None = None  # MEH-4467: «כניסה נגישה»
     pickup_points: bool | None = None
     on_site: bool | None = None
     open_for_orders_now: bool | None = None
@@ -102,6 +110,8 @@ class SearchFilters:
     experience: bool | None = None
     # trust
     verified: bool | None = None
+    well_rated: bool | None = None  # MEH-4467: «דירוג 4 ומעלה»
+    price_up_to: int | None = None  # MEH-4467: a product up to this price
     kosher: bool | None = None
     kosher_level: str | None = None  # MEH-4367: «מהדרין ומעלה»
     kashrut_dairy: str | None = None  # MEH-4367: dairy / meat / parve
@@ -133,6 +143,13 @@ class SearchFilters:
     # fallback, never read from a request.
     ids: list[UUID] | None = None
 
+    def __post_init__(self) -> None:
+        # MEH-4467: cleaned once here, so every step of the chain (spelling,
+        # meaning, the model) reads the same text as the keyword query.
+        # object.__setattr__: the documented way to set a field of a frozen dataclass.
+        if self.search_q is not None:
+            object.__setattr__(self, "search_q", search_text(self.search_q) or None)
+
     def as_kwargs(self) -> dict[str, Any]:
         return asdict(self)
 
@@ -158,6 +175,12 @@ class SearchResult:
     related: bool = False
 
 
+# Set by a caller whose transaction is read-only and who will not wait for a
+# second model (services/chat_public_tools.py): the words and their spelling
+# only, nothing logged and nothing committed.
+WORDS_ONLY: ContextVar[bool] = ContextVar("search_words_only", default=False)
+
+
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
     """The public business list for these filters: (page of rows, total).
     The same as search_result(), for callers that do not show a correction."""
@@ -170,7 +193,6 @@ def search_result(
     filters: SearchFilters,
     *,
     as_typed: bool = False,
-    log_search: bool = True,
     ai_fallbacks: bool = True,
 ) -> SearchResult:
     """The public business list for these filters, and the corrected query
@@ -182,17 +204,18 @@ def search_result(
     MEH-1665 step) → _semantic_fallback (MEH-4369) → _llm_fallback
     (MEH-4341). Each step runs only when the one before found nothing, and
     each fails open to the zero. `as_typed` («לחפש בכל זאת») skips the
-    spelling step, as `as_typed` does on GET /search. `log_search=False` leaves
-    the words out of the search report (the chat keeps no questions), and
-    `ai_fallbacks=False` stops before the last two steps: they send the words
-    to Google and to a second paid model call, which the chat never says.
+    spelling step, as `as_typed` does on GET /search. `ai_fallbacks=False`
+    stops before the last two steps: they send the words to Google and to a
+    second paid model call. WORDS_ONLY (the site chat) does the same and also
+    leaves the words out of the search report: the chat keeps no questions.
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
     # with more businesses than that lost the rest («שמן זיית»: 4 of 9).
     """
+    words_only = WORDS_ONLY.get()
     rows, total = build_producers_query(
-        db, log_search=log_search, **filters.as_kwargs()
+        db, log_search=not words_only, **filters.as_kwargs()
     )
     text = (filters.search_q or "").strip()
     if total or not text:
@@ -201,7 +224,7 @@ def search_result(
         corrected = _spelling_fallback(db, filters, text)
         if corrected is not None:
             return corrected
-    if not ai_fallbacks:
+    if words_only or not ai_fallbacks:
         return SearchResult(rows, total)
     try:
         found = _semantic_fallback(db, filters)
@@ -225,6 +248,9 @@ def search_result(
 FACET_FLAGS = (
     "has_delivery",
     "free_delivery",
+    "delivery_nationwide",
+    "accessible_entrance",
+    "well_rated",
     "pickup_points",
     "on_site",
     "site_orders",
@@ -259,6 +285,12 @@ def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     named = list(filters.supervisor or [])
     for code in SUPERVISOR_CODES:
         changes[f"supervisor:{code}"] = {"supervisor": [*named, code]}
+    for limit in PRICE_LIMITS:
+        changes[f"price_up_to:{limit}"] = {"price_up_to": limit}
+    # One product free of every allergen asked, so each one narrows (AND).
+    free_of = list(filters.allergen_free or [])
+    for code in FILTER_ALLERGENS:
+        changes[f"allergen_free:{code}"] = {"allergen_free": [*free_of, code]}
     return changes
 
 
@@ -386,17 +418,19 @@ def dropdown_producers(db: Session, text: str, limit: int) -> list[Producer]:
     then the rest, each alphabetically.
     """
     cond = text_condition(db, text)
-    needle = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    spellings = sign_spellings(text)
+    needles = [escape_like(spelling) for spelling in spellings]
     return (
         db.query(Producer)
         .filter(is_business())  # MEH-2459
         .filter(*([cond] if cond is not None else []))
         # False sorts before True, so each key puts its matches first.
         .order_by(
-            (Producer.name != text),
-            ~Producer.name.ilike(f"{needle}%", escape="\\"),
-            ~Producer.name.ilike(f"%{needle}%", escape="\\"),
+            Producer.name.notin_(spellings),
+            ~or_(*(Producer.name.ilike(f"{n}%", escape=LIKE_ESCAPE) for n in needles)),
+            ~or_(*(Producer.name.ilike(f"%{n}%", escape=LIKE_ESCAPE) for n in needles)),
             Producer.name.asc(),
+            Producer.id,
         )
         .limit(limit)
         .all()

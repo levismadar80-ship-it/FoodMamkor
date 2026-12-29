@@ -90,22 +90,24 @@ beforeEach(() => {
 });
 
 describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () => {
-  it("a saved city is only offered after the load, and nothing is asked for it", async () => {
+  // Sapir 28/12: the button keeps «בחרו עיר»; the city waits in the window.
+  it("the city button does not name a saved city, and nothing is asked for it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     await settle();
-    expect(screen.getByTestId("header-bar-location")).toHaveTextContent(/^זכרון יעקב\?$/);
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent("home.location.choose_locality");
+    expect(screen.getByTestId("header-bar-location")).not.toHaveTextContent("זכרון יעקב");
     expect(cityAsked()).toBe(false);
   });
 
-  // MEH-3080 (Sapir 23/12): the city button itself offers it, so no dialog opens.
-  it("one tap on the offer filters the list; the next tap opens the dialog, to change it", async () => {
+  it("the window it opens offers the saved city, and one press filters the list", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
-    expect(cityAsked()).toBe(false);
     fireEvent.click(screen.getByTestId("header-bar-location"));
+    expect(cityAsked()).toBe(false);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "modals.location.use_saved_city" }));
     await waitFor(() =>
       expect(listCalls().some(([, cfg]) => cfg.params.city === "זכרון יעקב")).toBe(true),
     );
@@ -125,7 +127,8 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     localStorage.setItem("user_city", "זכרון יעקב");
     show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
-    fireEvent.click(screen.getByTestId("header-bar-location")); // the offer; the next tap opens the dialog
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "modals.location.use_saved_city" }));
     await settle();
     api.get.mockClear();
     fireEvent.change(field(), { target: { value: "חיפ" } });

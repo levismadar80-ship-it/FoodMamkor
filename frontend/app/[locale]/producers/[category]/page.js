@@ -29,11 +29,12 @@ import {
   regionCitiesQuery,
   regionPagePath,
 } from "@/lib/region-pages";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 // @next-codemod-ignore Cache Components adoption: same opt-out as the cell route.
 export const instant = false;
 
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 /**
  * The page for a category slug, or null. `null` only for answered absences:
@@ -147,6 +148,7 @@ export default async function CategoryLandingPage({ params }) {
   return (
     <LandingListingPage
       referrer="category-landing"
+      mapHref={`/map?category=${category.id}`}
       jsonLd={jsonLd}
       heading={heading}
       items={items}

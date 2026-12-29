@@ -68,7 +68,7 @@ test.describe("a farm that sells by weight (MEH-3962)", () => {
       const price = dialog.getByLabel("מחיר סופי אחרי שקילה");
       await expect(price).toHaveValue(/^74(\.00?)?$/);
       await price.fill("71.50");
-      await dialog.getByRole("button", { name: "שליחה" }).click();
+      await dialog.getByRole("button", { name: "לאשר" }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
       await board.getByTestId("orders-tab-confirmed").click();
       await expect(card).toHaveAttribute("data-status", "confirmed", { timeout: 15_000 });

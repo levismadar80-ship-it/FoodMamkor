@@ -98,6 +98,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -522,7 +524,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(sp.get("city_intent")).toBe("delivery");
     expect(sp.getAll("category")).toEqual(["7"]);
     // Sapir 15/12: the map floats at the bottom centre, not in the results row.
-    const results = screen.getByTestId("producers-control-line");
+    const results = screen.getByTestId("producers-results-toolbar");
     expect(results).not.toContainElement(screen.getByTestId("producers-map-link"));
     expect(screen.getByTestId("producers-map-link")).toHaveAttribute("data-floating-map");
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");

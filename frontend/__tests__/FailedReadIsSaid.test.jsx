@@ -35,7 +35,8 @@ import BlockUserConfirm from "@/components/admin/BlockUserConfirm";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { ProposeDialog } from "@/components/dashboard/orders/OrderDialogs";
 import Toaster from "@/components/Toaster";
-import { closeToast, getToasts, showToast } from "@/lib/toast";
+import Dialog from "@/components/ui/Dialog";
+import { closeToast, dismissToast, getToasts, showToast } from "@/lib/toast";
 import { useHomePage } from "@/lib/use-home-page";
 
 const offline = () => Promise.reject(new Error("Network Error"));
@@ -54,6 +55,38 @@ describe("a message while a window is open", () => {
     expect(stack().className).toMatch(/\bz-toast-over-window\b/);
     expect(stack().className).toMatch(/(^| )top-/);
     expect(stack().className).not.toMatch(/(^| )bottom-/);
+  });
+
+  // The real window, not a stand-in: on a phone its sheet covers the bottom of
+  // the screen in both directions, and there is no width at which the stack stays there.
+  it.each([["a phone sheet", true], ["a centred window", false]])("%s: every message is above it, once, and leaves", (_, mobileSheet) => {
+    render(<><Dialog mobileSheet={mobileSheet} label="שליחה" onClose={() => {}}><p>x</p></Dialog><Toaster /></>);
+    act(() => {
+      showToast.success("נשמר", { id: "ok" });
+      showToast.error("ראשונה", { id: "a" });
+      showToast.error("שנייה", { id: "b" });
+    });
+    expect(stack().className).toMatch(/\bz-toast-over-window\b/);
+    expect(stack().className).not.toMatch(/(^| )(md:)?bottom-/);
+    for (const text of ["נשמר", "ראשונה", "שנייה"]) expect(stack()).toContainElement(screen.getByText(text));
+    act(() => ["ok", "a", "b"].forEach(dismissToast));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a window that opens over a message lifts it, and one that closes does not make it jump", async () => {
+    const page = (open) => <><Dialog mobileSheet open={open} label="שליחה" onClose={() => {}}><p>x</p></Dialog><Toaster /></>;
+    const { rerender } = render(page(false));
+    act(() => showToast.success("נשמר", { id: "ok" }));
+    expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
+    rerender(page(true));
+    await waitFor(() => expect(stack().className).toMatch(/\bz-toast-over-window\b/));
+    expect(screen.getAllByText("נשמר")).toHaveLength(1);
+    rerender(page(false));
+    await act(async () => {});
+    expect(stack().className).toMatch(/\bz-toast-over-window\b/);
+    act(() => { dismissToast("ok"); });
+    act(() => showToast.success("הבאה", { id: "next" }));
+    expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
   });
 
   it("stays at the bottom when no window is open", () => {

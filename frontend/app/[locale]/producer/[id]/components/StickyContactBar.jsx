@@ -101,7 +101,10 @@ export default function StickyContactBar({
         // While the cookie banner is up the bar stands on it from md, so it has
         // the banner's height left to travel too.
         transform: isBarVisible ? "translateY(0)" : "translateY(calc(100% + var(--cookie-banner-h, 0px)))",
-        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-out",
+        // Parked is also not drawn, once the slide out ends: a full-page picture
+        // or a print has no bottom edge to hide the bar behind.
+        visibility: isBarVisible ? "visible" : "hidden",
+        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-out, visibility 0s linear 150ms",
         // MEH-2148: this was always here and was always inert -- the bar sat
         // above the home indicator, so there was nothing to inset for. Flush to
         // the edge it starts doing its job: it keeps the CTA off the indicator.
@@ -176,8 +179,8 @@ export default function StickyContactBar({
           // a green haze along the bottom of a page with the bar "hidden".
           // MEH-76 chunk 1: the vacation pale-green CTA fork was an ADR-019
           // violation (state-color fill + raw hex). The CTA keeps its normal
-          // method-driven color — the whole bar is already dimmed via opacity.
-          className={`pointer-events-auto w-full h-12 flex items-center justify-center gap-2 rounded-full font-medium text-sm transition ${isBarVisible ? PILL_SHADOW : ""} focus-visible:ring-2 ${variant.className}`}
+          // colour — the whole bar is already dimmed via opacity.
+          className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? PILL_SHADOW : ""}`}
         >
           <CtaIcon size={20} />
           {isVacation ? t("producer.detail.sticky_bar.vacation_msg") : getPrimaryContactLabel(producer, t)}

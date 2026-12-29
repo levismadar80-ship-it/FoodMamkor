@@ -93,11 +93,11 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
     expect(EXTRA().textContent).toBe("producer.extra_hours.fridge_open_card");
   });
 
-  it("other extra services still say when orders reopen", () => {
+  it("another extra service says only that it is open", () => {
     vi.setSystemTime(THU_2130_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: NURSERY_WINDOW, extra_hours: [{ ...FRIDGE[0], kind: "takeout" }] }} />);
     expect(EXTRA().textContent).toBe(
-      "producer.extra_hours.open_now_card.takeout · opens opening_hours.weekdays.sun 8:00",
+      "producer.extra_hours.open_now_card.takeout",
     );
   });
 

@@ -26,7 +26,8 @@ const he = {
   "forms.missing.reason": "בחרו סיבה",
   "forms.missing.details": "כתבו בכמה מילים מה הבעיה",
   "modals.report_info.email_label": "מייל לעדכון חוזר (לא חובה)",
-  "modals.report_info.submit": "שליחה",
+  "reviews.report.submit": "שליחת הדיווח",
+  "modals.report_info.submit": "שליחת העדכון",
   "modals.report_info.submit_loading": "בשליחה…",
   "modals.report_info.close": "סגרו",
   "modals.report_info.toasts.error": "שגיאה בשליחה. נסו שוב",
@@ -67,7 +68,7 @@ const openDialog = async () => {
   fireEvent.click(await screen.findByRole("menuitem", { name: "דיווח על הביקורת" }));
   return screen.findByRole("dialog");
 };
-const submit = (d) => within(d).getByRole("button", { name: "שליחה" });
+const submit = (d) => within(d).getByRole("button", { name: "שליחת הדיווח" });
 
 describe("MEH-3260 review report menu", () => {
   beforeEach(() => {

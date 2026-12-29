@@ -12,6 +12,9 @@ Covers:
 import io
 import uuid
 
+from PIL import Image
+
+from app.services import image_ownership, people_photos
 from tests.conftest import auth_header, make_producer, make_user
 
 FAKE_JPG = b"\xff\xd8\xff" + b"\x00" * 100
@@ -152,39 +155,21 @@ def test_admin_put_sets_the_bio_and_clears_the_photo(client, db):
     assert detail["owner_photo_url"] is None
 
 
-def test_admin_upload_uses_the_business_slot_off_the_event_loop(client, db):
-    """MEH-3338 review: the Cloudinary branch of the admin route — the fixed
-    slot is the PATH business's (`owner_{id}`, overwrite), and the sync SDK
-    runs off the event loop like the owner route (MEH-2551)."""
-    import asyncio
-    from unittest.mock import patch
-
+def test_admin_upload_is_kept_in_the_folder_of_the_business(client, db, people_r2):
+    """MEH-3338 / MEH-4839: the admin's upload goes to the folder of the
+    business in the PATH, not her own, so the owner may keep and replace it."""
     target = make_producer(db, name="סנדרה")
-    seen = {}
+    photo = io.BytesIO()
+    Image.new("RGB", (900, 600), "green").save(photo, format="JPEG")
 
-    def fake_upload(*args, **kwargs):
-        try:
-            asyncio.get_running_loop()
-            seen["on_loop"] = True
-        except RuntimeError:
-            seen["on_loop"] = False
-        seen.update(kwargs)
-        return {"secure_url": "https://res.cloudinary.com/demo/image/upload/owner.jpg"}
-
-    with (
-        patch("app.routers.upload.settings") as s,
-        patch("cloudinary.uploader.upload", side_effect=fake_upload),
-        patch("cloudinary.config"),
-    ):
-        s.cloudinary_cloud_name = "demo"
-        s.cloudinary_api_key = "key"
-        s.cloudinary_api_secret = "secret"
-        resp = client.post(
-            _owner_photo_url(target.id), files=_jpg(), headers=auth_header(_admin(db))
-        )
+    resp = client.post(
+        _owner_photo_url(target.id),
+        files={"file": ("me.jpg", photo.getvalue(), "image/jpeg")},
+        headers=auth_header(_admin(db)),
+    )
 
     assert resp.status_code == 200, resp.text
-    assert seen["on_loop"] is False
-    assert seen["public_id"] == f"owner_{target.id}"
-    assert seen["overwrite"] is True
-    assert seen["folder"] == "mehamakor/owner"
+    pid = people_photos.photo_id(resp.json()["url"])
+    assert pid is not None
+    assert f"/owners/{image_ownership.owner_key(target.id)}/" in pid
+    assert list(people_r2.objects) == [f"{pid}.jpg"]

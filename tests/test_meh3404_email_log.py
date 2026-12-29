@@ -554,6 +554,7 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "order_confirmed",
         "order_closed",
         "order_no_show",
+        "order_items_removed",
         "order_repeat_skipped_buyer",
         "order_repeat_stopped_buyer",
         "blocked_orders_customer",

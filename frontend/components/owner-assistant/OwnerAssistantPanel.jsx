@@ -68,7 +68,6 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const locale = useLocale();
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
-  const tContact = useTranslations("contact");
   const [input, setInput] = useState(draft.words);
   const [sending, setSending] = useState(false);
   // MEH-4013: what the wait line says — an answer, or photos being read.
@@ -330,7 +329,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         </div>
         <IconButton
           type="submit"
-          label={tContact("submit")}
+          label={t("send")}
           busy={sending} disabled={!input.trim()}
           className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark disabled:opacity-50 focus-ring"
         >

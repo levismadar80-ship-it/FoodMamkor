@@ -270,8 +270,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-prep-time`}
           type="number"
-          min={0}
-          max={1440}
+          min={SHARED.field_range.ProducerRecipeBase.prep_time_min.min}
+          max={SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
           value={form.prep_time_min}
           onChange={set("prep_time_min")}
           className="text-end"
@@ -283,8 +283,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-cook-time`}
           type="number"
-          min={0}
-          max={1440}
+          min={SHARED.field_range.ProducerRecipeBase.cook_time_min.min}
+          max={SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
           value={form.cook_time_min}
           onChange={set("cook_time_min")}
           className="text-end"
@@ -296,8 +296,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-servings`}
           type="number"
-          min={1}
-          max={100}
+          min={SHARED.field_range.ProducerRecipeBase.servings.min}
+          max={SHARED.field_range.ProducerRecipeBase.servings.max}
           value={form.servings}
           onChange={set("servings")}
           className="text-end"

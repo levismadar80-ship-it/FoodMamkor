@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Truck } from "@phosphor-icons/react";
@@ -36,7 +36,7 @@ function ProducerMiniCard({ producer }) {
   const imgError = failedSrc !== null && failedSrc === img;
 
   return (
-    <Link
+    <BusinessLink
       href={producerPath(producer)}
       className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface transition group"
       aria-label={producer.name}
@@ -58,7 +58,7 @@ function ProducerMiniCard({ producer }) {
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
-    </Link>
+    </BusinessLink>
   );
 }
 

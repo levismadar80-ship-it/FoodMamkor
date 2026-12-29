@@ -18,6 +18,7 @@ import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
+import { useAccountLocale } from "./account-locale"; // MEH-4467
 import { loginLinkBackHere } from "./safe-redirect"; // MEH-4467
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
 import { dropUnknownPasskey, forgetPasskeyDevice, passkeyWasNotLast, rememberPasskeyDevice } from "./owner-passkey"; // MEH-4467
@@ -82,6 +83,7 @@ export function AuthProvider({ children }) {
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
   // user (derived client-side from user.created_at). Observability only.
   useLaunchCohortTag(user);
+  useAccountLocale(user);
 
   // MEH-3828: every update here lands while the page may still be hydrating
   // (a dynamic chunk not yet loaded). An urgent context update that reaches a

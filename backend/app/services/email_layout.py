@@ -32,16 +32,18 @@ from html import escape as html_escape
 
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.market import MARKET
-from app.services.email_branding import email_logo_html, email_signoff_html
+from app.services.email_branding import (
+    BRAND,
+    CARD_BG,
+    CARD_BORDER,
+    MUTED,
+    PAGE_BG,
+    SURFACE,
+    TEXT,
+    email_logo_html,
+    email_signoff_html,
+)
 from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
-
-# The site palette (frontend/tailwind.tokens.json), same values the
-# hand-built templates use since the 17/11 frame audit.
-BRAND = "#2e6853"
-PAGE_BG = "#F5F0E8"
-TEXT = "#1c1a17"
-MUTED = "#4B4840"
-CARD_BORDER = "#e5dfd3"
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
 # the logo already says «מהמקור», so the heading drops that prefix.
@@ -69,13 +71,14 @@ _STOP_LINE = re.compile(
 )
 
 # Copy for an address that had no words of its own in the text body.
-BARE_URL_LABEL = "לפתיחה"
-INLINE_URL_LABEL = "לקישור"
+BARE_URL_LABEL = LANGUAGES[DEFAULT_LANGUAGE].open_label
+INLINE_URL_LABEL = LANGUAGES[DEFAULT_LANGUAGE].link_label
 # Longer than this, the words that lead into a link are a paragraph.
 MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
 # the same sign-off would print it twice in the HTML part.
-_SIGNOFF = "צוות מהמקור"
+# The closing line of a plain-text letter: the frame signs under the card itself.
+_SIGNOFFS = frozenset(language.team for language in LANGUAGES.values())
 
 
 def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
@@ -115,9 +118,9 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
   <tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;margin:0 auto;">
       <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html(lang)}</td></tr>
-      <tr><td style="background:#ffffff;border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
+      <tr><td style="background:{SURFACE};border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-          <tr><td style="background:{BRAND};color:#ffffff;padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
+          <tr><td style="background:{BRAND};color:{SURFACE};padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
           {body_row}
           {button_html}
         </table>
@@ -193,7 +196,6 @@ _TOTAL_LABELS = (
     *(language.total for language in LANGUAGES.values()),
     *("סה״כ", 'סה"כ', "סך הכול", "סך הכל"),
 )
-CARD_BG = "#faf7f2"
 
 
 def _field(line: str) -> tuple[str, str] | None:
@@ -293,7 +295,7 @@ def _card_html(
 
 def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
     e = html_escape
-    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    fill, ink = (BRAND, SURFACE) if primary else (SURFACE, BRAND)
     return (
         f'<td align="center" bgcolor="{fill}" style="background:{fill};'
         f"border:2px solid {BRAND};border-radius:10px;"
@@ -383,29 +385,29 @@ def _split_url(token: str) -> tuple[str, str]:
 _ADDRESS = re.compile(r"[A-Za-z0-9-]\.[A-Za-z]{2}")
 
 
-def _link_words(before: str) -> tuple[str, str]:
+def _link_words(before: str, link_label: str) -> tuple[str, str]:
     """The words that say what a link opens: the sentence that leads into it
     («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
-    URL»). Returns (text before them, the words); no such sentence → «לקישור»,
+    URL»). Returns (text before them, the words); no such sentence → `link_label`,
     which says nothing about where it goes (WCAG 2.4.4)."""
     lead = before.rstrip()
     if not lead.endswith((":", "：", "?")):
-        return before, INLINE_URL_LABEL
+        return before, link_label
     start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
     words = lead[start:].rstrip(":：").strip()
     # Words that hold an address of their own could name one site and open another.
     if not 2 <= len(words) <= MAX_LINK_WORDS or _ADDRESS.search(words):
-        return before, INLINE_URL_LABEL
+        return before, link_label
     return lead[:start], words
 
 
-def _inline(line: str) -> str:
+def _inline(line: str, link_label: str = INLINE_URL_LABEL) -> str:
     """Escape a line; any URL inside a sentence becomes a link on the words
     that lead into it."""
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        before, words = _link_words(line[last : m.start()])
+        before, words = _link_words(line[last : m.start()], link_label)
         out.append(html_escape(before))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
@@ -488,10 +490,10 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
             label = _short_label(line)
             if label is None:
                 out.append(("text", None, line))
-            out.append(("button", label or BARE_URL_LABEL, _split_url(nxt)[0]))
+            out.append(("button", label, _split_url(nxt)[0]))
             i += 1
         elif _URL.fullmatch(_split_url(line)[0] or "-"):
-            out.append(("button", BARE_URL_LABEL, _split_url(line)[0]))
+            out.append(("button", None, _split_url(line)[0]))
         else:
             out.append(_fact_or_text(line, nxt))
         i += 1
@@ -530,8 +532,8 @@ def _lone_facts_as_text(
 
 
 def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
-    """Remove a closing «צוות מהמקור» (and a «בברכה,» right above it) only."""
-    if not paras or paras[-1][-1] != _SIGNOFF:
+    """Remove a closing «צוות מהמקור», in any language (and a «בברכה,» right above it) only."""
+    if not paras or paras[-1][-1] not in _SIGNOFFS:
         return paras
     last = paras[-1][:-1]
     if last and last[-1].rstrip(",") in ("בברכה", "תודה"):
@@ -555,7 +557,7 @@ def _split_stop_links(
         stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
         end -= 1
     # Without a sign-off above them they belong to the letter itself.
-    if not stops or not end or paras[end - 1][-1] != _SIGNOFF:
+    if not stops or not end or paras[end - 1][-1] not in _SIGNOFFS:
         return paras, []
     return paras[:end], stops
 
@@ -570,7 +572,9 @@ def _stop_link_html(label: str, url: str) -> str:
 class _BodyRows:
     """Collects the HTML rows of a plain-text body, one action at a time."""
 
-    def __init__(self, item_images: Sequence[str | None]) -> None:
+    def __init__(self, item_images: Sequence[str | None], lang: str) -> None:
+        self.open_label = LANGUAGES[lang].open_label
+        self.link_label = LANGUAGES[lang].link_label
         self.rows: list[str] = []
         self.text: list[str] = []
         self.buttons: list[tuple[str, str, bool]] = []
@@ -611,10 +615,12 @@ class _BodyRows:
         if kind == "heading" or self.card or self.text or self.buttons:
             self.flush()
         if kind == "bullet":
-            self.bullets.append(f'<li style="margin:0 0 6px;">{_inline(value)}</li>')
+            self.bullets.append(
+                f'<li style="margin:0 0 6px;">{_inline(value, self.link_label)}</li>'
+            )
         else:
             self.rows.append(
-                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value)}</p>'
+                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value, self.link_label)}</p>'
             )
 
     def add(self, kind: str, label: str | None, value: str) -> None:
@@ -633,9 +639,9 @@ class _BodyRows:
                 self.flush()
             if not self.first_text:
                 self.first_text.append(value)
-            self.text.append(_inline(value))
+            self.text.append(_inline(value, self.link_label))
             return
-        label = label or BARE_URL_LABEL
+        label = label or self.open_label
         primary = not self.primary_used and not _OPT_OUT.match(label)
         self.primary_used = self.primary_used or primary
         if self.text and not self.buttons:
@@ -663,7 +669,7 @@ def text_to_html(
     so a button sits next to the sentence that introduced it. Item photos
     follow the order of item rows, with None for each item without a photo.
     """
-    out = _BodyRows(item_images)
+    out = _BodyRows(item_images, lang)
     letter, stops = _split_stop_links(_paragraphs(body))
     for para in _drop_signoff(letter):
         if para == ["---"]:

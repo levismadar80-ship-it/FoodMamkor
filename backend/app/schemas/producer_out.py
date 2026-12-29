@@ -176,6 +176,9 @@ class ProducerListOut(BaseModel):
     # sets it in its route (attach_takes_site_orders). Never read off the row:
     # it folds in the site flag and the business's own switch.
     takes_site_orders: bool = False
+    # The least an order on the site may come to, set with takes_site_orders on
+    # the lists only: a card says the higher of it and the delivery minimum.
+    site_order_minimum_agorot: int | None = None
     has_delivery: bool = False
     # MEH-2060: no longer the raw column value. attach_badge_fields overwrites
     # this attribute with `offers_pickup` before serialization (same mechanism

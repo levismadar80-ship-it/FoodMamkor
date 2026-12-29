@@ -22,15 +22,16 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
-import { formatAgorot } from "@/lib/money";
+import { agorotToShekels, formatAgorot } from "@/lib/money";
 import { offerUndo } from "@/lib/offer-undo";
 import { agorotFromInput } from "@/lib/product-orders";
+import SHARED from "@/lib/server-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import { MARKET } from "@/lib/site-region";
 
-const MAX_SHEKELS = 10_000; // the server's cap for the price of a set
-const MIN_QTY = 2;
-const MAX_QTY = 20;
+const DEAL = SHARED.field_range.MultiBuyIn;
+const MAX_SHEKELS = agorotToShekels(DEAL.price_agorot.max);
+const { min: MIN_QTY, max: MAX_QTY } = DEAL.qty;
 const DEFAULT_QTY = "3";
 
 /** @param {{ productId: string, qty: number, price: number, paused: "paused" | "stale" | null, onSaved: (product: any) => void }} props */

@@ -51,6 +51,7 @@ from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.dietary_scope_conflict import conflict_keys  # MEH-3982
 from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.people_photos import OWNERS  # MEH-4839
 from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (  # MEH-4467
@@ -598,6 +599,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # gone, DB still references them) if commit raises.
     old_images = list(producer.images or [])
     old_logo_url = producer.logo_url  # MEH-3611: destroyed after commit if replaced
+    old_owner_photo_url = producer.owner_photo_url  # MEH-4839: the same
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
     # MEH-2475: an ORGANIZER's city. `city` stays out of the set above for a
@@ -620,10 +622,12 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         user,
         [
             *(payload.get("images") or []),
-            payload.get("owner_photo_url"),
             payload.get("logo_url"),
         ],
-        [*old_images, producer.owner_photo_url, producer.logo_url],
+        [*old_images, producer.logo_url],
+    )
+    assert_own_new_images(
+        user, payload.get("owner_photo_url"), producer.owner_photo_url, kind=OWNERS
     )
     # MEH-3261: changed public text of an APPROVED business → AI (REJECTED = 422).
     # MEH-4242: also new store names / order-form questions / offer headline.
@@ -692,6 +696,15 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
             db=db,  # MEH-3247
         )
     _free_replaced_logo(db, producer, payload, old_logo_url)  # MEH-3611
+    if "owner_photo_url" in payload:
+        from app.cloudinary_utils import destroy_replaced
+
+        destroy_replaced(
+            old_owner_photo_url,
+            producer.owner_photo_url,
+            context="producer_me.update_my_producer owner photo",
+            db=db,
+        )
 
     fire_new_city_alerts(background_tasks, db, producer, new_cities)
 

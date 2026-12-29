@@ -156,7 +156,7 @@ def test_the_card_uses_logical_css_and_the_brand_colours():
         r"(margin|padding|border)-(left|right)|\b(left|right)\s*:|text-align\s*:\s*(left|right)",
         html,
     )
-    assert "#2e6853" in html and "#F5F0E8" in html
+    assert "#2e6853" in html and "#FBF8F2" in html
 
 
 @pytest.mark.parametrize("key", sorted(mcp_apps_admin.LABEL_KEYS))

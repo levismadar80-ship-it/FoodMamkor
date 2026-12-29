@@ -43,7 +43,7 @@ export default function NewProducerPage() {
   return (
     <div className="max-w-5xl mx-auto pb-8 md:pt-8">
       <div className="mb-6">
-        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <BackLink href="/admin/producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.new.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">
           {t("producers.new.subtitle")}

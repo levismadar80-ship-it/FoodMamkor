@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 
 const show = (screenUnderTest) => renderHe(<FreshSwr>{screenUnderTest}</FreshSwr>);
-const expectSaid = (text) => waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text));
+const expectSaid = (text) => waitFor(() => expect(toastMock.success.mock.calls.map(([said]) => said)).toContain(text));
 
 describe("an admin action says what it did", () => {
   it("a category with no name is refused in words, and a saved one is confirmed", async () => {

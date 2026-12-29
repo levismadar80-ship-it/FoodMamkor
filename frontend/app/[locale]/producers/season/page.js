@@ -5,7 +5,7 @@
  *           that gathers the site's seasonal parts, so they are not four
  *           unrelated corners: the businesses in season now (the editor's mark
  *           or the category's calendar season, one rule in the backend), the
- *           recipes of those businesses, every holiday page by its next date,
+ *           recipes of those businesses, every holiday by its next date,
  *           and the owners' seasonal guide.
  * Touches:  nothing — read-only against GET /producers?in_season=true and
  *           GET /recipes/in-season.
@@ -21,26 +21,28 @@
  */
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
+import { SEASON_BADGES } from "@/lib/badges";
 import RecipeCard from "@/components/public/RecipeCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { withoutSeasonBadge } from "@/lib/badges";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
-import { holidayPagePath, holidaysByNextDate } from "@/lib/holiday-pages";
+import { holidaysByNextDate } from "@/lib/holiday-pages";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 export const instant = false;
 
 const SEASON_PAGE_PATH = "/producers/season";
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 // A page number past this is junk in the URL, not a reader paging (honey in
 // September is the biggest season, a few dozen businesses).
 const MAX_PAGE = 50;
@@ -111,6 +113,22 @@ function SeasonPager({ page, hasNext, t }) {
   );
 }
 
+/** One holiday: a full-width row with a forward chevron when it has a page,
+ *  the same words with nothing to press when it has none (Pesach; Sapir's
+ *  card, 29/12/2026). The chevron flips for /en, as in OwnerRow.
+ *  @param {{ href: string | null, className: string, testId?: string, children: import("react").ReactNode }} props */
+function HolidayRow({ href, className, testId, children }) {
+  const box = `flex items-center gap-3 ${className}`;
+  const words = <span className="min-w-0 flex-1">{children}</span>;
+  if (!href) return <div className={box} data-testid={testId}>{words}</div>;
+  return (
+    <Link href={href} className={`group rounded focus-ring ${box}`} data-testid={testId}>
+      {words}
+      <CaretLeft size={20} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
+    </Link>
+  );
+}
+
 /** @param {{ params: Promise<{ locale: string }>, searchParams?: Promise<Record<string, string | string[] | undefined>> }} props */
 export default async function SeasonHubPage({ params, searchParams }) {
   const { locale } = await params;
@@ -159,7 +177,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="season-hub" />
+              <ProducerCard key={p.id} producer={p} referrer="season-hub" statedBadges={SEASON_BADGES} />
             ))}
           </div>
         )}
@@ -183,23 +201,26 @@ export default async function SeasonHubPage({ params, searchParams }) {
       {holidays.length > 0 && (
         <section className="mt-12" aria-labelledby="season-holidays" data-testid="season-holidays">
           <SectionHeading id="season-holidays">{t("holidays_heading")}</SectionHeading>
-          {/* 24/12/2026: the nearest holiday large, the rest as one quiet row;
-              six identical boxes gave a holiday next month and one a year away
-              the same weight. */}
-          <Link href={holidayPagePath(nextHoliday.slug)} className="group mt-4 block w-fit rounded focus-ring" data-testid="season-next-holiday">
-            <span className="block font-headline-display text-3xl font-bold text-primary group-hover:underline md:text-5xl">{tH(`${nextHoliday.key}.name`)}</span>
+          {/* 24/12/2026: the nearest holiday large, the rest quieter; identical
+              boxes gave a holiday next month and one a year away the same
+              weight. 29/12/2026: the rest are rows with a chevron, since bare
+              text did not show that it can be pressed. */}
+          <HolidayRow href={nextHoliday.href} className="mt-4 pb-4" testId="season-next-holiday">
+            <span className={`block font-headline-display text-3xl font-bold md:text-5xl ${nextHoliday.href ? "text-primary group-hover:underline" : "text-fg"}`}>{tH(`${nextHoliday.key}.name`)}</span>
             <span className="mt-1 block text-lg text-fg">{holidayDate(nextHoliday)}</span>
-          </Link>
-          <ul className="mt-6 grid grid-cols-2 gap-x-4 border-t border-border pt-3 sm:grid-cols-3 lg:grid-cols-5">
-            {laterHolidays.map((h) => (
-              <li key={h.slug}>
-                <Link href={holidayPagePath(h.slug)} className="group block rounded py-2 focus-ring">
-                  <span className="block font-semibold text-fg group-hover:text-primary">{tH(`${h.key}.name`)}</span>
-                  <span className="block text-sm text-fg-muted">{holidayDate(h)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          </HolidayRow>
+          {laterHolidays.length > 0 && (
+            <ul className="grid border-t border-border sm:grid-cols-2 sm:gap-x-12" data-testid="season-later-holidays">
+              {laterHolidays.map((h) => (
+                <li key={h.key} className="border-b border-border">
+                  <HolidayRow href={h.href} className="min-h-[60px] py-2.5">
+                    <span className="block font-semibold text-fg group-hover:text-primary">{tH(`${h.key}.name`)}</span>
+                    <span className="block text-sm text-fg-muted">{holidayDate(h)}</span>
+                  </HolidayRow>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

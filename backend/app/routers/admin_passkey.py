@@ -13,18 +13,21 @@ Does NOT:  Decide WHEN a sign-in needs the second step — that is
 Related:   services/admin_passkey.py (ceremonies, tickets, codes),
            routers/auth.py issue_session.
 History:   MEH-3305 (creation); MEH-3305 follow-up: adding a passkey signs
-           every other session out (token_version bump).
+           every other session out (token_version bump); MEH-4873 (a mail to
+           the account on every change here and on a recovery-code sign-in).
 """
 
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.background import BackgroundTasks
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
     end_presented_session,
     require_admin,
+    signed_in_at,
 )
 from app.database import get_db
 from app.models import User
@@ -44,6 +47,7 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
+from app.services.auth_emails import send_admin_access_notice
 from app.services import email_change_guard
 from app.api_errors import api_error_detail
 
@@ -64,6 +68,16 @@ def _require_enabled() -> None:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("admin_passkey_unavailable", _OFF),
         )
+
+
+def _tell_her(tasks: BackgroundTasks, user: User, change: str) -> None:
+    """MEH-4873: after the commit, so a refused step sends nothing."""
+    tasks.add_task(
+        send_admin_access_notice,
+        user.email,  # type: ignore[arg-type]
+        change=change,
+        test_cause=bool(user.is_test),
+    )
 
 
 def _out(row: AdminPasskey) -> PasskeyOut:
@@ -92,10 +106,14 @@ def _own_passkey(db: Session, user: User, passkey_id: UUID) -> AdminPasskey:
 
 
 def _issue_session(
-    request: Request, response: Response, db: Session, user: User
+    request: Request,
+    response: Response,
+    db: Session,
+    user: User,
+    auth_time: int | None = None,
 ) -> Token:
     end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
-    return Token(access_token=issue_session(response, user))
+    return Token(access_token=issue_session(response, user, auth_time=auth_time))
 
 
 def _check_password(db: Session, user: User, password: str | None) -> None:
@@ -197,27 +215,33 @@ def step_up_options(
 def register_options(
     request: Request,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> CeremonyOptions:
     _require_enabled()
-    if len(pk.passkeys_of(db, user)) >= pk.MAX_PASSKEYS:
+    keyed = len(pk.passkeys_of(db, user))
+    if keyed >= pk.MAX_PASSKEYS:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("admin_passkey_limit_reached", _CAP),
         )
     _check_step_up(db, user, proof)
     db.commit()  # a recovery code spent as step-up stays spent
+    if keyed and proof.recovery_code:
+        # Now, not when the key is added: whoever holds the code may stop here.
+        _tell_her(background_tasks, user, "code_used")
     options, ticket = pk.registration_options(db, user)
     return CeremonyOptions(ticket=ticket, options=options)
 
 
 @router.post("/register/verify", response_model=Registered)
 @limiter.limit("10/minute")
-def register_verify(
+def register_verify(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     response: Response,
     data: RegisterVerify,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Registered:
@@ -248,9 +272,12 @@ def register_verify(
         )
     db.refresh(row)
     db.refresh(user)
+    _tell_her(background_tasks, user, "added")
     # This device stays signed in: a new session in the same response, so the
-    # page never meets a 401 while the one-time codes are on screen.
-    session = _issue_session(request, response, db, user)
+    # page never meets a 401 while the one-time codes are on screen. It keeps the
+    # date of the sign-in (MEH-4865): a Google admin's first passkey asks for no
+    # other proof, so a lost phone could start another 180 days with it.
+    session = _issue_session(request, response, db, user, signed_in_at(request))
     return Registered(
         passkey=_out(row), recovery_codes=codes, access_token=session.access_token
     )
@@ -258,10 +285,11 @@ def register_verify(
 
 @router.post("/{passkey_id}/delete", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("10/minute")
-def delete_passkey(
+def delete_passkey(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     passkey_id: UUID,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
@@ -272,6 +300,7 @@ def delete_passkey(
     if not pk.passkeys_of(db, user):
         pk.remove_all(db, user)
     db.commit()
+    _tell_her(background_tasks, user, "removed")
 
 
 @router.post("/recovery-codes", response_model=RecoveryCodes)
@@ -279,6 +308,7 @@ def delete_passkey(
 def regenerate_codes(
     request: Request,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> RecoveryCodes:
@@ -291,6 +321,7 @@ def regenerate_codes(
     _check_step_up(db, user, proof)
     codes = pk.new_recovery_codes(db, user)
     db.commit()
+    _tell_her(background_tasks, user, "codes")
     return RecoveryCodes(recovery_codes=codes)
 
 
@@ -338,6 +369,7 @@ def login_recovery(
     request: Request,
     response: Response,
     data: LoginRecovery,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> Token:
     # A wrong code does not burn the ticket (a typo should not send her back
@@ -358,4 +390,5 @@ def login_recovery(
         )
     pk.spend_ticket(jti)
     db.commit()
+    _tell_her(background_tasks, user, "recovery")
     return _issue_session(request, response, db, user)

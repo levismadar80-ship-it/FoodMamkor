@@ -400,10 +400,15 @@ class TestItemsLine:
         lines = [(f"k{i}", f"1 × לחם {i}", 1) for i in range(n)]
         assert svc._items_text(lines) == expected
 
-    def test_option_lines_stay_out_of_the_link(self, db):
+    def test_option_lines_go_in_the_link_and_a_broken_key_stays_out(self, db):
+        # MEH-4467 (handover bug 11): a dish with add-ons is in the link too.
         producer, products = _business(db)
-        key = f"{products[0].id}~{uuid.uuid4()}~opt"
+        opt = uuid.uuid4()
+        key = f"{products[0].id}~~{opt}"
         link = svc.page_link(producer, [(key, "לחם", 1)])
+        assert link.endswith(f"/producer/{producer.id}?cart={key}:1")
+        broken = f"{products[0].id}~{uuid.uuid4()}~opt"
+        link = svc.page_link(producer, [(broken, "לחם", 1)])
         assert link.endswith(f"/producer/{producer.id}")
 
 

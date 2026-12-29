@@ -24,7 +24,7 @@ from pydantic import (
 )
 
 from app.constants import PLACE_FEATURES  # MEH-4478
-from app.limits import MAX_PRODUCTS  # MEH-2312
+from app.limits import MAX_PRODUCTS, PRODUCT_PRICE_MAX, PRODUCT_PRICE_MIN
 from app.limits import (  # MEH-3484
     MAX_CITIES_PER_ZONE,
     OPENING_HOURS_MAX,
@@ -32,7 +32,7 @@ from app.limits import (  # MEH-3484
     cap_list,
 )
 from app.models.product_orders import PriceUnit  # MEH-2936
-from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.schemas.product_variants import OwnerVariantOut, ProductVariantOut  # MEH-3617
 from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
@@ -961,8 +961,8 @@ class ProductCreate(BaseModel):
     # MEH-2924: optional. No price = «מחיר משתנה לפי עונה» on the page, derived
     # from price_min IS NULL (Sapir 11/11, option א — no column, no migration;
     # products.price_min was already nullable).
-    price_min: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
-    price_max: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
+    price_min: Decimal | None = Field(None, ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
+    price_max: Decimal | None = Field(None, ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
     # MEH-2936: what the price is per. "unit" renders nothing next to it, so a
     # product that never chose one looks exactly as before.
     price_unit: PriceUnit = "unit"
@@ -1081,8 +1081,8 @@ class ProductUpdate(SeenMixin):
         default=None, max_length=50
     )  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
-    price_min: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
-    price_max: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
+    price_min: Decimal | None = Field(None, ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
+    price_max: Decimal | None = Field(None, ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
     # MEH-2936: omitted = unchanged (exclude_unset); an explicit null is a 422,
     # never a NULL into the NOT NULL column.
     price_unit: PriceUnit = "unit"
@@ -1174,8 +1174,8 @@ class AdminProductPriceIn(BaseModel):
     Both bounds are required keys; null clears (the page then shows «מחיר
     משתנה לפי עונה», MEH-2924)."""
 
-    price_min: Decimal | None = Field(..., ge=Decimal("1"), le=Decimal("10000"))
-    price_max: Decimal | None = Field(..., ge=Decimal("1"), le=Decimal("10000"))
+    price_min: Decimal | None = Field(..., ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
+    price_max: Decimal | None = Field(..., ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
     # Omitted = unchanged (exclude_unset); an explicit null is a 422, as on
     # the owner's ProductUpdate — the column is NOT NULL.
     price_unit: PriceUnit = "unit"
@@ -1308,6 +1308,7 @@ class OwnerProductOut(ProductOut):
     # MEH-3962: her cost per unit; only the owner routes use this schema.
     cost_materials_agorot: int | None = None
     cost_labour_agorot: int | None = None
+    variants: list[OwnerVariantOut] = []  # type: ignore[assignment]  # adds the cost
     # MEH-3926: set when the admin hid the product from her page. The
     # dashboard marks it; she cannot clear it (no owner write takes it).
     hidden_by_admin_at: datetime | None = None
