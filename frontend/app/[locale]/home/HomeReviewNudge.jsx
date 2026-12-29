@@ -20,7 +20,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import api from "@/lib/api";
 import { ProducerDetailSchema } from "@/lib/schemas";
 import { producerPath } from "@/lib/producer-path";
@@ -67,14 +67,14 @@ export default function HomeReviewNudge() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-4">
         <p id="home-review-nudge-title" className="text-base font-medium text-text">{tReviews("invite_title", { name: target.name })}</p>
         <div className="flex items-center gap-2">
-          <Link
+          <BusinessLink
             href={target.href}
             onClick={() => dismissReviewNudge(target.id)}
             data-testid="home-review-nudge-write"
             className={buttonLook("primary", "md")}
           >
             {tReviews("write_cta")}
-          </Link>
+          </BusinessLink>
           <Button variant="text" size="md" onClick={close} data-testid="home-review-nudge-later">
             {tReviews("invite_later")}
           </Button>
