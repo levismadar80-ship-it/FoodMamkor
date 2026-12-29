@@ -35,6 +35,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import rollback_or_log
 from app.market import MARKET
 from app.models import Producer
 from app.models.social_posts import SocialPost
@@ -329,6 +330,7 @@ def _tell_owner(
                 on_facebook=on_facebook,
             )
     except Exception:  # noqa: BLE001 — the post is out; a mail never undoes it
+        rollback_or_log(db, "social owner mail")
         log.exception("[SOCIAL] owner mail failed for post %s", row.id)
 
 

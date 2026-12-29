@@ -314,16 +314,14 @@ def record_send(
             if outcome != "failed":
                 warn_if_near_limit(db)
     except Exception as exc:  # noqa: BLE001 — a lost log row never costs an email
-        try:
-            capture_background_exception(exc, task="email_log")
-            # The class only: a database error can quote the row's values.
-            logger.warning(
-                "[EMAIL-LOG] row or day count failed (kind=%s): %s",
-                kind,
-                type(exc).__name__,
-            )
-        except Exception:  # noqa: BLE001 — reporting must not raise either
-            pass
+        # Neither call raises (capture_background_exception guards itself).
+        capture_background_exception(exc, task="email_log")
+        # The class only: a database error can quote the row's values.
+        logger.warning(
+            "[EMAIL-LOG] row or day count failed (kind=%s): %s",
+            kind,
+            type(exc).__name__,
+        )
 
 
 def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:

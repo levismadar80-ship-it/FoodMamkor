@@ -225,8 +225,11 @@ def _report(exc: BaseException, *, to: str | None, subject: str, stage: str) -> 
             type(exc).__name__,
             exc,
         )
-    except Exception:  # noqa: BLE001 — reporting must never break the caller
-        pass
+    except Exception as broken:  # noqa: BLE001 — reporting must never break the caller
+        # Not the "[EMAIL] NOT SENT" prefix: sentry.py drops that one as a twin.
+        logger.warning(
+            "[EMAIL] the report of a failed send broke: %s", type(broken).__name__
+        )
 
 
 def _route_outside_production(
