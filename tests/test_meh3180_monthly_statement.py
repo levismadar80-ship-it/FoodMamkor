@@ -17,7 +17,6 @@ from app.services.billing_statement import (
     Subscription,
     add_months,
     cancel_yearly,
-    charge_due,
     monthly_end_after_cancel,
     monthly_statement,
 )
@@ -224,30 +223,6 @@ def test_the_day_a_booking_was_made_is_the_israel_day():
     late = paid(datetime(2027, 3, 14, 22, 30, tzinfo=timezone.utc), 2000)
     s = monthly_statement(MAR, [late], plain_account(billed_from=date(2027, 3, 15)))
     assert s.commission_agorot == 5000
-
-
-# ---------- a small charge ----------
-
-
-@pytest.mark.parametrize(
-    ("totals", "due", "carried"),
-    [
-        ([], 0, 0),
-        ([0], 0, 0),
-        ([1999], 0, 1999),
-        ([2000], 2000, 0),
-        ([1200, 700], 0, 1900),
-        ([1200, 700, 100], 2000, 0),  # three small months, one charge
-        ([1200, 900, 700], 0, 700),  # the first two were charged together
-        ([1500, 0], 0, 1500),  # a month with nothing keeps it waiting
-        ([1500, 4900], 6400, 0),
-    ],
-)
-def test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum(
-    totals, due, carried
-):
-    months = [(total, V1.min_charge_agorot) for total in totals]
-    assert charge_due(months) == (due, carried)
 
 
 # ---------- launch joiner ----------

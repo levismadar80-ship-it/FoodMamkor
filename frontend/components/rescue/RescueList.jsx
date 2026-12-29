@@ -58,7 +58,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const tSearch = useTranslations("search.offer_scope");
   const tSort = useTranslations("producers.sort");
   const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/rescue");
-  const tDay = useTranslations("events.list");
   const tSheet = useTranslations("filters.sheet");
   const savedCity = useUserCityInRender();
   const [committedCity, setCommittedCity] = useState(initialCity || "");
@@ -134,28 +133,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     load(next, { lat: latRef.current, lng: lngRef.current }, true);
   };
 
-  // The full page filters; the home module (`limit`) shows a plain slice.
   const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
-  const withFilters = !limit && offers && offers.length > 1;
-  const counts = withFilters ? filterCounts(offers, filters, dayOf, now) : null;
-  const shown = limit && offers ? offers.slice(0, limit)
-    : offers && searchRows(filterBags(offers, filters, dayOf, now));
-  // Before the filters on the full page: narrowing to one bag keeps «מיון».
-  const sortable = (limit ? shown : offers)?.length > 1;
-  const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
-  // «הכי קרוב» picked, then the location went away: fall back to the server's
-  // order rather than sorting every row as "distance unknown".
-  const order = sort === "near" && !hasDistance ? "time" : sort;
-  // MEH-3702: today's bags, then tomorrow's. The day headings appear only once
-  // a tomorrow bag is listed, so a list of today's bags looks as it did.
-  const today = sortBags((shown || []).filter((o) => dayOf(o) === "today"), order);
-  const tomorrow = sortBags((shown || []).filter((o) => dayOf(o) === "tomorrow"), order);
-  const groups = tomorrow.length
-    ? [
-        { key: "today", rows: today },
-        { key: "tomorrow", rows: tomorrow },
-      ].filter((g) => g.rows.length > 0)
-    : [{ key: null, rows: today }];
+  const { withFilters, counts, shown, sortable, hasDistance, order, today, tomorrow } = arrangeBags({ offers, limit, filters, sort, dayOf, now, searchRows });
   const rowTag = heading ? "h3" : "h2";
   const dayRowTag = heading ? "h4" : "h3"; // a row under a day's heading
 
@@ -296,18 +275,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           The full page holds the room of the longer empty state, so the
           questions under the list do not jump down when it arrives (23/12). */}
       {offers === null && (
-        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`skeleton-reveal mt-4 border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex gap-3 py-4 border-b border-border">
-              <SkeletonBlock watch={i === 0} className="w-16 h-16 rounded-lg shrink-0" />
-              <div className="flex-1 grid gap-2 content-start">
-                <SkeletonBlock className="w-2/3 h-4 rounded" />
-                <SkeletonBlock className="w-1/2 h-3 rounded" />
-                <SkeletonBlock className="w-24 h-5 rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <LoadingRows label={t("list.loading")} roomy={!limit} />
       )}
 
       {failed && (
@@ -338,35 +306,103 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* A choice can match nothing once the data moves under it (midnight
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
-        searchQuery
-          ? <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="rescue-list-no-match" />
-          : <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
-              <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
-              <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>{tSheet("clear")}</Button>
-            </div>
+        <NoMatch searchQuery={searchQuery} onClearSearch={() => setSearchQuery("")} onClearFilters={() => setFilters(new Set())} />
       )}
 
       {shown && shown.length > 0 && (
-        <>
-          {groups.map((group, groupIndex) => (
-            <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
-              {group.key && (
-                // The same «היום» / «מחר» the events list shows, under the same heading as its months.
-                <ListDivider as={rowTag} testId="rescue-list-day">
-                  {tDay(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
-                </ListDivider>
-              )}
-              <ul className={group.key ? "" : "mt-4 border-t border-border"} data-testid="rescue-list-rows">
-                {group.rows.map((offer, index) => (
-                  <li key={offer.id}>
-                    <BagRow offer={offer} headingTag={group.key ? dayRowTag : rowTag} lead={groupIndex === 0 && index === 0} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </>
+        <DayGroups today={today} tomorrow={tomorrow} rowTag={rowTag} dayRowTag={dayRowTag} />
       )}
     </section>
+  );
+}
+
+/**
+ * What the list shows of the bags it has: filtered, searched, sorted, and split by day.
+ * @param {{ offers: any[] | null, limit: number | null, filters: Set<string>, sort: import("@/lib/rescue-sort").RescueSort, dayOf: (o: any) => import("@/lib/rescue-filters").BagDay, now: any, searchRows: (rows: any[]) => any[] }} props
+ */
+function arrangeBags({ offers, limit, filters, sort, dayOf, now, searchRows }) {
+  // The full page filters; the home module (`limit`) shows a plain slice.
+  const withFilters = !limit && offers && offers.length > 1;
+  const counts = withFilters ? filterCounts(offers, filters, dayOf, now) : null;
+  const shown = limit && offers ? offers.slice(0, limit)
+    : offers && searchRows(filterBags(offers, filters, dayOf, now));
+  // Before the filters on the full page: narrowing to one bag keeps «מיון».
+  const sortable = (limit ? shown : offers)?.length > 1;
+  const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
+  // «הכי קרוב» picked, then the location went away: fall back to the server's
+  // order rather than sorting every row as "distance unknown".
+  const order = sort === "near" && !hasDistance ? "time" : sort;
+  const today = sortBags((shown || []).filter((o) => dayOf(o) === "today"), order);
+  const tomorrow = sortBags((shown || []).filter((o) => dayOf(o) === "tomorrow"), order);
+  return { withFilters, counts, shown, sortable, hasDistance, order, today, tomorrow };
+}
+
+/** Three rows of the list's own shape while it loads. @param {{ label: string, roomy: boolean }} props `roomy` keeps the height of the empty state. */
+function LoadingRows({ label, roomy }) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label} data-testid="rescue-list-loading" className={`skeleton-reveal mt-4 border-t border-border ${roomy ? "min-h-[32rem]" : ""}`}>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex gap-3 py-4 border-b border-border">
+          <SkeletonBlock watch={i === 0} className="w-16 h-16 rounded-lg shrink-0" />
+          <div className="flex-1 grid gap-2 content-start">
+            <SkeletonBlock className="w-2/3 h-4 rounded" />
+            <SkeletonBlock className="w-1/2 h-3 rounded" />
+            <SkeletonBlock className="w-24 h-5 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Nothing left after a search or a filter: say so, with the way back.
+ * @param {{ searchQuery: string, onClearSearch: () => void, onClearFilters: () => void }} props
+ */
+function NoMatch({ searchQuery, onClearSearch, onClearFilters }) {
+  const t = useTranslations("rescue");
+  const tSheet = useTranslations("filters.sheet");
+  if (searchQuery) return <OfferSearchNoMatch query={searchQuery} onClear={onClearSearch} testId="rescue-list-no-match" />;
+  return (
+    <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
+      <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
+      <Button variant="outlined" size="sm" onClick={onClearFilters}>{tSheet("clear")}</Button>
+    </div>
+  );
+}
+
+/**
+ * MEH-3702: today's bags, then tomorrow's. The day headings appear only once
+ * a tomorrow bag is listed, so a list of today's bags looks as it did.
+ * @param {{ today: any[], tomorrow: any[], rowTag: "h2" | "h3", dayRowTag: "h3" | "h4" }} props
+ */
+function DayGroups({ today, tomorrow, rowTag, dayRowTag }) {
+  const tDay = useTranslations("events.list");
+  const groups = tomorrow.length
+    ? [
+        { key: "today", rows: today },
+        { key: "tomorrow", rows: tomorrow },
+      ].filter((g) => g.rows.length > 0)
+    : [{ key: null, rows: today }];
+  return (
+    <>
+      {groups.map((group, groupIndex) => (
+        <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
+          {group.key && (
+            // The same «היום» / «מחר» the events list shows, under the same heading as its months.
+            <ListDivider as={rowTag} testId="rescue-list-day">
+              {tDay(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
+            </ListDivider>
+          )}
+          <ul className={group.key ? "" : "mt-4 border-t border-border"} data-testid="rescue-list-rows">
+            {group.rows.map((offer, index) => (
+              <li key={offer.id}>
+                <BagRow offer={offer} headingTag={group.key ? dayRowTag : rowTag} lead={groupIndex === 0 && index === 0} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
   );
 }

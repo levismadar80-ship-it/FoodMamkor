@@ -46,7 +46,8 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, PasskeyStepRequired:
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []) }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ConnectedAiAppsCard", () => ({ default: () => null }));
+const apps = vi.hoisted(() => ({ read: { data: [] } }));
+vi.mock("@/components/ConnectedAiAppsCard", () => ({ default: () => null, useConnectedApps: () => apps.read }));
 
 const refused = (status, detail) => Object.assign(new Error(String(status)), { response: { status, data: { detail } } });
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -183,6 +184,18 @@ describe("settings: changing the password", () => {
     fireEvent.click(screen.getByRole("button", { name: S.logout_all.heading }));
     fireEvent.click(screen.getByRole("button", { name: S.logout_all.confirm_submit }));
     expect(await screen.findByText(S.logout_all.done)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the connected apps are still loading", {}, false],
+    ["their list came", { data: [] }, true],
+    ["their list failed", { error: new Error("500") }, true],
+  ])("the cards under the connected apps, when %s", (_, read, shown) => {
+    nav.query = "tab=security";
+    auth.user = CUSTOMER;
+    apps.read = read;
+    show(<SettingsPage />);
+    expect(screen.queryAllByRole("button", { name: S.logout_all.heading })).toHaveLength(shown ? 1 : 0);
   });
 });
 

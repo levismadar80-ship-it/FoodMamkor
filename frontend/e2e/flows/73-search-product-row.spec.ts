@@ -36,12 +36,10 @@ test.describe("Search results: product row", () => {
 
     // The row scrolls sideways inside itself; the page does not get wider.
     const widths = await page.evaluate(() => ({
-      inner: window.innerWidth,
+      screen: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
-      viewport: window.visualViewport ? Math.round(window.visualViewport.width) : window.innerWidth,
     }));
-    expect(widths.inner).toBe(widths.viewport);
-    expect(widths.scroll).toBeLessThanOrEqual(widths.inner + 1);
+    expect(widths.scroll).toBeLessThanOrEqual(widths.screen + 1);
 
     const first = bakery.first();
     await first.getByTestId("order-add").click();

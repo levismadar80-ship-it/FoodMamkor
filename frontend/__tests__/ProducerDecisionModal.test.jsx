@@ -423,6 +423,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     // inside the window, not a toast under it
     expect(within(dialog).getByTestId("decision-note")).toHaveTextContent("לא ניתן לאשר עדיין.");
     expect(toastMock.info).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/לא ניתן לאשר עדיין\./);
 
     fireEvent.click(submitBtn(dialog));
     await waitFor(() =>

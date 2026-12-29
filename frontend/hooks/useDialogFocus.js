@@ -23,8 +23,9 @@
  * FOCUS RETURN
  * ------------
  * Rides the effect cleanup, so every way of closing (Escape, a button, the
- * dialog unmounting) restores focus by construction. `document.contains`
- * guards the trigger having left the page meanwhile — a deleted product's row,
+ * dialog unmounting) restores focus by construction. What opened it comes from
+ * lib/opener.js, because a button tapped on an iPhone never gets the focus.
+ * The trigger may have left the page meanwhile — a deleted product's row,
  * or a group buy whose action row vanished once it was cancelled — since
  * focusing a detached node silently does nothing. That is the dialog's most
  * common exit, so the caller passes `fallback`: a function returning where
@@ -35,6 +36,7 @@
  * what the dialog is about while it stays open.
  */
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
+import { currentOpener, returnFocus } from "@/lib/opener";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 
 // Open traps, oldest first: only the newest holds Tab, as with Escape below.
@@ -47,7 +49,7 @@ export default function useDialogFocus(ref, open, fallback) {
     // must not install a Tab trap over an empty set — it would swallow every
     // Tab on the page until reload.
     if (!open || !ref.current) return undefined;
-    const trigger = document.activeElement;
+    const opener = currentOpener();
     const focusables = () => tabStops(ref.current);
     const initial = ref.current?.querySelector("[data-autofocus]:not([disabled])") ?? focusables()[0];
     initial?.focus();
@@ -61,13 +63,9 @@ export default function useDialogFocus(ref, open, fallback) {
     return () => {
       window.removeEventListener("keydown", onKey);
       trapStack.splice(trapStack.indexOf(token), 1);
-      // A disabled trigger cannot take focus either (the duplicate-name
+      // A disabled opener cannot take focus either (the duplicate-name
       // confirm starts the save, which disables the add form's submit).
-      if (trigger instanceof HTMLElement && document.contains(trigger) && !trigger.disabled) {
-        trigger.focus();
-        return;
-      }
-      fallback?.()?.focus();
+      returnFocus(opener, fallback);
     };
     // fallback is read at close time only; leaving it out of the deps keeps an
     // inline arrow from re-running the trap (and re-focusing) on every render.

@@ -1,9 +1,8 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import HubTop from "../HubTop";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -35,25 +34,12 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("title"),
     description: t("description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
-      type: "website",
-      // MEH-740: per-page og:url = self (mirrors #916 terms/privacy).
-      url: urlForLocalePath("/events", locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      // Next.js replaces openGraph object on override — re-declare image.
-      images: [siteOgImageUrl(locale)],
-    },
-    // MEH-1060 (SEO-10): explicit Twitter card mirroring og (was inheriting the
-    // layout's generic site card).
-    twitter: {
-      card: "summary_large_image",
-      title: buildEntityTitle(t("og_title"), locale),
-      description: t("og_description"),
-      images: [siteOgImageUrl(locale)],
-    },
+      path: "/events",
+      locale,
+    }),
     alternates: buildAlternates("/events", locale),
   };
 }

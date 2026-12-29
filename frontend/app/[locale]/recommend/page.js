@@ -2,9 +2,8 @@
 import { getTranslations } from "next-intl/server";
 import RecommendClient from "./RecommendClient";
 import OwnBusinessRequestClient from "./OwnBusinessRequestClient";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -28,15 +27,12 @@ export async function generateMetadata({ params }) {
   return {
     title: t("title"),
     description: t("description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
-      type: "website",
-      url: urlForLocalePath("/recommend", locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
+      path: "/recommend",
+      locale,
+    }),
     alternates: buildAlternates("/recommend", locale),
     // MEH-2633 (Sapir 04/11): `noindex, follow` and OUT of the sitemap. It is
     // a form page with no content of its own, and keeping it out of search

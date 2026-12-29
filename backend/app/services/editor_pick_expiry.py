@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.database import rollback_or_log
 from app.models.models import Producer
 from app.sentry import capture_background_exception
 from app.services.admin_producer_reads import REVIEW_WINDOW_DAYS
@@ -66,9 +67,7 @@ def run_editor_pick_expiry(db: Session) -> None:
     try:
         expire_editor_picks(db)
     except Exception as exc:  # noqa: BLE001 — the scheduler thread must live
-        try:
-            db.rollback()
-        except Exception:  # noqa: BLE001 — a dead connection must not skip db.close()
-            logger.error("[EDITOR-PICK] rollback failed", exc_info=True)
+        # A dead connection must not skip db.close().
+        rollback_or_log(db, "editor_pick_expiry")
         capture_background_exception(exc, task="editor_pick_expiry")
         logger.error("[EDITOR-PICK] daily run crashed", exc_info=True)

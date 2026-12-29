@@ -144,7 +144,8 @@ class TestAdminDauIsraelBoundary:
         member = make_user(db, email="dau1@test.com", role="consumer")
         member.last_active_at = _utc_naive(datetime(2026, 7, 15, 0, 30, tzinfo=ISRAEL))
         db.commit()
-        assert member.last_active_at.date() == date(2026, 7, 14)  # premise guard
+        # guard-ok: the UTC day is the premise here
+        assert member.last_active_at.date() == date(2026, 7, 14)
 
         monkeypatch.setattr(admin_dashboard, "israel_today", lambda: ANCHOR)
         body = client.get("/admin/dashboard", headers=auth_header(admin)).json()

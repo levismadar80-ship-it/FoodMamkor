@@ -4,7 +4,7 @@
 /**
  * Module:   BillingStatementsAdmin
  * Purpose:  The billing work of the month on /admin/billing: reports that a
- *           booking did not take place, each answered in writing, and every
+ *           booking did not take place or was refunded, each answered in writing, and every
  *           business's summary, which can be lowered with a written reason
  *           (business terms §4 «dispute»). MEH-3180 stage 4.
  * Touches:  GET /admin/billing/statements; POST /admin/billing/reports/{id}/
@@ -28,7 +28,7 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate, monthName } from "@/lib/format-date";
 import { AGOROT_PER_SHEKEL, formatAgorot, shekelsToAgorot } from "@/lib/money";
 import { showToast } from "@/lib/toast";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
@@ -113,7 +113,9 @@ function ReportCard({ report, onDone }) {
   const t = useTranslations("admin.billing.statements");
   const locale = useLocale();
   const [accept, setAccept] = useState(/** @type {boolean | null} */ (null));
-  const key = accept ? "accept" : "reject";
+  const refunded = report.refunded_agorot;
+  const yes = refunded ? "accept_refund" : "accept";
+  const key = accept ? yes : "reject";
   return (
     <Card as="li" data-testid="admin-billing-report">
       <Heading level={3} size={4} className="break-words">{report.business}</Heading>
@@ -127,6 +129,7 @@ function ReportCard({ report, onDone }) {
           month: monthName(report.month, locale),
         })}
       </p>
+      {refunded && <p className="mt-2 text-sm text-text">{t("refunded", { amount: formatAgorot(refunded) })}</p>}
       <p className="mt-2 break-words text-sm text-text">{t("report_reason", { reason: report.reason })}</p>
       <ActionRow className="mt-3">
         <Button variant="outlined" size="sm" onClick={() => setAccept(true)}>{t("accept.button")}</Button>

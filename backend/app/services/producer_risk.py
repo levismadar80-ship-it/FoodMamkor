@@ -35,7 +35,7 @@ from uuid import UUID
 from app.config import ai_fast_request_kwargs
 from app.database import SessionLocal
 from app.models import Producer
-from app.services.ai_client import build_client
+from app.services.ai_client import FAST_MAX_RETRIES, build_client
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import RISK_SCORE_SCHEMA
 
@@ -196,9 +196,11 @@ def _call_anthropic(profile: dict[str, Any]) -> tuple[int | None, str | None]:
     """Single non-streaming Anthropic call. Returns (score, reasoning) or
     (None, None) on any failure. Caller is responsible for the DB UPDATE.
     Fail-open: every exception path returns NULLs + logs a warning."""
-    # Runs after the registration was answered, so nobody waits: the SDK's
-    # usual two retries.
-    client = build_client("[RISK]", timeout_s=_TIMEOUT_SECONDS, max_retries=2)
+    # Nobody waits for the score, but the task holds its request's place in the
+    # server (db_bulkhead.py), so one retry like the calls a person waits on.
+    client = build_client(
+        "[RISK]", timeout_s=_TIMEOUT_SECONDS, max_retries=FAST_MAX_RETRIES
+    )
     if client is None:
         logger.warning("[RISK] no Anthropic client — skipping score")
         report_fail_open("producer_risk", "no_client")

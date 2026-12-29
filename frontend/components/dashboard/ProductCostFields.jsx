@@ -22,7 +22,7 @@ import Input from "@/components/ui/Input";
 import CostCalculator from "@/components/dashboard/CostCalculator"; // MEH-4896: five questions in place
 import { agorotToShekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const MAX_SHEKELS = agorotToShekels(SHARED.field_range.ProductCreate.cost_materials_agorot.max);
 

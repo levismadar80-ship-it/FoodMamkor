@@ -25,6 +25,8 @@ import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /**
  * @param {{ producerId: string, productId: string, name: string, onRenamed: (name: string) => void }} props
@@ -86,6 +88,7 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
     <form onSubmit={save} noValidate className="w-full flex flex-col gap-2" data-testid="draft-product-rename-form">
       <Input
         id={`draft-product-rename-${productId}`}
+        {...serverTextLimit(SHARED.product_name_max)}
         label={tForm("name_label")}
         value={value}
         onChange={(e) => setValue(e.target.value)}

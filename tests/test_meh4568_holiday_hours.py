@@ -15,11 +15,13 @@ from uuid import UUID
 
 import pytest
 from conftest import auth_header, make_producer, make_user
+from sqlalchemy import text
 
-from app.models import HolidayHoursReminder, User
+from app.models import HolidayHoursReminder, ProductOrder, User
 from app.schemas.schemas import _special_hours_validator
 from app.services import hebrew_calendar
 from app.services import holiday_hours as hh
+from app.utils.clock import israel_day_start
 
 PESACH = date(2027, 4, 22)
 SHVII = date(2027, 4, 28)
@@ -271,6 +273,62 @@ class TestLinks:
         assert res.json()["written"] == 2
         db.refresh(p)
         assert p.special_hours[SHVII.isoformat()]["as_usual"] is True
+
+    def _order(self, db, producer, start, status="confirmed"):
+        db.add(
+            ProductOrder(
+                producer_id=producer.id,
+                customer_name="דנה לוי",
+                customer_phone="+972501234567",
+                fulfilment="pickup",
+                slot_start=start,
+                slot_end=start + timedelta(hours=1),
+                estimated_total_agorot=8600,
+                status=status,
+            )
+        )
+        db.commit()
+
+    def _close(self, client, db, sent):
+        hh.send_holiday_hours_emails(db, now=NOW)
+        token, choice = _link(sent[0]["body"], "closed")
+        res = client.post(
+            "/holiday-hours/confirm", json={"token": token, "choice": choice}
+        )
+        assert res.status_code == 200, res.text
+        assert res.json()["written"] == 2
+        return res.json()["orders"]
+
+    def test_closed_link_counts_the_accepted_orders_of_those_days(
+        self, client, db, sent, on_opening_day
+    ):
+        """MEH-4467: an owner who answers from the email may be signed out, and
+        heard nothing of the orders already accepted on the days just closed."""
+        p, other = _business(db), _business(db, name="אחר", owner=False)
+        first = israel_day_start(SHVII)
+        self._order(db, p, first)  # 00:00 in Israel, the day before in UTC
+        self._order(db, p, first + timedelta(hours=23, minutes=30), "ready")
+        self._order(db, p, first - timedelta(minutes=1))
+        self._order(db, p, first + timedelta(days=1))
+        self._order(db, p, first + timedelta(hours=9), "pending")
+        self._order(db, p, first + timedelta(hours=9), "cancelled")
+        self._order(db, other, first + timedelta(hours=9))
+        assert self._close(client, db, sent) == 2
+
+    def test_closed_link_with_no_orders_counts_zero(
+        self, client, db, sent, on_opening_day
+    ):
+        _business(db)
+        assert self._close(client, db, sent) == 0
+
+    def test_a_failed_count_says_so_and_keeps_the_hours(
+        self, client, db, sent, on_opening_day, monkeypatch
+    ):
+        p = _business(db)
+        monkeypatch.setattr(hh, "israel_day_start", lambda _d: text("1/0"))
+        assert self._close(client, db, sent) is None
+        db.refresh(p)
+        assert p.special_hours[SHVII.isoformat()] == {"ranges": []}
 
     def test_stop_link_turns_the_reminder_off(self, client, db, sent):
         # Shavuot 5787 is a Friday: open on Fridays, so only the off switch

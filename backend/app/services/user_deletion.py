@@ -47,6 +47,7 @@ from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import (
     billing_ledger,
+    billing_closing,
     billing_receipt_details,
     billing_report,
     email_log,  # MEH-3404
@@ -384,10 +385,12 @@ def _delete_own_producer(
         return
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is not None:
+        billing_closing.hold_for_delete(db, producer_id)  # MEH-3180
         # MEH-2503: her own live group buys are cancelled and their
         # participants told, as on a suspension (MEH-2498) — before the
         # unlink, since the helper skips users linked to this producer.
         delist_business(db, producer, background_tasks)  # MEH-3227: + bags, sign-ups
+        billing_closing.close_account(db, producer)  # MEH-3180
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")

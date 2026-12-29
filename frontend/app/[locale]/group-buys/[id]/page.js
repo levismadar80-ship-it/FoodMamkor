@@ -95,7 +95,7 @@ export async function generateMetadata(props) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
     description,
-    ...shareCardMetadata({ name: entityName, description, image, locale }),
+    ...shareCardMetadata({ name: entityName, description, image, url: alternates.canonical, locale }),
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };
