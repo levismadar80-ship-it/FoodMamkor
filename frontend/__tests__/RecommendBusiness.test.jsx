@@ -327,7 +327,11 @@ describe("RecommendClient", () => {
       render(<RecommendClient />);
       fillValid();
       fireEvent.submit(screen.getByTestId("recommend-form"));
-      expect(await screen.findByTestId("recommend-error")).toHaveTextContent("invalid_instagram your_business");
+      const line = await screen.findByText("invalid_instagram your_business");
+      const field = document.getElementById("recommend-instagram");
+      expect(field).toHaveAccessibleDescription(line.textContent);
+      expect(field).toHaveFocus();
+      expect(screen.queryByTestId("recommend-error")).toBeNull(); // said once, at the field
     } finally {
       registerApiErrorResolver(undefined);
     }

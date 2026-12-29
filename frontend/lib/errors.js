@@ -550,3 +550,10 @@ export function fieldRefusal(err) {
   const ownLanguage = /[א-ת]/.test(said ?? "") && (document.documentElement.lang || "he") === "he";
   return coded || ownLanguage ? said : null;
 }
+
+/** Did the server refuse the Instagram username alone? Its field then shows the sentence.
+ * @param {any} err  axios error @returns {boolean} */
+export function isInstagramRefusal(err) {
+  const detail = err?.response?.data?.detail;
+  return Array.isArray(detail) && detail.length === 1 && detail[0]?.type === "invalid_instagram";
+}

@@ -184,6 +184,19 @@ describe("OwnBusinessRequestClient", () => {
     }
   });
 
+  it("MEH-4467: a wrong Instagram username is said at its field, which takes the focus", async () => {
+    const ctx = { code: "invalid_instagram", params: { example: "your_business" } };
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "invalid_instagram", loc: ["body", "instagram"], msg: "the server's sentence", ctx }] } } });
+    render(<OwnBusinessRequestClient />);
+    fill();
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    expect(await screen.findByText("the server's sentence")).toBeInTheDocument();
+    const field = document.querySelector('[data-channel="instagram"]');
+    expect(field).toBeInvalid();
+    expect(field).toHaveFocus();
+    expect(screen.queryByTestId("own-request-error")).toBeNull();
+  });
+
   it("a failed post keeps the form and shows the error", async () => {
     api.post.mockRejectedValueOnce({ response: { status: 422 } });
     render(<OwnBusinessRequestClient />);
