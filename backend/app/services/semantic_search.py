@@ -152,6 +152,8 @@ _lock = threading.Lock()
 _query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 _calls_today: dict[str, int] = {}
 _centre_cache: dict[tuple[str, ...], tuple[float, ...]] = {}
+# One request asks Google for the centre; the others wait for its answer.
+_centre_fetch = threading.Lock()
 _centre_retry_at = 0.0  # time.monotonic() before which the centre is not asked for
 
 
@@ -441,15 +443,22 @@ def _centre(db: Session) -> tuple[float, ...] | None:
     with _lock:
         if names in _centre_cache:
             return _centre_cache[names]
-    vectors = embed_texts(list(names), "RETRIEVAL_QUERY")
-    if not vectors:
-        _centre_retry_at = time.monotonic() + _CENTRE_RETRY_SECONDS
-        raise CentreUnavailable
-    centre = tuple(sum(column) / len(vectors) for column in zip(*vectors))
-    with _lock:
-        _centre_cache.clear()  # one category list at a time
-        _centre_cache[names] = centre
-    return centre
+    with _centre_fetch:
+        # The request that was here first may have answered it, either way.
+        with _lock:
+            if names in _centre_cache:
+                return _centre_cache[names]
+        if time.monotonic() < _centre_retry_at:
+            raise CentreUnavailable
+        vectors = embed_texts(list(names), "RETRIEVAL_QUERY")
+        if not vectors:
+            _centre_retry_at = time.monotonic() + _CENTRE_RETRY_SECONDS
+            raise CentreUnavailable
+        centre = tuple(sum(column) / len(vectors) for column in zip(*vectors))
+        with _lock:
+            _centre_cache.clear()  # one category list at a time
+            _centre_cache[names] = centre
+        return centre
 
 
 def _centred_scores(

@@ -15,7 +15,10 @@ tests run offline and the expected order is known.
 """
 
 import math
+import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -599,6 +602,69 @@ def test_without_the_centre_nothing_is_returned_and_google_gets_a_rest(
     now[0] += semantic_search._CENTRE_RETRY_SECONDS
     assert semantic_search.rank(db, "דבש") == []
     assert len(asked) == 4  # asked again after the rest
+    # Google answers again: after the next rest the search finds as before.
+    monkeypatch.setattr(
+        semantic_search, "embed_texts", lambda t, *a, **k: [_fake_vector(x) for x in t]
+    )
+    assert semantic_search.rank(db, "דבש") == []  # still resting
+    now[0] += semantic_search._CENTRE_RETRY_SECONDS
+    assert len(semantic_search.rank(db, "דבש")) == 1
+
+
+def test_searches_at_the_same_moment_ask_for_the_centre_once(monkeypatch, key):
+    names = [(f"קטגוריה {n}",) for n in range(5)]
+    db = MagicMock()
+    db.execute.return_value.all.return_value = names
+    asked: list[int] = []
+    inside = threading.Event()
+    go_on = threading.Event()
+
+    def slow_refusal(texts, task_type, timeout=None):
+        asked.append(len(texts))
+        inside.set()
+        assert go_on.wait(10)
+        return None
+
+    monkeypatch.setattr(semantic_search, "embed_texts", slow_refusal)
+    semantic_search._reset_for_tests()
+
+    def ask():
+        try:
+            return semantic_search._centre(db)
+        except semantic_search.CentreUnavailable:
+            return "unavailable"
+
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            first = pool.submit(ask)
+            assert inside.wait(10)
+            others = [pool.submit(ask) for _ in range(3)]
+            go_on.set()
+            answers = [f.result(timeout=10) for f in [first, *others]]
+    finally:
+        semantic_search._reset_for_tests()
+    assert answers == ["unavailable"] * 4
+    assert asked == [5]
+
+
+def test_without_the_centre_words_that_match_are_still_found(
+    client, db, key, calls, monkeypatch
+):
+    hive, _ = _world(db)
+    for n in range(5):
+        make_category(db, name=f"קטגוריה {n}")
+    db.commit()
+
+    def refuses(db):
+        raise semantic_search.CentreUnavailable
+
+    monkeypatch.setattr(semantic_search, "_centre", refuses)
+    found = client.get("/producers", params={"q": "מכוורת"})
+    assert [row["id"] for row in found.json()] == [str(hive.id)]
+    nothing = client.get("/producers", params={"q": "קךגחכךלחגכ"})
+    assert nothing.status_code == 200 and nothing.json() == []
+    assert nothing.headers["x-total-count"] == "0"
+    assert "x-search-related" not in nothing.headers
 
 
 def test_a_query_close_to_no_business_finds_nothing(db, key, calls, monkeypatch):
