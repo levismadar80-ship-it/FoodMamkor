@@ -875,7 +875,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:65` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
-| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
+| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:44` | covered |
 | `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:210` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |

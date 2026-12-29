@@ -98,13 +98,16 @@ export function nextHolidayDay(key, today) {
 }
 
 /**
- * Every holiday page with its next festival day, nearest first (MEH-4406, the
- * season hub's list). A holiday whose next day is unknown is left out.
+ * Every holiday of the site's region with its next festival day, nearest first
+ * (MEH-4406, the season hub's list). `href` is null for a holiday with no page
+ * (Pesach): the list still names it and its date, with nothing to press. A
+ * holiday whose next day is unknown is left out.
  * @param {string} today Israel day "YYYY-MM-DD"
  */
 export function holidaysByNextDate(today) {
-  return holidayPages()
-    .map((p) => ({ ...p, day: nextHolidayDay(p.key, today) }))
-    .filter((p) => p.day)
+  const withPage = new Set(holidayPages().map((p) => p.key));
+  return Object.keys(HOLIDAYS)
+    .map((key) => ({ key, href: withPage.has(key) ? holidayPageHref(key) : null, day: nextHolidayDay(key, today) }))
+    .filter((h) => h.day)
     .sort((a, b) => String(a.day).localeCompare(String(b.day)));
 }
