@@ -734,7 +734,7 @@ def spend_code(
     """Spend the phone code that proved this order (a twin request that spent
     it first gets 422). A signed-in buyer who proved her phone with it keeps
     it on her account, verified, so her next order asks no code
-    (services/user_phone_verify.keep_order_proved_phone). Shared by the order
+    (services/user_phone_verify.keep_proved_phone). Shared by the order
     and the custom request (product_order_custom.py). Returns the row id a
     guest's browser may remember (MEH-3684), None for an account."""
     if code_row is None:
@@ -747,7 +747,7 @@ def spend_code(
         )
     if user is None:
         return proof_id
-    user_phone_verify.keep_order_proved_phone(user, phone)
+    user_phone_verify.keep_proved_phone(user, phone)
     return None
 
 

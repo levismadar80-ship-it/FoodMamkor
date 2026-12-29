@@ -121,6 +121,7 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
 import RequiredNote from "@/components/ui/RequiredNote";
 
@@ -201,6 +202,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;
+  useLatestPhoneProof(auth, !manual && !practice && !inert);
   // A sheet left open past the end of the rest wakes on the next render.
   const resting = !manual && !inert && Boolean(menu?.resting_until) && new Date(menu.resting_until) > now;
   const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";

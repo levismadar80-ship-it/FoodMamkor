@@ -111,6 +111,8 @@ from app.services.share_links import (
 )
 from app.services.social_consent import consent_if_ticked
 from app.services.staff_membership import end_staff_membership
+from app.services.user_phone_verify import keep_proved_phone
+from app.utils.phone import canonical_il_msisdn
 
 logger = structlog.get_logger(__name__)
 
@@ -355,11 +357,12 @@ _NO_PHONE = api_error_detail(
 
 
 def _require_phone_code(
-    db: Session, producer: Producer, code: str | None, *, via_preview: bool
+    db: Session, producer: Producer, user: User, code: str | None, *, via_preview: bool
 ) -> None:
     """MEH-4370: a /v/ preview code claims only with the WhatsApp code sent to
     the draft's phone; a /c/ link needs none. On success the phone is marked
-    verified, since the code proved it."""
+    verified, since the code proved it, on the business and on the account
+    of the person who typed it (MEH-4467)."""
     if not via_preview:
         return
     if not code:
@@ -367,6 +370,7 @@ def _require_phone_code(
     if not spend_claim_code(db, producer, code):
         raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
     producer.phone_verified = True  # type: ignore[assignment]
+    keep_proved_phone(user, canonical_il_msisdn(str(producer.phone)))
 
 
 @router.post("/producer-claim/phone-code", status_code=200, response_model=None)
@@ -601,7 +605,7 @@ def claim_producer(
     # before any write: a wrong code commits only its attempt count.
     # DO NOT write to the session above this call — spend_claim_code commits
     # on a wrong code, which would commit that write and release the locks.
-    _require_phone_code(db, producer, body.phone_code, via_preview=via_preview)
+    _require_phone_code(db, producer, user, body.phone_code, via_preview=via_preview)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.
     farmer_stamp = farmer_declaration_stamp_for_existing(

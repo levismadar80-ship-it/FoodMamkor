@@ -109,6 +109,9 @@ def test_a_preview_code_previews_and_claims_an_ownerless_draft(client, db):
     assert db.get(Producer, p.id).status == "draft"
     # The code proved the phone, so the dashboard does not ask again.
     assert db.get(Producer, p.id).phone_verified is True
+    # Nor does her next order: the account that typed the code holds the number.
+    assert db.get(User, owner.id).phone_verified is True
+    assert db.get(User, owner.id).phone == PHONE
     # A second account with the same code reads «כבר שויך».
     other = make_user(db, email="other-4370@example.com")
     r = client.post(CLAIM, json=_body(code), headers=auth_header(other))

@@ -55,6 +55,8 @@ from app.services.business_identity import (  # MEH-3884
 )
 from app.services.submission_gate import submission_missing_items
 from app.services.trust_tier import REQUESTABLE_BADGE_CODES, STANDALONE_CODES
+from app.services.user_phone_verify import keep_proved_phone
+from app.utils.phone import canonical_il_msisdn
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -301,6 +303,8 @@ def confirm_phone_otp(
     # request session's `commit` instead. If you add anything here that a rival
     # confirm can reach, re-read that test's docstring first.
     producer.phone_verified = True  # type: ignore[assignment]
+    # MEH-4467: she holds this number, so her own orders ask no second code.
+    keep_proved_phone(user, canonical_il_msisdn(str(producer.phone)))
     db.commit()
     return {"detail": "הטלפון אומת בהצלחה"}
 

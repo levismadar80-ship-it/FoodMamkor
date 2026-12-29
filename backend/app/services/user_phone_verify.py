@@ -199,15 +199,19 @@ def confirm(db: Session, user: User, code: str) -> bool:
     return True
 
 
-def keep_order_proved_phone(user: User, proved: str) -> None:
-    """A signed-in buyer proved `proved` (canonical) with an order's WhatsApp
-    code: the same proof `confirm` takes. Her account keeps it, verified, so
-    the next order sheet fills it in and asks no code (Wolt, Shop Pay).
+def keep_proved_phone(user: User, proved: str | None) -> None:
+    """A signed-in person proved `proved` (canonical) with a WhatsApp code of
+    another flow: an order, her business's number in the dashboard, or claiming
+    a ready page. It is the same proof `confirm` takes, so her account keeps
+    it, verified, and her next order asks no code (Wolt, Shop Pay). None, a
+    number that is not a mobile, keeps nothing.
 
     Only an empty account phone, or the same number not yet verified, is
     filled; another number on her account is hers to change in her profile.
-    WhatsApp alert consent is NOT set: an order is not a yes to alerts.
-    Caller commits (it is mid-order)."""
+    WhatsApp alert consent is NOT set: none of these is a yes to alerts.
+    Caller commits (it is mid-request)."""
+    if proved is None:
+        return
     if user.phone:
         if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
             return
@@ -237,7 +241,7 @@ __all__ = [
     "can_get_whatsapp",
     "confirm",
     "is_verified",
-    "keep_order_proved_phone",
+    "keep_proved_phone",
     "on_phone_changed",
     "prepare_send",
 ]
