@@ -60,4 +60,3 @@ docs/ROUTE_ACCESS.md merge=regen
 docs/mcp-tool-fingerprints.json merge=regen
 docs/release/action-map.md merge=regen
 frontend/lib/server-constants.json merge=regen
-frontend/lib/server-form-constants.json merge=regen

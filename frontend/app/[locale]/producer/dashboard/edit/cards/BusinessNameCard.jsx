@@ -23,7 +23,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 // ============================================================

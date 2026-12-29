@@ -5,7 +5,7 @@
 #           maxLength (`maxLength={80}` or `maxLength: 80`) in frontend/app or
 #           frontend/components. A text limit comes from the server: the form
 #           reads `SHARED.field_max.<Schema>.<field>` from
-#           frontend/lib/server-form-constants.json, which scripts/shared_constants.py
+#           frontend/lib/server-constants.json, which scripts/shared_constants.py
 #           writes from the request schema that saves the field (MEH-4443). A
 #           number typed in a component drifts: on 16/12/2026 the e-mail field
 #           allowed 254 while the server saved 200.

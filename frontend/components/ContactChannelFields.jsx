@@ -20,13 +20,12 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 import WhatsThis from "@/components/WhatsThis";
 
 // MEH-4443: each field's cap is the server's own (lib/server-constants.json,
 // generated from ProducerUpdate: field_max), so a long value stops while typing instead
 // of a 422, and a changed server limit reaches the form with no second edit.
-const FIELD_MAX = FORM_SHARED.field_max.ProducerUpdate;
+const FIELD_MAX = SHARED.field_max.ProducerUpdate;
 
 /** Every field this component can draw, in the dashboard's order. */
 const CONTACT_CHANNEL_FIELDS = [

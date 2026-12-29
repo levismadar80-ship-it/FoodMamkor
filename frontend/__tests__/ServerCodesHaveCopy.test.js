@@ -7,7 +7,6 @@
  */
 import { describe, it, expect } from "vitest";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
@@ -36,6 +35,6 @@ describe("server-owned codes have copy in both locales", () => {
   });
 
   it("chat site pages → chat.pages", () => {
-    expect(missing("chat.pages", Object.values(FORM_SHARED.site_pages))).toEqual([]);
+    expect(missing("chat.pages", Object.values(SHARED.site_pages))).toEqual([]);
   });
 });

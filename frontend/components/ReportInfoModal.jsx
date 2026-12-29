@@ -26,7 +26,7 @@ import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";

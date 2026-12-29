@@ -37,7 +37,7 @@ import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 
 const categoryId = (/** @type {string} */ c) => `business-report-${c}`;
 const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);

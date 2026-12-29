@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import server from "../lib/server-constants.json";
-import FORM_SHARED from "../lib/server-form-constants.json";
 import { numberFormat } from "../lib/intl-cache";
 import { BANNER_ADVANCE_DAYS, DASHBOARD_ADVANCE_DAYS } from "../lib/holidays";
 
@@ -74,8 +73,8 @@ const ROWS = [
   ["max_products", num(server.max_products), ["settings.products.menu_import.cap"]],
   ["business_description_max", num(server.business_description_max), ["guides.business_story.body.s0.i4"]],
   ["rescue_max_qty_per_offer", num(server.rescue_max_qty_per_offer), ["rescue_guide.setup_3_body"]],
-  ["ExperienceCreate.duration_minutes", num(FORM_SHARED.field_range.ExperienceCreate.duration_minutes.max), ["experiences.new.error_duration_range"]],
-  ["ProducerUpdate.recommended_note", num(FORM_SHARED.field_max.ProducerUpdate.recommended_note), ["admin.producers.form.fields.recommended_note_hint"]],
+  ["ExperienceCreate.duration_minutes", num(server.field_range.ExperienceCreate.duration_minutes.max), ["experiences.new.error_duration_range"]],
+  ["ProducerUpdate.recommended_note", num(server.field_max.ProducerUpdate.recommended_note), ["admin.producers.form.fields.recommended_note_hint"]],
   ["DASHBOARD_ADVANCE_DAYS", words(WEEKS, DASHBOARD_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i0"]],
   ["BANNER_ADVANCE_DAYS", words(WEEKS, BANNER_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i1"]],
 ];

@@ -28,7 +28,7 @@ import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination, BACKUP_STEP } from "@/lib/order-destinations";
 import { orderGroups, scopeBody } from "@/lib/order-scope";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 import OrderScopeSelect from "./OrderScopeSelect";

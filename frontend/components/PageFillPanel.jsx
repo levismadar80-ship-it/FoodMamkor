@@ -38,7 +38,6 @@ import MenuImport from "@/components/MenuImport";
 import { ReadMyPageTextProducersMePageFillReadPostResponse as PageFillOut } from "@/lib/generated/api.zod";
 import PageFillReview from "@/components/PageFillReview";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 
 const TEXT_MIN = SHARED.page_text_min;
 
@@ -110,7 +109,7 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
             label={t("label")}
             placeholder={t("placeholder")}
             rows={6}
-            {...serverTextLimit(FORM_SHARED.field_max.PageFillIn.text)}
+            {...serverTextLimit(SHARED.field_max.PageFillIn.text)}
             value={text}
             onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
             data-testid="page-fill-text"

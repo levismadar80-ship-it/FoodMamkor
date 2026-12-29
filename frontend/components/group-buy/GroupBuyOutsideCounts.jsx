@@ -25,7 +25,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { groupBuyGoalReached } from "@/lib/group-buy-progress";
 import { showToast } from "@/lib/toast";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
 const PEOPLE_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_participants.max;

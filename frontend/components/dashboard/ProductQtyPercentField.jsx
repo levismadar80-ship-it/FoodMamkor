@@ -22,7 +22,7 @@ import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent, wholeIn } from "@/lib/discount-margin";
 import { offerUndo } from "@/lib/offer-undo";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 
 const MAX_STEPS = SHARED.field_range.QtyDiscountIn.steps.max;

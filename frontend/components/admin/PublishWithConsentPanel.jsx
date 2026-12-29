@@ -17,7 +17,6 @@ import Checkbox from "@/components/ui/Checkbox";
 import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
 import ExternalLink from "@/components/ui/ExternalLink";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 
 /**
  * Module:   PublishWithConsentPanel
@@ -111,7 +110,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
             id="consent-publish-note"
             data-testid="consent-publish-note"
             placeholder={t("note_placeholder")}
-            {...serverTextLimit(FORM_SHARED.field_max.DraftConsentPublishIn.consent_note)}
+            {...serverTextLimit(SHARED.field_max.DraftConsentPublishIn.consent_note)}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full min-h-touch"

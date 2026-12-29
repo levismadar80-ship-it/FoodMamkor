@@ -15,7 +15,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
-import SHARED from "@/lib/server-form-constants.json"; // MEH-4443
+import SHARED from "@/lib/server-constants.json"; // MEH-4443
 
 // The server's limit (ProducerOrderSettingsIn, MEH-4443): a pasted «51 234 567 8» is never cut short.
 const BUSINESS_ID_INPUT_MAX = SHARED.field_max.ProducerOrderSettingsIn.business_id_number;

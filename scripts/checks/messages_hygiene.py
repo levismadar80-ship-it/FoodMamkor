@@ -127,12 +127,11 @@ def source_files(repo: Path) -> list[Path]:
                     and ".test." not in p.name and ".spec." not in p.name:
                 out.append(p)
     # 03/12/2026: label keys the server owns (event / experience categories,
-    # the chat's site pages) reach the frontend in these generated files, which
+    # the chat's site pages) reach the frontend in this generated file, which
     # the code reads at run time — its strings are call sites too.
-    for name in ("server-constants.json", "server-form-constants.json"):
-        shared = repo / "frontend/lib" / name
-        if shared.is_file():
-            out.append(shared)
+    shared = repo / "frontend/lib/server-constants.json"
+    if shared.is_file():
+        out.append(shared)
     return out
 
 

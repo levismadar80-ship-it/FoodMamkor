@@ -5,7 +5,7 @@ Measured 16/12/2026: the owner AI tool `update_business_profile` advertised
 `ProducerUpdate` (the schema that saves them) stops at 200, and the dashboard
 email field allowed 254. A value between the two limits passed the tool or the
 form and was then refused. The forms now read `field_max.ProducerUpdate` from
-`frontend/lib/server-form-constants.json`, generated from `ProducerUpdate`.
+`frontend/lib/server-constants.json`, generated from `ProducerUpdate`.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ def test_owner_tool_allows_no_more_than_the_server(
 
 
 def test_forms_get_the_server_limit_of_each_contact_field() -> None:
-    shared = json.loads((ROOT / "frontend/lib/server-form-constants.json").read_text())
+    shared = json.loads((ROOT / "frontend/lib/server-constants.json").read_text())
     server = _server_props()
     for name, value in shared["field_max"]["ProducerUpdate"].items():
         assert value == _max_length(server[name]), name

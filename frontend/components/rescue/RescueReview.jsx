@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import AiNotice from "@/components/AiNotice";

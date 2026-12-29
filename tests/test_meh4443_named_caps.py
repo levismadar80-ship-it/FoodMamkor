@@ -35,9 +35,6 @@ from app.services.rescue_writes import new_pickup_code
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = json.loads((ROOT / "frontend/lib/server-constants.json").read_text("utf-8"))
-FIELDS = json.loads(
-    (ROOT / "frontend/lib/server-form-constants.json").read_text("utf-8")
-)
 
 
 def test_person_name_cut_at_its_name() -> None:
@@ -134,29 +131,26 @@ def test_server_constants_carry_the_names() -> None:
     assert SHARED["custom_question_max"] == CUSTOM_QUESTION_MAX_LEN
     assert SHARED["pickup_code_digits"] == PICKUP_CODE_DIGITS
     assert SHARED["google_search_query_max"] == SEARCH_QUERY_MAX
-    assert FIELDS["field_max"]["ReviewReportCreate"]["reporter_email"] == EMAIL_MAX
+    assert SHARED["field_max"]["ReviewReportCreate"]["reporter_email"] == EMAIL_MAX
 
 
 # Source text on purpose: nothing at runtime notices a `SHARED.<key>` that is
 # not in the JSON. It reads as `undefined`, and `maxLength={undefined}` is no
 # limit at all, silently.
-_IMPORT = re.compile(
-    r'^import (\w+) from "[^"]*/(server-constants|server-form-constants)\.json"', re.M
-)
+_REF = re.compile(r"\b(?:SHARED|SERVER|serverConstants)((?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
 
 
-def _refs() -> list[tuple[str, dict, str]]:
+def _refs() -> list[tuple[str, str]]:
     out = []
     for sub in ("app", "components", "lib", "hooks"):
         for p in sorted((ROOT / "frontend" / sub).rglob("*")):
             if p.suffix not in (".js", ".jsx", ".ts", ".tsx") or "__tests__" in p.parts:
                 continue
             text = p.read_text("utf-8")
-            for name, source in _IMPORT.findall(text):
-                data = SHARED if source == "server-constants" else FIELDS
-                ref = re.compile(rf"\b{name}((?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
-                for m in ref.finditer(text):
-                    out.append((str(p.relative_to(ROOT)), data, m.group(1)[1:]))
+            if "server-constants" not in text:
+                continue
+            for m in _REF.finditer(text):
+                out.append((str(p.relative_to(ROOT)), m.group(1)[1:]))
     return out
 
 
@@ -164,8 +158,8 @@ def test_every_shared_reference_resolves() -> None:
     refs = _refs()
     assert len(refs) > 50, "control: the scan finds the forms' references"
     missing = []
-    for path, data, dotted in refs:
-        node: object = data
+    for path, dotted in refs:
+        node: object = SHARED
         for part in dotted.split("."):
             if isinstance(node, dict) and part in node:
                 node = node[part]
@@ -185,6 +179,6 @@ def test_every_shared_reference_resolves() -> None:
             else:
                 missing.append(f"{path}: {dotted}")
                 break
-    assert not missing, "references with no key in the file they import:\n" + "\n".join(
-        missing
+    assert not missing, (
+        "references with no key in server-constants.json:\n" + "\n".join(missing)
     )

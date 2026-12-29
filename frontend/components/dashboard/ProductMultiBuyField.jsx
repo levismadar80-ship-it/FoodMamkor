@@ -25,7 +25,7 @@ import api from "@/lib/api";
 import { agorotToShekels, formatAgorot } from "@/lib/money";
 import { offerUndo } from "@/lib/offer-undo";
 import { agorotFromInput } from "@/lib/product-orders";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import { MARKET } from "@/lib/site-region";
 

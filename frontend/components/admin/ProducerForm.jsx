@@ -55,7 +55,6 @@ import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
@@ -136,7 +135,7 @@ function ProducerLicenseField({ form, categories, update }) {
         id="admin-producer-license"
         value={form.producer_license_number}
         onChange={(e) => update("producer_license_number", e.target.value)}
-        maxLength={FORM_SHARED.field_max.ProducerAdminCreate.producer_license_number}
+        maxLength={SHARED.field_max.ProducerAdminCreate.producer_license_number}
         inputMode="numeric"
         dir="ltr"
       />
@@ -249,7 +248,7 @@ function Section({ title, children, testId }) {
 // MEH-2274: ProducerUpdate.recommended_note's limit, read from the server
 // (MEH-4443). The server is the enforcer — this only stops the admin from
 // typing past the limit and getting a 422 after she has written the note.
-const RECOMMENDED_NOTE_MAX = FORM_SHARED.field_max.ProducerUpdate.recommended_note;
+const RECOMMENDED_NOTE_MAX = SHARED.field_max.ProducerUpdate.recommended_note;
 
 function Field({ label, children, full = false }) {
   return (
@@ -636,7 +635,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             required
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            {...serverTextLimit(FORM_SHARED.field_max.ProducerAdminCreate.name)}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.name)}
           />
           <Input
             label={t("producers.form.fields.contact_name")}
@@ -660,7 +659,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.secondary_phone_label")}
             value={form.secondary_phone_label}
-            {...serverTextLimit(FORM_SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
             onChange={(e) => update("secondary_phone_label", e.target.value)}
           />
           <Input

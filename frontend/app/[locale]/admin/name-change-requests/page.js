@@ -39,7 +39,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import StatePill from "@/components/ui/StatePill";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 
 export default function AdminNameChangeRequestsPage() {

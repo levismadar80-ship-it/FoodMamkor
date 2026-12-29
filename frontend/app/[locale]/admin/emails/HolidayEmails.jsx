@@ -27,7 +27,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate, formatEventDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
@@ -48,7 +47,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import StatePill from "@/components/ui/StatePill";
 import Textarea from "@/components/ui/Textarea";
 
-const LIMITS = FORM_SHARED.field_max.HolidayEmailIn;
+const LIMITS = SHARED.field_max.HolidayEmailIn;
 
 /** @type {Record<string, string>} */
 const STATE_TONE = {
