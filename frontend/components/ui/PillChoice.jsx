@@ -36,6 +36,8 @@ const TILE =
   "shrink-0 min-w-12 px-1 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
 const STRIP = "flex gap-1.5 overflow-x-auto snap-x scroll-px-0.5 p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
+// The pictures' row: room for the focus ring, which stands off the picture.
+const PICTURES = "flex gap-1.5 overflow-x-auto snap-x scroll-px-1 p-1 sm:flex-wrap sm:overflow-visible";
 // Equal columns for a list of like options (the times of a day): every pill is
 // as wide as its column, so the rows line up whatever the digits. A column is
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
@@ -59,7 +61,7 @@ const LAYOUT = {
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
   // Three beside each other; one under the other when enlarged text no longer fits a third.
   tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
-  pictures: { row: STRIP, button: PICTURE, on: "border-primary", off: "border-transparent hover:border-primary/40" },
+  pictures: { row: PICTURES, button: PICTURE, on: "border-primary", off: "border-transparent hover:border-primary/40" },
 };
 
 
@@ -120,9 +122,13 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
     // MEH-3658: «מועדים נוספים» unmounts on click, so focus goes to the first new slot.
     if (focusAt >= 0) /** @type {HTMLElement | undefined} */ (group.current?.querySelectorAll("[role=radio]")[focusAt])?.focus();
   }, [focusAt]);
+  const inView = useRef(value);
   useEffect(() => {
     // MEH-4600: the picked tile stays in view when the row scrolls sideways.
     if (!strip && !pictures) return;
+    // Pictures stand in the page, not in a sheet: opening it must not scroll down to them.
+    if (pictures && inView.current === value) return;
+    inView.current = value;
     const on = /** @type {HTMLElement | null | undefined} */ (group.current?.querySelector('[aria-checked="true"]'));
     on?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [strip, pictures, value]);

@@ -1,13 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // MEH-4467 (Sapir 29/12): the business picks one of our story designs for its
 // own story. States: no photo (no choice, the first card) · a photo (the row,
 // one picked) · a drawing in progress · a drawing that failed.
 
 const drawing = vi.hoisted(() => ({ drawTaggedStory: vi.fn() }));
+const sharing = vi.hoisted(() => ({ shareFile: vi.fn() }));
+vi.mock("@/lib/share-link", async (original) => ({ ...(await original()), ...sharing }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("next-intl", () => {
@@ -23,12 +25,15 @@ const business = {
   id: "p1", slug: "bakery", name: "מאפיית טסט", city: "חיפה", instagram: "@test.bakery", vegan_scope: "unknown",
   images: ["https://example.com/bread.jpg"], categories: [{ name: "לחמים ואפייה" }],
 };
+const shownPicture = vi.fn();
 const lastStory = () => drawing.drawTaggedStory.mock.lastCall[1];
 
 beforeEach(() => {
   drawing.drawTaggedStory.mockReset().mockResolvedValue(true);
+  sharing.shareFile.mockReset();
+  shownPicture.mockReset();
   const noop = () => {};
-  const ctx = new Proxy({}, { get: (_, key) => (key === "measureText" ? () => ({ width: 0 }) : key === "createLinearGradient" ? () => ({ addColorStop: noop }) : noop), set: () => true });
+  const ctx = new Proxy({}, { get: (_, key) => (key === "drawImage" ? shownPicture : key === "measureText" ? () => ({ width: 0 }) : key === "createLinearGradient" ? () => ({ addColorStop: noop }) : noop), set: () => true });
   HTMLCanvasElement.prototype.getContext = () => ctx;
 });
 
@@ -58,9 +63,12 @@ describe("StoryDesignPicker", () => {
     fireEvent.click(screen.getAllByRole("radio")[1]);
     await waitFor(() => expect(screen.getByTestId("story-card-download")).toBeEnabled());
     expect(drawing.drawTaggedStory.mock.lastCall[2]).toBe(STORY_DESIGN_AT[OWNER_DESIGNS[1]]);
-    endFirst(false);
-    await Promise.resolve();
-    expect(screen.queryByTestId("story-card-error")).not.toBeInTheDocument();
+    expect(shownPicture).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      endFirst(true);
+      await new Promise((done) => setTimeout(done));
+    });
+    expect(shownPicture).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("story-card-download")).toBeEnabled();
   });
 
@@ -71,14 +79,46 @@ describe("StoryDesignPicker", () => {
     expect(drawing.drawTaggedStory).not.toHaveBeenCalled();
   });
 
-  it("a drawing that failed says so, keeps the buttons off, and can be tried again", async () => {
-    drawing.drawTaggedStory.mockResolvedValueOnce(false);
+  it.each([
+    ["the photo did not load", () => Promise.resolve(false)],
+    ["the drawing threw", () => Promise.reject(new Error("no canvas"))],
+  ])("a drawing that failed says so, keeps the buttons off, and can be tried again: %s", async (_, fail) => {
+    drawing.drawTaggedStory.mockImplementationOnce(fail);
     render(<StoryDesignPicker producer={business} />);
     await screen.findByTestId("story-card-error");
     expect(screen.getByTestId("story-card-share")).toBeDisabled();
     fireEvent.click(screen.getByTestId("story-card-error-retry"));
     await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
     expect(screen.queryByTestId("story-card-error")).not.toBeInTheDocument();
+  });
+
+  it("shares the picture with its caption, and downloads it only where files cannot be shared", async () => {
+    HTMLCanvasElement.prototype.toBlob = (done) => done(new Blob(["x"], { type: "image/jpeg" }));
+    HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,eA==";
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    sharing.shareFile.mockResolvedValueOnce("cancelled").mockResolvedValueOnce("unavailable");
+    render(<StoryDesignPicker producer={business} />);
+    const share = screen.getByTestId("story-card-share");
+    await waitFor(() => expect(share).toBeEnabled());
+    await act(async () => fireEvent.click(share));
+    expect(sharing.shareFile.mock.lastCall[0].file.name).toBe("bakery-story-card.jpg");
+    expect(sharing.shareFile.mock.lastCall[0].text).toContain("caption_link");
+    expect(saved).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(share));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    saved.mockRestore();
+  });
+
+  it("names each picture for a screen reader, and scrolls to one only after a pick", async () => {
+    const scrolled = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    render(<StoryDesignPicker producer={business} />);
+    await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
+    for (const picture of screen.getAllByRole("radio")) expect(picture).toHaveAccessibleName("design_option");
+    expect(scrolled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("radio")[3]);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
   });
 
   it.each([null, "", "linktr.ee/bakery"])("prints our name when there is no Instagram name to print (%s)", async (instagram) => {

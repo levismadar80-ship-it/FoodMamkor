@@ -126,15 +126,20 @@ export async function loadFonts({ rubik = false } = {}) {
   ]);
 }
 
+// A face stays in the document: another design, or another draw, does not add it again.
+const facesInPage = new Set();
+
 /** Loads faces for a canvas, each under a name of its own.
  * @param {{ name: string, hebrew: string, latin: string }[]} faces */
 export async function loadFaces(faces) {
   const files = faces.flatMap(({ name, hebrew, latin }) => [[name, hebrew, HEBREW_RANGE], [name, latin, LATIN_RANGE]]);
   for (const [name, url, unicodeRange] of files) {
+    if (facesInPage.has(`${name} ${url}`)) continue;
     try {
       const f = new FontFace(name, `url(${url})`, { unicodeRange, weight: "100 900" });
       await f.load();
       document.fonts.add(f);
+      facesInPage.add(`${name} ${url}`);
     } catch {
       // fall back to system font if a local font file fails to load
     }
@@ -367,7 +372,7 @@ export async function drawCard(canvas, producer, strings) {
  *   `admin` (default) — the admin producers table: download, copy caption AND
  *   the Cloudinary upload, which POSTs /admin/producers/{id}/story-card.
  *   `owner` — the business owner's own dashboard (MEH-1428 "ערכת שיתוף"):
- *   download + copy caption only. The upload button is NOT rendered, because
+ *   share, download + copy caption. The upload button is NOT rendered, because
  *   that route is admin-only and the owner's token would get a 403; the
  *   story_card_url it writes is an admin-curated field. Owner-facing labels
  *   are feminine-singular and live under `story.canvas.owner.*`.
