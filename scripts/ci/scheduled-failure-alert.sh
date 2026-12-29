@@ -20,6 +20,11 @@
 # Usage:    WF_NAME=... CONCLUSION=failure RUN_URL=... EVENT=schedule \
 #             bash scripts/ci/scheduled-failure-alert.sh
 #           bash scripts/ci/scheduled-failure-alert.sh --self-test
+# Quiet:    ALERT_QUIET=1 (a red E2E run on a push to staging, MEH-4467): the
+#           issue carries the label only, no assignee and no mention, and a
+#           repeat failure adds nothing. It is for the thread that merges, not
+#           for Sapir's phone. On 29/12/2026 staging stood red for hours after
+#           a merge and nothing said so.
 # Env:      ALERT_ASSIGNEE (GitHub login to assign and mention; default the
 #           repo owner, levismadar80-ship-it). GH_TOKEN for `gh`.
 set -euo pipefail
@@ -61,9 +66,17 @@ alert() {
     # worked) but never opens or adds to one.
     if [ "$event" = "workflow_dispatch" ]; then
       echo "manual run failed: someone is watching it, no change"
+    elif [ -n "$open" ] && [ -n "${ALERT_QUIET:-}" ]; then
+      echo "still red, #$open already says so: no change"
     elif [ -n "$open" ]; then
       gh issue comment "$open" --body "Failed again at $now ($event, $conclusion): $run_url"
       echo "commented on #$open"
+    elif [ -n "${ALERT_QUIET:-}" ]; then
+      gh issue create --title "$title" --label "$LABEL" --body "**${wf}** ended **${conclusion}** at ${now}. Nothing merges to staging until it is green (rule 41).
+
+${ALERT_DETAIL:-Run: ${run_url}}
+
+What to do: read the failing test AND the staging server's log before changing anything; the fixing PR carries \`fixes-staging-red\`. This issue closes by itself when staging is green again. Runbook: docs/MONITORING.md «CI alerts»."
     else
       local body
       body="@${ASSIGNEE} the run **${wf}** ended **${conclusion}** at ${now} (${event}).
@@ -134,6 +147,20 @@ STUB
     echo "FAIL new issue does not assign or mention the owner"
     fails=$((fails + 1))
   fi
+
+  # Quiet mode (staging): one issue, nobody assigned or mentioned, no repeats.
+  export ALERT_QUIET=1
+  run_case "quiet: first failure opens an issue" "" failure "1:issue create" push
+  if grep -q -- "--assignee\|@levismadar80" "$log"; then
+    echo "FAIL quiet: the issue assigns or mentions someone"
+    fails=$((fails + 1))
+  else
+    echo "ok   quiet: nobody is assigned or mentioned"
+  fi
+  run_case "quiet: a repeat adds nothing" "12" failure "0:" push
+  run_case "quiet: green closes" "12" success "1:issue close" push
+  run_case "quiet: unknown changes nothing" "12" unknown "0:" push
+  unset ALERT_QUIET
 
   rm -r "$dir"
   if [ "$fails" -ne 0 ]; then

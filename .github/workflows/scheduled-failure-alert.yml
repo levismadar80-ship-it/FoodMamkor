@@ -6,6 +6,9 @@ name: Scheduled failure alert
 # scripts/ci/scheduled-failure-alert.sh. Patch doc:
 # docs/ci/scheduled-failure-alert.patch.md.
 #
+# The `staging` job (MEH-4467): a red E2E run after a merge to staging opens one
+# quiet issue, with no assignee, so the thread that merges sees it at once.
+#
 # This file must be on the default branch (staging) to be triggered, and it
 # always runs from there, never from a PR head. The watched runs themselves
 # can be on any branch, which is why the job checks event and head_branch.
@@ -64,3 +67,43 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           EVENT: ${{ github.event.workflow_run.event }}
         run: bash scripts/ci/scheduled-failure-alert.sh
+
+  staging:
+    # The run's own conclusion is not asked: a push that touched no screen skips
+    # the suite and still ends green. staging_health.py reads the last run that
+    # really executed. A nightly red has its issue above, so only a push opens.
+    if: >-
+      github.event.workflow_run.name == 'E2E Tests' &&
+      github.event.workflow_run.head_branch == 'staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Self-test (control)
+        run: bash scripts/ci/scheduled-failure-alert.sh --self-test
+      - name: Open or close the staging issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WF_NAME: Staging E2E
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          EVENT: ${{ github.event.workflow_run.event == 'push' && 'push' || 'workflow_dispatch' }}
+          ALERT_QUIET: "1"
+        run: |
+          ALERT_DETAIL=$(python3 scripts/ci/staging_health.py decide || true)
+          echo "$ALERT_DETAIL"
+          case "$ALERT_DETAIL" in
+            "staging health: green"*) CONCLUSION=success ;;
+            "staging health: red"*) CONCLUSION=failure ;;
+            *) CONCLUSION=unknown ;;
+          esac
+          export ALERT_DETAIL CONCLUSION
+          bash scripts/ci/scheduled-failure-alert.sh
