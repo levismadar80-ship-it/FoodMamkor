@@ -36,6 +36,7 @@ import { tooLongRefusal } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
@@ -121,7 +122,7 @@ export default function OwnBusinessRequestClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.name)}
+              {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
             <div className="mt-4">
@@ -178,7 +179,7 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.extra_links)}
+                {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.extra_links)}
                 rows={3}
                 dir="ltr"
               />

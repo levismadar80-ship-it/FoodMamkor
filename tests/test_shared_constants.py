@@ -1,7 +1,8 @@
 """
 Module:   test_shared_constants
 Purpose:  The frontend's copy of server limits and lists
-          (frontend/lib/server-constants.json) is never stale, and
+          (server-constants.json, server-form-constants.json in frontend/lib)
+          is never stale, and
           the old popular-categories mirror is replaced by a check that the
           registration grid's popular slugs exist.
 Related:  scripts/shared_constants.py.
@@ -22,10 +23,11 @@ _spec.loader.exec_module(gen)
 
 
 def test_generated_shared_constants_are_up_to_date() -> None:
-    assert gen.OUT.read_text(encoding="utf-8") == gen.render(), (
-        "frontend/lib/server-constants.json is stale — a backend limit "
-        "or list changed. Run: python scripts/shared_constants.py"
-    )
+    for path, text in gen.render().items():
+        assert path.read_text(encoding="utf-8") == text, (
+            f"{path.name} is stale — a backend limit "
+            "or list changed. Run: python scripts/shared_constants.py"
+        )
 
 
 def test_popular_category_slugs_exist() -> None:

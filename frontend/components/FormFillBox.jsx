@@ -46,9 +46,10 @@ import {
 } from "@/lib/generated/api.zod";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 const TEXT_MIN = SHARED.page_text_min;
-const TEXT_MAX = SHARED.field_max.PageFillIn.text;
+const TEXT_MAX = FORM_SHARED.field_max.PageFillIn.text;
 // REUSES: MenuImport.jsx ACCEPT — what the server's magic-byte check takes.
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 

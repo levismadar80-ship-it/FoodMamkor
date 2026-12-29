@@ -38,7 +38,7 @@ import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { splitLocale } from "@/i18n/languages";
 
 /**

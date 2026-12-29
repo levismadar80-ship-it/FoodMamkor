@@ -14,7 +14,7 @@ import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 function countLetters(s) {

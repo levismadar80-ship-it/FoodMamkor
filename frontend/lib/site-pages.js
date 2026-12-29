@@ -7,7 +7,7 @@
  * Does NOT: hold the list's names for the model (backend/app/site_pages.py)
  *           or the link labels (messages `chat.pages.<key>`).
  * Related:  backend/app/site_pages.py (the owner of the paths, read here
- *           from the generated server-constants.json) ·
+ *           from the generated server-form-constants.json) ·
  *           components/ChatMessageText.jsx (renders the parts).
  * History:  20/11 — the assistant named «מחירון» with no link.
  *
@@ -15,10 +15,10 @@
  * widget never renders a link that can 404.
  */
 
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 /** @type {Readonly<Record<string, string>>} path → label key, the server's list
- * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGE) via server-constants.json */
+ * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGE) via server-form-constants.json */
 export const SITE_PAGES = Object.freeze(SHARED.site_pages);
 
 // A site path: "/" then lowercase segments. Not preceded by a letter, digit,

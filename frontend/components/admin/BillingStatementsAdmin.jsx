@@ -28,7 +28,7 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate, monthName } from "@/lib/format-date";
 import { AGOROT_PER_SHEKEL, formatAgorot, shekelsToAgorot } from "@/lib/money";
 import { showToast } from "@/lib/toast";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";

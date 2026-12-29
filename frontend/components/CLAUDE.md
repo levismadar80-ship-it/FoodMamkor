@@ -185,10 +185,10 @@ copies to fold the next time one of them is touched:
 when the line is missing.
 
 ## Conventions specific to this dir
-- **Text limits come from the server, counted the way it counts**.
-  A free-text field takes its cap from `lib/server-constants.json`
-  (`SHARED.field_max.<Schema>.<field>`, or a named scalar such as
-  `product_group_name_max`), never a number of its own, and spreads
+- **Text limits come from the server, counted its way**.
+  A free-text field takes its cap from `lib/server-form-constants.json`
+  (`SHARED.field_max.<Schema>.<field>`), or a named scalar such as
+  `product_group_name_max` (`server-constants.json`), not its own, and spreads
   `serverTextLimit(max)` from `lib/server-text-limit.js` instead of
   `maxLength`. It
   trims only the text an edit added, never text already there.
