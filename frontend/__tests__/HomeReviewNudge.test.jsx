@@ -9,7 +9,8 @@ import { recordContact, pickReviewNudge } from "@/lib/contact-history";
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: ({ children, href, prefetch: _p, ...props }) => <a href={href} {...props}>{children}</a>,
+  useRouter: () => ({ prefetch: () => {} }),
 }));
 
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";

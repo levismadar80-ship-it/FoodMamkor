@@ -95,6 +95,7 @@ Re-check: 03/2027
 | [047](./ADR-047-site-today-marketplace-goal.md) | Mehamakor is a site for finding local food today; a marketplace is the goal, with a stated condition for using the word | Accepted | 2026-12-22 | MEH-4777 |
 | [048](./ADR-048-access-token-bound-to-cookie.md) | The access token stays in localStorage because it is useless without an HttpOnly cookie; the session does not move to a cookie | Accepted | 2026-12-23 | MEH-1641 |
 | [049](./ADR-049-owner-gets-a-site.md) | What we build for a business is «חנות אונליין», «החנות שלכם», wherever its owner reads about it; where «עמוד» stays | Accepted | 2026-12-23 | MEH-4407 |
+| [050](./ADR-050-lighter-page-background.md) | The page background is a lighter warm cream, `#FBF8F2`, not `#F5F0E8`; the emails and the logo's cream seed do not change | Accepted | 2026-12-28 | MEH-4467 |
 
 ## Rulings logs
 - [`rulings-2026-11-17.md`](./rulings-2026-11-17.md) — every decision that was waiting on Sapir on 17/11 (reports + 58 Linear cards), ruled by CC on her instruction; execution still goes through the RED / Alembic / `.github` gates.

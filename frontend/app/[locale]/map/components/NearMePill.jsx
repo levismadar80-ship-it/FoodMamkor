@@ -3,6 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { LocateMeIcon } from "@/lib/location-icons";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import IconButton from "@/components/ui/IconButton";
 
 /**
@@ -39,7 +40,7 @@ import IconButton from "@/components/ui/IconButton";
 export default function NearMePill({ onClick }) {
   const t = useTranslations();
   return (
-    <IconButton
+    <FloatingShape as={IconButton} position="absolute"
       onClick={onClick}
       data-testid="map-near-me-pill"
       data-replay-tap="" // a tap before React runs is kept (MEH-4467)
@@ -51,14 +52,16 @@ export default function NearMePill({ onClick }) {
       // which did not cover `bottom`); fallbacks make it inert (0ms) before the
       // sheet mounts and publishes the vars.
       style={{
-        bottom: "calc(var(--map-sheet-h, 14vh) + 12px)",
-        transitionProperty: "bottom, background-color",
-        transitionDuration: "var(--map-sheet-anim, 0ms), 150ms",
-        transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1), ease",
+        // While the cookie banner is up the button stands above it: riding the closed
+        // sheet alone put 17 of its 44px behind the banner (390x844, 29/12). With no
+        // banner --map-banner-reserve is shorter than the closed sheet and never wins.
+        bottom: "max(calc(var(--map-sheet-h, 14vh) + 12px), var(--map-banner-reserve, 0px))",
+        transitionProperty: "bottom, background-color, transform",
+        transitionDuration: "var(--map-sheet-anim, 0ms), 150ms, 200ms",
+        transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1), ease, ease",
       }}
-      // MEH-1194: circular icon button in the map's bottom-END corner — same
-      // token set as the desktop GPS circle (MapPane.jsx: w-11 h-11 rounded-full
-      // bg-background border, hover, focus ring), Crosshair glyph, no text label.
+      // MEH-1194: circular icon button in the map's bottom-END corner, Crosshair
+      // glyph, no text label. On a phone it is the shared floating shape.
       // transition-colors is intentionally omitted: the inline style block above
       // already animates background-color (alongside `bottom`), so the Tailwind
       // utility would be overridden anyway.
@@ -69,9 +72,9 @@ export default function NearMePill({ onClick }) {
       // MEH-4622: it also steps aside while «מה רואים במפה?» is open. Both are
       // map-controls (1000) and this one is later in the DOM, so it sat on top
       // of the panel's rows (Sapir 11/12, IMG_1380).
-      className="lg:hidden absolute end-4 z-map-controls w-11 h-11 rounded-full bg-background border border-border flex items-center justify-center text-primary hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
+      className="group lg:hidden end-4 z-map-controls w-11 h-11 md:bg-background md:border md:border-border flex items-center justify-center text-primary max-md:text-fg-muted md:hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
     >
-      <LocateMeIcon size={20} weight="bold" aria-hidden="true" />
-    </IconButton>
+      <LocateMeIcon size={20} weight="bold" aria-hidden="true" className={FLOATING_ICON} />
+    </FloatingShape>
   );
 }

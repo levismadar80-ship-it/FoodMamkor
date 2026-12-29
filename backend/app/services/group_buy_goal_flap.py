@@ -4,6 +4,8 @@ Purpose:  A funded group buy can drop below its minimum when someone leaves,
           and then cross it again. The participants hear about both, once
           each: «the group dropped below its goal» to those who stayed, then
           the funded email again to everyone when it is back at the goal.
+          Whoever joins after that is told once too, the next time the group
+          reaches the goal: her join email promised it.
           The business, which prepares by the count, hears of EVERY drop and
           every return (MEH-4467).
 Touches:  group_buys (two one-way stamps), users + group_buy_commits (read,
@@ -19,15 +21,22 @@ History:  MEH-3311 (creation) · MEH-4467 (the business hears; account deletion)
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    email_language,
+    language_frame,
+    language_site_url,
+)
 from app.services.email import send_email
 from app.services.group_buy_notifications import (
     BusinessNews,
@@ -44,19 +53,24 @@ from app.utils.clock import utc_now
 
 
 def participant_emails(
-    db: Session, gb: GroupBuy, leaving_user_id: Any = None
+    db: Session,
+    gb: GroupBuy,
+    leaving_user_id: Any = None,
+    joined_after: datetime | None = None,
 ) -> list[str]:
     # The session does not autoflush, so the leaver's row may still be there:
     # she is excluded by id, never by relying on the delete being flushed.
     query = (
-        db.query(User.email)
+        db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
     )
     if leaving_user_id is not None:
         query = query.filter(User.id != leaving_user_id)
-    return sorted({str(email) for (email,) in query.all() if email})
+    if joined_after is not None:
+        query = query.filter(GroupBuyCommit.created_at > joined_after)
+    return sorted({CustomerEmail(e, locale) for e, locale in query.all() if e})
 
 
 def _join_count(db: Session, gb: GroupBuy, leaving_user_id: Any = None) -> int:
@@ -100,24 +114,26 @@ def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
     """BackgroundTask: one email per participant who stayed. Never raises
     past one recipient — send_email is fail-open. `someone_left` is False when
     the business lowered its own off-site number (MEH-4802)."""
-    what = (
-        f"מישהו עזב את הקבוצה «{title}» של {producer_name}"
-        if someone_left
-        else f"בית העסק {producer_name} עדכן את מספר המצטרפים לקבוצה «{title}»"
-    )
-    subject = f"מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
-    url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
-    body = (
-        "שלום,\n\n"
-        f"{what}, ועכשיו חסרים "
-        "בה מצטרפים. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
-        "ונעדכן אתכם כשזה יקרה.\n\n"
-        f"ההצטרפות שלכם נשארת בתוקף.\n\nלדף הקבוצה: {url}\n\n"
-        "בברכה,\nצוות מהמקור"
-    )
     for to in emails:
+        locale = email_language(to)
+        words = booking_words(locale)
+        what = (
+            words.GROUP_BELOW_SOMEONE_LEFT
+            if someone_left
+            else words.GROUP_BELOW_NUMBER_CHANGED
+        )
+        subject = words.GROUP_BELOW_SUBJECT.format(title=title)
+        body = words.GROUP_BELOW_BODY.format(
+            what=what.format(title=title, business=producer_name),
+            group_url=f"{language_site_url(locale)}/group-buys/{group_buy_id}",
+        )
         send_email(
-            to, subject, body, test_cause=test_cause, kind="group_buy_below_goal"
+            to,
+            subject,
+            body,
+            **language_frame(to, subject, body),
+            test_cause=test_cause,
+            kind="group_buy_below_goal",
         )
 
 
@@ -163,16 +179,18 @@ def notify_back_at_goal(
     """Call when a join re-crosses the minimum of a group whose funded email
     already went out (the latch is set). The business hears it every time;
     every participant gets the funded email again, once — only if they were
-    told it dropped."""
+    told it dropped. From the second return on, only whoever joined since the
+    last such email gets it (MEH-4467): the stamp moves with each one, so
+    nobody is told twice."""
     news = business_back_at_goal(str(gb.title or ""), _join_count(db, gb), str(gb.id))
     _tell_business(db, gb, background_tasks, news)
-    if gb.below_goal_notified_at is None or gb.refunded_notified_at is not None:
+    if gb.below_goal_notified_at is None:
         return 0
-    emails = participant_emails(db, gb)
+    emails = participant_emails(db, gb, joined_after=gb.refunded_notified_at)  # type: ignore[arg-type]
     if emails:
         # MEH-4802: stamped only when someone is told; off-site people alone
         # can take an empty group back to its goal.
-        gb.refunded_notified_at = utc_now()
+        gb.refunded_notified_at = utc_now()  # type: ignore[assignment]
         f = _facts(gb)
         background_tasks.add_task(
             send_funded_notifications,

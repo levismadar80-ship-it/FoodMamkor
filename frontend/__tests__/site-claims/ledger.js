@@ -353,6 +353,7 @@ export const SITE_CLAIMS = {
   "about.consumer.story.full": { sha: "f8d73c7a666f", noClaim: "the label of the closed row that holds the rest of the story" },
   "about.consumer.logo.heading": { sha: "04ffa9768b62", noClaim: "a question; the row under it answers" },
   "about.consumer.contact.heading": { sha: "83ddc3921328", noClaim: "a question; the links under it answer" },
+  "about.consumer.contact.submit": { sha: "78960b379c9c", noClaim: "a button's name: says what pressing it sends, not what the site does" },
 
   // /join, the questions
   "join.compare.more_rows": { sha: "4504a00ad2c1", noClaim: "a button; its number is counted from the rows it opens" },

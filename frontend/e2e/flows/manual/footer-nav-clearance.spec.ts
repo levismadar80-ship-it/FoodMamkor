@@ -196,11 +196,11 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
       expect.soft(Math.abs(m.footerBottom - m.innerHeight), "footer bottom = screen bottom").toBeLessThanOrEqual(1);
       // …and the pixel right above the tab bar is footer green, not cream.
       // Distance, not equality: the nav's shadow tints the cream by ~1 unit
-      // (measured 244,239,231 vs 245,240,232), so `not.toEqual` would pass on
+      // (measured 244,239,231 vs 251,248,242), so `not.toEqual` would pass on
       // the very strip this test exists to catch. Footer green is >150 away.
       //
       // MEH-3051, again on a staging push 19/11 (:195, /he, passed on retry):
-      // the pixel read pure cream (245,240,232) while the footer-bottom check
+      // the pixel read pure cream (251,248,242) while the footer-bottom check
       // above, read moments earlier from `m`, passed. Measured 17/11 (MEH-3051):
       // cream there needs the footer's bottom ABOVE the screen's bottom, which
       // `m` had just ruled out, so the page moved between `m` and the

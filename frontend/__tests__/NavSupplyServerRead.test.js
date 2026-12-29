@@ -16,12 +16,13 @@ vi.mock("@/lib/env", () => ({
 import { getNavSupply, resetSupplyPauses } from "@/lib/listing-supply";
 
 /** @param {{ upcoming?: unknown, experiences?: number, groupBuys?: unknown, rescue?: unknown, down?: string[] }} o */
-function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = [], down = [] } = {}) {
+function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = [], down = [], tab = { shown: false } } = {}) {
   const bodies = {
     "/events/upcoming?limit=1": upcoming,
     "/experiences/count": { count: experiences },
     "/group-buys": groupBuys,
     "/rescue/offers": rescue,
+    "/opportunities-tab": tab,
   };
   global.fetch = vi.fn(async (url) => {
     const path = String(url).replace("https://api.example.test", "");
@@ -44,12 +45,12 @@ afterEach(() => {
 describe("getNavSupply (MEH-4060)", () => {
   it("empty shelves → four known «no»", async () => {
     stubBackend();
-    expect(await getNavSupply()).toEqual({ events: false, experiences: false, groupBuys: false, rescue: false });
+    expect(await getNavSupply()).toEqual({ events: false, experiences: false, groupBuys: false, rescue: false, opportunitiesTab: false });
   });
 
   it("one upcoming event, three experiences, one group buy, one bag → four «yes»", async () => {
-    stubBackend({ upcoming: [{ id: "e" }], experiences: 3, groupBuys: [{ id: "g" }], rescue: [{ id: "r" }] });
-    expect(await getNavSupply()).toEqual({ events: true, experiences: true, groupBuys: true, rescue: true });
+    stubBackend({ upcoming: [{ id: "e" }], experiences: 3, groupBuys: [{ id: "g" }], rescue: [{ id: "r" }], tab: { shown: true } });
+    expect(await getNavSupply()).toEqual({ events: true, experiences: true, groupBuys: true, rescue: true, opportunitiesTab: true });
   });
 
   it("two experiences is below the link's threshold of three", async () => {
@@ -66,14 +67,15 @@ describe("getNavSupply (MEH-4060)", () => {
 
   it("a backend that does not answer → unknown for that link only", async () => {
     stubBackend({ groupBuys: [{ id: "g" }], down: ["/events/upcoming?limit=1", "/experiences/count"] });
-    expect(await getNavSupply()).toEqual({ events: null, experiences: null, groupBuys: true, rescue: false });
+    expect(await getNavSupply()).toEqual({ events: null, experiences: null, groupBuys: true, rescue: false, opportunitiesTab: false });
   });
 
   it("a body of the wrong shape → unknown, not «no»", async () => {
-    stubBackend({ upcoming: { items: [] }, groupBuys: "nope" });
+    stubBackend({ upcoming: { items: [] }, groupBuys: "nope", tab: { shown: "yes" } });
     const supply = await getNavSupply();
     expect(supply.events).toBeNull();
     expect(supply.groupBuys).toBeNull();
+    expect(supply.opportunitiesTab).toBeNull();
   });
 
   it("rescue pilot off → a known «no», and the backend is not asked", async () => {
@@ -88,7 +90,7 @@ describe("getNavSupply (MEH-4060)", () => {
     stubBackend({ down: ["/group-buys"] });
     await getNavSupply();
     stubBackend({ upcoming: [{ id: "e" }], groupBuys: [{ id: "g" }] });
-    expect(await getNavSupply()).toEqual({ events: true, experiences: false, groupBuys: null, rescue: false });
+    expect(await getNavSupply()).toEqual({ events: true, experiences: false, groupBuys: null, rescue: false, opportunitiesTab: false });
     expect(asked()).not.toContain("/group-buys");
     expect(asked()).toContain("/events/upcoming?limit=1");
   });
@@ -121,7 +123,7 @@ describe("getNavSupply (MEH-4060)", () => {
           new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
               const path = String(url).replace("https://api.example.test", "");
-              const body = path === "/experiences/count" ? { count: 3 } : [{ id: "x" }];
+              const body = { "/experiences/count": { count: 3 }, "/opportunities-tab": { shown: true } }[path] ?? [{ id: "x" }];
               resolve({ ok: true, json: async () => body });
             }, ms);
             init?.signal?.addEventListener("abort", () => {
@@ -148,14 +150,14 @@ describe("getNavSupply (MEH-4060)", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       vi.stubEnv("NEXT_PHASE", "phase-production-build");
       slowBackend(3_000);
-      expect(await readWithClock()).toEqual({ events: true, experiences: true, groupBuys: true, rescue: true });
+      expect(await readWithClock()).toEqual({ events: true, experiences: true, groupBuys: true, rescue: true, opportunitiesTab: true });
     });
 
     it("during a visitor's request → unknown (the first byte is not held for it)", async () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       vi.stubEnv("NEXT_PHASE", "phase-production-server");
       slowBackend(3_000);
-      expect(await readWithClock()).toEqual({ events: null, experiences: null, groupBuys: null, rescue: null });
+      expect(await readWithClock()).toEqual({ events: null, experiences: null, groupBuys: null, rescue: null, opportunitiesTab: null });
     });
   });
 

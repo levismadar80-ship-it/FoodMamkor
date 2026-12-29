@@ -417,7 +417,7 @@ export default function Footer({ year }) {
               </h3>
               {/* MEH-4467 (Sapir 26/12): what a subscriber gets, before the field.
                   True to holiday_campaign_auto.py, a week before a holiday. */}
-              <p className="text-sm text-green-50">{t("nav.footer.newsletter_benefit")}</p>
+              <p className="text-sm text-green-50 text-balance">{t("nav.footer.newsletter_benefit")}</p>
             </div>
             <div>
               <form onSubmit={handleSubscribe}>
@@ -451,7 +451,7 @@ export default function Footer({ year }) {
                   ref={revealOnMount}
                   role="status"
                   aria-live="polite"
-                  className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
+                  className={`text-sm mt-3 text-balance ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
                 >
                   {message}
                 </p>

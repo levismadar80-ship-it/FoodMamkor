@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from "next-intl";
 // MEH-785: locale-aware dates via the shared helper — replaces 3 hardcoded
 // toLocaleDateString("he-IL") sites that escaped the MEH-753/MEH-777 sweeps.
 import { formatEventDate } from "@/lib/format-date";
+import { itemsByDay } from "@/lib/items-by-day";
 import { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
@@ -75,19 +76,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const listRef = useRef(null);
 
-  const itemsByDate = useMemo(() => {
-    const map = new Map();
-    for (const it of items) {
-      // MEH-4020: a by-arrangement workshop's date is a placeholder.
-      if (!it.event_date || it.by_arrangement) continue;
-      // Already the `dateKey` form. `new Date()` would read it as UTC midnight,
-      // the day before in a browser west of UTC.
-      const key = it.event_date;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key).push(it);
-    }
-    return map;
-  }, [items]);
+  const itemsByDate = useMemo(() => itemsByDay(items), [items]);
 
   const cells = useMemo(() => {
     const first = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);

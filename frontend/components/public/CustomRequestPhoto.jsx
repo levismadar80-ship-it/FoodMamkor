@@ -7,7 +7,7 @@
  *           uploads with it; a guest's tap sends her to sign in (onSignIn),
  *           because the route takes only the buyer's own upload, and a line
  *           under it says so.
- * Does NOT: check the file (POST /upload/image does, by its first bytes) or
+ * Does NOT: check the file (POST /upload/person-photo/orders does, by its first bytes) or
  *           decide who may attach (product_order_custom._check_image).
  * Related:  components/public/CustomRequestSheet.jsx
  * History:  MEH-4389 step 2ד (creation); Sapir 07/12: the photo is a clear
@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -34,7 +35,7 @@ const THUMB_PX = 96;
 export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn }) {
   const t = useTranslations("producer.detail.custom_request");
   const [error, setError] = useState(/** @type {string | null} */ (null));
-  const { uploading: busy, pick } = useImageUpload({ words: { failed: t("photo_failed") }, onError: setError });
+  const { uploading: busy, pick } = useImageUpload({ to: "orderPhoto", words: { failed: t("photo_failed") }, onError: setError });
   const icon = <Camera size={20} aria-hidden="true" />;
   if (!signedIn) {
     return (
@@ -61,7 +62,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
           {/* REUSES: components/ProductsSection.jsx:1124 — sr-only input, ring on focus-within (MEH-2033); the pill look of ui/Button. */}
           {busy ? <><ButtonSpinner /><SlowLoadingWatch kind="action" /></> : icon}
           {t("photo_add")}
-          <input type="file" accept="image/*" className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />
+          <input type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />
         </label>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}

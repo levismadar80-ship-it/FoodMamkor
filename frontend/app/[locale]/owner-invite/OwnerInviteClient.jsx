@@ -286,7 +286,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
     if (!codeIsLive) return sendCode();
     setSubmitError(null);
     if (!trimmedEmail) return askFor("owner-invite-email", t("email_required"));
-    if (!code.trim()) return askFor("owner-invite-code", t("code_required"));
+    if (!code.trim()) return askFor("owner-invite-code", tErr("api.owner_invite_code_required"));
     if (!password) return askFor("pw-password", tMissing("password"));
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));

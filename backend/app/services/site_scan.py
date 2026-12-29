@@ -270,24 +270,54 @@ def _ld_day(value: Any) -> str:
     return _DAY_NAMES.get(name[:2].lower(), name)
 
 
+# «Sa 00:00-00:00» in the site's own text, with the days written before it.
+_CLOSED_TEXT = re.compile(
+    r"[^\d;]*\b0?(\d{1,2}:\d{2})(?::\d{2})?\s*[-–]\s*0?\1(?::\d{2})?(?![\d:])"
+)
+
+
+# «08:00:00+02:00» and «2026-01-01T08:00» hold the clock; «8:00 AM» stays as is.
+_CLOCK = re.compile(
+    r"(?:^|T)(\d{1,2}:\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$"
+)
+
+
+def _ld_clock(value: Any) -> str:
+    text = str(value or "").strip()[:40]
+    match = _CLOCK.search(text)
+    if not match:
+        return text[:12]
+    return match.group(1).zfill(5) + ("Z" if text.endswith("Z") else "")
+
+
 def _ld_hours(node: dict[str, Any]) -> list[str]:
     """Opening hours as lines: «Monday 08:00-16:00» or the site's own text
-    («Mo-Fr 08:00-16:00»), never reworded."""
+    («Mo-Fr 08:00-16:00»), never reworded. A day that opens and closes at the
+    same time is closed that day (schema.org), so it gets no line: read as
+    hours, «Saturday 00:00-00:00» marks the business open on Shabbat."""
     lines: list[str] = []
     specs = node.get("openingHoursSpecification")
     for spec in specs if isinstance(specs, list) else [specs]:
         if not isinstance(spec, dict) or not spec.get("opens"):
             continue
+        opens, closes = _ld_clock(spec["opens"]), _ld_clock(spec.get("closes"))
+        # «06:00Z» is an hour in London: which one it is here depends on the
+        # day of the year, so it gives no line rather than a wrong one.
+        if opens == closes or "Z" in (opens + closes):
+            continue
         days = spec.get("dayOfWeek")
         for day in days if isinstance(days, list) else [days]:
             if day:
-                lines.append(
-                    f"{_ld_day(day)} {str(spec['opens'])[:5]}-{str(spec.get('closes', ''))[:5]}"
-                )
+                lines.append(f"{_ld_day(day)} {opens}-{closes}")
     raw = node.get("openingHours")
-    for text in raw if isinstance(raw, list) else [raw]:
-        if isinstance(text, str) and text.strip():
-            lines.append(" ".join(text.split())[:100])
+    # Cut before the pattern runs: on a long line of letters it goes over the
+    # text again from every place in it, and the page is anyone's.
+    for text in raw[:50] if isinstance(raw, list) else [raw]:
+        if not isinstance(text, str):
+            continue
+        text = " ".join(_CLOSED_TEXT.sub("", text[:300]).split()).strip(" ,;")
+        if text:
+            lines.append(text[:100])
     return lines[:21]
 
 

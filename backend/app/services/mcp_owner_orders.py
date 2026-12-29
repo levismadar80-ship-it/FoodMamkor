@@ -293,7 +293,11 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     total = query.count()
     orders = (
         query.options(selectinload(ProductOrder.items))
-        .order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        .order_by(
+            ProductOrder.slot_start.asc(),
+            ProductOrder.created_at.asc(),
+            ProductOrder.id,
+        )
         .offset(offset)
         .limit(limit)
         .all()

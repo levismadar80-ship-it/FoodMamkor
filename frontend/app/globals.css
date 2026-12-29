@@ -1015,30 +1015,11 @@ html:not([data-passkey-device]) [data-passkey-only],
 html:not([data-passkey-device="last"]) [data-passkey-last] {
   display: none;
 }
-/* MEH-3080: the city button offers the city of an earlier visit from the
-   first frame. React takes over with the same text (SavedCityOffer.jsx).
-   The name and its «?» belong to one element, so neither is ever painted
-   without the other while the HTML is still arriving (MEH-4467). */
-html[data-saved-city] [data-saved-city-off] {
-  display: none;
-}
-html[data-saved-city] [data-saved-city-slot]::before {
-  content: var(--saved-city);
-  min-width: 0;
-  max-width: var(--saved-city-max, 100%);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html[data-saved-city] [data-saved-city-slot]::after {
-  content: "?";
-  flex-shrink: 0;
-}
 /* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
    flag on <html> holds it until React knows (BottomNavCart.jsx). */
-html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
-[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
-  @apply border-primary bg-primary text-white;
+html[data-has-cart] [data-testid="bottom-nav-cart"],
+[data-testid="bottom-nav-cart"][data-filled="true"] {
+  @apply bg-primary text-white;
 }
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
@@ -1427,7 +1408,7 @@ body:has([aria-modal="true"]:not(
      because an element carrying mix-blend-mode blends as a GROUP with its
      backdrop — a white ring on this same element multiplies to black too.
      Measured, not assumed (probe + numbers in the MEH-1931 PR body).
-     Dropping the blend is imperceptible on cream: over F5F0E8 multiply
+     Dropping the blend is imperceptible on cream: over FBF8F2 multiply
      yields rgb(44,98,76) vs rgb(46,104,83) unblended — ≤7/255 per channel on
      a 12px dot. The ring below then carries the dark surfaces and stays
      invisible on light ones (white-on-cream). */
@@ -2186,20 +2167,52 @@ body:has([aria-modal="true"]:not(
 }
 
 
+/* Behind the phone's two floating bars (Sapir 28/12: «למה הוא לא מרחף»): no
+   solid band; the page scrolls under them and fades into the page's cream, at
+   the top as at the bottom. Apple calls it the scroll edge effect, and Konsta
+   UI and Framework7 (both MIT) draw the same gradient, longer where a second
+   row stands under the first. Their blur is left out: it dropped the bar on
+   iPhones (MEH-4161).
+   -under is that second row (the categories): it starts a little under the top
+   row, so nothing shows between the two. It stays almost solid behind the
+   words and lets go under them, so a photo is never sharp behind a chip
+   (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»). The row over it is
+   `relative`, so it paints above the fade with no z-index.
+   Kept solid: a top row with no floating shape, where bare text would run
+   behind the logo (MEH-947), and one with the section tabs under it, whose
+   band is solid. */
+.floating-fade-bottom {
+  background: linear-gradient(to top, theme("colors.background"), theme("colors.background / 80%"), transparent);
+}
+@media (max-width: 767.98px) {
+  body:not(:has([data-testid="section-anchor-nav"])) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
+    background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
+  }
+  .floating-fade-under { background: none; }
+  .floating-fade-under::before {
+    content: "";
+    position: absolute;
+    inset: -16px 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, theme("colors.background / 97%") calc(100% - 32px), transparent);
+  }
+}
+
 /* Home search band (Sapir 15/12): the phone search bar opens as a floating
    card over the photo's edge, with nothing behind it. Once it docks at the
-   top (--home-dock, set by HomeHero), the page colour and the header's
-   hairline fade in behind it over the last 24px, so the list never shows
+   top (--home-dock, set by HomeHero), the page colour fades in behind it over the last 24px, so the list never shows
    through. Paint only, no layout; without scroll timelines the docked card
    simply keeps floating. */
-@keyframes home-search-band {
-  from { background-color: transparent; border-bottom-color: transparent; }
-  to { background-color: theme("colors.background"); border-bottom-color: theme("colors.border"); }
-}
+@keyframes home-search-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 767px) {
   @supports (animation-timeline: scroll()) {
-    [data-home-search-entry] {
-      animation: home-search-band linear both;
+    [data-home-search-entry]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
+      animation: home-search-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
     }
@@ -2266,10 +2279,52 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   min-inline-size: 0;
 }
 
+/* Six text lines (Sapir 28/12): every business card on a page has one height,
+   whatever its name, description or services. The name and the description share
+   three lines; the heights hold two lines of the name and one of the
+   description, and are in rem, so they grow with the text. CardWords.jsx,
+   CardFulfillmentLine.jsx; the loading card uses the same two. */
+[data-card-words] {
+  block-size: 4.25rem;
+}
+[data-card-details] {
+  min-block-size: 2.9375rem;
+}
+@media (min-width: 640px) {
+  [data-card-words] {
+    block-size: 4.9375rem;
+  }
+}
+[data-card-words-room] {
+  flex: 1 1 0%;
+  min-block-size: 0;
+  overflow: hidden;
+  container: card-words-room / size;
+}
+[data-card-words-short] {
+  display: none;
+}
+@container card-words-room (max-height: 2.6em) {
+  [data-card-words-room] > p {
+    -webkit-line-clamp: 1;
+  }
+}
+/* On a phone the place line has no category, so it takes the short place whole. */
+@media (max-width: 639.98px) {
+  @container card-words-room (max-height: 2.6em) {
+    [data-card-words-room] > [data-gives-way] {
+      display: none;
+    }
+    [data-card-words-short] {
+      display: block;
+    }
+  }
+}
+
 /* Align within each row only. Older browsers get the same card without the
    alignment. Three shared rows: the photo, the words, the details (order,
-   price, time). A business card has four: its words are the name, then the
-   description down to the place line (`data-row-card-words`). It holds for
+   price, time). A business card has four: its words are the name with
+   the description, then the place line (`data-row-card-words`). It holds for
    every `grid` of cards, so a new list needs nothing (Sapir 26/12: ten of
    twelve business lists had been left out). A card says `data-row-card`, the
    box under its photo `data-row-card-body` with two children. The card is the
@@ -2288,6 +2343,49 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
     ) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 50% - 0.5rem)), 1fr));
   }
+}
+/* MEH-4467: one large card in a row, when the visitor chose it on a phone
+   (lib/card-view.js; <html data-card-view> is set before the first paint). Only
+   in a list that carries the choice (BusinessCardGrid.jsx), not in a shelf. */
+@media (max-width: 767.98px) {
+  html[data-card-view="large"] .grid[data-card-grid]:not([data-card-rail]) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+  }
+  html[data-card-view="large"] [data-card-grid] :is([data-testid="producer-card-media"], [data-card-skeleton-photo]) {
+    aspect-ratio: 4 / 3;
+  }
+  /* The one large card has room: the description is whole. */
+  html[data-card-view="large"] [data-card-grid] [data-card-words] {
+    block-size: auto;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-card-words-room] {
+    container-type: normal;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
+    -webkit-line-clamp: none;
+  }
+}
+/* The open place in the phone's bottom bar; a cart with items is green, so
+   there the fill is light. */
+.nav-open-fill {
+  background-color: rgb(45 38 22 / 0.06);
+}
+:root[data-theme="dark"] .nav-open-fill,
+html[data-has-cart] [data-testid="bottom-nav-cart"] .nav-open-fill,
+[data-testid="bottom-nav-cart"][data-filled="true"] .nav-open-fill {
+  background-color: rgb(255 255 255 / 0.14);
+}
+/* The view switch shows its choice from the first paint, filled. On the map
+   neither is chosen: the map is. */
+[data-view-option] [data-view-fill],
+html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-outline],
+html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-outline] {
+  display: none;
+}
+html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-fill],
+html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-fill] {
+  display: block;
 }
 [data-card-caption] {
   display: flex;
@@ -2365,6 +2463,12 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   [aria-current]:not([aria-current="false"]) {
     outline: 2px solid Highlight !important;
     outline-offset: -2px !important;
+  }
+  /* The phone's floating shapes have no border, only a shadow, and the fade behind
+     them is a gradient: both are dropped, so the list ran through the words. */
+  [data-floating-shadow] {
+    outline: 1px solid ButtonText;
+    background-color: Canvas;
   }
   /* An icon over a photo: black on a dark picture without its own ground. */
   [data-business-actions="photo"] .business-action,

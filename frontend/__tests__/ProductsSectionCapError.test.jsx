@@ -79,3 +79,40 @@ describe("AI-rejected product text (MEH-3261)", () => {
     expect(await screen.findByText(REJECTED)).toBeInTheDocument();
   });
 });
+
+// With many products the forms are a long way from the top of the list, and the
+// page moved the owner there, away from the photo or the button she had pressed.
+describe("the error is written beside what failed", () => {
+  const badFile = () => new File(["x"], "menu.txt", { type: "text/plain" });
+  const pick = () => fireEvent.change(screen.getByTestId("product-image-input"), { target: { files: [badFile()] } });
+  const inOrder = (...nodes) =>
+    nodes.slice(1).every((node, i) => nodes[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("a new product: the photo's error is by the photo, the save's by the button", async () => {
+    api.post.mockRejectedValue({ response: { status: 500, data: {} } });
+    await submitNewProduct();
+    const saveError = await screen.findByText(P.errors.save_failed);
+    expect(inOrder(screen.getByLabelText(P.form.name_label, { exact: false }), saveError, screen.getByText(P.add_submit_cta))).toBe(true);
+
+    pick();
+    const photoError = await screen.findByText(P.errors.upload_type);
+    expect(inOrder(screen.getByTestId("product-image-input"), photoError, screen.getByLabelText(P.form.name_label, { exact: false }))).toBe(true);
+    expect(screen.queryByText(P.errors.save_failed)).toBeNull();
+  });
+
+  it("an open product: the same, inside its own form", async () => {
+    api.get.mockResolvedValue({ data: [{ id: "p1", name: "לחם", price_min: 32, price_max: null }] });
+    api.put.mockRejectedValue({ response: { status: 500, data: {} } });
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <ProductsSection />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "לחם") }));
+    pick();
+    expect(inOrder(screen.getByTestId("product-image-input"), await screen.findByText(P.errors.upload_type), screen.getByLabelText(P.form.name_label, { exact: false }))).toBe(true);
+    fireEvent.click(screen.getByText(P.save_edit_cta));
+    const saveError = await screen.findByText(P.errors.save_failed);
+    expect(inOrder(screen.getByLabelText(P.form.name_label, { exact: false }), saveError, screen.getByText(P.save_edit_cta))).toBe(true);
+  });
+});

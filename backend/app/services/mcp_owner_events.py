@@ -35,12 +35,14 @@ from app.services.event_views import _serialize_many
 from app.schemas.events import EventCreate, EventUpdate
 from app.services.mcp_admin_draft_sections import _EVENT_PROPS
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names: the same list as a block is a clone of
 # mcp_owner_order_settings.py for clone-ratchet.
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply, _clear_list
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 
@@ -104,7 +106,7 @@ def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
     query = ctx.db.query(Event).filter(
         Event.id == event_id, Event.producer_id == ctx.session.producer.id
     )
-    event = (query.with_for_update() if lock else query).first()
+    event = (query.populate_existing().with_for_update() if lock else query).first()
     if event is None:
         raise ToolInputError("No event with that id in this business.")
     return event  # type: ignore[no-any-return]
@@ -150,10 +152,37 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         action = f"Cancel the event «{event.title}» (people signed up are told)"
     current = _event_views(db, [event])[0]
     if not _confirm_flag(arguments):
-        before = {key: current.get(key) for key in changes}
-        return _page_preview(
-            ctx, tool, action, args, before, changes, bound=_bound(current)
+        row = dry_run(
+            db,
+            lambda tasks: update_event_row(
+                db,
+                event,
+                validated,
+                actor=ctx.session.user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            lambda _: _event_views(db, [event])[0],
+            _http_message,
         )
+        # Not only what was sent: «none» as the sign-up also clears the stored
+        # cap and link, and she sees that before she says yes.
+        shown = [
+            k
+            for k in (*_FIELDS, *_ON_EDIT_ONLY)
+            if k in changes or row[k] != current[k]
+        ]
+        preview = _page_preview(
+            ctx,
+            tool,
+            action,
+            args,
+            {k: current[k] for k in shown},
+            {k: row[k] for k in shown},
+            bound=_bound(current),
+        )
+        note = kept_note(changes, row)
+        return {**preview, "note": note} if note else preview
     # The token binds the event as she saw it: an edit in the dashboard since
     # the preview is not overwritten on an old yes.
     event = _own_event(ctx, event.id, lock=True)
@@ -197,7 +226,23 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return int(db.query(Event).filter(Event.producer_id == producer.id).count())
 
     if not _confirm_flag(arguments):
-        return _page_preview(ctx, tool, action, args, {"events": count()}, args)
+        row = dry_run(
+            db,
+            lambda tasks: create_event_for(
+                db,
+                producer.id,
+                validated,
+                actor=user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            lambda out: out.model_dump(mode="json"),
+            _http_message,
+        )
+        after = {k: row.get(k, args[k]) for k in args}
+        preview = _page_preview(ctx, tool, action, args, {"events": count()}, after)
+        note = kept_note(args, after)
+        return {**preview, "note": note} if note else preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, {"events": count()}, token):
         db.rollback()

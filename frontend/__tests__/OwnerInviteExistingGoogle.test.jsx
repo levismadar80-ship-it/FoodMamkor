@@ -4,11 +4,13 @@
  * that was already signed in before the page keeps the code step, and a
  * Google sign-in the server refuses drops back to it.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 import api from "@/lib/api";
+import { registerApiErrorResolver } from "@/lib/errors";
 import OwnerInviteClient from "@/app/[locale]/owner-invite/OwnerInviteClient";
 
 const push = vi.fn();
@@ -50,9 +52,9 @@ const TOKEN = "t".repeat(43);
 const INVITE = { producer_name: "מאפיית הגבעה", email: null, requires_farmer_declaration: false, will_publish: false, preview: null };
 const ACCEPT = "/auth/owner-invite/accept-existing";
 
-function wrap() {
+function wrap(locale = "he") {
   return render(
-    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} onError={() => {}}>
       <OwnerInviteClient />
     </NextIntlClientProvider>,
   );
@@ -98,14 +100,21 @@ describe("owner invite — fresh Google sign-in instead of the code (MEH-3675)",
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("a Google sign-in the server refuses drops back to the code step with its reason", async () => {
-    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: "צריך לבקש קוד אימות ולהזין אותו." } } });
-    wrap();
+  it.each([
+    ["he", "צריך לבקש קוד אימות ולהזין אותו."],
+    ["en", "Request a verification code and enter it."],
+  ])("a Google sign-in the server refuses drops back to the code step with its reason (/%s)", async (locale, reason) => {
+    const detail = { code: "owner_invite_code_required", message: "צריך לבקש קוד אימות ולהזין אותו.", params: {} };
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail } } });
+    // What the layout registers once for the whole site.
+    registerApiErrorResolver((code) => (locale === "en" ? en : he).error.api[code]);
+    onTestFinished(() => registerApiErrorResolver(undefined));
+    wrap(locale);
     await signInWithGoogleHere();
     fireEvent.click(screen.getByTestId("owner-invite-consent"));
     fireEvent.submit(screen.getByTestId("owner-invite-existing-form"));
     expect(await screen.findByTestId("owner-invite-existing-send-code")).toBeTruthy();
-    expect(screen.getByTestId("owner-invite-existing-error").textContent).toContain("צריך לבקש קוד אימות");
+    expect(screen.getByTestId("owner-invite-existing-error").textContent).toContain(reason);
   });
 
   it("any other refusal keeps the Google sign-in (no code step forced on her)", async () => {

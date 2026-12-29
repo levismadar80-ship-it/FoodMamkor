@@ -13,7 +13,7 @@ import { saveCart, clearSavedCart } from "@/lib/order-cart-saved";
 
 vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
-  return { Link: (props) => <NextLink prefetch={false} {...props} /> };
+  return { Link: (props) => <NextLink {...props} prefetch={false} />, useRouter: () => ({ prefetch: () => {} }) };
 });
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));

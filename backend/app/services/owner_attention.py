@@ -41,6 +41,7 @@ from app.models.models import GroupBuy
 from app.services import billing_track
 from app.services.document_expiry_email import DAYS_BEFORE, kashrut_day
 from app.services.kashrut_status import kashrut_current
+from app.services.owner_products import product_count
 from app.services.page_contradictions import Contradiction, page_contradictions
 from app.services.page_payoffs import product_photo_counts
 from app.services.seller_details import needs_seller_number  # MEH-4467
@@ -169,12 +170,7 @@ def _pending_orders(db: Session, producer_id: UUID) -> int:
 
 def _products(db: Session, producer_id: UUID) -> int:
     # MEH-3430: a business with no products yet gets the menu-upload row.
-    n: Any = (
-        db.query(func.count(Product.id))
-        .filter(Product.producer_id == producer_id)
-        .scalar()
-    )
-    return int(n or 0)
+    return product_count(db, producer_id)
 
 
 def _products_no_photo(db: Session, producer_id: UUID) -> int:

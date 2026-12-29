@@ -230,8 +230,8 @@ class ParsedSource:
     # (1-based row number as the owner sees it in the sheet, reason code)
     row_errors: list[tuple[int, str]] = field(default_factory=list)
     row_errors_truncated: bool = False
-    # MEH-4467: source ids of rows that were there but not read (a stock word
-    # not known, rows past MAX_ROWS). The sync leaves their products as they
+    # MEH-4467: source ids of rows that were there but not read (an id too
+    # long, rows past MAX_ROWS). The sync leaves their products as they
     # are: a row it could not read is not a product that is gone.
     unread_ids: set[str] = field(default_factory=set)
     # More unread rows than MAX_UNREAD_IDS: nothing is marked gone this run.
@@ -295,8 +295,11 @@ def _source_id_of_row(row: list[str], columns: dict[str, int]) -> str | None:
     return _row_cell(row, columns, "external_id") or f"name:{_fold_spaces(name)}"
 
 
-def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
-    """One data row → an item, or the reason code it was skipped."""
+def _row_item(
+    row: list[str], columns: dict[str, int]
+) -> SourceItem | str | tuple[SourceItem, str]:
+    """One data row → an item, the reason code it was skipped, or an item
+    kept with the reason one of its cells was not read."""
 
     def cell(fld: str) -> str:
         return _row_cell(row, columns, fld)
@@ -307,19 +310,24 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
         return "missing_name"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
+    unread = None
     try:
         # No stock column: the file says nothing about stock (None).
         in_stock = _stock_word(cell("in_stock")) if "in_stock" in columns else None
     except _UnknownStock:
-        return "unknown_stock"
-    return SourceItem(
+        # Skipping the row would hide the product (missing = out of stock).
+        # Kept, it says nothing about stock, and the owner is told.
+        in_stock, unread = None, "unknown_stock"
+    item = SourceItem(
         external_id=ext,
         name=name,
         price=cell("price") or None,
         unit=cell("unit") or None,
         in_stock=in_stock,
         description=cell("description") or None,
+        stock_unread=unread is not None,
     )
+    return (item, unread) if unread else item
 
 
 def _ids_of_row(row: list[str], columns: dict[str, int]) -> list[str]:
@@ -351,6 +359,9 @@ def _take_row(
 ) -> None:
     """Read row `n` into `out`: an item, or a reported reason."""
     got = _row_item(row, columns)
+    unread = None
+    if isinstance(got, tuple):
+        got, unread = got
     if isinstance(got, SourceItem) and got.external_id in seen:
         got = "duplicate"
     if isinstance(got, str):
@@ -360,6 +371,8 @@ def _take_row(
         return
     seen.add(got.external_id)
     out.items.append(got)
+    if unread:
+        out.report(n, unread)
     # The row is kept (its stock still counts); only the price is not.
     if got.price and _parse_price(got.price) is None:
         out.report(n, "unknown_price")
@@ -367,7 +380,8 @@ def _take_row(
 
 def parse_csv(raw: bytes) -> ParsedSource:
     """CSV with a header row → SourceItem per row. A bad row is reported and
-    skipped; a file with no name column is refused whole.
+    skipped, a row whose stock word is not known is reported and kept; a file
+    with no name column is refused whole.
 
     The item's source id is the SKU column when the row has one, otherwise
     the product name: most small businesses keep no SKU, and the name is what

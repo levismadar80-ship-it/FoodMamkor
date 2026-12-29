@@ -201,4 +201,18 @@ describe("undo a product delete", () => {
     expect(names()).toEqual(["חלה", "לחם שיפון", "פוקצ'ה"]);
     expect(screen.getByText(P.errors.delete_failed)).toBeTruthy();
   });
+
+  it("deleting the same product again closes its «not deleted»; another product's stays", async () => {
+    api.delete.mockRejectedValue(new Error("500"));
+    await open();
+    remove("חלה");
+    await tick(UNDO_MS);
+    remove("לחם שיפון");
+    expect(screen.getByText(P.errors.delete_failed)).toBeTruthy();
+    await tick();
+    fireEvent.click(screen.getByTestId("toast-action"));
+    remove("חלה");
+    expect(screen.queryByText(P.errors.delete_failed)).toBeNull();
+    expect(screen.getByText(P.toast_deleted)).toBeTruthy();
+  });
 });

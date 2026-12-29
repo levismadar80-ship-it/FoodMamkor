@@ -20,6 +20,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.validation_messages import coded
+from app.api_errors import api_error_detail
 from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import cap_list
 from app.models.product_orders import (
@@ -38,6 +40,7 @@ from app.schemas.product_order_gift import (  # MEH-4876
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
+from app.schemas.identity_check import count_letters
 from app.services.sanitization import person_name
 
 Fulfilment = Literal["pickup", "delivery"]
@@ -46,15 +49,22 @@ Fulfilment = Literal["pickup", "delivery"]
 OrderFulfilment = Literal["pickup", "delivery", "shipping"]
 
 TOO_MANY_LINES_DETAIL = f"אפשר להזמין עד {PRODUCT_ORDER_MAX_LINES} מוצרים בהזמנה אחת"
-DUPLICATE_PRODUCT_DETAIL = "אותו מוצר מופיע פעמיים בהזמנה"
-NAME_DETAIL = "צריך למלא שם"
-DELIVERY_NEEDS_ADDRESS_DETAIL = "למשלוח צריך למלא עיר וכתובת"
-DELIVERY_NEEDS_CITY_DETAIL = "למשלוח צריך לבחור עיר"
-SHIPPING_NO_REPEAT_DETAIL = "משלוח לכל הארץ אי אפשר להזמין כל שבוע"
+DUPLICATE_PRODUCT_DETAIL = api_error_detail(
+    "order_duplicate_product", "אותו מוצר מופיע פעמיים בהזמנה"
+)
+NAME_DETAIL = api_error_detail("order_name_needed", "צריך למלא שם")
+DELIVERY_NEEDS_ADDRESS_DETAIL = api_error_detail(
+    "order_address_needed", "למשלוח צריך למלא עיר וכתובת"
+)
+DELIVERY_NEEDS_CITY_DETAIL = api_error_detail(
+    "order_city_needed", "למשלוח צריך לבחור עיר"
+)
+SHIPPING_NO_REPEAT_DETAIL = api_error_detail(
+    "order_shipping_no_repeat", "משלוח לכל הארץ אי אפשר להזמין כל שבוע"
+)
 PROPOSAL_EMPTY_DETAIL = "צריך להציע מועד אחר או סכום אחר"
 NOTE_DETAIL = "צריך לכתוב הסבר קצר"
 
-_LETTER = re.compile(r"[א-תa-zA-Z]")
 _MIN_NAME_LETTERS = 2
 _MIN_NOTE_LETTERS = 3
 
@@ -65,10 +75,15 @@ def _utc_second(value: datetime) -> datetime:
     return as_utc(value).replace(microsecond=0)
 
 
+_DIRECTION_OVERRIDES = re.compile(r"[\u202a-\u202e\u2066-\u2069]")
+
+
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
-    cleaned = " ".join(value.split())
+    # MEH-4467: a right-to-left override turns the rest of a WhatsApp or a plain
+    # text line around («050-1234567» reads backwards). No name needs one.
+    cleaned = " ".join(_DIRECTION_OVERRIDES.sub("", value).split())
     return cleaned or None
 
 
@@ -84,7 +99,7 @@ class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     producer_id: UUID
-    phone: str = Field(..., min_length=9, max_length=20)
+    phone: str = Field(..., max_length=20)
 
 
 class PhoneKnownIn(BaseModel):
@@ -128,7 +143,7 @@ def _no_twin_lines(items: list[OrderLineIn]) -> None:
         for line in items
     ]
     if len(set(keys)) != len(keys):
-        raise ValueError(DUPLICATE_PRODUCT_DETAIL)
+        raise coded(DUPLICATE_PRODUCT_DETAIL)
 
 
 class OrderCreateIn(BaseModel):
@@ -141,7 +156,7 @@ class OrderCreateIn(BaseModel):
     fulfilment: OrderFulfilment
     slot_start: datetime
     customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
-    phone: str = Field(..., min_length=9, max_length=20)
+    phone: str = Field(..., max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
@@ -200,9 +215,9 @@ class OrderCreateIn(BaseModel):
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = person_name(value)  # MEH-4900
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
-            raise ValueError(NAME_DETAIL)
+        cleaned = person_name(_clean(value) or "")  # MEH-4900
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
+            raise coded(NAME_DETAIL)
         return cleaned
 
     @field_validator("delivery_city", "delivery_address", "note")
@@ -217,15 +232,15 @@ class OrderCreateIn(BaseModel):
         if self.fulfilment in ("delivery", "shipping") and not (
             self.delivery_city and self.delivery_address
         ):
-            raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
+            raise coded(DELIVERY_NEEDS_ADDRESS_DETAIL)
         if self.fulfilment == "shipping" and self.repeat_weekly:
-            raise ValueError(SHIPPING_NO_REPEAT_DETAIL)
+            raise coded(SHIPPING_NO_REPEAT_DETAIL)
         if self.gift is not None:
             if self.fulfilment == "pickup":
-                raise ValueError(GIFT_NEEDS_DELIVERY_DETAIL)
+                raise coded(GIFT_NEEDS_DELIVERY_DETAIL)
             # A repeat keeps the buyer's own details, not a recipient's.
             if self.repeat_weekly:
-                raise ValueError(GIFT_NO_REPEAT_DETAIL)
+                raise coded(GIFT_NO_REPEAT_DETAIL)
         return self
 
 
@@ -255,7 +270,7 @@ class OrderQuoteIn(BaseModel):
     def _whole_quote(self) -> "OrderQuoteIn":
         _no_twin_lines(self.items)
         if self.fulfilment == "delivery" and not self.delivery_city:
-            raise ValueError(DELIVERY_NEEDS_CITY_DETAIL)
+            raise coded(DELIVERY_NEEDS_CITY_DETAIL)
         return self
 
 
@@ -397,6 +412,15 @@ class OwnerPunchCardOut(BaseModel):
     last_gift_order_id: UUID | None = None
 
 
+class RemovedItemOut(BaseModel):
+    """MEH-4467: a line «נגמר» took off an order, as it was ordered."""
+
+    name: str
+    variant_name: str | None = None
+    qty: int
+    price_unit: str = "unit"
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -431,6 +455,8 @@ class BuyerOrderOut(_OrderOut):
     cant_come: bool = False
     # MEH-4858: the business's board showed it while it was pending.
     seen_by_business: bool = False
+    # MEH-4467: what ran out and came off this order; [] = nothing.
+    removed_items: list[RemovedItemOut] = []
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at
@@ -703,7 +729,7 @@ class ProposeChangeIn(BaseModel):
     @classmethod
     def _explained(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
             raise ValueError(NOTE_DETAIL)
         return cleaned
 

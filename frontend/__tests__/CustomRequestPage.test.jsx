@@ -223,7 +223,7 @@ describe("the custom request form", () => {
     }
   });
 
-  it("a signed-in buyer's photo uploads through /upload/image and shows with a remove button", async () => {
+  it("a signed-in buyer's photo uploads through /upload/person-photo/orders and shows with a remove button", async () => {
     auth.value = { user: { name: "דנה לוי" } };
     vi.mocked(api.post).mockResolvedValue({ data: { url: "https://res.cloudinary.com/x/image/upload/cake.jpg" } });
     open();
@@ -231,7 +231,7 @@ describe("the custom request form", () => {
     const file = new File(["x"], "cake.jpg", { type: "image/jpeg" });
     fireEvent.change(screen.getByTestId("custom-request-photo-input"), { target: { files: [file] } });
     expect(await screen.findByTestId("custom-request-photo-remove")).toBeTruthy();
-    expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/upload/image");
+    expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/upload/person-photo/orders");
   });
 });
 

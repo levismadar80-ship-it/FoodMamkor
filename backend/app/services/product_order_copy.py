@@ -40,6 +40,18 @@ FULFILMENT = {
 }
 # MEH-4293: a parcel has no hand-over hour; its slot is the day it leaves.
 SHIPPING_DAY = "(יום יציאת החבילה)"
+# In a WhatsApp: the place of a pickup, and a day whose hour is not agreed yet.
+PICKUP_AT = "איסוף מהכתובת {address}"
+HOUR_OPEN = "השעה בתיאום"
+# Our answer when the buyer taps a button in the reminder (product_order_arrival).
+ARRIVAL_THANKS = "תודה, בית העסק {business_name} יודע שאתם מגיעים."
+ARRIVAL_CANT = (
+    "קיבלנו. ההזמנה עדיין שמורה, ובית העסק {business_name} יחזור אליכם "
+    "כדי לתאם מועד אחר."
+)
+ARRIVAL_NOT_OPEN = (
+    "ההזמנה שלכם מבית העסק {business_name} כבר לא פעילה. לכל הפרטים: {link}"
+)
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 # MEH-3593: the place's «הוראות איסוף», in the rescue email's words
@@ -342,6 +354,15 @@ NO_SHOW_BODY = (
     "לפרטי ההזמנה: {link}"
 )
 
+# MEH-4467: nobody «comes» to a delivery; the business comes to her.
+NO_SHOW_DELIVERY_SUBJECT = "בית העסק {business_name} סימן שההזמנה לא נמסרה לכם"
+NO_SHOW_DELIVERY_BODY = (
+    "בית העסק {business_name} סימן שההזמנה במשלוח ל{day} לא נמסרה לכם.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} כאלה בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהייתם בכתובת, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
 
 TIMES_TWICE = "פעמיים"  # Hebrew has a word for «twice», and so has English
 TIMES = "{count} פעמים"
@@ -360,16 +381,36 @@ def town(name: str) -> str:
     return name
 
 
-def no_show_text(  # noqa: PLR0913 — the five facts the email states, + the language
-    name: str, day: str, link: str, limit: int, days: int, words: Any = None
+def no_show_text(  # noqa: PLR0913 — the facts the email names, + the language
+    name: str,
+    day: str,
+    link: str,
+    limit: int,
+    days: int,
+    delivery: bool = False,
+    words: Any = None,
 ) -> tuple[str, str]:
     """Subject and body of the «לא הגיע» email (MEH-3180)."""
     words = words or _HEBREW
     times = words.TIMES_TWICE if limit == 2 else words.TIMES.format(count=limit)
-    body = words.NO_SHOW_BODY.format(
-        business_name=name, day=day, link=link, times=times, days=days
-    )
-    return str(words.NO_SHOW_SUBJECT.format(business_name=name)), str(body)
+    subject = words.NO_SHOW_DELIVERY_SUBJECT if delivery else words.NO_SHOW_SUBJECT
+    text = words.NO_SHOW_DELIVERY_BODY if delivery else words.NO_SHOW_BODY
+    body = text.format(business_name=name, day=day, link=link, times=times, days=days)
+    return str(subject.format(business_name=name)), str(body)
+
+
+# MEH-4467 («נגמר» on an order already confirmed): the buyer with an account.
+ITEMS_REMOVED_SUBJECT = "שינוי בהזמנה שלכם מ{business_name}"
+ITEMS_REMOVED_BODY = (
+    "חלק ממה שהזמנתם מ{business_name} אזל, ולכן הוא הוסר מההזמנה:\n"
+    "{removed}\n\n"
+    "שאר ההזמנה ל{day} נשארת כמו שהיא. {total}\n"
+    "{cancel}"
+    "אם תרצו משהו אחר במקום, אפשר לכתוב לבית העסק מעמוד ההזמנה.\n"
+    "לפרטי ההזמנה: {link}"
+)
+ITEMS_REMOVED_TOTAL = "הסכום החדש: {approx}{total}" + _SUM + "."
+ITEMS_REMOVED_UP_TO = "עד "
 
 
 def item_line_text(

@@ -286,7 +286,7 @@ export function ContactChannelsCard({
         </InlineMessage>
       )}
 
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={handleSave} disabled={!dirty} className="mt-4" />
     </div>
   );
 }

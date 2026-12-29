@@ -7,11 +7,11 @@ any error or missing configuration) so the caller can return its own
 401 with the appropriate provider-specific error message.
 
 upload_google_avatar_or_none downloads a Google profile picture and
-re-hosts it on Cloudinary. Fail-open by design — Cloudinary or network
+keeps our own copy in R2 (MEH-4837). Fail-open by design — R2 or network
 errors return None so OAuth login is never blocked.
 
 Lazy imports of the optional provider deps (jwt, google.oauth2, httpx,
-cloudinary, requests) live INSIDE the try blocks so a missing optional
+requests) live INSIDE the try blocks so a missing optional
 dep gracefully fails to None instead of breaking import time.
 
 MEH-440-followup hardening on top of the verbatim port:
@@ -32,13 +32,12 @@ MEH-440-followup hardening on top of the verbatim port:
 from typing import Any, cast, TYPE_CHECKING
 import logging
 import re
+import secrets
 import time
-import uuid
 from urllib.parse import urlsplit
 
-from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
-from app.services.image_mirror import schedule_mirror  # MEH-4190
+from app.services.image_mirror import r2_configured  # MEH-4837
 
 if TYPE_CHECKING:
     from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
@@ -73,23 +72,23 @@ def _is_google_photo(url: str) -> bool:
 
 
 def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
-    """Download a Google profile picture and re-host it on Cloudinary.
+    """Download a Google profile picture and keep our own copy in R2 (MEH-4837).
 
     Fail-open: any network or API error returns None so OAuth login is
-    never blocked. Returns the Cloudinary secure_url on success, or
-    picture_url unchanged when Cloudinary is not configured (dev only).
+    never blocked. Returns our URL on success, or picture_url unchanged when
+    R2 is not configured (dev only).
     """
     if not picture_url:
         return None
     if not _is_google_photo(picture_url):
         logger.warning("Google avatar is not on Google's photo host, skipped")
         return None
-    if not settings.cloudinary_cloud_name:
-        return picture_url  # dev fallback — Cloudinary not wired up
+    if not r2_configured():
+        return picture_url  # dev fallback — R2 not wired up
     try:
         import httpx
-        import cloudinary
-        import cloudinary.uploader
+
+        from app.services import people_photos, review_photos
 
         # MEH-440-followup: stream + early-abort on size cap so a
         # hostile or misconfigured URL can't waste arbitrary memory.
@@ -104,20 +103,15 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
                         MAX_AVATAR_BYTES,
                     )
                     return None
-        configure_cloudinary()
-        result = cloudinary.uploader.upload(
-            bytes(contents),
-            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
-            folder="mehamakor/avatars",
-            public_id=uuid.uuid4().hex,
-            resource_type="image",
-            transformation=[
-                {"width": 400, "height": 400, "crop": "fill", "gravity": "face"}
-            ],
+        square = people_photos.clean_photo(
+            bytes(contents), "google", people_photos.AVATARS
         )
-        url = cast(str | None, result["secure_url"])
-        schedule_mirror(url)  # MEH-4190
-        return url
+        if square is None:
+            raise review_photos.Unreadable("google")
+        # No account exists yet, so the owner part of the id is random; a later
+        # change of photo compares URLs and does not need it.
+        pid = people_photos.new_id(people_photos.AVATARS, secrets.token_hex(10))
+        return people_photos.store(pid, square)
     except Exception as exc:  # noqa: BLE001 — a photo never blocks sign-in
         # The type only: an httpx error prints the address of her photo.
         logger.warning(

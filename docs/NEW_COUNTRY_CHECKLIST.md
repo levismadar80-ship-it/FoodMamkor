@@ -116,6 +116,15 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       new language picks it in WhatsApp Manager, nothing to write). Two names
       carry the language (`vacation_response_he_v3`, `favorite_alert_he_v1`)
       and need a language-free name for a new language.
+- [ ] **Another language for buyers, in the same country (27/12/2026).** The
+      emails and WhatsApp of an order need texts only: a texts file, one entry
+      in `backend/app/data/site_languages.py`, and the language's dict in
+      `whatsapp_template_bodies.py`. `tests/test_a_new_language.py` adds a
+      made-up language that way and reads every message. The site's screens
+      need `frontend/messages/<code>.json`, `frontend/i18n/routing.js`, a
+      language menu instead of the two-way switch (`LanguageToggle.jsx`), and
+      the places that ask «is it `en`?»: 44 in 36 files on 27/12 (`grep -rnE
+      "locale *[!=]== *[\"'](en|he)" frontend/{app,components,lib}`).
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).
 - [ ] **Accounts:** Google Business Profile, Meta / Instagram, analytics, ads

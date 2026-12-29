@@ -804,13 +804,13 @@ describe("ReviewsSection — loading state (MEH-2606)", () => {
 
   // MEH-3871: the «הצג עוד» row is held while the list loads only when more
   // reviews are coming than the list opens with — so its arrival moves nothing.
-  it("show-more slot while loading: held for 3+ reviews, absent for 2 or fewer", async () => {
+  it("show-more slot while loading: held for 4+ reviews, absent for 3 or fewer", async () => {
     apiMock.get.mockReturnValue(new Promise(() => {})); // never resolves
-    const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={3} />);
+    const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={4} />);
     await screen.findByRole("status");
     expect(screen.getByTestId("reviews-show-more-slot")).toHaveAttribute("aria-hidden", "true");
     unmount();
-    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={2} />);
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={3} />);
     await screen.findByRole("status");
     expect(screen.queryByTestId("reviews-show-more-slot")).toBeNull();
   });
@@ -947,7 +947,7 @@ describe("ReviewsSection — own review found by is_mine (MEH-3221)", () => {
 
 describe("ReviewsSection — the initial on a seed tint (MEH-2833 board 4)", () => {
   // Same recipe as the component: seed colour mixed into the page cream.
-  const CREAM = [0xf5, 0xf0, 0xe8];
+  const CREAM = [0xfb, 0xf8, 0xf2];
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (h, a) => hexRgb(h).map((v, i) => Math.round(v * a + CREAM[i] * (1 - a)));
   const lum = (c) => {
@@ -1487,7 +1487,8 @@ describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
     await waitFor(() => expect(shown()).toBe(TOTAL));
   });
 
-  it.each([1, 2])("%i reviews: no button", async (n) => {
+  // Three: the third is shown, a button that hides one row saves nothing.
+  it.each([1, 2, 3])("%i reviews: all shown, no button", async (n) => {
     mockReviews(all.slice(0, n));
     render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={n} />);
     await screen.findByText(row(1).body);

@@ -14,21 +14,19 @@ Related:  backend/app/models/catalog.py (ProducerLocation),
 History:  MEH-4423 (creation).
 """
 
-import re
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.limits import cap_list
 from app.services.sanitization import sanitize_text
+from app.schemas.identity_check import count_letters
 
 MAX_MARKET_STANDS = 5
 MAX_MARKET_STANDS_DETAIL = f"אפשר לרשום עד {MAX_MARKET_STANDS} דוכנים"
 MARKET_STAND_LABEL_DETAIL = "שם השוק צריך לכלול לפחות 3 אותיות"
 MARKET_STAND_CITY_DETAIL = "יש לבחור את העיר של השוק"
 MARKET_STAND_REQUIRED_DETAIL = "סימנתם «מוכרים בשוק». הוסיפו לפחות שוק אחד"
-# MEH-555 pattern: letters counted after strip.
-_LETTER = re.compile(r"[א-תa-zA-Z]")
 
 
 class MarketStandIn(BaseModel):
@@ -40,7 +38,7 @@ class MarketStandIn(BaseModel):
     @classmethod
     def _label_letters(cls, v: str) -> str:
         cleaned = (sanitize_text(v, max_length=120) or "").strip()
-        if len(_LETTER.findall(cleaned)) < 3:
+        if count_letters(cleaned) < 3:
             raise ValueError(MARKET_STAND_LABEL_DETAIL)
         return cleaned
 
@@ -48,7 +46,7 @@ class MarketStandIn(BaseModel):
     @classmethod
     def _city_required(cls, v: str) -> str:
         cleaned = (sanitize_text(v, max_length=100) or "").strip()
-        if not _LETTER.search(cleaned):
+        if not count_letters(cleaned):
             raise ValueError(MARKET_STAND_CITY_DETAIL)
         return cleaned
 

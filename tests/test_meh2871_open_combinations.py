@@ -278,7 +278,7 @@ class TestEmailWithoutADate:
         monkeypatch.setattr(
             registration_emails,
             "_send_lines",
-            lambda to, subject, lines, **kw: got.update(lines=lines),
+            lambda to, subject, lines, locale, **kw: got.update(lines=lines),
         )
         sender(
             "x@example.com",

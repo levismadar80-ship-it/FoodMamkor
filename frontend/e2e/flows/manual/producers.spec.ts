@@ -66,8 +66,7 @@ import { heAxisCopy } from "../_axis-label";
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `producer-card`, `badge-overflow`, `badge-overflow-popover` (+
- *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window` (+
- *           `-closed`),
+ *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window`,
  *           `card-rating`, `location-line`, `header-filters-button`,
  *           `chip-<key>`, `active-search-chip`. Added under this chunk
  *           (attribute-only, ProducersClient.jsx): `producers-search-form`,
@@ -135,7 +134,7 @@ const FIXED_DAY_KEY = "wednesday"; // lib/order-window-status.js ORDER_DAY_KEYS[
 // ── copy ────────────────────────────────────────────────────────────────────
 const P_HE = he.producers;
 const P_EN = en.producers;
-const ORDERS_OPEN_HE = he.producer.detail.header.status.orders_open;
+const ORDERS_OPEN_HE = he.producer.card.open_until;
 const OVERFLOW_HE = he.producer.card.badges;
 const OVERFLOW_EN = en.producer.card.badges;
 const BADGE_ROW_ARIA = he.producer.badge_row.aria;
@@ -238,7 +237,8 @@ const P_BADGES = producer(1, "מחלבת הגבעה", {
   grass_fed: true,
   has_gluten_free_products: true,
   has_vegetarian_products: true,
-  trust_tier: 4,
+  // Not 4: a tier-4 mark takes one of the two places on the photo (Sapir 28/12).
+  trust_tier: 3,
   reviews_count: 5,
   avg_rating: 4.5,
   order_window: {
@@ -439,7 +439,7 @@ const cardOf = (page: Page, p: Producer) =>
     .filter({ has: page.getByRole("heading", { level: 3, name: p.name, exact: true }) });
 const categoryChip = (page: Page, name: string) =>
   scope(page).getByTestId("producers-category-row").getByRole("button", { name, exact: true });
-const allChip = (page: Page) => categoryChip(page, P_HE.filters.category_all);
+const allChip = (page: Page) => categoryChip(page, P_HE.filters.category_all_short);
 const overflowPanel = (page: Page) => page.getByTestId("badge-overflow-popover"); // portalled — unscoped
 const query = (page: Page) => new URL(page.url()).searchParams;
 
@@ -715,7 +715,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     // in both worlds: «הכל» is the ONLY pressed chip in the row.
     const pressed = scope(page).getByTestId("producers-category-row").getByRole("button", { pressed: true });
     await expect(pressed).toHaveCount(1);
-    await expect(pressed).toHaveText(P_HE.filters.category_all);
+    await expect(pressed).toHaveText(P_HE.filters.category_all_short);
   });
 });
 
@@ -745,10 +745,10 @@ test.describe("manual › one selected look for every chip (MEH-1452, MEH-3080)"
     // name ellipsizes instead of widening the chip), so "no glyph" is the
     // aria-hidden glyph slot, not any span.
     await expect(allChip(page).locator("span[aria-hidden]")).toHaveCount(0);
-    // The ellipsis is for an unusually long name only: «כל הקטגוריות» is
+    // The ellipsis is for an unusually long name only: «הכול» is
     // never cut (a %-based cap once resolved against the content-sized row
     // on phones and showed «כל …»).
-    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all);
+    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all_short);
     await expect(allLabel).toHaveCount(1);
     expect(await allLabel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
@@ -1073,14 +1073,14 @@ test.describe("manual › overlay closes on scroll (MEH-1871)", () => {
 test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () => {
   // MT:MEH-1880:1 — open now → «פתוח להזמנות · עד HH:MM» with the CURRENT
   //   range's real close time (5:31, not the day's last 13:00).
-  // MT:MEH-1880:2 — closed now → no open line. Since 09/12 (Sapir's
-  //   decision card) the page's closed copy shows instead (card-order-window-closed).
+  // MT:MEH-1880:2 — closed now → nothing on the card (Sapir 28/12); the
+  //   business page says when it opens.
   // MT:MEH-1880:3 — no window → no line.
   // MT:MEH-1880:4 — vacation with an open window → no line (vacation wins).
-  // MT:MEH-1880:5 — between two ranges of the same day → the closed line.
+  // MT:MEH-1880:5 — between two ranges of the same day → nothing.
   // MT:MEH-1880:7 — the time is HH:MM, not reversed. DRIFT: the row quotes
   //   «05:31»; lib/time-format.js humanTime strips the leading zero → «5:31».
-  test("fixed clock 03:00 IL: the open card says «עד 5:31»; the between-ranges card shows the closed line; windowless / vacation cards say nothing", async ({
+  test("fixed clock 03:00 IL: the open card says «עד 5:31»; the between-ranges, windowless and vacation cards do not", async ({
     page,
   }) => {
     await gotoFiltered(page);
@@ -1094,12 +1094,7 @@ test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () 
       // The rest of the card is intact — the location line still renders.
       await expect(card.getByTestId("location-line")).toHaveCount(1);
     }
-    // 09/12 (Sapir's decision card): a closed window shows the page's closed
-    // line instead of nothing; no window and vacation still show none.
-    await expect(cardOf(page, P_CLOSED_BETWEEN).getByTestId("card-order-window-closed")).toHaveCount(1);
-    for (const p of [P_NO_WINDOW, P_VACATION]) {
-      await expect(cardOf(page, p).getByTestId("card-order-window-closed")).toHaveCount(0);
-    }
+    await expect(cardOf(page, P_VACATION).getByTestId("card-vacation")).toHaveCount(1);
   });
 
   // MT:MEH-1880:6 — mobile: the line may wrap, but the time stays fully

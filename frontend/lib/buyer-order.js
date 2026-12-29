@@ -23,10 +23,11 @@ import {
   ReportOwnOrderProductOrdersStatusReportPostResponse,
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
-const TOKEN_MIN = 20;
-const TOKEN_MAX = 100;
+const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
+const TOKEN_MAX = SHARED.field_range.BuyerRefIn.token.max;
 
 /**
  * The token from `#t=…`, or null. Read from the hash so it never reached a
@@ -136,7 +137,7 @@ function headlineOf(order) {
     expired: "expired",
     // MEH-3976: not «בוטלה»; she was marked as not coming. When she can answer
     // on this page (MEH-3180) it does not send her to the business.
-    no_show: order.answer_options?.length ? "no_show_ask" : "no_show",
+    no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";

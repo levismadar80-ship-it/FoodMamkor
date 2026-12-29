@@ -50,6 +50,7 @@ PUT /events/{event_id}	image_url	no: photos are added in the dashboard (Sapir 13
 PUT /events/{event_id}	lat	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
 PUT /events/{event_id}	lng	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
 PUT /experiences/{experience_id}	address	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	cancels_people	no: the tool fills it with the number of people its preview showed
 PUT /experiences/{experience_id}	course_meetings	todo: a course of several meetings
 PUT /experiences/{experience_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
 PUT /experiences/{experience_id}	is_recurring	todo: turn a one-time workshop into a recurring one

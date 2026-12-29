@@ -106,6 +106,30 @@ of log level:
 Never log raw JWT tokens, passwords, or API keys as positional args — the
 redaction processor only checks keyword argument names.
 
+## Security events (MEH-4861)
+
+`backend/app/logging_config.py` writes these. To see who tried to get in or was
+refused, search Railway's log for `refused` or `session_opened`.
+
+| `event` | When | Fields |
+|---|---|---|
+| `refused` | any 403 or 429; a 401 on a sign-in route (`POST /auth/…`, not refresh or logout) | `status`, `method`, `route` (the template, `/orders/{order_id}`), `user_id` when a token was sent, or when the wrong password was for an account that exists, `request_id` |
+| `session_opened` | a session opens: password, Google, Apple, passkey, sign-up, owner invite, the email link; also this device's new session after «sign out everywhere». A refresh writes none, and neither does this device's new session after a password or email change | `user_id`, `role`, `request_id` |
+
+The `user_id` of a `refused` line is the one written in the token that was sent. The signature is checked, but the token may have expired or been signed out, so read it as «whose token», not «who was signed in». On a wrong password it is the account that was tried.
+
+Another business's order or product usually answers 404, so that its existence is not told; such an answer writes no line here.
+
+No email, name, phone or IP address is written. An ordinary 401 (an expired token, a page
+opened signed out) is not logged, because every visit makes some.
+
+**The access log keeps no token.** Some links carry one in the address (cancel
+a registration, unsubscribe, a shared favourites list). `AccessLogTokenFilter`
+runs `redact_url_tokens` (`utils/pii.py`, the same list Sentry uses) over
+uvicorn's line, so it prints `[token]`. A new link with a token needs its
+pattern there; `tests/test_meh4861_security_log.py` reads the routes and fails
+without it. Railway's own edge log is not ours to change.
+
 ## Request correlation
 
 Every request gets an `X-Request-ID` header (UUID). The header is:

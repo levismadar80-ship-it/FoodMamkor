@@ -3,13 +3,16 @@
  * failed read, so on a weak connection an owner was told her event is gone.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
+import { getToasts } from "@/lib/toast";
+import he from "@/messages/he.json";
 import EditEventPage from "@/app/[locale]/producer/dashboard/events/[id]/edit/page";
 import EditExperiencePage from "@/app/[locale]/producer/dashboard/experiences/[id]/edit/page";
 import EditRecipePage from "@/app/[locale]/producer/dashboard/recipes/[id]/edit/page";
 
 const push = vi.fn();
+const eventForm = vi.hoisted(() => ({ onSuccess: () => {} }));
 const auth = vi.hoisted(() => ({ value: { user: { role: "producer" }, loading: false } }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth.value }));
@@ -20,7 +23,12 @@ vi.mock("@/i18n/navigation", () => {
 });
 vi.mock("next-intl", () => ({ useTranslations: (/** @type {string} */ ns) => (/** @type {string} */ k) => `${ns}.${k}` }));
 vi.mock("@/components/ui/DashboardPage", () => ({ default: ({ children }) => <main>{children}</main> }));
-vi.mock("@/components/EventForm", () => ({ default: ({ initial }) => <p>form {initial.title}</p> }));
+vi.mock("@/components/EventForm", () => ({
+  default: ({ initial, onSuccess }) => {
+    eventForm.onSuccess = onSuccess;
+    return <p>form {initial.title}</p>;
+  },
+}));
 vi.mock("@/components/ExperienceForm", () => ({ default: ({ initial }) => <p>form {initial.title}</p> }));
 vi.mock("@/components/RecipeForm", () => ({ default: ({ initial }) => <p>form {initial.title}</p> }));
 
@@ -61,4 +69,14 @@ describe.each(SCREENS)("edit %s", (_name, Page, path, missing) => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
     expect(api.get).not.toHaveBeenCalled();
   });
+});
+
+it("an edited event is told as updated on the way back to the list", async () => {
+  api.get.mockResolvedValue({ data: { title: "כותרת" } });
+  render(<EditEventPage />);
+  await screen.findByText("form כותרת");
+  act(() => eventForm.onSuccess());
+  expect(getToasts().map((toast) => [toast.type, toast.message])).toEqual([["success", "dashboard.producer.manage_events.toast_updated"]]);
+  expect(push).toHaveBeenCalledWith("/producer/dashboard/events");
+  expect(he.dashboard.producer.manage_events.toast_updated).toBe("האירוע עודכן");
 });

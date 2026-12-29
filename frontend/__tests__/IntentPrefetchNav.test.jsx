@@ -32,7 +32,7 @@ vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => true, useE
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false, useExperiencesNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@phosphor-icons/react", () => ({
-  House: () => null, MapTrifold: () => null, Flower: () => null,
+  House: () => null, MapTrifold: () => null, Tag: () => null, Flower: () => null,
   CalendarBlank: () => null, ShoppingBag: () => null, ShoppingCartSimple: () => null, Basket: () => null, ShoppingBagOpen: () => null, User: () => null,
 }));
 vi.mock("@/components/AccountSheet", () => ({ default: () => null }));
@@ -50,11 +50,11 @@ describe("bottom nav — prefetch on intent (MEH-3628)", () => {
 
   it("a touch on a tab starts loading exactly that tab's page", () => {
     const { container } = render(<BottomNav />);
-    const tab = container.querySelector('nav a[href="/events"]');
+    const tab = container.querySelector('nav a[href="/map"]');
     expect(tab).not.toBeNull();
     fireEvent.touchStart(tab);
     expect(prefetch).toHaveBeenCalledTimes(1);
-    expect(prefetch).toHaveBeenCalledWith("/events");
+    expect(prefetch).toHaveBeenCalledWith("/map");
   });
 
   it("every link tab except the open one carries the intent prefetch", () => {
@@ -63,7 +63,7 @@ describe("bottom nav — prefetch on intent (MEH-3628)", () => {
     const open = tabs.filter((a) => a.getAttribute("aria-current") === "page");
     const others = tabs.filter((a) => a.getAttribute("aria-current") !== "page");
     expect(open.map((a) => a.getAttribute("href"))).toEqual(["/"]);
-    expect(others.map((a) => a.getAttribute("href"))).toEqual(["/events", "/cart"]);
+    expect(others.map((a) => a.getAttribute("href"))).toEqual(["/map", "/cart"]);
     for (const a of tabs) fireEvent.pointerEnter(a);
     expect(prefetch.mock.calls.map(([h]) => h).sort()).toEqual(others.map((a) => a.getAttribute("href")).sort());
   });

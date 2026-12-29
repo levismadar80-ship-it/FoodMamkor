@@ -18,7 +18,7 @@
 1 backend/app/routers/page_fill.py
 1 backend/app/routers/page_freshness.py
 14 backend/app/routers/producer_claim.py
-6 backend/app/routers/producer_draft_preview.py
+5 backend/app/routers/producer_draft_preview.py
 6 backend/app/routers/producer_google_profile.py
 2 backend/app/routers/producer_me_locations.py
 6 backend/app/routers/producer_me_review.py
@@ -33,7 +33,6 @@
 1 backend/app/routers/product_describe.py
 1 backend/app/routers/product_order_notes.py
 4 backend/app/routers/product_order_offer.py
-3 backend/app/routers/product_restock.py
 1 backend/app/routers/product_variants.py
 9 backend/app/routers/registrations.py
 1 backend/app/routers/report_info.py
@@ -42,7 +41,7 @@
 2 backend/app/routers/review_reply_suggest.py
 12 backend/app/routers/reviews.py
 2 backend/app/routers/saved_items.py
-10 backend/app/routers/upload.py
+8 backend/app/routers/upload.py
 7 backend/app/routers/users_me.py
 1 backend/app/services/approved_edit_moderation.py
 1 backend/app/services/capabilities.py
@@ -65,11 +64,8 @@
 1 backend/app/services/producer_detail.py
 4 backend/app/services/producer_me_writes.py
 1 backend/app/services/product_import.py
-7 backend/app/services/product_order_actions.py
-2 backend/app/services/product_order_create.py
-2 backend/app/services/product_order_guards.py
-3 backend/app/services/product_order_phone.py
-5 backend/app/services/product_order_repeat.py
+4 backend/app/services/product_order_actions.py
+1 backend/app/services/product_order_guards.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py
 1 backend/app/services/resend_verify_cap.py

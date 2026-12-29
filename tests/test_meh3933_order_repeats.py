@@ -217,6 +217,69 @@ def test_when_due_one_order_is_made_and_a_second_run_makes_none(client, db, flag
     assert repeat.last_slot_start == start and repeat.skipped_in_row == 0
 
 
+def test_a_week_moved_onto_the_next_one_is_that_weeks_order(client, db, flag_on, sent):
+    """MEH-4467: the two sides agreed to move this week's order exactly a week
+    ahead, and the job made a second order for the same day."""
+    shop = Shop(db)
+    assert _order(client, shop, sent).status_code == 201
+    [repeat] = _repeats(db, shop)
+    start = rep.next_slot_start(repeat.last_slot_start)
+    [order] = _orders(db, shop)
+    order.status = "confirmed"
+    # Another hour of that day is still that week's order.
+    order.slot_start = start + timedelta(hours=1)
+    order.slot_end = start + timedelta(hours=2)
+    db.commit()
+    _to_due(repeat)
+    counters = rep.run_due(db, now=_Clock.now)
+    assert (counters.made, counters.skipped, counters.errors) == (1, 0, [])
+    assert len(_orders(db, shop)) == 1
+    [repeat] = _repeats(db, shop)
+    assert (repeat.last_slot_start, repeat.skipped_in_row) == (start, 0)
+
+
+def test_a_moved_week_that_was_cancelled_leaves_room_for_the_next(client, db, flag_on, sent):
+    shop = Shop(db)
+    assert _order(client, shop, sent).status_code == 201
+    [repeat] = _repeats(db, shop)
+    start = rep.next_slot_start(repeat.last_slot_start)
+    [order] = _orders(db, shop)
+    order.status, order.slot_start = "cancelled", start
+    order.slot_end = start + timedelta(hours=1)
+    db.commit()
+    _to_due(repeat)
+    assert rep.run_due(db, now=_Clock.now).made == 1
+    assert sorted(o.status for o in _orders(db, shop)) == ["cancelled", "pending"]
+
+
+def test_an_open_proposal_onto_next_week_waits_for_the_answer(client, db, flag_on, sent):
+    """The buyer may still say yes after this week's hour has begun: until she
+    answers, next week is not ordered, and nothing is counted as skipped."""
+    shop = Shop(db)
+    assert _order(client, shop, sent).status_code == 201
+    [repeat] = _repeats(db, shop)
+    start = rep.next_slot_start(repeat.last_slot_start)
+    [order] = _orders(db, shop)
+    order.status, order.proposed_slot_start = "change_proposed", start
+    order.proposed_slot_end = start + timedelta(hours=1)
+    db.commit()
+    _to_due(repeat)
+    counters = rep.run_due(db, now=_Clock.now)
+    assert (counters.waiting, counters.made, counters.skipped) == (1, 0, 0)
+    assert len(_orders(db, shop)) == 1
+
+
+def test_a_business_that_asks_for_a_weeks_notice_takes_no_repeat(client, db, flag_on, sent):
+    """MEH-4467: next week's order is made when this week's slot begins, so it
+    was always too late: accepted, refused three weeks running, stopped."""
+    shop = Shop(db, lead_time_hours=168)
+    res = _order(client, shop, sent)
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == rep.LONG_LEAD_DETAIL
+    assert _orders(db, shop) == [] and _repeats(db, shop) == []
+    assert _order(client, shop, sent, repeat=False).status_code == 201
+
+
 def test_repeat_recovers_prior_deploy_order_without_a_duplicate(
     client, db, flag_on, sent
 ):

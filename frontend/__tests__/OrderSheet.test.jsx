@@ -428,7 +428,7 @@ describe("OrderSheet", () => {
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     expect(document.body.textContent).not.toContain("אי אפשר לבטל");
-    expect(document.body.textContent).not.toContain("אפשר לבטל או לשנות עד");
+    expect(document.body.textContent).not.toContain("אפשר לבטל עד");
   });
 
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
@@ -446,7 +446,7 @@ describe("OrderSheet", () => {
     expect(only[0].getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
-    expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל עד /);
     vi.useRealTimers();
     unmount();
     renderSheet();
@@ -660,5 +660,32 @@ describe("OrderSheet", () => {
     expect(screen.queryByTestId("order-sheet-city")).toBeNull();
     await waitFor(() => expect(api.post).toHaveBeenLastCalledWith("/product-orders/quote", expect.objectContaining({ fulfilment: "pickup" })));
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
+  });
+
+  // MEH-4467: the same filled form, once while the business rests and once
+  // after the rest ended with the sheet still open.
+  const HOUR_MS = 3_600_000;
+  it.each([
+    ["still resting", HOUR_MS, true],
+    ["the rest is over", -HOUR_MS, false],
+  ])("an observant business: %s", async (_label, offset, resting) => {
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      return { data: {} };
+    });
+    renderSheet(undefined, undefined, undefined, { ...MENU, resting_until: new Date(Date.now() + offset).toISOString() });
+    expect(Boolean(screen.queryByTestId("order-sheet-resting"))).toBe(resting);
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    fireEvent.click(screen.getByTestId("order-sheet-send-code"));
+    fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(resting));
+  });
+
+  it("no rest notice on an ordinary day (MEH-4467)", () => {
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-resting")).toBeNull();
   });
 });

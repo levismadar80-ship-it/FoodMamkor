@@ -63,6 +63,6 @@ describe("OrderSheetAllergy", () => {
 
   it("in English", () => {
     show({ phone: "0521234567" }, { locale: "en" });
-    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("Have an allergy? Talk to the business before you order.");
+    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("Allergies? Ask the business before you order.");
   });
 });

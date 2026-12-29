@@ -68,7 +68,7 @@ These are the rules that prevent "AI slop." None are importable.
   every UI surface**.
 - **ADR-018 — hero.** Direction A is canonical. Direction B = campaign-only with
   3 preconditions (see ADR-018). Default to A.
-- **Color discipline.** Background is warm cream `#F5F0E8` — **NEVER pure white.**
+- **Color discipline.** Background is warm cream `#FBF8F2` — **NEVER pure white.**
   Text is `#1C1A17` (not `#000` / `#1a1a1a`).
 - **No emoji** on any surface, WhatsApp, share strings and email included
   (`docs/BRAND.md` §3).

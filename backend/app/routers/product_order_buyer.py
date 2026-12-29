@@ -23,12 +23,13 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
 """
 
 import logging
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app import pricing  # MEH-3180
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
@@ -57,7 +58,7 @@ from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_device as order_device  # MEH-3684
 from app.services import whatsapp
-from app.services.buyer_language import known_language  # MEH-4467
+from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
@@ -86,13 +87,9 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["product-orders"])
 
-NOT_FOUND_DETAIL = "לא נמצא"
+NOT_FOUND_DETAIL = api_error_detail("route_not_found", "לא נמצא")
 CODE_SENT_DETAIL = "קוד נשלח"
 MAX_OWN_ORDERS = 50
-# MEH-4467: `?locale=en` from the English site, so her emails are in English.
-# DO NOT move it into the body: OrderCreateIn refuses a field it does not know,
-# and a release can put the new site live before the new server (MEH-4575).
-SiteLocale = Annotated[str | None, Query(max_length=20)]
 
 _GATE = [Depends(require_product_orders_enabled)]
 
@@ -109,6 +106,7 @@ def _private(response: Response) -> None:
 def send_order_phone_code(
     request: Request,
     body: PhoneCodeIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -151,6 +149,7 @@ def send_order_phone_code(
                 and producer.is_test
                 and not is_test_run(producer, user)
             ),
+            language=known_language(locale),
         )
     else:
         log.warning(

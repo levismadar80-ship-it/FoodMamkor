@@ -21,7 +21,6 @@ about.consumer.contact.message_label 0bfccd5451bd
 about.consumer.contact.message_placeholder 33cb37e64618
 about.consumer.contact.name_label e56d15c5e409
 about.consumer.contact.name_placeholder df798b0c3e50
-about.consumer.contact.submit 9e2cb6c4f06b
 about.consumer.contact.submit_loading b2d034212f93
 about.consumer.cta.explore 32a155dbed81
 about.consumer.cta.heading 95131c910465
@@ -953,9 +952,6 @@ mcp_docs.sections.business.item_vacation e83b9d23a08e
 mcp_docs.sections.business.safety 1b147edbb580
 mcp_docs.sections.business.title c881aaa5d4c4
 mcp_docs.sections.connect.copy 21ff9efeb37d
-mcp_docs.sections.connect.item_chatgpt 4c9795fdf71a
-mcp_docs.sections.connect.item_chatgpt_settings 914640b8b33a
-mcp_docs.sections.connect.item_claude 9e2170b2dd35
 mcp_docs.sections.connect.item_custom 4edd946dcbb3
 mcp_docs.sections.connect.item_other a230a209e9f0
 mcp_docs.sections.connect.sign_in c013dfbb0069

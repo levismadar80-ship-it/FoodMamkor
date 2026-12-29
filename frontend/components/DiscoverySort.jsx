@@ -17,6 +17,7 @@
  *           /producers had moved it into the sheet; each page wrote its own
  *           options, in a different order.
  */
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import PillChoice from "@/components/ui/PillChoice";
@@ -33,12 +34,18 @@ import SortSelect from "@/components/ui/SortSelect";
 export default function DiscoverySort({ value, onChange, testId, distanceValue, ratingEnabled = false,
   pending = false, inSheet = false, className = "", textClassName = "" }) {
   const t = useTranslations("producers.sort");
+  // The sheet mounts this when it opens and keeps the orders it opened with:
+  // the map learns whether «rating» is offered only when its businesses come,
+  // and a fourth pill then opened a second row under the visitor's finger
+  // (52px, CLS 0.158 on /map). It is there at the next opening.
+  const [ratingAtOpen] = useState(ratingEnabled);
+  const offersRating = ratingEnabled && (!inSheet || ratingAtOpen || value === "rating");
   // MEH-2014 / MEH-2616: «מרחק» is never disabled; picking it without a known
   // place asks for one. MEH-1864: rating only once enough businesses carry a review.
   const options = [
     { value: "daily", label: t("daily") },
     { value: "newest", label: t("newest") },
-    ...(ratingEnabled ? [{ value: "rating", label: t("top_rated") }] : []),
+    ...(offersRating ? [{ value: "rating", label: t("top_rated") }] : []),
     { value: distanceValue, label: t("distance") },
   ];
   // In the sheet the orders stand in the open (22/12): there are at most

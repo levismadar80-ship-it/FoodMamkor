@@ -223,6 +223,26 @@ const isLatinValue = (v) => /[a-z0-9]/i.test(v) && !/[\u0590-\u05FF]/.test(v);
 // the next one they need their names under them (MEH-2592 C).
 const BARE_CIRCLES_MAX = 2;
 
+// Icons people know without a name. In the business card a row of only these
+// drops the names, so the products come up on a phone's first screen (Sapir
+// 28/12); any other channel, and the open «עוד», brings the names back.
+const KNOWN_ICONS = new Set(["whatsapp", "phone", "instagram", "website", "email", "facebook", "tiktok"]);
+
+const CHANNEL_LINK = "group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary";
+// Under «להזמנה» (from md) one or two channels look like the icon row of three.
+const NO_RING_FROM_MD = "md:border-transparent md:bg-transparent md:hover:bg-green-50";
+const channelIconBox = (plain) =>
+  `flex aspect-square w-11 max-w-full items-center justify-center rounded-full transition group-hover:bg-green-50 group-hover:text-primary ${plain ? "text-action-primary" : "bg-background text-primary-dark"}`;
+
+/** How the row lays out: one labelled line, icons alone, or icons with names. */
+function channelRowClass(single, plain, inCard) {
+  if (single) return `flex flex-col gap-1 ${inCard ? "-mb-2" : "mt-4"}`;
+  if (plain) return "flex flex-wrap justify-center gap-x-6 -mb-2";
+  // Four tracks at normal size, but reflow when the 2.75rem circles no longer
+  // fit at enlarged text (MEH-4300).
+  return "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))] gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]";
+}
+
 /**
  * Every channel of the business that has a link, its main one first when
  * `withPrimary` (it then has no button of its own beside them).
@@ -262,39 +282,50 @@ export function HandoverLine({ next, className = "", ...rest }) {
   );
 }
 
+/** «להזמנה», to the products. @param {{ className: string }} props */
+function SiteOrderButton({ className }) {
+  const t = useTranslations();
+  return (
+    <Button
+      variant="primary"
+      size="lg"
+      className={className}
+      onClick={scrollToProducts}
+      data-testid="site-order-cta"
+      data-inline-cta=""
+    >
+      {t("producer.detail.order_cart.cta")}
+    </Button>
+  );
+}
+
 /**
  * What the contact opens with: the clock line and the bare circles (a phone,
  * site orders), «להזמנה» with the contact beside it (the organizer page), or
  * the one contact button.
  */
 function ContactLead({ producer, listPrimary, next, children }) {
-  const t = useTranslations();
   if (listPrimary) {
     return (
-      // At enlarged text, the clock gets a readable row before the circles
-      // rather than shrinking to a few letters per line (spec 94).
-      <div className="flex flex-wrap items-center gap-2 empty:hidden" data-testid="next-handover-row">
-        <HandoverLine next={next} className="min-w-[min(10rem,100%)] flex-1 md:hidden" data-testid="next-handover" />
-        {/* No «להזמנה»: on a phone it is the floating pill, from md the
-            products are right below (Sapir 28/12). */}
-        {children}
-      </div>
+      <>
+        {/* From md only: on a phone «להזמנה» is the floating pill (Sapir 28/12). */}
+        <div className="hidden md:block">
+          <SiteOrderButton className="w-full mb-2.5" />
+        </div>
+        {/* At enlarged text, the clock gets a readable row before the circles
+            rather than shrinking to a few letters per line (spec 94). */}
+        <div className="flex flex-wrap items-center gap-2 empty:hidden" data-testid="next-handover-row">
+          <HandoverLine next={next} className="min-w-[min(10rem,100%)] flex-1 md:hidden" data-testid="next-handover" />
+          {children}
+        </div>
+      </>
     );
   }
   if (!takesSiteOrdersFirst(producer)) return <PrimaryContactButton producer={producer} askHandover />;
   return (
     <div className="flex flex-wrap items-center gap-3 mb-2.5" data-testid="site-order-row">
       <ContactCircle producer={producer} testId="site-order-contact" />
-      <Button
-        variant="primary"
-        size="lg"
-        className="flex-1 min-w-[min(10rem,100%)]"
-        onClick={scrollToProducts}
-        data-testid="site-order-cta"
-        data-inline-cta=""
-      >
-        {t("producer.detail.order_cart.cta")}
-      </Button>
+      <SiteOrderButton className="flex-1 min-w-[min(10rem,100%)]" />
     </div>
   );
 }
@@ -317,17 +348,17 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
   }
   const listPrimary = takesSiteOrdersFirst(producer);
   const empty = !hasContact(producer, t, next);
-  // Nothing to show: no gap under the name.
-  if (empty) return null;
+  // Nothing to show: no gap under the name. From md «להזמנה» is always here.
+  if (empty && !listPrimary) return null;
   return (
-    <div className={`${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
-      <ContactBody producer={producer} isVacation={isVacation} listPrimary={listPrimary} next={next} />
+    <div className={`${empty ? "hidden md:block" : ""} ${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
+      <ContactBody producer={producer} isVacation={isVacation} inCard listPrimary={listPrimary} next={next} />
     </div>
   );
 }
 
-/** @param {{ producer: any, isVacation?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
-function ContactBody({ producer, isVacation, listPrimary = false, next = null }) {
+/** @param {{ producer: any, isVacation?: boolean, inCard?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
+function ContactBody({ producer, isVacation, inCard = false, listPrimary = false, next = null }) {
   const t = useTranslations();
   const primaryMethod = getPrimaryMethod(producer);
 
@@ -374,6 +405,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
   // (its number is already on the row), so a reveal always leaves ≥1 survivor.
   const rowChannels = bareCircles ? [] : firstChannels;
   const showChannelRow = rowChannels.length > 0 || revealed;
+  const plain = inCard && !single && !showAllChannels && rowChannels.every((c) => KNOWN_ICONS.has(c.key));
 
   // Shared by both affordances (circle + single row) so the tracking and the
   // desktop phone-reveal behave identically whichever one is rendered.
@@ -385,7 +417,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
   // `href` is written on each <a> (not spread) so the anchor stays a real,
   // keyboard-operable link to the linter as well as to the browser.
   const linkHref = (value) => (isPreview ? undefined : value);
-  const previewInert = isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
+  const previewInert = isPreview ? { role: "link", "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
 
   const onChannelClick = (e, { key }) => {
     if (isPreview) {
@@ -425,7 +457,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
         data-testid={`contact-channel-${channel.key}`}
         aria-label={t(`producer.detail.contact_card.aria.${channel.labelKey?.(producer) ?? channel.key}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring"
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring ${NO_RING_FROM_MD}`}
       >
         <Icon size={20} aria-hidden="true" />
       </ExternalLink>
@@ -496,13 +528,14 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
         // Same string as the visible name (WCAG 2.5.3 holds); kept so
         // the accessible name is the name alone, not "name + icon".
         aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
+        title={plain ? t(`producer.detail.contact_card.aria.${labelKey}`) : undefined}
         onClick={(e) => onChannelClick(e, channel)}
-        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+        className={CHANNEL_LINK}
       >
-        <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
-          <Icon size={18} aria-hidden="true" />
+        <span className={channelIconBox(plain)}>
+          <Icon size={plain ? 20 : 18} aria-hidden="true" />
         </span>
-        {t(`producer.detail.contact_card.aria.${labelKey}`)}
+        {!plain && t(`producer.detail.contact_card.aria.${labelKey}`)}
       </ExternalLink>
     );
   };
@@ -522,9 +555,9 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
         <ContactLead producer={producer} listPrimary={listPrimary} next={next}>
           {bareCircles && available.length > 0 && (
             // Beside the clock the main channel closes the row, at the thumb.
-            <span className="ms-auto flex max-w-full shrink-0 flex-wrap gap-2">
+            <span className="ms-auto flex max-w-full shrink-0 flex-wrap gap-2 md:mx-auto md:gap-6 md:-mb-2">
               {channels.filter((c) => c.key !== primaryMethod).map(renderBareCircle)}
-              <ContactCircle producer={producer} testId="site-order-contact" />
+              <ContactCircle producer={producer} testId="site-order-contact" className={NO_RING_FROM_MD} />
             </span>
           )}
         </ContactLead>
@@ -552,16 +585,9 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
             Seven bare circles in two rows gave no hint which was which. */}
         {showChannelRow && (
           <div
-            className={
-              // MEH-3460 (Sapir 20/11, option ב): no hairline. It separated the
-              // button from the questions block; with the questions gone from
-              // the card, the button and the channels read as one unit.
-              single
-                ? "flex flex-col gap-1 mt-4"
-                // Preserve four tracks at normal size, but reflow when the
-                // 2.75rem circles no longer fit at enlarged text (MEH-4300).
-                : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))] gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]"
-            }
+            // MEH-3460 (Sapir 20/11, option ב): no hairline. With the questions
+            // gone from the card, the button and the channels read as one unit.
+            className={channelRowClass(single, plain, inCard)}
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
           >
@@ -574,12 +600,14 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
                 aria-controls={extraChannelsId}
                 aria-label={t(showAllChannels ? "producer.detail.contact_card.less_aria" : "producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
-                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+                className={CHANNEL_LINK}
               >
-                <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
-                  {showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />}
+                <span className={channelIconBox(plain)}>
+                  {/* Dots alone say nothing (Sapir 28/12): among bare icons the word stands instead. */}
+                  {plain && <span className="text-sm font-medium">{t("producer.detail.contact_card.more")}</span>}
+                  {!plain && (showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />)}
                 </span>
-                {t(showAllChannels ? "producer.detail.contact_card.less" : "producer.detail.contact_card.more")}
+                {!plain && t(showAllChannels ? "producer.detail.contact_card.less" : "producer.detail.contact_card.more")}
               </Pressable>
             )}
             {canExpand && (

@@ -190,6 +190,11 @@ class DeliveryWaitlistEntry(UpdatedAt, Base):
         UniqueConstraint(
             "producer_id", "city_key", "email", name="uq_delivery_waitlist_city_email"
         ),
+        CheckConstraint(
+            # MEH-4467: the shape and not the list (app/data/site_languages.py).
+            "buyer_locale ~ '^[a-z]{2}$'",
+            name="delivery_waitlist_buyer_locale_check",
+        ),
         Index("ix_delivery_waitlist_producer_city", "producer_id", "city_key"),
         # MEH-2673: the per-address resend cooldown looks up by email.
         Index("ix_delivery_waitlist_email_host_sent", "email", "host_confirm_sent_at"),
@@ -226,6 +231,8 @@ class DeliveryWaitlistEntry(UpdatedAt, Base):
     # MEH-2673: when the link was clicked — the consent record behind
     # wants_to_host (Privacy Law amendment 13: who consented to what, when).
     host_confirmed_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: which site she asked on; only her own emails read it.
+    buyer_locale = Column(String(2), nullable=True)
 
     producer = relationship("Producer")
 

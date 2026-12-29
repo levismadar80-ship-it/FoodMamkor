@@ -17,7 +17,7 @@ from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import Experience, Registration
 from app.utils.clock import israel_today
 
-from tests.conftest import auth_header
+from tests.conftest import auth_header, make_user
 from test_meh2763_registrations import _experience, _owner, _signup
 
 D1 = israel_today() + timedelta(days=7)
@@ -78,9 +78,11 @@ def _join(client, ex, email, day=None, **kw):
     return client.post(f"/experiences/{ex.id}/registrations", json=body)
 
 
-def _put(client, host, ex, sessions):
+def _put(client, host, ex, sessions, **more):
     return client.put(
-        f"/experiences/{ex.id}", json={"sessions": sessions}, headers=auth_header(host)
+        f"/experiences/{ex.id}",
+        json={"sessions": sessions, **more},
+        headers=auth_header(host),
     )
 
 
@@ -140,13 +142,67 @@ class TestOwnerSavesDates:
         assert _join(client, ex, "a@example.com", D1).status_code == 201
         assert _join(client, ex, "b@example.com", D2).status_code == 201
         mail.clear()
-        assert _put(client, host, ex, [_s(D2)]).status_code == 200
+        assert _put(client, host, ex, [_s(D2)], cancels_people=1).status_code == 200
         db.expire_all()
         assert _active(db, "a@example.com") == [(D1, "cancelled")]
         assert _active(db, "b@example.com") == [(D2, "registered")]
         assert [(k, to) for k, to, _ in mail] == [
             ("send_registrant_cancelled", "a@example.com")
         ]
+
+    @pytest.mark.parametrize("told", [{}, {"cancels_people": 2}])
+    @pytest.mark.parametrize(
+        "edit", [{"sessions": [_s(D2)]}, {"is_recurring": False}], ids=["one", "all"]
+    )
+    def test_more_people_than_she_was_told_refuses_the_save(
+        self, client, db, mail, edit, told
+    ):
+        """Someone signed up after the form was opened: nobody is cancelled
+        until she has seen the number that is true now."""
+        host, ex = _workshop(db, max_participants=5)
+        assert _join(client, ex, "a@example.com", D1, party_size=2).status_code == 201
+        _reg(db, ex, "w@example.com", D1, status="waitlisted")
+        mail.clear()
+        url, headers = f"/experiences/{ex.id}", auth_header(host)
+        res = client.put(url, json={**edit, **told}, headers=headers)
+        assert res.status_code == 409, res.text
+        detail = res.json()["detail"]
+        assert detail["code"] == "workshop_cancels_people"
+        assert detail["params"] == {"count": 3}
+        db.expire_all()
+        assert _active(db, "a@example.com") == [(D1, "registered")]
+        assert len(db.get(Experience, ex.id).sessions) == 2
+        assert mail == []
+
+        res = client.put(url, json={**edit, "cancels_people": 3}, headers=headers)
+        assert res.status_code == 200, res.text
+        assert _active(db, "a@example.com") == [(D1, "cancelled")]
+
+    def test_the_forms_whole_body_gets_the_number_not_a_conflict(
+        self, client, db, mail
+    ):
+        """The form sends what it was opened with. A sign-up since then is not
+        somebody else's edit."""
+        host, ex = _workshop(db, max_participants=5)
+        url, headers = f"/experiences/{ex.id}", auth_header(host)
+        opened = client.get(url, headers=headers).json()["sessions"]
+        assert _join(client, ex, "a@example.com", D1).status_code == 201
+        body = {"sessions": [_s(D2)], "seen": {"sessions": opened}}
+        res = client.put(url, json=body, headers=headers)
+        assert res.status_code == 409, res.text
+        assert res.json()["detail"]["code"] == "workshop_cancels_people"
+        body["cancels_people"] = 1
+        assert client.put(url, json=body, headers=headers).status_code == 200
+
+    def test_the_admin_form_says_the_number_too(self, client, db, mail):
+        _host, ex = _workshop(db, max_participants=5)
+        assert _join(client, ex, "a@example.com", D1).status_code == 201
+        headers = auth_header(make_user(db, role="admin", email="adm@example.com"))
+        body = {"sessions": [_s(D2)], "owner_consent": True}
+        url = f"/admin/experiences/{ex.id}"
+        assert client.put(url, json=body, headers=headers).status_code == 409
+        body["cancels_people"] = 1
+        assert client.put(url, json=body, headers=headers).status_code == 200
 
 
 # ---------- sign-up per date ----------
@@ -437,7 +493,7 @@ class TestReviewRound1:
         mail.clear()
         res = client.put(
             f"/experiences/{ex.id}",
-            json={"is_recurring": False},
+            json={"is_recurring": False, "cancels_people": 1},
             headers=auth_header(host),
         )
         assert res.status_code == 200, res.text

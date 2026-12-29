@@ -27,10 +27,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import { getWhatsAppHref } from "@/lib/utils";
 
-/** @param {{ text: string, testIdPrefix: string, phone?: string, copyOnly?: boolean }} props
+/** @param {{ text: string, testIdPrefix: string, phone?: string, copyOnly?: boolean, quiet?: boolean }} props
  *  copyOnly (MEH-4573): only «העתקה», for a text she pastes into a setting,
- *  not one she sends to anybody. */
-export default function ShareMessageActions({ text, testIdPrefix, phone = "", copyOnly = false }) {
+ *  not one she sends to anybody.
+ *  quiet: both buttons outlined, for a message inside a form that has its own
+ *  filled «שמירה» button. */
+export default function ShareMessageActions({ text, testIdPrefix, phone = "", copyOnly = false, quiet = false }) {
   const t = useTranslations("dashboard.producer.share_message");
   // The line is about this text: a message that changed was not copied yet.
   const { copy, copiedKey, failedKey } = useCopied({ ms: null });
@@ -42,7 +44,7 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "", co
     <div className="space-y-2">
       <ActionRow>
         {!copyOnly && (
-          <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
+          <Button variant={quiet ? "outlined" : "primary"} size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
             {t("send")}
           </Button>
         )}

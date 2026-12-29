@@ -31,7 +31,7 @@ export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
  * header, so a click there closes the panel. Goes with data-top-bar="always".
  * Guard: e2e/flows/99-controls-stay-while-scrolling.spec.ts */
 export const DISCOVERY_PINNED =
-  "sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
+  "floating-fade-under sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
 
 /** The same from md up, for a bar whose phone controls are in the site header
  * (DiscoveryBar.jsx). */
@@ -41,14 +41,4 @@ export const DISCOVERY_PINNED_MD =
 /** The same below md, for the row of kinds (events, group buys, bags). It is a
  * literal of its own because Tailwind reads class names from the source. */
 export const DISCOVERY_PINNED_PHONE =
-  "max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";
-
-/** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
- * as low as the chips beside it from md up. On a phone, where it stands beside
- * the page tabs, each half is 44px. The frame does not clip (no overflow-hidden): ::after reaches past it. */
-export const DISCOVERY_SWITCH = "inline-flex shrink-0 rounded-full border border-border bg-surface-card";
-
-/** One half of the switch: 36px inside the frame's two 1px borders is the
- * chips' 38px, and ::after keeps 44px to tap. */
-export const DISCOVERY_SWITCH_TAB =
-  "relative inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch text-sm font-medium transition first:rounded-s-full last:rounded-e-full md:px-4 md:py-1.5 md:min-h-[36px] md:after:absolute md:after:inset-x-0 md:after:-inset-y-1 md:after:content-['']";
+  "floating-fade-under max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";

@@ -41,6 +41,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.api_errors import detail_code
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.services.mcp_owner_orders import line_options
@@ -49,8 +50,9 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import product_daily_stock
+from app.services.product_order_handover import change_answer_by  # MEH-4467
 from app.services.mcp_directory import ToolInputError, business_by_slug, site_url
-from app.services.mcp_orders import _hebrew
+from app.services.mcp_orders import _hebrew, _option_ids
 
 # MEH-2109: the owner server's helpers and tool annotations, shared (a write
 # tells the other side and cannot be taken back by the tool).
@@ -94,7 +96,7 @@ _SETTINGS = "settings"
 # "mcp-owner-confirm:") never matches here, nor one of ours there.
 _PURPOSE = b"mcp-customer-confirm:"  # see services/mcp_confirm_token.py
 _KEY_NAMESPACE = uuid.UUID("5d0c3f61-9a1e-4c55-8f0e-2109c0ffee01")
-_LINE_KEYS = frozenset({"product_id", "variant_id", "qty", "note"})
+_LINE_KEYS = frozenset({"product_id", "variant_id", "option_ids", "qty", "note"})
 _SEND_KEYS = frozenset(
     {
         "slug",
@@ -121,7 +123,7 @@ STATUS_HE = {
     "declined": "לא אושרה",
     "cancelled": "בוטלה",
     "expired": "לא נענתה בזמן",
-    "no_show": "לא נאספה",
+    "no_show": "לא נמסרה",
 }
 
 
@@ -250,7 +252,7 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     total = query.count()
     orders = (
         query.options(*BUYER_VIEW_LOADS)  # MEH-4126
-        .order_by(ProductOrder.created_at.desc())
+        .order_by(ProductOrder.created_at.desc(), ProductOrder.id)
         .offset(offset)
         .limit(limit)
         .all()
@@ -330,6 +332,9 @@ def _cart_line(item: Any) -> dict[str, Any]:
     }
     if item.get("variant_id") is not None:
         line["variant_id"] = str(item["variant_id"])
+    # MEH-4467: a dish's add-ons, as quote_order takes them (MEH-4572).
+    if item.get("option_ids") is not None:
+        line["option_ids"] = [str(v) for v in _option_ids(item["option_ids"])]
     if item.get("note") is not None:
         note = item["note"]
         line["note"] = _no_nul(note, "note") if isinstance(note, str) else note
@@ -445,7 +450,7 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
             via_app=ctx.session.grant.client_name,
         )
     except HTTPException as exc:
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
+        if detail_code(exc.detail) == phone_codes.CODE_NEEDED_DETAIL["code"]:
             raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
     except ToolInputError:
@@ -518,7 +523,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
+def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID, quote: Any) -> Created:
     db: Session = ctx.db
     try:
         created = create_order(
@@ -527,10 +532,13 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
             ctx.session.user,
             # MEH-2109: which app sent it, in the order's own transaction.
             via_app=ctx.session.grant.client_name,
+            # The price her yes covered, read again under the order's locks:
+            # a price changed after the re-quote above refuses the order.
+            agreed=(quote.subtotal_agorot, quote.delivery_fee_agorot),
         )
     except HTTPException as exc:
         db.rollback()
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
+        if detail_code(exc.detail) == phone_codes.CODE_NEEDED_DETAIL["code"]:
             # MEH-3680: from the 4th order to her phone within an hour the
             # site asks for a code again; the chat cannot take one.
             raise ToolInputError(_NEEDS_CODE) from None
@@ -556,23 +564,26 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not _confirming(arguments):
         return _send_preview(ctx, cart)
     token = arguments.get("confirm_token")
-    # Re-quoted now: a token covers the price she saw, not today's price.
-    if not _customer_token_ok(ctx, _send_subject(cart, _quote(ctx, cart)), token):
-        raise ToolInputError(_STALE)
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
     # MEH-4620: the site replays a key for 10 minutes (REPLAY_WINDOW) and a
     # token lives 15; a retry in between got a 409 and the assistant sent
     # the order again. An order this key already made for her is the answer.
+    # Looked up before the re-quote: a price changed or a product gone since
+    # the order went out must not turn a retry into «not sent» (review 27/12).
     earlier = _sent_with(ctx, key)
     if earlier is not None:
         return _sent_answer(ctx, earlier, already_sent=True)
+    # Re-quoted now: a token covers the price she saw, not today's price.
+    quote = _quote(ctx, cart)
+    if not _customer_token_ok(ctx, _send_subject(cart, quote), token):
+        raise ToolInputError(_STALE)
     # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
     # like the first one, so the assistant told her «sent» twice. create_order
     # says whether it replayed, decided under its phone lock: a pre-check here
     # would let two concurrent retries both read «not sent yet».
-    created = _create(ctx, cart, key)
+    created = _create(ctx, cart, key, quote)
     ctx.db.refresh(created.order)
     return _sent_answer(ctx, created.order, already_sent=created.replayed)
 
@@ -732,12 +743,7 @@ def _accept_refusal(
 ) -> str | None:
     if order.status != "change_proposed":
         return "The business has not proposed a change to this order."
-    deadline = (
-        order.handover_start
-        if order.time_coordinated and order.handover_start is not None
-        else order.proposed_slot_start or order.slot_start
-    )
-    if utc_now() >= deadline:
+    if utc_now() >= change_answer_by(order):  # the rule buyer_accept_change reads
         return "The proposed time has already passed; tell her to contact the business."
     # The same two walls buyer_accept_change raises (MEH-4620 review), so a
     # yes she gives is never refused at the confirm.
@@ -817,7 +823,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
         "title": "Send an order",
         "description": (
             "Send an order to a business in her name, to be approved by the "
-            "business. Take product and variant ids, a slot and its "
+            "business. Take product, variant and option ids, a slot and its "
             "pickup_location_id or delivery_zone from get_order_menu. First "
             "call without confirm: it sends nothing and returns a preview and "
             "a confirm_token. Show her the preview; only after she agrees, "
@@ -842,6 +848,11 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                         "properties": {
                             "product_id": _ID,
                             "variant_id": _ID,
+                            "option_ids": {  # MEH-4467, as quote_order
+                                "type": "array",
+                                "maxItems": 40,
+                                "items": _ID,
+                            },
                             "qty": {"type": "integer", "minimum": 1, "maximum": 99},
                             "note": {"type": "string", "maxLength": 200},
                         },
