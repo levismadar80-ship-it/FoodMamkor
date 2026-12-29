@@ -21,6 +21,7 @@ History:  MEH-4467 (creation, decision 9 of 25/12/2026).
 
 from __future__ import annotations
 
+from types import ModuleType
 from typing import Any, TypedDict
 
 from sqlalchemy import or_
@@ -30,7 +31,7 @@ from app.models import Event, Experience, ProducerLocation, RescueOffer
 from app.models.models import GroupBuy
 from app.services import group_buy_capacity as capacity
 from app.services.capabilities import SITE_FORM, is_paid_site_signup
-from app.services.product_order_copy import SELLER_LINE, SELLER_LINE_NO_NUMBER
+from app.services import product_order_copy
 from app.services.product_order_menu import seller_id_number
 from app.services.whatsapp_templates import flatten_wa_param
 from app.utils.clock import israel_today, utc_now
@@ -50,15 +51,20 @@ def seller_details(db: Session, producer: Any) -> SellerDetails:
     }
 
 
-def seller_line(db: Session, producer: Any) -> str:
-    """The same three details as one line, for the email after the deal."""
+def seller_line(
+    db: Session, producer: Any, words: ModuleType = product_order_copy
+) -> str:
+    """The same three details as one line, for the email after the deal.
+    `words`: product_order_copy_en for a buyer who ordered in English."""
     seller = seller_details(db, producer)
     # One line, as every order message flattens the name (MEH-4443).
     name = flatten_wa_param(seller["name"])
-    city = f" · {seller['city']}" if seller["city"] else ""
+    city = f" · {words.town(seller['city'])}" if seller["city"] else ""
     if seller["number"]:
-        return SELLER_LINE.format(name=name, number=seller["number"], city=city)
-    return SELLER_LINE_NO_NUMBER.format(name=name, city=city)
+        line = words.SELLER_LINE.format(name=name, number=seller["number"], city=city)
+    else:
+        line = words.SELLER_LINE_NO_NUMBER.format(name=name, city=city)
+    return str(line)
 
 
 def sells_a_place(item: Event | Experience) -> bool:

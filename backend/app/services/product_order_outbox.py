@@ -24,7 +24,8 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
           account); MEH-4200 (an order the business added itself owes nothing,
           except the business's email when the buyer cancels it); MEH-4650
           (a new order is also pushed to the business's phones, through
-          business_push, on the first attempt of its email row)
+          business_push, on the first attempt of its email row); MEH-4867
+          (the buyer's private thank-you, an email to the business)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -70,36 +71,20 @@ from app.services.prepay_copy import (
     CUSTOMER_CANCEL_DEPOSIT,
     CUSTOMER_CANCEL_MARKED,
     CUSTOMER_CANCEL_MAYBE,
-    buyer_refund_line,
 )
 from app.services.product_order_paid import (
     CUSTOMER_BLOCKED_NOTE,
     cancelled_after_paying,
     with_logged_payment,
 )
+from app.services.buyer_language import buyer_locale, buyer_words
+from app.services import product_order_copy as hebrew
 from app.services.product_order_copy import (  # MEH-4467
     BUSINESS_SUBJECT,
-    CHANGE_EMAIL,
-    CLOSED_EMAIL,
-    CLOSED_LINK_LINE,
-    CLOSED_NOTE_LINE,
-    CANCEL_UNTIL_LINE,
-    CONFIRMED_BODY,
-    CONFIRMED_SUBJECT,
-    CUSTOM_RECEIVED_BODY,
-    CUSTOM_RECEIVED_SUBJECT,
-    NOT_CHARGED,
-    READY_BODY,
-    READY_SUBJECT,
-    RECEIVED_BODY,
-    RECEIVED_SUBJECT,
-    REVIEW_REQUEST_BODY,
-    REVIEW_REQUEST_SUBJECT,
     _no_links as _no_links,  # noqa: PLC2701, PLC0414 — other files take it from here
 )
 from app.services.product_order_business_text import REMIND_BUSINESS_AFTER_HOURS
 from app.services.product_order_facts import (
-    _FULFILMENT,
     _day,
     _ends,
     _fulfilment_text,
@@ -110,6 +95,7 @@ from app.services.product_order_facts import (
     business_pickup_place,
     buyer_link,
     order_facts,
+    pickup_facts,
     pickup_place,
     wa_param,
 )
@@ -206,6 +192,12 @@ def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None
     after an «אני מגיע/ה» shows on the card only. Order destinations
     (MEH-4424) are not told: Remaining on the PR."""
     _owe(db, order, "buyer_cant_come", ("email",), now)
+
+
+def owe_buyer_thanks(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4867: the buyer thanked the business (product_order_thanks). By
+    email to the owner only: not urgent, and not for the extra addresses."""
+    _owe(db, order, "buyer_thanks", ("email",), now)
 
 
 def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
@@ -588,11 +580,16 @@ def _review_request(
     if reviewed is not None:
         return "already_reviewed"
     name = wa_param(str(producer.name))
-    subject = REVIEW_REQUEST_SUBJECT.format(business_name=name)
-    body = REVIEW_REQUEST_BODY.format(
-        business_name=name, link=review_invite_url(producer)
+    words = buyer_words(order)
+    subject = words.REVIEW_REQUEST_SUBJECT.format(business_name=name)
+    invited_at = order.handed_at or order.created_at
+    link = review_invite_url(
+        producer,
+        buyer_locale(order),
+        invited_at,  # type: ignore[arg-type]
     )
-    return _Message(_mail(str(buyer.email), subject, body, test, "review_request"))
+    body = words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
+    return _buyer_mail(order, str(buyer.email), (subject, body), test, "review_request")
 
 
 def _buyer_address(buyer: User | None) -> str | None:
@@ -605,7 +602,14 @@ def _buyer_address(buyer: User | None) -> str | None:
 def received_body(order: ProductOrder, name: str, link: str) -> str:
     """The «נשלחה» email, also shown to the owner (product_order_customer_messages).
     No pickup address: the buyer sees it once the business confirmed."""
-    return RECEIVED_BODY.format(business_name=name, facts=order_facts(order), link=link)
+    words = buyer_words(order)
+    return str(
+        words.RECEIVED_BODY.format(
+            business_name=name,
+            facts=order_facts(order, words=words),
+            link=link,
+        )
+    )
 
 
 def _item_images(order: ProductOrder) -> list[str | None]:
@@ -615,13 +619,24 @@ def _item_images(order: ProductOrder) -> list[str | None]:
     return [_line_image(item) for item in order.items]
 
 
-def _order_html(subject: str, body: str, order: ProductOrder) -> str | None:
+def _order_html(
+    subject: str, body: str, order: ProductOrder, lang: str = "he"
+) -> str | None:
     """The branded HTML part with item photos; None (send_email builds it
     from the text) if anything here fails, so a photo never costs the email."""
     try:
-        return email_layout.text_to_html(subject, body, _item_images(order))
+        return email_layout.text_to_html(subject, body, _item_images(order), lang)
     except Exception:  # noqa: BLE001 — fail open, as email._branded_html does
         return None
+
+
+def _buyer_mail(
+    order: ProductOrder, to: str, text: tuple[str, str], test: bool, kind: str
+) -> _Message:
+    """An email to the order's buyer, framed in the language she ordered in."""
+    subject, body = text
+    html = _order_html(subject, body, order, buyer_locale(order))
+    return _Message(_mail(to, subject, body, test, kind, html=html))
 
 
 def _received_email(
@@ -632,28 +647,21 @@ def _received_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
+    words = buyer_words(order)
     if order.is_custom:  # MEH-4390: no lines and no price yet
-        body = CUSTOM_RECEIVED_BODY.format(
+        body = words.CUSTOM_RECEIVED_BODY.format(
             business_name=name,
-            fulfilment=_FULFILMENT[str(order.fulfilment)],
-            day=_day(order.slot_start),
+            fulfilment=words.FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start, words),
             guests=order.guests,
             link=link,
         )
-        subject = CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
-        return _Message(_mail(address, subject, body, test, "order_received"))
-    body = price_line(db, order, received_body(order, name, link), "buyer")
-    subject = RECEIVED_SUBJECT.format(business_name=name)
-    return _Message(
-        _mail(
-            address,
-            subject,
-            body,
-            test,
-            "order_received",
-            html=_order_html(subject, body, order),
-        )
-    )
+        subject = words.CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
+        return _buyer_mail(order, address, (subject, body), test, "order_received")
+    text = received_body(order, name, link)
+    body = price_line(db, order, text, "buyer")
+    subject = words.RECEIVED_SUBJECT.format(business_name=name)
+    return _buyer_mail(order, address, (subject, body), test, "order_received")
 
 
 def _ready_email(
@@ -664,15 +672,15 @@ def _ready_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    body = READY_BODY[str(order.fulfilment)].format(
+    words = buyer_words(order)
+    body = words.READY_BODY[str(order.fulfilment)].format(
         business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
+        facts=pickup_facts(db, order, words),
         link=link,
-        seller=seller_line(db, producer),
+        seller=seller_line(db, producer, words),
     )
-    subject = READY_SUBJECT.format(business_name=name)
-    html = _order_html(subject, body, order)
-    return _Message(_mail(address, subject, body, test, "order_ready", html=html))
+    subject = words.READY_SUBJECT.format(business_name=name)
+    return _buyer_mail(order, address, (subject, body), test, "order_ready")
 
 
 def _change_proposal_email(
@@ -685,21 +693,18 @@ def _change_proposal_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    subject, body = CHANGE_EMAIL["custom" if order.is_custom else "order"]
-    return _Message(
-        _mail(
-            address,
-            subject.format(business_name=name),
-            body.format(
-                business_name=name,
-                day=_day(order.slot_start),
-                deadline=f"{_day(order.expires_at)} בשעה {_hhmm(order.expires_at)}",
-                link=link,
-            ),
-            test,
-            "order_change",
-        )
+    words = buyer_words(order)
+    subject, body = words.CHANGE_EMAIL["custom" if order.is_custom else "order"]
+    body = body.format(
+        business_name=name,
+        day=_day(order.slot_start, words),
+        deadline=words.DEADLINE.format(
+            day=_day(order.expires_at, words), time=_hhmm(order.expires_at)
+        ),
+        link=link,
     )
+    subject = subject.format(business_name=name)
+    return _buyer_mail(order, address, (subject, body), test, "order_change")
 
 
 def _closed_variant(db: Session, order: ProductOrder) -> str:
@@ -733,13 +738,14 @@ def _closed_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    subject, opening = CLOSED_EMAIL[_closed_variant(db, order)]
-    lines = [opening.format(business_name=name, day=_day(order.slot_start))]
+    words = buyer_words(order)
+    subject, opening = words.CLOSED_EMAIL[_closed_variant(db, order)]
+    lines = [opening.format(business_name=name, day=_day(order.slot_start, words))]
     if order.confirmed_at is not None:
-        lines = [lines[0].removesuffix(NOT_CHARGED)]
+        lines = [lines[0].removesuffix(words.NOT_CHARGED)]
     logged = order.id in with_logged_payment(db, [order])
     if cancelled_after_paying(order, producer.payment_info, logged):
-        lines.append(buyer_refund_line(name))
+        lines.append(words.paid_refund_line(name))
     # Imported here: product_order_views → product_order_actions →
     # product_order_state → this module would be a cycle at import time.
     from app.services.product_order_views import business_note
@@ -747,28 +753,40 @@ def _closed_email(
     note = business_note(db, order)
     note = _no_links(note) if note else None
     if note:
-        lines.append(CLOSED_NOTE_LINE.format(note=note))
-    lines.append(CLOSED_LINK_LINE.format(link=link))
-    return _Message(
-        _mail(
-            address,
-            subject.format(business_name=name),
-            "\n".join(lines),
-            test,
-            "order_closed",
-        )
-    )
+        lines.append(words.CLOSED_NOTE_LINE.format(note=note))
+    lines.append(words.CLOSED_LINK_LINE.format(link=link))
+    text = (subject.format(business_name=name), "\n".join(lines))
+    return _buyer_mail(order, address, text, test, "order_closed")
 
 
-def _cancel_line(db: Session, order: ProductOrder) -> str:
+def _cancel_line(db: Session, order: ProductOrder, words: ModuleType) -> str:
     """«אפשר לבטל עד …»; "" once the deadline has passed."""
     from app.services.product_order_actions import cancel_until, cutoff_hours  # cycle
 
     until = cancel_until(order, cutoff_hours(db, order), utc_now())
-    if until is None:
-        return ""
+    return cancel_text(until, words) if until is not None else ""
+
+
+def cancel_text(until: datetime, words: ModuleType = hebrew) -> str:
     at = as_utc(until)
-    return CANCEL_UNTIL_LINE.format(cutoff=f"{_day(at)} {_hhmm(at)}")
+    cutoff = words.DAY_AND_TIME.format(day=_day(at, words), time=_hhmm(at))
+    return str(words.CANCEL_UNTIL_LINE.format(cutoff=cutoff))
+
+
+def confirmed_body(  # noqa: PLR0913 — the facts of one email
+    name: str,
+    link: str,
+    seller: str,
+    facts: str,
+    cancel: str,
+    words: ModuleType = hebrew,
+) -> str:
+    """The «אושרה» email, also shown to the owner (product_order_customer_messages)."""
+    return str(
+        words.CONFIRMED_BODY.format(
+            business_name=name, facts=facts, cancel=cancel, link=link, seller=seller
+        )
+    )
 
 
 def _confirmed_email(
@@ -780,25 +798,13 @@ def _confirmed_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    body = CONFIRMED_BODY.format(
-        business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
-        cancel=_cancel_line(db, order),
-        link=link,
-        seller=seller_line(db, producer),
-    )
+    words = buyer_words(order)
+    seller = seller_line(db, producer, words)
+    facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
+    body = confirmed_body(name, link, seller, facts, cancel, words)
     body = price_line(db, order, body, "buyer")
-    subject = CONFIRMED_SUBJECT.format(business_name=name)
-    return _Message(
-        _mail(
-            address,
-            subject,
-            body,
-            test,
-            "order_confirmed",
-            html=_order_html(subject, body, order),
-        )
-    )
+    subject = words.CONFIRMED_SUBJECT.format(business_name=name)
+    return _buyer_mail(order, address, (subject, body), test, "order_confirmed")
 
 
 def _owner_mobile(owner: User | None) -> str | None:
@@ -855,6 +861,14 @@ def _no_show_email(
     from app.services import product_order_no_show_email as no_show_email  # cycle
 
     return no_show_email.write_no_show(db, order, producer, buyer, test)
+
+
+def _late_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    from app.services import product_order_late as late  # cycle
+
+    return late.write_late(db, order, producer, buyer, test)
 
 
 def _finish_new_order(
@@ -926,6 +940,7 @@ KINDS: dict[str, Kind] = {
     "change_accepted": Kind(to_business=business_text.news("change_accepted")),
     "expired": Kind(to_business=business_text.news("expired")),
     "change_unanswered": Kind(to_business=business_text.news("change_unanswered")),
+    "buyer_thanks": Kind(to_business=business_text.news("buyer_thanks")),
     # To the buyer
     "confirmed": Kind(
         buyer_whatsapp=_confirmed, buyer_email=_confirmed_email, names_place=True
@@ -943,6 +958,7 @@ KINDS: dict[str, Kind] = {
     "closed_email": Kind(buyer_email=_closed_email),
     "change_email": Kind(buyer_email=_change_proposal_email),
     "no_show_email": Kind(buyer_email=_no_show_email),
+    "late_email": Kind(buyer_email=_late_email),  # MEH-4035
 }
 
 
@@ -1091,7 +1107,10 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
-    outcome = message if isinstance(message, str) else message.send()
+    # A retry of an email that timed out but left is not a second email
+    # (email.idempotent_send). WhatsApp has no such key.
+    with email_service.idempotent_send(f"order-outbox/{row.id}"):
+        outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, row.channel):
         return
     _finish(row, outcome, now)

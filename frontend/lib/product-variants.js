@@ -111,6 +111,26 @@ export function variantPrice(product) {
   return { shekels: low, from: unpriced || low !== Math.max(...prices) };
 }
 
+/** @typedef {{ price_agorot: number, regular_agorot: number, ends_at?: string, percent?: number | null, sizes?: { id: string, price_agorot: number, regular_agorot: number }[] | null }} Sale */
+
+/**
+ * The product's sale while it runs. A page cached before it ended still
+ * carries it: past its end an order is charged the regular price, so the page
+ * shows that one too.
+ * @param {{ sale?: Sale | null }} product @param {Date} now
+ * @returns {Sale | null}
+ */
+export function runningSale(product, now) {
+  return product.sale && Date.parse(String(product.sale.ends_at)) > now.getTime() ? product.sale : null;
+}
+
+/** Whether the sale price is of the cheapest of several («מ-»). @param {any} product @param {Sale} sale */
+export function saleFrom(product, sale) {
+  const inStock = variantsOf(product).filter((v) => v.in_stock).map((v) => v.id);
+  const sizes = (sale.sizes ?? []).filter((s) => inStock.length === 0 || inStock.includes(s.id));
+  return new Set(sizes.map((s) => s.price_agorot)).size > 1;
+}
+
 /**
  * The names as one line under the product («קטנה · גדולה»).
  * @param {any} product

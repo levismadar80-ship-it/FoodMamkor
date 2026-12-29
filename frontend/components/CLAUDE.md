@@ -36,7 +36,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
-| Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| Offer list row (bags, group buys) · photo slot · heading between rows | `ui/OfferRow.jsx`, `ui/OfferListMedia.jsx`, `ui/ListDivider.jsx` | — |
 | Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
 | Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
@@ -119,7 +119,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Link from an outside fact to its source (new tab, screen-reader hint; URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
 | A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel; no look of its own | `ui/ExternalLink.jsx` (codemod `scripts/codemods/external-link.mjs`) | `ExternalLink`, eslint `design-system/no-html-anchor` |
 | Our mailbox shown as text (contact, legal pages, sign-up): breaks only before «@», never inside a word; never `break-all` | `ui/EmailAddress.jsx` | `EmailAddress`, `scripts/checks/text-wrap-guard.sh` |
-| Loading bar / box · the seeds that light up in a button that works · a detail page's frame while it loads (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`) · a page of unknown shape (`BrandLoader`); never a visible line of loading text | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ButtonSpinner.jsx` | `LoadingGuard`, `LoadingTextGuard` |
+| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`); never a visible line of loading text | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
 | Copy a link | `lib/clipboard.js`; the button with «הועתק» and the failure line: `ui/CopyButton.jsx`; a button with its own layout: `lib/use-copied.js` | `ClipboardGuard`, ESLint `structural/clipboard-owner`, `McpServerUrl.test.jsx` |
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers («מה יש השבוע», «הימים הקרובים») or to one number (`phone`: a customer, or the confirm link for someone on her team) | `ShareMessageActions.jsx` | — |
@@ -129,12 +129,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
 | One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` one small centred line | `ui/DisclosureRow.jsx` | `DisclosureRow` |
-| A link to that «שאלות נפוצות», above the list or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
+| Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
-| City, search and «סינון» in one box in the header of every list page and the map; its parts | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
+| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `HeaderMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
 | The city of an earlier visit offered in a city button («חיפה?», one tap applies it): text and `useSavedCityOffer` | `SavedCityOffer.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |

@@ -55,6 +55,23 @@ const openIt = () => fireEvent.click(screen.getByRole("button", { name: H.title 
 describe("OrderHistory", () => {
   beforeEach(() => api.get.mockReset());
 
+  it("a later hour is not called a change of the products", async () => {
+    api.get.mockResolvedValue({ data: { events: [{ ...ev("confirmed", "business"), edit_note: "השעה החדשה: 10:30–11:30, במקום 10:00–11:00", late: true }] } });
+    renderIt();
+    openIt();
+    expect(await screen.findByText(H.late)).toBeTruthy();
+    expect(screen.queryByText(H.edited)).toBeNull();
+  });
+
+  it("a change of the products is named as one, with what changed", async () => {
+    api.get.mockResolvedValue({ data: { events: [ev("confirmed", "business"), { ...ev("confirmed", "business"), edit_note: "חלה: כמות 3 במקום 1" }] } });
+    renderIt();
+    openIt();
+    expect((await screen.findByTestId("order-history-edit")).textContent).toContain("כמות 3 במקום 1");
+    expect(screen.getAllByText(S.confirmed)).toHaveLength(1);
+    expect(screen.getByText(H.edited)).toBeTruthy();
+  });
+
   it("closed: no request and no rows", () => {
     renderIt();
     expect(api.get).not.toHaveBeenCalled();

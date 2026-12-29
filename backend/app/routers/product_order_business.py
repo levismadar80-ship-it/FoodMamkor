@@ -62,7 +62,7 @@ from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services import product_options  # MEH-4572 chunk E
 from app.schemas.product_order_sold_out import SoldOutIn, SoldOutOut  # MEH-4296
-from app.services.product_order_sold_out import sold_out_for_day  # MEH-4296
+from app.services.product_order_sold_out import check_day, sold_out_for_day  # MEH-4296
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import (
     customer_no_show_counts,
@@ -72,6 +72,7 @@ from app.services.product_order_customers import (
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
+from app.services.product_order_punch import owner_cards
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_search import (
     SEARCH_MAX,
@@ -211,6 +212,7 @@ def _views(
     no_shows = customer_no_show_counts(db, access.producer_id, phones)
     # MEH-3962: the page's payment logs in one query, not one per order.
     paid = payments_by_order(db, (o.id for o in orders))
+    punch = owner_cards(db, access.producer_id, phones)
     views = []
     for order in orders:
         if order.producer_id not in only:
@@ -223,6 +225,7 @@ def _views(
                 counts=counts,
                 no_shows=no_shows,
                 payments=paid,
+                punch=punch,
                 owner=access.is_owner,
             )
         )
@@ -643,9 +646,6 @@ def mark_order_paid(  # noqa: PLR0913
     return _done(db, response, set_order_paid(db, own, body.paid), access)
 
 
-SOLD_OUT_MAX_DAYS_AHEAD = 90
-
-
 # MEH-4296: «נגמר» for a day, from «מה להכין». Every open order of that day
 # loses the product; one that held only it is closed with the usual message.
 @router.post("/sold-out", response_model=SoldOutOut)
@@ -657,25 +657,18 @@ def sold_out_day(  # noqa: PLR0913
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    today = datetime.now(ISRAEL_TZ).date()
-    # Today or a day ahead, within a season: a far date has no orders and
-    # date.max would overflow the day bounds.
-    if not today <= body.day <= today + timedelta(days=SOLD_OUT_MAX_DAYS_AHEAD):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=api_error_detail(
-                "sold_out_day_out_of_range",
-                "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
-            ),
-        )
+    check_day(body.day)
+    # MEH-4875: the switch was turned with the whole day, not again per order.
+    marks = access.is_owner and body.order_id is None
     result = sold_out_for_day(
         db,
         access.producer_id,
         body.product_id,
         body.day,
         _actor(access),
-        mark_product=access.is_owner,
+        mark_product=marks,
         scope=access.scope,
+        only=body.order_id,  # MEH-4875
     )
     db.commit()
     response.headers["Cache-Control"] = "no-store"
@@ -684,5 +677,6 @@ def sold_out_day(  # noqa: PLR0913
         "changed": [business_view(db, o, owner=owner) for o in result.changed],
         "closed": [business_view(db, o, owner=owner) for o in result.closed],
         "skipped": result.skipped,
-        "marked": owner,
+        "asked": [business_view(db, o, owner=owner) for o in result.asked],
+        "marked": marks,
     }

@@ -103,7 +103,7 @@ LINES: dict[str, dict[str, str]] = {
         ),
         "offline": site_chat.OFFLINE_REPLY,
         # MEH-2109: a change to her page, waiting for her button.
-        "change_saved": "השינוי נשמר בחנות שלכם.",
+        "change_saved": "השינוי נשמר.",
         "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
         "change_stale": (
             "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
@@ -143,7 +143,7 @@ LINES: dict[str, dict[str, str]] = {
             "tomorrow, or fill in the details at /producer/dashboard/edit."
         ),
         "offline": "The assistant isn't available right now. Please try again later.",
-        "change_saved": "The change is saved on your page.",
+        "change_saved": "The change is saved.",
         "change_failed": "The change was not saved because of an error. You can press again in a moment.",
         "change_stale": (
             "The change was not saved: more than 15 minutes have passed or the "
@@ -424,7 +424,10 @@ def owner_chat_confirm(
     if is_error and payload.get("crashed"):
         logger.warning("owner chat change crashed: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
-    if is_error or payload.get("applied") is not True:
+    # Pressed again after a lost answer: the first press saved it. «Not saved»
+    # would have her ask again, and a second order or payment would be written.
+    already = payload.get("already_applied") is True
+    if is_error or not (payload.get("applied") is True or already):
         # Never the tool's own text: it is written for a model, in English.
         logger.info("owner chat change refused: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_stale"])

@@ -30,6 +30,7 @@ import { useEffect } from "react";
 // the default-locale page (same fix as edit/page.js:37).
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
 import { NextIntlClientProvider, useTranslations, useLocale, useMessages } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import {
   SquaresFour,
@@ -53,6 +54,7 @@ import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import Pressable from "@/components/ui/Pressable";
+import { localePrefix } from "@/i18n/languages";
 import DashboardSearch from "@/components/producer/DashboardSearch";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
@@ -80,6 +82,7 @@ const TABS = [
       "/producer/dashboard/google-profile", // MEH-3641
       "/producer/dashboard/share", // MEH-3749
       "/producer/dashboard/offer", // MEH-3785
+      "/producer/dashboard/punch-card",
     ],
   },
 ];
@@ -138,8 +141,10 @@ const WRAPS_AT_BIG_TEXT = "[@container_dashboard-tabs_(max-width:17rem)]:flex-wr
  * `a11y.loading` key — no new copy).
  */
 function DashboardChromeSkeleton({ label }) {
+  const ref = useSlowLoading(); // MEH-4316
   return (
     <div
+      ref={ref}
       data-testid="dashboard-chrome-skeleton"
       data-route-loader=""
       className="bg-background"
@@ -261,7 +266,7 @@ export default function ProducerDashboardLayout({ children }) {
     // The query and #anchor ride along too: a guide links to a card of the
     // edit page (#products), and she should land on that card, not the hub.
     const { search, hash } = window.location;
-    router.push(loginLinkFor(pathname + search + hash, locale === "en" ? "/en" : ""));
+    router.push(loginLinkFor(pathname + search + hash, localePrefix(locale)));
   }, [isUnauthenticated, pathname, router, locale]);
   useEffect(() => {
     if (staffElsewhere) router.replace(ORDERS_TAB.href);

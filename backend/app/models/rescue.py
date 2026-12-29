@@ -314,7 +314,8 @@ class RescueReview(UpdatedAt, Base):
 
     `contents_tags` / `highlight_tags` are JSONB (not JSON) so a later
     containment query stays cheap, matching producers.order_window
-    (models.py:434). Chunk 4 writes the contents chips into the first.
+    (models.py:434). The screen writes the contents chips into the first;
+    nothing writes the second since MEH-4856.
 
     Does NOT: hold her rating of the business. Since MEH-4242 the same stars
               and the comment are written to `ProducerReview` (routers/

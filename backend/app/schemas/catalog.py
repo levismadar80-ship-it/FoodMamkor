@@ -38,6 +38,11 @@ from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
+from app.schemas.product_sale import (
+    QtyDiscountStep,
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from app.schemas.packaging_stamp import (  # MEH-4254
     PackagingStampOut,
     PackagingStampStatus,
@@ -125,6 +130,13 @@ class ProducerRandomOut(BaseModel):
 
     id: UUID
     slug: str | None = None
+
+
+class HolidayOrderByOut(BaseModel):
+    """MEH-4870 — one card of a holiday page: when ordering for the holiday
+    closes (aware UTC), or null when it already has."""
+
+    open_until: datetime | None
 
 
 # --- MEH-3484: several days per city, named zones ---
@@ -853,7 +865,6 @@ class ProducerOfferCreate(BaseModel):
     threshold_value: int | None = None
     threshold_unit: str | None = None
     headline: str | None = None
-    starts_at: date | None = None
     expires_at: date
 
     @field_validator("offer_type")
@@ -909,8 +920,6 @@ class ProducerOfferCreate(BaseModel):
             # today is accepted — so an owner who entered a past date was told
             # today would fail too. Wording per the PR review.
             raise ValueError("תאריך הסיום חייב להיות היום או מאוחר יותר")
-        if self.starts_at is not None and self.expires_at <= self.starts_at:
-            raise ValueError("תאריך הסיום חייב להיות אחרי תאריך ההתחלה")
         return self
 
 
@@ -987,6 +996,12 @@ class ProductCreate(BaseModel):
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64.
     # NULL (and 127, every day) = every day.
     available_weekdays: StrictInt | None = None
+    # The first and last pickup day it is sold (services/product_weekdays.py).
+    available_from: date | None = None
+    available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it.
+    min_order_qty: int | None = Field(None, ge=2, le=99)
+    order_qty_step: int | None = Field(None, ge=2, le=99)
 
     @field_validator("allergens", "may_contain")
     @classmethod
@@ -1018,6 +1033,23 @@ class ProductCreate(BaseModel):
             raise ValueError("price_max requires price_min")
         if self.price_max < self.price_min:
             raise ValueError("price_max must be greater than or equal to price_min")
+        return self
+
+    @model_validator(mode="after")
+    def _season_in_order(self) -> Self:
+        if (
+            self.available_from is not None
+            and self.available_until is not None
+            and self.available_until < self.available_from
+        ):
+            raise ValueError("available_until must not be before available_from")
+        return self
+
+    @model_validator(mode="after")
+    def _minimum_in_steps(self) -> Self:
+        if self.min_order_qty and self.order_qty_step:
+            if self.min_order_qty % self.order_qty_step:
+                raise ValueError("min_order_qty must be a multiple of order_qty_step")
         return self
 
     # MEH-3439: a code both «מכיל» and «עלול להכיל» is a contradiction;
@@ -1082,6 +1114,16 @@ class ProductUpdate(SeenMixin):
     packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: exclude_unset → unsent stays put; null = every day again.
     available_weekdays: StrictInt | None = None
+    # As above: unsent stays put, null clears that end of the season. The pair
+    # is checked against the stored row in owner_products.apply_product_update.
+    available_from: date | None = None
+    available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it.
+    min_order_qty: int | None = Field(None, ge=2, le=99)
+    order_qty_step: int | None = Field(None, ge=2, le=99)
+    # «מתאים גם»: ids of her other products; null or [] = none. Checked against
+    # the business in owner_products.own_pairs.
+    pairs_with: list[UUID] | None = Field(None, max_length=3)
 
     @field_validator("allergens", "may_contain")
     @classmethod
@@ -1208,6 +1250,13 @@ class ProductOut(BaseModel):
     available_weekdays: int | None = None
     # MEH-3932: days ahead it must be ordered; NULL = no product rule.
     lead_days: int | None = None
+    # The first and last pickup day it is sold; NULL = no bound.
+    available_from: date | None = None
+    available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it; NULL =
+    # no rule.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
     position: int | None = None  # MEH-3055: owner order, NULL = never ordered
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
@@ -1226,6 +1275,14 @@ class ProductOut(BaseModel):
     # Product.public_packaging_stamp. Never the business's kashrut badge.
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"
+    )
+    # A running sale «במקום X», read from Product.public_sale; None otherwise.
+    sale: ProductSaleOut | None = Field(None, validation_alias="public_sale")
+    # «3 ב-100» while it applies (not during a sale); None otherwise.
+    multi_buy: MultiBuyOut | None = Field(None, validation_alias="public_multi_buy")
+    # Percent off from a quantity, while it applies; None otherwise.
+    qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="public_qty_discounts"
     )
 
     model_config = {"from_attributes": True}
@@ -1254,6 +1311,18 @@ class OwnerProductOut(ProductOut):
     # MEH-3926: set when the admin hid the product from her page. The
     # dashboard marks it; she cannot clear it (no owner write takes it).
     hidden_by_admin_at: datetime | None = None
+    # Sale price: her last sale (running or ended) and when the next may open.
+    sale_price_agorot: int | None = None
+    sale_percent: int | None = None
+    sale_ends_at: datetime | None = None
+    sale_opens_at: datetime | None = None
+    # «3 ב-100» as she set it (kept during a sale, applied after it).
+    multi_buy_qty: int | None = None
+    multi_buy_price_agorot: int | None = None
+    # The percent steps as she set them; `qty_discounts` is what applies now.
+    set_qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="qty_discounts"
+    )
 
 
 class AdminProductOut(ProductOut):

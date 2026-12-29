@@ -18,7 +18,7 @@
 // Each step lists the kinds the server sends at that moment.
 const MESSAGE_STEPS = [
   { key: "received", side: false, kinds: ["received"] },
-  { key: "confirmed", side: false, kinds: ["confirmed"] },
+  { key: "confirmed", side: false, kinds: ["confirmed", "confirmed_email"] },
   { key: "day_before", side: false, kinds: ["day_before"] },
   { key: "ready", side: false, kinds: ["ready", "ready_email"] },
   { key: "review_request", side: false, kinds: ["review_request"] },

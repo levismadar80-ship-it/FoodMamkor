@@ -18,6 +18,7 @@ from app.routers import product_order_business as business_module
 from app.routers import product_order_buyer as buyer_module
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services.product_order_no_show import NO_SHOW_WINDOW
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_views as views
@@ -93,6 +94,7 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post(  # MEH-3180
             "/product-orders/status/report", json={**ref, "answer": "came"}
         ),
+        client.post("/product-orders/status/thank", json=ref),  # MEH-4867
         client.post("/product-orders/status/accept-change", json=ref),
         client.post("/product-orders/status/repeat/stop", json=ref),  # MEH-3933
         client.get("/users/me/product-orders", headers=shop.headers),
@@ -459,7 +461,7 @@ def _ended(when):
 def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, sent):
     shop = Shop(db)
     recent = utc_now() - timedelta(days=10)
-    long_ago = utc_now() - create_module.NO_SHOW_WINDOW - timedelta(days=1)
+    long_ago = utc_now() - NO_SHOW_WINDOW - timedelta(days=1)
     # MEH-4900: what counts is the day of the order, not of the mark.
     owner_no_show(db, shop, closed_at=recent, **_ended(recent))
     old = owner_no_show(db, shop, closed_at=recent, **_ended(long_ago))

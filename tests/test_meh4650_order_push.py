@@ -143,7 +143,9 @@ def test_device_status_fingerprint_stays_scoped_and_cacheless(client, db, flag_o
 
 
 @pytest.mark.parametrize("inactive", ["revoked", "blocked"])
-def test_device_status_reflects_eligibility_and_can_reassign(client, db, flag_on, inactive):
+def test_device_status_reflects_eligibility_and_can_reassign(
+    client, db, flag_on, inactive
+):
     shop = Shop(db)
     staff = staff_member(db, shop)
     saved = add_device(db, shop, staff)
@@ -694,3 +696,81 @@ def test_the_payload_names_a_count_only_when_the_sender_gave_one(
     payload = json.loads(calls[0]["data"])
     assert payload.get("app_badge") == expected
     assert ("app_badge" in payload) is (expected is not None)
+
+
+# --- «התראת ניסיון» (MEH-4882) ---------------------------------------------------
+
+TEST_URL = f"{URL}/test"
+
+
+@pytest.fixture
+def sent_pushes(monkeypatch):
+    from app.rate_limit import limiter
+
+    limiter.reset()
+    calls: list[dict] = []
+    calls_outcome = {"value": push.PUSH_SENT}
+
+    def fake(subscription, **kwargs):
+        calls.append({"endpoint": subscription["endpoint"], **kwargs})
+        return calls_outcome["value"]
+
+    monkeypatch.setattr(push, "send_push_notification", fake)
+    return calls, calls_outcome
+
+
+def ask_test(client, shop, n=1):
+    body = {"endpoint": sub_json(n)["endpoint"]}
+    return client.post(TEST_URL, json=body, headers=shop.headers)
+
+
+def test_a_trial_push_reaches_only_the_device_that_asked(
+    client, db, flag_on, sent_pushes
+):
+    calls, _ = sent_pushes
+    shop = Shop(db)
+    add_device(db, shop, n=1)
+    add_device(db, shop, n=2)
+    assert ask_test(client, shop, 2).status_code == 204
+    [call] = calls
+    assert call["endpoint"] == sub_json(2)["endpoint"]
+    assert call["title"] == "התראת ניסיון"
+    assert "זו לא הזמנה אמיתית" in call["body"]
+    assert call.get("app_badge") is None, "a trial leaves the icon's number alone"
+    assert call["ttl"] <= 60
+
+
+def test_a_trial_push_to_another_business_or_an_unknown_device_sends_nothing(
+    client, db, flag_on, sent_pushes
+):
+    calls, _ = sent_pushes
+    shop, other = Shop(db), Shop(db)
+    add_device(db, shop)
+    theirs, unknown = ask_test(client, other), ask_test(client, other, 9)
+    assert theirs.status_code == unknown.status_code == 502
+    assert theirs.json()["detail"] == unknown.json()["detail"]
+    assert calls == []
+
+
+def test_a_gone_device_is_removed_and_a_failed_one_stays(
+    client, db, flag_on, sent_pushes
+):
+    _, outcome = sent_pushes
+    shop = Shop(db)
+    add_device(db, shop)
+    outcome["value"] = push.PUSH_FAILED
+    assert ask_test(client, shop).status_code == 502
+    assert len(devices(db)) == 1
+    outcome["value"] = push.PUSH_GONE
+    # Told apart from a passing failure, so the page can drop the dead one.
+    assert ask_test(client, shop).status_code == 410
+    assert devices(db) == []
+
+
+def test_trial_pushes_are_limited(client, db, flag_on, sent_pushes):
+    calls, _ = sent_pushes
+    shop = Shop(db)
+    add_device(db, shop)
+    codes = [ask_test(client, shop).status_code for _ in range(6)]
+    assert codes == [204] * 5 + [429]
+    assert len(calls) == 5

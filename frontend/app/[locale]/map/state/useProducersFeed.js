@@ -79,6 +79,11 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   const t = useTranslations();
   const [allProducers, setAllProducers] = useState([]);
   const [categories, setCategories] = useState([]);
+  // Which answer the list shows. The card list uses it as its key, so a new
+  // answer is drawn as a new list. A filter's answer often lands more than
+  // half a second after the tap; with the old rows kept, they slid to new
+  // places under the reader and counted as layout shift (0.236 on /map).
+  const [listVersion, setListVersion] = useState(0);
   // MEH-1054 (MAP-16): additive loading flag so the bottom sheet can render
   // a skeleton instead of flashing "0 businesses" on first paint. Starts
   // true — the mount effect fires loadProducers immediately. NOTE: the
@@ -199,6 +204,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           return;
         }
         setAllProducers(uniqueProducerRows(parsed.data));
+        setListVersion((n) => n + 1);
         setLoadError(false);
       })
       .catch((reason) => {
@@ -244,6 +250,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           return;
         }
         setAllProducers(uniqueProducerRows(parsed.data));
+        setListVersion((n) => n + 1);
         setLoadError(false);
       })
       .catch((reason) => {
@@ -315,6 +322,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   return {
     allProducers,
     setAllProducers,
+    listVersion,
     categories,
     loadProducers,
     loadArea,

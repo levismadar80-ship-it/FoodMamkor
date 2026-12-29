@@ -41,7 +41,7 @@ Two consequences, and the first is the one the old `AND` hid:
 
 1. **The branch name alone is enough to close a card.** `Closes MEH-XX` is not a
    second required condition — it is one of several sufficient ones. Since
-   `Branch name gate` *requires* `^(feature|levismadar80)/meh-[0-9]+…`, **every
+   the branch-name step of `Repo guards` *requires* `^(feature|levismadar80)/meh-[0-9]+…`, **every
    legal feature-branch name carries some card's identifier**, so every feature
    merge is capable of closing something. There is no such thing as an inert
    branch slug for a feature branch: the gate rejects a name without one.

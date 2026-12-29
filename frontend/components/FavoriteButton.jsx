@@ -2,14 +2,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { useHeartSave } from "@/lib/use-heart-save";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { useGuestHeart } from "@/lib/use-guest-heart";
-import LoginPromptModal from "./LoginPromptModal";
-import AlertPrefsPanel from "./AlertPrefsPanel";
 import { labelInName, labelWithItem } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
@@ -24,6 +23,11 @@ import {
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
 import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+
+// Downloaded when it opens (as in CardHeart): the map draws this heart on its first screen.
+const AlertPrefsPanel = dynamic(windowChunk(() => import("@/components/AlertPrefsPanel"), "AlertPrefsPanel"), { ssr: false, loading: WindowLoading });
+const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false, loading: WindowLoading });
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -257,8 +261,8 @@ function ProducerFavoriteButton({
           />
         </div>
       )}
-      <LoginPromptModal
-        open={showLoginModal}
+      {showLoginModal && <LoginPromptModal
+        open
         reason="favorite"
         onSignedIn={() => setShowLoginModal(false)}
         onClose={() => {
@@ -267,7 +271,7 @@ function ProducerFavoriteButton({
         }}
         message={t("login_prompt_message")}
         nextPath={nextPath}
-      />
+      />}
     </>
   );
 }

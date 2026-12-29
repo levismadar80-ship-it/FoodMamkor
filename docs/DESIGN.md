@@ -883,6 +883,18 @@ Concrete applications:
   `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
+  One exception (Sapir 27/12/2026): a loader in view for more than 6 seconds
+  brings a toast, «עדיין טוען. בחיבור איטי זה יכול לקחת עוד רגע.», which leaves
+  with the loader. A pressed button that shows only its spinner says after the
+  same 6 seconds «הפעולה עדיין מתבצעת. כדאי להשאיר את הדף פתוח.». Every shared
+  loader and button does it by itself (`lib/slow-loading.js`); a hand-made
+  loader puts `watch` on one of its `SkeletonBlock`s. Strips and maps the page
+  can do without stay quiet (guard and list: `LoadingGuard`).
+- **Long work (tens of seconds: reading a menu or a site):** `ui/LongWaitNote`
+  by the button while it runs, «זה יכול לקחת עד דקה. כדאי להשאיר את הדף
+  פתוח.», and only where the reading is really cut by a minute. Count what is
+  known («קוראים חלק 2 מתוך 3…», «מעלה תמונה 2 מתוך 5…»). No percent and no
+  «כמעט סיימנו» where the server answers once, at the end (Sapir 27/12/2026).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.
@@ -917,6 +929,10 @@ the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 2
 24px. `tone="highlight"` (green border) marks the one card to act on, at most one on a
 screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
 fails `design-system/no-html-card`.
+
+**A page's main search field is round too** (Sapir, 27/12/2026): `<Input pill>`, 48px,
+white, with a green magnifier, like the site search in the header (`/help`). It keeps
+the `border-control` edge, because a person types into it. Other fields stay `rounded-sm`.
 
 **Discovery chips (Sapir's card, 22/12/2026, MEH-3080).** «סינון», the city, the
 categories and the services, on the home page, the business list, the map,
@@ -1324,8 +1340,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (WCAG 1.3.2 / 2.4.3). Guards: `__tests__/VisualOrderGuard.test.js` (static)
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
 - **Featured business ("היכרות")** = the page's one strong colour moment: a
-  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with a short
-  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
+  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with no
+  rule above it (Sapir 27/12/2026), and the space below the band is its own
+  (`mb-12 md:mb-16`, as the mini-map leaves above it: the sections under it carry
+  space only at their end); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
   16:9 on a phone so the name, products and button share one screen with it;
   the business's logo (`logo_url`) as a 64px round badge over the photo's
   lower start corner, gone when there is none or it fails to load;
@@ -1334,9 +1352,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   4.04:1, under AA for small text) → one 14px line on how to get the food
   (delivery, the pickup city, or both; no line when the business set neither)
   → the name in Frank Ruhl black 38/60px (`keep-all`) → the
-  business's `short_description` as a quote with a `gold-on-dark`
-  `border-s-2` → three of its products with a photo (photo, name, price, each
-  opening the business page; `home/HomeFeaturedProducts.jsx`; the server reads
+  business's `short_description` as plain large text, no
+  side bar → up to three of its products with a photo (one is a wide row, two
+  share it, three take three columns; photo, name, price, each opening the
+  business page; `home/HomeFeaturedProducts.jsx`; the server reads
   them with the page, `lib/featured-products-ssr.js`, so the band has its final
   height from the first paint, and a business picked for the visitor's place
   is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
@@ -1512,6 +1531,11 @@ reads as a rendering bug (the ghost-strip class). Rules:
   cards, values or section marks is the generic template tell; numerals stay
   only where they order something the reader follows (the 4 steps on
   `/about/process`, `/join`, the register wizard) (MEH-2439).
+- **Don't** decorate with a bar: no short rule above or beside a heading, no
+  coloured side bar on a quote. It is the generic template tell; type size,
+  face and space mark the order (Sapir 27/12/2026). A thin line that carries
+  meaning stays: the active nav item, a timeline, a reply under a review, form
+  fields nested under a choice.
 - **Don't** set Frank Ruhl Libre in `italic` or letter-space Hebrew. The font
   ships no italic face, so the browser fakes a slant; tracking pulls Hebrew
   letters apart. Emphasis in a headline = weight or the `accent` colour

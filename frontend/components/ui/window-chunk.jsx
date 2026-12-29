@@ -25,6 +25,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { isChunkLoadError } from "@/lib/optional-chunk";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -35,6 +36,7 @@ export function WindowLoading() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-1/2 z-modal mx-auto w-fit rounded-full bg-surface p-3 text-primary shadow-lg enter-late" role="status" data-testid="window-loading">
       <ButtonSpinner size={28} />
+      <SlowLoadingWatch />
       <span className="sr-only">{t("button_loading")}</span>
     </div>
   );

@@ -29,8 +29,11 @@ const BLOCKS_STRUCTURE = [
   // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
   { type: "ol", key: "s0", count: 5 },
   { type: "details", key: "s1", list: { type: "ul", key: "s2", count: 3 } },
+  // MEH-4316: what a sign-up looks like from both sides (no practice sign-up exists).
+  { type: "details", key: "s7", list: { type: "ul", key: "s8", count: 6 } },
+  { type: "details", key: "s9", list: { type: "ul", key: "s10", count: 4 } },
   { type: "details", key: "s3", list: { type: "ul", key: "s4", count: 3 } },
-  { type: "details", key: "s5", list: { type: "ul", key: "s6", count: 4 } },
+  { type: "details", key: "s5", list: { type: "ul", key: "s6", count: 3 } },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "events-workshops")?.readMinutes;

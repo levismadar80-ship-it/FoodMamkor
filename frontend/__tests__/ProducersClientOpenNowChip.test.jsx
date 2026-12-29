@@ -231,6 +231,7 @@ const propsBase = (initialItems) => ({
 const openSheet = async () => {
   const btn = screen.getByTestId("header-filters-button");
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  await screen.findByTestId("filter-sheet-body"); // downloaded on the press
   await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
 };
 const CHIP = async () => {

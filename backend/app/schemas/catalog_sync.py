@@ -33,7 +33,8 @@ class CatalogConnectionOut(BaseModel):
 
 class CatalogRowError(BaseModel):
     row: int
-    # missing_name · duplicate · id_too_long · unknown_stock · too_many_rows
+    # missing_name · duplicate · id_too_long · unknown_stock · too_many_rows ·
+    # unknown_price (the row was read, its price was not)
     reason: str
 
 

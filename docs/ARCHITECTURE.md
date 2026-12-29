@@ -91,6 +91,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
 - Reliability target, speed in visitors' browsers, error budget, slowness alerts → [`docs/SLO.md`](./SLO.md)
 - Whole-site page checks (sweep script + checklist) → [`docs/qa/discovery-page-checklist.md`](./qa/discovery-page-checklist.md)
+- Before a change to orders: the whole order, buyer to driver → [`docs/qa/order-journey-checklist.md`](./qa/order-journey-checklist.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
 - Feature status + session log → [`docs/FEATURES.md`](./FEATURES.md) · [`docs/CHANGELOG.md`](./CHANGELOG.md)
 - Prompt templates (Linear issues, CC tasks, design) → [`docs/templates/`](./templates/README.md)

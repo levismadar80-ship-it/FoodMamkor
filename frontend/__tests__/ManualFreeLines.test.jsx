@@ -99,6 +99,18 @@ describe("FreeLines on the manual order page", () => {
     expect(screen.queryAllByTestId("free-line")).toHaveLength(0);
   });
 
+  it.each(["free-line-price", "free-line-name"])("Enter in %s adds nothing while the price cannot be read", (field) => {
+    wrap(<Page />);
+    fireEvent.click(screen.getByTestId("free-line-open"));
+    type("free-line-name", "עוגת יום הולדת");
+    const price = screen.getByTestId("free-line-price");
+    Object.defineProperty(price, "validity", { value: { badInput: true } }); // «12-5»
+    price.reportValidity = vi.fn();
+    fireEvent.keyDown(screen.getByTestId(field), { key: "Enter" });
+    expect(price.reportValidity).toHaveBeenCalledOnce();
+    expect(screen.queryAllByTestId("free-line")).toHaveLength(0);
+  });
+
   it("one line, then many (Enter adds too), each with its own remove", () => {
     wrap(<Page />);
     fireEvent.click(screen.getByTestId("free-line-open"));

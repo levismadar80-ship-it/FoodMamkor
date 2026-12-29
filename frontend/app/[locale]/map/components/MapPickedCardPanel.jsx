@@ -19,9 +19,10 @@ import { useTranslations } from "next-intl";
 import { MapPin, X } from "@phosphor-icons/react";
 
 import Pressable from "@/components/ui/Pressable";
+import { pointNameParts } from "@/lib/pickup-point-name";
 import { useCityLabel } from "@/lib/place-names-context";
 import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
-import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
+import MapPickupPointPanel, { isPickupPoint } from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
 import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
 
@@ -30,7 +31,10 @@ import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
  */
 export default function MapPickedCardPanel({ producer, location = null, onClose = null }) {
   const t = useTranslations();
-  const locationLabel = useCityLabel()(location?.label);
+  // MEH-4467: the pickup days stand right below, in the panel, so the name leaves them out.
+  const cityLabel = useCityLabel();
+  const days = isPickupPoint(location) ? location.pickup_days : null;
+  const locationLabel = location?.label ? cityLabel(pointNameParts(location, { days }).name) : null;
 
   // MEH-0000: Escape closes the card. It lives HERE because this
   // component owns `onClose` and is mounted exactly when a business is picked.

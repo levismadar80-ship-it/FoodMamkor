@@ -8,6 +8,7 @@
  */
 import { preload } from "react-dom";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { isDefaultLocale } from "@/i18n/languages";
 
 // MEH-788: Cloudinary produce photo (4032×3024 4:3 original). Smart-cropped to
 // a wide 16:9 band via g_auto (c_fill,g_auto,ar_16:9 — Cloudinary's saliency
@@ -61,7 +62,7 @@ export const HERO_WIDE_MEDIA = "not all and (max-width: 639px)";
  * @param {string} locale
  */
 export function preloadHeroImage(locale) {
-  if (locale === "he") {
+  if (isDefaultLocale(locale)) {
     preload(HERO_PHONE_IMAGE, { as: "image", fetchPriority: "high", media: HERO_PHONE_MEDIA });
     preload(HERO_IMAGE, { as: "image", fetchPriority: "high", media: HERO_WIDE_MEDIA });
     return;

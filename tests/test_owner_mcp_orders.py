@@ -80,7 +80,8 @@ def test_get_order_leaves_out_phone_and_address(client, db, flag_on):
     text = str(body)
     assert PHONE_STORED not in text
     assert "הרצל 1" not in text
-    assert body["customer_name"] == "דנה לוי"
+    # Her name too, until the owner switches it on (test_meh2109_customer_details_switch).
+    assert "דנה" not in text
 
 
 def test_confirm_previews_first_and_applies_only_with_the_token(client, db, flag_on):
@@ -224,17 +225,13 @@ def test_ordering_switched_off_is_a_tool_error(client, db):
 
 
 def test_bad_order_id_and_unknown_argument(client, db, flag_on):
-    _, token = _shop_and_token(client, db)
+    shop, token = _shop_and_token(client, db)
     _error(_call(client, token, "get_order", {"order_id": "not-an-id"}))
     _error(_call(client, token, "get_order", {"order_id": str(uuid.uuid4())}))
-    _error(
-        _call(
-            client,
-            token,
-            "decline_order",
-            {"order_id": str(uuid.uuid4()), "producer_id": "x"},
-        )
-    )
+    # A real order: with a made-up id «not found» would hide a missing check.
+    order = stored_order(db, shop)
+    args = {"order_id": str(order.id), "producer_id": "x"}
+    assert "producer_id" in _error(_call(client, token, "decline_order", args))
 
 
 def test_the_write_tools_need_the_write_scope(client, db, flag_on):
@@ -344,29 +341,30 @@ def test_an_unexpected_failure_rolls_back_and_is_a_tool_error(
 
 
 def test_read_tools_refuse_unknown_arguments(client, db, flag_on):
-    _, token = _shop_and_token(client, db)
-    _error(_call(client, token, "list_orders", {"producer_id": "x"}))
-    _error(
-        _call(
-            client,
-            token,
-            "get_order",
-            {"order_id": str(uuid.uuid4()), "producer_id": "x"},
-        )
-    )
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    for tool, args in (("list_orders", {}), ("get_order", {"order_id": str(order.id)})):
+        text = _error(_call(client, token, tool, {**args, "producer_id": "x"}))
+        assert "producer_id" in text, tool
 
 
 def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
     # MEH-4572: the kitchen reads the add-ons from the order the AI summarises.
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop)
-    db.add(ProductOrderItem(
-        order_id=order.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=4100, qty=1,
-        options=[
-            {"group": "לחם", "name": "מלא", "price_agorot": 300},
-            {"group": "תוספות", "name": "ביצה", "price_agorot": 400, "qty": 2},
-        ],
-    ))
+    db.add(
+        ProductOrderItem(
+            order_id=order.id,
+            product_id=shop.bread.id,
+            name="כריך",
+            unit_price_agorot=4100,
+            qty=1,
+            options=[
+                {"group": "לחם", "name": "מלא", "price_agorot": 300},
+                {"group": "תוספות", "name": "ביצה", "price_agorot": 400, "qty": 2},
+            ],
+        )
+    )
     db.commit()
     body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
     assert body["items"][0]["options"] == [
@@ -374,9 +372,22 @@ def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
         {"group": "תוספות", "name": "ביצה", "qty": 2},
     ]
     plain = stored_order(db, shop)
-    db.add(ProductOrderItem(order_id=plain.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=3000, qty=1))
+    db.add(
+        ProductOrderItem(
+            order_id=plain.id,
+            product_id=shop.bread.id,
+            name="כריך",
+            unit_price_agorot=3000,
+            qty=1,
+        )
+    )
     db.commit()
-    assert _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0]["options"] == []
+    assert (
+        _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0][
+            "options"
+        ]
+        == []
+    )
 
 
 def test_a_refused_change_reads_as_the_validator_wrote_it(client, db, flag_on):

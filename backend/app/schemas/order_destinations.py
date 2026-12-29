@@ -1,7 +1,7 @@
 """
 Module:   schemas/order_destinations
-Purpose:  Request and response shapes of the order-destination routes, admin
-          and owner (ADR-045).
+Purpose:  Request and response shapes of the owner's order-destination
+          routes (ADR-045).
 Does NOT: validate the address itself; the router canonicalises it
           (services/order_destinations.py `canonical_address`).
 History:  MEH-4424 (creation)

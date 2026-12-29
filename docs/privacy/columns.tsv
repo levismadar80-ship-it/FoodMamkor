@@ -621,6 +621,12 @@ producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
 producer_order_settings.time_mode	business	a business's order settings
 producer_order_settings.horizon_days	business	a business's order settings
+producer_order_settings.punch_card_needed	business	a business's order settings
+producer_order_settings.punch_card_off_spans	business	a business's order settings
+producer_order_settings.punch_card_past_rewards	business	a business's order settings
+producer_order_settings.punch_card_reward	business	a business's order settings
+producer_order_settings.punch_card_started_at	business	a business's order settings
+producer_order_settings.punch_card_stopped_at	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -871,6 +877,7 @@ product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
 product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.discount_agorot	business	what a business's quantity deal took off an order line
 product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
@@ -887,6 +894,11 @@ product_order_notifications.outcome	orders	a notification about an order
 product_order_notifications.send_after	orders	a notification about an order
 product_order_notifications.sent_at	orders	a notification about an order
 product_order_notifications.updated_at	orders	a notification about an order
+product_order_no_show_tombstones.closed_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.created_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.id	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.phone_hash	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.updated_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
 product_order_phone_codes.attempts	orders	a code that verifies the phone given for an order
 product_order_phone_codes.code_hash	orders	a code that verifies the phone given for an order
 product_order_phone_codes.created_at	orders	a code that verifies the phone given for an order
@@ -918,6 +930,10 @@ product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
 product_orders.note	orders	an order from a business
+product_orders.gift_recipient_name	orders	who an order sent as a gift is for (MEH-4876)
+product_orders.gift_recipient_phone	orders	the phone the business arranges the delivery of a gift on (MEH-4876); nothing is sent to it
+product_orders.gift_message	orders	the greeting a buyer wrote for a gift (MEH-4876)
+product_orders.runs_out	orders	what the buyer asked for if a product runs out (MEH-4875)
 product_orders.payment_status	orders	an order from a business
 product_orders.pickup_code	orders	an order from a business
 product_orders.producer_id	orders	an order from a business
@@ -963,8 +979,13 @@ product_variants.price_agorot	business	a product a business lists
 product_variants.product_id	business	a product a business lists
 products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
+products.available_from	business	a product a business lists
+products.available_until	business	a product a business lists
 products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
+products.min_order_qty	business	a product a business lists
+products.order_qty_step	business	a product a business lists
+products.pairs_with	business	a product a business lists
 products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
@@ -1017,6 +1038,7 @@ registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 registrations.updated_at	registrations	a sign-up for an event or workshop
+reports.category	ugc	what a reporter chose as the kind of problem with a business (MEH-1266)
 reports.created_at	ugc	a user's report about a business
 reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
 reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
@@ -1106,6 +1128,7 @@ saved_items.updated_at	cookies	an item a user saved
 search_queries.id	cookies	a search typed on the site
 search_queries.query	cookies	a search typed on the site
 search_queries.results_count	cookies	a search typed on the site
+search_queries.city	cookies	the town chosen beside a search, with no person on the row
 search_queries.searched_at	cookies	a search typed on the site
 search_queries.created_at	cookies	a search typed on the site
 search_queries.updated_at	cookies	a search typed on the site
@@ -1181,6 +1204,7 @@ product_order_repeats.delivery_zone_name	orders	which delivery zone each week's 
 product_order_repeats.id	orders	the weekly repeat of a buyer's order
 product_order_repeats.items	orders	what the buyer orders every week
 product_order_repeats.last_slot_start	orders	the latest week the repeat made or skipped
+product_order_repeats.runs_out	orders	the same choice, copied to each week's order (MEH-4875)
 product_order_repeats.note	orders	the buyer's note, copied to each week's order
 product_order_repeats.producer_id	orders	the business the buyer orders from every week
 product_order_repeats.skipped_in_row	orders	weeks in a row the repeat could not make an order
@@ -1228,6 +1252,7 @@ product_orders.arrival_asked_at	orders	an order from a business (when the day-be
 product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)
 product_orders.buyer_answer	orders	an order from a business (what the buyer wrote about how it ended)
 product_orders.buyer_answer_at	orders	an order from a business (when the buyer wrote it)
+product_orders.thanked_at	orders	an order from a business (when the buyer sent it a private thank-you)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1261,9 +1286,13 @@ oauth_grants.refreshed_at	technical	a business owner's connection of an AI app (
 product_orders.time_coordinated	orders	an order from a business
 product_orders.handover_start	orders	an order from a business
 product_orders.handover_end	orders	an order from a business
+product_orders.late_from_start	orders	an order from a business (its hour before the business said it runs late, MEH-4035)
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.customer_details_since	technical	when a business owner let one connected AI app see customer details (names, order notes, the customer list); empty = not allowed; deleted with the connection (refs MEH-2109)
+product_orders.buyer_locale	orders	the language of the site she ordered on (such as en), so that her order emails come in it; part of her order record (MEH-4467)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
+product_orders.punch_gift_at	orders	an order from a business (when the punch card gift was handed over)
 product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -1304,6 +1333,14 @@ products.owner_edited_fields	business	a product a business lists: where it was s
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
 products.created_at	business	a product a business lists
 products.updated_at	business	a product a business lists
+products.price_changed_at	business	a product a business lists
+products.sale_ends_at	business	a product a business lists
+products.sale_percent	business	a product a business lists
+products.sale_price_agorot	business	a product a business lists
+products.sale_started_at	business	a product a business lists
+products.multi_buy_qty	business	a product a business lists
+products.multi_buy_price_agorot	business	a product a business lists
+products.qty_discounts	business	a product a business lists
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 product_variants.created_at	business	a product a business lists
 product_variants.updated_at	business	a product a business lists

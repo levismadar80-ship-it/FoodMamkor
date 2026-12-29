@@ -24,6 +24,7 @@
 
 import { useTranslations } from "next-intl";
 import ProducerCard from "@/components/ProducerCard";
+import { withoutSeasonBadge } from "@/lib/badges";
 import Heading from "@/components/ui/Heading";
 
 // ADDENDUM-4 §category A. THREE, not one: a curated "now in season" strip
@@ -57,7 +58,7 @@ export default function HomeSeasonalNow({ producers, withHeading = false }) {
           scroll: with seven businesses most would stay out of sight. */}
       <div className={`grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3${withHeading ? "" : " mt-4"}`} data-testid="home-seasonal-grid">
         {rows.map((p) => (
-          <ProducerCard key={p.id} producer={p} referrer="home-seasonal" />
+          <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="home-seasonal" />
         ))}
       </div>
     </div>

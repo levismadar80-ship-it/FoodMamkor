@@ -80,9 +80,9 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
     for (const it of items) {
       // MEH-4020: a by-arrangement workshop's date is a placeholder.
       if (!it.event_date || it.by_arrangement) continue;
-      const d = new Date(it.event_date);
-      if (Number.isNaN(d.getTime())) continue;
-      const key = dateKey(d);
+      // Already the `dateKey` form. `new Date()` would read it as UTC midnight,
+      // the day before in a browser west of UTC.
+      const key = it.event_date;
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(it);
     }

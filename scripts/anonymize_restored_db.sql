@@ -118,12 +118,16 @@ UPDATE outreach_leads SET
     notes = NULL,
     prefill_token = NULL;
 
+-- MEH-4876: gift_* is the person a gift goes to, who never used the site.
 UPDATE product_orders SET
     customer_name = 'לקוח ' || left(id::text, 8),
     customer_phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
     delivery_address = NULL,
     note = NULL,
     owner_note = NULL,
+    gift_recipient_name = NULL,
+    gift_recipient_phone = NULL,
+    gift_message = NULL,
     status_token_hash = NULL;
 
 -- MEH-4073: the buyer's free-text note on one dish («בלי שומשום»).
@@ -199,6 +203,7 @@ DELETE FROM product_order_phone_codes;
 DELETE FROM admin_passkeys;
 DELETE FROM admin_recovery_codes;
 DELETE FROM rescue_no_show_tombstones;
+DELETE FROM product_order_no_show_tombstones;
 -- MEH-3896: a restored copy must not honour a live preview/claim link.
 DELETE FROM share_links;
 -- MEH-4783: nor a link that shows a real person's saved businesses.

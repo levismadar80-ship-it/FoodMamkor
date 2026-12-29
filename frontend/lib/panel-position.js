@@ -5,7 +5,8 @@
  *           panel — the one owner of "does this panel fit below its trigger,
  *           and where does it go when it doesn't".
  * Does NOT: measure anything itself, except `boundaryRect`, which reads the one
- *           box a caller names. Callers pass rects they measured; the rest
+ *           box a caller names, and `clearBand`, which reads the site's pinned
+ *           bars. Callers pass rects they measured; the rest
  *           are pure functions so they can be unit-tested without a layout
  *           engine (jsdom reports every rect as 0, so a component test cannot
  *           cover this at all — see __tests__/AdminRowMenuViewportFit.test.js).
@@ -46,6 +47,32 @@ export function boundaryRect(avoidRef, triggerRect) {
 export const MENU_GAP_PX = 4;
 export const MENU_PAD_PX = 8;
 
+// The bars pinned to a screen edge that are drawn OVER a row menu (their
+// z-index is higher, tailwind.config.js Z_INDEX).
+const BARS_OVER_A_MENU = ".z-header, .z-bottom-nav, .z-cookie-banner";
+
+/**
+ * The part of the screen no pinned bar covers: from the bottom of the header to
+ * the top of the cookie notice or the bottom navigation. MEH-4821: a row menu
+ * low on the page fitted the window but opened under the cookie notice, so its
+ * last item could not be tapped until the notice was answered.
+ *
+ * @returns {{top: number, bottom: number}} viewport coords, in px.
+ */
+export function clearBand() {
+  const screen = window.innerHeight;
+  let top = 0;
+  let bottom = screen;
+  for (const bar of document.querySelectorAll(BARS_OVER_A_MENU)) {
+    const r = bar.getBoundingClientRect();
+    // Not drawn at this width, or a sticky bar still below its sticking point.
+    if (!r.height || r.bottom <= 0 || r.top >= screen) continue;
+    if (r.top <= 0) top = Math.max(top, r.bottom);
+    else if (getComputedStyle(bar).position === "fixed") bottom = Math.min(bottom, r.top);
+  }
+  return { top, bottom };
+}
+
 /**
  * Where the top edge of a fixed panel goes, given its trigger and its own
  * measured height. Prefers below the trigger, flips above when there is no
@@ -53,7 +80,10 @@ export const MENU_PAD_PX = 8;
  *
  * @param {{top: number, bottom: number}} triggerRect — viewport coords.
  * @param {number} panelHeight — the panel's measured height, in px.
- * @param {number} viewportHeight — `window.innerHeight`.
+ * @param {number} viewportHeight — the lowest usable y: `clearBand().bottom`.
+ * @param {number} [gap]
+ * @param {number} [pad]
+ * @param {number} [viewportTop] the highest usable y: `clearBand().top`.
  * @returns {number} the `top` value, in px.
  */
 export function computeMenuTop(
@@ -62,6 +92,7 @@ export function computeMenuTop(
   viewportHeight,
   gap = MENU_GAP_PX,
   pad = MENU_PAD_PX,
+  viewportTop = 0,
 ) {
   const below = triggerRect.bottom + gap;
   if (below + panelHeight <= viewportHeight - pad) return below;
@@ -69,11 +100,11 @@ export function computeMenuTop(
   // No room below — flip above the trigger, but only if the panel fully fits
   // there. A partial flip would trade one off-screen edge for the other.
   const above = triggerRect.top - gap - panelHeight;
-  if (above >= pad) return above;
+  if (above >= viewportTop + pad) return above;
 
   // Fits neither side (a panel taller than the space around the trigger):
   // pin it inside the viewport rather than letting it run off the bottom.
-  return clamp(pad, below, viewportHeight - panelHeight - pad);
+  return clamp(viewportTop + pad, below, viewportHeight - panelHeight - pad);
 }
 
 /**

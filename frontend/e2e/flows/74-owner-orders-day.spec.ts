@@ -57,6 +57,7 @@ test.describe("a baker's day with orders (MEH-3962)", () => {
       await expect(card.getByTestId("order-margin")).toContainText(/הרווח מההזמנה אחרי עלות המוצרים: \d+\s₪/); // \s: a no-break space before ₪ (MEH-3816)
 
       // A deposit by Bit: «שולמו 10 ₪ מתוך …» and what is left, by the pickup day.
+      await card.getByTestId("order-pay-toggle").click();
       await card.getByTestId("order-payment-add").click();
       await card.getByTestId("order-payment-amount").fill("10");
       await card.getByTestId("order-payment-method").getByRole("radio", { name: "ביט" }).click();

@@ -49,7 +49,7 @@ from app.services.kashrut_claim_words import (
     kashrut_gated,
     public_text,
 )
-from app.services.mcp_business_out import price_span
+from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
@@ -334,6 +334,13 @@ def _own_price(size: Any) -> Decimal | None:
 
 def _price(p: Any) -> str | None:
     """Over the sizes in stock, so a box sold at 55 and 75 is not «55»."""
+    sale = getattr(p, "sale", None)
+    if sale:  # a running sale is the price the order is charged
+        now_ils = Decimal(sale.price_agorot) / 100
+        was_ils = Decimal(sale.regular_agorot) / 100
+        if sale.percent:  # off every size; each line below has its own price
+            return f"{sale.percent}% הנחה במבצע, החל מ-{_amount_words(now_ils)}"
+        return f"{_amount_words(now_ils)} במבצע, במקום {_amount_words(was_ils)}"
     span = price_span(
         p.price_min,
         p.price_min if p.price_max is None else p.price_max,
@@ -351,11 +358,15 @@ def _price(p: Any) -> str | None:
     )
 
 
-def _size_line(size: Any) -> dict[str, Any]:
+def _size_line(size: Any, on_sale: Any = None) -> dict[str, Any]:
     """One size or flavour the page lists; no price = the product's price."""
     price = _own_price(size)
     out: dict[str, Any] = {"name": size.name}
-    if price is not None:
+    if on_sale is not None:
+        now_ils = Decimal(on_sale.price_agorot) / 100
+        was_ils = Decimal(on_sale.regular_agorot) / 100
+        out["price"] = f"{_amount_words(now_ils)} במקום {_amount_words(was_ils)}"
+    elif price is not None:
         out["price"] = _amount_words(price)
     if not size.in_stock:
         out["sold_out"] = True
@@ -378,7 +389,9 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
-        "sizes_or_flavours": [_size_line(v) for v in p.variants],
+        "sizes_or_flavours": [
+            _size_line(v, sale_by_size(p).get(v.id)) for v in p.variants
+        ],
         "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
@@ -388,6 +401,12 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         ),
         # MEH-3932: «צריך להזמין יומיים מראש» — only when the product has one.
         "order_days_ahead": p.lead_days,
+        # The first and last pickup day, only when the owner set one.
+        "sold_from_date": str(p.available_from) if p.available_from else None,
+        "sold_until_date": str(p.available_until) if p.available_until else None,
+        # How many units one order may take, only when the owner set a rule.
+        "fewest_units_per_order": p.min_order_qty,
+        "ordered_in_multiples_of": p.order_qty_step,
         "allergens_on_page": list(p.allergens or []),
         "may_contain_on_page": list(p.may_contain or []),
         # MEH-3442: a detail counts only while its code is declared.

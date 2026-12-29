@@ -16,7 +16,7 @@ import pytest
 from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
-from app.services import owner_assistant, owner_guides
+from app.services import mcp_customer_details, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
 from conftest import make_producer, make_user
 
@@ -339,21 +339,22 @@ def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
     assert "דנה לוי" not in content
     assert "אלרגיה לבוטנים" not in content
     assert "רגישה לגלוטן" not in content
-    assert tools._HIDDEN in content
+    assert mcp_customer_details.DASHBOARD_HIDDEN in content
 
 
-def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept():
-    out = tools._without_customer_text(
-        {
+def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept(db):
+    chat_ctx = tools.dashboard_context(db, *_owner(db))
+    out = mcp_customer_details.guarded(
+        lambda _ctx, _arguments: {
             "items": [{"name": "חלה", "note": "בלי שומשום, לאמא"}],
             "owner_note": "אישרתי בטלפון",
             "proposal": {"note": "אפשר בשעה 10"},
             "customer_name": None,
         }
-    )
-    assert out["items"][0]["note"] == tools._HIDDEN
+    )(chat_ctx, {})
+    assert out["items"][0]["note"] == mcp_customer_details.DASHBOARD_HIDDEN
     assert out["items"][0]["name"] == "חלה"
-    assert out["owner_note"] == tools._HIDDEN
+    assert out["owner_note"] == mcp_customer_details.OWNER_NOTE_HIDDEN
     assert out["proposal"]["note"] == "אפשר בשעה 10"
     assert out["customer_name"] is None
 

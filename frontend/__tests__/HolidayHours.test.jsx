@@ -20,6 +20,8 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), post: (...a) => post(...a) },
 }));
+const warnClosed = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/closed-day-orders", () => ({ warnClosedDayOrders: warnClosed }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
@@ -39,6 +41,7 @@ beforeEach(() => {
   get.mockReset();
   post.mockReset();
   toast.success.mockReset();
+  warnClosed.mockReset();
   window.history.replaceState(null, "", "/");
 });
 
@@ -73,6 +76,36 @@ describe("dashboard row", () => {
     await waitFor(() => expect(screen.queryByTestId("holiday-hours-row")).toBeNull());
     expect(post).toHaveBeenCalledWith("/producers/me/holiday-hours", { choice: "closed" });
     expect(toast.success).toHaveBeenCalledWith(`שעות החג עודכנו. ${t.done_closed}`);
+  });
+});
+
+describe("«סגורים בחג» warns about orders already accepted on those days (MEH-4467)", () => {
+  it.each([
+    ["closed", 2, [[{ dates: ["2099-04-05", "2099-04-11"] }]]],
+    ["as_usual", 2, []],
+    ["closed", 0, []], // the days were already set elsewhere: nothing changed
+  ])("%s, %i days written", async (choice, written, calls) => {
+    get.mockResolvedValue({
+      data: { season: "pesach", days: [{ date: "2099-04-05", holiday: "pesach" }] },
+    });
+    // The days the server wrote, not the days the page loaded with.
+    const days = ["2099-04-05", "2099-04-11"].slice(0, written);
+    post.mockResolvedValue({ data: { written, days } });
+    wrap(<HolidayHoursRow />);
+    fireEvent.click(await screen.findByTestId(`holiday-hours-${choice.replace("_", "-")}`));
+    await waitFor(() => expect(screen.queryByTestId("holiday-hours-row")).toBeNull());
+    expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
+  });
+
+  it.each([
+    ["closed", [[{ dates: ["2099-04-05"] }]]],
+    ["as_usual", []],
+  ])("the email's link, %s", async (choice, calls) => {
+    post.mockResolvedValue({ data: { written: 1, days: ["2099-04-05"] } });
+    wrap(<ConfirmClient token="tok" choice={choice} />);
+    fireEvent.click(screen.getByTestId("holiday-hours-yes"));
+    expect(await screen.findByTestId("holiday-hours-done")).toBeTruthy();
+    expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
   });
 });
 

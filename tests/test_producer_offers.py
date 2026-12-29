@@ -125,17 +125,6 @@ def test_offer_without_threshold_is_valid(client, db, owner):
         ({"threshold_value": -5, "threshold_unit": "ils"}, "negative threshold"),
         ({"headline": "א" * 61}, "headline over 60 chars"),
         ({"headline": "משלוח חינם 🎁"}, "emoji in headline (Emoji LOCK)"),
-        (
-            {
-                "starts_at": (FUTURE + timedelta(days=1)).isoformat(),
-                "expires_at": FUTURE.isoformat(),
-            },
-            "window closes before it opens",
-        ),
-        (
-            {"starts_at": FUTURE.isoformat(), "expires_at": FUTURE.isoformat()},
-            "same-day window",
-        ),
     ],
 )
 def test_invalid_offer_is_rejected(client, db, owner, bad, reason):
@@ -313,21 +302,21 @@ def test_scheduled_offer_is_not_live_before_its_start_date(client, db, owner):
 
     A future starts_at was served as live from the moment the offer was
     created — measured at starts_at 2026-09-01 being returned on 2026-08-02.
-    Unreachable through the dashboard (it does not expose starts_at yet), but
-    the API accepts it and the revision docstring promises the opposite.
+    The API no longer accepts the field (MEH-4856); the rule stays for rows
+    that already carry a start date.
     """
-    user, producer = owner
+    _, producer = owner
     start = israel_today() + timedelta(days=30)
-    res = _put(
-        client,
-        user,
-        _offer(
+    db.add(
+        ProducerOffer(
+            producer_id=producer.id,
             offer_type="gift_above",
-            starts_at=start.isoformat(),
-            expires_at=(start + timedelta(days=30)).isoformat(),
-        ),
+            starts_at=start,
+            expires_at=start + timedelta(days=30),
+            is_active=True,
+        )
     )
-    assert res.status_code == 200, res.text
+    db.commit()
     assert client.get(f"/producers/{producer.id}").json()["active_offer"] is None
 
     # BOTH serialization paths, matching test_expired_offer_never_leaves_the_api
@@ -357,49 +346,16 @@ def test_offer_starting_today_is_live_today(client, db, owner):
     assert client.get(f"/producers/{producer.id}").json()["active_offer"] is not None
 
 
-def test_same_day_window_at_TODAY_is_422_not_a_500_from_the_db(client, db, owner):
-    """`starts_at == expires_at == today` must 422, not reach the DB.
-
-    This pins the INTERACTION of two decisions that were made separately and
-    pull in opposite directions:
-
-      * the expiry rule was deliberately relaxed to accept today
-        (`expires_at < israel_today()` — an offer expiring today is live today);
-      * the migration's CHECK `producer_offer_date_order` is STRICT
-        (`expires_at > starts_at`).
-
-    So today/today sits exactly in the gap: it sails past the expiry check on
-    the strength of the relaxation, and the only thing standing between it and
-    the DB CHECK is the date-order rule in `_validate_offer_shape`.
-
-    MEASURED, not assumed: with the date-order rule carved out for today, this
-    request returns **409**, not 500 — `_sync_active_offer` already catches
-    IntegrityError and maps it to a conflict. Still the wrong answer (a
-    validation error surfacing as a conflict, with the DB as the only guard),
-    but the symptom is a 409.
-
-    Why this is its own test rather than another parametrize row: the existing
-    "same-day window" case uses FUTURE dates, so it clears the expiry check
-    trivially. Both tests go red if `<=` is relaxed to `<` — that construction
-    does NOT discriminate between them. The one that does is a carve-out for
-    `starts_at == israel_today()`, exactly the shape the expiry relaxation
-    invites: under it the FUTURE case still passes and only this one fails.
-
-    Asserting the message, not just the status, because the parametrized case
-    checks the code alone.
-    """
-    user, _ = owner
-    today = israel_today()
-    res = _put(
-        client,
-        user,
-        _offer(starts_at=today.isoformat(), expires_at=today.isoformat()),
-    )
-    assert res.status_code == 422, (
-        f"today/today must be refused by Pydantic, got {res.status_code} — "
-        "a 500 here means the DB CHECK is the only guard left"
-    )
-    assert "אחרי תאריך ההתחלה" in res.text
+def test_a_start_date_from_a_caller_is_ignored(client, db, owner):
+    """MEH-4856: no screen sends `starts_at`. A caller that still does gets an
+    offer that is live now, not one hidden until a date nobody can see."""
+    user, producer = owner
+    later = (israel_today() + timedelta(days=5)).isoformat()
+    res = _put(client, user, _offer(starts_at=later))
+    assert res.status_code == 200, res.text
+    row = db.query(ProducerOffer).filter_by(producer_id=producer.id).one()
+    assert row.starts_at is None
+    assert client.get(f"/producers/{producer.id}").json()["active_offer"] is not None
 
 
 def test_is_active_false_cannot_create_an_inactive_row(client, db, owner):

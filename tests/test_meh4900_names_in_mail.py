@@ -92,9 +92,9 @@ def test_greeting_of_an_older_row(name, greeting):
 
 def test_repeat_emails_clean_the_customer_name():
     row = SimpleNamespace(customer_name=f"דנה\n{LINK} כהן")
-    assert product_order_repeat._repeat_customer(row) == "דנה כהן"
+    assert product_order_repeat._customer_line(row) == "דנה כהן"
     row.customer_name = LINK
-    assert product_order_repeat._repeat_customer(row) == "לקוח"
+    assert product_order_repeat._customer_line(row) == "לקוח"
 
 
 def test_digest_row_is_one_line(db, monkeypatch):

@@ -70,7 +70,7 @@ vi.mock("@/lib/rating-gate", () => ({
 // LocationModal is the ONLY caller of handleMapCitySelected. Stubbed to a
 // button that fires its real prop, so the test drives the production wiring
 // rather than reaching into the component for a handler.
-vi.mock("@/components/LocationModal", () => ({
+vi.mock("@/components/LocationModalLazy", () => ({
   default: ({ onSelectCity }) => (
     <>
       {["חיפה", "ירושלים"].map((c) => (

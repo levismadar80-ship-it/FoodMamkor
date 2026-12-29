@@ -196,6 +196,11 @@ describe("canRepeatWeekly: what the server lets repeat (MEH-4467)", () => {
     expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 2 })]))).toBe(false);
     expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 5 })]))).toBe(true);
   });
+
+  it("a product sold only until a day: no, the server refuses it (MEH-4881)", () => {
+    expect(canRepeatWeekly(menuOf([dish({ available_until: "2099-01-20" })]))).toBe(false);
+    expect(canRepeatWeekly(menuOf([dish({ available_from: "2026-01-01" })]))).toBe(true);
+  });
 });
 
 // What the buyer's status read returns on top of the shared order fields.

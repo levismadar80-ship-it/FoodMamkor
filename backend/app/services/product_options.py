@@ -40,6 +40,7 @@ from app.schemas.product_options import (
     ProductOptionGroupIn,
     ProductOptionIn,
 )
+from app.services.owner_products import mark_owner_edits
 from app.services.edit_conflict import (  # MEH-3625
     OPTION_GROUP_LINKED,
     merge_with_newer,
@@ -415,6 +416,8 @@ def mark_order_sold_out(
             .all()
         )
         for row in rows:
+            # MEH-4467: the owner's «אזל», so a sheet sync does not undo it.
+            mark_owner_edits(row, {"in_stock": False})
             row.in_stock = False  # type: ignore[assignment]
     picked = {
         str(o.get("id"))
@@ -483,7 +486,9 @@ def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]
             Product.is_draft.is_(False),
         )
         .order_by(Product.id)
-        .with_for_update(of=Product)
+        # key_share: an order line being added to one of them does not wait
+        # for this lock, nor deadlock with it.
+        .with_for_update(of=Product, key_share=True)
         .all()
     )
     return {p.id for p in rows}  # type: ignore[misc]

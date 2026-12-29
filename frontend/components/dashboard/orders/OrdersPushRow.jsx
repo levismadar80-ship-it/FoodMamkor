@@ -6,7 +6,8 @@
  * Purpose:  MEH-4650 — «התראה על הזמנה חדשה, גם כשהאתר סגור»: one switch that makes
  *           this browser (phone or computer) hear the business's new orders
  *           by Web Push, even when the site is closed.
- * Touches:  GET|POST|DELETE /producers/me/push-subscription · the browser's
+ *           Under it, while on: a trial push to this device (MEH-4882).
+ * Touches:  GET|POST|DELETE /producers/me/push-subscription (POST /test) · the browser's
  *           service worker /sw.js and its PushManager (lib/push.js).
  * Does NOT: unsubscribe the browser from the push service when turned off.
  *           The browser holds one subscription for the whole site, which the
@@ -17,7 +18,7 @@
  * Related:  backend/app/routers/business_push.py, lib/push.js,
  *           lib/order-push-sign-out.js (off at sign-out, back at sign-in),
  *           components/AlertPrefsPanel.jsx (the consumer side of the same SW)
- * History:  MEH-4650 (creation, 17/12/2026)
+ * History:  MEH-4650 (creation, 17/12/2026); MEH-4882 (27/12: the trial push)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -79,6 +80,43 @@ async function turnOff() {
   setPushOffHere(true);
 }
 
+const TOO_MANY = 429;
+const GONE = 410;
+
+/**
+ * «שליחת התראת ניסיון למכשיר הזה»: what the last trial came to, in words. The
+ * switch is read again after a failure: a browser the push service no longer
+ * knows is removed on the server, and the switch must not stay on.
+ * @param {() => void} readAgain
+ */
+function useTestPush(readAgain) {
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState(/** @type {"sent" | "failed" | "limited" | null} */ (null));
+  const send = async () => {
+    if (sending) return;
+    setSending(true);
+    setResult(null);
+    let sub = null;
+    try {
+      sub = await currentSubscription();
+      if (!sub) throw new Error("No push subscription in this browser");
+      await api.post("/producers/me/push-subscription/test", { endpoint: sub.endpoint });
+      setResult("sent");
+    } catch (error) {
+      const status = /** @type {any} */ (error)?.response?.status;
+      const limited = status === TOO_MANY;
+      // Dead for every alert in this browser. Kept, it would be saved again by
+      // the next switch-on (subscribeToPush reuses it) and never deliver.
+      if (status === GONE) await sub?.unsubscribe().catch(() => {});
+      setResult(limited ? "limited" : "failed");
+      if (!limited) readAgain();
+    } finally {
+      setSending(false);
+    }
+  };
+  return { sending, result, send, reset: () => setResult(null) };
+}
+
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */
 function usePushSwitch() {
   const hydrated = useHydrated();
@@ -116,6 +154,13 @@ function usePushSwitch() {
     setReadAttempt((n) => n + 1);
   };
 
+  /** The state is unknown until the new read answers, so nothing can be
+   * switched meanwhile and a late answer cannot undo it. */
+  const readAgain = () => {
+    setOn(null);
+    retryRead();
+  };
+
   const toggle = async () => {
     // A read is never allowed to settle behind a write from this switch.
     if (on === null || busy) return;
@@ -139,13 +184,18 @@ function usePushSwitch() {
       setBusy(false);
     }
   };
-  return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, toggle };
+  return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, readAgain, toggle };
 }
 
 export default function OrdersPushRow() {
   const t = useTranslations("dashboard.producer.orders");
   const tRoot = useTranslations();
-  const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
+  const { on, busy, unavailable, failed, readFailed, retryRead, readAgain, toggle } = usePushSwitch();
+  const test = useTestPush(readAgain);
+  const flip = () => {
+    test.reset();
+    toggle();
+  };
 
   const reading = on === null && !unavailable && !readFailed;
   const iosTab = useIosBrowserTab();
@@ -157,8 +207,8 @@ export default function OrdersPushRow() {
         {(on !== null || unavailable) ? (
           <Switch
             checked={on === true}
-            onClick={toggle}
-            disabled={busy || (unavailable && !on)}
+            onClick={flip}
+            disabled={busy || test.sending || (unavailable && !on)}
             aria-labelledby="orders-push-label"
             data-testid="orders-push-switch"
           />
@@ -169,6 +219,16 @@ export default function OrdersPushRow() {
           {t("push_toggle")}
         </span>
       </div>
+      {on === true && (
+        <Button variant="text" size="sm" className="-ms-3" onClick={test.send} busy={test.sending} disabled={busy} data-testid="orders-push-test">
+          {t("push_test")}
+        </Button>
+      )}
+      {test.result && (on !== false || test.result === "failed") && (
+        <InlineMessage tone={test.result === "sent" ? "success" : "error"} data-testid="orders-push-test-result">
+          {test.result === "failed" ? tRoot("error.api.push_test_failed") : t(`push_test_${test.result}`)}
+        </InlineMessage>
+      )}
       {unavailable && (
         <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
           {t("push_unavailable")}

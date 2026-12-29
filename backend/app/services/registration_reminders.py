@@ -13,7 +13,8 @@ Does NOT: remind a recurring workshop's sign-up with no date — "tomorrow" is
 Related:  services/booking_cancellations.py::registrant_message (same values
           as every registrant email); startup.py::register_scheduler_jobs
 History:  MEH-3312 (creation); MEH-3441 (dated workshop sign-ups);
-          MEH-4467 (its job moved here from startup.py; Shabbat and festivals)
+          MEH-4467 (its job moved here from startup.py; Shabbat and festivals;
+          an item put off after its reminder is reminded again)
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import logging
 from datetime import date, timedelta
 from typing import Any
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Registration
@@ -36,21 +38,28 @@ from app.services.job_heartbeat import (
     heartbeat,
 )
 from app.services.registration_emails import send_registration_reminder
-from app.utils.clock import israel_today, utc_now
+from app.utils.clock import israel_day_start, israel_today, utc_now
 
 logger = logging.getLogger(__name__)
 
 
 def _due(db: Session, tomorrow: date) -> list[tuple[Registration, Event | Experience]]:
-    """Active, not yet reminded sign-ups to a live item happening tomorrow.
-    Locked with SKIP LOCKED so two schedulers never mail one row twice."""
+    """Active sign-ups to a live item happening tomorrow, not yet reminded of
+    it. Locked with SKIP LOCKED so two schedulers never mail one row twice."""
     out: list[tuple[Registration, Event | Experience]] = []
+    # A reminder goes out only the day before, so one sent on an earlier day was
+    # for a date the item had before it moved (MEH-4467). Read here, and not
+    # cleared on the edit, so every way of moving a date is covered.
+    not_told = or_(
+        Registration.reminder_sent_at.is_(None),
+        Registration.reminder_sent_at < israel_day_start(tomorrow - timedelta(days=1)),
+    )
     events = (
         db.query(Registration, Event)
         .join(Event, Registration.event_id == Event.id)
         .filter(
             Registration.status == "registered",
-            Registration.reminder_sent_at.is_(None),
+            not_told,
             Event.event_date == tomorrow,
             Event.is_active.is_(True),
         )
@@ -63,7 +72,7 @@ def _due(db: Session, tomorrow: date) -> list[tuple[Registration, Event | Experi
         .join(Experience, Registration.experience_id == Experience.id)
         .filter(
             Registration.status == "registered",
-            Registration.reminder_sent_at.is_(None),
+            not_told,
             Experience.event_date == tomorrow,
             Experience.is_active.is_(True),
             # MEH-4467 (24): an edit in review does not call the day off.
@@ -80,7 +89,7 @@ def _due(db: Session, tomorrow: date) -> list[tuple[Registration, Event | Experi
         .join(Experience, Registration.experience_id == Experience.id)
         .filter(
             Registration.status == "registered",
-            Registration.reminder_sent_at.is_(None),
+            not_told,
             Registration.session_date == tomorrow,
             Experience.is_active.is_(True),
             # MEH-4467 (24): an edit in review does not call the day off.

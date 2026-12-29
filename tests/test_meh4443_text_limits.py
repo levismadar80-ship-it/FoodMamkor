@@ -57,7 +57,6 @@ def _schemas():
         (EventUpdate, "city", Event, "city"),
         (ExperienceUpdate, "city", Experience, "city"),
         (CategoryIn, "name", Category, "name"),
-        (CategoryIn, "emoji", Category, "emoji"),
         (OutreachLeadUpdate, "city", OutreachLead, "city"),
         (OutreachLeadUpdate, "category", OutreachLead, "category"),
     ]
