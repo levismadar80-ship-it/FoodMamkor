@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for this session; Sapir adds this file to [tool.mypy].files (MEH-4467 PR body).
 """
 Module:   admin_waiting
 Purpose:  The one list of what people sent to the site's team and is not
@@ -204,7 +205,7 @@ QUEUES: tuple[Queue, ...] = (
 )
 
 
-def waiting_counts(db: Session, *, tests: bool = True) -> dict[str, int]:
+def queue_counts(db: Session, *, tests: bool = True) -> dict[str, int]:
     """How many wait in each queue, by its `stat`. `tests=False` leaves out
     what belongs to a test business, as every admin email does."""
     counts = {}
@@ -218,6 +219,6 @@ def waiting_counts(db: Session, *, tests: bool = True) -> dict[str, int]:
 
 def waiting_lines(db: Session) -> list[str]:
     """The digest's line: every queue with something in it, or no line."""
-    counts = waiting_counts(db, tests=False)
+    counts = queue_counts(db, tests=False)
     parts = [f"{q.label} ({counts[q.stat]})" for q in QUEUES if counts[q.stat]]
     return [f"עוד מחכים לתשובה: {', '.join(parts)}"] if parts else []

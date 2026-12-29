@@ -43,7 +43,7 @@ from app.models.models import (
 
 from app.models.product_orders import NOT_A_SALE
 from app.services import agent_usage, product_multi_buy, product_sale
-from app.services.admin_waiting import waiting_counts
+from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
     israel_day_of,
@@ -371,7 +371,7 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
     pending_producers = _count_rows(db, Producer.id, Producer.status == "pending")
     # MEH-2359: one count per queue, each with the predicate of its screen; the
     # morning digest reads the same list. MEH-1266: open reports only.
-    waiting = waiting_counts(db)
+    waiting = queue_counts(db)
     pending_experiences = _count_rows(
         db, Experience.id, Experience.status.in_(["pending", "changes_requested"])
     )

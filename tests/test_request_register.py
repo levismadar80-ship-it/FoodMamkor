@@ -148,7 +148,7 @@ def test_every_status_that_waits_is_reminded_or_explained(db):
         seen.append(sql)
 
     try:
-        admin_waiting.waiting_counts(db)
+        admin_waiting.queue_counts(db)
     finally:
         event.remove(db.get_bind(), "before_cursor_execute", record)
     read = set(re.findall(r"\b(\w+\.\w+)\b", "\n".join(seen)))
@@ -382,7 +382,7 @@ def test_a_test_business_stays_out_of_the_mail(db, stat):
     _set(db, producer, is_test=True)
 
     assert admin_waiting.waiting_lines(db) == []
-    assert admin_waiting.waiting_counts(db)[stat] == 1, "the admin still sees it"
+    assert admin_waiting.queue_counts(db)[stat] == 1, "the admin still sees it"
 
 
 def test_a_workshop_its_host_cancelled_is_not_repeated(db):
