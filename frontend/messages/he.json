@@ -11661,7 +11661,7 @@
           "open": "הודעה מוכנה ללקוחות",
           "sale": "{product} ב-{price} במקום {regular}, עד {date}",
           "sale_percent": "{product} ב-{percent}% הנחה, עד {date}",
-          "set": "{product}: {qty} יחידות ב-{price}",
+          "set": "{product}: {qty, plural, one {יחידה אחת} two {שתי יחידות} other {# יחידות}} ב-{price}",
           "link": "בחנות של {business}: {url}"
         }
       }

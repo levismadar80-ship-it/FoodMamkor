@@ -461,7 +461,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
       {/* MEH-4467: an observant business on Shabbat or a festival says so before the form is filled, not only on send. */}
-      {resting && <InlineMessage tone="info" variant="box" className="mb-3" data-testid="order-sheet-resting">{tErr("api.order_resting")}</InlineMessage>}
+      {resting && <InlineMessage tone="info" variant="box" className="mb-3 px-4 py-3" data-testid="order-sheet-resting">{tErr("api.order_resting")}</InlineMessage>}
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>

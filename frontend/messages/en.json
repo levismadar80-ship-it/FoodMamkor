@@ -11667,7 +11667,7 @@
           "open": "A ready message for customers",
           "sale": "{product} for {price} instead of {regular}, until {date}",
           "sale_percent": "{product} at {percent}% off, until {date}",
-          "set": "{product}: {qty} units for {price}",
+          "set": "{product}: {qty, plural, one {one unit} other {# units}} for {price}",
           "link": "At {business}'s shop: {url}"
         }
       }
