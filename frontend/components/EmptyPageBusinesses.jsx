@@ -123,7 +123,7 @@ export default function EmptyPageBusinesses({
  * «צפית לאחרונה», from three recent views up (as on home). Not exported: a
  * page that drew it beside another row would have to remember to leave out
  * what that row shows.
- * @param {{ elsewhere: Array<{ id: string | number }>, className?: string }} props
+ * @param {{ elsewhere: Array<{ id?: string | number }>, className?: string }} props
  *   `elsewhere`: the cards of the row below; fewer than three left, no row.
  */
 function RecentlyViewedStrip({ elsewhere, className = "" }) {
