@@ -178,8 +178,8 @@ for (const prefix of ["", "/en"]) {
     const from = await middle(nav.getByTestId("bottom-nav-tab-home"));
     const target = await middle(nav.getByTestId("bottom-nav-tab-map"));
     const cdp = await context.newCDPSession(page);
-    const finger = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: from.y }] });
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, up = 0) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: from.y - up }] });
     await expect(async () => {
       await finger("touchStart", from.x);
       try {
@@ -194,6 +194,15 @@ for (const prefix of ["", "/en"]) {
       // The bar itself grows by 3% under the finger, so a few px of play.
       await expect.poll(async () => Math.abs((await middle(mark)).x - x), { message: "px between the mark and the finger" }).toBeLessThan(5);
     }
+    // Pulled off the bar, as a thumb that means to scroll: nothing opens.
+    await finger("touchMove", target.x, 200);
+    await expect(nav.locator("[data-held]")).toHaveCount(0);
+    await finger("touchEnd");
+    await expect.poll(async () => Math.abs((await middle(mark)).x - from.x), { message: "px between the mark and the open tab" }).toBeLessThan(2);
+    await expect(page).toHaveURL(new RegExp(`${prefix}/?$`));
+    // The same tab again, lifted on the bar.
+    await finger("touchStart", from.x);
+    await finger("touchMove", target.x);
     await finger("touchEnd");
     await expect(page).toHaveURL(new RegExp(`${prefix}/map$`));
     await expect(nav.locator("[data-held]")).toHaveCount(0);
