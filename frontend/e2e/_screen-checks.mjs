@@ -7,6 +7,7 @@
 //
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
+import { repeatedCardChecks } from "./_repeated-card-checks.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
@@ -1437,6 +1438,8 @@ export async function headingSpaceChecks(page) {
   });
 }
 
+export { repeatedCardChecks };
+
 /**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
@@ -1455,6 +1458,7 @@ export async function screenChecks(page, label = "") {
   const buttonGroups = await buttonGroupChecks(page);
   const navRows = await navRowChecks(page);
   const repeatedFacts = await repeatedFactChecks(page);
+  const repeatedCards = await repeatedCardChecks(page);
   const headingSpace = await headingSpaceChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
@@ -1468,7 +1472,8 @@ export async function screenChecks(page, label = "") {
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...repeatedCards.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, headingSpace };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace };
 }

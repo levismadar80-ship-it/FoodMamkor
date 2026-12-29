@@ -225,7 +225,11 @@ export default function HomeClient({
       {/* ADR-046 #6d: keep the personal shelves and Back behavior, but
           discovery must not wait for logged-in favorites or browsing history. */}
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
-      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
+      <HomeRecentlyViewed
+        items={recentlyViewed}
+        settled={recentlyViewedSettled && !favoriteProducers.reserve}
+        elsewhere={favoriteProducers.idsAtLoad}
+      />
 
       {/* ADR-046 #7 secondary content, AFTER the businesses so it never
           pushes them off the first screen. Each block hides itself when it has
