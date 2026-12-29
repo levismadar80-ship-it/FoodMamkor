@@ -16,19 +16,19 @@
 
 | Rows | Count | covered | weak | GAP | n/a |
 |---|---|---|---|---|---|
-| API routes (actor actions) | 610 | 572 | 20 | 18 | 0 |
-| — negative cell of gated routes (401/403) | 451 | 290 | 0 | 161 | 0 |
+| API routes (actor actions) | 610 | 574 | 20 | 16 | 0 |
+| — negative cell of gated routes (401/403) | 451 | 292 | 0 | 159 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 76 | 73 | 2 | 1 | 0 |
 | Pages — public | 104 | 88 | 0 | 16 | 0 |
 | Pages — dashboard | 31 | 28 | 0 | 3 | 0 |
-| Pages — admin | 27 | 26 | 0 | 1 | 0 |
+| Pages — admin | 28 | 27 | 0 | 1 | 0 |
 | State-machine rows (audit, every non-exempt section) | 45 | 33 | 4 | 8 | 0 |
 | Mandatory extra rows (§B.3) | 25 | 23 | 1 | 1 | 0 |
 
-Pages opened by a CI-run Playwright spec: **60 / 162** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
+Pages opened by a CI-run Playwright spec: **60 / 163** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
-**GAP cells in total: 209** (route positive 18 · route negative 161 · tools 1 · pages 20 · machine rows 8 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
+**GAP cells in total: 205** (route positive 16 · route negative 159 · tools 1 · pages 20 · machine rows 8 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
 ## Top gaps by risk
 
@@ -46,26 +46,26 @@ Score: see «Risk score» at the end. Routes whose verdict is not `covered` or w
 | 8 | 11 | `POST /admin/producers/{producer_id}/story-card` | admin | public visibility, only weak, no 401/403 test | pos weak `tests/test_admin_error_no_leak.py:52` (only error-path calls) · neg GAP |
 | 9 | 11 | `POST /admin/producers/{producer_id}/video/reject` | admin | sends email/WhatsApp, public visibility, no 401/403 test | pos `tests/test_meh339_producer_video.py:167` · neg GAP |
 | 10 | 11 | `POST /admin/recipes/{recipe_id}/request-changes` | admin | sends email/WhatsApp, public visibility, no 401/403 test | pos `tests/test_indexnow.py:547` · neg GAP |
-| 11 | 11 | `POST /admin/requests/answered` | admin | no test, no 401/403 test | pos GAP · neg GAP |
-| 12 | 11 | `POST /auth/logout-all-devices` | registered user | auth, sends email/WhatsApp, no 401/403 test | pos `tests/_test_api__p06.py:181` · neg GAP |
-| 13 | 11 | `POST /auth/owner-invite/accept-existing` | registered user | auth, sends email/WhatsApp, no 401/403 test | pos `tests/test_meh3256_owner_invite_existing.py:48` · neg GAP |
-| 14 | 11 | `POST /auth/owner-invite/accept` | anonymous | public write, auth, sends email/WhatsApp, only weak | pos weak `tests/_test_producer_owner_invite__common.py:117` (no success asserted) · neg n/a |
-| 15 | 11 | `POST /order-destinations/verify` | anonymous | public write, auth, no test | pos GAP · neg n/a |
-| 16 | 11 | `POST /rescue/orders` | registered user | money-like, sends email/WhatsApp, no 401/403 test | pos `tests/test_english_rescue_bags.py:84` · neg GAP |
-| 17 | 11 | `POST /upload/person-photo/consent` | admin | no test, no 401/403 test | pos GAP · neg GAP |
-| 18 | 10 | [time] the 24 h WhatsApp customer-service window | — | time row on `POST /webhook/whatsapp` | weak `tests/test_meh2122_otp_failure_visibility.py:66` (grep, no route call) |
-| 19 | 10 | `DELETE /producers/me/option-groups/{group_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4572_dish_options.py:222` · neg GAP |
-| 20 | 10 | `DELETE /producers/me/order-destinations/{destination_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4424_order_destinations.py:397` · neg GAP |
-| 21 | 10 | `DELETE /producers/me/posts/{post_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4569_producer_posts.py:326` · neg GAP |
-| 22 | 10 | `DELETE /producers/me/products/{product_id}/multi-buy` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_multi_buy.py:170` · neg GAP |
-| 23 | 10 | `DELETE /producers/me/products/{product_id}/quantity-discounts` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_multi_buy.py:272` · neg GAP |
-| 24 | 10 | `DELETE /producers/me/products/{product_id}/sale` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_sale_price.py:156` · neg GAP |
-| 25 | 10 | `DELETE /producers/me/products/{product_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_catalog_sheet_door.py:351` · neg GAP |
-| 26 | 10 | `DELETE /producers/me/testimonials/{testimonial_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4271_testimonials.py:125` · neg GAP |
-| 27 | 10 | `POST /owner-emails/unsubscribe/one-click` | anonymous (token in request) | public write, sends email/WhatsApp, no test | pos GAP · neg n/a |
-| 28 | 10 | `POST /producers/me/verify-phone/confirm` | business/organizer | auth, no 401/403 test | pos `tests/test_meh2231_otp_test_numbers.py:117` · neg GAP |
-| 29 | 10 | `POST /producers/me/verify-phone` | business/organizer | auth, no 401/403 test | pos `tests/_test_meh2952_send_layer__p01.py:183` · neg GAP |
-| 30 | 10 | `POST /reports/{kind}/{item_id}` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), only weak | pos weak `tests/test_meh1266_guest_reports.py:164` (no success asserted) · neg `tests/test_meh1266_guest_reports.py:167` |
+| 11 | 11 | `POST /auth/logout-all-devices` | registered user | auth, sends email/WhatsApp, no 401/403 test | pos `tests/_test_api__p06.py:181` · neg GAP |
+| 12 | 11 | `POST /auth/owner-invite/accept-existing` | registered user | auth, sends email/WhatsApp, no 401/403 test | pos `tests/test_meh3256_owner_invite_existing.py:48` · neg GAP |
+| 13 | 11 | `POST /auth/owner-invite/accept` | anonymous | public write, auth, sends email/WhatsApp, only weak | pos weak `tests/_test_producer_owner_invite__common.py:117` (no success asserted) · neg n/a |
+| 14 | 11 | `POST /order-destinations/verify` | anonymous | public write, auth, no test | pos GAP · neg n/a |
+| 15 | 11 | `POST /rescue/orders` | registered user | money-like, sends email/WhatsApp, no 401/403 test | pos `tests/test_english_rescue_bags.py:84` · neg GAP |
+| 16 | 11 | `POST /upload/person-photo/consent` | admin | no test, no 401/403 test | pos GAP · neg GAP |
+| 17 | 10 | [time] the 24 h WhatsApp customer-service window | — | time row on `POST /webhook/whatsapp` | weak `tests/test_meh2122_otp_failure_visibility.py:66` (grep, no route call) |
+| 18 | 10 | `DELETE /producers/me/option-groups/{group_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4572_dish_options.py:222` · neg GAP |
+| 19 | 10 | `DELETE /producers/me/order-destinations/{destination_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4424_order_destinations.py:397` · neg GAP |
+| 20 | 10 | `DELETE /producers/me/posts/{post_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4569_producer_posts.py:326` · neg GAP |
+| 21 | 10 | `DELETE /producers/me/products/{product_id}/multi-buy` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_multi_buy.py:170` · neg GAP |
+| 22 | 10 | `DELETE /producers/me/products/{product_id}/quantity-discounts` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_multi_buy.py:272` · neg GAP |
+| 23 | 10 | `DELETE /producers/me/products/{product_id}/sale` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_product_sale_price.py:156` · neg GAP |
+| 24 | 10 | `DELETE /producers/me/products/{product_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_catalog_sheet_door.py:351` · neg GAP |
+| 25 | 10 | `DELETE /producers/me/testimonials/{testimonial_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4271_testimonials.py:125` · neg GAP |
+| 26 | 10 | `POST /owner-emails/unsubscribe/one-click` | anonymous (token in request) | public write, sends email/WhatsApp, no test | pos GAP · neg n/a |
+| 27 | 10 | `POST /producers/me/verify-phone/confirm` | business/organizer | auth, no 401/403 test | pos `tests/test_meh2231_otp_test_numbers.py:117` · neg GAP |
+| 28 | 10 | `POST /producers/me/verify-phone` | business/organizer | auth, no 401/403 test | pos `tests/_test_meh2952_send_layer__p01.py:183` · neg GAP |
+| 29 | 10 | `POST /reports/{kind}/{item_id}` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), only weak | pos weak `tests/test_meh1266_guest_reports.py:164` (no success asserted) · neg `tests/test_meh1266_guest_reports.py:167` |
+| 30 | 10 | `PUT /admin/settings` | admin | site-wide settings, no 401/403 test | pos `tests/_test_api__p03.py:228` · neg GAP |
 
 ## API routes
 
@@ -201,7 +201,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 126 | POST | `/admin/producers/{producer_id}/claim-link` | `producer_claim.create_claim_link` | admin | `tests/test_admin_mcp_outward.py:261` | `tests/test_meh2496_claim_link_sent_at.py:117` | — | 8 |
 | 127 | POST | `/producer-claim/preview` | `producer_claim.preview_claim` | anonymous (token in request) | `tests/test_meh3865_draft_twin_merge.py:662` | n/a | — | 7 |
 | 128 | POST | `/producer-claim/phone-code` | `producer_claim.send_claim_phone_code` | registered user · verified email | `tests/test_meh4370_preview_code_claims.py:81` | `tests/test_meh4370_preview_code_claims.py:307` | — | 7 |
-| 129 | POST | `/producer-claim/new-link-request` | `producer_claim.request_new_claim_link` | anonymous (token in request) | `tests/test_meh3122_claim_new_link.py:85` | n/a | — | 9 |
+| 129 | POST | `/producer-claim/new-link-request` | `producer_claim.request_new_claim_link` | anonymous (token in request) | `tests/test_admin_requests.py:152` | n/a | — | 9 |
 | 130 | POST | `/producer-claim` | `producer_claim.claim_producer` | registered user · verified email | `tests/test_meh3258_review_conflicts.py:198` | `tests/test_meh4106_claim_verified_and_revoked.py:59` | — | 9 |
 | 131 | POST | `/admin/producers/{producer_id}/products` | `producer_claim.admin_create_draft_product` | admin | `tests/test_admin_draft_products.py:72` | `tests/test_admin_draft_products.py:168` | — | 5 |
 | 132 | DELETE | `/admin/producers/{producer_id}/products/{product_id}` | `producer_claim.admin_delete_draft_product` | admin | `tests/test_admin_draft_products.py:235` | `tests/test_admin_draft_products.py:266` | — | 6 |
@@ -323,8 +323,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 248 | GET | `/admin/reports` | `reports.get_flagged_producers` | admin | `tests/test_meh1266_guest_reports.py:56` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:258` | 5 |
 | 249 | POST | `/admin/reports/{report_id}/resolve` | `reports.resolve_report` | admin | `tests/test_report_lifecycle.py:82` | `tests/test_report_lifecycle.py:122` | — | 5 |
 | 250 | POST | `/admin/reports/{report_id}/dismiss` | `reports.dismiss_report` | admin | `tests/test_report_lifecycle.py:70` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:259` | 7 |
-| 251 | POST | `/reports/producer-info` | `report_info.report_producer_info` | anonymous | `tests/test_email_logo.py:128` | n/a | — | 6 |
-| 252 | POST | `/reports/review` | `report_info.report_review` | anonymous (optional auth) | `tests/test_meh3260_report_review.py:51` | n/a | — | 6 |
+| 251 | POST | `/reports/producer-info` | `report_info.report_producer_info` | anonymous | `tests/test_admin_requests.py:164` | n/a | — | 6 |
+| 252 | POST | `/reports/review` | `report_info.report_review` | anonymous (optional auth) | `tests/test_admin_requests.py:136` | n/a | — | 6 |
 | 253 | POST | `/upload/image` | `upload.upload_image` | registered user | `tests/test_meh2551_upload_off_event_loop.py:50` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-images-contact.spec.ts:115` | 6 |
 | 254 | POST | `/upload/avatar` | `upload.upload_avatar` | registered user | `tests/test_avatar_upload.py:33` | `tests/_test_api__p04.py:255` | — | 4 |
 | 255 | POST | `/upload/owner-photo` | `upload.upload_owner_photo` | registered user | `tests/_test_api__p04.py:683` | `tests/_test_api__p04.py:708` | — | 4 |
@@ -513,8 +513,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 438 | POST | `/admin/kashrut/{request_id}/reject` | `admin_kashrut.reject_kashrut_request` | admin | `tests/test_meh2518_kashrut_real_expiry.py:302` | `tests/test_expansion_admin_authz.py:34` (table row) | — | 9 |
 | 439 | POST | `/admin/kashrut/{request_id}/revoke` | `admin_kashrut.revoke_kashrut_badge` | admin | `tests/test_meh2518_kashrut_real_expiry.py:202` | `tests/test_expansion_admin_authz.py:35` (table row) | — | 7 |
 | 440 | POST | `/admin/kashrut/expiry-reminders` | `admin_kashrut.kashrut_expiry_reminders` | admin | `tests/_test_meh2952_send_layer__p01.py:419` | `tests/test_meh1673_kashrut_expiry_reminders.py:208` | — | 7 |
-| 441 | GET | `/admin/requests` | `admin_requests.list_requests` | admin | GAP | GAP | — | 9 |
-| 442 | POST | `/admin/requests/answered` | `admin_requests.mark_answered` | admin | GAP | GAP | — | 11 |
+| 441 | GET | `/admin/requests` | `admin_requests.list_requests` | admin | `tests/test_admin_requests.py:28` | `tests/test_admin_requests.py:56` | — | 3 |
+| 442 | POST | `/admin/requests/answered` | `admin_requests.mark_answered` | admin | `tests/test_admin_requests.py:34` | `tests/test_admin_requests.py:58` | — | 5 |
 | 443 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_campaigns` | admin | weak `tests/test_meh4210_holiday_campaigns.py:228` (path literal) | GAP | — | 7 |
 | 444 | GET | `/admin/holiday-campaigns/audience` | `admin_holiday_campaigns.audience` | admin | `tests/test_meh4210_holiday_campaigns.py:285` | GAP | — | 5 |
 | 445 | POST | `/admin/holiday-campaigns` | `admin_holiday_campaigns.create_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:235` | `tests/test_meh4210_holiday_campaigns.py:230` | — | 5 |
@@ -955,6 +955,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/admin/producers` | `frontend/e2e/flows/33-admin-producers-tab.spec.ts:98` | `frontend/__tests__/AdminApproveSlugConfirm.test.jsx:6` | covered |
 | `/admin/recipes` | `frontend/e2e/flows/20-admin-recipes-queue.spec.ts:58` | `frontend/__tests__/AdminDecisionOldList.test.jsx:8` | covered |
 | `/admin/reports` | `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:589` | `frontend/__tests__/AdminDecisionOldList.test.jsx:9` | covered |
+| `/admin/requests` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:15` | covered |
 | `/admin/reviews` | `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:787` | `frontend/__tests__/AdminListsPaging.test.jsx:21` | covered |
 | `/admin/settings` | `frontend/e2e/flows/30-admin-panel-tabs.spec.ts:143` | `frontend/__tests__/AdminLoadRetry.test.jsx:39` | covered |
 | `/admin/social-posts` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:15` | covered |
