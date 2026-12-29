@@ -90,14 +90,17 @@ More than that: two branches, one after the other.
   the cause another way. A third guess is not a plan.
 
 ## 5. After every landing: watch it until staging answers
-1. The moment a PR lands, `send_later` for about 35 minutes: the full run on staging.
-2. Green: update the waiting branches and go on.
+1. The moment a PR lands, `send_later` for about 35 minutes: the full
+   browser run AND the `Deploy` run on staging. They fail apart: on 29/12 Deploy's
+   probe was red while the browser tests still ran, and a comment pointed it out.
+2. Both green: update the waiting branches and go on.
 3. Red: step 6, now, without waiting for anyone to ask.
 4. Check that the members were closed, and tell the threads that wait for this landing.
 
 On 29/12/2026 staging was red for hours while a merge session prepared the next
-train; Sapir was the one who asked. The issue «CI alert: Staging E2E failed» opens
-by itself, but it only tells: this session fixes.
+train; Sapir was the one who asked. The issues «CI alert: Staging E2E failed»
+and «CI alert: Staging Deploy failed» open by themselves, but they only tell: this
+session fixes.
 
 ## 6. Staging is red
 1. The failing test's own log, and the staging server's log for the same minute.
@@ -108,6 +111,9 @@ by itself, but it only tells: this session fixes.
    - The test asks a real outside service: give the answer in the test (`page.route`).
    - The server was full or slow (503, many runs at once): Railway's numbers first.
      A Railway restart needs Sapir's word.
+   - One route of the Deploy probe answered 502 and the server's log has no such
+     request (its neighbours are there): it was lost before the server. Run the failed
+     job again once; a second time is a real fault.
    - It passed on retry: fix it at the root the same day (`testing.md`).
 3. One small PR with `fixes-staging-red`, and that label on its Mergify draft too.
 4. After it lands, step 5 again. It is fixed when staging's run is green.
