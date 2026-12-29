@@ -241,7 +241,7 @@ def staff_access_changed(
     producer, person = db.get(Producer, producer_id), db.get(User, user_id)
     if producer is None or person is None or not person.email or person.is_blocked:
         return
-    name = one_line(producer.name)
+    name = one_line(str(producer.name))
     if removed:
         subject = f"אין לכם יותר גישה להזמנות של {name}"
         text = (
@@ -279,7 +279,7 @@ def review_visibility(
     )
     if author is None or producer is None or not author.email or author.is_blocked:
         return
-    name = one_line(producer.name)
+    name = one_line(str(producer.name))
     if not hidden:
         shown = db.query(ProducerReview.id).filter(
             ProducerReview.id == review.id, conflict_free()
@@ -314,7 +314,7 @@ def review_deleted(
     author, producer = db.get(User, author_id), db.get(Producer, producer_id)
     if author is None or producer is None or not author.email or author.is_blocked:
         return
-    name = one_line(producer.name)
+    name = one_line(str(producer.name))
     tasks.add_task(
         send_notice,
         str(author.email),
