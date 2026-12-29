@@ -117,7 +117,7 @@ for (const theme of ["light", "dark"] as const) {
 
     const look = ({ name: _name, ...rest }: Shape) => JSON.stringify(rest);
     const [top, bottom] = [await shapesIn(page, TOP), await shapesIn(page, BOTTOM)];
-    expect(bottom.length, "the pill and the cart").toBe(2);
+    expect(bottom, "the pill and the cart").toHaveLength(2);
     expect(top.length, "the search and the assistant, at least").toBeGreaterThanOrEqual(2);
     expect(bottom[0].shadow, "the bottom bar has its shadow").not.toBe("none");
     expect(new Set(bottom.map(look)).size, "the bottom bar is one look").toBe(1);
