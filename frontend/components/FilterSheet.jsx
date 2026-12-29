@@ -103,7 +103,7 @@ const GROUP_ORDER = ["when", "service", "kashrut", "supervisor", "diet", "allerg
 // What rules a business out stands open; long lists that matter to a few, and what
 // only narrows, wait closed behind their heading (it opens when one of their
 // choices is on, and says how many are). The phone budget: e2e flow 76.
-const FOLDED_GROUPS = ["supervisor", "allergens", "cuisine", "quality"];
+const FOLDED_GROUPS = ["supervisor", "allergens", "cuisine", "quality", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -275,7 +275,7 @@ export default function FilterSheet({
   // What the count counts: the lists of offers name their own noun (MEH-3080).
   resultKind = "businesses",
   onClearAll,
-  beforeGroups = null,
+  beforeGroups = /** @type {import("react").ReactNode} */ (null),
   // The choices in `beforeGroups` are not known yet: the open panel waits for
   // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
   holdBeforeGroups = false,
@@ -294,9 +294,9 @@ export default function FilterSheet({
   areaPickerOutside = false,
   onClearAllPhone = undefined,
   // The page's date choice (OrderDateRow), the first thing under «מתי?».
-  whenExtra = null,
+  whenExtra = /** @type {import("react").ReactNode} */ (null),
   // The city of home's place panel, under its delivery option.
-  serviceExtra = null,
+  serviceExtra = /** @type {import("react").ReactNode} */ (null),
   title = undefined,
   clearLabel = undefined,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the

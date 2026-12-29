@@ -54,6 +54,27 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    key: /^button (בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "The phone chooses one or two cards in a row; a computer always has room for several (BusinessListBar.jsx).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/map$/,
+    side: "phone",
+    key: /^link \/producers$/,
+    reason: "The same switch above the phone's card list, as the way back to the list. A computer shows the same list beside the map.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/producers$/,
+    side: "phone",
+    key: /^link \/map$/,
+    reason: "«מפה» in the same switch. A computer has the floating «מפה» over the list, and the footer, which this spec leaves out.",
+    card: "MEH-4467",
+  },
+  {
     page: /^\/events$/,
     side: "desktop",
     key: /^link https:\/\/calendar\.google\.com$/,

@@ -89,6 +89,12 @@ type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; 
 /** Intended differences. A new difference gets a fix, or a row that says why. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    label: /^(בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "Not a filter: how many cards stand in a row, which only a phone has to choose (BusinessListBar.jsx).",
+  },
+  {
     page: /^\/$/,
     side: "phone",
     label: /^הכול$/,
@@ -590,10 +596,12 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
           height: (el as HTMLElement).offsetHeight + [...el.querySelectorAll('[data-testid="filter-sheet-body"]')]
             .reduce((hidden, body) => hidden + body.scrollHeight - body.clientHeight, 0),
-          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
+          // Topics that stand open. A folded one is a single row (Sapir 28/12),
+          // and the height below still counts it.
+          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility() && !h.querySelector('[aria-expanded="false"]')).length,
         }));
         expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
-        expect(size.groups, `${route}: groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
+        expect(size.groups, `${route}: open groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
         expect(size.height, `${route}: height of the panel's content`).toBeLessThanOrEqual(PANEL_MAX_PX);
         await expect(panel.getByTestId("filter-sheet-apply-footer"), `${route}: the button counts`).toContainText(/\d|אחד|אחת|שני|שתי/);
       } finally {

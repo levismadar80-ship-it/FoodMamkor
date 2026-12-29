@@ -131,7 +131,11 @@ test.describe("Business cards — every card of a list is one size", () => {
 
       const seen = await list.evaluate(
         (el, names) => {
-          const cards = [...el.querySelectorAll<HTMLElement>('[data-testid="producer-card"]')];
+          // The «עכשיו בעונה» row stands between the grid's rows on home and has
+          // its own card width; the first test in this file measures it.
+          const cards = [...el.querySelectorAll<HTMLElement>('[data-testid="producer-card"]')].filter(
+            (c) => !c.closest('[data-testid="home-season-slot"]'),
+          );
           cards.slice(0, 2).forEach((card, i) => {
             card.querySelector("h3")!.textContent = names[i];
           });
@@ -175,7 +179,9 @@ test.describe("Business cards on a phone with enlarged text", () => {
     test(`${path} on a phone: two in a row, one in a row when the text is enlarged`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await page.goto(path);
-      const cards = page.getByTestId(grid).filter({ visible: true }).first().getByTestId("producer-card");
+      // Not the cards of the season row that stands inside home's grid.
+      const cards = page.getByTestId(grid).filter({ visible: true }).first()
+        .locator('[data-testid="producer-card"]:not([data-testid="home-season-slot"] *)');
       await expect(cards.nth(1)).toBeVisible({ timeout: 15_000 });
       const inFirstRow = () =>
         cards.evaluateAll((all) => {

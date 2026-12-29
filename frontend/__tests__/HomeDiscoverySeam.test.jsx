@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
+import { showReal } from "./helpers/real-dynamic";
 
 // MEH-1174 — homepage discovery seam:
 //  A) (removed in MEH-2394 with the coach-mark tour)
@@ -10,6 +12,10 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 //     the top of the section (the sticky chips show only once they scroll
 //     away). The lit tile is the mark; no "× {name}" tag in the applied row.
 
+// The panel's code loads when it is opened; here it is there at once.
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+showReal({ HomeFilterPanel });
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
   // `has` → false: a category is named by its DB name here (lib/category-label.js).

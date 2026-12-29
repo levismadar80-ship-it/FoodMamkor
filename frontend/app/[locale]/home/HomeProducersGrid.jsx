@@ -5,6 +5,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { Link } from "@/i18n/navigation";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
@@ -17,21 +18,16 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import OrderDateRow from "@/components/OrderDateRow";
 import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
-// MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
-// a prop (MEH-1862), so no widening was needed for a third surface.
-import FilterSheet from "@/components/FilterSheet";
 import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
 import ListCount from "@/components/ListCount";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
-import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
 import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
@@ -60,6 +56,10 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+
+// It opens only after a tap, so its code loads then (spec 60, first-load budget).
+const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
 
 /** How many businesses come before «עכשיו בעונה» (ADR-046): two rows from lg, four on a phone. */
 const SEASON_ROW_AFTER = 8;
@@ -360,18 +360,18 @@ export function HomeProducersGrid({
     return deliveryPanel ? deliveryChips : generalChips;
   }
   const panelChips = chipsForPanel();
-  const placeOptions = filterSheetOpen && deliveryPanel && !advanced && (
-    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} onSelectCity={onSelectDayCity}
-      onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
-      savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
-  );
+  const place = deliveryPanel && !advanced ? {
+    showHeading: allFilters, city: cityActive, onSelectCity: onSelectDayCity,
+    onClearCity: allFilters && (cityActive || geoActive) ? onClearLocation : undefined,
+    savedCity: locationControlProps?.userCity, onNearMe, onNearMeSuccess: onCloseFilterSheet,
+  } : null;
 
   // The panel is drawn once. Home's bar is in the hero, so from lg up the panel
   // mounts under it (FilterSheet, DISCOVERY_FILTER_ANCHOR_ID); below lg FilterSheet is a bottom
   // sheet on <body> wherever it is mounted.
-  const filterSheet = (
-    <FilterSheet
-      open={filterSheetOpen}
+  const filterSheet = filterSheetOpen && (
+    <HomeFilterPanel
+      open
       onClose={onCloseFilterSheet}
       data-chip-gate="visibleAxisChips" chips={panelChips}
       title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
@@ -390,9 +390,8 @@ export function HomeProducersGrid({
       optionCountsSettled={optionCountsSettled}
       onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
       // «מתי?» leads the filter panel; the place panel holds only the place.
-      beforeGroups={allFilters && placeOptions}
-      serviceExtra={!allFilters && placeOptions}
-      whenExtra={deliveryPanel !== true && <OrderDateRow value={filters.available_on ?? ""} onChange={onWhen} showTitle={false} />}
+      place={place} placeFirst={allFilters}
+      day={deliveryPanel === true ? null : filters.available_on ?? ""} onDay={onWhen}
       align="start"
     />
   );

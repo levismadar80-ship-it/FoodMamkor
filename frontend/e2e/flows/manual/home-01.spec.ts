@@ -508,6 +508,9 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // takes. A refinement axis (`parent`, MEH-4379) renders only under its
     // active parent row: closed → absent, open → present and labelled.
     const children = sheetChips.filter((c) => AXES[c.key]?.parent);
+    // A topic that matters to a few waits closed behind its heading (Sapir 28/12).
+    const folds = await panel.locator('[data-testid^="filter-fold-"][aria-expanded="false"]').evaluateAll((all) => all.map((el) => el.getAttribute("data-testid")!));
+    for (const id of folds) await panel.getByTestId(id).click();
     for (const chip of sheetChips.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }

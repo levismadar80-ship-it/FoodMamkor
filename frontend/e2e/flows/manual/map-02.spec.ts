@@ -670,6 +670,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
 
 test("mobile: keyword, exact category and delivery days survive list → map → list and reload", async ({ page }, info) => {
   mobileOnly(info, "covers the unified mobile filter sheet");
+  await seedStorage(page, "cookieConsent", "essential"); // the banner stands over the map's card list
   test.setTimeout(90_000);
   await stubExternal(page);
   const catalog = await mockCatalog(page);
@@ -731,6 +732,7 @@ test("mobile: clearing a delivery city removes its days but keeps the keyword", 
 
 test("mobile: applied delivery stays visible across list and map, then can be removed without reopening filters", async ({ page }, info) => {
   mobileOnly(info, "covers the shared mobile filter entry and visible applied filters");
+  await seedStorage(page, "cookieConsent", "essential"); // the banner stands over the map's card list
   await stubExternal(page);
   const catalog = await mockCatalog(page);
   await page.goto("/producers");

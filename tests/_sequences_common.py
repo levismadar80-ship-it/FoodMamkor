@@ -15,6 +15,7 @@ import pytest
 from hypothesis import HealthCheck, Phase, settings
 
 import app.services.email as email_module
+import conftest
 import tests.conftest
 from app.models.billing import BillableEvent
 from app.models.models import User
@@ -48,8 +49,11 @@ def mails(monkeypatch):
     monkeypatch.setattr(email_module, "_deliver", deliver)
     monkeypatch.setattr(limiter, "enabled", False)
     # Nobody signs in with a password here, and hashing one for every played
-    # sequence was a tenth of the run.
-    monkeypatch.setattr(tests.conftest, "hash_password", lambda _: "x")
+    # sequence was most of the run (60 s and a timeout on CI, 29/12). pytest
+    # loads conftest.py under two names, and the sequence tests import from
+    # both, so both copies are patched.
+    for copy in (conftest, tests.conftest):
+        monkeypatch.setattr(copy, "hash_password", lambda _: "x")
     return out
 
 

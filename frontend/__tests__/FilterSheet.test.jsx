@@ -403,6 +403,9 @@ describe("FilterSheet (MEH-1075)", () => {
     const row = (key, group) => ({ key, group, scope: "business", label: key });
     it("renders the offers heading over events alone", () => {
       renderSheet({ chips: [row("event", "happenings"), row("experience", "happenings")] });
+      // It only narrows, so it waits closed like the others (FOLDED_GROUPS).
+      expect(screen.queryAllByRole("switch")).toHaveLength(0);
+      fireEvent.click(screen.getByTestId("filter-fold-offers"));
       expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
         "filters.sheet.group_offers",
       ]);
@@ -410,6 +413,7 @@ describe("FilterSheet (MEH-1075)", () => {
     });
     it("renders one heading for offers and events together", () => {
       renderSheet({ chips: [row("rescue_today", "offers"), row("event", "happenings")] });
+      fireEvent.click(screen.getByTestId("filter-fold-offers"));
       expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
       expect(screen.getAllByRole("switch")).toHaveLength(2);
     });

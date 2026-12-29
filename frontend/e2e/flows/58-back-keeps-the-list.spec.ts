@@ -506,9 +506,10 @@ test("mobile card keeps its intact description and place across home, business a
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-description") }).first();
+  const tagged = stableCards(grid).filter({ has: page.locator('[data-testid="card-description"]:visible') }).first();
   // The list changes order every day (MEH-4467), so a card with a description
-  // may be past the first page.
+  // may be past the first page. A two-line name hides the description
+  // (globals.css data-gives-way), so the card has to be one that shows it.
   await showMoreUntil(page, tagged);
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");

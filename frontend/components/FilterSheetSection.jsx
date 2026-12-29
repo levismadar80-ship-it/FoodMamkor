@@ -35,7 +35,7 @@ export default function FilterSheetSection({ title = null, children, className =
   // A choice that is on keeps the line open: what it says is about that choice.
   const infoOpen = Boolean(info?.shown) || tapped;
   return (
-    <section className={`mt-3 border-t border-border ${fold ? (closed ? "pt-1" : "space-y-2 pt-1") : "space-y-2 pt-3"} ${className}`.trim()}>
+    <section className={`mt-2.5 border-t border-border ${fold ? (closed ? "pt-1" : "space-y-2 pt-1") : "space-y-2 pt-2.5"} ${className}`.trim()}>
       {info ? (
         <div className="flex items-center gap-1">
           {heading}
