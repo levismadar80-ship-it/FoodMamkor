@@ -32,7 +32,7 @@ import {
 import { detailToMessage } from "@/lib/errors";
 import { formatDate, monthName } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";

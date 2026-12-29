@@ -99,12 +99,11 @@ A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry
 
 A number or list the server enforces (a cap, a max length, the categories that
 need a licence, the statuses an order can be paid in) comes from
-`frontend/lib/server-constants.json`, which `scripts/shared_constants.py`
-writes from the backend module that owns it. Don't type the value again in a
-component. A new one: add a line to the script, run it, import
-`@/lib/server-constants.json`. `tests/test_shared_constants.py` fails on a
-stale file and `scripts/checks/server-constants-guard.sh` on a hand-edited
-one. Page names a business can't take go the other way, frontend → backend
+`frontend/lib/server-constants.json`, or `server-form-constants.json` when only
+forms read it. `scripts/shared_constants.py` writes
+both from the backend. Don't type the value again in a component. A new one: add
+a line to the script, run it, import it. `tests/test_shared_constants.py` fails
+on a stale file, `scripts/checks/server-constants-guard.sh` on a hand edit. Page names a business can't take go the other way, frontend → backend
 (`scripts/site_route_names.py`).
 
 ---

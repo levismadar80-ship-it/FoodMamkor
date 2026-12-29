@@ -433,26 +433,16 @@ class TestHandOver:
         assert late.status_code == 200
         assert late.json()["status"] == "no_show"
 
-    def test_old_no_show_spelling_is_a_hidden_alias(self, client, db, shop, rescue_on):
-        """MEH-3709: /no_show still answers (a browser on the old bundle during
-        the release), with the same owner check, and is not in the contract."""
-        now = utc_now()
-        _, buyer, order = self._reserved(client, db, shop, email="alias@example.com")
-        offer = (
-            db.query(RescueOffer).filter(RescueOffer.id == order["offer_id"]).first()
-        )
-        offer.pickup_start = now - timedelta(hours=3)
-        offer.pickup_end = now - timedelta(hours=1)
-        db.commit()
-        old = f"/rescue/orders/{order['id']}/no_show"
-        assert client.post(old).status_code == 401
-        assert client.post(old, headers=auth_header(buyer)).status_code == 403
-        r = client.post(old, headers=auth_header(shop["owner"]))
-        assert r.status_code == 200
-        assert r.json()["status"] == "no_show"
-        paths = client.get("/openapi.json").json()["paths"]
-        assert "/rescue/orders/{order_id}/no-show" in paths
-        assert "/rescue/orders/{order_id}/no_show" not in paths
+    def test_the_old_no_show_spelling_is_gone(self, client, db, shop, rescue_on):
+        """MEH-3711: only /no-show marks a no-show; /no_show changes nothing."""
+        _, _, order = self._reserved(client, db, shop, email="alias@example.com")
+        self._ended(db, order)
+        owner = auth_header(shop["owner"])
+        assert client.post(
+            f"/rescue/orders/{order['id']}/no_show", headers=owner
+        ).status_code in (404, 405)
+        r = client.post(f"/rescue/orders/{order['id']}/no-show", headers=owner)
+        assert (r.status_code, r.json()["status"]) == (200, "no_show")
 
     # ── MEH-2865: handed / no_show lock like cancel_order ──────────────────
 
@@ -492,7 +482,7 @@ class TestHandOver:
             self._ended(db, order)
         r, seen = self._statements(
             lambda: client.post(
-                f"/rescue/orders/{order['id']}/{action}",
+                f"/rescue/orders/{order['id']}/{action.replace('_', '-')}",
                 headers=auth_header(shop["owner"]),
             )
         )
@@ -533,7 +523,7 @@ class TestHandOver:
 
         monkeypatch.setattr(rescue_module, "_offer_for_update", cancel_wins_then_lock)
         r = client.post(
-            f"/rescue/orders/{order['id']}/{action}", headers=auth_header(shop["owner"])
+            f"/rescue/orders/{order['id']}/{action.replace('_', '-')}", headers=auth_header(shop["owner"])
         )
         assert r.status_code == 409, (
             f"{action} went through on a cancelled order: {r.text}"
