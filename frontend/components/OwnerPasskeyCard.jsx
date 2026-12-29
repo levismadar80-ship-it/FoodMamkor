@@ -46,6 +46,7 @@ import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RowList from "@/components/ui/RowList";
 
 const NOT_FOR_THIS_ACCOUNT = [403, 404];
 /** The server keeps a ticket 5 minutes; a little less, so the device never makes a passkey for a dead one. */
@@ -338,7 +339,7 @@ export default function OwnerPasskeyCard() {
       )}
 
       {rows.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
+        <RowList className="mt-4">
           {rows.map((row) => (
             <DeviceRow
               key={row.id}
@@ -349,7 +350,7 @@ export default function OwnerPasskeyCard() {
               onGone={() => mutate()}
             />
           ))}
-        </ul>
+        </RowList>
       )}
 
       {data?.enabled && (

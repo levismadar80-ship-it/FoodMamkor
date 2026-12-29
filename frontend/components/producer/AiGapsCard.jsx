@@ -22,6 +22,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const KEYS = ["hours", "delivery", "products", "prices", "kashrut", "story"];
 const Gaps = z.array(z.string()).catch([]);
@@ -56,7 +57,7 @@ export default function AiGapsCard({ gaps, opened = 0 }) {
       <ul className="space-y-3 mb-4">
         {keys.map((k) => (
           <li key={k} data-testid={`insights-ai-gap-${k}`}>
-            <p className="text-sm font-semibold text-text">{t(`${k}.question`)}</p>
+            <SmallTitle>{t(`${k}.question`)}</SmallTitle>
             <p className="text-xs text-fg-muted">{t(`${k}.missing`)}</p>
           </li>
         ))}

@@ -18,6 +18,7 @@ import { buttonLook } from "@/components/ui/button-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -188,12 +189,12 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       {/* MEH-3044: the open form had no way back (Sapir 13/11). × at the
           inline END of the label row (rtl.md, MEH-2038), 44px target. */}
       <div className="flex items-center justify-between gap-2">
-        <label
+        <FieldLabel
           htmlFor={inputId}
-          className="block text-sm font-medium text-text"
+          className="block"
         >
           {t("email_label")}
-        </label>
+        </FieldLabel>
         <CloseButton
           onClick={() => {
             setError("");

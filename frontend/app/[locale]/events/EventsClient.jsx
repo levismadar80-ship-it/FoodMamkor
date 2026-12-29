@@ -611,7 +611,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 nothing is not the end of the page. */}
             {serverRows?.length > 0 && (
               <section data-testid="events-elsewhere">
-                <SectionHeading size="content" className="leading-none pb-1.5">
+                <SectionHeading size="content" className="pb-1.5">
                   {onlyCityFilters
                     ? t(isExp ? "more_experiences_elsewhere" : "more_events_elsewhere")
                     : t(isExp ? "more_experiences_heading" : "more_events_heading")}
@@ -639,7 +639,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 <div className="flex items-baseline gap-2.5 pt-6 pb-1.5">
                   {/* MEH-858 F4: month divider is the h2 rung (was a span) so
                       the outline is h1 → h2 → h3 with no skipped level. */}
-                  <SectionHeading size="content" className="leading-none">
+                  <SectionHeading size="content">
                     {group.monthLabel}
                   </SectionHeading>
                   <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
@@ -716,7 +716,7 @@ function EmptyState({ tab, t, businesses }) {
         {/* 24/12/2026: two lines at the start of the page, no icon in a circle,
             so the businesses under them are in the first screen. */}
         {/* MEH-858 F4: h2 under the page's h1, with no skipped level. */}
-        <SectionHeading size="content" className="leading-snug">
+        <SectionHeading size="content">
           {isExp ? t("empty_experiences_title") : t("empty_events_title")}
         </SectionHeading>
         <p className="text-base text-fg-muted mt-1">
@@ -750,7 +750,7 @@ function EmptyState({ tab, t, businesses }) {
 function LoadError({ tErr, onRetry }) {
   return (
     <div data-testid="events-load-error" role="alert" className="flex flex-col items-center text-center px-6 py-16">
-      <SectionHeading size="content" className="max-w-[22ch] leading-snug">
+      <SectionHeading size="content" className="max-w-[22ch]">
         {tErr("generic")}
       </SectionHeading>
       <Button
@@ -773,7 +773,7 @@ function LoadError({ tErr, onRetry }) {
 function NoResults({ title, t, onReset }) {
   return (
     <div data-testid="events-no-results" className="pt-4 pb-6">
-      <SectionHeading size="content" className="leading-snug">
+      <SectionHeading size="content">
         {title}
       </SectionHeading>
       <Button

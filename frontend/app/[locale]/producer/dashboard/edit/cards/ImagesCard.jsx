@@ -28,7 +28,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
-import Pressable from "@/components/ui/Pressable";
 import ArrowLink from "@/components/ui/ArrowLink";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
@@ -41,6 +40,7 @@ import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSugg
 import { showToast, dismissToast } from "@/lib/toast";
 import { UNDO_MS } from "@/lib/use-undo-delete";
 import { trackEvent } from "@/lib/analytics";
+import TextAction from "@/components/ui/TextAction";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -121,15 +121,16 @@ function OrderEntry({ count, buttonRef, disabled, onOpen }) {
   const t = useTranslations("dashboard.producer.images.reorder");
   if (count < REORDER_FROM) return null;
   return (
-    <Pressable
-      ref={buttonRef}
-      tapArea
-      disabled={disabled}
-      onClick={onOpen}
-      className="mt-4 block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
-    >
-      {t("open_cta")}
-    </Pressable>
+    <div className="mt-4">
+      <TextAction
+        ref={buttonRef}
+        tapArea
+        disabled={disabled}
+        onClick={onOpen}
+      >
+        {t("open_cta")}
+      </TextAction>
+    </div>
   );
 }
 
@@ -166,7 +167,7 @@ function zoneKey({ atCap, checking, uploading, dragOver }) {
 function LastPhotoNote({ show }) {
   const t = useTranslations("dashboard.producer.images");
   return show ? (
-    <InlineMessage size="xs" className="mt-2 leading-snug" data-testid="images-last-photo-note">
+    <InlineMessage size="xs" className="mt-2" data-testid="images-last-photo-note">
       {t("last_photo")}
     </InlineMessage>
   ) : null;
@@ -521,7 +522,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               <IconButton
                 onClick={() => removeImage(i)}
                 busy={uploading}
-                className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+                look="remove"
+                className="absolute top-1 start-1 opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 label={`${t("remove_aria")} ${i + 1}`}
               >
                 <X size={14} weight="bold" aria-hidden="true" />

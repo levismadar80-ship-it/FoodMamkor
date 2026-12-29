@@ -25,6 +25,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { dayLabel, groupOrders, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import useOrderSeen from "@/lib/use-order-seen"; // MEH-4858
 import OrderCard, { isUnpriced, useLineText } from "./OrderCard";
@@ -52,9 +53,9 @@ function WaitingRow({ order, onOpen }) {
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="min-w-0 flex-1 basis-24 truncate own-direction font-bold text-text">{order.customer_name}</span>
-            <span className="max-w-full text-sm font-semibold text-text">
+            <SmallTitle as="span" className="max-w-full">
               {isUnpriced(order) ? t("card.custom_no_price") : t("card.total", { total: shekelsText(toPayAgorot(order)) })}
-            </span>
+            </SmallTitle>
           </span>
           <span className="block truncate text-sm text-fg-muted">{what}</span>
           {order.expires_at && (
@@ -170,7 +171,7 @@ export default function OrdersWaiting({ orders, onChanged, payLink = null, child
             orders={waiting}
             onChanged={onChanged}
             heading={
-              <Heading level={2} variant="sans" id="orders-waiting-title" className="font-bold text-lg text-text">
+              <Heading level={2} size={3} variant="sans" id="orders-waiting-title">
                 {`${t("tabs.waiting")} (${waiting.length})`}
               </Heading>
             }

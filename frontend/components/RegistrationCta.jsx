@@ -53,17 +53,18 @@ import { RegistrationSheet, StickyRegistrationBar, isDesktop, useInView } from "
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
-import Pressable from "@/components/ui/Pressable";
 import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SmallTitle from "@/components/ui/SmallTitle";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
-
-const BTN =
-  "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
+import TextAction from "@/components/ui/TextAction";
+import PhoneField from "@/components/ui/PhoneField";
+import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -178,7 +179,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     return (
       <div ref={revealOnMount} data-testid="registration-list-full">
         {/* A fact, not her mistake: the quiet box, no red. */}
-        <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+        <InlineMessage tone="info" variant="box" className="p-3">
           {listFull}
         </InlineMessage>
       </div>
@@ -189,37 +190,34 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
       <RequiredNote />
       {banner && (
-        <InlineMessage variant="box" className="rounded-md p-3">
+        <InlineMessage variant="box" className="p-3">
           {banner}
         </InlineMessage>
       )}
       {canWait && (
-        <Pressable
+        <TextAction
           type="button"
           busy={sending}
           onClick={(e) => submit(e, true)}
-          className="block w-full text-center text-sm text-primary underline underline-offset-2 min-h-touch"
+          className="w-full justify-center"
           data-testid="registration-join-waitlist"
         >
           {t("waitlist_submit")}
-        </Pressable>
+        </TextAction>
       )}
       {hasSessions && <RegistrationSessionSelect sessions={sessions} value={form.session} onChange={set("session")} error={errors.session} />}
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
       {isFullSession(chosen) && (
-        <p className="text-sm font-semibold text-text" data-testid="registration-session-full">
+        <SmallTitle data-testid="registration-session-full">
           {tEvents("no_places")}
-        </p>
+        </SmallTitle>
       )}
       <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
-      <Input
+      <PhoneField
         id="signup-phone"
-        type="tel"
         label={t("phone")}
         required
         autoComplete="tel"
-        inputMode="tel"
-        dir="ltr"
         value={form.phone}
         onChange={set("phone")}
         error={errors.phone}
@@ -245,13 +243,13 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       </Select>
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
-        <p className="text-sm font-semibold text-text" data-testid="registration-total">
+        <SmallTitle data-testid="registration-total">
           {t("total_line", {
             qty: form.party,
             price: formatPrice(pricePerPerson),
             total: formatPrice(Number(form.party) * Number(pricePerPerson)),
           })}
-        </p>
+        </SmallTitle>
       )}
       {/* MEH-2777: the SAME approved sentence, now through the
           notice-at-collection component (MEH-1981) so it carries the
@@ -274,9 +272,9 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {paid && !waitlist && !interest && (
         <p className="text-xs text-fg-muted leading-relaxed text-start" data-testid="registration-cancel-terms">{t("cancel_terms")}</p>
       )}
-      <Pressable type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
+      <Button type="submit" size="lg" disabled={sending} className="w-full" data-testid="registration-submit">
         {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
-      </Pressable>
+      </Button>
       {/* MEH-4467: who sells, by law, where a price is paid. A host with no
           business page has no details to show. */}
       <NotAPartyLine
@@ -333,7 +331,7 @@ function ActionLink({ action, label, testId, onClick }) {
       href={action.href}
       onClick={onClick}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={BTN}
+      className={`${buttonLook("primary", "lg")} w-full`}
       data-testid={testId}
       data-inline-cta=""
     >
@@ -507,9 +505,9 @@ export default function RegistrationCta(props) {
       {showBar && (
         <StickyRegistrationBar note={barNote}>
           {formAction ? (
-            <Pressable type="button" className={BTN} onClick={() => setOpen("sheet")} data-testid="registration-bar-action">
+            <Button size="lg" className="w-full" onClick={() => setOpen("sheet")} data-testid="registration-bar-action">
               {label}
-            </Pressable>
+            </Button>
           ) : (
             <ActionLink action={action} label={label} testId="registration-bar-action" onClick={onActionClick} />
           )}
@@ -598,16 +596,16 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, f
           {form}
         </div>
       ) : (
-        <Pressable
+        <Button
           ref={openBtnRef}
-          type="button"
-          className={BTN}
+          size="lg"
+          className="w-full"
           onClick={onOpen}
           data-testid="registration-open"
           data-inline-cta=""
         >
           {signupLabel}
-        </Pressable>
+        </Button>
       )}
       {open !== "inline" && note}
       {/* While the phone sheet is open it carries the question link. */}

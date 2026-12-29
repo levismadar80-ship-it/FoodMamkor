@@ -9,7 +9,6 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, values) => (values ? `${ns}.${k}:${values.count}` : `${ns}.${k}`),
   useLocale: () => "he",
 }));
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 
 const empty = { shown: 0, opened: 0, assistants: [] };
 const payload = {

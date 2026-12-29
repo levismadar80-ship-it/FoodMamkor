@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
+import Divided from "@/components/ui/Divided";
 
 /** A shared heading and rhythm for every topic in a filter sheet.
  * `startOpen` counts when the sheet opens: a folded topic with a choice that is on is not hidden,
@@ -25,9 +26,9 @@ export default function FilterSheetSection({ title = null, children, className =
     );
   }
   return (
-    <section className={`mt-3 space-y-2 border-t border-border pt-3 ${className}`.trim()}>
+    <Divided as="section" className={`mt-3 space-y-2 ${className}`.trim()}>
       {heading}
       {children}
-    </section>
+    </Divided>
   );
 }

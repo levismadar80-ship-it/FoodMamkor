@@ -48,7 +48,7 @@ export default function HomeSeasonalNow({ producers, withHeading = false }) {
     <div className="mt-6" data-testid="home-seasonal-now">
       {withHeading && (
         // A sub-heading under the holiday's h2: the h3 of the type scale.
-        <Heading level={3} className="font-bold mb-3">
+        <Heading level={3} className="mb-3">
           {t("home.seasonal.heading")}
         </Heading>
       )}

@@ -30,6 +30,7 @@ import TeamNote from "@/components/dashboard/TeamNote";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useUndoRows } from "@/lib/use-undo-rows";
 
@@ -124,7 +125,7 @@ export default function ProducerRecipesPage() {
                     <Bread size={24} className="text-fg-muted" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-text">{t("sample_title")}</p>
+                    <SmallTitle>{t("sample_title")}</SmallTitle>
                     <p className="text-xs text-fg-muted">{t("sample_meta")}</p>
                   </div>
                 </div>

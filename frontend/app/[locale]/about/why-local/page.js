@@ -27,6 +27,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/button-look";
+import Divided from "@/components/ui/Divided";
 
 // MEH-1289: external evidence link (body) + the two bottom "sources" links.
 const NEF_URL = "https://www.sustainweb.org/blogs/jul25-what-is-local-food/";
@@ -120,7 +121,7 @@ function Changes({ t }) {
 function Sources({ t }) {
   return (
     <footer data-testid="why-local-sources" className={`${WRAP} pb-12`}>
-      <div className="border-t border-border pt-6">
+      <Divided size="lg">
         <p className="max-w-[31em] text-sm leading-relaxed text-fg-muted">
           {t("sources_prefix")}{" "}
           <ExternalLink href={NEF_URL} newTab className={SOURCE_LINK}>{t("source_sustain")}</ExternalLink>{" "}
@@ -128,7 +129,7 @@ function Sources({ t }) {
           <ExternalLink href={COLLECTIVECROP_URL} newTab className={SOURCE_LINK}>{t("source_collectivecrop")}</ExternalLink>{" "}
           (2026)
         </p>
-      </div>
+      </Divided>
     </footer>
   );
 }

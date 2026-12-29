@@ -30,6 +30,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -230,9 +231,9 @@ export default function ContactClient() {
             {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
                 Sent in the POST body; the backend prepends «נושא: <label>». */}
             <div>
-              <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
+              <FieldLabel htmlFor="contact-topic" className="block mb-1">
                 {t("topic_label")}
-              </label>
+              </FieldLabel>
               <Select inline size="md"
                 id="contact-topic"
                 data-testid="contact-topic"
@@ -248,12 +249,12 @@ export default function ContactClient() {
               </Select>
             </div>
             <div>
-              <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
+              <FieldLabel htmlFor="contact-message" className="block mb-1">
                 {t("field_message_label")}{" "}
                 <span className="text-error" aria-hidden="true">
                   *
                 </span>
-              </label>
+              </FieldLabel>
               <Textarea inline size="md"
                 id="contact-message"
                 value={form.message}

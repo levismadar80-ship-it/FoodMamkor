@@ -26,6 +26,8 @@ import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
 import { SkeletonRows } from "@/components/Skeleton";
+import ReadyMessage from "@/components/ui/ReadyMessage";
+import Divided from "@/components/ui/Divided";
 
 const STEP_DOT = "absolute start-0 top-3 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-surface text-2xs font-bold text-primary";
 
@@ -64,9 +66,7 @@ function StepRow({ step, n }) {
       </div>
       <div id={textId} hidden={!open} className="mt-2 space-y-2">
         {step.messages.map((m) => (
-          <p key={m.kind} className="whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">
-            {m.text}
-          </p>
+          <ReadyMessage key={m.kind} text={m.text} />
         ))}
       </div>
     </li>
@@ -92,7 +92,9 @@ function MessageSteps({ messages }) {
           </ul>
         </>
       )}
-      <p className="mt-3 border-t border-border pt-3 text-xs text-fg-muted">{t("footnote")}</p>
+      <Divided className="mt-3">
+        <p className="text-xs text-fg-muted">{t("footnote")}</p>
+      </Divided>
     </div>
   );
 }

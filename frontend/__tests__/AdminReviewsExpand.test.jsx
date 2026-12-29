@@ -31,9 +31,10 @@ vi.mock("@phosphor-icons/react", () => ({
   Eye: () => <span />,
   EyeSlash: () => <span />,
   Info: () => <span />,
+  CaretDown: () => <span />,
+  CaretUp: () => <span />,
 }));
 
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 
 const REVIEWS = [

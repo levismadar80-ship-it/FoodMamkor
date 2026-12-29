@@ -12,7 +12,6 @@
  */
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
 import { israelTime } from "@/lib/rescue";
 
 // MEH-3897: the statuses the API lets a business mark as paid (rescue_payment.MARKABLE).
@@ -38,14 +37,16 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
               {t("hand_over")}
             </Button>
             {closed && (
-              <Pressable
+              <Button
+                variant="outlined"
+                size="sm"
                 busy={busy}
                 onClick={() => actions.noShow(order)}
                 data-testid="rescue-order-noshow"
-                className="whitespace-nowrap inline-flex items-center min-h-touch border border-border px-3 rounded-full text-sm focus-ring disabled:opacity-50"
+                className="whitespace-nowrap"
               >
                 {t("no_show")}
-              </Pressable>
+              </Button>
             )}
           </>
         ) : order.status === "handed" ? (

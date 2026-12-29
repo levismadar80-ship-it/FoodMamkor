@@ -44,6 +44,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Textarea from "@/components/ui/Textarea";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
+import FactList from "@/components/ui/FactList";
 
 /** @typedef {import("zod").infer<typeof DetailOut>} Detail */
 /** @typedef {import("zod").infer<typeof ListOut>[number]} Summary */
@@ -55,28 +58,17 @@ export function BookingName({ row }) {
   return row.name || t(`billing_kind.${row.kind}`);
 }
 
-/** @param {{ name: string, children: import("react").ReactNode, strong?: boolean }} props */
-function Amount({ name, children, strong = false }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-4 ${strong ? "border-t border-border-subtle pt-2 font-semibold" : ""}`}>
-      <dt>{name}</dt>
-      <dd className="numeric shrink-0">{children}</dd>
-    </div>
-  );
-}
-
 /** @param {{ summary: Summary }} props */
 function Amounts({ summary }) {
   const t = useTranslations("dashboard.producer.billing.statements");
-  return (
-    <dl className="mt-3 space-y-2 text-sm text-text">
-      <Amount name={t("counted", { count: summary.bookings })}>{formatAgorot(summary.value_agorot)}</Amount>
-      {summary.commission_agorot > 0 && <Amount name={t("commission")}>{formatAgorot(summary.commission_agorot)}</Amount>}
-      {summary.subscription_fee_agorot > 0 && <Amount name={t("fee")}>{formatAgorot(summary.subscription_fee_agorot)}</Amount>}
-      {summary.adjustment_agorot < 0 && <Amount name={t("lowered")}>{formatAgorot(-summary.adjustment_agorot)}</Amount>}
-      <Amount name={t("total")} strong>{formatAgorot(summary.total_agorot)}</Amount>
-    </dl>
-  );
+  const rows = [
+    { key: "counted", term: t("counted", { count: summary.bookings }), value: formatAgorot(summary.value_agorot) },
+    summary.commission_agorot > 0 && { key: "commission", term: t("commission"), value: formatAgorot(summary.commission_agorot) },
+    summary.subscription_fee_agorot > 0 && { key: "fee", term: t("fee"), value: formatAgorot(summary.subscription_fee_agorot) },
+    summary.adjustment_agorot < 0 && { key: "lowered", term: t("lowered"), value: formatAgorot(-summary.adjustment_agorot) },
+    { key: "total", term: t("total"), value: formatAgorot(summary.total_agorot), total: true },
+  ].filter((row) => !!row);
+  return <FactList className="mt-3" rows={rows} />;
 }
 
 /**
@@ -116,9 +108,9 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   return (
     <Dialog mobileSheet open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} title={t("report_title")} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
-        <p className="break-words text-sm font-medium text-text">
+        <SmallTitle className="break-words">
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
-        </p>
+        </SmallTitle>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
         <div className="mt-4">
           <Textarea
@@ -192,11 +184,11 @@ function Bookings({ summary, onChange }) {
   if (rows.length === 0) return <p className="text-sm text-text">{t("no_bookings")}</p>;
   return (
     <>
-      <ul ref={list} tabIndex={-1} className="divide-y divide-border-subtle focus:outline-none" data-testid="billing-bookings">
+      <RowList ref={list} tabIndex={-1} className="focus:outline-none" data-testid="billing-bookings">
         {rows.map((row) => (
           <BookingRow key={row.id} row={row} canReport={fresh.can_report} onReport={setReporting} />
         ))}
-      </ul>
+      </RowList>
       {reporting && (
         <ReportDialog
           row={reporting}

@@ -53,6 +53,7 @@ import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { chipLook } from "@/components/ui/chip-look";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -402,7 +403,7 @@ function CategoryChip({ category, Icon }) {
     <Link
       href={`/events?category=${encodeURIComponent(category)}`}
       data-testid="event-category"
-      className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      className={`md:mt-2 mb-3 ${chipLook(false)}`}
     >
       <Icon size={12} weight="bold" aria-hidden="true" />
       {eventCategoryLabel(tEvents, category, "event", locale)}

@@ -21,6 +21,7 @@ import SignupCountField from "@/components/dashboard/SignupCountField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import Divided from "@/components/ui/Divided";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { groupBuyGoalReached } from "@/lib/group-buy-progress";
@@ -102,7 +103,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
   const row = "flex-wrap justify-between sm:justify-start";
   const rowLabel = "font-medium max-sm:flex-1 max-sm:basis-24";
   return (
-    <div className="mt-4 pt-4 border-t border-border space-y-2" data-testid="group-buy-outside-counts">
+    <Divided className="mt-4 space-y-2" data-testid="group-buy-outside-counts">
       <SignupCountField
         id={`outside-people-${gb.id}`}
         label={t("outside.people_label")}
@@ -131,6 +132,6 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
       )}
       <p id={hint} className="text-xs text-fg-muted">{t("outside.hint")}</p>
       {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
-    </div>
+    </Divided>
   );
 }

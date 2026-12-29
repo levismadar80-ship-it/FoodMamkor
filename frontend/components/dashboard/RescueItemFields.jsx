@@ -23,10 +23,9 @@ import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { MARKET } from "@/lib/site-region";
+import PhotoField from "@/components/ui/PhotoField";
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -147,20 +146,19 @@ export default function RescueItemFields({ value, onChange }) {
           )}
           <div className="font-body-sm text-sm">
             <span className="block">{t("image")}</span>
-            {value.imageUrl ? (
-              <div className="flex items-center gap-3 mt-1">
-                {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
-                <img src={optimizeCloudinary(value.imageUrl, { width: 320 })} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
-                <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
-                  {tShared("producer.detail.custom_request.photo_remove")}
-                </Button>
-              </div>
-            ) : (
-              <label className="inline-flex items-center mt-1 text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer focus-within:ring-2 focus-within:ring-primary">
-                <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={upload} data-testid="rescue-publish-item-image" />
-                {uploading ? tShared("dashboard.producer.kashrut.uploading") : t("image_upload")}
-              </label>
-            )}
+            <div className="mt-1">
+              <PhotoField
+                src={value.imageUrl}
+                label={t("image")}
+                hint={t("image_upload")}
+                uploadingText={tShared("dashboard.producer.kashrut.uploading")}
+                removeText={tShared("producer.detail.custom_request.photo_remove")}
+                uploading={uploading}
+                onPick={upload}
+                onRemove={() => set({ imageUrl: "" })}
+                inputProps={/** @type {any} */ ({ "data-testid": "rescue-publish-item-image" })}
+              />
+            </div>
           </div>
         </>
       )}

@@ -50,7 +50,7 @@ export default function NewProducerPage() {
         </p>
       </div>
       {imported && (
-        <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-import-banner">
+        <InlineMessage tone="info" variant="box" className="mb-6 p-4" data-testid="extension-import-banner">
           {t("producers.new.import.banner", { source: t(SOURCE_KEY[imported.source]) })}
         </InlineMessage>
       )}

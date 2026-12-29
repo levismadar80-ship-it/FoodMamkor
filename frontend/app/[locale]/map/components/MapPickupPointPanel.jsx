@@ -35,6 +35,7 @@ import { useTranslations } from "next-intl";
 import { GoogleMapsGlyph, WazeGlyph } from "@/components/NavAppGlyphs";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL } from "@/components/ui/overlay-icon-button";
+import Divided from "@/components/ui/Divided";
 import PickupSchedule from "@/components/PickupSchedule";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { pickupNoteText } from "@/lib/pickup-note-link";
@@ -89,7 +90,7 @@ export default function MapPickupPointPanel({ producer, location, lead = null, a
   const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";
   if (!pickup && !navLinks && !lead && !actions) return null;
   return (
-    <div className="border-t border-border pt-3" data-testid="map-pickup-panel">
+    <Divided data-testid="map-pickup-panel">
       {pickup && (
         <div className="px-4 pb-2 space-y-1">
           <PickupSchedule loc={location} producer={producer} hours={hours || null} hoursText={hours} />
@@ -126,6 +127,6 @@ export default function MapPickupPointPanel({ producer, location, lead = null, a
         {actions}
       </div>
       )}
-    </div>
+    </Divided>
   );
 }

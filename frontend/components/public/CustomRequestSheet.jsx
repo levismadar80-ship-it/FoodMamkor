@@ -49,6 +49,7 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Divided from "@/components/ui/Divided";
 
 const UNPROCESSABLE = 422;
 
@@ -77,12 +78,12 @@ function blankForm(me, ways, draft = null) {
  */
 function FormPart({ title, testId, children }) {
   return (
-    <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
+    <Divided className="first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
         <legend className="text-base font-semibold text-text">{title}</legend>
         {children}
       </fieldset>
-    </div>
+    </Divided>
   );
 }
 

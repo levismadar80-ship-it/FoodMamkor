@@ -11,7 +11,6 @@ import api from "@/lib/api";
 import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -26,6 +25,7 @@ import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 import { chipLook } from "@/components/ui/chip-look";
+import HelpMark from "@/components/ui/HelpMark";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -120,16 +120,14 @@ export default function AdminExperiencesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <PageTitle kind="tool">
-            {t("experiences.title")}
+          <div className="flex flex-wrap items-center gap-x-1">
+            <PageTitle kind="tool">{t("experiences.title")}</PageTitle>
             {/* Not in the «Claude» column heading: on a phone the headings are
                 hidden, and a button there takes the keyboard unseen (MEH-4467). */}
-            <InfoTooltip
-              content={t("experiences.claude_tooltip")}
-              label={t("experiences.claude_tooltip_label")}
-              position="bottom"
-            />
-          </PageTitle>
+            <HelpMark label={t("experiences.claude_tooltip_label")}>
+              {t("experiences.claude_tooltip")}
+            </HelpMark>
+          </div>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
           </p>

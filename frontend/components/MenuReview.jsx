@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
 import MenuDeliveryRows from "@/components/MenuDeliveryRows";
 import { ScreenshotNotes } from "@/components/MenuImportScreenshots";
@@ -38,7 +39,7 @@ function ReviewNotes({ rows, read, overCap }) {
   const skipped = count(rows, "skip");
   return (
     <>
-      <p className="text-sm font-semibold text-text" role="status">{t("found", { count: rows.length })}</p>
+      <SmallTitle role="status">{t("found", { count: rows.length })}</SmallTitle>
       {skipped > 0 && <InlineMessage tone="info" size="xs" data-testid="menu-already">{t("already", { count: skipped })}</InlineMessage>}
       {/* MEH-3478: a heading on the menu becomes a product group on publish. */}
       {rows.some((r) => (r.action ?? "add") === "add" && r.section?.trim()) && (

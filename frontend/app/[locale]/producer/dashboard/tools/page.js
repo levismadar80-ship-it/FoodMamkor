@@ -51,13 +51,14 @@ import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
 const H2 = "font-headline-md text-lg font-bold text-text mb-4";
 // MEH-4467: a group is one card with a row per tool (Shopify / Airbnb
 // settings lists), not a tile per tool: at 390 the tab was 3,463px.
-const GROUP = "max-w-xl bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden";
+const GROUP = `${rowListLook("box")} max-w-xl overflow-hidden`;
 
 // MEH-3753: the line on the «הזדמנויות» card, per producer status. Approved
 // has none; an unknown status has none rather than a guess.

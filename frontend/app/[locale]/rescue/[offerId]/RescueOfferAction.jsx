@@ -25,6 +25,7 @@ import { addressLine } from "@/lib/address-line";
 import revealOnMount from "@/lib/reveal-on-mount";
 import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
+import StatePill from "@/components/ui/StatePill";
 
 const STATE_KEY = {
   sold_out: "offer_page.state_sold_out",
@@ -94,7 +95,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   );
 
   return (
-    <Card className="grid gap-3 lg:shadow-lg" data-testid="rescue-offer-action">
+    <Card className="grid gap-3" data-testid="rescue-offer-action">
       <LoginPromptModal
         open={loginOpen}
         reason="rescue"
@@ -189,7 +190,7 @@ function NotForReserving({ state, tomorrow, said }) {
     );
   }
   return (
-    <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
+    <InlineMessage tone="info" variant="box" className="px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
       <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[state])}</span>
       <Link href="/rescue" className="text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
     </InlineMessage>
@@ -219,7 +220,7 @@ function PriceRow({ offer, price, t }) {
           {t("row.price", { price })}
         </b>
         {struck && (
-          <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
+          <StruckPrice size="sm" className="block numeric" testId="rescue-offer-worth">
             {t("row.price", { price: shekels(low) })}
           </StruckPrice>
         )}
@@ -232,9 +233,9 @@ function PriceRow({ offer, price, t }) {
         )}
       </div>
       {offer.state === "available" && (
-        <span className="ms-auto text-xs font-bold text-gold-deep bg-gold-deep/10 rounded-full px-2.5 py-0.5 whitespace-nowrap" data-testid="rescue-offer-stock">
+        <StatePill tone="info" className="ms-auto" testId="rescue-offer-stock">
           {t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}
-        </span>
+        </StatePill>
       )}
     </div>
   );

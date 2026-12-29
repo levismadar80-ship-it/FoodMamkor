@@ -22,6 +22,7 @@ import he from "../messages/he.json";
 import AddressSearch from "@/components/AddressSearch";
 import tailwindConfig from "../tailwind.config.js";
 import { autocompleteAddresses, resolveSuggestion } from "@/lib/places";
+import { SUGGEST_BOX } from "@/components/ui/suggest-look";
 
 vi.mock("@/lib/places", () => ({
   autocompleteAddresses: vi.fn(),
@@ -118,23 +119,12 @@ describe("AddressSearch suggestion list — stacking (MEH-2093 chunk A)", () => 
     expect(z).toBeLessThan(headerZFromSource());
   });
 
-  it("changes ONLY the z utility — every other class on the list is untouched", async () => {
+  it("is the shared suggestion box, placed under the field, with one z utility", async () => {
     const el = await openListbox();
     // The map-less consumers (EventForm, ExperienceForm, admin ProducerForm) share
     // this exact element; asserting the non-z classes here asserts it for them too.
     const nonZ = el.className.split(/\s+/).filter((c) => !/^z-/.test(c));
-    expect(nonZ).toEqual([
-      "absolute",
-      "mt-1",
-      "w-full",
-      "bg-surface",
-      "border",
-      "border-border",
-      "rounded-sm",
-      "shadow-lg",
-      "max-h-72",
-      "overflow-auto",
-    ]);
+    expect(nonZ.join(" ")).toBe(`absolute mt-1 w-full max-h-72 ${SUGGEST_BOX}`);
     // exactly one z utility, never two competing ones
     expect(el.className.split(/\s+/).filter((c) => /^z-/.test(c))).toHaveLength(1);
   });

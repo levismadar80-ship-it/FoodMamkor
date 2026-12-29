@@ -63,6 +63,7 @@ import { MARKET } from "@/lib/site-region";
 import PhotoField from "@/components/ui/PhotoField";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const DEFAULTS = {
   title: "",
@@ -387,7 +388,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           />
           <OrganicHint texts={[form.title, form.description]} />
           <div>
-            <span className="block text-sm font-medium text-text mb-1">{t("image_label")}</span>
+            <SmallTitle as="span" className="block mb-1">{t("image_label")}</SmallTitle>
             {/* MEH-2546: why upload — rows show the event photo first, and only
                 fall back to the owner's photo or a category tile without one. */}
             {!form.image_url && (

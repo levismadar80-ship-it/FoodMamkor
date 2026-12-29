@@ -134,7 +134,7 @@ function Lines({ order }) {
         <li key={`${line.name}-${index}`} className="flex items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
-          {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
+          {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10" initialClassName="text-base" decorative />}
           <span className="min-w-0">
             {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
@@ -377,7 +377,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           it already. Decorative: the name beside it is read. */}
       <div className="flex items-center gap-3">
         <span data-testid="order-business-photo" className="shrink-0">
-          <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
+          <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14" initialClassName="text-xl" decorative />
         </span>
         <div className="min-w-0">
           <SectionHeading size="content" data-testid="order-headline">

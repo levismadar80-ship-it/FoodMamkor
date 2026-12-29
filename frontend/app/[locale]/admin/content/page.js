@@ -21,7 +21,8 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-4467: the «vision page» and «terms» tabs are gone. They edited the
 // static_pages table, which no public page reads: /about and /terms come from
@@ -214,7 +215,7 @@ function CategoriesEditor() {
           {t("content.categories.system_hint")}
         </p>
       )}
-      <ul className="divide-y divide-border">
+      <RowList>
         {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
@@ -228,7 +229,7 @@ function CategoriesEditor() {
             />
           ))
         )}
-      </ul>
+      </RowList>
 
       {confirmDelete && (
         <ConfirmDeleteDialog
@@ -312,14 +313,14 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
               {t("common.cancel")}
             </Button>
           </ActionRow>
-          <Pressable
-            type="button"
+          <TextAction
+            tone="danger"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="mt-2 min-h-touch px-3 text-sm text-danger-600 sm:mt-0"
+            className="mt-2 min-w-touch justify-center sm:mt-0"
           >
             {t("users.actions.delete")}
-          </Pressable>
+          </TextAction>
         </div>
       </li>
     );
@@ -346,9 +347,8 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </p>
       </div>
       {!locked && (
-        <Pressable
+        <TextAction
           ref={editButton}
-          type="button"
           onClick={() => {
             // «עריכה» gives its place to the field: put the cursor in it.
             flushSync(() => setEditing(true));
@@ -356,10 +356,10 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           }}
           aria-label={t("settings.checklist.edit_item", { label: cat.name })}
           data-testid={`category-edit-${cat.id}`}
-          className="shrink-0 min-h-touch min-w-touch text-sm text-primary underline"
+          className="shrink-0 min-w-touch justify-center"
         >
           {t("common.edit")}
-        </Pressable>
+        </TextAction>
       )}
     </li>
   );

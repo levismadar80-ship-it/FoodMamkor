@@ -33,6 +33,7 @@ import Button from "@/components/ui/Button";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /**
  * Module:   RegisterClient
@@ -449,12 +450,12 @@ function RegisterPageBody() {
           />
           <EmailTypoHint fieldId="register-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
           <div>
-            <label htmlFor="pw-password" className="block text-sm font-medium mb-1">
+            <FieldLabel htmlFor="pw-password" className="block mb-1">
               {t("auth.register.consumer.fields.password")}{" "}
               <span className="text-error" aria-hidden="true">
                 *
               </span>
-            </label>
+            </FieldLabel>
             {/* MEH-306: PasswordInput owns input + eye toggle + live policy
                 checklist (length + breach). Form-level error div above
                 renders 422-failure messages from the submit handler. */}
@@ -471,7 +472,7 @@ function RegisterPageBody() {
           {/* One group: the error sits right under its box, not a form row below. */}
           <div>
             <Checkbox
-              className="flex items-start gap-2 text-sm"
+              className="flex items-start gap-2"
               boxClassName="mt-0.5"
               data-testid="register-terms"
               checked={agreedToTerms}
@@ -503,13 +504,13 @@ function RegisterPageBody() {
           {/* MEH-839: filled-green primary, mirrors /login's CTA fill
               (LoginClient.jsx:303) — was a ghost/outline. Height stays in
               register's 44px field rhythm (MEH-838), not login's 54px. */}
-          {/* lg = 48px, the height py-3 gave it; ! keeps the bold label (VRT /register). */}
+          {/* lg = 48px, the height py-3 gave it. */}
           <Button
             type="submit"
             size="lg"
             data-testid="register-submit"
             disabled={loading}
-            className="w-full !font-bold"
+            className="w-full"
           >
             {loading ? (
               <span className="inline-flex items-center gap-2">

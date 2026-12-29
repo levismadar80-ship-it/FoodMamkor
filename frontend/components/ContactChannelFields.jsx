@@ -16,11 +16,12 @@
  *           עמוד» form uses the same fields (Sapir 07/12: no duplicates).
  */
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import SHARED from "@/lib/server-constants.json";
-import WhatsThis from "@/components/WhatsThis";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 
 // MEH-4443: each field's cap is the server's own (lib/server-constants.json,
 // generated from ProducerUpdate: field_max), so a long value stops while typing instead
@@ -111,6 +112,7 @@ export default function ContactChannelFields({
   const t = useTranslations("contact_fields");
   const tWhat = useTranslations("whats_this");
   const props = fieldProps(t);
+  const orderFormId = useId();
   return (
     <>
       {fields.map((field) => {
@@ -119,21 +121,23 @@ export default function ContactChannelFields({
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
         const Icon = CHANNEL_ICONS[FIELD_CHANNEL[field] || field];
+        // MEH-1115: what an external order form is, by the «?» beside its label.
+        const explained = field === "external_order_form" && helpers;
         return (
           <div key={field}>
+            {explained && (
+              <FieldHelpLabel htmlFor={orderFormId} label={rest.label} help={tWhat("order_form")} testId="whats-this-order-form" />
+            )}
             <Input
               dir="ltr"
               startAdornment={<Icon size={20} className="text-fg-muted" />}
               {...rest}
+              {...(explained ? { id: orderFormId, label: undefined } : {})}
               helperText={helpers ? helperText : undefined}
               value={values[field] || ""}
               onChange={(e) => onChange(field, e.target.value)}
               error={errorFor(field)}
             />
-            {/* MEH-1115: what an external order form is, right under its field. */}
-            {field === "external_order_form" && helpers && (
-              <WhatsThis content={tWhat("order_form")} label={rest.label} testId="whats-this-order-form" />
-            )}
             {/* MEH-3326: a caller's row under one field (the dashboard puts
                 the brand-post switch under Instagram). */}
             {after[field]}

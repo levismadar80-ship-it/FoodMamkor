@@ -10,7 +10,6 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/official-registries";
-import InfoTooltip from "@/components/InfoTooltip";
 import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
 import { isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
@@ -29,6 +28,9 @@ import { chipLook } from "@/components/ui/chip-look";
 import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import DataTable from "@/components/ui/DataTable";
+import FieldLabel from "@/components/ui/FieldLabel";
+import RowList from "@/components/ui/RowList";
+import HelpMark from "@/components/ui/HelpMark";
 
 const STATUSES = ["pending", "approved", "rejected", "revoked"];
 
@@ -141,14 +143,12 @@ export default function AdminKashrutPage() {
   return (
     <div dir="rtl">
       <div className="mb-5">
-        <PageTitle kind="tool" className="mb-1">
-          {t("kashrut.title")}
-          <InfoTooltip
-            content={t("kashrut.tooltip")}
-            label={t("kashrut.tooltip_label")}
-            position="bottom"
-          />
-        </PageTitle>
+        <div className="mb-1 flex flex-wrap items-center gap-x-1">
+          <PageTitle kind="tool">{t("kashrut.title")}</PageTitle>
+          <HelpMark label={t("kashrut.tooltip_label")}>
+            {t("kashrut.tooltip")}
+          </HelpMark>
+        </div>
         <p className="text-sm text-fg-muted">
           {t("kashrut.subtitle")}
         </p>
@@ -289,9 +289,9 @@ export default function AdminKashrutPage() {
                 }}
               />
             )}
-            <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">
+            <FieldLabel htmlFor="kashrut-expires-on" className="block mb-1.5">
               {t("kashrut.approve_modal.date_label")}
-            </label>
+            </FieldLabel>
             <DateField
               size="sm"
               id="kashrut-expires-on"
@@ -429,7 +429,7 @@ export default function AdminKashrutPage() {
                       })
                     : t("kashrut.reminders.preview_summary", { count: reminders.total })}
                 </p>
-                <ul className="divide-y divide-border border-y border-border text-sm">
+                <RowList edge="lines" className="text-sm">
                   {reminders.rows.map((row) => (
                     <li
                       key={row.producer_id}
@@ -450,7 +450,7 @@ export default function AdminKashrutPage() {
                       </span>
                     </li>
                   ))}
-                </ul>
+                </RowList>
                 {!remindersSent && (
                   <Button
                     type="button"

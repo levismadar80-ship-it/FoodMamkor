@@ -27,6 +27,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SelectionBar from "@/components/ui/SelectionBar";
 import { detailToMessage } from "@/lib/errors";
 import { isOwed } from "@/lib/order-paid";
 import { actMany, dayLabel, handoverOf, hasNoHour, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
@@ -114,17 +115,8 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
     }
   };
 
-  return (
-    <div className="rounded-md border border-border bg-background p-3 space-y-2" data-testid="orders-bulk-bar">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text" aria-live="polite" data-testid="orders-bulk-count">{t("bulk.selected", { n: selected.length })}</p>
-        <Button size="sm" variant="text" onClick={() => pick(allOn ? [] : ids)} data-testid="orders-bulk-select-all">
-          {allOn ? tOrganize("clear_selection") : tPay("select_all")}
-        </Button>
-      </div>
-      <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
-        {t(move.label)}
-      </Button>
+  const status = (
+    <>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {Boolean(state.moved) && (
         <p className="text-sm text-fg-muted" role="status" data-testid="orders-bulk-moved">{t(`bulk.moved_${move.action}`, { n: state.moved ?? 0 })}</p>
@@ -132,7 +124,21 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
       {Boolean(state.skipped) && (
         <InlineMessage tone="info" data-testid="orders-bulk-skipped">{t("bulk.skipped", { n: state.skipped ?? 0 })}</InlineMessage>
       )}
-    </div>
+    </>
+  );
+
+  return (
+    <SelectionBar
+      text={t("bulk.selected", { n: selected.length })}
+      toggleText={allOn ? tOrganize("clear_selection") : tPay("select_all")}
+      onToggleAll={() => pick(allOn ? [] : ids)}
+      testIds={{ bar: "orders-bulk-bar", count: "orders-bulk-count", toggle: "orders-bulk-select-all" }}
+      status={status}
+    >
+      <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
+        {t(move.label)}
+      </Button>
+    </SelectionBar>
   );
 }
 

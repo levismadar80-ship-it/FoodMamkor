@@ -93,6 +93,7 @@ import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
 const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
@@ -1188,14 +1189,14 @@ export default function ProducersClient({
                   chosen category may be scrolled out of its row on a phone. */}
               {showReset && categoryPill && <AppliedFilterPill testId="producers-active-category" label={categoryPill.label} onRemove={() => removeFilter("category")} />}
               {showReset && (
-                <Pressable
+                <TextAction
                   type="button"
                   onClick={clearAll}
                   data-testid="producers-clear-all"
-                  className="min-h-11 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                  className="whitespace-nowrap shrink-0 ms-1"
                 >
                   {t("filters.clear_all")}
-                </Pressable>
+                </TextAction>
               )}
             </AppliedFiltersRow>
           )}

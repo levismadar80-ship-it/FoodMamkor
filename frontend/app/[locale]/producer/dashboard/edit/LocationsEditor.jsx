@@ -90,6 +90,9 @@ import { labelNamesCity } from "@/lib/label-names-city";
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
+import StatePill from "@/components/ui/StatePill";
+import TextAction from "@/components/ui/TextAction";
+import PhoneField from "@/components/ui/PhoneField";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -607,19 +610,18 @@ export default function LocationsEditor({
           }}
         />
       ) : locations.length > 0 ? (
-        <Pressable
-          type="button"
+        <Button
+          variant="outlined" size="sm"
           onClick={() => {
             clearSaveError();
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
           data-testid="locations-add"
         >
           <Plus size={16} weight="bold" />
           {t("add_cta")}
-        </Pressable>
+        </Button>
       ) : null}
     </div>
   );
@@ -646,10 +648,10 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
-                <Star size={12} weight="fill" />
+              <StatePill tone="success">
+                <Star size={12} weight="fill" className="me-0.5" />
                 {t("primary_badge")}
-              </span>
+              </StatePill>
             ) : null}
           </div>
           <div className="break-words text-xs text-fg-muted">
@@ -660,13 +662,13 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
       </div>
       <div className="ms-auto flex shrink-0 items-center" data-testid="location-row-actions">
         {!loc.is_primary ? (
-          <Pressable
+          <TextAction
             type="button"
             onClick={onSetPrimary}
-            className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+            className="mx-2"
           >
             {t("set_primary_cta")}
-          </Pressable>
+          </TextAction>
         ) : null}
         <IconButton
           onClick={onEdit}
@@ -1176,11 +1178,13 @@ function LocationForm({
             />
           </Field>
           <Field label={tForm("phone_label")}>
-            <TextInput
+            <PhoneField
+              inline
+              size="sm"
               value={form.phone}
               onChange={set("phone")}
-              type="tel"
               placeholder={tForm("phone_placeholder")}
+              className="w-full"
             />
           </Field>
           {/* MEH-3593: how to collect here, read by every pickup surface. */}
@@ -1232,7 +1236,7 @@ function LocationForm({
               something. */}
           {siblings.length > 0 ? (
             <Checkbox
-              className="flex items-center gap-2 self-end text-sm text-text"
+              className="flex items-center gap-2 self-end"
               checked={!!form.is_primary}
               onChange={(e) =>
                   setForm((f) => ({ ...f, is_primary: e.target.checked }))

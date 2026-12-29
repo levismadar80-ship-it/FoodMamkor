@@ -67,13 +67,16 @@ import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draf
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
+import SmallTitle from "@/components/ui/SmallTitle";
+import { chipLook } from "@/components/ui/chip-look";
+import PhotoField from "@/components/ui/PhotoField";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -523,7 +526,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       <RequiredNote />
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
-        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="p-3">{serverError}</InlineMessage>
       )}
 
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
@@ -607,86 +610,37 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               A <span> carries the same visible copy with no such claim.
               (CI reviewer, PR #2814.) */}
           {form.image_url ? (
-            <span className="block text-sm font-medium text-text mb-1">
+            <SmallTitle as="span" className="block mb-1">
               {t("field_image")}
-            </span>
+            </SmallTitle>
           ) : (
-            <label
+            <FieldLabel
               htmlFor="experience-image"
-              className="block text-sm font-medium text-text mb-1"
+              className="block mb-1"
             >
               {t("field_image")}
-            </label>
+            </FieldLabel>
           )}
-          {form.image_url ? (
-            <div className="flex items-center gap-3">
-              {/* raw img: upload preview. `form.image_url` is whatever POST
-                  /upload/image returned — a Cloudinary secure_url OR the local
-                  /placeholder-image.png fallback (upload.py:115). Mixed
-                  provenance, authenticated form chrome, 96px. */}
-              {/* NOT alt="" (decorative). A successful upload has no live region,
-                  so this preview appearing IS the success state — and with an
-                  empty alt a screen-reader user is told nothing at all, inferring
-                  it only from a "הסרת תמונה" button materialising nearby. The
-                  field label is reused rather than inventing copy, so there is no
-                  new key and the en twin already exists. EventForm.jsx has the
-                  same alt="" gap; not touched from here, noted on the PR.
-                  (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={optimizeCloudinary(form.image_url, { width: 320 })}
-                alt={t("field_image")}
-                className="w-24 h-24 object-cover rounded-sm border border-border"
-              />
-              {/* No aria-label: it carried "הסרת התמונה" while the visible text
-                  is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
-                  accessible name to CONTAIN the visible text — the definite ה
-                  breaks the substring, so a voice-control user saying what she
-                  reads would not match the control. The visible text is already
-                  a complete description, so the fix is to delete the override
-                  rather than to reword it. (EventForm.jsx:380 has the same
-                  mismatch; not touched from here — noted on the PR.)
-                  data-testid, not the Hebrew string, is what the QA harness
-                  targets, so a copy change cannot silently unhook it. */}
-              <Pressable
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                data-testid="experience-image-remove"
-                className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-              >
-                <XCircle size={14} weight="bold" aria-hidden="true" />
-                {t("field_image_remove")}
-              </Pressable>
-            </div>
-          ) : (
-            /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
-               input from the tab order — and the wrapping <label> is not natively
-               focusable, so the whole upload control became unreachable by
-               keyboard. That is a regression this PR would have introduced: the
-               field it replaces was a text <Input>, which was reachable. sr-only
-               keeps the input focusable while invisible, and `focus-within` on the
-               wrapper renders the focus ring the sighted keyboard user needs —
-               the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
-               EventForm.jsx has the original `hidden`; not touched from here, noted
-               on the PR. (CI reviewer, PR #2814.) */
-            <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-              <input
-                id="experience-image"
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={uploading}
-                onChange={handleImageUpload}
-                aria-invalid={fieldErrors.image_url ? true : undefined}
-                aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
-              />
-              {uploading ? (
-                <span>{t("field_image_uploading")}</span>
-              ) : (
-                <span>{t("field_image_upload_hint")}</span>
-              )}
-            </label>
-          )}
+          {/* The photo's alt is the field label (`label`): a finished upload has
+              no live region, so the preview appearing IS the success state
+              (CI reviewer, PR #2814). The remove button has no aria-label, so
+              its name is its visible text (WCAG 2.5.3). */}
+          <PhotoField
+            src={form.image_url}
+            label={t("field_image")}
+            hint={t("field_image_upload_hint")}
+            uploadingText={t("field_image_uploading")}
+            removeText={t("field_image_remove")}
+            uploading={uploading}
+            onPick={handleImageUpload}
+            onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
+            removeTestId="experience-image-remove"
+            inputProps={{
+              id: "experience-image",
+              "aria-invalid": fieldErrors.image_url ? true : undefined,
+              "aria-describedby": fieldErrors.image_url ? "experience-image-error" : undefined,
+            }}
+          />
           {fieldErrors.image_url && (
             <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
               {fieldErrors.image_url}
@@ -763,7 +717,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 value={form.recurring_schedule}
                 onChange={setField("recurring_schedule")}
                 placeholder={t("recurring_placeholder")}
-                className="text-sm"
               />
             )}
             <ExperienceSessionsField
@@ -799,7 +752,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             the colour carried the state; with a genuinely unselected initial
             state, colour alone leaves a screen-reader user with no answer. */}
         <div>
-          <span id="experience-location-type-label" className="block text-sm font-medium text-text mb-1">
+          <SmallTitle as="span" id="experience-location-type-label" className="block mb-1">
             {t("field_location_type")}{" "}
             <span className="text-error" aria-hidden="true">
               *
@@ -811,7 +764,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 role="group" (invalid target per axe-core's aria-allowed-attr —
                 that attribute is radiogroup-only). */}
             <span className="sr-only">{t("required_sr")}</span>
-          </span>
+          </SmallTitle>
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -825,11 +778,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="button"
                 aria-pressed={form.location_type === lt.value}
                 onClick={() => setLocationType(lt.value)}
-                className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
-                  form.location_type === lt.value
-                    ? "bg-primary text-white"
-                    : "bg-surface text-text border border-border hover:bg-green-50"
-                }`}
+                className={chipLook(form.location_type === lt.value, "answer")}
               >
                 {t(lt.labelKey)}
               </Pressable>
@@ -858,9 +807,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             />
           </Field>
           <div>
-            <label htmlFor="experience-address" className="block text-sm font-medium text-text mb-1">
+            <FieldLabel htmlFor="experience-address" className="block mb-1">
               {t("field_address")}
-            </label>
+            </FieldLabel>
             {/* MEH-1404: AddressSearch fills address text (onChange) + lat/lng
                 (onSelect). MEH-1405: single associated <label htmlFor> above (no
                 `label` prop → no duplicate sr-only label). */}
@@ -905,7 +854,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 class) — the page says «מחיר בפנייה», never «חינם». */}
             <Checkbox
               id="experience-price-on-request"
-              className="mt-2 text-sm"
+              className="mt-2"
               checked={form.price_on_request}
               onChange={(e) => {
                 const on = e.target.checked;
@@ -1011,14 +960,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 function Field({ id, label, required, error, children }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-text mb-1">
+      <FieldLabel htmlFor={id} className="block mb-1">
         {label}
         {required && (
           <span className="text-error" aria-hidden="true">
             {" *"}
           </span>
         )}
-      </label>
+      </FieldLabel>
       {children}
       {error && (
         <span id={id ? `${id}-error` : undefined} className="text-xs text-error mt-1 block">

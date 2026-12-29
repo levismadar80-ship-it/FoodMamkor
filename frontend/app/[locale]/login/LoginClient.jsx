@@ -28,6 +28,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import FieldLabel from "@/components/ui/FieldLabel";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 
@@ -383,9 +384,9 @@ function LoginPageBody() {
         {!passkeyTicket && (
         <form onSubmit={handleSubmit} noValidate method="post" data-no-native-submit className="grid gap-4">
           <div className="grid gap-2 text-start">
-            <label htmlFor="login-email" className="text-sm font-semibold text-text">
+            <FieldLabel htmlFor="login-email">
               {t("email_label")}
-            </label>
+            </FieldLabel>
             {/* dir=ltr wrapper → logical start/end resolve to left/right for the
                 LTR email value, so adornment + padding stay aligned. */}
             <div dir="ltr" className="relative">
@@ -434,9 +435,9 @@ function LoginPageBody() {
           <div className="grid gap-2 text-start">
             {/* label-row: field label at inline-start, forgot link at inline-end */}
             <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor="login-password" className="text-sm font-semibold text-text">
+              <FieldLabel htmlFor="login-password">
                 {t("password_label")}
-              </label>
+              </FieldLabel>
               {/* MEH-215 journey C: locator for the login → forgot-password
                   hand-off spec (30-login-journey-c), per docs/E2E-LOCATORS.md. */}
               <Link

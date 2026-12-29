@@ -20,6 +20,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RowList from "@/components/ui/RowList";
 import { MARKET } from "@/lib/site-region";
 
 /**
@@ -132,7 +133,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       data-testid="draft-products-panel"
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} size={3} className="mb-2 text-primary">{t(live ? "live_title" : "title")}</Heading>
+      <Heading level={2} size={3} tone="primary" className="mb-2">{t(live ? "live_title" : "title")}</Heading>
       <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
 
       {products.length === 0 ? (
@@ -140,7 +141,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
           {t(live ? "live_empty" : "empty")}
         </p>
       ) : (
-        <ul className="mb-4 divide-y divide-border" data-testid="draft-products-list">
+        <RowList className="mb-4" data-testid="draft-products-list">
           {products.map((p) => (
             <li
               key={p.id}
@@ -211,7 +212,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
               <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
 
       {error && (

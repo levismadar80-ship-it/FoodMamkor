@@ -43,7 +43,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
+  return { CaretDown: Stub, CaretUp: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
 });
 
 vi.mock("@/lib/contact-tracking", () => ({

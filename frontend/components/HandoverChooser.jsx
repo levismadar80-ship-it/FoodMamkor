@@ -32,6 +32,7 @@ import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { choiceRowLook } from "@/components/ui/choice-row-look";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { handoverOptions } from "@/lib/handover-options";
 // eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -207,7 +208,7 @@ function OptionRow({ option, date, onPick }) {
     >
       <Icon size={24} className="shrink-0 text-primary" aria-hidden="true" />
       <span>
-        <span className="block text-sm font-medium text-text">{name}</span>
+        <SmallTitle as="span" className="block">{name}</SmallTitle>
         {date && <span className="block text-xs text-fg-muted">{date}</span>}
       </span>
     </Pressable>

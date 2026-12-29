@@ -26,7 +26,7 @@ import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import { errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from "@/components/PhoneVerifyCard";
-import Button from "@/components/ui/Button";
+import ResendCode from "@/components/ui/ResendCode";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import UiLink from "@/components/ui/Link";
@@ -88,23 +88,18 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
       <p className="text-sm text-text">
         {t.rich("intro", { hint, num: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
       </p>
-      {cooldown > 0 ? (
-        <p data-testid="claim-phone-send" className="flex min-h-touch items-center text-sm font-medium text-fg-muted">
-          {tPhone("resend_in", { seconds: cooldown })}
-        </p>
-      ) : (
-        <Button
-          type="button"
-          onClick={send}
-          loading={sending}
-          loadingText={tPhone("sending")}
-          data-testid="claim-phone-send"
-          variant="outlined"
-          size="sm"
-        >
-          {tPhone(sent ? "resend_cta" : "send_cta")}
-        </Button>
-      )}
+      <ResendCode
+        seconds={cooldown}
+        sent={sent}
+        sending={sending}
+        onSend={send}
+        sendText={tPhone("send_cta")}
+        againText={tPhone("resend_cta")}
+        waitText={tPhone("resend_in", { seconds: cooldown })}
+        sendingText={tPhone("sending")}
+        variant="outlined"
+        testId="claim-phone-send"
+      />
       <p className="text-xs text-fg-muted" data-testid="claim-phone-not-mine">
         {t("not_mine")}{" "}
         <ContactUs label={tClaim("invalid.contact")} />

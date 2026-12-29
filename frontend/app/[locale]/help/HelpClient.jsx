@@ -16,17 +16,16 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow from "@/components/FaqRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { offersMatching } from "@/lib/offer-search";
+import SearchField from "@/components/ui/SearchField";
 
 /**
  * @typedef {{ id: string, question: string, answer: string, words: string, link: { href: string, label: string } | null }} Topic
@@ -60,16 +59,11 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-12">
         <PageTitle kind="page" tone="primary" className="mb-5">{t("title")}</PageTitle>
-        <Input
-          type="search"
+        <SearchField
           label={t("search_label")}
           placeholder={t("search_placeholder")}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
-          startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-          autoComplete="off"
-          enterKeyHint="search"
+          onValueChange={setQuery}
         />
         <p role="status" className="sr-only">{searching ? t("count", { count }) : ""}</p>
 

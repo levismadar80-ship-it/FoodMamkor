@@ -19,7 +19,7 @@ import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
 /**
- * @param {{ src?: string | null, label: string, hint: import("react").ReactNode, uploadingText: import("react").ReactNode, removeText: import("react").ReactNode, uploading?: boolean, onPick: import("react").ChangeEventHandler<HTMLInputElement>, onRemove: () => void, inputProps?: import("react").InputHTMLAttributes<HTMLInputElement>, removeTestId?: string }} props
+ * @param {{ src?: string | null, label?: string, hint: import("react").ReactNode, uploadingText: import("react").ReactNode, removeText?: import("react").ReactNode, uploading?: boolean, onPick: import("react").ChangeEventHandler<HTMLInputElement>, onRemove?: () => void, inputProps?: import("react").InputHTMLAttributes<HTMLInputElement> & { [data: `data-${string}`]: string | undefined }, removeTestId?: string }} props
  */
 export default function PhotoField({ src, label, hint, uploadingText, removeText, uploading = false, onPick, onRemove, inputProps, removeTestId }) {
   if (src) {

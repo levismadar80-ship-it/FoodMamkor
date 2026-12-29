@@ -9,7 +9,6 @@ import { Eye, EyeSlash, Star, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { PrivateName } from "@/components/PrivateScreen";
-import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
@@ -24,6 +23,8 @@ import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import HelpMark from "@/components/ui/HelpMark";
+import ShowMore from "@/components/ui/ShowMore";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -90,16 +91,15 @@ function ReviewBody({ text, rowId, t }) {
         {text}
       </div>
       {overflows && (
-        <Pressable
-          type="button"
+        <ShowMore
+          size="inline"
           onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
+          expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {expanded ? t("reviews.collapse") : t("reviews.expand")}
-        </Pressable>
+          label={expanded ? t("reviews.collapse") : t("reviews.expand")}
+          className="mt-1"
+        />
       )}
     </>
   );
@@ -248,14 +248,12 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <PageTitle kind="tool">
-          {t("reviews.title")}
-          <InfoTooltip
-            content={t("reviews.tooltip")}
-            label={t("reviews.tooltip_label")}
-            position="bottom"
-          />
-        </PageTitle>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+          <PageTitle kind="tool">{t("reviews.title")}</PageTitle>
+          <HelpMark label={t("reviews.tooltip_label")}>
+            {t("reviews.tooltip")}
+          </HelpMark>
+        </div>
         <span className="text-sm text-muted" aria-live="polite" data-testid="reviews-count">
           {!loading && !loadError && (paging.totalPages > 1 ? (
             <PagedRange paging={paging} />
@@ -363,30 +361,33 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3 md:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
                       {r.is_hidden && (
-                        <span
-                          data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill
+                          testId="review-hidden-tag"
+                          tone="neutral"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.is_hidden && r.edited_after_hidden_at && (
-                        <span
-                          data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
+                        <StatePill
+                          testId="review-edited-after-hidden-tag"
+                          tone="warning"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.edited_after_hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {/* MEH-3258: a conflict review is left out of the public
                           list and the rating; the admin still sees why. */}
                       {r.conflict && (
-                        <span
-                          data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill
+                          testId="review-conflict-tag"
+                          tone="neutral"
+                          className="mb-1 me-1"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.ai_moderation_status === "FLAGGED" && (
                         <StatePill tone="warning" className="mb-1" testId="review-ai-flag">

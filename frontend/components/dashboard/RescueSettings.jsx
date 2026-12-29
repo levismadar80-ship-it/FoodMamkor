@@ -19,8 +19,10 @@ import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
+import RowList from "@/components/ui/RowList";
 
 /** @param {{ href: string, title: string, sub?: string, testId: string, onLeave: () => void }} props */
 function LinkRow({ href, title, sub, testId, onLeave }) {
@@ -28,7 +30,7 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
     <li>
       <LocaleLink href={href} onClick={onLeave} data-testid={testId} className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 focus-ring rounded-sm">
         <span className="min-w-0">
-          <span className="block text-sm font-medium text-text">{title}</span>
+          <SmallTitle as="span" className="block">{title}</SmallTitle>
           {sub && <span className="block text-sm text-fg-muted">{sub}</span>}
         </span>
         <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
@@ -58,7 +60,7 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
   return (
     <section data-testid="rescue-settings">
       <Heading level={2} size={3} className="mb-2">{tShared("account.menu.settings")}</Heading>
-      <ul className="bg-surface-card border border-border rounded-md divide-y divide-border">
+      <RowList edge="box">
         {contents && (
           <li>
             <RescueDisclosure title={t("items_title")} sub={savedItems || undefined} open={open} onToggle={() => setOpen((v) => !v)} testId="rescue-items-toggle" className="px-4 py-2">
@@ -75,7 +77,7 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
         <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" onLeave={onLeave} />
         <LinkRow href="/producer/dashboard/rescue/counter-card" title={t("counter_card_link")} testId="rescue-counter-card-link" onLeave={onLeave} />
         <LinkRow href={RESCUE_GUIDE_PATH} title={guideLabel} testId="rescue-guide-link" onLeave={onLeave} />
-      </ul>
+      </RowList>
     </section>
   );
 }

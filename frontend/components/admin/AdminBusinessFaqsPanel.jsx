@@ -29,6 +29,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 
 /**
  * @param {{ faq: { id: string, question: string, answer: string }, producerId: string, onDeleted: () => void }} props
@@ -112,11 +113,11 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
         <p className="text-sm" data-testid="admin-business-faqs-empty">{t("empty")}</p>
       )}
       {faqs.length > 0 && (
-        <ul className="divide-y divide-border">
+        <RowList>
           {faqs.map((faq) => (
             <FaqAdminRow key={faq.id} faq={faq} producerId={producerId} onDeleted={onDeleted} />
           ))}
-        </ul>
+        </RowList>
       )}
     </Card>
   );

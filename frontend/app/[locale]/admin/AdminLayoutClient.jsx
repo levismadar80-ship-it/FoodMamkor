@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Pressable from "@/components/ui/Pressable";
 import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -47,6 +46,7 @@ import BackLink from "@/components/ui/BackLink";
 import Dialog from "@/components/ui/Dialog";
 import { useStoredValue } from "@/lib/use-client-store";
 import Button from "@/components/ui/Button";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-3818: the longest the home's logout button waits for the counts (the
 // same 2.5 s cap as the settings page).
@@ -419,15 +419,14 @@ function AdminShell({ children }) {
             as the owner dashboard (DashboardLayoutClient.jsx). */}
         {pathname === "/admin" && countsKnown && (
           <div className="md:hidden flex justify-center px-4 pt-6 pb-2">
-            <Pressable
-              type="button"
+            <TextAction
+              tone="muted"
               data-testid="admin-mobile-logout"
               onClick={logout}
-              className="inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
             >
               <SignOut size={18} aria-hidden="true" />
               {tAccount("logout")}
-            </Pressable>
+            </TextAction>
           </div>
         )}
       </div>

@@ -25,6 +25,7 @@ import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import ProductThumb from "@/components/ui/ProductThumb";
+import RowList from "@/components/ui/RowList";
 import { pickedLine } from "@/lib/order-cart";
 import { productUnitLabel } from "@/lib/product-price";
 import { variantCap } from "@/lib/daily-stock";
@@ -54,11 +55,11 @@ export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onN
   // on every line, so the names start at one edge.
   const withPhotos = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.image_url);
   return (
-    <ul ref={list} className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
+    <RowList ref={list} className="text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
         <Line key={key} withPhotos={withPhotos} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -83,7 +84,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
           line (enlarged text, a 320px phone), instead of running off the edge. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className={`flex flex-1 items-center gap-3 ${withPhotos ? "min-w-[min(10.5rem,100%)]" : "min-w-[min(7rem,100%)]"}`}>
-        {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />}
+        {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11" initialClassName="text-lg" decorative />}
         <span className="flex-1 min-w-0">
           <span className="block text-text">{name}</span>
           {picked && (

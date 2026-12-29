@@ -33,9 +33,9 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button, { buttonLook } from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import InlineMessage from "@/components/ui/InlineMessage";
+import TextAction from "@/components/ui/TextAction";
 
 // Mirrors constants.MAX_PRODUCER_RESUBMISSIONS. The server is the authority
 // (409 past it); this only decides whether to draw the button at all, so a
@@ -93,14 +93,14 @@ export default function RejectedBanner({
   const support = capped ? (
     <Button onClick={onSupport} data-testid="status-rejected-support">{t("support_cta")}</Button>
   ) : (
-    <Pressable
+    <TextAction
+      tone="muted"
       type="button"
       onClick={onSupport}
       data-testid="status-rejected-support"
-      className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text focus-ring rounded"
     >
       {t("support_cta")}
-    </Pressable>
+    </TextAction>
   );
 
   return (

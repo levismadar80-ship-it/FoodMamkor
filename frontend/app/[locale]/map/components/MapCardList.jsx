@@ -12,7 +12,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import MapPickedCardPanel from "./MapPickedCardPanel";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * Vertical list of producer cards. Verbatim move of the `cardList`
@@ -139,14 +139,13 @@ export default function MapCardList({
           <SectionHeading size="tool" className="mb-2">{t("map.card_list.empty.heading")}</SectionHeading>
           <p className="text-fg-muted text-sm mb-3">{t("map.card_list.empty.body")}</p>
           {filtered && (
-            <Pressable
+            <TextAction
               type="button"
               onClick={onResetAll}
               data-testid="map-card-list-reset"
-              className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("map.card_list.empty.reset_filters")}
-            </Pressable>
+            </TextAction>
           )}
         </div>
       )}

@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import DateTimeField from "@/components/ui/DateTimeField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import InlineMessage from "@/components/ui/InlineMessage";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { israelWallClockToIso } from "@/lib/dates";
 import revealOnMount from "@/lib/reveal-on-mount";
 
@@ -34,7 +35,7 @@ export default function GroupBuyPickupWindowFields({ start, endTime, onStart, on
   const t = useTranslations("group_buys.dashboard.form");
   return (
     <fieldset className="sm:col-span-2 grid grid-cols-2 gap-3" data-testid="gb-pickup-window">
-      <legend className="text-sm font-medium text-text mb-1">{t("pickup_window_legend")}</legend>
+      <FieldLabel as="legend" className="mb-1">{t("pickup_window_legend")}</FieldLabel>
       {/* MEH-3955: a date and 24-hour selects, not datetime-local (AM/PM on an English phone). */}
       <div className="col-span-2 min-w-0">
         <DateTimeField label={t("pickup_window_start")} ariaLabel={t("pickup_window_start")} value={start} onChange={(v) => onStart({ target: { value: v } })} />

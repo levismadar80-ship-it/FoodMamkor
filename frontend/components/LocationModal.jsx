@@ -2,7 +2,6 @@
 "use client";
 
 import Heading from "@/components/ui/Heading";
-import Pressable from "@/components/ui/Pressable";
 import CloseButton from "@/components/ui/CloseButton";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
@@ -20,6 +19,7 @@ import PopularCityChips from "@/components/PopularCityChips";
 import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import TextAction from "@/components/ui/TextAction";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
@@ -299,13 +299,14 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </InlineMessage>
         )}
 
-        <Pressable
+        <TextAction
           type="button"
           onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
-          className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
+          tone="muted"
+          className="w-full justify-center"
         >
           {t(onClearLocation ? "clear_location" : "skip")}
-        </Pressable>
+        </TextAction>
       </div>
     </div>
   );

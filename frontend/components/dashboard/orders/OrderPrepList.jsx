@@ -33,8 +33,8 @@ import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
 import PrepToolLines from "./PrepToolLines"; // MEH-4462
-import WhatsThis from "@/components/WhatsThis"; // MEH-4462
 import PrepSoldOut, { SoldOutResult } from "./PrepSoldOut"; // MEH-4296
+import HelpMark from "@/components/ui/HelpMark";
 
 /** @param {{ line: any, soldOut?: import("react").ReactNode }} props */
 function PrepLine({ line, soldOut = null }) {
@@ -134,11 +134,13 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   return (
     <Card as="details" open className="group space-y-3" data-testid="orders-prep">
       <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
+        <Heading level={2} size={3} variant="sans" id="orders-prep-title">{t("title")}</Heading>
       </summary>
       {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
-      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" className="!-mt-2" />
+      <div className="flex flex-wrap">
+        <HelpMark label={t("title")} testId="whats-this-prep-list">{tWhat("prep_list")}</HelpMark>
+      </div>
       {days.length > 1 && (
         <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
           {days.map((d) => (

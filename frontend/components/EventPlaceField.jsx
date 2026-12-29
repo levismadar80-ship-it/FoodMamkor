@@ -24,6 +24,7 @@ import { addressLine } from "@/lib/address-line";
 import AddressSearch from "@/components/AddressSearch";
 import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 export const EVENT_PLACE_ID = "event-place";
 const OTHER = "other";
@@ -107,10 +108,10 @@ function AddressFields({ state, value, onChange, error }) {
   return (
     <>
       <div>
-        <label htmlFor="city" className="block text-sm font-medium text-text mb-1">
+        <FieldLabel htmlFor="city" className="block mb-1">
           {t("field_city_label")}
           <span className="text-error" aria-hidden="true">{" *"}</span>
-        </label>
+        </FieldLabel>
         <CitySearch
           id="city"
           required
@@ -127,9 +128,9 @@ function AddressFields({ state, value, onChange, error }) {
         )}
       </div>
       <div>
-        <label htmlFor="location" className="block text-sm font-medium text-text mb-1">
+        <FieldLabel htmlFor="location" className="block mb-1">
           {t("field_location_label")}
-        </label>
+        </FieldLabel>
         {/* MEH-1404: free text is allowed; the pin is set only by a suggestion. */}
         <AddressSearch
           id="location"

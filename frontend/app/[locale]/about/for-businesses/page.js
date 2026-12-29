@@ -24,7 +24,9 @@ import PageTitle from "@/components/ui/PageTitle";
 import ArrowLink from "@/components/ui/ArrowLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
+import Divided from "@/components/ui/Divided";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import RowList from "@/components/ui/RowList";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -131,14 +133,14 @@ function Showcase({ t, tJoin }) {
         <div>
           <SectionHeading id="showcase-heading">{t("showcase.heading")}</SectionHeading>
           <p className="mt-4 max-w-[31em] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
-          <ul className="mt-6 divide-y divide-text/15 border-y border-text/15">
+          <RowList edge="lines" className="mt-6">
             {SHOWCASE_ITEMS.map((key) => (
               <li key={key} className="py-4">
                 <p className="font-semibold text-text">{t(`showcase.items.${key}.title`)}</p>
                 <p className="mt-0.5 leading-relaxed text-text/85">{t(`showcase.items.${key}.desc`)}</p>
               </li>
             ))}
-          </ul>
+          </RowList>
           <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
         </div>
         <SampleScreen screen={SHOP_SCREENS.spicesProducts} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
@@ -252,7 +254,7 @@ export default async function FaqForBusinessesPage({ params }) {
           </ArrowLink>
         </p>
 
-        <footer className="mt-8 border-t border-border pt-8">
+        <Divided as="footer" size="lg" className="mt-8">
           {/* MEH-1113: Instagram-DM routing replaced with the form + visible email
               (every inbound path → ContactMessage + notification). Neutral-plural
               voice per ADR-024. Site-wide footer Instagram link is untouched. */}
@@ -276,7 +278,7 @@ export default async function FaqForBusinessesPage({ params }) {
           {/* MEH-2824: the green «הוסיפו את העסק שלכם» button that sat here is
               gone — the closing band below carries the page's one join button
               (Sapir 08/11, decision 3). The questions line stays above it. */}
-        </footer>
+        </Divided>
       </div>
     </section>
     {/* MEH-2824: the shared full-green closing band, last before the site

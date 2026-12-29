@@ -99,11 +99,16 @@ describe("dashboard ImagesCard gallery (MEH-2033)", () => {
 
 const ROOT = path.resolve(__dirname, "..");
 const FIXED_FILES = [
-  "components/ProductsSection.jsx",
   // The recipe and event forms take their photo through this one (MEH-4467).
   "components/ui/PhotoField.jsx",
   // MEH-3152: the cards moved out of edit/cards.jsx into one file each.
   "app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx",
+  // The shared button that carries the input for the files below (MEH-4467).
+  "components/ui/FilePick.jsx",
+];
+/** These draw ui/FilePick and no file input of their own. */
+const FILE_PICK_USERS = [
+  "components/ProductsSection.jsx",
   "app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx",
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx",
 ];
@@ -138,6 +143,12 @@ describe("source contract — no hidden file inputs remain (MEH-2033)", () => {
     expect(ev.total).toBeGreaterThan(0);
     expect(ev.hidden).toBe(0);
     expect(ev.srOnly).toBe(ev.total);
+  });
+
+  it.each(FILE_PICK_USERS)("%s: picks its file through ui/FilePick", (rel) => {
+    const source = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    expect(source).toContain("<FilePick");
+    expect(scanFileInputs(source).total).toBe(0);
   });
 
   it.each(FIXED_FILES)("%s: every file input is sr-only, none hidden", (rel) => {

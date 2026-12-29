@@ -39,13 +39,16 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { usePreviewMode } from "@/lib/preview-mode";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
+import ProgressBar from "@/components/ui/ProgressBar";
+import FieldLabel from "@/components/ui/FieldLabel";
+import TextAction from "@/components/ui/TextAction";
 
 /** The login return path: this page, at its reviews. */
 const readLoginNext = () => `${window.location.pathname}${window.location.search}#reviews`;
@@ -201,13 +204,7 @@ function RatingDistribution({ counts, total, t }) {
             aria-label={`${t("star_aria", { value: n })} · ${t("summary_count", { count: c })}`}
           >
             <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
-            <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-              <span
-                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
-                data-testid={`rating-bar-fill-${n}`}
-                style={{ width: `${pct}%` }}
-              />
-            </span>
+            <ProgressBar value={pct} tone="accent" className="flex-1" fillTestId={`rating-bar-fill-${n}`} />
             <span className="w-5 text-end tabular-nums" aria-hidden="true" data-testid="rating-bar-count">{c}</span>
           </li>
         );
@@ -274,9 +271,9 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           onUse={setDraft}
           focusAfterUse={`reply-${review.id}`}
         />
-        <label htmlFor={`reply-${review.id}`} className="block text-sm font-semibold text-primary-dark mb-1 mt-3">
+        <FieldLabel htmlFor={`reply-${review.id}`} className="block mb-1 mt-3">
           {t("reply_heading")}
-        </label>
+        </FieldLabel>
         <Textarea inline size="sm"
           id={`reply-${review.id}`}
           value={draft}
@@ -295,13 +292,13 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           <Button size="sm" onClick={save} loading={saving} disabled={draft.trim().length < 2}>
             {t("reply_save")}
           </Button>
-          <Pressable
-            type="button"
+          <Button
+            variant="text"
+            size="sm"
             onClick={() => { setDraft(reply || ""); setEditing(false); setError(""); }}
-            className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm text-fg-muted hover:text-text transition"
           >
             {t("cancel")}
-          </Pressable>
+          </Button>
         </div>
       </div>
     );
@@ -327,13 +324,13 @@ export function ReviewReply({ review, isOwner, onSaved }) {
       {/* MEH-1103: 44px hit area + text-[13px] → text-sm (the DESIGN.md 14px
           floor applies to all interactive text, secondary included). */}
       {isOwner && (
-        <Pressable
+        <TextAction
           type="button"
           onClick={() => { setDraft(reply || ""); setEditing(true); }}
-          className="mt-2 min-h-touch inline-flex items-center text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="mt-2"
         >
           {reply ? t("reply_edit") : t("reply_add")}
-        </Pressable>
+        </TextAction>
       )}
     </>
   );
@@ -816,7 +813,7 @@ export default function ReviewsSection({
         )
       ) : (
         <>
-          <div ref={listRef} className="divide-y divide-border">
+          <RowList as="div" ref={listRef}>
             {reviews.slice(0, visibleCount).map((review) => (
               <div key={review.id} tabIndex={-1} data-testid="review-item" className="bg-background py-6">
                 {/* MEH-2592: initial circle · name + date, stars under the name —
@@ -881,7 +878,7 @@ export default function ReviewsSection({
                 />
               </div>
             ))}
-          </div>
+          </RowList>
 
           {loadError && hasMore && visibleCount > reviews.length ? (
             <ListLoadError message={loadError} onRetry={() => handleShowAll()} testId="reviews-more-error" className="py-6" />
@@ -981,17 +978,17 @@ export default function ReviewsSection({
               <Button type="submit" size="sm" loading={submitting} disabled={photoBusy}>
                 {t("submit")}
               </Button>
-              <Pressable
-                type="button"
+              <Button
+                variant="text"
+                size="sm"
                 onClick={() => {
                   setShowForm(false);
                   // MEH-3034: photos picked and not sent are dropped with the form.
                   setPhotos(mine?.photos || []);
                 }}
-                className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
-              </Pressable>
+              </Button>
             </div>
           </form>
         ) : (

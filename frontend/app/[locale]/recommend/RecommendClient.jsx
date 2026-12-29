@@ -58,6 +58,8 @@ import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 import ArrowLink from "@/components/ui/ArrowLink";
+import FieldLabel from "@/components/ui/FieldLabel";
+import PhoneField from "@/components/ui/PhoneField";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -314,9 +316,9 @@ export default function RecommendClient() {
               className="mt-6"
               aria-describedby={contactError ? "recommend-contact-error" : undefined}
             >
-              <legend className="block text-sm font-medium text-text">
+              <FieldLabel as="legend" className="block">
                 {t("field_contact_label")}
-              </legend>
+              </FieldLabel>
               <p className="text-xs text-fg-muted mt-1 mb-2">{t("field_contact_hint")}</p>
               <Input
                 id="recommend-instagram"
@@ -327,9 +329,8 @@ export default function RecommendClient() {
                 maxLength={SHARED.instagram_max}
               />
               <div className="mt-3">
-                <Input
+                <PhoneField
                   id="recommend-phone"
-                  type="tel"
                   label={t("field_phone_label")}
                   value={form.phone}
                   onChange={set("phone")}

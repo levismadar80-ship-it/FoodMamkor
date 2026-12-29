@@ -10,8 +10,8 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
+import TextAction from "@/components/ui/TextAction";
 
 // S5 FINAL (MEH-763): split-view sheet — TWO snap points, peek + 45vh open.
 // PEEK/HALF export names kept (useFirstVisitHints and useMapSync import PEEK —
@@ -343,7 +343,7 @@ export default function MapBottomSheet({
           />
         ) : loadError && count === 0 && onRetry ? (
           <div className="flex items-center justify-between gap-3 w-full">
-            <InlineMessage className="font-medium" data-testid="sheet-load-error">
+            <InlineMessage data-testid="sheet-load-error">
               {tRoot("map.errors.load_failed")}
             </InlineMessage>
             <Button variant="text" size="sm" onClick={onRetry} data-testid="sheet-retry" className="-my-2.5 shrink-0">
@@ -376,14 +376,14 @@ export default function MapBottomSheet({
             <p className="text-sm font-medium text-accent" data-testid="sheet-filtered-zero">
               {t("count_filtered_zero")}
             </p>
-            <Pressable
+            <TextAction
               type="button"
               onClick={onResetFilters}
               data-testid="sheet-reset-filters"
-              className="inline-flex items-center min-h-touch -my-2.5 shrink-0 text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="-my-2.5 shrink-0"
             >
               {t("reset_filters")}
-            </Pressable>
+            </TextAction>
           </div>
         ) : (
           <>

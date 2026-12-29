@@ -33,7 +33,6 @@ vi.mock("@/app/[locale]/producer/dashboard/edit/OrderWindowEditor", () => ({
 vi.mock("@/app/[locale]/producer/dashboard/edit/SpecialHoursEditor", () => ({
   default: () => <div data-testid="special-hours-editor" />,
 }));
-vi.mock("@/components/WhatsThis", () => ({ default: () => null }));
 
 const LOC_A = { id: 1, kind: "branch", is_primary: true, label: "החנות", city: "חיפה", opening_hours: "Sun 09:00-12:00" };
 const LOC_B = { id: 2, kind: "pickup", is_primary: false, label: null, city: "עכו", opening_hours: "" };

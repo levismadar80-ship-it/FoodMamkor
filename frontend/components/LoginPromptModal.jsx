@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Pressable from "@/components/ui/Pressable";
 import CloseButton from "@/components/ui/CloseButton";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -13,6 +12,7 @@ import { env } from "@/lib/env";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -129,13 +129,14 @@ export default function LoginPromptModal({
         >
           {t("login_cta")}
         </a>
-        <Pressable
+        <TextAction
           type="button"
           onClick={onClose}
-          className="block w-full min-h-touch md:min-h-0 mt-2 text-sm text-fg-muted hover:text-text transition py-2 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+          tone="muted"
+          className="mt-2 w-full justify-center"
         >
           {t("dismiss_cta")}
-        </Pressable>
+        </TextAction>
       </div>
     </Dialog>
   );

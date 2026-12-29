@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 export default function KashrutNoneSwitch({ profile, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
@@ -45,9 +46,9 @@ export default function KashrutNoneSwitch({ profile, onSave = () => {} }) {
     <div data-testid="kashrut-none-row" className="space-y-2">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p id="kashrut-none-label" className="text-sm font-medium text-text">
+          <SmallTitle id="kashrut-none-label">
             {tAxis("label")}
-          </p>
+          </SmallTitle>
           {/* MEH-1539 dashboard-field standard: the "where it appears" line. */}
           <p id="kashrut-none-helper" className="text-xs text-fg-muted mt-1">
             {t("none_helper")}

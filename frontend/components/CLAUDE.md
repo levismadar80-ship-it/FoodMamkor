@@ -33,6 +33,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
+| Search inside a page · phone number | `ui/SearchField.jsx` · `ui/PhoneField.jsx` | — |
+| Label over a field or a group · small bold title · quiet text button | `ui/FieldLabel.jsx` · `ui/SmallTitle.jsx` · `ui/TextAction.jsx` | — |
+| Rows with lines between · a line above a part of a card · name and value rows | `ui/RowList.jsx`, `ui/row-list-look.js` · `ui/Divided.jsx` · `ui/FactList.jsx` | — |
+| Count or sum with its label · count bubble · bar · «2/5» on a photo | `ui/StatNumber.jsx` · `ui/CountDot.jsx` · `ui/ProgressBar.jsx` · `ui/PhotoCount.jsx` | — |
+| Button that opens the file window | `ui/FilePick.jsx` | — |
+| Text ready to copy or send · bar while rows are ticked · «send again» after a code | `ui/ReadyMessage.jsx` · `ui/SelectionBar.jsx` · `ui/ResendCode.jsx` | — |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
@@ -41,11 +47,11 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| Pick | `ui/choice-row-look.js` | — |
+| Pick row · suggestions under a field · menu from a button | `ui/choice-row-look.js` · `ui/suggest-look.js` · `ui/menu-look.js` | — |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
+| Actions under a panel, form or dialog, one width: stacked on a phone, equal columns from `sm`, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
-| A card that is one row until tapped, opened also by a `#hash` link; native `<details>` — the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
+| A card that is one row until tapped, opened also by a `#hash` link | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | Red * · «(לא חובה)» | `ui/RequiredNote.jsx` · `ui/OptionalMark.jsx` | `OptionalFields` |
@@ -61,14 +67,14 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
 | Icon-only button (kebab ⋮, +/−): `label` required; a circle takes `look` (link: `iconLook()`). Close «×»: | `ui/IconButton.jsx`, `ui/icon-look.js`, `ui/CloseButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
-| Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
-| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots; `layout="strip"` = one row of compact two-line tiles (the order sheet's days) | `ui/PillChoice.jsx` | — |
-| One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>`, all of them staying on screen (the billing track) | `ui/RadioCard.jsx` | — |
-| Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
-| One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
+| Tabs that switch the view inside one page, keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels | `ui/PillTabs.jsx` | — |
+| One choice among a few as pills (ARIA radio), optional group headings; `layout="strip"` = one row of two-line tiles | `ui/PillChoice.jsx` | — |
+| One choice among a few, each with a line of explanation, in a `<fieldset>` | `ui/RadioCard.jsx` | — |
+| Days of the week as chips, Sunday first, on the shared mask | `ui/WeekdayChips.jsx` | — |
+| One choice from longer options (a saved place), folded to the picked one; the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | One photo in a form | `ui/PhotoField.jsx` | — |
-| A titled part of a long owner form, all on one page | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short closed list as toggle chips (aria-pressed) in one group; the host holds the value and any cap | `ui/ToggleChips.jsx` | — |
+| A titled part of a long owner form | `ui/FormSection.jsx` | `ExperienceFormSections` |
+| Several picks from a short closed list as toggle chips; the host holds the value and any cap | `ui/ToggleChips.jsx` | — |
 | A button whose look is the caller's (a row, a card): `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial, an owner's / host's on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
@@ -80,16 +86,16 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
-| Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
-| Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
+| Steps in order on one vertical line; `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
+| Two options compared by topic | `ui/ComparisonTable.jsx` | — |
 | The number of a real step (1, 2, 3) in a green circle; form parts filled in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
 | Struck regular price | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
-| A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
+| A fact of the business page with its details behind a tap on a phone, open from lg; no `children` = no toggle | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | The state of one thing in a word (approved, waiting, failed), as a coloured pill: pass a `tone`, never a colour | `ui/StatePill.jsx` (colours: `lib/dashboard-status-classes.js`) | ESLint `design-system/no-html-status-pill` |
-| Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
+| Fact line with its icon | `ui/FactLine.jsx` | `FactLineIconGuard` |
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
@@ -99,20 +105,20 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A whole page whose one thing (an event, a business, a link) could not be read: «did not load» with a retry. Only a server «no» (`isRefusal`, `lib/errors.js`) shows not-found | `LoadFailedPage.jsx` | `FailedLoadIsNotMissing`, `structural/failed-is-not-missing` |
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
-| How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
+| What is missing to the minimum order or free delivery | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | «הכי מוזמן» under a product's name | `public/MostOrderedMark.jsx` | `ProductPhotoGrid` |
-| Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
-| A form field's label with a «?» that opens its explanation inline under it (dashboard forms) | `FieldHelpLabel.jsx` | — |
+| Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
+| «?» beside a word: `panel` `inline` (under the line) or `float` (table header) · on a form field's label | `ui/HelpMark.jsx` · `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
 | Icon button on a photo (heart, share) | `ui/overlay-icon-button.js` | — |
-| Icon + word in equal columns on a plain card, not a photo (the /map picked card's Waze, Google, WhatsApp / call, heart) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
+| Icon + word in equal columns on a plain card (the /map picked card) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
 | «להמשיך עם Google» — our own Google button, every Google sign-in | `ui/GoogleButton.jsx` | — |
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
 | «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
 | Cancelled, and the buyer may already have paid: whom to ask about the money — an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
 | A clock time on a 24-hour clock (hour + minute selects) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
-| A calendar date («YYYY-MM-DD»), every owner/admin date field: a button that opens a month calendar (React DayPicker) in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
+| A calendar date («YYYY-MM-DD»): a button that opens a month calendar in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | The six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | White box around one subject; `tone="highlight"` = the one to act on. Not a business or product card (`ui/cardSurface.js`) or a list row | `ui/Card.jsx` (codemod `scripts/codemods/card.mjs`) | eslint `design-system/no-html-card`, `CardRadiusGuard` |

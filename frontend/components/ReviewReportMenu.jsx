@@ -37,6 +37,7 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import Checkbox from "@/components/ui/Checkbox";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -95,22 +96,19 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (
-            <label
+            <Checkbox
               key={r}
-              className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
+              radio
+              className="flex gap-3"
+              id={i === 0 ? reasonId : undefined}
+              name={reasonId}
+              value={r}
+              checked={reason === r}
+              onChange={() => setForm((old) => ({ ...old, reason: r }))}
+              data-autofocus={i === 0 ? true : undefined}
             >
-              <input
-                id={i === 0 ? reasonId : undefined}
-                type="radio"
-                name={reasonId}
-                value={r}
-                checked={reason === r}
-                onChange={() => setForm((old) => ({ ...old, reason: r }))}
-                data-autofocus={i === 0 ? true : undefined}
-                className="accent-primary size-4"
-              />
               {t(`reason_${r}`)}
-            </label>
+            </Checkbox>
           ))}
           {missing.of(reasonId) && (
             <InlineMessage size="xs">{missing.of(reasonId)}</InlineMessage>

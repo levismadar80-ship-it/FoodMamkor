@@ -14,6 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /**
  * @typedef {{ created: number, updated: number, skipped: number,
@@ -30,7 +31,7 @@ export default function MenuImportResult({ done, onOpenDelivery = null }) {
   ].filter(Boolean);
   return (
     <section data-testid="menu-done" role="status" className="mb-4 space-y-2 rounded-lg border border-primary/30 p-4">
-      <p className="text-sm font-semibold text-text">{lines.length ? lines.join(" ") : t("done_none")}</p>
+      <SmallTitle>{lines.length ? lines.join(" ") : t("done_none")}</SmallTitle>
       {done.delivery.length > 0 && (
         <>
           <p className="text-sm text-fg-muted">{t(onOpenDelivery ? "delivery_ready" : "delivery_where")}</p>

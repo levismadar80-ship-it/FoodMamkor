@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { MARKET } from "@/lib/site-region";
 
 const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
@@ -80,7 +81,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
   const errors = costErrors(form, tErr);
   return (
     <fieldset data-testid="product-cost-fields" className="space-y-2">
-      <legend className="font-body-sm text-sm font-semibold text-text-primary">{tForm("cost_heading")}</legend>
+      <FieldLabel as="legend">{tForm("cost_heading")}</FieldLabel>
       <p className="font-body-sm text-xs text-text-secondary">{tForm("cost_help")}</p>
       <CostInput idPrefix={idPrefix} name="cost_materials" value={form.cost_materials} error={errors.cost_materials} set={set} tForm={tForm} />
       <CostInput idPrefix={idPrefix} name="cost_labour" value={form.cost_labour} error={errors.cost_labour} set={set} tForm={tForm} />

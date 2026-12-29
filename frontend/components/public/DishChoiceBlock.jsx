@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import RowList from "@/components/ui/RowList";
 import { variantCap } from "@/lib/daily-stock";
 import { MAX_LINES, MAX_QTY_PER_ITEM, unitPriceAgorot } from "@/lib/order-cart";
 import {
@@ -295,7 +296,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
           {t("missing")}
         </p>
       )}
-      <div className="mt-1 divide-y divide-border-subtle">{children}</div>
+      <RowList as="div" className="mt-1">{children}</RowList>
     </fieldset>
   );
 }

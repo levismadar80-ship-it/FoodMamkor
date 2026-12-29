@@ -13,7 +13,7 @@
  *     Checkbox / radio / file / hidden … and <select> / <textarea> are out of
  *     scope: ui/Input does not own them.
  *  2. Explainer bubble. components/InfoTooltip.jsx predates ui/Tooltip.jsx.
- *     No new importer of InfoTooltip, and role="tooltip" is written only in
+ *     No importer of InfoTooltip (ui/HelpMark took its place), and role="tooltip" is written only in
  *     the owners.
  *
  * Regenerate the baseline after moving fields:
@@ -32,6 +32,7 @@ const ROOT = path.resolve(__dirname, "..");
 const BASELINE = path.join(__dirname, "fixtures", "hand-written-baseline.json");
 const NOT_TEXT = new Set(["checkbox", "radio", "hidden", "file", "range", "color", "submit", "button", "image", "reset"]);
 const BORDERED = /(^|\s)border(-2)?(?=\s|$)/;
+const INFO_TOOLTIP_IMPORT = /from\s+["'][^"']*\/InfoTooltip["']/;
 const TOOLTIP_OWNERS = new Set(["components/InfoTooltip.jsx", "components/ui/Tooltip.jsx", "components/ui/Popover.jsx"]);
 
 function classText(p, attr) {
@@ -91,7 +92,7 @@ function scan() {
       const n = rawTextFields(src);
       if (n) fields[rel] = n;
     }
-    if (/from\s+["'][^"']*\/InfoTooltip["']/.test(src)) infoTooltipImporters.push(rel);
+    if (INFO_TOOLTIP_IMPORT.test(src)) infoTooltipImporters.push(rel);
     if (/role=["']tooltip["']/.test(src) && !TOOLTIP_OWNERS.has(rel)) tooltipRoles.push(rel);
   }
   return { fields, infoTooltipImporters: infoTooltipImporters.sort(), tooltipRoles };
@@ -131,10 +132,10 @@ describe("hand-written copies of a shared component only shrink", () => {
     expect(stale).toEqual([]);
   });
 
-  it("no new importer of InfoTooltip — use components/ui/Tooltip.jsx", () => {
-    expect(base.infoTooltipImporters.length).toBeGreaterThan(0);
-    expect(now.infoTooltipImporters.filter((f) => !base.infoTooltipImporters.includes(f))).toEqual([]);
-    expect(base.infoTooltipImporters.filter((f) => !now.infoTooltipImporters.includes(f)), "remove from the baseline").toEqual([]);
+  it("no importer of InfoTooltip: use components/ui/HelpMark.jsx", () => {
+    // MEH-4467: the last eight moved to ui/HelpMark, so none is allowed.
+    expect(INFO_TOOLTIP_IMPORT.test('import InfoTooltip from "@/components/InfoTooltip";')).toBe(true);
+    expect(now.infoTooltipImporters).toEqual([]);
   });
 
   it('role="tooltip" is written only in the owners', () => {

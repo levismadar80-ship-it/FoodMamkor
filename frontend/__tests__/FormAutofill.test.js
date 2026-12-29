@@ -22,7 +22,9 @@ function element(file, anchor) {
   if (src.indexOf(anchor, at + 1) >= 0) throw new Error(`anchor not unique in ${file}: ${anchor}`);
   const start = src.lastIndexOf("<", at);
   const end = src.indexOf("/>", at);
-  return src.slice(start, end);
+  const jsx = src.slice(start, end);
+  // ui/PhoneField sets type="tel" itself, so a caller does not repeat it.
+  return jsx.startsWith("<PhoneField") ? `${jsx} type="tel"` : jsx;
 }
 
 const CASES = [

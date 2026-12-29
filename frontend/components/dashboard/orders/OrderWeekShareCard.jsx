@@ -27,6 +27,7 @@ import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { weekMenuText } from "@/lib/weekly-menu-share";
+import ReadyMessage from "@/components/ui/ReadyMessage";
 
 /**
  * @param {{ business: { name?: string | null, slug?: string | null, id?: string | null, kind?: string | null } | null, refresh?: number, now?: Date }} props
@@ -74,13 +75,11 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
       )}
       {text && (
         <>
-          <p
-            className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
-            data-testid="week-share-text"
-          >
-            {text}
-          </p>
-          <ShareMessageActions text={text} testIdPrefix="week-share" />
+          <ReadyMessage
+            text={text}
+            testId="week-share-text"
+            actions={<ShareMessageActions text={text} testIdPrefix="week-share" />}
+          />
         </>
       )}
     </Card>

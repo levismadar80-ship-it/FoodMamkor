@@ -31,7 +31,6 @@ import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationH
 // MEH-4423: the stand rows of registration step 2, reused on admin create.
 import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
 import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
-import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -57,7 +56,15 @@ import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import Divided from "@/components/ui/Divided";
 import { withSeen } from "@/lib/use-seen";
+import TextAction from "@/components/ui/TextAction";
+import PhoneField from "@/components/ui/PhoneField";
+import DisclosureRow from "@/components/ui/DisclosureRow";
+import StatePill from "@/components/ui/StatePill";
+import FilePick from "@/components/ui/FilePick";
+import HelpMark from "@/components/ui/HelpMark";
+import { chipLook } from "@/components/ui/chip-look";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -102,20 +109,18 @@ function ProducerLicenseField({ form, categories, update }) {
 
   if (!showField) {
     return (
-      <div className="pt-4 border-t border-border mt-4">
-        <Pressable
-          type="button"
+      <Divided className="mt-4">
+        <TextAction
           onClick={() => setOptionalExpanded(true)}
-          className="tap-area text-xs text-primary underline hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
-        </Pressable>
-      </div>
+        </TextAction>
+      </Divided>
     );
   }
 
   return (
-    <div className="pt-4 border-t border-border mt-4">
+    <Divided className="mt-4">
       <label
         htmlFor="admin-producer-license"
         className="block text-sm text-muted mb-1"
@@ -171,7 +176,7 @@ function ProducerLicenseField({ form, categories, update }) {
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
       </ExternalLink>
-    </div>
+    </Divided>
   );
 }
 
@@ -232,11 +237,19 @@ function changedOnly(payload, form, seed) {
 // Focus-retention fix: Section + Field live at MODULE scope. Defining them
 // inside ProducerForm recreated their component identity on every render, so
 // React remounted the whole subtree and dropped input focus mid-typing.
-/** @param {{ title: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
-function Section({ title, children, testId }) {
+/** @param {{ title: import("react").ReactNode, help?: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
+function Section({ title, help, children, testId }) {
   return (
     <Card padding="wide" data-testid={testId}>
-      <Heading level={2} size={3} className="mb-4">{title}</Heading>
+      {help ? (
+        // The mark stands beside the heading, not in it: its open panel is not part of the title.
+        <div className="mb-4 flex flex-wrap items-center gap-x-1">
+          <Heading level={2} size={3}>{title}</Heading>
+          {help}
+        </div>
+      ) : (
+        <Heading level={2} size={3} className="mb-4">{title}</Heading>
+      )}
       {children}
     </Card>
   );
@@ -623,16 +636,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             value={form.contact_name}
             onChange={(e) => update("contact_name", e.target.value)}
           />
-          <Input
-            type="tel"
+          <PhoneField
             label={t("producers.form.fields.phone")}
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
             placeholder={t("producers.form.fields.phone_placeholder")}
           />
-          <Input
-            type="tel"
-            dir="ltr"
+          <PhoneField
             label={t("producers.form.fields.secondary_phone")}
             value={form.secondary_phone}
             onChange={(e) => update("secondary_phone", e.target.value)}
@@ -841,10 +851,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 </span>
               </p>
             )}
-            <details className="mt-3">
-              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
-                {t("common.edit")}
-              </summary>
+            <DisclosureRow look="inline" label={t("common.edit")} className="mt-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                 <Input
                   type="number"
@@ -861,7 +868,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   onChange={(e) => update("lng", e.target.value)}
                 />
               </div>
-            </details>
+            </DisclosureRow>
           </div>
         </div>
       </Section>
@@ -887,7 +894,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             return (
               <Checkbox
                 key={c.id}
-                className="flex items-center gap-2 text-sm"
+                className="flex items-center gap-2"
                 checked={checked}
                 disabled={capDisabled}
                 onChange={() => toggleCategory(c.id)}
@@ -895,21 +902,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span className="min-w-0">{c.name}</span>
                   {isPrimary && (
-                    <span
-                      data-testid="admin-primary-badge"
-                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
-                    >
+                    <StatePill testId="admin-primary-badge">
                       {t("producers.form.primary_badge")}
-                    </span>
+                    </StatePill>
                   )}
                 </span>
               </Checkbox>
             );
           })}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
+        <Divided className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             checked={form.grass_fed}
             onChange={(e) => update("grass_fed", e.target.checked)}
           >
@@ -919,7 +923,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               admin can see it and correct a false declaration. */}
           {producerId && (
             <Checkbox
-              className="flex items-center gap-2 text-sm"
+              className="flex items-center gap-2"
               name="reservist_owned"
               checked={!!form.reservist_owned}
               onChange={(e) => update("reservist_owned", e.target.checked)}
@@ -931,7 +935,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {/* MEH-766 ch3: "verified" checkbox removed — verification is the
               admin doc-grant flow (grant-verified → verified_at), not a free toggle. */}
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             boxClassName="accent-accent"
             checked={!!form.is_recommended}
             onChange={(e) => update("is_recommended", e.target.checked)}
@@ -1073,7 +1077,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               text={`${form.short_description ?? ""} ${form.description ?? ""}`}
             />
           </div>
-        </div>
+        </Divided>
 
         {/* MEH-530: producer-license field — required when any selected
             category needs it, optional+collapsed otherwise. Format warning
@@ -1114,7 +1118,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             }}
           />
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             checked={form.offers_delivery}
             onChange={(e) => {
                 const on = e.target.checked;
@@ -1143,7 +1147,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {form.offers_delivery && (
             <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
               <Checkbox
-                className="flex items-center gap-2 text-sm"
+                className="flex items-center gap-2"
                 checked={form.delivery_nationwide}
                 onChange={(e) => {
                     update("delivery_nationwide", e.target.checked);
@@ -1192,7 +1196,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-4423 (T9): «דוכן בשוק», as in the owner's DeliveryCard. */}
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             data-testid="admin-sells-at-markets"
             checked={form.sells_at_markets}
             onChange={(e) => update("sells_at_markets", e.target.checked)}
@@ -1283,19 +1287,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section title={t("producers.form.sections.images")}>
         <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
         {/* MEH-4467: the native control read «Choose Files» in a Hebrew page. */}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageUpload}
-            disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-            className="peer sr-only"
-          />
-          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm peer-disabled:cursor-default peer-disabled:opacity-50">
-            {t("producers.form.fields.add_images")}
-          </span>
-        </label>
+        <FilePick
+          multiple
+          onPick={handleImageUpload}
+          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
+          className="whitespace-nowrap"
+        >
+          {t("producers.form.fields.add_images")}
+        </FilePick>
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
           <InlineMessage className="mt-2" data-testid="gallery-upload-error">
@@ -1326,7 +1325,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         </div>
       </Section>
 
-      <Section title={<>{t("producers.form.sections.availability")} <InfoTooltip content={t("producers.form.sections.availability_tooltip")} label={t("producers.form.sections.availability_tooltip_label")} position="bottom" /></>}>
+      <Section
+        title={t("producers.form.sections.availability")}
+        help={
+          <HelpMark label={t("producers.form.sections.availability_tooltip_label")}>
+            {t("producers.form.sections.availability_tooltip")}
+          </HelpMark>
+        }
+      >
         {/* MEH-2759 / MEH-2782: pause-only — these are the only two values. */}
         <div className="flex flex-wrap gap-2 mb-3">
           {[
@@ -1337,11 +1343,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
-              className={`min-h-touch md:min-h-0 px-4 py-1.5 rounded-full text-sm border transition ${
-                form.availability_state === value
-                  ? "bg-primary text-white border-primary"
-                  : "border-border text-text hover:border-primary"
-              }`}
+              className={chipLook(form.availability_state === value, "answer")}
             >
               {t(labelKey)}
             </Pressable>
