@@ -88,7 +88,8 @@ More than that: two branches, one after the other.
   do the next bullet before you end the turn. No sleep loop, no repeated status reads.
 - **At the start of every wait and after every landing, look for more work, without
   being asked:** run `python3 scripts/pr/next-prs.py` once, and write it into the text of
-  the `send_later`. QUEUE NOW goes to the queue. FIX CONFLICT and FIX RED are fixed while
+  the `send_later`. QUEUE NOW goes to the queue. NOT QUEUED YET and STAGING RED: the label
+  is there or can be, the queue is not (#8337 left it when staging went red). FIX CONFLICT and FIX RED are fixed while
   you wait, one at a time, when their files don't meet the train's. Then ask the other
   threads (or the coordinator) what is ready, and tell them the branch to start from.
   What can't make this release gets one line why. On 29/12 two finished PRs lay outside
