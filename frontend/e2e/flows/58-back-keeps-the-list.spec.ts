@@ -1262,7 +1262,7 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
   await expect.poll(() => params().getAll("category")).toEqual(categories);
   await expect.poll(() => params().get("pickup_points")).toBe("1");
-  await expect(page.getByTestId("map-service-row").getByText("כל הקטגוריות", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("map-service-row").getByText("הכול", { exact: true })).toBeVisible();
   await expect(area).toBeInViewport();
   await area.click();
   await expect(dialog).toBeVisible();

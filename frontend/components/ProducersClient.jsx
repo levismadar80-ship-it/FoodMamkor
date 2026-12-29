@@ -50,7 +50,7 @@ import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
-// eslint-disable-next-line structural/saved-city-render -- painted inside the location dialog and the filter sheet, closed until she taps, and in the city button, which offers it from the first frame (spec 49)
+// eslint-disable-next-line structural/saved-city-render -- painted inside the location dialog and the filter sheet, closed until she taps
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
@@ -77,7 +77,6 @@ import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
 import ListCount from "@/components/ListCount";
@@ -1008,11 +1007,10 @@ export default function ProducersClient({
   })}`;
   // On phones the same header as home opens this route's one existing sheet.
   // Keep the anchored trigger on larger screens and as a standalone fallback.
-  const savedCityOffered = useSavedCityOffer(savedUserCity, (city) => handleCitySelected(city, { fromAreaPicker: true }));
   useNoteChosenWay(discoveryFulfillmentMode(chips));
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
-    locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true), savedCity: savedCityOffered,
+    locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true),
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true), onFilterIntent: askCatalogEarly,
@@ -1239,9 +1237,9 @@ export default function ProducersClient({
       {/* On phones the search and category rows pin directly below Header;
           the count line and the cards scroll under them. Wider screens keep the
           same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
-      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full`} data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
       <div
-        className="-mx-4 px-4 mb-3 bg-background pt-1 lg:mx-0 lg:px-0"
+        className="-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div

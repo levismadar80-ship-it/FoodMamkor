@@ -3,7 +3,6 @@
 
 import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
@@ -114,9 +113,6 @@ export default function HomeClient({
   const favoriteProducers = useFavoriteProducers();
   const homeOrders = useHomeOrders();
   const hydrated = useHydrated();
-  // After useHomePage: its mount effect reads the URL's city and a remembered
-  // «קרוב אליי», and the offer waits for both.
-  const savedCityOffered = useSavedCityOffer(userCity, (city) => handleCitySelected(city, heroCityOptions));
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
   // MEH-3080 (11/12): the location banner is gone, so the Friday strip no
@@ -133,8 +129,7 @@ export default function HomeClient({
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
-        onPick: openDiscoveryLocation,
-        savedCity: savedCityOffered }} />
+        onPick: openDiscoveryLocation }} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}

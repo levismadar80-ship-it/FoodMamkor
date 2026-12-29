@@ -31,7 +31,7 @@ export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
  * header, so a click there closes the panel. Goes with data-top-bar="always".
  * Guard: e2e/flows/99-controls-stay-while-scrolling.spec.ts */
 export const DISCOVERY_PINNED =
-  "sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
+  "floating-fade-under sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
 
 /** The same from md up, for a bar whose phone controls are in the site header
  * (DiscoveryBar.jsx). */
@@ -41,4 +41,4 @@ export const DISCOVERY_PINNED_MD =
 /** The same below md, for the row of kinds (events, group buys, bags). It is a
  * literal of its own because Tailwind reads class names from the source. */
 export const DISCOVERY_PINNED_PHONE =
-  "max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";
+  "floating-fade-under max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";

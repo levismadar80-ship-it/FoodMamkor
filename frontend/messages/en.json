@@ -5926,6 +5926,7 @@
     "filters": {
       "city_chip": "In my city",
       "category_all": "All categories",
+      "category_all_short": "All",
       "category_label": "Category",
       "filter_label": "Filters",
       "clear_all": "Clear all"

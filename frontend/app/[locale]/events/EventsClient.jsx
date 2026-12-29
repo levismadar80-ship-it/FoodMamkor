@@ -18,7 +18,6 @@ import {
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import LocationModal from "@/components/LocationModalLazy";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
@@ -27,7 +26,7 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import FilterOption from "@/components/FilterOption";
-// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { cityMatchKey } from "@/lib/order-delivery-days";
@@ -446,13 +445,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
-  const savedCityOffered = useSavedCityOffer(savedCity, setCity);
   const mobileFilters = useMobileDiscoveryPanel({
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
     scopeLabel: cityLabel(city) || undefined,
-    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true),
     count: Number(Boolean(when)), // the categories are on the row, pressed
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city

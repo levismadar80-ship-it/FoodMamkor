@@ -13,7 +13,6 @@ import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModalLazy";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
@@ -447,7 +446,6 @@ export default function MapPage({ initialChipGate = null }) {
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
   const pickCity = (city) => { setUserCity(city); handleCitySearchSubmit(city); };
-  const savedCityOffered = useSavedCityOffer(userCity, pickCity);
   const handleGpsClick = useCallback(async () => {
     if (gpsLoading) return;
     if (!canLocate()) {
@@ -777,7 +775,6 @@ export default function MapPage({ initialChipGate = null }) {
       singleRow={singleRow}
       locationLabel={cityLabel(filters.urlCity) || null}
       onLocation={() => setLocationModalOpen(true)}
-      savedCity={savedCityOffered}
       searchQuery={discovery.text}
       onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
       scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}

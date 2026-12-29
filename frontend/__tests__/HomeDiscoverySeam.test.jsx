@@ -174,12 +174,13 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     }
   });
 
-  // Sapir 26/12: the compact row stands in for the photo shelf, so the two list
-  // the same categories in the same order, «כל הקטגוריות» last in both.
+  // The compact row lists the photo shelf's categories in the shelf's order. It
+  // leads with «הכול», as the same row on /producers (Sapir 28/12); the shelf
+  // ends with «כל הקטגוריות», which opens them all.
   it.each([
     ["no category", noCategory],
     ["one category", withCategory],
-  ])("the compact chips keep the photo shelf's order (%s)", (_label, filters) => {
+  ])("the compact chips lead with the reset, then keep the photo shelf's order (%s)", (_label, filters) => {
     render(<HomeProducersGrid {...baseProps} filters={filters} />);
     const names = (root) => within(root).getAllByRole("button", { hidden: true }).map((b) => b.textContent.replace(/^chip:/, "")); // the row is a stub here
     const shelf = screen.getByTestId("home-category-shelf");
@@ -187,8 +188,8 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     const photos = [...shelf.children].map((tile) => tile.textContent);
     const chips = names(screen.getByTestId("home-category-row"));
     expect(photos.length).toBeGreaterThan(2);
-    expect(chips).toEqual(photos);
-    expect(chips.at(-1)).toBe("producers.filters.category_all");
+    expect(photos.at(-1)).toBe("producers.filters.category_all");
+    expect(chips).toEqual(["producers.filters.category_all_short", ...photos.slice(0, -1)]);
   });
 
   it("keeps delivery out of the generic filter panel and opens a direct delivery panel", () => {

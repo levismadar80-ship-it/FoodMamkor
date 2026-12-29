@@ -983,6 +983,21 @@ its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel ope
 under the box, below that it is a bottom sheet. Words with no room are left out
 whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
 
+**The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
+both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long
+white shape and a round one 8px from it, no border, the same shadow, quiet icons and
+small swell under a finger. At the bottom that is the pages and the cart; at the top,
+city, search and filters, and the assistant. A round button that floats alone on a phone
+(back to top, near me, the map's key) is the same shape. The page passes behind them and fades into
+cream (`.floating-fade-*` in `globals.css`, a plain gradient, never a blur: MEH-4161);
+a pinned category row under the search sits on the same fade, which ends 16px below the
+chips, so a photo is never sharp behind them. On a page with section
+tabs, and before home's own search is pinned, the row has no fade. The city has one width, so the
+search beside it stays put when the city changes, and on a phone no line parts them. The row's height (44px), the green city and the
+logo stay its own.
+`e2e/flows/102-top-bottom-bars-match.spec.ts` compares the two bars on the page and
+lists what differs on purpose.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
@@ -1175,13 +1190,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Price tags:** `text`, with `label-md`. **Premium accents:** `accent`
   gold, used sparingly. The save/like ("heart") affordance is **green or gold, never a red
   fill** (BRAND.md §3; the brand has no red token — see Do's and Don'ts).
-- **Map near-me pill (`NearMePill`, MEH-970):** quiet floating pill on mobile
-  `/map` — `Crosshair` glyph (`primary`) + "קרוב אליי" label, `surface` on a
-  pill (rounded-full) with hairline `border` + `shadow-md`. It is the **single**
-  mobile near-me control (the old icon-only crosshair was removed). Sits at the
-  `z-[1000]` map-controls tier, below the cookie banner (`z-[1100]`) and chat FAB
-  (`z-[9999]`); positioned `bottom-[16vh]` to clear the `PEEK=14vh` bottom sheet.
-  RTL logical props only (`start-4`).
+- **Map near-me button (`NearMePill`, MEH-1194):** a 44px round button at the map's end
+  corner on a phone, the shared `FloatingShape` with a crosshair and no words. It rides the
+  edge of the sheet; the map's key («?») stands one step above it.
 - **Producer hero gallery (`ImageGallery`, MEH-1047 — imaged state):** editorial
   grid adaptation of the Airbnb listing pattern. **Desktop (md+):** hero cell at
   **inline-start** (~62%) + a tall stacked secondary column, `gap-2` (8px),

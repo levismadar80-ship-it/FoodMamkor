@@ -30,7 +30,7 @@ const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet")
  * for an inline quick-chip row).
  */
 export default function FilterChipsBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity, ...props } = allProps;
+  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, ...props } = allProps;
   const { singleRow = false } = props;
   const tFilters = useTranslations("filters");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function FilterChipsBar(allProps) {
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
@@ -112,7 +112,7 @@ function FilterChipsBarLayout({
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
-        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all") };
+        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all_short") };
         if (!chip.glyphSlug) return chip;
         const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };

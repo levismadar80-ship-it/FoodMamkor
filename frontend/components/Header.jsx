@@ -40,6 +40,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -75,10 +76,6 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
 // in the middle, and the account. Those pages are reached from the Footer
 // (and the map from «הצגה במפה» beside the business list); the phone keeps
 // them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
-/** Until the page hands over its own (it hydrates later), the city button holds
- * both texts and globals.css shows the saved city from the first frame. */
-const SAVED_CITY_PENDING = { city: null, ready: false, onPick: () => {} };
-
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -441,7 +438,6 @@ export default function Header() {
   const listBar = {
     showLocation: hasDiscoveryArea,
     locationLabel: mobileToolbar?.locationLabel,
-    savedCity: mobileToolbar?.savedCity ?? SAVED_CITY_PENDING,
     locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
     onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
     onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
@@ -488,7 +484,7 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        className="sticky top-0 z-header pointer-events-none bg-background"
+        className="floating-fade-top sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -499,13 +495,13 @@ export default function Header() {
         <div
           ref={headerRef}
           data-chrome-track=""
-          // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
-          // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
+          // Sapir 28/12: no hairline under the phone bar (it was drawn since
+          // 12/12), as at the bottom bar. Its 1px stays, clear: 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
           // inline-size: the bar row below asks how many rem the bar is wide
           // (no gutter from md, so the header's width). Here and not on the
           // <header>: containment there is what MEH-4059 keeps off it.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-transparent pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -575,7 +571,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border md:py-3",
+            "md:bg-background border-border md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -602,7 +598,7 @@ export default function Header() {
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -616,7 +612,7 @@ export default function Header() {
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
                   aria-label still names the brand. From md the full lockup. */}
-              <span className="inline-flex items-center justify-center md:hidden" data-testid="header-home-mobile-symbol">
+              <span className={`inline-flex items-center justify-center md:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
@@ -673,7 +669,7 @@ export default function Header() {
           {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -700,6 +696,9 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
+            {/* On a phone the assistant and the cart are each a shape of their own, 8px from the
+                search, as the cart beside the bottom bar's pill (Sapir 28/12). The
+                filter belongs to the search, so it is inside that bar at every width. */}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness}
               className={assistantOnDesktop ? "" : "md:hidden"} />}

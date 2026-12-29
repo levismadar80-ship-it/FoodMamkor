@@ -439,7 +439,7 @@ const cardOf = (page: Page, p: Producer) =>
     .filter({ has: page.getByRole("heading", { level: 3, name: p.name, exact: true }) });
 const categoryChip = (page: Page, name: string) =>
   scope(page).getByTestId("producers-category-row").getByRole("button", { name, exact: true });
-const allChip = (page: Page) => categoryChip(page, P_HE.filters.category_all);
+const allChip = (page: Page) => categoryChip(page, P_HE.filters.category_all_short);
 const overflowPanel = (page: Page) => page.getByTestId("badge-overflow-popover"); // portalled — unscoped
 const query = (page: Page) => new URL(page.url()).searchParams;
 
@@ -715,7 +715,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     // in both worlds: «הכל» is the ONLY pressed chip in the row.
     const pressed = scope(page).getByTestId("producers-category-row").getByRole("button", { pressed: true });
     await expect(pressed).toHaveCount(1);
-    await expect(pressed).toHaveText(P_HE.filters.category_all);
+    await expect(pressed).toHaveText(P_HE.filters.category_all_short);
   });
 });
 
@@ -745,10 +745,10 @@ test.describe("manual › one selected look for every chip (MEH-1452, MEH-3080)"
     // name ellipsizes instead of widening the chip), so "no glyph" is the
     // aria-hidden glyph slot, not any span.
     await expect(allChip(page).locator("span[aria-hidden]")).toHaveCount(0);
-    // The ellipsis is for an unusually long name only: «כל הקטגוריות» is
+    // The ellipsis is for an unusually long name only: «הכול» is
     // never cut (a %-based cap once resolved against the content-sized row
     // on phones and showed «כל …»).
-    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all);
+    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all_short);
     await expect(allLabel).toHaveCount(1);
     expect(await allLabel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
