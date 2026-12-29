@@ -23,7 +23,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT
+from app.limits import (
+    MAX_PRODUCTS,
+    MAX_VARIANTS_PER_PRODUCT,
+    PRODUCT_PRICE_MAX,
+    PRODUCT_PRICE_MIN,
+)
 from app.models.catalog import VARIANT_NAME_MAX
 from app.validation_messages import invalid_value
 from app.schemas.product_variants import (
@@ -48,7 +53,7 @@ class MenuSize(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=VARIANT_NAME_MAX)
     price: Decimal | None = Field(
-        None, ge=Decimal("1"), le=Decimal("10000"), decimal_places=2
+        None, ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX, decimal_places=2
     )
 
     # REUSES: backend/app/schemas/product_variants.py:clean_variant_name — the
@@ -142,7 +147,7 @@ class MenuProductIn(ProductCreate):
     # MEH-2924 made ProductCreate's price optional for a product an owner types
     # by hand. A menu row without a readable price stays unpublishable, as the
     # review screen says («הוסיפו מחיר כדי לפרסם») — re-required here.
-    price_min: Decimal = Field(..., ge=Decimal("1"), le=Decimal("10000"))
+    price_min: Decimal = Field(..., ge=PRODUCT_PRICE_MIN, le=PRODUCT_PRICE_MAX)
     price_unit: PriceUnit = "unit"
     # MEH-3478: the menu heading the row sat under. Not a product field — the
     # publish route turns it into a product group (or none) and drops it.

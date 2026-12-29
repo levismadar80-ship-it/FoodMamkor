@@ -3,6 +3,7 @@ import { openAdminNav } from "../_admin-nav";
 import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { pickDate, expectDate } from "../_pick-date";
+import { formatDate } from "../../../lib/format-date.js";
 
 /**
  * Spec:     manual/admin-dashboard-analytics — MEH-1249 chunk 12g
@@ -363,7 +364,7 @@ test.describe("/admin/settings — vacation mode", () => {
     await pickDate(page, returnDate(page), "2026-10-01");
     await expect(vacationSave(page)).toBeEnabled();
     await vacationSave(page).click();
-    await expect(page.getByText("מצב חופשה הופעל עד 2026-10-01")).toBeVisible();
+    await expect(page.getByText(`מצב חופשה הופעל עד ${formatDate("2026-10-01", "he", "dayMonth")}`)).toBeVisible();
     expect(writes).toEqual([{ method: "POST", url: "/admin/settings/vacation", body: { active: true, return_date: "2026-10-01" } }]);
     // MEH-3153: open*() is itself a full document load (page.goto), so it is
     // the reload. A page.reload() right before it raced two navigations: on

@@ -53,6 +53,8 @@ from app.services import (
     retired_slugs,  # MEH-2528
 )
 from app.services.booking_cancellations import delist_business  # MEH-3227
+from app.models.product_orders import ProductOrder  # MEH-4839
+from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.group_buy_delist import (  # MEH-2503
@@ -125,9 +127,11 @@ def release_reserved_bags(
         # MEH-3180: a past bag nobody marked may have been counted.
         billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+        # MEH-4467: written now. The session does not autoflush, and her second
+        # order of the same bag reads the offer again: the first one was lost.
+        db.flush()
         told = _tell_bag_business(db, offer, order, background_tasks)
         released.append((offer, order, told))
-    db.flush()
     return released
 
 
@@ -174,6 +178,7 @@ def delete_user_and_data(
     # MEH-3263: her own orders as a BUYER — open ones are cancelled, and all
     # of them lose her name, phone, address and note. The rows stay
     # (product_orders.user_id is SET NULL): they are the business's record.
+    order_photo_urls = _order_photo_urls(db, user)
     release_buyer_orders(db, user.id)
     # MEH-3225: the no-show block outlives the account (hashed email only).
     record_tombstones(db, user)
@@ -213,6 +218,7 @@ def delete_user_and_data(
     # Destroy runs AFTER the final db.commit so a constraint failure
     # leaves DB and Cloudinary in sync.
     captured_urls, old_story_card_url = _capture_image_urls(db, user, producer_id)  # type: ignore[arg-type]
+    captured_urls += order_photo_urls
 
     # 1. Clean up user-linked (not producer-linked) rows that don't cascade
     #    from the user delete. HomeProduct.user_id is CASCADE, but we keep
@@ -287,10 +293,15 @@ def delete_user_and_data(
 
 
 def _business_image_urls(db: Session, producer: Producer) -> list[str]:
-    """The business's own images: page, logo, praise screenshots, products."""
+    """The business's own images: page, logo, owner, praise screenshots, consent,
+    products."""
     urls: list[str] = [url for url in producer.images or [] if url]  # type: ignore[union-attr]
     if producer.logo_url:  # MEH-3611
         urls.append(producer.logo_url)  # type: ignore[arg-type]
+    # MEH-4839: the owner's photo and the screenshot of the owner's consent.
+    for personal in (producer.owner_photo_url, producer.consent_screenshot_url):
+        if personal:
+            urls.append(str(personal))
     # MEH-4271: praise screenshots, every status: they show customers' messages.
     shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
     urls += [str(e["url"]) for e in shots if e.get("url")]
@@ -299,6 +310,14 @@ def _business_image_urls(db: Session, producer: Producer) -> list[str]:
         # MEH-4254: the package-stamp photo is the business's image too.
         urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
     return urls
+
+
+def _order_photo_urls(db: Session, user: User) -> list[str]:
+    """MEH-4839: the photos she attached to custom orders, read before the
+    orders let go of them."""
+    photo = ProductOrder.inspiration_image_url
+    rows = db.query(photo).filter(own_orders_clause(user), photo.isnot(None))
+    return [str(url) for (url,) in rows]
 
 
 def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:

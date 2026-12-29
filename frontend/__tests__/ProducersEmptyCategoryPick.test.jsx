@@ -55,6 +55,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and

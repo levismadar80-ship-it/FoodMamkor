@@ -39,7 +39,6 @@ const ALLOWED = {
   // the availability card from producer/dashboard/page.js (4 → 3): same node.
   "components/dashboard/AvailabilityStatusCard.jsx": 1,
   "components/ExperienceForm.jsx": 1,
-  "components/ProductsSection.jsx": 1,
   "components/ReviewCardCanvas.jsx": 1,
   "components/UnverifiedEmailNotice.jsx": 1,
   "components/admin/AdminLoadError.jsx": 1,

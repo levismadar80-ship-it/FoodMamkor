@@ -382,6 +382,10 @@ class ExperienceUpdate(SeenMixin):
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
     sessions: list[ExperienceSessionIn] | None = Field(None, max_length=24)
+    # How many people she was told this save cancels, by removing the dates they
+    # signed up for. Fewer than there are now → 409 `workshop_cancels_people`.
+    # exclude=True, as `seen`: a word about the save, never a column.
+    cancels_people: int | None = Field(None, ge=0, exclude=True)
     # MEH-3898: a course's meetings (one sign-up for all). max_length bounds
     # the body (MEH-3022); 2..20 and the future are checked on save.
     course_meetings: list[CourseMeetingIn] | None = Field(None, max_length=40)

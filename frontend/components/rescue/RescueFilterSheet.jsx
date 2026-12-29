@@ -25,12 +25,11 @@ import {
   Cheese,
   ForkKnife,
 } from "@phosphor-icons/react";
-import FilterOption from "@/components/FilterOption";
+import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
-import { chipIcon } from "@/lib/chip-icons";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { PICKUP_HOURS, RESCUE_FILTERS, pickOne } from "@/lib/rescue-filters";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -45,8 +44,6 @@ export const TYPE_ICONS = {
 };
 const DAY_KEYS = ["today", "tomorrow"];
 const HOUR_KEYS = PICKUP_HOURS.map((range) => range.key);
-// The two-column option grid of the shared sheet (components/FilterSheet.jsx GRID).
-const OPTION_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2";
 const DIET_KEYS = ["kosher", "vegan"];
 
 /** The kinds of bag on the row under the header; the rest stays in the sheet
@@ -150,12 +147,12 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
 
         {diets.length > 0 && (
           <FilterSheetSection title={t("group_diet")}>
-            <div className={OPTION_GRID}>
+            <FilterOptionList>
               {diets.map((key) => (
                 <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
-                  icon={chipIcon(key)} testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
+                  testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
               ))}
-            </div>
+            </FilterOptionList>
             {diets.includes("kosher") && (
               <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
             )}

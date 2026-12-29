@@ -15,6 +15,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { bloomOnShow } from "@/lib/bloom-on-show";
 import { focusWhenShown } from "@/lib/focus-when-shown";
 import { heldByUnreadNumber } from "@/lib/number-comma";
 import { showToast } from "@/lib/toast";
@@ -49,8 +50,14 @@ function committedCount(unit, count, t) {
   return count > 1 && t("committed_units", { count });
 }
 
-/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, justJoined?: boolean }} props justJoined: she joined on this page a moment ago */
-export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, onChanged, prepay = null, justJoined = false }) {
+/** The answer to a join a moment ago: read out, and the flower opens over it. @param {HTMLElement | null} el */
+function joinedJustNow(el) {
+  focusWhenShown(el);
+  bloomOnShow(el);
+}
+
+/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, justJoined?: boolean }} props justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
+export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, justJoined = false }) {
   const t = useTranslations("group_buys.detail");
   const locale = useLocale();
   // MEH-3610: the join confirmation says until when she can leave.
@@ -76,7 +83,9 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
     setError("");
     setSaving(true);
     try {
-      await api.patch(`/group-buys/${gb.id}/commit`, { quantity: Math.min(max, Math.max(QTY_MIN, Math.floor(Number(qty)) || QTY_MIN)) });
+      // The number as typed: the server knows the room left now, and refuses
+      // with a sentence that says it. Never a smaller number in its place.
+      await api.patch(`/group-buys/${gb.id}/commit`, { quantity: Number(qty) });
       showToast.success(t("quantity_updated_toast"));
       await onChanged();
     } catch (error_) {
@@ -96,7 +105,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
       ) : (
       <div
         // The join button is gone with its form: the confirmation takes the focus, so it is read out.
-        ref={justJoined ? focusWhenShown : undefined}
+        ref={justJoined ? joinedJustNow : undefined}
         tabIndex={-1}
         className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center focus:outline-none"
       >
@@ -152,6 +161,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
       )}
       {joinable && <GroupBuyLineTotal gb={gb} quantity={qty} />}
       {error && <InlineMessage>{error}</InlineMessage>}
+      {cancelError && <InlineMessage>{cancelError}</InlineMessage>}
       {joinable && (
         // MEH-3734: leaving is a real button, not grey text («לא יודעת איך לבטל»).
         <Button

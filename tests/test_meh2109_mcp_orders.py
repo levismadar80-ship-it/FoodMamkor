@@ -281,6 +281,30 @@ def test_cart_link_names_a_variant_after_a_tilde():
     assert url == f"https://mehamakor.co.il/x?cart={product}~{variant}:2,{product}:1"
 
 
+def test_cart_link_carries_a_dishs_add_ons(flag_on):
+    # MEH-4467 (handover bug 11): the link is the cart's own line key
+    # (frontend/lib/product-variants.js lineKey), so a dish keeps its add-ons.
+    product, variant = uuid.uuid4(), uuid.uuid4()
+    one, two = sorted([uuid.uuid4(), uuid.uuid4()], key=str)
+    url = mcp_orders.cart_link(
+        "https://mehamakor.co.il/x",
+        [
+            {"product_id": product, "option_ids": [two, one, one], "qty": 1},
+            {
+                "product_id": product,
+                "variant_id": variant,
+                "option_ids": [one],
+                "qty": 2,
+            },
+            {"product_id": product, "option_ids": [], "qty": 3},
+        ],
+    )
+    assert url == (
+        f"https://mehamakor.co.il/x?cart={product}~~{one}.{one}.{two}:1,"
+        f"{product}~{variant}~{one}:2,{product}:3"
+    )
+
+
 def test_a_product_sold_in_sizes_shows_its_dearest_size(flag_on, client, db):
     """24/12/2026, live: yamit-desserts sells a box at 55 and a bigger one at 75,
     and both tools told the assistant the highest price is 55."""

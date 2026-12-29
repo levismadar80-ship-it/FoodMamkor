@@ -53,6 +53,20 @@ describe("Admin ProducerForm — owner story (MEH-3338)", () => {
     expect(await screen.findByTestId("admin-owner-photo-preview")).toHaveAttribute("data-src", PHOTO);
   });
 
+  it("edit: an uploaded photo is stored already, so it is not an unsaved change (MEH-4467)", async () => {
+    api.post.mockResolvedValue({ data: { url: PHOTO } });
+    const reportDirty = vi.fn();
+    const initial = { name: "סנדרה", city: "פרדס חנה-כרכור" };
+    wrap(<ProducerForm producerId="p-7" initial={initial} reportDirty={reportDirty} />);
+    await screen.findByTestId("owner-story-section");
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "me.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("admin-owner-photo-input"), { target: { files: [file] } });
+    await screen.findByTestId("admin-owner-photo-preview");
+    expect(reportDirty).not.toHaveBeenCalledWith("form", true);
+    fireEvent.click(screen.getByRole("button", { name: FORM.fields.owner_photo_remove }));
+    expect(reportDirty).toHaveBeenLastCalledWith("form", true);
+  });
+
   it("edit: bio + «הסרת תמונה» go out on the form's save", async () => {
     api.put.mockResolvedValue({ data: {} });
     wrap(

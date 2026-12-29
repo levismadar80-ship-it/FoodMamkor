@@ -152,6 +152,15 @@ describe("PickupSchedule — one line", () => {
     renderSchedule({}, { hours: "שישי 8-13", hoursText: "שישי 8-13" });
     expect(screen.getByTestId("pickup-terms").textContent).toBe("שישי 8-13");
   });
+
+  it("on the English site the days are named in English (MEH-4467)", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: ["שני", "חמישי"] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("pickup-days").textContent).toBe("Pickup on Monday and Thursday");
+  });
 });
 
 describe("the English page", () => {

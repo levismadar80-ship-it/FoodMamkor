@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
@@ -266,7 +267,7 @@ export function ProfileTab() {
 
   const { uploading, pick } = useImageUpload({
     to: "avatar",
-    words: { t: tError, failed: t("avatar_upload_error_fallback"), type: t("upload_type_error"), size: t("upload_size_error") },
+    words: { t: tError, failed: t("avatar_upload_error_fallback"), type: tError("api.person_photo_format"), size: t("upload_size_error") },
     onError: (text) => setPhotoNote(text ? { text, failed: true } : null),
   });
   // MEH-4856: an upload and a removal never run together, and after a removal
@@ -311,7 +312,7 @@ export function ProfileTab() {
             </div>
           )}
         </label>
-        <input id="avatar-upload" data-testid="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading || removing} data-focus="photo" />
+        <input id="avatar-upload" data-testid="avatar-upload" type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleAvatarChange} disabled={uploading || removing} data-focus="photo" />
         <div className="min-w-0">
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>

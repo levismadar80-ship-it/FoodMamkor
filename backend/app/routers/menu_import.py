@@ -57,6 +57,10 @@ from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
 from app.services.pdf_pages import count_pages
 from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.owner_products import (
+    not_owner_removed,
+    product_count,
+)
 from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 from app.services.product_tags import sync_owner_tags
 from app.services.producer_queries import get_producer_or_404
@@ -173,7 +177,11 @@ def _new_items(
 ) -> tuple[list[MenuProductIn], list[str]]:
     """The items whose name the business does not have yet (nor earlier in
     the batch), and the names skipped."""
-    rows = db.query(Product.name).filter(Product.producer_id == producer_id).all()
+    rows = (
+        db.query(Product.name)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .all()
+    )
     seen = {_name_key(str(r.name)) for r in rows}
     kept: list[MenuProductIn] = []
     skipped: list[str] = []
@@ -226,7 +234,7 @@ def _add_products(
     db: Session, user: User, producer: Producer, kept: list[MenuProductIn]
 ) -> None:
     """Insert the new rows. Call under the producer row lock."""
-    existing = db.query(Product.id).filter(Product.producer_id == producer.id).count()
+    existing = product_count(db, producer.id)
     # MEH-3022: enforce_cap refuses at count >= cap for ONE insert; for n
     # inserts the last one lands at current + n - 1.
     enforce_cap(existing + len(kept) - 1, "products")

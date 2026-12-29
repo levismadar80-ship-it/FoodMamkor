@@ -307,19 +307,19 @@ export default function MapPane({
         // Physical right keeps it in the GPS circle's column, opposite the
         // physical-left legend, in every locale (the documented map exception).
         // rtl-ok: geographic map control
-        buttonClassName="hidden lg:flex absolute bottom-[152px] right-4"
+        buttonClassName="hidden lg:flex bottom-[152px] right-4"
         panelClassName="hidden lg:block top-4 right-4 w-80" // rtl-ok: panel opens in that same column
       />
       <MapKey
         testIdSuffix="-mobile"
         buttonStyle={{
           bottom: sheetRide(NEAR_ME_STACK_OFFSET_PX),
-          transitionProperty: "bottom, background-color",
+          transitionProperty: "bottom, background-color, transform",
           transitionDuration: "var(--map-sheet-anim, 300ms)",
         }}
         // MEH-3119: steps aside with the near-me button on a short screen
         // while the picked-business card is up (see NearMePill.jsx).
-        buttonClassName="lg:hidden flex absolute end-4 [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden"
+        buttonClassName="lg:hidden flex end-4 [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden"
         panelClassName="lg:hidden top-4 inset-x-4"
       />
     </div>

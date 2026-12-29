@@ -99,7 +99,7 @@ describe("ExperienceForm in admin mode", () => {
     expect(api.put).not.toHaveBeenCalled();
     expect(screen.getByText(he.admin.business_events.consent_required)).toBeTruthy();
     // The only invalid field is the box, so focus lands on it.
-    expect(document.getElementById("experience-owner-consent")).toHaveFocus();
+    expect(screen.getByTestId("experience-owner-consent")).toHaveFocus();
   });
 
   it("an edit with consent goes to PUT /admin/experiences/{id} with owner_consent", async () => {

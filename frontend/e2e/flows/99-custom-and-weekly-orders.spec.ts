@@ -64,7 +64,7 @@ test.describe("custom and weekly orders, end to end (MEH-4467)", () => {
       await dialog.getByTestId("order-propose-handover-time-hour").selectOption("12");
       await dialog.getByTestId("order-propose-total").fill(PRICE);
       await dialog.getByLabel("מה כולל המחיר").fill("עוגה בשתי קומות, קרם וניל");
-      await dialog.getByRole("button", { name: "שליחה" }).click();
+      await dialog.getByRole("button", { name: "שליחת מחיר", exact: true }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
 
       await expectStatus(buyer, "change_proposed");

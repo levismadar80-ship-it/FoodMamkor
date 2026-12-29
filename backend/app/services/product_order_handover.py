@@ -68,6 +68,19 @@ def answer_by(order: ProductOrder) -> datetime:
     return order.slot_end if whole_day else order.slot_start  # type: ignore[return-value]
 
 
+def change_answer_by(order: ProductOrder) -> datetime:
+    """The latest moment the buyer can still accept a proposed change (naive
+    UTC): the hour the proposal carries for a day order; for a parcel the end
+    of the (proposed) dispatch day, as answer_by; else the proposed slot's
+    start. MEH-4467: the parcel case used the span's start (08:00), so a
+    change proposed on the dispatch day could no longer be accepted."""
+    if order.time_coordinated and order.handover_start is not None:
+        return order.handover_start  # type: ignore[return-value]
+    if order.fulfilment == "shipping":
+        return order.proposed_slot_end or order.slot_end  # type: ignore[return-value]
+    return order.proposed_slot_start or order.slot_start  # type: ignore[return-value]
+
+
 def agreed_start(order: ProductOrder) -> datetime:
     """When the hand-over begins: the agreed hour, else the slot."""
     return order.handover_start or order.slot_start  # type: ignore[return-value]

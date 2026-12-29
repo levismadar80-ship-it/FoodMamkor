@@ -12,7 +12,7 @@
  * the same intl-messageformat the app ships, and every assertion below is a
  * string a reader would actually see.
  *
- * Coverage is 3 consumers × {count===1, count===2, count>2} × {he, en}.
+ * Coverage is 3 consumers × {limit+1 (no toggle, MEH-4467), count===2, count>2} × {he, en}.
  *
  * MEH-2235 added the middle column. Hebrew has FOUR plural categories, so the
  * validator requires a `two` branch these three keys shipped without; the
@@ -62,7 +62,7 @@ function toggleNames(locale, props) {
   );
   // Every disclosure control in this block is the only <button> its section
   // renders, and the fixtures below light exactly one section each.
-  return screen.getAllByRole("button").map((b) => b.textContent.trim());
+  return screen.queryAllByRole("button").map((b) => b.textContent.trim());
 }
 
 // CITY_PREVIEW_LIMIT = 15. City-only areas (no min_order, no day) → CompactCities.
@@ -89,8 +89,10 @@ const areas = (n) =>
   }));
 
 describe("MEH-1908 — pluralised show-more copy, real ICU (he)", () => {
-  it("cities: count===1 takes the singular branch, not «הצג עוד 1 ערים»", () => {
-    expect(toggleNames("he", { areas: cities(16) })).toEqual(["הצגת עיר נוספת"]);
+  // MEH-4467: a fold never hides one row (lib/fold-limit.js), so one over the
+  // limit draws every row and no toggle; the `one` branch is never reached.
+  it("cities: one over the limit shows all 16, no toggle", () => {
+    expect(toggleNames("he", { areas: cities(16) })).toEqual([]);
   });
 
   it("cities: count===2 takes the `two` branch, not «הצג עוד 2 ערים»", () => {
@@ -101,9 +103,9 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (he)", () => {
     expect(toggleNames("he", { areas: cities(18) })).toEqual(["הצגת עוד 3 ערים"]);
   });
 
-  it("pickup: says «נקודת איסוף», never «עיר» — the count===1 branch", () => {
+  it("pickup: one over the limit shows all 4, no toggle", () => {
     expect(toggleNames("he", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(4) } }))
-      .toEqual(["הצגת נקודת איסוף נוספת"]);
+      .toEqual([]);
   });
 
   it("pickup: count===2 takes the `two` branch, still «נקודות איסוף»", () => {
@@ -116,8 +118,8 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (he)", () => {
       .toEqual(["הצגת עוד 7 נקודות איסוף"]);
   });
 
-  it("areas: count===1 takes the singular branch", () => {
-    expect(toggleNames("he", { areas: areas(7) })).toEqual(["הצגת אזור משלוח נוסף"]);
+  it("areas: one over the limit shows all 7, no toggle", () => {
+    expect(toggleNames("he", { areas: areas(7) })).toEqual([]);
   });
 
   it("areas: count===2 takes the `two` branch, not «הצג עוד 2 אזורי משלוח»", () => {
@@ -132,8 +134,8 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (he)", () => {
 // One render per test: testing-library cleans up between tests, not within one,
 // so two renders in a single `it` share a document and toggleNames returns both.
 describe("MEH-1908 — pluralised show-more copy, real ICU (en)", () => {
-  it("cities: «Show 1 more city»", () => {
-    expect(toggleNames("en", { areas: cities(16) })).toEqual(["Show 1 more city"]);
+  it("cities: one over the limit, no toggle", () => {
+    expect(toggleNames("en", { areas: cities(16) })).toEqual([]);
   });
 
   // The control for the he `two` cases above: English has no `two` category,
@@ -147,9 +149,9 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (en)", () => {
     expect(toggleNames("en", { areas: cities(18) })).toEqual(["Show 3 more cities"]);
   });
 
-  it("pickup: «Show 1 more pickup point»", () => {
-    expect(toggleNames("en", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(4) } }))
-      .toEqual(["Show 1 more pickup point"]);
+  it("pickup: «Show 2 more pickup points»", () => {
+    expect(toggleNames("en", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(5) } }))
+      .toEqual(["Show 2 more pickup points"]);
   });
 
   it("pickup: «Show 7 more pickup points»", () => {
@@ -157,8 +159,8 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (en)", () => {
       .toEqual(["Show 7 more pickup points"]);
   });
 
-  it("areas: «Show 1 more delivery area»", () => {
-    expect(toggleNames("en", { areas: areas(7) })).toEqual(["Show 1 more delivery area"]);
+  it("areas: one over the limit, no toggle", () => {
+    expect(toggleNames("en", { areas: areas(7) })).toEqual([]);
   });
 
   it("areas: «Show 2 more delivery areas»", () => {

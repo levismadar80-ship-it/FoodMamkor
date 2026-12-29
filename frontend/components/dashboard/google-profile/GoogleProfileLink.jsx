@@ -116,9 +116,10 @@ export default function GoogleProfileLink({ linked, onChange }) {
             <p data-testid="google-profile-none" className="mt-4 text-sm text-fg-muted">{t("none")}</p>
           )}
           {found && found.length > 0 && (
-            <ul data-testid="google-profile-candidates" className="mt-4 space-y-3">
+            // MEH-4467: candidates between lines, not a framed box each inside the card.
+            <ul data-testid="google-profile-candidates" className="mt-4 divide-y divide-border border-y border-border">
               {found.map((c) => (
-                <li key={c.place_id} className="flex flex-wrap items-center justify-between gap-3 border border-border rounded-lg p-3">
+                <li key={c.place_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <p className="font-medium text-text">{c.display_name || c.place_id}</p>
                     {c.formatted_address && <p className="text-sm text-fg-muted">{c.formatted_address}</p>}

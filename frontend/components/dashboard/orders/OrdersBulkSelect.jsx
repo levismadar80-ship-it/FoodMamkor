@@ -29,6 +29,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { isOwed } from "@/lib/order-paid";
+import { leftAgorot } from "@/lib/order-payments";
 import { actMany, dayLabel, handoverOf, hasNoHour, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
@@ -56,6 +57,7 @@ function movableOrders(list, orders) {
 function BulkOrderRow({ order, on, toggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
+  const key = totalKey(order);
   const hand = handoverOf(order);
   const when = hasNoHour(order) ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
@@ -73,7 +75,8 @@ function BulkOrderRow({ order, on, toggle }) {
           <span className="block text-sm text-fg-muted">{when}</span>
           {isOwed(order) && <span className="mt-1 inline-flex" data-testid="orders-bulk-unpaid"><Badge>{t("paid.unpaid")}</Badge></span>}
         </span>
-        <span className="shrink-0 font-bold text-text">{t(`card.${totalKey(order)}`, { total: shekelsText(toPayAgorot(order)) })}</span>
+        {/* MEH-4467: «לתשלום» is what is left after a logged deposit. */}
+        <span className="shrink-0 font-bold text-text">{t(`card.${key}`, { total: shekelsText(key === "total" ? leftAgorot(order) : toPayAgorot(order)) })}</span>
       </Checkbox>
     </li>
   );

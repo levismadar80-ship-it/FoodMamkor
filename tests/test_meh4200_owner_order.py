@@ -117,6 +117,41 @@ def test_the_minimum_binds_buyers_not_the_owner(client, db, flag_on, sent):
     assert quote.json()["total_agorot"] == 2800
 
 
+def test_the_delivery_minimum_binds_buyers_not_the_owner(client, db, flag_on, sent):
+    # MEH-4467 (handover bug 9): the city's delivery minimum is hers as much
+    # as her order minimum, so a phone order under it is hers to take. The
+    # fee is still charged.
+    from app.models.models import DeliveryArea
+
+    shop = Shop(db)
+    shop.producer.offers_delivery = True
+    shop.producer.delivery_fee = 20
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה", min_order=100))
+    db.commit()
+    where = {"delivery_city": "חיפה", "delivery_address": "הרצל 1"}
+    start = slot_of(client, shop, fulfilment="delivery")
+    bought = route.send(
+        client, shop, sent, fulfilment="delivery", slot_start=start, **where
+    )
+    assert bought.status_code == 409, bought.text  # control: a buyer is held to it
+    added = _add(client, shop, fulfilment="delivery", slot_start=start, **where)
+    assert added.status_code == 201, added.text
+    order = db.get(ProductOrder, uuid.UUID(added.json()["id"]))
+    assert order.delivery_fee_agorot == 2000
+    quote = client.post(
+        f"{URL}/quote",
+        json={
+            "producer_id": shop.id,
+            "items": [{"product_id": str(shop.bread.id), "qty": 1}],
+            "fulfilment": "delivery",
+            "delivery_city": "חיפה",
+        },
+        headers=shop.headers,
+    )
+    assert quote.status_code == 200, quote.text
+    assert quote.json()["delivery_fee_agorot"] == 2000
+
+
 def test_the_slot_is_checked_as_for_any_order(client, db, flag_on):
     shop = Shop(db)
     res = _add(client, shop, slot_start="2020-01-01T10:00:00Z")

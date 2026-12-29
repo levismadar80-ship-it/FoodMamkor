@@ -27,6 +27,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.models.models import Producer
 from app.models.product_orders import (
@@ -58,7 +59,10 @@ def product_orders_enabled() -> bool:
 def require_product_orders_enabled() -> None:
     """404, not 403, so the feature's existence is not advertised while off."""
     if not product_orders_enabled():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="לא נמצא")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("route_not_found", "לא נמצא"),
+        )
 
 
 def default_order_settings(db: Session, producer_id: Any) -> dict[str, Any]:

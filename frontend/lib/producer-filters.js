@@ -41,6 +41,7 @@ import {
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
 import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { hasCardRating } from "@/lib/rating-gate";
 import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
 
 // The HOME row. MEH-2130: `pickup_points` joins it here — the pair
@@ -115,6 +116,9 @@ const deliversFree = ({ offers_delivery, delivery_nationwide, delivery_fee, free
   return !!offers_delivery && (!!nationwide || toACity);
 };
 
+/** 3.95 is written 4.0 on the card (RATING_MIN_AVERAGE on the server). */
+const WELL_RATED_MIN = 3.95;
+
 // Per gated axis: does this loaded producer count toward the gate? Read off
 // the same fields the badge layer reads, so chip visibility and badge display
 // cannot disagree. Exported because /map (lib/map-chips.js) gates the same two
@@ -148,6 +152,15 @@ export const GATED_AXIS_PREDICATES = {
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
   open_saturday: (p) => !!p.open_saturday, // MEH-4475
+  // MEH-4467: the server's own rules (backend services/listing_extra_filters.py).
+  delivery_nationwide: (p) => !!p.delivery_nationwide,
+  accessible_entrance: (p) => {
+    /** @type {{ place_features?: string[] | null, precision?: string, is_primary?: boolean }[]} */
+    const places = (p.locations ?? []).filter((/** @type {any} */ place) => (place.precision ?? "exact") === "exact" && place.place_features?.length);
+    const main = places.filter((place) => place.is_primary);
+    return (main.length ? main : places).some((place) => place.place_features?.includes("accessible_entrance"));
+  },
+  well_rated: (p) => hasCardRating(p) && Number(p.avg_rating) >= WELL_RATED_MIN,
   free_delivery: deliversFree, // MEH-4074
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).
@@ -379,7 +392,8 @@ export function visibleAxisChips({
     status === "ready" && (completeArg ?? list.length < CATALOG_SNAPSHOT_MAX);
   return chips.filter((chip) => {
     const gate = FILTER_AXES[chip.key]?.gate;
-    if (!gate) return true;
+    // "facet": FilterSheet decides, by the server's counts.
+    if (!gate || gate === "facet") return true;
     if (chipState[chip.key]) return true;
     if (status !== "ready") {
       if (gate !== "count" || !pendingCounts?.counts) return false;

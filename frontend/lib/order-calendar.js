@@ -17,6 +17,7 @@
  */
 
 import { addDays } from "@/lib/order-date";
+import { leftAgorot } from "@/lib/order-payments";
 import { handoverOf, israelDay, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
 
@@ -110,6 +111,6 @@ export function summary(orders) {
   return {
     count: list.length,
     totalAgorot: sumOf(list),
-    toCollectAgorot: toCollect.reduce((s, o) => s + toPayAgorot(o), 0),
+    toCollectAgorot: toCollect.reduce((s, o) => s + leftAgorot(o), 0),
   };
 }

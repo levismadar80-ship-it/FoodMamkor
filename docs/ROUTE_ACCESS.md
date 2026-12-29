@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-609 routes. admin: 177 · verified business owner: 22 · business owner: 128 · signed in: 119 · anyone (sign-in optional): 29 · anyone: 134
+615 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -260,6 +260,7 @@
 | POST | `/delivery-waitlist/unsubscribe` | anyone | 10 per 1 minute |
 | GET | `/events` | anyone (sign-in optional) | 120 per 1 minute |
 | POST | `/events` | verified business owner | 30 per 1 hour |
+| GET | `/events/calendar.ics` | anyone | 120 per 1 minute |
 | GET | `/events/mine` | business owner | — |
 | GET | `/events/upcoming` | anyone | 120 per 1 minute |
 | DELETE | `/events/{event_id}` | signed in | 60 per 1 hour |
@@ -327,6 +328,7 @@
 | POST | `/oauth/revoke` | anyone | 30 per 1 minute |
 | POST | `/oauth/token` | anyone | 600 per 1 minute |
 | GET | `/openapi-public.json` | anyone | 60 per 1 minute |
+| GET | `/opportunities-tab` | anyone | 60 per 1 minute |
 | POST | `/order-destinations/unsubscribe` | anyone | 20 per 1 hour |
 | GET | `/order-destinations/unsubscribe/one-click` | anyone | 60 per 1 hour |
 | POST | `/order-destinations/unsubscribe/one-click` | anyone | 300 per 1 hour |
@@ -592,6 +594,7 @@
 | PUT | `/reviews/{review_id}/reply` | signed in | 30 per 1 hour |
 | POST | `/reviews/{review_id}/reply/suggest` | signed in | 10 per 1 hour; 30 per 1 day |
 | GET | `/search` | anyone | 60 per 1 minute |
+| GET | `/search/card-products` | anyone | 60 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
 | GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |
 | POST | `/staff-invites/accept` | signed in | 10 per 1 hour |
@@ -602,6 +605,8 @@
 | POST | `/upload/kashrut-cert` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo/{producer_id}` | admin | 30 per 1 hour |
+| POST | `/upload/person-photo/consent` | admin | 30 per 1 hour |
+| POST | `/upload/person-photo/orders` | signed in | 30 per 1 hour |
 | POST | `/upload/product-image/{product_id}` | admin | 60 per 1 hour |
 | POST | `/upload/request-photo` | anyone | 10 per 1 hour |
 | POST | `/upload/review-photo` | signed in | 15 per 1 hour |
@@ -619,6 +624,7 @@
 | GET | `/users/me/favorites/{producer_id}/alerts` | signed in | — |
 | PUT | `/users/me/favorites/{producer_id}/alerts` | signed in | 60 per 1 minute |
 | GET | `/users/me/group-buys` | signed in | 60 per 1 minute |
+| PUT | `/users/me/locale` | signed in | 30 per 1 hour |
 | GET | `/users/me/orders/any` | signed in | 60 per 1 minute |
 | PATCH | `/users/me/password` | signed in | 5 per 1 hour |
 | GET | `/users/me/product-orders` | signed in | 60 per 1 minute |

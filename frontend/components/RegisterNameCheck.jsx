@@ -21,9 +21,10 @@ import api from "@/lib/api";
 import { NameCheckResponseSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
+import SHARED from "@/lib/server-constants.json";
 
 const DEBOUNCE_MS = 600;
-const MIN_NAME_LEN = 3;
+const MIN_NAME_LEN = SHARED.register_name_check_min;
 
 /** @typedef {{ id: string, slug?: string | null, name: string, city?: string | null }} NameMatch */
 
@@ -81,6 +82,7 @@ export default function RegisterNameCheck({ name }) {
         {matches.map((m) => (
           <li key={m.id} data-testid="register-name-check-match">
             <Link
+              prefetch={false}
               href={producerPath(m)}
               target="_blank"
               rel="noopener"

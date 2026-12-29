@@ -354,6 +354,8 @@ export const ProducerListSchema = z.object({
   // the site flag and the business's switch). MEH-4000: the list carries it
   // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.
   takes_site_orders: z.boolean().optional(),
+  // Read by resolveDeliveryMinimum (lib/delivery-fee.js); undeclared, it is stripped.
+  site_order_minimum_agorot: z.number().nullable().optional(),
   // MEH-4475: gates the «פתוח בשבת» chip (services/open_saturday.py).
   open_saturday: z.boolean().optional(),
   // MEH-4476: gates the «בלי תעודת כשרות» chip (services/kashrut_status.py).

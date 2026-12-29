@@ -105,7 +105,7 @@ LEFT_OUT: dict[str, frozenset[str]] = {
         active_offer rescue_today rescued_recently bulk_offer
         has_open_group_buy has_upcoming_event has_listed_experience
         takes_site_orders custom_request_lead_days order_cancel_cutoff_hours
-        popular_product_ids
+        popular_product_ids site_order_minimum_agorot
         kashrut_certs
         """.split()
         # Worked out by the site from the fields above.
