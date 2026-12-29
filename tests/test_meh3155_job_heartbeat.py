@@ -9,6 +9,8 @@ monkeypatched. Before MEH-3155 none of the five sent any check-in, so every
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import pytest
 
 from app.config import WATCHDOG_INTERVAL_MINUTES
@@ -74,6 +76,11 @@ def _stub_services(monkeypatch):
         weekly_owner_summary,
     )
 
+    # The stub session has no database, so the lock is always free here;
+    # tests/test_jobs_on_two_servers.py runs the real one.
+    from app.services import nightly_reported
+
+    monkeypatch.setattr(nightly_reported, "scan_lock", lambda db, key: nullcontext(True))
     monkeypatch.setattr(onboarding_followup, "send_due_followups", lambda db: {})
     # MEH-4089: the nightly duplicate-business scan.
     from app.services import identity_nightly_scan

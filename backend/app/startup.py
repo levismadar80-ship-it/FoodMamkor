@@ -497,6 +497,13 @@ def _run_billing_start_signal_job() -> None:
         db.close()
 
 
+# One server at a time for the two jobs that pick what to send without claiming
+# it: during a deploy the old server and the new one run side by side, and both
+# would send. The email and order queues claim their rows (SKIP LOCKED).
+_WATCHDOG_LOCK_KEY = 509
+_RESCUE_DIGEST_LOCK_KEY = 2756
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("auto-reply-watchdog", interval_monitor_config(WATCHDOG_INTERVAL_MINUTES))
 def _run_watchdog_job() -> None:
@@ -509,10 +516,15 @@ def _run_watchdog_job() -> None:
     aggregate counters."""
     from app.database import SessionLocal
     from app.services.auto_reply_watchdog import run_watchdog
+    from app.services.nightly_reported import scan_lock
 
     db = SessionLocal()
     try:
-        counters = run_watchdog(db)
+        with scan_lock(db, _WATCHDOG_LOCK_KEY) as held:
+            if not held:
+                log.info("[WATCHDOG] another server is running this tick")
+                return
+            counters = run_watchdog(db)
         if counters.get("scanned", 0):
             log.info("[WATCHDOG] tick complete counters=%s", counters)
     except Exception as exc:
@@ -766,11 +778,16 @@ def _run_rescue_digest_job() -> None:
     Logged only when something was scanned, so an idle night is quiet.
     """
     from app.database import SessionLocal
+    from app.services.nightly_reported import scan_lock
     from app.services.rescue_digest import send_rescue_digests
 
     db = SessionLocal()
     try:
-        counters = send_rescue_digests(db)
+        with scan_lock(db, _RESCUE_DIGEST_LOCK_KEY) as held:
+            if not held:
+                log.info("[RESCUE-DIGEST] another server is running this tick")
+                return
+            counters = send_rescue_digests(db)
         if counters.get("scanned", 0):
             log.info("[RESCUE-DIGEST] tick complete counters=%s", counters)
     except Exception as exc:
