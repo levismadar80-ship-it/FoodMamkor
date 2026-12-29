@@ -69,10 +69,13 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
       {/* Outside the text that may be cut, so «…» never swallows it. */}
       {category && hasPlace && <span aria-hidden="true" className="shrink-0 max-sm:hidden">{DOT}</span>}
       {city && (
-        <span data-testid="card-place" className="max-w-full truncate sm:shrink-0">
+        // The pin gives way before the town is cut: last in the code, first on the
+        // screen (row-reverse), and with no room it drops to a line that is not
+        // shown. Three of 24 towns were cut only for it at 360px (29/12).
+        <span className="flex h-[1lh] max-w-full flex-row-reverse flex-wrap items-baseline justify-end overflow-hidden sm:shrink-0">
+          <span data-testid="card-place" className="max-w-full truncate"><bdi>{city}</bdi></span>
           {/* From sm the category opens the line, so the pin would stand mid-line. */}
-          {signs && <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />}
-          <bdi>{city}</bdi>
+          {signs && <MapPin size={14} weight="bold" className="me-1 shrink-0 self-center sm:hidden" aria-hidden="true" />}
         </span>
       )}
       {distanceLabel && (

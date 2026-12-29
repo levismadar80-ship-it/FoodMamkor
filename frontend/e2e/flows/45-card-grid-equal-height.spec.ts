@@ -172,6 +172,25 @@ test.describe("Business cards on a phone with enlarged text", () => {
   // Enlarging the text after load moves the page on purpose (as in 44-text-scale); page errors still fail.
   test.use({ loadGuard: "errors" });
 
+  // PR 8337: «פרדס חנ…» with a pin beside it. The pin goes before a letter does.
+  test("a long town takes the place of its pin before it is cut", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto("/producers");
+    const place = page.getByTestId("card-place").filter({ visible: true }).first();
+    await expect(place).toBeVisible({ timeout: 15_000 });
+    const seen = await place.evaluate((el) => {
+      const box = el.parentElement!;
+      const pin = box.querySelector("svg")!;
+      const read = (town: string) => {
+        el.firstElementChild!.textContent = town;
+        const [line, sign] = [box.getBoundingClientRect(), pin.getBoundingClientRect()];
+        return { cut: el.scrollWidth > el.clientWidth, pin: sign.top < line.bottom && sign.bottom > line.top };
+      };
+      return { short: read("לוד"), long: read("מודיעין-מכבים-רעות, ליד הכניסה הצפונית") };
+    });
+    expect(seen).toEqual({ short: { cut: false, pin: true }, long: { cut: true, pin: false } });
+  });
+
   for (const { path, grid } of [
     { path: "/", grid: "home-producers-grid" },
     { path: "/producers", grid: "producers-grid" },

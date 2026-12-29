@@ -390,7 +390,7 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-context").lastElementChild).toBe(rating);
     expect(screen.getByTestId("card-place").compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // A sign before the town on a phone only: wider, the category opens the line.
-    expect(within(screen.getByTestId("card-place")).getByTestId("icon-pin")).toHaveClass("sm:hidden");
+    expect(within(screen.getByTestId("card-place").parentElement).getByTestId("icon-pin")).toHaveClass("sm:hidden");
     expect(rating).toHaveAttribute("dir", "ltr");
     // MEH-990: leading ★ glyph is now a Phosphor Star icon (no text node).
     expect(rating.querySelector('[data-testid="icon-star"]')).toBeInTheDocument();
@@ -478,7 +478,7 @@ describe("ProducerCard — Phase B anatomy", () => {
     const row = screen.getByTestId("card-context");
     expect(row).toContainElement(line);
     expect(row).toContainElement(place);
-    expect(place).toHaveClass("sm:shrink-0");
+    expect(place.parentElement).toHaveClass("sm:shrink-0");
     expect(line).toHaveClass("max-sm:hidden");
   });
 

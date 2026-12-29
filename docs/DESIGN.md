@@ -2241,8 +2241,8 @@ page.
   left. After a two-line name on a phone the whole category stands there and not
   three words of a sentence.
 - **The place line** is one line. On a phone: town, distance, rating; the
-  distance is left out when it has no room, never cut, and /en drops the pin,
-  because English town names are longer. With no town the category stands there,
+  distance is left out when it has no room, never cut, and so is the pin before
+  a letter of the town is; /en has no pin, because English town names are longer. With no town the category stands there,
   with its own sign. From 640px the category opens the line.
 - **How to receive** is one line with one sign and a «·» between services. The
   delivery price and minimum need a card 12rem wide (a computer, or the large
