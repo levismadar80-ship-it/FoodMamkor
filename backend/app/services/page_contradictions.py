@@ -55,8 +55,8 @@ _LABEL_RE = re.compile(
     r"^(?:החל\s+)?(?:מ\s*[-–־]?\s*)?₪?\s*(?P<low>\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש[\"״]ח|שקלים)?"  # guard-ok: reads what owners wrote
     r"(?:\s*[-–]\s*₪?\s*\d[\d,]*(?:\.\d+)?\s*(?:₪|ש[\"״]ח)?)?(?P<rest>.*)$"  # guard-ok: reads what owners wrote
 )
-_PER_KG_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*(?:ק[\"״']+ג|קג|קילו)\.?$")
-_PER_100G_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
+_PER_KG_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?(?:ק[\"״']+ג|קג|קילו)\.?$")
+_PER_100G_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
 # An add-on, a bag or a delivery fee kept as a product is not what the
 # starting price speaks of.
 _ADD_ON_RE = re.compile(
