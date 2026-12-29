@@ -17,7 +17,7 @@ const SAFE_SIDE = 60;
 const recorder = () => {
   const texts = [];
   const state = { font: "10px x" };
-  const size = () => Number(/(\d+(?:\.\d+)?)px/.exec(state.font)[1]);
+  const size = () => parseFloat(state.font.split(" ").find((part) => part.endsWith("px")));
   const width = (t) => t.replace(/[\u2066\u2069]/g, "").length * size() * LETTER;
   const ctx = new Proxy(state, {
     get: (o, k) => {
