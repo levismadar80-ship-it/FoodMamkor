@@ -23,12 +23,16 @@ const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 const FIELDS = new Set(["Input", "Textarea", "TextInput", "input", "textarea"]);
 const FREE_TEXT = new Set(["text", "email"]);
+/** Only a file that draws a field is parsed: all of them took 6 s on a busy machine. */
+const DRAWS_A_FIELD = new RegExp(`<\\s*(${[...FIELDS].join("|")})\\b`);
 const NUMBERS = new Set(["numeric", "decimal", "tel"]);
 
 /** @param {string} code */
 export function unlimited(code) {
   let count = 0;
+  if (!DRAWS_A_FIELD.test(code)) return count;
   traverse(parse(code, { sourceType: "module", plugins: ["jsx"] }), {
+    noScope: true, // names are read as written, so no table of variables is built
     JSXOpeningElement({ node }) {
       if (!FIELDS.has(node.name.name)) return;
       const props = {};
