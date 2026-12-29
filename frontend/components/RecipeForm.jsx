@@ -227,6 +227,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel htmlFor={`${uid}recipe-description`} label={t("description_label")} help={help("description")} testId="recipe-help-description" />
         <Textarea
           id={`${uid}recipe-description`}
+          {...serverTextLimit(SHARED.description_max)}
           rows={2}
           value={form.description}
           onChange={set("description")}
@@ -238,6 +239,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
         <Textarea
           id={`${uid}recipe-ingredients`}
+          {...serverTextLimit(SHARED.recipe_ingredients_max)}
           required
           minLength={10}
           rows={6}
@@ -246,12 +248,14 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           className="resize-y"
           placeholder={t("ingredients_placeholder")}
         />
+        <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.ingredients.length}/{SHARED.recipe_ingredients_max}</span></p>
       </div>
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
         <Textarea
           id={`${uid}recipe-instructions`}
+          {...serverTextLimit(SHARED.recipe_instructions_max)}
           required
           minLength={10}
           rows={8}
@@ -260,6 +264,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           className="resize-y"
           placeholder={t("instructions_placeholder")}
         />
+        <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.instructions.length}/{SHARED.recipe_instructions_max}</span></p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

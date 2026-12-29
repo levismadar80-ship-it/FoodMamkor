@@ -51,6 +51,8 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const WRONG_PASSWORD = 403;
 
@@ -330,6 +332,7 @@ export function ProfileTab() {
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
           id="profile-name"
+          {...serverTextLimit(SHARED.person_name_max)}
           type="text"
           autoComplete="name"
           label={t("field_name_label")}

@@ -64,6 +64,11 @@ def _experience_category(value: str | None) -> str | None:
     return value
 
 
+# sanitize_text cuts a longer text without a word, so the form stops at the same
+# place (scripts/shared_constants.py, MEH-4467).
+EXPERIENCE_DESCRIPTION_MAX = 5000
+EXPERIENCE_REQUIREMENTS_MAX = 1000
+
 # --- MEH-2763: «איך נרשמים?» + on-site registrations ---
 RegistrationMethod = Literal["site_form", "whatsapp", "phone", "external_url"]
 
@@ -291,12 +296,12 @@ class ExperienceCreate(BaseModel):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str) -> str | str | None:
-        return sanitize_text(v, max_length=5000)
+        return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
     @field_validator("requirements")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
 
     @field_validator("address")
     @classmethod
@@ -409,12 +414,12 @@ class ExperienceUpdate(SeenMixin):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=5000)
+        return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
     @field_validator("requirements")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
 
     @field_validator("address")
     @classmethod
@@ -447,7 +452,7 @@ class ExperienceValidateRequest(BaseModel):
     # every string is bounded. The caps are the create form's own
     # (ExperienceCreate: description 5000, city 100); category and location_type
     # are short labels and get 200.
-    description: str | None = Field(None, max_length=5000)
+    description: str | None = Field(None, max_length=EXPERIENCE_DESCRIPTION_MAX)
     category: str | None = Field(None, max_length=200)
     city: str | None = Field(None, max_length=100)
     location_type: str | None = Field(None, max_length=200)

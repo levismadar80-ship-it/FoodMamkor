@@ -18,6 +18,8 @@ import { STEP } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
 import RequiredNote from "@/components/ui/RequiredNote";
 import MissingCount from "./MissingCount";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const V = "auth.register.producer.validation";
 
@@ -83,6 +85,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
       <RequiredNote />
       <Input
         id="producer-account-name"
+        {...serverTextLimit(SHARED.person_name_max)}
         label={t("auth.register.producer.fields.name_label")}
         data-testid="register-account-name"
         placeholder={t("auth.register.producer.fields.name")}

@@ -1183,6 +1183,7 @@ function LocationForm({
               ref={labelRef}
               value={form.label}
               onChange={set("label")}
+              maxLength={SHARED.field_max.ProducerLocationCreate.label}
               placeholder={tForm("label_placeholder")}
               testid="location-label"
             />

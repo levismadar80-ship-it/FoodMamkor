@@ -35,6 +35,8 @@ import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import SHARED from "@/lib/server-constants.json";
 
 // The completion group. EVERY other preset key — `not_eligible` and any key
 // the backend grows later — falls to the terminal group. Fail-closed on
@@ -224,6 +226,7 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
         id="decision-free-text"
         value={freeText}
         onChange={(e) => setFreeText(e.target.value)}
+        {...serverTextLimit(SHARED.field_max.ProducerRejectIn.reason)}
         rows={4}
         aria-required={isOther}
         className="w-full"

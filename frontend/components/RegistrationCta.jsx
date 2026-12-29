@@ -66,6 +66,8 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -215,7 +217,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           {tEvents("no_places")}
         </p>
       )}
-      <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
+      <Input id="signup-name" {...serverTextLimit(SHARED.field_max.RegistrationCreate.name)} label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
       <Input
         id="signup-phone"
         type="tel"
@@ -230,6 +232,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <Input
         id="signup-email"
+        {...serverTextLimit(SHARED.field_max.RegistrationCreate.email)}
         type="email"
         label={t("email")}
         required

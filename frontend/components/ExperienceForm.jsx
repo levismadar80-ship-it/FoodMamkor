@@ -77,6 +77,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -591,6 +592,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <Input
             id="experience-title"
+            {...serverTextLimit(SHARED.field_max.ExperienceCreate.title)}
             label={t("field_title")}
             type="text"
             value={form.title}
@@ -622,6 +624,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           <Textarea
             id="experience-description"
             aria-required={true}
+            {...serverTextLimit(SHARED.experience_description_max)}
             value={form.description}
             onChange={setField("description")}
             rows={5}
@@ -630,6 +633,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             required
             aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
+          <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.description.length}/{SHARED.experience_description_max}</span></p>
         </Field>
         <OrganicHint texts={[form.title, form.description]} />
 
@@ -814,6 +818,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="text"
                 aria-label={t("is_recurring")}
                 value={form.recurring_schedule}
+                {...serverTextLimit(SHARED.field_max.ExperienceCreate.recurring_schedule)}
                 onChange={setField("recurring_schedule")}
                 placeholder={t("recurring_placeholder")}
                 className="text-sm"

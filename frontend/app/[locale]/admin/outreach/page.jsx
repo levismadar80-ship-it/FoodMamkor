@@ -35,6 +35,8 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -610,6 +612,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.name_placeholder")}
           aria-label={t("outreach.modal_add.name_placeholder")}
           value={form.name}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.name)}
           onChange={set("name")}
           required
         />
@@ -618,12 +621,14 @@ function AddLeadModal({ onClose, onCreated }) {
             placeholder={t("outreach.modal_add.city_placeholder")}
           aria-label={t("outreach.modal_add.city_placeholder")}
             value={form.city}
+            {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.city)}
             onChange={set("city")}
           />
           <Input
             placeholder={t("outreach.modal_add.category_placeholder")}
           aria-label={t("outreach.modal_add.category_placeholder")}
             value={form.category}
+            {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.category)}
             onChange={set("category")}
           />
         </div>
@@ -646,6 +651,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.website_placeholder")}
           aria-label={t("outreach.modal_add.website_placeholder")}
           value={form.website}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.website)}
           onChange={set("website")}
           dir="ltr"
         />
@@ -653,6 +659,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.notes_placeholder")}
           aria-label={t("outreach.modal_add.notes_placeholder")}
           value={form.notes}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.notes)}
           onChange={set("notes")}
           rows={2}
           className="w-full"

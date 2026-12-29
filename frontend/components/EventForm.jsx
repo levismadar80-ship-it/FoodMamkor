@@ -65,6 +65,8 @@ import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const DEFAULTS = {
   title: "",
@@ -348,6 +350,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <Input
               id="title"
+              {...serverTextLimit(SHARED.field_max.EventCreate.title)}
               label={t("field_title_label")}
               type="text"
               required
@@ -380,6 +383,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
           <Textarea
             id="description"
+            {...serverTextLimit(SHARED.description_max)}
             label={<>{t("field_description_label")} <OptionalMark /></>}
             rows={4}
             value={form.description}

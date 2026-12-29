@@ -29,6 +29,8 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -207,6 +209,7 @@ export default function ContactClient() {
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input
               id="contact-name"
+              {...serverTextLimit(SHARED.field_max.ContactIn.name)}
               type="text"
               autoComplete="name"
               label={t("field_name_label")}
@@ -217,6 +220,7 @@ export default function ContactClient() {
             />
             <Input
               id="contact-email"
+              {...serverTextLimit(SHARED.field_max.ContactIn.email)}
               type="email"
               autoComplete="email"
               label={t("field_email_label")}
@@ -256,6 +260,7 @@ export default function ContactClient() {
               </label>
               <Textarea inline size="md"
                 id="contact-message"
+                {...serverTextLimit(SHARED.field_max.ContactIn.message)}
                 value={form.message}
                 onChange={set("message")}
                 required

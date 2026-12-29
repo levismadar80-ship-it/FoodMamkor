@@ -15,6 +15,7 @@ from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
+    DESCRIPTION_MAX,
     SanitizedTitleField,
     _image_url_validator,
     _url_scheme_validator,
@@ -102,7 +103,7 @@ class EventCreate(BaseModel):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000)
+        return sanitize_text(v, max_length=DESCRIPTION_MAX)
 
     @field_validator("location")
     @classmethod
@@ -199,7 +200,7 @@ class EventUpdate(SeenMixin):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000)
+        return sanitize_text(v, max_length=DESCRIPTION_MAX)
 
     @field_validator("location")
     @classmethod

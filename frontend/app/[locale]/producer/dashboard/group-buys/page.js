@@ -233,6 +233,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           <Input
             label={t("title_label")}
             value={form.title}
+            {...serverTextLimit(SHARED.field_max.GroupBuyCreate.title)}
             onChange={set("title")}
             placeholder={t("title_placeholder")}
             required
@@ -245,6 +246,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           <label htmlFor="group-buy-description" className="block text-sm font-medium mb-1">{t("description_label")}</label>
           <textarea
             id="group-buy-description"
+            {...serverTextLimit(SHARED.field_max.GroupBuyCreate.description)}
             value={form.description}
             onChange={set("description")}
             placeholder={t("description_placeholder")}
@@ -264,6 +266,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <Input
           label={t("product_name_label")}
           value={form.product_name}
+          {...serverTextLimit(SHARED.field_max.GroupBuyCreate.product_name)}
           onChange={set("product_name")}
           placeholder={t("product_name_placeholder")}
           required
@@ -272,6 +275,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <Input
           label={<>{t("unit_label")} <OptionalMark /></>}
           value={form.unit}
+          {...serverTextLimit(SHARED.field_max.GroupBuyCreate.unit)}
           onChange={set("unit")}
           placeholder={t("unit_placeholder")}
           dir="rtl"

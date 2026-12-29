@@ -18,6 +18,8 @@ import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import SHARED from "@/lib/server-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
@@ -64,6 +66,7 @@ export default function AdminFeedbackModal({
           id={`${titleId}-field`}
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
+          {...serverTextLimit(SHARED.field_max.ExperienceModerationAction.feedback)}
           rows={5}
           error={missing ? t(`${ns}.validate_feedback`) : undefined}
           placeholder={

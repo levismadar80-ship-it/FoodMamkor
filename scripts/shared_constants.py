@@ -317,6 +317,10 @@ def build() -> dict[str, object]:
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
         "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
+        "recipe_ingredients_max": recipes_outreach.RECIPE_INGREDIENTS_MAX,
+        "recipe_instructions_max": recipes_outreach.RECIPE_INSTRUCTIONS_MAX,
+        "experience_description_max": experiences.EXPERIENCE_DESCRIPTION_MAX,
+        "experience_requirements_max": experiences.EXPERIENCE_REQUIREMENTS_MAX,
         # The forms with a robot check (MEH-4467): the name a form asks for a
         # token under is the one the server expects.
         "human_check_forms": list(typing.get_args(human_check.Form)),
@@ -335,6 +339,7 @@ def build() -> dict[str, object]:
         "one_time_code_digits": one_time_secret.CODE_DIGITS,
         "product_name_max": _column_length("products", "name"),
         # MEH-4443: caps a validator enforces, so no JSON schema shows them.
+        "address_max": _column_length("producers", "address"),
         "person_name_max": schemas.PERSON_NAME_MAX,
         "description_max": schemas.DESCRIPTION_MAX,
         "custom_question_max": schemas.CUSTOM_QUESTION_MAX_LEN,
@@ -414,6 +419,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "secondary_phone_label",
             "price_range",
             "recommended_note",
+            "admin_notes",
         ),
         "ProducerAdminCreate": (
             "name",
@@ -427,7 +433,12 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
     "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
     "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},
-    "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},
+    "app.schemas.admin_review": {
+        "AdminChecklistItemIn": ("label", "hint"),
+        "ProducerRejectIn": ("reason",),
+        "KashrutRejectIn": ("notes",),
+        "KashrutRevokeIn": ("notes",),
+    },
     "app.schemas.market_stands": {"MarketStandIn": ("label", "opening_hours")},
     "app.schemas.registration": {
         "ProducerRegister": ("producer_name", "referral_source_other", "website"),
@@ -436,7 +447,14 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.group_buys_requests": {
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
         "ProducerNameChangeRequestUpdate": ("reason_for_business",),
-        "GroupBuyCreate": ("pickup_note", "delivery_note"),
+        "GroupBuyCreate": (
+            "title",
+            "description",
+            "product_name",
+            "unit",
+            "pickup_note",
+            "delivery_note",
+        ),
         "CategoryRequestCreate": ("requested_name", "examples"),
     },
     "app.schemas.recipes_outreach": {
@@ -448,9 +466,19 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "extra_links",
         ),
         "ProducerRecipeBase": ("title",),
+        "OutreachLeadCreate": ("name", "city", "category", "website", "notes"),
+    },
+    "app.schemas.events": {"EventCreate": ("title",)},
+    "app.schemas.experiences": {
+        "ExperienceCreate": ("title", "recurring_schedule"),
+        "ExperienceModerationAction": ("feedback",),
+        "RegistrationCreate": ("name", "email"),
     },
     "app.schemas.page_fill": {"PageFillIn": ("text",)},
-    "app.schemas.site": {"BioGenerateIn": ("sells", "area", "special")},
+    "app.schemas.site": {
+        "BioGenerateIn": ("sells", "area", "special"),
+        "ContactIn": ("name", "email", "message"),
+    },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.community": {
         "ReviewReportCreate": ("details", "reporter_email"),
@@ -476,7 +504,8 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "storage_info",
             "gluten_detail",
             "nuts_detail",
-        )
+        ),
+        "ProducerLocationCreate": ("label",),
     },
     "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
 }

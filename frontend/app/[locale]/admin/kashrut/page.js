@@ -29,6 +29,8 @@ import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -340,6 +342,7 @@ export default function AdminKashrutPage() {
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
             <Textarea inline size="sm" rows={2}
               value={revokeNotes}
+              {...serverTextLimit(SHARED.field_max.KashrutRevokeIn.notes)}
               onChange={(e) => setRevokeNotes(e.target.value)}
               placeholder={t("kashrut.revoke_modal.placeholder")}
               aria-labelledby="kashrut-revoke-title"
@@ -372,6 +375,7 @@ export default function AdminKashrutPage() {
             <Heading level={2} size={3} id="kashrut-reject-title" className="mb-3">{t("kashrut.reject_modal.title")}</Heading>
             <Textarea inline size="sm" rows={2}
               value={rejectNotes}
+              {...serverTextLimit(SHARED.field_max.KashrutRejectIn.notes)}
               onChange={(e) => setRejectNotes(e.target.value)}
               placeholder={t("kashrut.reject_modal.placeholder")}
               aria-labelledby="kashrut-reject-title"
