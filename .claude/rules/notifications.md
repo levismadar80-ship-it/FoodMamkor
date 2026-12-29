@@ -32,14 +32,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   failed for good). «נשלחה» and «אושרה» keep their email.
   `tests/test_meh4345_whatsapp_only_ready_closed.py` holds it.
 - **«נשלחה» goes once (MEH-4467, Sapir 28/12/2026):** by email to a verified
-  address, else by WhatsApp. `tests/test_meh4066_buyer_order_emails.py` holds it.
-- **A change to a confirmed order is one WhatsApp (MEH-4467, Sapir
-  29/12/2026; replaces «no new template» of 26/12):** late, sold out, edited;
-  the email only when it cannot reach her. A parcel that left: WhatsApp and
-  email. «איך היה?»: email to a verified address, else WhatsApp. An order the
-  business added itself: none. `tests/test_order_message_matrix.py` holds it.
-  The buyer asks to move it: WhatsApp and email to the business, and the answer
-  to her the same one way.
+  address, else by WhatsApp (`tests/test_meh4066_buyer_order_emails.py`).
+  Others: `tests/test_order_message_matrix.py`.
 - **Admin alerts are email only.** Meta reads an internal message to the
   admin as Marketing, because it is not about the recipient's own order or
   account. `admin_update_v1` was flagged as Marketing in both wordings on

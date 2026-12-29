@@ -240,7 +240,7 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
         # none, and an organizer takes no reviews (ADR-036).
         if producer is None or not reg.email:
             continue
-        if not is_business_row(producer, include_test=True):
+        if not is_business_row(producer):
             continue
         if _wants_no_request(db, str(reg.email).lower(), reg.phone, producer):
             continue
