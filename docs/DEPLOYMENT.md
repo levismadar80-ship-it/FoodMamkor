@@ -1106,6 +1106,10 @@ cannot see:** a tunnel (`railway connect`, ssh) to another database shows up
 as `localhost` and passes the host check — never point a local
 `DATABASE_URL` at a tunnel and run this.
 
+The last step copies the published businesses from the live site's public pages
+(docs/SEED_COVERAGE.md «Copies of the published businesses»). When the live site
+does not answer, the reset still ends well, with the demo businesses alone.
+
 Before the first `--confirm`, take a backup of staging (`docs/BACKUPS.md`).
 If a seed step fails after the wipe, the script says so and exits 1: the
 database is empty or half-seeded until `--confirm` runs again cleanly.

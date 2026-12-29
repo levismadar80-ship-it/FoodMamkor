@@ -31,6 +31,8 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import EmptyState from "@/components/ui/EmptyState";
+import { buttonLook } from "@/components/ui/Button";
+import { Link } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
 import { LIST_KEYS, groupOrders, pastDueOrders } from "@/lib/product-orders";
 import { owedOrders } from "@/lib/order-paid";  // MEH-3962
@@ -45,6 +47,7 @@ import ToolItemCard from "./ToolItemCard";  // MEH-4464
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
+const PREVIEW_PATH = "/producer/dashboard/orders/preview";
 const Empty = /** @type {any} */ (EmptyState);
 const PANEL_ID = "orders-panel";
 const tabId = (/** @type {string} */ key) => `orders-tab-btn-${key}`;
@@ -186,9 +189,11 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean }} props
+ * MEH-4882: `canPractice` — ordering is set up and she is the owner, so the
+ * empty board offers a practice order (she picked this place, 26/12).
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean, canPractice?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true, canPractice = false }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -213,7 +218,19 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
-    return <Empty icon={Basket} circle title={t("empty_title")} description={t("empty")} />;
+    return (
+      <Empty
+        icon={Basket}
+        circle
+        title={t("empty_title")}
+        description={t("empty")}
+        action={canPractice && (
+          <Link href={PREVIEW_PATH} className={buttonLook("outlined", "md")} data-testid="orders-practice">
+            {t("practice_try")}
+          </Link>
+        )}
+      />
+    );
   }
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];

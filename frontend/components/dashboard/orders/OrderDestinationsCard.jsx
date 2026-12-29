@@ -10,9 +10,9 @@
  *           confirm request again, remove) via lib/order-destinations.js.
  * Does NOT: confirm an address (the person does, from their own phone or
  *           inbox: backend/app/services/order_destination_verify.py), or
- *           resume one paused for failures (admin only).
- * Related:  OrderDestinationForm.jsx (the form and the next step);
- *           backend/app/routers/admin_order_destinations.py (the admin twin)
+ *           resume one paused for failures (the owner removes it and adds it
+ *           again, and the person confirms again).
+ * Related:  OrderDestinationForm.jsx (the form and the next step)
  * History:  MEH-4432 (creation, 08/12/2026) · MEH-4467 (a branch gets only its own
  *           orders, a courier deliveries only, or a backup only what she left
  *           unanswered, 26/12)
@@ -29,8 +29,8 @@ import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
-import { Link } from "@/i18n/navigation";
 import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -206,9 +206,9 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
     <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
-        {t("guide_link")}
-      </Link>
+      <div>
+        <ToolGuideLink href={`${ORDERS_GUIDE_PATH}#more`} label={t("guide_link")} testId="destinations-guide" className="md:min-h-8" />
+      </div>
       {failed && (
         // A text button: «הוספת מישהו» under it is the card's one outlined action.
         <InlineMessage data-testid="destinations-load-error">

@@ -29,9 +29,14 @@ goes out unchanged. A caller that passes its own html keeps it.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from html import escape
 from typing import Any, Literal
 
@@ -74,6 +79,44 @@ SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
 _QUOTA_ERRORS = frozenset({"daily_quota_exceeded", "monthly_quota_exceeded"})
 # Per thread: a queue asks about the send it has just made itself.
 _last_send = threading.local()
+
+# A queue row's own name for its email, set while that row is sent (see
+# idempotent_send). Resend keeps an Idempotency-Key for 24 hours and answers
+# a second send with the same key and the same payload with the first email,
+# so a retry after a timeout that Resend in fact delivered sends nothing new.
+_send_key: ContextVar[str | None] = ContextVar("email_send_key", default=None)
+
+
+@contextmanager
+def idempotent_send(key: str) -> Iterator[None]:
+    """Every email sent inside the block carries an Idempotency-Key made of
+    `key` and the payload's own hash. Whoever sends again after a failure
+    within a day (the three queues, the cart reminder) wraps the
+    send in it: one that timed out on our side may have left. The
+    hash keeps a changed email (an order that moved since the first try)
+    from being refused as a reused key: a different payload is a new key."""
+    token = _send_key.set(key)
+    try:
+        yield
+    finally:
+        _send_key.reset(token)
+
+
+def _idempotency_key(base: str, params: dict[str, Any]) -> str:
+    """`base` + 16 hex of the payload's hash, within Resend's 256 characters."""
+    payload = json.dumps(params, sort_keys=True, ensure_ascii=False, default=str)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+    return f"{base[:200]}/{digest}"
+
+
+def _call_resend(resend: Any, params: dict[str, Any]) -> Any:
+    """The one call that sends, with the key when a queue set one."""
+    base = _send_key.get()
+    if not base:
+        return resend.Emails.send(params)
+    return resend.Emails.send(
+        params, {"idempotency_key": _idempotency_key(base, params)}
+    )
 
 
 def quota_was_reached() -> bool:
@@ -453,7 +496,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # MEH-3212: caller headers merge on top; absent → payload unchanged.
         if headers:
             params["headers"] = {**params.get("headers", {}), **headers}
-        response = resend.Emails.send(params)
+        response = _call_resend(resend, params)
         # MEH-1613: was `to.split("@")[0] + "***"` — that masks the DOMAIN and
         # prints the local part, the wrong half. _mask does the inverse.
         logger.info("[EMAIL] Sent to %s", _mask(to))

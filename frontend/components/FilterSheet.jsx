@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDialogEscape } from "@/hooks/useDialogFocus";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -212,6 +213,63 @@ const APPLY_KEY = {
 // A stable default: a fresh [] per render would change on every render.
 const NO_RAIL_KEYS = [];
 
+/**
+ * `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+ * no full set to fall back on, and a failed list ends the wait too. Once seen
+ * in this opening, it does not go back to waiting.
+ * @param {boolean} open @param {boolean} hold
+ */
+function useGroupsWait(open, hold) {
+  const [seen, setSeen] = useState(false);
+  if (open && !hold && !seen) setSeen(true);
+  if (!open && seen) setSeen(false);
+  return hold && !seen;
+}
+
+/**
+ * The desktop panel's height, by the room under it.
+ * @param {boolean} open
+ * @param {import("react").RefObject<HTMLDivElement | null>} panelRef
+ * @param {import("react").RefObject<HTMLDivElement | null>} bodyRef
+ */
+function usePanelFit(open, panelRef, bodyRef) {
+  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
+  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
+  // full sheet ran 10px past the window's bottom edge. Cap it by where it
+  // actually starts — the same viewport measure as ui/Popover.jsx.
+  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
+  useLayoutEffect(() => {
+    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    /** @param {string} name a length in px kept on <html> */
+    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    // An unanswered cookie banner stands over the panel's buttons.
+    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
+      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
+    const fit = () => {
+      const el = panelRef.current;
+      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
+    };
+    fit();
+    // A bar in the middle of the screen leaves the panel half its height. The
+    // bar sticks under the header, so the page moves up by what is missing and
+    // the panel opens whole (as Airbnb's home does); it never moves further.
+    const el = panelRef.current;
+    const body = bodyRef.current;
+    if (el && body && el.closest("[data-top-bar]")) {
+      const hidden = body.scrollHeight - body.clientHeight;
+      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
+      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
+      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
+    }
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
+  }, [open, panelRef, bodyRef]);
+}
+
 export default function FilterSheet({
   open,
   onClose,
@@ -222,6 +280,9 @@ export default function FilterSheet({
   resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -273,7 +334,8 @@ export default function FilterSheet({
   };
 
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
-  const holdChoices = choices === "hold";
+  const groupsWait = useGroupsWait(open, holdBeforeGroups);
+  const holdChoices = choices === "hold" || groupsWait;
   // This opening began by waiting: the panel keeps the height it opened with.
   const [held, setHeld] = useState(false);
   if (holdChoices && !held) setHeld(true);
@@ -303,16 +365,18 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // Escape closes, Tab is trapped inside the panel.
+  // Heard from the first moment: this sheet loads on demand, so its passive
+  // effects run after it is on screen, and an Escape in between was lost.
+  useDialogEscape(Boolean(open), onClose);
+  // Tab is trapped inside the panel.
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") return onClose();
       if (e.key === "Tab") keepTabInside(e, panelRef.current, focusables());
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   // MEH-2837: while the MOBILE sheet is open the page behind does not scroll
   // (the panel also has overscroll-contain, so its own scroll never chains to
@@ -357,41 +421,7 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
-  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
-  // full sheet ran 10px past the window's bottom edge. Cap it by where it
-  // actually starts — the same viewport measure as ui/Popover.jsx.
-  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
-  useLayoutEffect(() => {
-    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
-    /** @param {string} name a length in px kept on <html> */
-    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-    // An unanswered cookie banner stands over the panel's buttons.
-    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
-      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
-    const fit = () => {
-      const el = panelRef.current;
-      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
-    };
-    fit();
-    // A bar in the middle of the screen leaves the panel half its height. The
-    // bar sticks under the header, so the page moves up by what is missing and
-    // the panel opens whole (as Airbnb's home does); it never moves further.
-    const el = panelRef.current;
-    const body = bodyRef.current;
-    if (el && body && el.closest("[data-top-bar]")) {
-      const hidden = body.scrollHeight - body.clientHeight;
-      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
-      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
-      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
-    }
-    window.addEventListener("resize", fit);
-    window.addEventListener("scroll", fit, { passive: true });
-    return () => {
-      window.removeEventListener("resize", fit);
-      window.removeEventListener("scroll", fit);
-    };
-  }, [open]);
+  usePanelFit(open, panelRef, bodyRef);
 
   if (!open) return null;
 
@@ -441,12 +471,15 @@ export default function FilterSheet({
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
-          desktop (the anchored panel needs outside-click close, not dimming). */}
+          desktop (the anchored panel needs outside-click close, not dimming).
+          Its height is named from lg up: the panel sits in the header, a size
+          container, and an older Safari measures fixed children from the
+          container's box (WebKit bug 277122), so inset-0 was the bar alone. */}
       <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -498,7 +531,7 @@ export default function FilterSheet({
             hangs from the bottom, so growing or shrinking when the choices come
             moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
         <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
-        {!phoneHasAreaPicker && beforeGroups}
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not

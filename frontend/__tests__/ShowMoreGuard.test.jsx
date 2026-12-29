@@ -6,7 +6,7 @@
  * Part 1 renders the primitive: two sizes, and aria-expanded only when the
  * caller passes `expanded` (a one-way "load more" must not claim it toggles).
  * Part 2 walks app/ + components/ and fails on a raw <button> whose children
- * call t("…show_more…" | "…show_all…" | "…show_less…" | "…load_more…"): that
+ * call t("…show_more…" | "…show_all…" | "…show_less…" | "…load_more…" | "…show_week…"): that
  * is a hand-rolled expander. A <Link> to "all X" is navigation, not this, and
  * is out of scope.
  *
@@ -24,7 +24,7 @@ import ShowMore from "@/components/ui/ShowMore";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-const EXPANDER_KEY = /(^|\.)(show_more|show_all\w*|show_less|load_more)$/;
+const EXPANDER_KEY = /(^|\.)(show_more|show_all\w*|show_less|load_more|show_week|hide_week)$/;
 // Buttons that reuse an expander-shaped key for a different job. Each needs a reason.
 const NOT_AN_EXPANDER = {
   // «הציגו הכל» resets the map legend's category filter; it grows no list.
@@ -32,12 +32,13 @@ const NOT_AN_EXPANDER = {
 };
 
 describe("ShowMore primitive (MEH-3052)", () => {
-  it("block: outline pill, no aria-expanded when expanded is not given", () => {
+  it("ends a list with the home page's tinted pill by default, no aria-expanded when expanded is not given", () => {
     render(<ShowMore onClick={() => {}} label="הצגת עוד ביקורות" />);
     const b = screen.getByRole("button", { name: "הצגת עוד ביקורות" });
-    expect(b.getAttribute("data-show-more")).toBe("block");
+    expect(b.getAttribute("data-show-more")).toBe("compact");
     expect(b.className).toContain("rounded-full");
-    expect(b.className).toContain("border-primary");
+    expect(b.className).toContain("bg-primary/5");
+    expect(b.className).toContain("w-fit");
     expect(b.hasAttribute("aria-expanded")).toBe(false);
   });
 
@@ -70,7 +71,7 @@ export function handRolledExpanders(src) {
   traverse(ast, {
     JSXElement(p) {
       // Raw <button> and the <Button> primitive both count (MEH-3052 review).
-      if (!["button", "Button"].includes(p.node.openingElement.name.name)) return;
+      if (!["button", "Button", "Pressable"].includes(p.node.openingElement.name.name)) return;
       p.traverse({
         CallExpression(c) {
           const callee = c.node.callee;
@@ -94,6 +95,23 @@ export function handRolledExpanders(src) {
   return hits;
 }
 
+describe("one look per place (Sapir 27/12)", () => {
+  // On 22/12 the home page got a third size of its own, and the business page
+  // kept the old one. A new look replaces `compact`; it is never added beside it.
+  it("the primitive offers exactly two sizes", () => {
+    const ast = parse(fs.readFileSync(path.join(ROOT, "components/ui/ShowMore.jsx"), "utf8"), {
+      sourceType: "module", plugins: ["jsx"],
+    });
+    let sizes = [];
+    traverse(ast, {
+      VariableDeclarator(p) {
+        if (p.node.id.name === "SIZE_CLASSES") sizes = p.node.init.properties.map((x) => x.key.name);
+      },
+    });
+    expect(sizes.sort()).toEqual(["compact", "inline"]);
+  });
+});
+
 describe("MEH-3052 guard — no hand-rolled show-more <button>", () => {
   it("self-test: flags the pre-MEH-3052 ProducerActivities shape, passes the new one", () => {
     const old = `const X = () => <button type="button" onClick={f} className="mt-4 underline">{t("group_buys.show_all")}</button>;`;
@@ -102,6 +120,9 @@ describe("MEH-3052 guard — no hand-rolled show-more <button>", () => {
     expect(handRolledExpanders(nu)).toEqual([]);
     const prim = `const X = () => <Button onClick={f}>{t(open ? "show_less" : "show_more")}</Button>;`;
     expect(handRolledExpanders(prim)).toEqual(["show_less@1", "show_more@1"]);
+    // «כל השבוע» was a grey hand-rolled one until 27/12, through Pressable.
+    const week = `const X = () => <Pressable onClick={f}>{open ? tWindow("hide_week") : tWindow("show_week")}</Pressable>;`;
+    expect(handRolledExpanders(week)).toEqual(["hide_week@1", "show_week@1"]);
   });
 
   it("app/ + components/ carry no raw expander <button>", () => {
@@ -113,6 +134,8 @@ describe("MEH-3052 guard — no hand-rolled show-more <button>", () => {
       const rel = path.relative(ROOT, f).split(path.sep).join("/");
       const src = fs.readFileSync(f, "utf8");
       uses += (src.match(/<ShowMore\b/g) || []).length;
+      // The mark belongs to the primitive: written by hand, it hides a look-alike.
+      if (/data-show-more=/.test(src) && rel !== "components/ui/ShowMore.jsx") offenders.push(`${rel}: data-show-more by hand`);
       // admin is phone-QA'd too, but its expanders are row disclosures, not lists.
       if (rel.includes("/admin/")) continue;
       const exempt = NOT_AN_EXPANDER[rel] || [];

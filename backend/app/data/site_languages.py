@@ -1,0 +1,63 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467)
+"""
+Module:   site_languages
+Purpose:  The one list of the languages an email to a buyer can be written in,
+          with what the email frame needs to know about each: its direction,
+          how the site's name and its team are written, and which file holds
+          the texts.
+Touches:  nothing.
+Does NOT: hold the texts themselves (services/product_order_copy*.py) or the
+          pages' texts (frontend/messages/). Does NOT decide which language a
+          person reads: services/buyer_language.py does.
+
+To add a language: write its texts file (every name of product_order_copy_en),
+add ONE entry here, and tests/test_english_order_emails.py checks the new file
+as it does the English one. No migration, and no change where emails are sent.
+The site's own pages in it are a separate step: frontend/i18n/routing.js.
+With a third language, dates, day names and plural forms move to Babel (the
+BSD-licensed library; Sapir, 27/12/2026). Hebrew and English do not need it.
+
+Related:  app/services/email_layout.py, email_branding.py, buyer_language.py
+History:  MEH-4467 (creation; Sapir 27/12/2026: «אם גם יהיה עוד שפות»)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class SiteLanguage:
+    rtl: bool
+    brand: str
+    team: str  # the sign-off under every email
+    texts: str  # the file of the texts, in app/services
+    # How the texts write a sum and a weight, so that the frame draws them as
+    # the rows of a card (email_layout).
+    total: str
+    about: str
+    units: tuple[str, ...]
+
+
+DEFAULT_LANGUAGE = "he"
+
+LANGUAGES: dict[str, SiteLanguage] = {
+    "he": SiteLanguage(
+        rtl=True,
+        brand="מהמקור",
+        team="צוות מהמקור",
+        texts="product_order_copy",
+        total="לתשלום",
+        about="כ-",
+        units=("ק״ג", "גרם"),
+    ),
+    "en": SiteLanguage(
+        rtl=False,
+        brand="Mehamakor",
+        team="The Mehamakor team",
+        texts="product_order_copy_en",
+        total="To pay",
+        about="about ",
+        units=("kg", "g"),
+    ),
+}

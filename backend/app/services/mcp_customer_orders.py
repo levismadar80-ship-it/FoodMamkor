@@ -173,6 +173,7 @@ def _order_out(
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
                 "unit_price_agorot": line["unit_price_agorot"],
+                "deal_saving_agorot": line.get("discount_agorot", 0),
                 "price_is_estimate": bool(line["price_is_estimate"]),
                 "note": line["note"],
             }
@@ -188,6 +189,8 @@ def _order_out(
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
+        # «כרטיסייה ללקוחות»: her card at this business, as her orders page shows.
+        "punch_card": view.get("punch_card"),
         "refund_note": bool(view["refund_note"]),
         "proposal": None
         if proposal is None
@@ -467,6 +470,7 @@ def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
             "price_unit": line.price_unit,
             "unit_price": _shekels(line.unit_price_agorot),
             "unit_price_agorot": int(line.unit_price_agorot),
+            "deal_saving_agorot": int(line.discount_agorot or 0),
             "price_is_estimate": bool(line.price_is_estimate),
         }
         for line in checked.lines

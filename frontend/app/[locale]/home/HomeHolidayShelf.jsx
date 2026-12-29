@@ -85,12 +85,24 @@ export function withoutShown(rows, shownIds) {
 }
 
 /**
+ * «עכשיו בעונה» leaves out what the grid and the shelf above already show, by
+ * the shelf's own rule (26/12: 4 of its 7 businesses were in the grid too).
+ * Only the shelf's first three count: a desktop hides cards 4–5.
+ * @param {any[] | null | undefined} inSeason @param {Array<string | number>} gridIds @param {any[]} shelfRows
+ */
+function seasonRowsOf(inSeason, gridIds, shelfRows) {
+  if (!Array.isArray(inSeason) || inSeason.length < SEASONAL_MIN_PRODUCERS) return [];
+  const shelfIds = shelfRows.slice(0, SEASONAL_MIN_PRODUCERS).map((p) => p.id);
+  return withoutShown(inSeason, [...(gridIds ?? []), ...shelfIds]);
+}
+
+/**
  * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number>, inSeason?: any[] | null, stories?: import("@/lib/stories").Story[] }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
  * shownIds — the businesses the grid above already shows (MEH-3080, 11/12):
- *   the shelf leaves them out while it still has its minimum without them.
+ *   the shelf and «עכשיו בעונה» leave them out while they still have their minimum without them.
  * inSeason — the «עכשיו בעונה» rows the server read (GET /producers?in_season=true).
  * stories — for tests; the page passes nothing and reads the registry.
  */
@@ -179,7 +191,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
   // The holiday's rows are not read yet (no seed): its heading and subline
   // hold their place, so nothing is swapped or added above when they arrive.
   const shelfPending = !!holiday && result.query !== query;
-  const seasonRows = Array.isArray(inSeason) && inSeason.length >= SEASONAL_MIN_PRODUCERS ? inSeason : [];
+  const seasonRows = seasonRowsOf(inSeason, firstShown, shelfShown ? rows : []);
   // The holiday part leads when the shelf (or its pending read) or the story is there.
   const headHoliday = shelfShown || shelfPending ? holiday : story ? storyHoliday : null;
   // The story line only under the holiday it belongs to: the shelf's holiday
@@ -212,14 +224,9 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       data-testid="home-season"
       aria-labelledby="home-season-heading"
     >
-      {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
-          home's one eyebrow pattern. */}
-      {eyebrow && (
-        <span className="flex items-center gap-3 font-medium text-xs text-accent mb-1">
-          {eyebrow}
-          <span className="inline-block w-8 h-px bg-current text-accent" aria-hidden="true" />
-        </span>
-      )}
+      {/* Words only, no short gold rule beside them (Sapir 27/12: DESIGN.md
+          «Do's and Don'ts»). */}
+      {eyebrow && <span className="block font-medium text-xs text-accent mb-1">{eyebrow}</span>}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
       {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
       {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}

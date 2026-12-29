@@ -1,7 +1,7 @@
 """
 Module:   routers/producer_video
 Purpose:  The business video (MEH-339): the owner sets or removes one link,
-          the admin approves, rejects, or sets it directly.
+          the admin approves, rejects, or removes it.
 Touches:  producers.video_* columns; Resend (owner mail on approve / reject);
           the admin morning digest (a new link to review).
 Does NOT: fetch anything from YouTube or Meta (the nightly liveness job), parse
@@ -53,7 +53,7 @@ def _video_out(provider: str | None, key: str | None) -> VideoOut | None:
     return VideoOut(**data) if data else None
 
 
-def _owner_view(p: Producer) -> OwnerVideoOut:
+def owner_video_view(p: Producer) -> OwnerVideoOut:
     live = None
     if p.video_verified_at is not None:
         live = _video_out(p.video_provider, p.video_id)  # type: ignore[arg-type]
@@ -66,7 +66,7 @@ def _owner_view(p: Producer) -> OwnerVideoOut:
     )
 
 
-def _parse_or_422(raw: str) -> ParsedVideo:
+def parse_video_or_422(raw: str) -> ParsedVideo:
     parsed = parse_video_url(raw)
     if parsed is None:
         raise HTTPException(
@@ -131,8 +131,7 @@ def get_my_video(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    p = get_producer_or_404(db, user.producer_id)
-    return _owner_view(p)
+    return owner_video_view(get_producer_or_404(db, user.producer_id))
 
 
 @router.put("/producers/me/video", response_model=OwnerVideoOut)
@@ -144,8 +143,12 @@ def set_my_video(
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     """The owner's new link waits for the admin; the live one stays meanwhile."""
-    parsed = _parse_or_422(body.url)
-    p = get_producer_or_404(db, user.producer_id, lock=True)
+    return send_video(db, user.producer_id, parse_video_or_422(body.url))
+
+
+def send_video(db: Session, producer_id: object, parsed: ParsedVideo) -> OwnerVideoOut:
+    """Also the owner's AI tools' save (services/mcp_owner_page_content.py)."""
+    p = get_producer_or_404(db, producer_id, lock=True)
     p.video_rejection_reason = None  # type: ignore[assignment]
     same_as_live = (
         p.video_verified_at is not None
@@ -170,7 +173,7 @@ def set_my_video(
             admin_digest.defer(admin_digest.APPROVE, f"סרטון חדש לאישור: {p.name}")
         except Exception as e:  # noqa: BLE001 — fire-and-forget, logged
             log.error("[VIDEO] digest line failed for %s: %s", p.id, e)
-    return _owner_view(p)
+    return owner_video_view(p)
 
 
 @router.delete("/producers/me/video", response_model=OwnerVideoOut)
@@ -181,12 +184,16 @@ def remove_my_video(
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     """Removing needs no review: it can only take content off the page."""
-    p = get_producer_or_404(db, user.producer_id, lock=True)
+    return drop_video(db, user.producer_id)
+
+
+def drop_video(db: Session, producer_id: object) -> OwnerVideoOut:
+    p = get_producer_or_404(db, producer_id, lock=True)
     _set_live(p, None)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
-    return _owner_view(p)
+    return owner_video_view(p)
 
 
 # --- admin -----------------------------------------------------------------
@@ -210,7 +217,7 @@ def list_pending_videos(
         pending = _video_out(p.video_pending_provider, p.video_pending_id)  # type: ignore[arg-type]
         if pending is None:
             continue
-        view = _owner_view(p)
+        view = owner_video_view(p)
         out.append(
             AdminVideoRow(
                 producer_id=str(p.id),
@@ -253,7 +260,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
             _page_path(p),
             test_cause=bool(p.is_test),
         )
-    return _owner_view(p)
+    return owner_video_view(p)
 
 
 @router.post(
@@ -283,27 +290,7 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
             body.reason,
             test_cause=bool(p.is_test),
         )
-    return _owner_view(p)
-
-
-@router.put("/admin/producers/{producer_id}/video", response_model=OwnerVideoOut)
-@limiter.limit("60/minute")
-def admin_set_video(
-    request: Request,
-    producer_id: UUID,
-    body: VideoLinkIn,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> OwnerVideoOut:
-    """An admin's link is approved as it is saved (the admin is the reviewer)."""
-    parsed = _parse_or_422(body.url)
-    p = get_producer_or_404(db, producer_id, lock=True)
-    _set_live(p, parsed)
-    _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
-    db.commit()
-    log.info("[VIDEO] admin set %s for %s by %s", parsed.url, p.id, user.id)
-    return _owner_view(p)
+    return owner_video_view(p)
 
 
 @router.delete("/admin/producers/{producer_id}/video", response_model=OwnerVideoOut)
@@ -320,4 +307,4 @@ def admin_remove_video(
     p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
-    return _owner_view(p)
+    return owner_video_view(p)

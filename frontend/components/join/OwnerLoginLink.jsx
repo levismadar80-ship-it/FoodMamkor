@@ -14,6 +14,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
+import { localePrefix } from "@/i18n/languages";
 
 /**
  * @param {{ children: import("react").ReactNode }} props The label, from the
@@ -31,7 +32,7 @@ export default function OwnerLoginLink({ children }) {
   }
   return (
     <Link
-      href={loginLinkFor("/producer/dashboard", locale === "en" ? "/en" : "")}
+      href={loginLinkFor("/producer/dashboard", localePrefix(locale))}
       data-testid="join-owner-login"
       className={`${box} focus-ring`}
     >

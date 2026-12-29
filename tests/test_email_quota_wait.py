@@ -30,7 +30,7 @@ def resend(monkeypatch):
 
     class Emails:
         @staticmethod
-        def send(_params):
+        def send(_params, _options=None):  # options: the SDK's Idempotency-Key
             answer = state["answers"].pop(0) if state["answers"] else None
             if answer is not None:
                 raise answer

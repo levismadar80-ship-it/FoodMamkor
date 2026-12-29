@@ -17,9 +17,14 @@
  *
  * A new page: add it to the role that opens it. A page with a parameter
  * takes a `path` that every seeded database has, or `api` + `href` for an id
- * that changes per database. Only when it cannot be opened in the E2E run does
- * it go to NOT_SCANNED, with the reason.
+ * that changes per database. A page that opens only from a personal link or
+ * with a row a run has to make goes to EXAMPLE_PAGES, a page that only sends
+ * the visitor on to REDIRECTS. NOT_SCANNED is for a page no built site opens.
  */
+import fs from "node:fs";
+import path from "node:path";
+
+export type Role = "guest" | "producer" | "consumer" | "admin";
 
 export type ScanEntry = {
   route: string;
@@ -28,6 +33,10 @@ export type ScanEntry = {
   /** A feed whose first stable row gives the id, and the address built from it. */
   api?: string;
   href?: (row: { id: string }) => string;
+  /** Where the browser stands once the page is up: a link page takes its token out of the address (MEH-3526). */
+  lands?: string;
+  /** Only text: there is nothing to focus or press on it. */
+  noControls?: boolean;
   /** Tab ids to open and scan too: a hidden panel is left out of the first scan. */
   tabs?: string[];
   /**
@@ -43,7 +52,7 @@ const at = (route: string): ScanEntry => ({ route });
 /** Scanned by a test of their own in the spec, which fails to load when one of them has none. */
 export const OWN_TEST: string[] = ["/", "/producers", "/producer/[id]", "/map", "/login", "/register"];
 
-export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEntry[]> = {
+export const SCANNED: Record<Role, ScanEntry[]> = {
   guest: [
     ...[
       "/contact",
@@ -142,6 +151,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/producer/dashboard/orders",
       "/producer/dashboard/orders/day",
       "/producer/dashboard/orders/new",
+      "/producer/dashboard/punch-card",
       "/producer/dashboard/qr-card",
       "/producer/dashboard/recipes",
       "/producer/dashboard/reviews",
@@ -188,36 +198,69 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
   ],
 };
 
-const FLAG_OFF = "a 404 in the E2E build, which runs with the rescue pilot off";
-const REDIRECT = "only redirects; the page it lands on is scanned";
-const DEV = "a developer page, not shown to anyone on the live site";
-const TOKEN = "needs a one-time token that a run would have to mint first";
+/** Written by backend/scripts/example_links.py in the nightly job «Every form (nightly)»: route, tab, address. */
+const EXAMPLES_FILE = path.join(__dirname, ".auth", "example-links.tsv");
+export const EXAMPLE_LINKS: Record<string, string> = Object.fromEntries(
+  (fs.existsSync(EXAMPLES_FILE) ? fs.readFileSync(EXAMPLES_FILE, "utf8") : "").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split("\t")),
+);
+
+/**
+ * Pages that open only in a run that made their example: a personal link, an
+ * order, a row of the demo owner, or the rescue pages, whose flag that job turns
+ * on. Everywhere else the page would be a 404 or «the link is not valid», so
+ * pagesOf() leaves them out there.
+ */
+export const EXAMPLE_PAGES: Record<Role, ScanEntry[]> = {
+  guest: [
+    "/rescue",
+    "/rescue/[offerId]",
+    "/join/rescue",
+    "/v/[token]",
+    "/draft-preview/[token]",
+    "/favorites/shared/[token]",
+    "/registration/[token]",
+    "/order/[id]",
+    "/producers/diet/[dietSlug]",
+    "/dev/viewport-home",
+  ].map(at).concat([
+    { route: "/dev/viewport", noControls: true },
+    { route: "/c/[token]", lands: "/claim" },
+    { route: "/claim/[token]", lands: "/claim" },
+    { route: "/owner-invite/[token]", lands: "/owner-invite" },
+  ]),
+  producer: [
+    "/producer/dashboard/rescue",
+    "/producer/dashboard/rescue/counter-card",
+    "/producer/dashboard/rescue/schedule",
+    "/producer/dashboard/events/[id]/edit",
+    "/producer/dashboard/experiences/[id]/edit",
+  ].map(at),
+  consumer: [{ route: "/staff-invite/[token]", lands: "/staff-invite" }], // the invited address is the demo consumer's
+  admin: [],
+};
+
+/** Playwright's test details of a page that needs its example: the nightly job runs `--grep @example`. */
+export const EXAMPLE = { tag: "@example" };
+
+/** The pages a role can open in this run. */
+export const pagesOf = (role: Role): Array<ScanEntry & { details?: typeof EXAMPLE }> => [
+  ...SCANNED[role],
+  ...(Object.keys(EXAMPLE_LINKS).length > 0 ? EXAMPLE_PAGES[role].map((entry) => ({ ...entry, details: EXAMPLE })) : []),
+];
+
+/** Pages that draw nothing and only send the visitor on. Spec 12 checks where each one lands. */
+export const REDIRECTS: Record<string, { from?: string; to: string; role: Role }> = {
+  "/my-group-buys": { to: "/my-orders", role: "consumer" },
+  "/messages": { to: "/about", role: "guest" },
+  "/p/[slug]": { from: "/p/ruach-hasadeh", to: "/ruach-hasadeh", role: "guest" },
+  "/producer/dashboard/followers": { to: "/producer/dashboard/insights", role: "producer" },
+  // Opens only right after a practice order is sent; a plain visit goes back to the form (MEH-4882).
+  "/producer/dashboard/orders/practice": { to: "/producer/dashboard/orders/preview", role: "producer" },
+};
+
+/** Opened by a test of its own in spec 12, as the owner of a business that is not approved yet. */
+export const PREVIEW_PAGE = { route: "/producer/dashboard/preview", as: "state-pending-owner@example.com" };
 
 export const NOT_SCANNED: Record<string, string> = {
-  "/rescue": FLAG_OFF,
-  "/rescue/[offerId]": FLAG_OFF,
-  "/join/rescue": FLAG_OFF,
-  "/producer/dashboard/rescue": FLAG_OFF,
-  "/producer/dashboard/rescue/counter-card": FLAG_OFF,
-  "/producer/dashboard/rescue/schedule": FLAG_OFF,
-  "/my-group-buys": REDIRECT,
-  "/messages": REDIRECT,
-  "/p/[slug]": REDIRECT,
-  "/producer/dashboard/followers": REDIRECT,
-  "/producer/dashboard/preview": "shows only to an owner whose business is not approved yet; the demo owner's is, and is sent on",
-  "/dev/components": DEV,
-  "/dev/viewport": DEV,
-  "/dev/viewport-home": DEV,
-  "/c/[token]": TOKEN,
-  "/v/[token]": TOKEN,
-  "/claim/[token]": TOKEN,
-  "/draft-preview/[token]": TOKEN,
-  "/favorites/shared/[token]": TOKEN,
-  "/owner-invite/[token]": TOKEN,
-  "/registration/[token]": TOKEN,
-  "/staff-invite/[token]": TOKEN,
-  "/order/[id]": "needs an order placed in the run, with its #t= token or its customer's login",
-  "/producers/diet/[dietSlug]": "a 404 until enough seeded businesses carry the diet",
-  "/producer/dashboard/events/[id]/edit": "needs an event of the demo owner, and the public feed holds every business's; /events/new scans the same EventForm, empty",
-  "/producer/dashboard/experiences/[id]/edit": "needs a workshop of the demo owner, and the public feed holds every business's; /experiences/new scans the same ExperienceForm, empty",
+  "/dev/components": "a developer catalogue that opens only under next dev; every built site answers 404",
 };

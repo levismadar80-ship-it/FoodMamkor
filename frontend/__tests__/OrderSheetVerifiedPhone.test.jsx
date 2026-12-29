@@ -231,6 +231,28 @@ describe("OrderSheet saved delivery address", () => {
     expect(readSavedDeliveryAddress(account)).toEqual(optIn ? destination : null);
   });
 
+  it("MEH-4467: the delivery details go out and are saved as part of the address, and come back once", async () => {
+    const { unmount } = renderSheet(deliveryMenu);
+    typeDestination();
+    fireEvent.change(screen.getByTestId("order-sheet-address-details"), { target: { value: "דירה 3, קוד 1234#" } });
+    fireEvent.click(screen.getByTestId("order-sheet-save-address"));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalledOnce());
+    const full = `${destination.address}, דירה 3, קוד 1234#`;
+    const [, sent] = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders");
+    expect(sent.delivery_address).toBe(full);
+    expect(sent).not.toHaveProperty("details");
+    expect(readSavedDeliveryAddress(account)).toEqual({ ...destination, address: full });
+    unmount();
+    forgetOrderDrafts();
+    renderSheet(deliveryMenu);
+    fireEvent.change(screen.getByTestId("order-sheet-address-details"), { target: { value: "ישן" } });
+    fireEvent.click(screen.getByTestId("order-sheet-use-saved-address"));
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue(full);
+    expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("");
+  });
+
   it("uses and deletes an account’s saved address only on request", async () => {
     saveDeliveryAddress(account, destination);
     const { unmount } = renderSheet(deliveryMenu);
@@ -241,6 +263,9 @@ describe("OrderSheet saved delivery address", () => {
     expect(screen.getByTestId("order-sheet-address")).toHaveValue(destination.address);
     expect(screen.getByTestId("order-sheet-city")).toHaveValue(destination.city);
     expect(screen.getByText(he.producer.detail.order_sheet.delivery_city_only)).toBeVisible();
+    expect(screen.getByTestId("order-sheet-address")).toHaveAccessibleDescription(
+      he.producer.detail.order_sheet.delivery_city_only,
+    );
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/product-orders/quote", expect.objectContaining({ delivery_city: destination.city })));
     for (const [url, payload] of vi.mocked(api.post).mock.calls) {
       if (url === "/product-orders/quote") {

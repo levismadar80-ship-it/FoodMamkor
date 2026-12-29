@@ -41,6 +41,7 @@ import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } f
 import { trackEvent } from "@/lib/analytics";
 import { coordsNavLinks, routeNavLink } from "@/lib/nav-links";
 import { offerUndo } from "@/lib/offer-undo";
+import { pointNameParts } from "@/lib/pickup-point-name";
 import { producerPath } from "@/lib/producer-path";
 import { showToast } from "@/lib/toast";
 import {
@@ -65,7 +66,7 @@ import VisitStopHours from "./VisitStopHours";
 export function routeStopFor(producer, location) {
   const point = panelPoint(producer, location);
   if (!isExactPoint(point) || !coordsNavLinks(point.lat, point.lng)) return null;
-  const place = [point.label, point.city || producer.city].filter(Boolean);
+  const { name, city } = pointNameParts({ label: point.label, city: point.city || producer.city });
   return {
     // The API serves no location id, so the point itself names the stop: a
     // shop and its market stand are two stops.
@@ -73,7 +74,7 @@ export function routeStopFor(producer, location) {
     producerId: String(producer.id),
     main: !isPickupPoint(point) && point.is_primary !== false,
     name: producer.name || "",
-    place: [...new Set(place)].join(" · "),
+    place: [name, city].filter(Boolean).join(" · "),
     lat: Number(point.lat),
     lng: Number(point.lng),
     path: producerPath(producer),

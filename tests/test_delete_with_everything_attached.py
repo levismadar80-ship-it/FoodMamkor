@@ -54,7 +54,11 @@ VALUES = {
         "address": lambda p, b: p.email,
     },
     # An open order refuses the deletion of its business (409, MEH-3262).
-    "product_orders": {"status": lambda p, b: "handed" if b.doomed else "pending"},
+    # A gift is a name and a phone together (product_orders_gift_check).
+    "product_orders": {
+        "status": lambda p, b: "handed" if b.doomed else "pending",
+        "gift_recipient_name": "נועה",
+    },
     "registrations": {"experience_id": None},
     "reports": {"target_kind": "business"}
     | dict.fromkeys(("recipe_id", "experience_id", "event_id", "group_buy_id")),

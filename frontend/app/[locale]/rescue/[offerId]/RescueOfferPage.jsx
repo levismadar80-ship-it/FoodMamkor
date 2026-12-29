@@ -114,7 +114,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <p className="sr-only" role="status">{t("offer_page.loading")}</p>
-        <SkeletonBlock as="div" className="h-[210px] w-full rounded-md" />
+        <SkeletonBlock as="div" watch className="h-[210px] w-full rounded-md" />
         <SkeletonBlock as="div" className="h-8 w-2/3 mt-5" />
       </Shell>
     );
@@ -145,7 +145,7 @@ export default function RescueOfferPage({ offerId }) {
           testIdPrefix="rescue-offer"
         />
       )}
-      <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -220,7 +220,7 @@ export default function RescueOfferPage({ offerId }) {
  *  state of the page is left without one. */
 function Shell({ t, children }) {
   return (
-    <div className="max-w-[1100px] mx-auto px-4 pt-5 pb-12">
+    <div className="max-w-7xl mx-auto px-4 pt-5 pb-12">
       <h1 className="sr-only">{t("section.title")}</h1>
       {children}
     </div>

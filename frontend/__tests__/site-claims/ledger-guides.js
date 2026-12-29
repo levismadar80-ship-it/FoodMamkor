@@ -27,6 +27,10 @@ const prepayNames = (/** @type {string} */ quoted) => {
 };
 
 export const GUIDE_CLAIMS = {
+  "long_wait.reading_site": { sha: "98352a2d2c56", noClaim: "a button's own state while it works" },
+  "long_wait.minute": { sha: "9aa180128f95", claims: [{ says: "a reading is cut by a minute", check: "vitest:__tests__/LongWaitNote.test.jsx::every read behind the line is cut by 60 s" }] },
+  "long_wait.each_part": { sha: "6f146aec48b9", claims: [{ says: "each part's reading is cut by a minute", check: "vitest:__tests__/LongWaitNote.test.jsx::every read behind the line is cut by 60 s" }] },
+  "long_wait.reading_part": { sha: "cc325cd16a30", claims: [{ says: "the number is the request being read, out of all of them", check: "vitest:__tests__/LongWaitNote.test.jsx::menu, three requests: counts the parts, and the minute is for each part" }] },
   "orders_guide.faq_shabbat_a": {
     sha: "7a855788a808",
     claims: [
@@ -423,10 +427,35 @@ export const GUIDE_CLAIMS = {
       } },
     ],
   },
+  "help.cancel.order_body": {
+    sha: "f61052bd66c6",
+    claims: [
+      { says: "after sending, the order's own page opens", check: "vitest:__tests__/OrderSheet.test.jsx::sends the request and lands on the status page with its token in the hash" },
+      { says: "the buyer can cancel on that page", check: "vitest:__tests__/OrderStatusPage.test.jsx::cancel asks first, then sends the token and shows the new state" },
+      { says: "the WhatsApp of the approval carries the link to it", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
+    ],
+  },
+  "orders_guide.after_steps.ready.body": {
+    sha: "1f6735628810",
+    claims: [
+      { says: "marking ready sends a WhatsApp", check: "pytest:tests/test_meh4113_ready_email.py::test_marking_ready_owes_an_account_buyer_the_whatsapp_and_no_email" },
+      { says: "an email instead, only when WhatsApp cannot reach a buyer with an account", check: "pytest:tests/test_meh4345_whatsapp_only_ready_closed.py::test_a_whatsapp_that_cannot_reach_her_falls_back_to_the_email" },
+      { says: "without an account there is no email", check: "pytest:tests/test_meh4345_whatsapp_only_ready_closed.py::test_a_guest_has_no_email_to_fall_back_to" },
+      { says: "a delivery has no such step", check: "pytest:tests/test_meh4034_delivery_no_ready.py::test_a_delivery_cannot_be_marked_ready" },
+    ],
+  },
+  "recommend.success_wants_update": {
+    sha: "a54482febd64",
+    claims: [
+      { says: "the update is an email, sent once the business has joined", check: "pytest:tests/test_business_suggestions.py::TestThankSuggester::test_happy_path_sends_and_stamps" },
+      { says: "and not before", check: "pytest:tests/test_business_suggestions.py::TestThankSuggester::test_409_when_the_business_is_not_registered_yet" },
+    ],
+  },
   // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.
   "orders_guide.more_courier_body": {
-    sha: "f4213e89216f",
+    sha: "e66706f8f98a",
     claims: [
+      { says: "the buyer's address and phone are in the email copy, and not in the WhatsApp one", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_delivery_copy_shows_the_address_and_phone_by_mail_only" },
       { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
       { says: "the owner can choose it", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::pickup at her address plus deliveries: a courier row changes to deliveries only" },
       { says: "nothing before the courier confirms", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
@@ -597,7 +626,7 @@ export const GUIDE_CLAIMS = {
     sha: "18a7d0b88363",
     claims: [
       { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
       { says: "delivery areas show under their days", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
     ],
   },
@@ -637,13 +666,13 @@ export const GUIDE_CLAIMS = {
     sha: "5ba4f8a2a8f0",
     claims: [
       { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
     ],
   },
   "guides.delivery_days.body.s21.i1": {
     sha: "08cb1a0f9e73",
     claims: [
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
       { says: "with several points the customer picks one, with its date, before WhatsApp", check: "vitest:__tests__/HandoverChooser.test.jsx::open: one row per option, soonest first, each with its date" },
       { says: "the WhatsApp message names the point and date", check: "vitest:__tests__/HandoverChooser.test.jsx::a row opens WhatsApp naming that point and date" },
       { says: "the example is the message the site writes", check: () => he.handover_choice.wa_pickup_dated.startsWith("אשמח להזמין לאיסוף ב״{place}״ ב{date}") },
@@ -696,6 +725,83 @@ export const GUIDE_CLAIMS = {
       { says: "an experience of a business not approved yet is not on the site", check: "pytest:tests/_test_experiences__p01.py::TestPublicVisibilityRequiresApprovedBusiness::test_pending_business_experience_absent_from_listing" },
       { says: "nor is its event", check: "pytest:tests/test_meh1161_event_producer_gate.py::TestListEventsProducerGate::test_pending_producer_event_hidden_from_anon" },
     ],
+  },
+  "guides.events_workshops.body.s7": { sha: "57c1d1e93a6b", noClaim: "a heading" },
+  "guides.events_workshops.body.s9": { sha: "1dc432f0078e", noClaim: "a heading" },
+  "guides.events_workshops.body.s8.i0": {
+    sha: "9bb3a7892550",
+    claims: [
+      { says: "a running event's row leads to its customer view", check: "vitest:__tests__/ManageEventsPage.test.jsx::each running event leads to its customer view; a cancelled or past one does not" },
+      { says: "and a workshop's row", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a running workshop leads to its customer view; a cancelled or past one does not" },
+      { says: "the owner cannot sign up from it", check: "vitest:__tests__/ItemPreview.test.jsx::the owner sees the strip and cannot sign up" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i1": {
+    sha: "439898def940",
+    claims: [
+      { says: "name, phone and email are enough: a visitor with no account signs up", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "a sign-up is for one to ten people", check: "pytest:tests/test_meh3315_party_size_attendance.py::test_party_size_is_one_to_ten" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i2": {
+    sha: "a14c5c10050b",
+    claims: [
+      { says: "the visitor gets a confirmation email", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "a reminder goes out the day before", check: "pytest:tests/test_meh3312_registration_reminder.py::test_tomorrows_event_reminds_each_registrant_once" },
+      { says: "also for each date of a workshop with dates", check: "pytest:tests/test_meh3441_session_signups.py::test_the_evening_before_a_date_its_sign_ups_are_reminded" },
+      { says: "the visitor can cancel by the link", check: "pytest:tests/test_meh2763_registrations.py::TestCancel::test_cancel_frees_the_spot_and_tells_the_owner_once" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i3": {
+    sha: "d41b8f2fb1b9",
+    claims: [
+      { says: "the sign-up form takes no payment", check: () => !Object.keys(he.registration.signup).some((k) => /^(pay|card)/.test(k)) },
+    ],
+  },
+  "guides.events_workshops.body.s8.i4": {
+    sha: "bebd64359872",
+    claims: [
+      { says: "a full event takes people onto its waitlist", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_full_event_puts_the_signup_on_the_waitlist" },
+      { says: "a freed place is offered to the first in line", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_cancel_offers_the_spot_to_the_first_waiting_once" },
+      { says: "the offer email says the place is not held", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_waitlist_emails_copy" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i5": {
+    sha: "9d00470bf520",
+    claims: [
+      { says: "with another sign-up method the site takes no sign-ups, so it has no one to mail or list", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_other_methods_take_no_site_signups" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i0": {
+    sha: "6d13163de3a4",
+    claims: [
+      { says: "each sign-up mails the owner", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "the mail says how many people", check: "pytest:tests/test_meh3315_party_size_attendance.py::test_the_owner_email_says_how_many_people" },
+      { says: "a cancellation tells the owner", check: "pytest:tests/test_meh2763_registrations.py::TestCancel::test_cancel_frees_the_spot_and_tells_the_owner_once" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i1": {
+    sha: "1674fda9ea73",
+    claims: [{ says: "new sign-ups are one of the things the overview lists as waiting", check: "vitest:__tests__/OwnerAttentionCard.test.jsx::3 items: fixed order, plurals, the top sign-up item only, each to its tool" }],
+  },
+  "guides.events_workshops.body.s10.i2": {
+    sha: "322cb87a1dc9",
+    claims: [
+      { says: "the row opens the list of sign-ups", check: "vitest:__tests__/RegistrationsList.test.jsx::open \u00d7 many: every row, a cancelled one marked \u00ab\u05d1\u05d5\u05d8\u05dc\u05d4\u00bb" },
+      { says: "the list downloads as a file", check: "vitest:__tests__/RegistrationsExport.test.jsx::open \u00d7 1: a Hebrew file Excel can read, named after the event" },
+      { says: "details go 30 days after the date", check: "pytest:tests/test_meh2763_registrations.py::TestPurge::test_signups_go_30_days_after_the_date" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i3": {
+    sha: "85d43c375f65",
+    claims: [
+      { says: "outside sign-ups take places on an event", check: "pytest:tests/test_meh4800_event_outside_signups.py::test_places_left_per_outside_count" },
+      { says: "and on one date of a workshop", check: "pytest:tests/test_meh3441_session_signups.py::TestSignupPerDate::test_the_owner_tally_of_one_date_fills_only_that_date" },
+    ],
+  },
+  "group_buys_guide.owner_codes_alt": {
+    sha: "2181ddf9be12",
+    claims: [{ says: "after the goal the card lists a code and a quantity per participant", check: "vitest:__tests__/GroupBuyPickupList.test.jsx::open with many: one row per code with its quantity, and a pair of buttons on each" }],
   },
   "guides.events_workshops.subtitle": {
     sha: "cf4d1766a6ee",
@@ -785,11 +891,12 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "49ab79fbac5a",
+    sha: "bba95e44afed",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
       { says: "the next order is for the same day a week later", check: "pytest:tests/test_meh3933_order_repeats.py::test_the_next_week_keeps_the_israel_hour_across_the_clock_change" },
+      { says: "a product sold until a date cannot repeat", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_product_with_a_last_day_is_not_repeated" },
     ],
   },
   "orders_guide.share_body": {
@@ -966,12 +1073,6 @@ export const GUIDE_CLAIMS = {
       { says: "an event order needs a quantity as well", check: "vitest:__tests__/PricingCalculator.test.jsx::no price without a batch yield, or without a quantity in an event order; empty and negative costs count as 0" },
     ],
   },
-  "guides.pricing_calculator.fields.units.label": {
-    sha: "52eb1aa52322",
-    claims: [
-      { says: "the costs of one batch are split over the units it yields", check: "vitest:__tests__/PricingCalculator.test.jsx::splits a batch: 120 ingredients and 90 min at 60/h for 12 cookies, 1 packaging, 50%" },
-    ],
-  },
   "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
   "process.matrix.intro": {
     sha: "c2588e350425",
@@ -1085,7 +1186,7 @@ export const GUIDE_CLAIMS = {
   "guides.events_workshops.preview": {
     sha: "0e13d512cf87",
     claims: [
-      { says: "the guide says what to fill in, how dates are set and what happens after a sign-up", check: () => { const { s0, s4, s6 } = he.guides.events_workshops.body; return s0.i1.startsWith("כתבו") && s0.i3.includes("מועדים") && Boolean(s4.i0) && s6.i3.includes("נרשם"); } },
+      { says: "the guide says what to fill in, how dates are set and what happens after a sign-up", check: () => { const { s0, s4, s9 } = he.guides.events_workshops.body; return s0.i1.startsWith("כתבו") && s0.i3.includes("מועדים") && Boolean(s4.i0) && s9.includes("נרשם"); } },
     ],
   },
   "guides.events_workshops.body.s0.i0": {

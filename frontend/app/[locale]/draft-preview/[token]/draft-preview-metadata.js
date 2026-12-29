@@ -20,6 +20,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { BRAND_NAME } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { cloudinaryOnly } from "../../claim/claim-metadata";
+import { languageOf } from "@/i18n/languages";
 
 const PREVIEW_TIMEOUT_MS = 3000;
 // ProducerClaimPreviewRequest / _draft_from_link cap the token at 2048 too.
@@ -80,7 +81,7 @@ export async function draftPreviewMetadata(params) {
       description,
       images: [{ url: image, width: 1200, height: 630 }],
       type: "website",
-      locale: locale === "en" ? "en_US" : "he_IL",
+      locale: languageOf(locale).ogLocale,
       siteName: BRAND_NAME,
     },
     twitter: {

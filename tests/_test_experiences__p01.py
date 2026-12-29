@@ -724,10 +724,15 @@ class TestPublicVisibilityRequiresApprovedBusiness:
     def test_owner_still_sees_her_own_while_business_pending(self, client, db):
         """The gate must not hide the host's work from the host."""
         host = _make_host(db, producer_status="pending")
+        host.producer.phone = "0501234567"
+        db.commit()
         ex = _make_experience(db, host, status="approved")
         resp = client.get(f"/experiences/{ex.id}", headers=auth_header(host))
         assert resp.status_code == 200
         assert resp.json()["id"] == str(ex.id)
+        # MEH-4316: her preview needs the phone behind the button, and no link.
+        assert resp.json()["host"]["producer_phone"] == "0501234567"
+        assert not resp.json()["host"].get("producer_id")
 
     def test_admin_still_sees_it_while_business_pending(self, client, db):
         host = _make_host(db, producer_status="pending")

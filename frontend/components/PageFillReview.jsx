@@ -55,9 +55,10 @@ function HoursText({ lines }) {
 }
 
 /**
- * @param {{ row: import("@/lib/page-fill").FillRow, categoryNames: Map<number, string> }} props
+ * @param {{ row: import("@/lib/page-fill").FillRow, categoryNames?: Map<number, string> }} props
+ *   Also the value of an offer under «תיאור העסק» (dashboard/TextOffers.jsx).
  */
-function RowValue({ row, categoryNames }) {
+export function RowValue({ row, categoryNames = new Map() }) {
   const t = useTranslations("page_fill");
   const tDay = useTranslations("opening_hours.weekdays");
   if (row.key === "categories" || row.key === "delivery") {

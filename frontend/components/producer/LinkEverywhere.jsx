@@ -6,8 +6,8 @@
  * Purpose:  MEH-3331 — «קישור אחד לכל מקום»: the places a business puts its
  *           page link once (Instagram bio, Facebook page button, Google
  *           profile, WhatsApp Business profile, and since MEH-2854 its own
- *           website). Each row: where, one how-to line, a copy button with a
- *           tracked link, and «עשיתי». The website row copies the HTML of our
+ *           website). A checklist: each row is a tick with the place's name, a
+ *           quiet copy with that place's own tracked link, and one how-to line. The website row copies the HTML of our
  *           badge (lib/share-post.js badgeSnippet) and shows the badge.
  * Touches:  browser localStorage (`mehamakor.link-everywhere.<producer id>`):
  *           which rows she ticked. A per-device reminder, not a record — a
@@ -15,18 +15,18 @@
  * Does NOT: count the visits (backend share_visits; the «קישורים ששיתפתם» row of TrafficSourcesCard.jsx), or
  *           build the link (lib/share-post.js trackedLink).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point).
- * History:  MEH-3331 (creation); MEH-2854 (website row + badge).
+ * History:  MEH-3331 (creation); MEH-2854 (website row + badge); MEH-4821
+ *           (ten wide buttons became a checklist, Sapir 26/12/2026).
  */
 
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Check } from "@phosphor-icons/react";
 import useCopied from "@/lib/use-copied";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
-import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -72,27 +72,19 @@ function PlaceRow({ place, slug, done, onToggle }) {
     });
 
   return (
-    <li data-testid={`link-place-${place}`} className="py-3 border-b border-border last:border-b-0">
-      <p className={`font-semibold ${done ? "text-fg-muted" : "text-text"}`}>{t(`${place}.label`)}</p>
-      <p className="text-sm text-fg-muted">{t(`${place}.how`)}</p>
+    <li data-testid={`link-place-${place}`} className="py-2 border-b border-border last:border-b-0">
+      <div className="flex items-center justify-between gap-2">
+        <Checkbox className="min-w-0 flex-1" checked={done} onChange={onToggle} data-testid={`link-done-${place}`}>
+          <span className={`font-semibold ${done ? "text-fg-muted" : "text-text"}`}>{t(`${place}.label`)}</span>
+        </Checkbox>
+        <Button variant="text" size="sm" className="shrink-0" onClick={copy} aria-label={`${t(copied ? "copied" : "copy")}: ${t(`${place}.label`)}`} data-testid={`link-copy-${place}`}>
+          <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
+        </Button>
+      </div>
+      <p className="ps-7 text-sm text-fg-muted">{t(`${place}.how`)}</p>
       {isSite && (
-        <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="mt-2" data-testid="link-website-badge" />
+        <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="ms-7 my-2" data-testid="link-website-badge" />
       )}
-      <ActionRow className="mt-2">
-        <Button variant="outlined" size="sm" onClick={copy} data-testid={`link-copy-${place}`}>
-          <CopyLabel copied={copied} label={t(isSite ? "website.copy" : "copy")} copiedLabel={t("copied")} />
-        </Button>
-        <Button
-          variant={done ? "secondary" : "text"} // never outlined: copying is the action here, this only marks it done
-          size="sm"
-          aria-pressed={done}
-          leadingIcon={done ? <Check size={16} aria-hidden="true" /> : undefined}
-          onClick={onToggle}
-          data-testid={`link-done-${place}`}
-        >
-          {t("done")}
-        </Button>
-      </ActionRow>
     </li>
   );
 }
@@ -116,7 +108,7 @@ export default function LinkEverywhere({ producer }) {
   return (
     <div data-testid="link-everywhere" className="mt-4 pb-5 border-b border-border">
       <Heading level={3} size={4}>{t("title")}</Heading>
-      <p className="text-sm text-fg-muted">{t("subtitle")}</p>
+      <p className="text-sm text-fg-muted">{t("subtitle")} {t("done_hint")}</p>
       <ul className="mt-2">
         {LINK_PLACES.map((place) => (
           <PlaceRow key={place} place={place} slug={producer.slug || ""} done={done.includes(place)} onToggle={() => toggle(place)} />

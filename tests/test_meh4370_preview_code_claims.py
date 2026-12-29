@@ -19,6 +19,7 @@ from conftest import auth_header, make_producer, make_user
 from app.database import SessionLocal
 from app.models import Producer, User
 from app.models.models import PhoneOtpToken
+from app.models.share_links import ShareLink
 from app.services import share_links
 from app.utils.clock import utc_now
 
@@ -203,9 +204,15 @@ def test_an_unknown_code_or_a_jwt_shape_gets_the_same_404(client, db, token):
     assert client.post(PREVIEW, json={"token": token}).status_code == 404
 
 
-def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypatch):
-    # Unchanged by MEH-4370: the «send me a new link» route reads claim codes
-    # only, so a preview code notifies no admin.
+@pytest.mark.parametrize(
+    "days_ago, claimed, told", [(1, False, 1), (400, False, 0), (1, True, 0)]
+)
+def test_new_link_request_from_a_lapsed_preview_tells_the_admin(  # noqa: PLR0913
+    client, db, monkeypatch, days_ago, claimed, told
+):
+    """MEH-4467: this test used to expect that nobody is told, while the page
+    answers «קישור חדש בדרך למייל». Not for a page that has an owner, nor for a
+    link that lapsed long ago."""
     sent = []
     monkeypatch.setattr(
         "app.routers.producer_claim.notify_admin_claim_link_requested",
@@ -214,10 +221,14 @@ def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypat
     admin = make_user(db, role="admin")
     p = _draft(db)
     code = _preview_code(client, admin, p.id)
+    db.query(ShareLink).update({"expires_at": utc_now() - timedelta(days=days_ago)})
+    if claimed:
+        make_user(db, email="has-4467@example.com").producer_id = p.id
+    db.commit()
     r = client.post("/producer-claim/new-link-request", json={"token": code})
     assert r.status_code == 200, r.text
     assert r.json() == {"ok": True}
-    assert sent == []
+    assert len(sent) == told
 
 
 # --- The WhatsApp code (Sapir 06/12/2026, «כן, קוד בחיבור») -----------------

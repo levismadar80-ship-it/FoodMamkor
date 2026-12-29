@@ -31,10 +31,10 @@ async function openDelete() {
     </NextIntlClientProvider>,
   );
   const trigger = await screen.findByRole("button", {
-    name: P.card.delete_aria_template.replace("{name}", NAME),
+    name: he.dashboard.producer.questions.menu_aria.replace("{item}", NAME),
   });
-  trigger.focus();
   fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("menuitem", { name: P.delete_confirm.confirm }));
   return { trigger, dialog: screen.getByRole("dialog") };
 }
 
@@ -63,7 +63,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
 
   // Each close test first puts focus inside the dialog, as a keyboard user's
   // Tab would: otherwise focus never left the trigger and "returned" is free.
-  it("closing returns focus to the row's delete button", async () => {
+  it("closing returns focus to the row's ⋮", async () => {
     const { trigger, dialog } = await openDelete();
     dialog.querySelector("button").focus();
     fireEvent.click(screen.getByRole("button", { name: P.delete_confirm.cancel }));
@@ -71,7 +71,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("Escape also returns focus to the row's delete button", async () => {
+  it("Escape also returns focus to the row's ⋮", async () => {
     const { trigger, dialog } = await openDelete();
     dialog.querySelector("button").focus();
     fireEvent.keyDown(window, { key: "Escape" });

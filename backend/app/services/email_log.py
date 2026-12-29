@@ -107,6 +107,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
     "order_change_accepted": True,
+    "order_buyer_thanks": True,  # MEH-4867
     "order_expired": True,
     "order_change_unanswered": True,
     "order_change": False,  # its deadline passes
@@ -228,6 +229,7 @@ CUSTOMER_DETAIL_KINDS = frozenset(
         "order_new_order",
         "order_buyer_cancelled",
         "order_change_accepted",
+        "order_buyer_thanks",
         "order_expired",
         "order_change_unanswered",
         "order_repeat_skipped_business",

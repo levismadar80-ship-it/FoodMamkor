@@ -35,10 +35,10 @@ export default function HomepageMiniMapSkeleton({ sectionRef = null } = {}) {
     <section
       ref={sectionRef}
       aria-label={t("aria")}
-      className="mt-6 mb-12 md:mt-12 md:mb-16 px-4 md:px-6"
+      className="mt-6 mb-12 md:mt-12 md:mb-16 px-4"
       data-testid="home-minimap"
     >
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-[78rem] mx-auto">
         <header className="mb-3 text-center">
           <SectionHeading>
             {t("dot_caption")}

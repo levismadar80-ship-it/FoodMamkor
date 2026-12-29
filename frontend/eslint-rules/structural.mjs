@@ -16,6 +16,7 @@
  *           scripts/checks/kept-page-motion-guard.sh). The six follow-up
  *           AST checks also supplement, not replace, the legacy scans.
  */
+import { splitLocale } from "../i18n/languages.js";
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
 function mentionsSlug(node) {
@@ -106,7 +107,7 @@ function isBarePath(node) {
   if (node.type === "ConditionalExpression") return isBarePath(node.consequent) || isBarePath(node.alternate);
   if (node.type === "CallExpression") return node.callee.name === "producerPath";
   const text = node.type === "TemplateLiteral" ? node.quasis[0].value.cooked : node.value;
-  return typeof text === "string" && text.startsWith("/") && !/^\/en(\/|$)/.test(text);
+  return typeof text === "string" && text.startsWith("/") && !splitLocale(text).prefix;
 }
 
 // MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss
