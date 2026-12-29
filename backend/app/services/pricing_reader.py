@@ -253,7 +253,7 @@ def _clean_answer(answer: Any) -> str | None:
     if not isinstance(answer, str):
         return None
     text = _EMOJI.sub("", answer).replace("!", ".").strip()
-    text = re.sub(r"\s+([.?,])", r"\1", re.sub(r"\.{2,}", ".", text))
+    text = re.sub(r"(?<!\s)\s+([.?,])", r"\1", re.sub(r"\.{2,}", ".", text))
     sentences = [s for s in _SENTENCE_END.split(text) if s.strip()][:3]
     out = ""
     for s in sentences:

@@ -56,7 +56,7 @@ _RANGE = re.compile(
     rf"|(?<![א-ת])({_DAY})[ \t]*[—–][ \t]*(?={_DAY}(?![א-ת])))"
 )
 _GAP = re.compile(r"[ \t]{2,}")
-_SPACE_BEFORE_MARK = re.compile(r"[ \t]+([.,!?:;])")
+_SPACE_BEFORE_MARK = re.compile(r"(?<![ \t])[ \t]+([.,!?:;])")
 
 
 def _plain(text: str) -> str:

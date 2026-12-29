@@ -51,7 +51,7 @@ _ENDS = {"footer", "nav", "form", "aside", "h1"}
 # Closing one of these ends the answer: what follows is another part of the page.
 _PARTS = {"main", "article", "section"}
 # A link that only opens something on the same page.
-_NOWHERE = re.compile(r"\s*(?:#|javascript:|$)", re.I)
+_NOWHERE = re.compile(r"^\s*(?:#|javascript:|$)", re.I)
 # Read at most this much: ten questions reach the owner (MAX_FAQS).
 _MAX_PAIRS = 60
 _RAW_ANSWER_MAX = 20_000
