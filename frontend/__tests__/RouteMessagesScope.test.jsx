@@ -39,6 +39,7 @@ import {
   routeMessages,
   routePageMessages,
   PAGE_NAMESPACES,
+  ROUTE_KEEPS,
   ROUTE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
   SERVER_ONLY_NAMESPACES,
@@ -419,5 +420,30 @@ describe("route message namespaces (MEH-4088)", () => {
     }
     expect(seen.size).toBeGreaterThan(100);
     expect(bad).toEqual([]);
+  });
+
+  // MEH-4467: source text on purpose, as above.
+  it.each(Object.entries(ROUTE_KEEPS))("%s reads only the parts it keeps", (route, keeps) => {
+    const dirs = route === "/" ? [] : routeDirs.filter((d) => `${key(d)}/`.startsWith(`${route}/`));
+    const seen = reach(route === "/" ? boundaryFiles(LOCALE) : dirs.flatMap(boundaryFiles));
+    const bad = [];
+    for (const f of seen) {
+      if (f.endsWith("client-messages.js")) continue;
+      const text = src.get(f).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+      for (const [ns, kept] of Object.entries(keeps)) {
+        const whole = new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text);
+        for (const k of Object.keys(he[ns]).filter((name) => !kept.includes(name))) {
+          if (new RegExp(`["'\`]${ns}\\.${k}\\b`).test(text) || (whole && new RegExp(`["'\`]${k}\\b`).test(text))) {
+            bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
+          }
+        }
+        // A key built at run time cannot be checked here.
+        if (new RegExp(`["'\`]${ns}\\.(\\$\\{|["'\`])`).test(text)) bad.push(`${path.relative(ROOT, f)}: ${ns}.<built>`);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(100);
+    expect(bad).toEqual([]);
+    const got = routeMessages(route)(he);
+    for (const [ns, kept] of Object.entries(keeps)) expect(Object.keys(got[ns]).sort(), ns).toEqual([...kept].sort());
   });
 });

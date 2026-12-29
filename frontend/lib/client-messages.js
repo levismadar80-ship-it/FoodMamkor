@@ -555,8 +555,35 @@ export const CUSTOMER_PAGE_ROUTES = ["[slug]", "producer/[id]", "v/[token]", "dr
 export const CUSTOMER_PAGE_OMITS = { group_buys: ["dashboard"], rescue: ["dashboard"] };
 export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
 
+/**
+ * MEH-4467: the parts of a big namespace the home page and the listing pages
+ * read. A whole namespace also carries the offer page, the owner's forms and
+ * the order page: 21 KB gzipped of the home page's own HTML (28/12/2026).
+ * A key read outside a kept part fails RouteMessagesScope.test.jsx.
+ * @type {Record<string, Record<string, string[]>>}
+ */
+export const ROUTE_KEEPS = {
+  "/": {
+    experiences: ["new"],
+    favorites: ["button", "guest"],
+    group_buys: ["delivery", "friday_delivery", "holiday_banner", "list"],
+    map: ["applied", "chip_scroll", "errors", "filter", "homepage_mini", "producer_card"],
+    order_status: ["when_day", "when_delivery", "when_pickup_no_address", "when_shipping"],
+    recipes: ["card"],
+    rescue: ["home", "reason", "row"],
+    reviews: ["invite_later", "invite_title", "write_cta"],
+  },
+  producers: {
+    group_buys: ["delivery"],
+    map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],
+  },
+};
+
 /** @param {string} route @param {Record<string, any>} picked */
 function trimForRoute(route, picked) {
+  for (const [ns, paths] of Object.entries(ROUTE_KEEPS[route] ?? {})) {
+    if (ns in picked) picked[ns] = pickSubtrees(picked[ns], paths);
+  }
   if (!CUSTOMER_PAGE_ROUTES.includes(route)) return picked;
   for (const [ns, keys] of Object.entries(CUSTOMER_PAGE_OMITS)) {
     if (ns in picked) picked[ns] = Object.fromEntries(Object.entries(picked[ns]).filter(([k]) => !keys.includes(k)));
