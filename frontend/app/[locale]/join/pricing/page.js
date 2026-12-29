@@ -218,7 +218,7 @@ export default async function PricingPage({ params }) {
         {/* ── Joining during the launch: about every business reading this now, so it stays open ── */}
         <section className={`${CARD} mb-12 w-fit sm:mb-16`} data-testid="pricing-early">
           <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
-          <SectionHeading size="content" className="mb-2 text-primary-dark">{t("early_title")}</SectionHeading>
+          <SectionHeading size="content" className="mb-2">{t("early_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
         </section>
 
@@ -242,7 +242,7 @@ export default async function PricingPage({ params }) {
         >
           <Prohibit size={24} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <SectionHeading size="content" className="mb-1 text-primary-dark">{t("never_title")}</SectionHeading>
+            <SectionHeading size="content" className="mb-1">{t("never_title")}</SectionHeading>
             <p className="leading-relaxed text-text/85">{t("never_body")}</p>
           </div>
         </section>

@@ -445,7 +445,7 @@
           "farmer_declaration": "The produce I will offer through Mehamakor is produce that I grew on my own plot only."
         },
         "actions": {
-          "next": "Next →",
+          "next": "Next",
           "back": "Previous step",
           "submit": "Join",
           "submitting": "Submitting…",

@@ -150,7 +150,7 @@ export default function BadgesExplainer() {
               data-testid={`badges-group-${evidence}`}
               className="scroll-mt-24 mt-10 sm:mt-12"
             >
-              <SectionHeading size="content" className="mb-2 text-primary">
+              <SectionHeading size="content" className="mb-2">
                 {t(`groups.${evidence}.heading`)}
               </SectionHeading>
               <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">

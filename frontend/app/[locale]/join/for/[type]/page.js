@@ -65,6 +65,8 @@ async function typeBusinesses(entry) {
 }
 
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
+// The arrow already says it is a link, so no line under it.
+const ARROW_LINK_CLASS = LINK_CLASS.replace("underline underline-offset-4", "no-underline hover:underline focus-visible:underline underline-offset-4");
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** What stands beside the title: the screen that shows this type's shop. */
@@ -149,7 +151,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
         ))}
       </dl>
       <p className="mt-8">
-        <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
+        <Link href="/join" className={ARROW_LINK_CLASS} data-testid="join-type-back">
           {tShared("more_link")}
           <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
         </Link>

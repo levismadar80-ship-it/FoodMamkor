@@ -585,7 +585,8 @@ band, the closing CTA band) keep their own h2.
   `/events`, `/group-buys`) is `kind="page"` on the page's own cream, no photo band.
 
 `tone` picks the ink: `default` (`text-text`, every page; the join, help and
-guide titles were green until 29/12/2026) or `onDark` (the hub band). A business,
+guide titles were green until 29/12/2026, and «כל בית עסק כאן» was half gold) or
+`onDark` (the hub band). Section headings on a cream page are `text-text` too. A business,
 event, experience, group buy or recipe page is `kind="page"`: its title is 32px
 at every width (Airbnb, Etsy and Eventbrite keep listing titles at 26–40px).
 

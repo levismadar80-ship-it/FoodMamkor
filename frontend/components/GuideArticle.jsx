@@ -161,7 +161,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <Sub
           key={key}
-          className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
+          className="relative font-headline-md mt-8 mb-2 text-text text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
@@ -379,7 +379,7 @@ export default async function GuideArticle({
 
         {related.length > 0 ? (
           <nav aria-labelledby="related-guides-heading" className="mt-14 sm:mt-16" data-testid="related-guides">
-            <SectionHeading id="related-guides-heading" size="content" className="mb-4 text-primary">
+            <SectionHeading id="related-guides-heading" size="content" className="mb-4">
               {t("related_heading")}
             </SectionHeading>
             {/* Design pass 3 (10/12): one short row per guide (title and read
@@ -393,7 +393,7 @@ export default async function GuideArticle({
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
                     <div className="min-w-0 flex-1">
-                      <Heading level={3} size={4} className="text-primary-dark">
+                      <Heading level={3} size={4}>
                         {tAll(`guides.${g.nsKey}.title`)}
                       </Heading>
                       <span className="block text-xs text-accent mt-0.5">
