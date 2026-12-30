@@ -504,7 +504,12 @@ def list_producers(
         )
         _facet_header(cached, page.facets)
         return cached
-    found = search_businesses(db, filters, as_typed=as_typed)
+    found = search_businesses(
+        db,
+        filters,
+        as_typed=as_typed,
+        log_search=not is_bot_user_agent(request.headers.get("user-agent")),
+    )
     results, total_count = found.rows, found.total
     if response is not None:
         # MEH-4562: the query the rows are for, when a misspelt word was
