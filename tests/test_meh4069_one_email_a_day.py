@@ -271,7 +271,8 @@ def test_an_email_that_failed_does_not_count(week, db):
     assert not email_one_a_day.got_one_today(db, dana.email, _at(1, 9))
 
 
-def test_a_put_off_email_is_still_the_same_email_to_resend(week, db):
+@pytest.mark.parametrize("retried_after", [timedelta(minutes=10), timedelta(hours=5)])
+def test_a_put_off_email_is_still_the_same_email_to_resend(week, db, retried_after):
     """The process died after the send and before its commit: the row is still
     pending and its own log row holds it. Resend forgets a key after 24 hours."""
     dana = week.customer()
@@ -286,7 +287,7 @@ def test_a_put_off_email_is_still_the_same_email_to_resend(week, db):
         )
     )
     db.commit()
-    product_order_outbox.dispatch_due(db, now=_at(1, 9) + timedelta(minutes=10))
+    product_order_outbox.dispatch_due(db, now=_at(1, 9) + retried_after)
     db.refresh(row)
     assert row.outcome == "pending" and week.mailbox == []
     assert _at(2, 7) < row.send_after < _at(1, 9) + timedelta(hours=24)

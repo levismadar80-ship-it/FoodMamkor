@@ -85,14 +85,15 @@ def review_request_due_today(db: Session, user_id: Any, now: datetime) -> bool:
 
 # Under the 24 hours Resend remembers an idempotency key: a process that died
 # between the send and its commit leaves a pending row whose own log row holds
-# it here, and the retry must still be seen as the same email.
+# it here, and the retry must still be seen as the same email. Counted from when
+# the row was due, not from now: the retry can come hours after the first try.
 PUT_OFF_BY = timedelta(hours=23)
 
 
 def put_off(
     db: Session, row: ProductOrderNotification, order: ProductOrder, now: datetime
 ) -> bool:
-    """True when `row` can wait and was moved to about this hour tomorrow. Not
+    """True when `row` can wait and was moved to about its hour tomorrow. Not
     an attempt; a message about the order itself is never moved."""
     if row.kind not in CAN_WAIT:
         return False
@@ -101,5 +102,5 @@ def put_off(
         return False
     if not got_one_today(db, str(buyer.email), now):
         return False
-    row.send_after = now + PUT_OFF_BY  # type: ignore[assignment]
+    row.send_after = row.send_after + PUT_OFF_BY  # type: ignore[assignment]
     return True
