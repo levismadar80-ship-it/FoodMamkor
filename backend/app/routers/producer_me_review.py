@@ -2,7 +2,8 @@
 Module:    producer_me_review
 Purpose:   The steps that put an owner's page in front of an admin, under
            /producers/me: WhatsApp phone verification (OTP), the kashrut
-           certificate request, the review-invite link, and submit-for-review.
+           certificate request, the review-invite link, submit-for-review, and
+           the one question asked after it.
 Does NOT:  Decide the review outcome (routers/admin.py) or edit the profile
            fields themselves (routers/producer_me.py).
 Split out of producer_me.py (MEH-3266); the code is moved verbatim.
@@ -44,6 +45,8 @@ from app.schemas.schemas import (
     OtpConfirmIn,
     ReviewInviteLinkOut,
 )
+from app.schemas.site import StepAnswerIn
+from app.services.admin_digest import defer_shop_answer
 from app.services.auth_notifications import notify_admin_new_producer
 from app.services.submission_confirmation import send_submission_confirmation
 from app.services.producer_risk import score_producer  # MEH-2602
@@ -767,3 +770,17 @@ def submit_for_review(
         ),
     )
     return {"detail": "החנות שלכם נשלחה לבדיקה"}
+
+
+@router.post("/answer", status_code=204, response_model=None)
+@limiter.limit("5/hour")
+def send_step_answer(
+    request: Request,
+    body: StepAnswerIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> None:
+    """MEH-4467: «מה היה קשה או לא ברור?», one line in the admin's morning email."""
+    producer = get_producer_or_404(db, user.producer_id)
+    defer_shop_answer(db, body.place, body.text, shop=str(producer.name))
+    db.commit()

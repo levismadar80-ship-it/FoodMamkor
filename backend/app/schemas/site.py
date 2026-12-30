@@ -13,9 +13,10 @@ import datetime as dt
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 from pydantic import (
+    AfterValidator,
     BaseModel,
     EmailStr,
     Field,
@@ -854,3 +855,23 @@ class NameCheckOut(BaseModel):
     """GET /producer-name-check (MEH-3086) — at most three matches."""
 
     matches: list[NameMatch]
+
+
+# --- MEH-4467: one optional question at the end of a step ---
+STEP_ANSWER_MAX = 500
+
+
+def _step_answer(value: str) -> str:
+    return (sanitize_text(value, max_length=STEP_ANSWER_MAX) or "").strip()
+
+
+StepAnswer = Annotated[
+    str, Field(max_length=STEP_ANSWER_MAX), AfterValidator(_step_answer)
+]
+
+
+class StepAnswerIn(BaseModel):
+    """Body of POST /producers/me/answer: «מה היה קשה או לא ברור?»."""
+
+    place: Literal["shop_opened"]
+    text: StepAnswer = Field(min_length=1)

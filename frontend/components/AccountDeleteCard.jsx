@@ -170,7 +170,7 @@ export default function AccountDeleteCard() {
             id="danger-reason"
             label={<>{t("reason_label")} <OptionalMark /></>}
             helperText={t("reason_help")}
-            maxLength={SHARED.field_max.AnswerIn.text}
+            maxLength={SHARED.field_max.StepAnswerIn.text}
             rows={2}
             value={reason}
             onChange={(/** @type {any} */ e) => setReason(e.target.value)}

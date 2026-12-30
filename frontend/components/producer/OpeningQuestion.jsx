@@ -30,13 +30,15 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import Textarea from "@/components/ui/Textarea";
 
 const KEY = "mehamakor.opening_question.";
-const ANSWER_MAX = SHARED.field_max.AnswerIn.text;
+const ANSWER_MAX = SHARED.field_max.StepAnswerIn.text;
 
 /** @param {{ producerId: string }} props */
 export default function OpeningQuestion({ producerId }) {
   const t = useTranslations("dashboard.producer.opening_question");
+  const tDash = useTranslations("dashboard.producer");
   const tErr = useTranslations("error");
   const key = `${KEY}${producerId}`;
+  // eslint-disable-next-line no-restricted-syntax -- the dashboard renders only after the client has auth, so nothing server-painted changes (as in OrdersIntroCard.jsx)
   const done = useStoredValue(useCallback(() => window.localStorage.getItem(key) === "1", [key]), true);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -89,8 +91,8 @@ export default function OpeningQuestion({ producerId }) {
         />
         {error && <InlineMessage>{error}</InlineMessage>}
         <ActionRow>
-          <Button type="submit" size="sm" disabled={!text.trim() || sending}>{t("send")}</Button>
-          <Button variant="outlined" size="sm" onClick={close}>{t("later")}</Button>
+          <Button type="submit" size="sm" disabled={!text.trim() || sending}>{tDash("orders.actions.send")}</Button>
+          <Button variant="outlined" size="sm" onClick={close}>{tDash("orders.intro.later")}</Button>
         </ActionRow>
       </form>
     </Card>

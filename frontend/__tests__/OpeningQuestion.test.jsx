@@ -9,6 +9,8 @@ vi.mock("@/lib/api", () => ({ default: { post: (...args) => post(...args) } }));
 
 const { default: OpeningQuestion } = await import("@/components/producer/OpeningQuestion");
 const S = he.dashboard.producer.opening_question;
+const SEND = he.dashboard.producer.orders.actions.send;
+const LATER = he.dashboard.producer.orders.intro.later;
 
 const ask = (producerId = "p1") =>
   render(
@@ -28,9 +30,9 @@ describe("OpeningQuestion", () => {
   it("sends what was typed, thanks, and is not asked again on this device", async () => {
     post.mockResolvedValue({});
     const { unmount } = ask();
-    expect(button(S.send)).toBeDisabled();
+    expect(button(SEND)).toBeDisabled();
     fireEvent.change(field(), { target: { value: " אזורי המשלוח " } });
-    fireEvent.click(button(S.send));
+    fireEvent.click(button(SEND));
     expect(await screen.findByRole("status")).toHaveTextContent(S.thanks);
     expect(post).toHaveBeenCalledWith("/producers/me/answer", { place: "shop_opened", text: "אזורי המשלוח" });
     unmount();
@@ -40,7 +42,7 @@ describe("OpeningQuestion", () => {
 
   it("«לא עכשיו» closes it for this business only, and sends nothing", () => {
     const { container, unmount } = ask();
-    fireEvent.click(button(S.later));
+    fireEvent.click(button(LATER));
     expect(container).toBeEmptyDOMElement();
     expect(post).not.toHaveBeenCalled();
     unmount();
@@ -52,9 +54,9 @@ describe("OpeningQuestion", () => {
     post.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     ask();
     fireEvent.change(field(), { target: { value: "התמונות" } });
-    fireEvent.click(button(S.send));
+    fireEvent.click(button(SEND));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(field()).toHaveValue("התמונות");
-    await waitFor(() => expect(button(S.send)).toBeEnabled());
+    await waitFor(() => expect(button(SEND)).toBeEnabled());
   });
 });

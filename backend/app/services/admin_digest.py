@@ -101,6 +101,27 @@ def defer_in(db: Session, section: str, line: str) -> None:
     )
 
 
+# MEH-4467: one optional question at the end of a step; every answer is read here.
+STEP_ANSWERS = {
+    "account_deleted": "מחיקת חשבון, למה עזבו",
+    "shop_opened": "פתיחת חנות, מה היה קשה או לא ברור",
+}
+
+
+def defer_shop_answer(db: Session, place: str, answer: str, shop: str) -> None:
+    """An owner's answer, with her shop's name, in the caller's transaction."""
+    if answer:  # nothing but spaces or tags is no answer
+        defer_in(db, CHECK, f"{STEP_ANSWERS[place]} ({shop}): {answer}")
+
+
+def defer_reason_for_leaving(answer: str | None) -> None:
+    """After the account is gone, in a session of its own (`defer` never
+    raises), so a lost answer cannot make a finished deletion look failed.
+    DO NOT add who left: the form promises the answer comes without a name."""
+    if answer:
+        defer(CHECK, f"{STEP_ANSWERS['account_deleted']}: {answer}")
+
+
 def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
     from app.services.admin_pending_reminder import find_overdue
 

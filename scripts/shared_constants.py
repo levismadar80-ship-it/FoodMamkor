@@ -442,8 +442,10 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ProducerRecipeBase": ("title",),
     },
     "app.schemas.page_fill": {"PageFillIn": ("text",)},
-    "app.schemas.one_question": {"AnswerIn": ("text",)},
-    "app.schemas.site": {"BioGenerateIn": ("sells", "area", "special")},
+    "app.schemas.site": {
+        "BioGenerateIn": ("sells", "area", "special"),
+        "StepAnswerIn": ("text",),
+    },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.community": {
         "ReviewReportCreate": ("details", "reporter_email"),

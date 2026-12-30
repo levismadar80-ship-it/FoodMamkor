@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.models import User
-from app.schemas.one_question import Answer
+from app.schemas.site import StepAnswer
 from app.services import email_change_guard, oauth_verifiers
 
 # The admin door's texts are unchanged (MEH-2585). The self-service door gets
@@ -135,7 +135,7 @@ class AccountDeleteRequest(BaseModel):
     password: str | None = Field(None, max_length=256)
     id_token: str | None = Field(None, max_length=8192)
     # MEH-4467: «למה אתם עוזבים?», optional; reaches the admin with no name.
-    reason: Answer | None = None
+    reason: StepAnswer | None = None
 
 
 def _linked_providers(user: User) -> list[tuple[str, Callable[[str], Any]]]:

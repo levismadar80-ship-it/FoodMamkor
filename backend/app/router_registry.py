@@ -62,7 +62,6 @@ from app.routers import (
     producer_draft_preview,
     producer_me,
     producer_me_analytics,
-    producer_me_answer,  # MEH-4467
     producer_me_locations,
     producer_me_order_destinations,  # MEH-4432
     producer_me_review,
@@ -138,7 +137,6 @@ def _include_producer_me(app: FastAPI) -> None:
     """One /producers/me prefix, four files by area so each can be read whole."""
     app.include_router(producer_me.router)
     app.include_router(producer_me_analytics.router)
-    app.include_router(producer_me_answer.router)
     app.include_router(producer_me_review.router)
     app.include_router(producer_me_locations.router)
     app.include_router(catalog_connections.router)
