@@ -116,10 +116,7 @@ import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { SkeletonDashboardPage } from "@/components/Skeleton";
-import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ProfileNotReady from "./ProfileNotReady";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
@@ -232,22 +229,6 @@ function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) 
       onReseed?.();
       setFillKey((/** @type {number} */ k) => k + 1);
     }, () => {});
-}
-
-/** The page before the shop's details are here: loading, or a failed read. */
-function ProfileNotReady({ failed, onRetry }) {
-  const t = useTranslations("dashboard.producer");
-  if (!failed) return <SkeletonDashboardPage label={t("loading_data")} />;
-  return (
-    <div className="max-w-5xl mx-auto px-4 py-16">
-      <Card padding="lg" data-testid="edit-load-error" className="text-center">
-        <InlineMessage className="mb-3">{t("section_errors.profile")}</InlineMessage>
-        <Button variant="primary" size="sm" onClick={onRetry}>
-          {t("section_errors.retry_cta")}
-        </Button>
-      </Card>
-    </div>
-  );
 }
 
 function EditPageInner() {
