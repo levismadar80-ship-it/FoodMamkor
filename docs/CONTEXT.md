@@ -77,8 +77,8 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 ### Authority model (ADR-016: GREEN / YELLOW / RED)
 
 - **GREEN (low risk):** docs-only, copy, i18n, single-file deps, tests, CI YAML without behavior change. Claude Code end-to-end authority. Sapir reviews PR only.
-- **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. Plan approval + execute end-to-end with per-chunk summary. Sapir reviews PR.
-- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge. Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
+- **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. A queue card runs end-to-end; without a card, a plan and her `go` first.
+- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. A queue card runs autonomously with the proof obligations of ADR-032 §2 and inside its hard stops (§3); without a card, chunk by chunk, each waiting for her `go` (`.claude/rules/workflow.md`). Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
 
 Default when uncertain: ask before granting authority. Never silently upgrade GREEN → YELLOW or YELLOW → RED.
 
@@ -132,7 +132,7 @@ Every schema change goes through an Alembic revision. Risky changes (DROP COLUMN
 - Lazy edits with `// ... existing code ...` markers; no full-file returns.
 - Atomic edits per file (one edit per file per turn).
 - Build verification BEFORE push.
-- Push/merge authority follows the risk tier (§6, ADR-016 + ADR-032) — RED waits for `go` per chunk.
+- Push/merge authority follows the risk tier (§6, ADR-016 + ADR-032) — RED without a queue card waits for `go` per chunk.
 - PR descriptions end with `Closes MEH-XX`.
 - Branch: `feature/meh-XXX-slug` off `staging`.
 

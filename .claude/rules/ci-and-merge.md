@@ -40,9 +40,8 @@ a PR.** Measurements and stories:
 
 ## /ultrareview gate
 
-PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · refactor של
-`main.py` / `MapClient.jsx` / `ProducerDetail.jsx` / `models.py` → `/ultrareview`
-לפני merge (ידני, CLI). אסור על PR טריוויאלי.
+Not required (Sapir 25/12): a model reviews only money, sign-in, privacy and
+data, by testing.md «Rule 5a». Sapir may still run `/ultrareview` herself.
 
 ---
 
@@ -245,8 +244,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Open as a draft; write the full body
-    (every evidence line the guards read) and add every label, `run-e2e`
-    included; then mark it ready, which starts one run (only the light legs
+    (every evidence line the guards read) and add every label except
+    `merge-queue` (rule 38: last); then mark it ready, which starts one run (only the light legs
     without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
     draft (MEH-4226), so never wait for an E2E result before marking ready; the
     rule-40 quote is a body edit after it. After that, edit the body or labels

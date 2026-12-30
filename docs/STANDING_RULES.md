@@ -248,9 +248,8 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 ## Messages to businesses
 
 The approved wordings, banned phrases, fact sheet and channels are in
-`.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
-`SKILL.md` holds the workflow); they win over this list.
-These are the cross-cutting rules:
+`.agents/skills/mehamakor-daily-outreach/references/messages.md`; they win over this list.
+Cross-cutting rules:
 
 - **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
   removal line goes only at the end of the first message, never after the
@@ -258,10 +257,11 @@ These are the cross-cutting rules:
 - **No emoji, ever (01/12)**, even where a skill allows one.
 - **No «!» either (29/11).**
 - **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
-- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
-- **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
-  personal number; use the business channels (WhatsApp Business, Instagram
-  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
+- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11),
+  except the 30-day review link in wording 12 (29/12).
+- **WhatsApp outreach only from 09:00 Israel time (30/11).** Use the business
+  channels (WhatsApp Business, Instagram mehamakor, Facebook page «מהמקור»);
+  from her personal number only Sapir herself sends (04/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.

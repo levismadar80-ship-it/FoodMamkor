@@ -7,7 +7,7 @@
 ### הבדיקה
 
 ```
-- [ ] 1. בכרום של ספיר: mehamakor.co.il/he/admin/producers, סינון סטטוס «טיוטות» (חיפוש תחת «כל הסטטוסים» לא מוצא טיוטות)
+- [ ] 1. במחבר האדמין (`admin_search_businesses`, `admin_get_business`). כשהוא לא מחובר, דרך השרשור «לנהל את Chrome»: mehamakor.co.il/he/admin/producers, סינון סטטוס «טיוטות» (חיפוש תחת «כל הסטטוסים» לא מוצא טיוטות)
 - [ ] 2. לכל טיוטה: «מחכה לבעלים» / «נקלט, בהשלמה», «קישור נשלח ב-…», «בתוקף עד …», «כפילות?»
 - [ ] 3. טיוטה שנקלטה: GET /api/admin/producers/{id} מתוך הדף (Bearer מה-localStorage) → owner.name, owner.email, declared_at
 - [ ] 4. לבדוק גם «ממתינים» ו«נדחו» לאותם עסקים

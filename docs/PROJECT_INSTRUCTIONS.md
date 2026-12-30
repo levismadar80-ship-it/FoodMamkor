@@ -1,6 +1,6 @@
 # Claude project instructions — the source Sapir pastes from
 
-**Last reviewed:** 2026-12-28 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
+**Last reviewed:** 2026-12-30 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
 
 The block below is the text of the Claude project's instructions. **Edit it here,
 in a PR, then paste it into the project.** Never edit the pasted copy first:
@@ -68,6 +68,7 @@ LOCK (שינוי רק ב-ADR חדש)
 - DoD: CI gate + Deploy gate ירוקים, ו-Full checks אחרי merge-queue; ל-UI צילומי 375/1440 שקראת, בתיקיית הראיות ב-Drive עם קישור ב-PR (לא בריפו, MEH-3534)
   בעצמך (אין בדיקה ידנית שלי בנייד); CHANGELOG/HANDOFF ב-PR docs נפרד.
 - קופי חדש למשתמשות — מאושר מילה במילה על ידי לפני שנכנס לקוד.
+  חוץ מטקסט ממשק שגרתי (תווית, כפתור, שגיאה) בניסוח שאתרים גדולים משתמשים בו (9/12).
 - פיצ'ר UI חדש — מחקר מיקום לפני קוד (workflow.md כלל 37); אני בוחרת מיקום.
 - נתקעת אחרי 2 ניסיונות — עוצרת ומתארת. כל טענה על קוד עם file:line.
 - Chrome שלי: רק השרשור «לנהל את Chrome» משתמש בו. כל שרשור אחר שולח לו את
