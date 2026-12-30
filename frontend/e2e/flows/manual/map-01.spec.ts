@@ -158,7 +158,7 @@ test.describe("manual › the assistant is in the top bar of /map (map-quality P
     await expect(shell.getByTestId("map-legend-panel")).toBeVisible();
     await page.goto("/");
     await expect(assistantEntry(page)).toHaveCount(1, FIRST_PAINT);
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_HE, exact: true })).toHaveCount(1);
   });
 
   // MT:PR3:3 — `/en/map`: the same button, named in English.
@@ -166,8 +166,8 @@ test.describe("manual › the assistant is in the top bar of /map (map-quality P
     desktopOnly(info, "desktop row only (MT:PR3:3)");
     await stubExternal(page);
     await gotoMap(page, "/en/map");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_EN, exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_HE, exact: true })).toHaveCount(0);
   });
 });
 

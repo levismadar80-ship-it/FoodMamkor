@@ -38,14 +38,14 @@ describe("the assistant on a phone (MEH-4821)", () => {
   it("the button beside the search opens the site assistant", () => {
     render(intl(<><AssistantButton /><ChatWidget /></>));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_open_label }));
+    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_word }));
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
     expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "header", about: "site" });
   });
 
   it("on a business page the same button opens it about that business", () => {
     render(intl(<><AssistantButton askBusiness={(from) => openBusinessChat(BUSINESS, from)} /><ChatWidget /></>));
-    fireEvent.click(screen.getByRole("button", { name: he.chat.business.find_ask }));
+    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_word, description: he.chat.business.find_ask }));
     expect(screen.getByRole("dialog", { name: businessTitle })).toBeInTheDocument();
     expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "header", about: "business" });
   });

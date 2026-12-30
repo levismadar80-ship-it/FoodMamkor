@@ -858,7 +858,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     const { unmount } = render(<Header />);
     const button = screen.getByTestId("header-assistant");
     expect(button.className).not.toMatch(/(?:^|\s)(?:max-)?(?:sm|md|lg|xl):hidden\b/);
-    expect(button).toHaveAccessibleName(/launcher_open_label/);
+    expect(button).toHaveAccessibleName(/launcher_word/);
     unmount();
     for (const path of ["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"]) {
       pathnameRef.current = path;

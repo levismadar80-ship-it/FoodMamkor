@@ -26,9 +26,11 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function AssistantButton({ askBusiness, className = "" }) {
   const t = useTranslations("chat");
+  // The name is the word on the button, so «press עוזרת» works by voice (WCAG
+  // 2.5.3); the longer sentence describes it.
   const label = askBusiness ? t("business.find_ask") : t("launcher_open_label");
   return (
-    <FloatingShape as={Pressable} type="button" aria-haspopup="dialog" aria-label={label} title={label}
+    <FloatingShape as={Pressable} type="button" aria-haspopup="dialog" aria-label={t("launcher_word")} title={label}
       data-replay-tap="" // a tap before React runs is kept (MEH-4467)
       // iOS does not focus a tapped button; the chat returns focus here on close.
       onClick={(event) => {
