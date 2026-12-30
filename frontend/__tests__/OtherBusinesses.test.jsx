@@ -8,7 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key) }));
 vi.mock("@/components/ProducerCard", () => ({
-  default: ({ producer, referrer }) => <div data-testid={`card-${referrer}`}>{producer.id}</div>,
+  default: ({ producer, referrer, statedCategory }) => <div data-testid={`card-${referrer}`} data-stated={String(statedCategory)}>{producer.id}</div>,
 }));
 vi.mock("@/components/FadeInSection", () => ({
   default: ({ children, as: _as, ...rest }) => <section {...rest}>{children}</section>,
@@ -42,6 +42,14 @@ describe("OtherBusinesses (MEH-2592)", () => {
     expect(screen.getByText("producer.detail.sections.similar.heading")).toBeInTheDocument();
     expect(screen.queryByText("producer.detail.sections.nearby.heading")).toBeNull();
     expect(screen.getAllByTestId("card-similar")).toHaveLength(3);
+  });
+
+  it("the cards leave out the category only when the line above names it", () => {
+    const { unmount } = render(<OtherBusinesses producer={producer} similarProducers={list("s", 3)} nearbyProducers={list("n", 1)} />);
+    for (const card of screen.getAllByTestId(/^card-/)) expect(card).toHaveAttribute("data-stated", "1");
+    unmount();
+    render(<OtherBusinesses producer={producer} similarProducers={[]} nearbyProducers={list("n", 4)} />);
+    for (const card of screen.getAllByTestId("card-nearby")) expect(card).toHaveAttribute("data-stated", "undefined");
   });
 
   // The similar read filters by category only, so the line under the heading
