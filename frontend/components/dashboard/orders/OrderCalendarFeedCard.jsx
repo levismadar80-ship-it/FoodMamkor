@@ -18,13 +18,13 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, Copy } from "@phosphor-icons/react";
+import { CalendarPlus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import CopyLine from "@/components/ui/CopyLine";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
@@ -35,18 +35,19 @@ import { showToast } from "@/lib/toast";
 function FreshLink({ url }) {
   const t = useTranslations("dashboard.producer.orders.feed");
   const tCommon = useTranslations("common");
-  const copy = async () => {
-    if (await copyText(url)) showToast.success(t("copied"));
-  };
+  const tShare = useTranslations("share");
+  const tMessage = useTranslations("dashboard.producer.share_message");
   return (
     <div className="space-y-2" data-testid="orders-feed-link">
       <p className="text-sm font-semibold text-text">{t("link_label")}</p>
-      {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
-      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
+      <CopyLine
+        value={url}
+        testId="orders-feed"
+        labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tMessage("copy_failed") }}
+        // The toast says where to paste it, which the check mark cannot.
+        onCopied={() => showToast.success(t("copied"))}
+      />
       <ActionRow>
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
-          {t("copy")}
-        </Button>
         <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
           {tCommon("add_to_google_calendar")}
         </Button>

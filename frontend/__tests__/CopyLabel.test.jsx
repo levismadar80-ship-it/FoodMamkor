@@ -64,7 +64,7 @@ describe("a real copy button uses it", () => {
     render(<VanityLinkCard slug="shaked" />);
     const button = screen.getByTestId("vanity-copy");
     fireEvent.click(button);
-    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByTestId("vanity-copy-failed")).toBeTruthy();
     expect(icon(button)).toBe("copy");
   });
 });
