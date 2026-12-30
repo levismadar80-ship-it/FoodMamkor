@@ -169,6 +169,18 @@ describe("OrderSheet", () => {
     expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
   });
 
+  // MEH-4467, on a real iPhone: with the words loose in the grey button Safari
+  // kept the old drawing when the sum came, and it read «חת הבקשה 5!».
+  it("the send button's words are in one layer, before the sum and after it", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet();
+    const words = await screen.findByTestId("order-sheet-send-label");
+    expect(words.textContent).not.toContain("56");
+    expect(words).toHaveClass("will-change-transform");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
+    expect(screen.getByTestId("order-sheet-send-label")).toBe(words);
+  });
+
   it("shows the server's total and the disclosure lines before sending", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
