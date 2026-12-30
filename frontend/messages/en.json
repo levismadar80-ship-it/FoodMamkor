@@ -11184,12 +11184,11 @@
     },
     "products": {
       "diet_offers": {
-        "found": "Going by what you wrote, {count, plural, one {one product} other {# products}} may be missing a tag.",
+        "found": "{count, plural, one {One product} other {# products}} may be missing a tag.",
         "open": "Show suggestions",
-        "note": "The tag appears next to the product, and your business is included in the matching search filter. Tick only what is true of the product.",
-        "you_wrote": "You wrote: “{words}”",
-        "means": "The tag means: {meaning}",
-        "tick": "Tick “{tag}”",
+        "note": "Going by what you wrote. Tick only what is true.",
+        "quote": "“{words}”",
+        "tick": "Tick",
         "tick_aria": "Tick “{tag}”: {name}",
         "not_right": "Doesn’t fit",
         "not_right_aria": "The tag “{tag}” doesn’t fit: {name}",
