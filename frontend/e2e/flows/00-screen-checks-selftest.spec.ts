@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
@@ -689,5 +690,41 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+/** Sapir 30/12: is there a rule for when a button stands at the side and when in the middle. */
+test.describe("loneButtonPlaceChecks self-test", () => {
+  const WIDE = "Main button alone, not full width on a phone";
+  const SIDE = "Button alone, not on the side of its text";
+  const main = (css = "") => `<button style="background:#2e6853;color:#fff;border-radius:24px;border:0;min-height:44px;padding:0 20px;${css}">שמירה</button>`;
+  const text = (css = "") => `<button style="background:none;border:0;min-height:44px;padding:0;${css}">הוסיפו אירוע</button>`;
+  const card = (body: string, css = "") => `<div style="padding:16px;${css}"><p style="margin:0 0 12px">פרטים של העסק</p>${body}</div>`;
+  const centred = (body: string) => `<div style="display:flex;justify-content:center">${body}</div>`;
+  const CASES: [string, number, string, string[]][] = [
+    ["a short main button on a phone", 390, card(main()), [WIDE]],
+    ["the same button full width", 390, card(main("width:100%")), []],
+    ["the same short button on a computer", 1280, card(main()), []],
+    ["a centred button under text at the side, on a computer", 1280, card(centred(main())), [SIDE]],
+    ["a centred text button under text at the side", 390, card(centred(text())), [SIDE]],
+    ["a text button at the side of its text", 390, card(text()), []],
+    ["a centred button under centred text", 1280, card(centred(main()), "text-align:center"), []],
+    ["a button at the side under centred text", 1280, card(`<div style="text-align:start">${main()}</div>`, "text-align:center"), [SIDE]],
+    ["«show more» in the middle of a list", 390, card(centred(text().replace("<button", "<button data-show-more"))), []],
+    ["two buttons in a row", 390, card(`<div style="display:flex;gap:8px">${main()}${text()}</div>`), []],
+    ["a button beside its text", 390, `<div style="display:flex;gap:8px;padding:16px"><p>פרטים</p>${main()}</div>`, []],
+  ];
+  for (const [what, width, body, found] of CASES) {
+    test(`${what}: ${found.length ? "flagged" : "clean"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await load(page, doc(body));
+      expect((await loneButtonPlaceChecks(page)).out.map((f) => f.checkName)).toEqual(found);
+    });
+  }
+
+  test("screenChecks reports it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, doc(card(main())));
+    expect((await screenChecks(page, "lone-place")).problems.join("\n")).toContain(WIDE);
   });
 });
