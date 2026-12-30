@@ -41,12 +41,13 @@ const browser = (name) => ({
             async click() { clicked += ":" + selector; log("click " + selector); },
             async fill(value) { log("fill " + selector + "=" + value); },
             async waitFor() {},
+            async focus() { log("focus " + selector); },
             async evaluate() { log("show " + selector); },
             async boundingBox() { return { x: 10, y: 20, width: 20, height: 40 }; },
           });
           return {
             context: () => context,
-            async addInitScript(fn, arg) { log(arg ? "built " + JSON.stringify(arg) : "frame will crash"); },
+            async addInitScript(fn, arg) { log(arg ? "built " + JSON.stringify(arg) : String(fn).includes("visualViewport") ? "keyboard ready" : "frame will crash"); },
             async close() { log("tab closed"); },
             async route(matches, h) {
               routes.push([matches, h]);
@@ -111,7 +112,7 @@ const browser = (name) => ({
             async waitForLoadState() {},
             async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("__builtUnread") && env.STUB_UNREAD) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos" + (env.STUB_PHOTOS ? " " + askAboutPhotos(fn) : "")); },
             async waitForTimeout() {},
-            async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); },
+            async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); if (String(fn).includes("visualViewport")) log("keyboard opens"); },
             locator: (selector) => ({ first: () => steps(selector) }),
             mouse: {
               async move(x, y) { log("move " + x + "," + y); },
@@ -329,6 +330,18 @@ test("`crash frame` is armed before the page opens, and an unbroken page is neve
   assert.match(runState(t, "/map crash frame", { STUB_NO_CRASH: "1" }).shots[0].error, /the frame did not fail/);
   const next = capture(t, "Screenshot pages: /map\nScreenshot state: /map crash frame\nScreenshot state: /map click #go").lines;
   assert.deepEqual(next, ["frame will crash", "photos", "shot one screen", "storage cleared", "tab closed", "click #go", "photos", "shot one screen", "photos", "shot whole page"]);
+});
+
+test("`keyboard on` is ready before the page opens, goes to its field, and is a phone's only", (t) => {
+  const line = '/map at 390 click #go keyboard on [data-testid="city"] show .hint';
+  const { shots, steps } = runState(t, line);
+  assert.deepEqual(shots.map((s) => [s.browser, s.state, s.error]), [["webkit", line.replace("/map ", ""), null]]);
+  assert.deepEqual(steps, ["keyboard ready", "click #go", 'focus [data-testid="city"]', "keyboard opens", "show .hint", "photos", "shot one screen"]);
+  for (const wide of ["", "at 1280 "]) {
+    for (const s of runState(t, `/map ${wide}keyboard on #city`).shots) assert.match(s.error, /needs a phone's width/);
+  }
+  const next = capture(t, "Screenshot pages: /map\nScreenshot state: /map at 390 keyboard on #city\nScreenshot state: /map click #go").lines;
+  assert.ok(next.indexOf("tab closed") > 0 && next.indexOf("tab closed") < next.indexOf("click #go"), "the next picture gets a tab with no keyboard");
 });
 
 test("an answer step with broken JSON is reported", (t) => {
