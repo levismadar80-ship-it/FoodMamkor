@@ -83,7 +83,7 @@ vi.mock("@/components/LocationModalLazy", () => ({
 }));
 
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
-vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, HALF: 45 }));
+vi.mock("@/components/MapBottomSheet", () => ({ default: ({ children }) => <div data-testid="sheet">{children}</div>, PEEK: 14, HALF: 45 }));
 // MEH-2506: a marker that renders the origin tag it is handed, so where the
 // mobile tag goes (into the filter bar's strip) is checkable.
 vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({
@@ -91,7 +91,9 @@ vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({
     <div data-testid="filter-chips-bar" data-counted={listParams ? "yes" : "no"}>{originTag}</div>
   ),
 }));
-vi.mock("@/app/[locale]/map/components/MapCardList", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/map/components/MapCardList", () => ({
+  default: ({ filtered }) => <span data-testid="card-list" data-offers-reset={filtered ? "yes" : "no"} />,
+}));
 // MapPane owns the GPS crosshair. Stubbed to a button firing its real
 // onGpsClick prop, because that — not the sort select — is the path by which a
 // GPS fix overwrites a city origin: PR 1's trigger deliberately does NOT
@@ -481,5 +483,18 @@ describe("which map lists get numbers in the filter panel", () => {
     filterState = state;
     await renderMap();
     for (const bar of screen.getAllByTestId("filter-chips-bar")) expect(bar).toHaveAttribute("data-counted", counted);
+  });
+});
+
+// MEH-4467: the sheet's first line offers «כל בתי העסק» when filters left
+// nothing, so its list must not offer the same button again right under it.
+describe("the way out of an empty filtered map is offered once on a phone", () => {
+  it("the desktop list offers it; the list inside the sheet does not", async () => {
+    filterState = { hasActiveFilters: true };
+    await renderMap();
+    const inSheet = within(screen.getByTestId("sheet")).getByTestId("card-list");
+    expect(inSheet).toHaveAttribute("data-offers-reset", "no");
+    const others = screen.getAllByTestId("card-list").filter((list) => list !== inSheet);
+    expect(others.map((list) => list.dataset.offersReset)).toEqual(["yes"]);
   });
 });
