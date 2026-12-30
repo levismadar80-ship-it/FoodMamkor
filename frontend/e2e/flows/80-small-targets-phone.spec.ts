@@ -9,6 +9,9 @@
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
  *           On the public pages also headingSpaceChecks: a heading nearer to
  *           the block above it than to its own content fails.
+ *           On the public and owner pages also loneButtonPlaceChecks: a main
+ *           button alone under a text is full width, and any lone button
+ *           stands on the side of that text (Sapir 30/12/2026).
  * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
@@ -17,6 +20,7 @@
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
+import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { sweepPages } from "../sweep-pages";
@@ -47,6 +51,11 @@ async function expectNoSmallTarget(page: Page, path: string, baseURL: string | u
   expect(out.filter((f) => f.check === 3).map((f) => f.detail), `small targets on ${path}`).toEqual([]);
 }
 
+async function expectLoneButtonsInPlace(page: Page, path: string): Promise<void> {
+  const { out } = await loneButtonPlaceChecks(page);
+  expect(out.map((f) => `${f.checkName}: ${f.detail}`), `buttons alone under a text on ${path}`).toEqual([]);
+}
+
 /** How tall the unbroken strip through the link's middle is where a finger hits the link itself. */
 async function hitHeight(link: Locator): Promise<number> {
   await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -74,6 +83,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       // Same visit, second measure (Sapir 27/12: «עכשיו בעונה» 5px under the green band).
       const { out } = await headingSpaceChecks(page);
       expect(out.map((f) => f.detail), `headings pressed under the block above on ${path}`).toEqual([]);
+      await expectLoneButtonsInPlace(page, path);
     });
   }
 
@@ -93,6 +103,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       await answerOrderSeen(page);
       await expectNoSmallTarget(page, path, baseURL);
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
+      await expectLoneButtonsInPlace(page, path);
     });
   }
 

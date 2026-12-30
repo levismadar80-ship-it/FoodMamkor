@@ -515,7 +515,8 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
     const change = screen.getByTestId("phone-verify-change");
     expect(change.getAttribute("href")).toBe("/producer/dashboard/edit#contact-channels");
-    expect(change.textContent).toBe(T("change_number"));
+    expect(change.textContent).toBe("choice_disclosure.change");
+    expect(change.getAttribute("aria-label")).toBe(T("change_number"));
   });
 
   it("the number stays on the card after the code is sent", async () => {

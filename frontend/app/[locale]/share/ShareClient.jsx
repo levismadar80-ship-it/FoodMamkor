@@ -25,7 +25,7 @@ export default function ShareClient({ line = false }) {
   const t = useTranslations("share_page");
   if (line) {
     return (
-      <div id="share" data-testid="recommend-share" className="mt-6 text-center scroll-mt-24">
+      <div id="share" data-testid="recommend-share" className="mt-6 scroll-mt-24">
         <ShareSiteActions layout="line" />
       </div>
     );
