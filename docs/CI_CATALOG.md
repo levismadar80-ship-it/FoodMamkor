@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-38 workflows · 36 פעילים · 2 כבויים ב-GitHub · 18 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
+39 workflows · 37 פעילים · 2 כבויים ב-GitHub · 18 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -66,6 +66,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `changelog.yml` | Update CHANGELOG | עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31). | push → staging רק כשקבצים מסוימים השתנו | 1 | — | לא | — | כבוי ב-GitHub |
+| `lint-cache.yml` | Lint results for PRs | בודק את הקוד של staging ב-ESLint ושומר את התוצאות, כדי ש-PR יבדוק רק את הקבצים ששינה (בערך 10 דקות פחות). | push → staging רק כשקבצים מסוימים השתנו | 1 | לא | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `release-check.yml` | Release check | כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה. | תזמון `37 * * * *` UTC<br>ידני | 1 | לא | לא | ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת | פעיל |
@@ -203,7 +204,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`e2e-self-skip-guard.sh`](../scripts/checks/e2e-self-skip-guard.sh) | Hold the two things about the E2E self-skip ratchet that the frontend lint job cannot: (1) the ratchet's own self-test runs on every PR; (2) a PR does not raise a number in its baseline unless it also changes the ratchet or its lint config. | Repo guards |
 | [`e2e-self-skip-ratchet.mjs`](../scripts/checks/e2e-self-skip-ratchet.mjs) | Fail when more E2E specs can skip themselves and pass without checking anything; the count may only go down (MEH-3520). | `pr-checks.yml` |
 | [`e2e-unroute-all-guard.sh`](../scripts/checks/e2e-unroute-all-guard.sh) | Fail when an E2E spec calls `unrouteAll`, which also removes the stubs the shared fixture installed (MEH-3880). | Repo guards |
-| [`eslint-ratchet.mjs`](../scripts/checks/eslint-ratchet.mjs) | Fail when a gated ESLint rule has more findings than its frozen baseline; the counts may only go down (MEH-3160). | `pr-checks.yml` |
+| [`eslint-ratchet.mjs`](../scripts/checks/eslint-ratchet.mjs) | Fail when a gated ESLint rule has more findings than its frozen baseline; the counts may only go down (MEH-3160). | `lint-cache.yml`, `pr-checks.yml` |
 | [`exception-lists-guard.sh`](../scripts/checks/exception-lists-guard.sh) | Fail when an exception list (a baseline, an allowlist) is not registered in exception-lists.tsv, or when the guard that reads it passes a line that allows something nobody does any more. | Repo guards |
 | [`existing-solution-guard.sh`](../scripts/checks/existing-solution-guard.sh) | FAIL a pull request that changes product code and whose body has no `Existing solution:` line saying what was checked before the code was written: the library's own docs, source and changelog, a web search, a maintained package (workflow rule 45, Sapir 30/11:… | Repo guards |
 | [`expiry-register-check.sh`](../scripts/checks/expiry-register-check.sh) | Warn before something in docs/ACCESS.md §9 expires (domains, tokens, yearly figures), so renewing it never depends on memory. | Repo guards |
@@ -231,7 +232,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`lighthouserc.cjs`](../scripts/checks/lighthouserc.cjs) | Fail when a page is slower or heavier than its performance budget, measured by Lighthouse on a phone profile (MEH-2749). | `e2e.yml`, `post-deploy-checks.yml` |
 | [`linear-close-line-guard.sh`](../scripts/checks/linear-close-line-guard.sh) | A pull-request body that names a card only with `Refs MEH-N` (no `Closes`) must also carry a `Remaining:` line saying what is still open on that card — workflow rule 36 (Sapir 09/12: «למה linear לא מעודכן עם הקוד»; about two thirds of 40 merged PRs said Refs,… | Repo guards |
 | [`link-check-budget-guard.sh`](../scripts/checks/link-check-budget-guard.sh) | Run the self-test of scripts/link-check.mjs, so the crawl after a staging deploy stays a small sample and not the whole site (MEH-2864). | Repo guards |
-| [`lint-ratchet.mjs`](../scripts/checks/lint-ratchet.mjs) | Fail when Knip finds more unused files, exports or dependencies than the frozen baseline (MEH-1868). | `pr-checks.yml` |
+| [`lint-ratchet.mjs`](../scripts/checks/lint-ratchet.mjs) | Fail when Knip finds more unused files, exports or dependencies than the frozen baseline (MEH-1868). | `lint-cache.yml`, `pr-checks.yml` |
 | [`live-site-contract-guard.sh`](../scripts/checks/live-site-contract-guard.sh) | FAIL a pull request whose server takes away something the site that is live now still asks for. | Repo guards |
 | [`live_security_headers.py`](../scripts/checks/live_security_headers.py) | After a deploy, confirm the LIVE site still sends the security headers frontend/next.config.js sets (CSP, HSTS, frame, sniff, referrer) on the HTML and that the API answers with the backend set too. tests/test_meh2750_security_headers.py pins the backend in… | `post-deploy-checks.yml` |
 | [`long-dash-guard.sh`](../scripts/checks/long-dash-guard.sh) | No long dash (—) in text a person reads: the message files, the Hebrew strings in the frontend code and in the server's emails and errors. | Repo guards |
