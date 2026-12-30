@@ -207,6 +207,7 @@ export default function CancelRegistrationClient({ token }) {
               label: busy ? t("cancelling") : t(confirm),
               onClick: cancel,
               disabled: busy,
+              danger: true,
               testid: "registration-cancel-confirm",
             }
       }

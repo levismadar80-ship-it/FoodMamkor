@@ -998,6 +998,22 @@ logo stay its own.
 `e2e/flows/102-top-bottom-bars-match.spec.ts` compares the two bars on the page and
 lists what differs on purpose.
 
+**One place per button, on every page (Sapir, 29/12/2026).**
+- The assistant opens from the top bar, beside the search, at every width; from 1280px
+  the word «עוזרת» stands beside its icon. It never floats: a floating button covered
+  the sign-up button while scrolling. On home on a phone it sits in the green band.
+- Share stands beside the heart on the cover of a business, recipe, event and workshop
+  (`EntityCover`).
+- A button that cancels, leaves or stops is red, on a page opened from an email too
+  (`StatusPage` `primary.danger`).
+- Delete never stands beside a daily control: a list's rare actions are behind the ⋮
+  (`AdminRowMenu touch`), and a row taken off a list that is not saved yet leaves
+  «ביטול» in its place (`ui/RemovedRow`).
+- A long form is saved from where you stand: after the first change `SubmitCancelRow`
+  floats at the bottom with the save alone, and at the end of the form «ביטול» is back.
+- In the owner's lists the create button ends the title's row (`ui/PageHeader`), and
+  goes under the title when a phone has no room; «עריכה» and the ⋮ end each item's row.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no

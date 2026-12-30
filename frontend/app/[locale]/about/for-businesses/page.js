@@ -175,7 +175,7 @@ export default async function FaqForBusinessesPage({ params }) {
               (join.cta), so the two join links carry different labels on purpose.
               MEH-1489: auth-state-aware (producer -> dashboard, admin -> hidden). */}
           <p className="mt-6">
-            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={`${JOIN_CTA} w-full md:w-auto`}>
+            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={JOIN_CTA}>
               {t("cta")}
             </BusinessCtaLink>
           </p>

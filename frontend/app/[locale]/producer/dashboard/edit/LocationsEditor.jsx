@@ -46,7 +46,6 @@ import {
   Pencil,
   Plus,
   Star,
-  Trash,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -79,6 +78,7 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
+import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { pointNameParts } from "@/lib/pickup-point-name";
 
@@ -628,6 +628,7 @@ export default function LocationsEditor({
 }
 
 function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary }) {
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …», the one key of the ⋮
   const t = useTranslations("settings.locations");
   const cityLabel = useCityLabel();
   // MEH-2429: at 375 the name, "קבעו כראשי" and two 16px icons shared one
@@ -677,14 +678,12 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
         >
           <Pencil size={18} />
         </IconButton>
-        <IconButton
-          onClick={onDelete}
-          busy={deleting}
-          label={t("delete_aria")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
-        >
-          <Trash size={18} />
-        </IconButton>
+        {/* Rare and final, so behind the ⋮ as in the owner's other lists (29/12). */}
+        <AdminRowMenu
+          touch
+          ariaLabel={tQ("menu_aria", { item: loc.label || kindLabel })}
+          items={[{ key: "delete", label: t("delete_aria"), onSelect: onDelete, tone: "danger", disabled: deleting }]}
+        />
       </div>
     </div>
   );

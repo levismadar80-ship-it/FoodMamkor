@@ -215,6 +215,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       />
     );
 
+  const canCalendar = !preview && !isOver;
   const infoRow = "flex items-center gap-3 px-4 py-3";
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-green-50 text-primary grid place-items-center";
 
@@ -233,7 +234,22 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       <EntityCover
         imageUrl={event.image_url || event.owner_image_url}
         alt={event.title}
-        actions={<SaveButton itemType="event" itemId={event.id} itemName={event.title} />}
+        actions={(
+          <>
+            <SaveButton itemType="event" itemId={event.id} itemName={event.title} />
+            {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
+            {!preview && (
+              <ShareButton
+                variant="overlay"
+                subject="event"
+                url={pageUrl}
+                title={event.title}
+                city={event.city}
+                category={eventCategoryLabel(tEvents, event.category, "event", locale)}
+              />
+            )}
+          </>
+        )}
         testIdPrefix="event"
       />
 
@@ -323,36 +339,25 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 </p>
               </div>
             )}
-            {/* MEH-4821: the phone's chat button steps aside for the sign-up. */}
+            {/* MEH-2468: add-to-calendar under the sign-up. Share is on the cover (29/12). */}
+            {(cta || canCalendar) && (
             <div className="border-t border-border p-4 space-y-3" data-chat-hide={cta ? "" : undefined}>
               {cta}
-              {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
-                  buttons with icons (Luma, Eventbrite). */}
-              {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
-              {!preview && (
-              <div className="flex flex-wrap gap-3" data-testid="event-actions">
-                <ShareButton
-                  variant="outline"
-                  subject="event"
-                  url={pageUrl}
-                  title={event.title}
-                  city={event.city}
-                  category={eventCategoryLabel(tEvents, event.category, "event", locale)}
-                />
-                {!isOver && (
+              {canCalendar && (
+                <div className="flex" data-testid="event-actions">
                   <Button
                     type="button"
                     onClick={() => downloadIcs(event, { url: pageUrl })}
                     data-testid="event-add-to-calendar"
-                    variant="outlined" size="sm" className="flex-1"
+                    variant="outlined" size="lg" className="flex-1"
                   >
                     <CalendarPlus size={18} aria-hidden="true" />
                     {t("add_to_calendar")}
                   </Button>
-                )}
-              </div>
+                </div>
               )}
             </div>
+            )}
           </div>
         </aside>
 

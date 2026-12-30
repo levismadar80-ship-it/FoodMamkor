@@ -20,26 +20,21 @@ import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 
 /**
- * ChatWidget — the site's AI assistant: its panel at every width, and from md
- * up a floating button in the bottom-end corner.
+ * ChatWidget — the panel of the site's AI assistant.
  *
- * Launcher (md and up): a 48px circle with the site's one AI mark, Sparkle
- *   (docs/DESIGN.md «Icons»), 24px from the bottom and the inline end
- *   (MEH-1135: logical, so it follows the locale), above the cookie banner
- *   through --cookie-banner-h. Clean: no X, no badge, no dot.
- * Phone (MEH-4821, Sapir 25/12): no floating button. It covered the list and
- *   sat on top of the bottom bar's cart, and it stepped aside on so many
- *   screens that it had no steady place. Now the assistant is one round button
- *   beside the search on every page (components/AssistantButton.jsx), plus a
- *   row with words in the search screen and in the account menu. They ask this
- *   widget to open through lib/business-chat.js. History of the phone button:
- *   MEH-1410, MEH-2499, MEH-2835.
+ * No launcher of its own, at any width (Sapir 29/12: one fixed place on the
+ *   whole site). The assistant is one round button beside the search in the
+ *   header (components/AssistantButton.jsx), plus a row with words in the search
+ *   screen and in the account menu. They ask this widget to open through
+ *   lib/business-chat.js. Until 29/12 a computer had a floating button in the
+ *   corner on most pages and the header's on the rest: it lay over sign-up
+ *   buttons and hearts, and nobody could learn where it is. Before that, on a
+ *   phone: MEH-1410, MEH-2499, MEH-2835, MEH-4821.
  *
  * Panel: a phone gets it full width from the bottom; from md up 360px in the
  *   corner. Its title says what it answers about: the site or one business.
  *
- * Business page (MEH-3489) and /map, /favorites: `launcher={false}`, the panel
- *   opens only on request. A business's questions carry producer_id, and focus
+ * Business page (MEH-3489): a business's questions carry producer_id. Focus
  *   returns to the button that asked.
  */
 
@@ -77,18 +72,8 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // MEH-4717: this is the client's per-request timeout, not a server deadline. The
 // previous 15 s default could show an error while the reply was still running.
 const CHAT_TIMEOUT_MS = 60000;
-// MEH-4300: the launcher (24px from the bottom, 48px tall, md and up) would
-// cover the footer's last row at the end of every page. globals.css gives the
-// footer a fixed 72px there; the reserve is static CSS, not set from here,
-// because this widget mounts late and the page would grow after Back (spec 58).
 
-/**
- * @param {{ launcher?: boolean }} [props]
- * launcher=false (a business page, /map, /favorites): no floating button on
- * any width; the panel opens only when something on the page asks for it
- * (lib/business-chat.js).
- */
-export default function ChatWidget({ launcher = true } = {}) {
+export default function ChatWidget() {
   const t = useTranslations("chat");
   // MEH-1981: notice-at-collection. The line names Anthropic itself — "to whom
   // the data is passed" is a mandatory §11 item, not something a link can
@@ -133,12 +118,8 @@ export default function ChatWidget({ launcher = true } = {}) {
 
   // ── Responsive: desktop vs mobile ──
   // MEH-2499: `viewportKnown` is false until the media query has been read.
-  // Without it a desktop load painted one frame of the MOBILE launcher
-  // before jumping to the desktop pill. MEH-4467: read as a store (null on
-  // the server and while hydrating), not set from an effect. MEH-4300: the
-  // widget mounts after hydration (ChatWidgetLazy, ssr:false), so the store
-  // has the real value on its first render, and the clearance below lands in
-  // the same commit as the page (on Back it came ~65 ms late, spec 58).
+  // MEH-4467: read as a store (null on the server and while hydrating), not
+  // set from an effect.
   const desktopQuery = useMediaQuery("(min-width: 768px)");
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
@@ -159,7 +140,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   // that business (a site conversation is not carried into it).
   const tBusiness = useTranslations("chat.business");
   const businessIdRef = useRef(/** @type {string | null} */ (null));
-  // With no launcher on the page, focus goes back to the page's own button.
+  // Focus goes back to the button that asked.
   const returnFocusRef = useRef(/** @type {HTMLElement | null} */ (null));
   // MEH-3505: a question tapped on the page, sent once the panel has the business.
   const pendingAskRef = useRef(/** @type {string | null} */ (null));
@@ -197,11 +178,6 @@ export default function ChatWidget({ launcher = true } = {}) {
     setOpen(true);
   }, [openingMessage]);
   useBusinessChatRequest(openForBusiness, openForSite);
-
-  const handleOpen = () => {
-    trackEvent("assistant_opened", { from: "corner", about: "site" });
-    setOpen(true);
-  };
 
   // ── Standard chat effects ──
   useEffect(() => {
@@ -289,24 +265,11 @@ export default function ChatWidget({ launcher = true } = {}) {
   const handleSubmit = (e) => { e.preventDefault(); sendMessage(input); };
 
   // ── Positioning (all inline — no Tailwind specificity fights) ──
-  // MEH-1135: logical inline-end (was physical `right`). Distances (16/24) and
-  // the MEH-850 vertical calc are unchanged — only the horizontal axis flips
-  // from physical to logical, so the FAB tracks the inline-END corner per locale.
-  // MEH-4282: desktop clears the cookie banner too. At 24px flat the launcher
-  // covered the banner's «רק הכרחיים» at 1280, so refusing cookies was harder
-  // than accepting them. The var is 0 once the banner is gone.
+  // MEH-1135: logical inline-end, so the panel tracks the corner per locale.
+  // MEH-4282: above the cookie banner; the var is 0 once the banner is gone.
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
-  /** @type {import("react").CSSProperties} */
-  const launcherStyle = {
-    // On desktop too under every window: at z-chat it was drawn over the open
-    // order window (MEH-4467). The panel keeps z-chat.
-    position: "fixed", zIndex: "var(--z-chat-launcher)",
-    insetInlineEnd: 24,
-    bottom: DESKTOP_BOTTOM,
-  };
-  // MEH-1135: desktop 360px box anchors to the same bottom-END corner as the
-  // launcher (insetInlineEnd:24, insetInlineStart:auto); mobile stays full-width
-  // (both inline insets 0 → spans edge-to-edge in either direction).
+  // From md up a 360px box in the bottom-END corner; a phone gets it full
+  // width (both inline insets 0).
   /** @type {import("react").CSSProperties} */
   const panelStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
@@ -318,165 +281,124 @@ export default function ChatWidget({ launcher = true } = {}) {
     borderRadius: isDesktop ? 16 : "16px 16px 0 0",
   };
 
-  if (!viewportKnown) return null;
-  // MEH-4821: a phone has no floating button on any page. The assistant opens
-  // from the round button beside the search (AssistantButton).
-  const showLauncher = launcher && isDesktop;
-  if (!showLauncher && !open) return null;
+  if (!viewportKnown || !open) return null;
 
   return (
-    <>
-      {/* ── Launcher ── (from md up, and not where launcher=false) */}
-      {/* A floating circle: its look is its own, so it sits on ui/Pressable
-          (draws nothing), not on a Button size. */}
-      {showLauncher && <Pressable
-        onClick={open ? () => setOpen(false) : handleOpen}
-        style={launcherStyle}
-        data-testid="chat-launcher"
-        data-yield-to-modal=""
-        // MEH-2793: `print:hidden` — a floating chat button has no business on
-        // paper, and it printed over the A6 QR card (MEH-2785) and the A5
-        // rescue counter card (MEH-2649). The class goes on the component's
-        // own elements, matching CookieBanner.jsx:70, NOT on `.vv-pin`: that
-        // class is shared with BackToTop, AccountSheet, InstallPrompt and
-        // BottomNav, so a rule on it would hide four unrelated components too.
-        // It beats the inline style because that style sets position/zIndex
-        // and never `display` — verified with a computed-style probe, not
-        // assumed (frontend.md).
-        className={[
-          // MEH-2835: a 2px cream ring (ring-background) so the green circle
-          // reads on green surfaces (footer, closing bands). Focus keeps the
-          // cream ring and adds a dark outline outside it — the old
-          // ring-primary/40 vanished on green and replaced the cream ring.
-          "vv-pin print:hidden flex items-center justify-center rounded-full shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
-          "bg-primary text-white ring-2 ring-background hover:bg-primary-dark",
-          "w-12 h-12",
-        ].join(" ")}
-        aria-label={open ? t("launcher_close_label") : t("launcher_open_label")}
-        aria-expanded={open}
-      >
-        {open ? <X size={24} weight="bold" /> : <Sparkle size={24} aria-hidden="true" />}
-      </Pressable>}
-
-      {/* ── Chat panel ── */}
-      {open && (
-        <div
-          style={panelStyle}
-          className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
-          role="dialog"
-          ref={panelRef}
-          aria-modal="false"
-          data-yield-to-modal=""
-          data-clarity-mask="true"
-          aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+    <div
+      style={panelStyle}
+      className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
+      role="dialog"
+      ref={panelRef}
+      aria-modal="false"
+      data-yield-to-modal=""
+      data-clarity-mask="true"
+      aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+    >
+      {/* Header */}
+      <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
+          <span className="font-headline-md font-bold text-base leading-snug line-clamp-2">
+            {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+          </span>
+        </div>
+        <Pressable
+          type="button"
+          onClick={() => setOpen(false)}
+          className="tap-area p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
+          aria-label={t("panel_close_label")}
         >
-          {/* Header */}
-          <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
-              <span className="font-headline-md font-bold text-base leading-snug line-clamp-2">
-                {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+          <X size={18} weight="bold" />
+        </Pressable>
+      </div>
+
+      {/* Messages */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto px-4 py-3 space-y-3"
+        role="log" aria-live="polite" aria-label={t("log_label")}
+      >
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}>
+            <div className={`max-w-[85%] px-3 py-2 rounded-md text-sm leading-relaxed whitespace-pre-line ${
+              m.role === "user" ? "bg-primary text-white" : "bg-surface text-text border border-border"
+            }`}>
+              {m.role === "assistant" ? <ChatMessageText text={m.content} links={m.links} /> : m.content}
+            </div>
+          </div>
+        ))}
+        {sending && (
+          <div className="flex justify-end">
+            <div className="bg-surface text-fg-muted border border-border px-3 py-2 rounded-md text-sm">
+              <span className="inline-flex gap-1">
+                <span className="animate-pulse">●</span>
+                <span className="animate-pulse" style={{ animationDelay: "0.15s" }}>●</span>
+                <span className="animate-pulse" style={{ animationDelay: "0.3s" }}>●</span>
               </span>
             </div>
-            <Pressable
-              type="button"
-              onClick={() => setOpen(false)}
-              className="tap-area p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
-              aria-label={t("panel_close_label")}
-            >
-              <X size={18} weight="bold" />
-            </Pressable>
           </div>
+        )}
+        {error && (
+          <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">
+            {error}
+          </p>
+        )}
+        {/* MEH-3513: follow-ups + «ask the business» under the latest answer. */}
+        {business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
+          <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
+        )}
+        {!business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
+          <AssistantQuestions
+            onPage
+            className="pt-1"
+            aria-label={t("panel_title")}
+            questions={sitePrompts
+              .map((id) => ({ id, label: tAny(sitePromptKey(id)) }))
+              .filter(({ label }) => !messages.some((m) => m.role === "user" && m.content === label))}
+            onAsk={(label, id) => sendMessage(label, id)}
+          />
+        )}
+        {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
+          <AssistantQuestions
+            onPage
+            className="pt-1"
+            aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+            data-testid={business ? "business-chat-suggestions" : undefined}
+            questions={business
+              ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
+              : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }))}
+            onAsk={(label, id) => sendMessage(label, business ? undefined : id)}
+          />
+        )}
+      </div>
 
-          {/* Messages */}
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto px-4 py-3 space-y-3"
-            role="log" aria-live="polite" aria-label={t("log_label")}
-          >
-            {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}>
-                <div className={`max-w-[85%] px-3 py-2 rounded-md text-sm leading-relaxed whitespace-pre-line ${
-                  m.role === "user" ? "bg-primary text-white" : "bg-surface text-text border border-border"
-                }`}>
-                  {m.role === "assistant" ? <ChatMessageText text={m.content} links={m.links} /> : m.content}
-                </div>
-              </div>
-            ))}
-            {sending && (
-              <div className="flex justify-end">
-                <div className="bg-surface text-fg-muted border border-border px-3 py-2 rounded-md text-sm">
-                  <span className="inline-flex gap-1">
-                    <span className="animate-pulse">●</span>
-                    <span className="animate-pulse" style={{ animationDelay: "0.15s" }}>●</span>
-                    <span className="animate-pulse" style={{ animationDelay: "0.3s" }}>●</span>
-                  </span>
-                </div>
-              </div>
-            )}
-            {error && (
-              <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">
-                {error}
-              </p>
-            )}
-            {/* MEH-3513: follow-ups + «ask the business» under the latest answer. */}
-            {business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
-              <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
-            )}
-            {!business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
-              <AssistantQuestions
-                onPage
-                className="pt-1"
-                aria-label={t("panel_title")}
-                questions={sitePrompts
-                  .map((id) => ({ id, label: tAny(sitePromptKey(id)) }))
-                  .filter(({ label }) => !messages.some((m) => m.role === "user" && m.content === label))}
-                onAsk={(label, id) => sendMessage(label, id)}
-              />
-            )}
-            {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
-              <AssistantQuestions
-                onPage
-                className="pt-1"
-                aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
-                data-testid={business ? "business-chat-suggestions" : undefined}
-                questions={business
-                  ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
-                  : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }))}
-                onAsk={(label, id) => sendMessage(label, business ? undefined : id)}
-              />
-            )}
-          </div>
-
-          {/* Composer */}
-          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
-            <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
-            <input
-              ref={inputRef} id="chat-input" type="text"
-              value={input} onChange={(e) => setInput(e.target.value)}
-              placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
-              autoComplete="off"
-            />
-            <IconButton
-              type="submit" busy={sending} disabled={!input.trim()}
-              className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              label={t("send_label")}
-            >
-              <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />
-            </IconButton>
-          </form>
-          {/* The composer's white runs on behind the notice; flow-root keeps the
-              notice's own top margin inside it (it showed as a strip of the page). */}
-          <div className="flow-root bg-surface px-3 pb-2">
-            <CollectionNotice
-              message={tNotice("chat")}
-              linkLabel={tPrivacyLink("privacy_link")}
-              testId="chat-collection-notice"
-            />
-          </div>
-        </div>
-      )}
-    </>
+      {/* Composer */}
+      <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
+        <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
+        <input
+          ref={inputRef} id="chat-input" type="text"
+          value={input} onChange={(e) => setInput(e.target.value)}
+          placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
+          className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
+          autoComplete="off"
+        />
+        <IconButton
+          type="submit" busy={sending} disabled={!input.trim()}
+          className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          label={t("send_label")}
+        >
+          <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />
+        </IconButton>
+      </form>
+      {/* The composer's white runs on behind the notice; flow-root keeps the
+          notice's own top margin inside it (it showed as a strip of the page). */}
+      <div className="flow-root bg-surface px-3 pb-2">
+        <CollectionNotice
+          message={tNotice("chat")}
+          linkLabel={tPrivacyLink("privacy_link")}
+          testId="chat-collection-notice"
+        />
+      </div>
+    </div>
   );
 }

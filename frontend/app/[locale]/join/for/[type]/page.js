@@ -92,7 +92,7 @@ function TypeHero({ entry, t, tJoin, placement }) {
         <PageTitle kind="hero" tone="primary" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
         <p className="mt-7">
-          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={`${JOIN_CTA} w-full md:w-auto`}>
+          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
             {entry.page ? t("cta") : tJoin("cta")}
             <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
           </BusinessCtaLink>

@@ -73,19 +73,19 @@ export default function VanityLinkCard({ slug }) {
       </div>
       <ActionRow>
         <Button
-          onClick={copy}
-          data-testid="vanity-copy"
-          variant="outlined" size="sm"
-        >
-          <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
-        </Button>
-        <Button
           type="button"
           onClick={share}
           data-testid="vanity-share"
           size="sm"
         >
           {tShare("trigger")}
+        </Button>
+        <Button
+          onClick={copy}
+          data-testid="vanity-copy"
+          variant="outlined" size="sm"
+        >
+          <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
         </Button>
       </ActionRow>
     </Card>

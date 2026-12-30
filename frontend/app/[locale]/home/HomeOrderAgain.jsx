@@ -160,7 +160,7 @@ export function HomeActiveOrderBar({ orders }) {
   }, []);
   const shown = orders.length > 0 && !footerInView;
   // While shown, publish the room it takes (its height + 12px) as
-  // --active-order-bar-clearance on <html>, the --chat-fab-clearance pattern:
+  // --active-order-bar-clearance on <html>:
   // BackToTop adds it on a phone, so it stacks above the bar instead of
   // covering «לפרטים». Hidden or gone → the var is removed (0).
   useEffect(() => {
@@ -192,7 +192,7 @@ export function HomeActiveOrderBar({ orders }) {
       ref={ref}
       // rtl-ok: left-1/2 -translate-x-1/2 is the horizontal-centre idiom.
       // eslint-disable-next-line no-restricted-syntax -- rtl-ok horizontal centre (rtl.md exceptions)
-      className="vv-pin fixed z-sticky-bar inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+16px+var(--cookie-banner-h,0px)+var(--chat-fab-clearance,0px))] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(680px,calc(100vw-26rem))] md:bottom-[calc(1.5rem+var(--cookie-banner-h,0px))]"
+      className="vv-pin fixed z-sticky-bar inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+16px+var(--cookie-banner-h,0px))] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(680px,calc(100vw-26rem))] md:bottom-[calc(1.5rem+var(--cookie-banner-h,0px))]"
     >
     <Link
       href={one ? `/order/${one.id}` : "/my-orders"}

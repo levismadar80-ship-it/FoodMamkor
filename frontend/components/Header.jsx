@@ -41,7 +41,6 @@ import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
-import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
@@ -300,16 +299,15 @@ export default function Header() {
   } = headerSearchLabels(pathname, mobileToolbar, t, user);
   const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
-  // MEH-4821: beside the search on every phone page (HomeHero draws home's).
-  // From md up it stays where no corner button floats: a business page, the
-  // map and the favourites. Elsewhere the corner button is on.
+  // The assistant is here on every shopper page, at every width (Sapir 29/12:
+  // one fixed place, nothing floating in a corner). On a phone home draws its
+  // own, in the search row that docks here (HomeHero).
   const askBusiness = mobileToolbar?.askBusiness;
-  const showAssistant = askBusiness || (!inWorkArea && !fromHome);
-  const assistantOnDesktop = !!askBusiness || assistantInHeaderOnly(pathname);
+  const showAssistant = !!askBusiness || !inWorkArea;
   // The two sides keep one width, so the search stays on the page's axis
   // (spec 76). On a business page the search gives way instead.
   const [logoSide, actionSide] = askBusiness ? ["md:min-w-32", "md:min-w-max"]
-    : assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
+    : showAssistant ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -657,7 +655,7 @@ export default function Header() {
               locationTestId="header-bar-location"
               searchTestId="header-search"
               searchLabel={desktopSearchLabel}
-              shortSearchLabel={assistantOnDesktop ? visibleSearchLabel : undefined}
+              shortSearchLabel={visibleSearchLabel}
               // With the short word in it, which a narrow bar shows instead.
               searchAriaLabel={mobileSearchName}
               filterTestId="header-filters-button" />
@@ -683,9 +681,8 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          {/* Where the assistant joins it from md up, it is wider than the
-              8rem the grid reserves: the column then takes the row's real width
-              and the search gives way, or the button covers the search. */}
+          {/* With the assistant it is wider than the 8rem a work area reserves:
+              the column takes the row's real width and the search gives way. */}
           <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
@@ -718,7 +715,7 @@ export default function Header() {
                 filter belongs to the search, so it is inside that bar at every width. */}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness}
-              className={assistantOnDesktop ? "" : "md:hidden"} />}
+              className={fromHome ? "max-md:hidden" : ""} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />

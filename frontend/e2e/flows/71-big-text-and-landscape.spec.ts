@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { findTapSteals } from "./_tap-steal";
 import { chromeBands, findCoveredControls } from "./_real-touch";
 import { pickProducer, detailPath, REQUIREMENTS } from "./_producer-fixture";
+import { assistantEntry } from "./_assistant";
 
 /**
  * Spec:     71-big-text-and-landscape (MEH-4300 parts E and F)
@@ -216,7 +217,7 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const path of ["/", "/producers"]) {
       await open(page, path);
-      await expect(page.getByTestId("chat-launcher"), "control: the launcher is on the page").toBeVisible({ timeout: 15_000 });
+      await expect(assistantEntry(page), "control: the top bar is drawn").toBeVisible({ timeout: 15_000 });
       const covered = await findCoveredControls(page, await chromeBands(page));
       expect(covered, `${path}, 1280: a control drawn over another`).toEqual([]);
     }

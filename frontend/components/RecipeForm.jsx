@@ -49,6 +49,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import { useKeptDraft } from "@/lib/use-kept-draft";
+import { useChanged } from "@/lib/use-changed";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
@@ -91,6 +92,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const uid = useId();
   // Leaving the form unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(`recipe:${initial?.id ?? "new"}`, { ...EMPTY, ...(initial || {}) });
+  const changed = useChanged(form);
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const { uploading, pick } = useImageUpload({ words: { failed: t("errors.upload_image_failed") }, onError: (m) => m && showToast.error(m) });
@@ -400,6 +402,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         disabled={submitting || uploading}
         cancelLabel={t("cancel")}
         beforeCancel={forgetForm}
+        changed={changed}
         onCancel={onCancel}
       />
     </form>
