@@ -2206,7 +2206,10 @@ jobs:
 
       - name: Install backend dependencies (PR runs)
         if: github.event_name == 'pull_request'
-        run: uv sync --frozen
+        # uv's own Python, which carries its OpenSSL. The one setup-python
+        # fetches is built for the runner's system and asks for OpenSSL 3.3; the
+        # image has 3.0, so the server ended at `import ssl` (job 162957606322).
+        run: uv sync --frozen --python 3.12 --managed-python
         working-directory: backend
 
       # The image has no /usr/share/zoneinfo, and the app reads Asia/Jerusalem as
@@ -2217,7 +2220,7 @@ jobs:
         run: |
           version="$(sed -n '/^name = "tzdata"$/{n;s/^version = "\(.*\)"$/\1/p;}' uv.lock)"
           uv pip install --python .venv/bin/python "tzdata==${version:?not in uv.lock}"
-          .venv/bin/python -c 'import zoneinfo; print(zoneinfo.ZoneInfo("Asia/Jerusalem"))'
+          .venv/bin/python -c 'import ssl, zoneinfo; print(ssl.OPENSSL_VERSION, zoneinfo.ZoneInfo("Asia/Jerusalem"))'
         working-directory: backend
 
       # In a container job the service answers at `postgres`, not localhost, and
