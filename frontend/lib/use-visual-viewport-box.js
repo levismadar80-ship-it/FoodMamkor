@@ -68,7 +68,8 @@ const KEYBOARD_MIN_PX = 120;
  * closed (MEH-4467, a real Galaxy S25: the order's send button and the
  * assistant's X were behind the keyboard or above the screen). A keyboard
  * shrinks only the visual viewport; `fixed`, `vh` and `dvh` do not feel it.
- * `overlay` is for a full-screen backdrop, `panel` for a bar fixed to the
+ * `overlay` is for a full-screen backdrop (it still dims all of the page: the
+ * iPhone shows a strip of it between the window and the keys), `panel` for a bar fixed to the
  * bottom. A page that is pinch-zoomed is left alone: a window squeezed into
  * the zoomed part could not be read.
  *
@@ -87,7 +88,7 @@ export function useKeyboardRoom(open, ref) {
     if (height && field && field !== ref?.current && ref?.current?.contains(field)) field.scrollIntoView?.({ block: "center" });
   }, [height, ref]);
   return up
-    ? { overlay: { top: box.top, bottom: "auto", height }, panel: { bottom: `calc(100% - ${box.top + height}px)`, maxHeight: height } }
+    ? { overlay: { paddingTop: box.top, paddingBottom: Math.max(0, window.innerHeight - box.top - height) }, panel: { bottom: `calc(100% - ${box.top + height}px)`, maxHeight: height } }
     : null;
 }
 
