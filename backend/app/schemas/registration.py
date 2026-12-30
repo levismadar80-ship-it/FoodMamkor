@@ -277,11 +277,10 @@ class ProducerRegister(_StorableText):
     # column) — when True the register-time ensure_license_for_categories 422 is
     # skipped, so a producer in a license-required category can submit with no
     # license number and land in the pending queue.
-    # NOT a security control: the licensed-only rule is still enforced
-    # downstream — chunk-4 approval guard (admin.py) refuses to approve a
-    # license-required producer with NULL license, and publication requires
-    # status=="approved" (producer_listing.py). Default False = unchanged for
-    # every existing caller.
+    # NOT a security control: publication requires a manual approval
+    # (status=="approved", producer_listing.py). A missing license does not
+    # block it; it only withholds the «מאומת» badge (MEH-3026).
+    # Default False = unchanged for every existing caller.
     license_pending: bool = False
     # MEH-3326: the optional «אפשר לפרסם…» box. Default False = no consent.
     social_consent: bool = False
