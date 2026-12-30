@@ -129,6 +129,8 @@ function allowedWidth(width) {
 /** @param {string} url */
 export function r2OgUrl(url) {
   if (!url || typeof url !== "string") return null;
+  const ours = BUSINESS_PHOTO.exec(url); // MEH-4225
+  if (ours) return `${ours[1]}/og.jpg`;
   const m = PLAIN_UPLOAD.exec(url);
   if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
   return `${R2_IMAGE_HOST}/og/w1200/${m[1]}`;
@@ -147,9 +149,30 @@ function peoplePhotoUrl(url, width) {
   return m && width && width <= PEOPLE_THUMB_WIDTH ? `${m[1]}-${PEOPLE_THUMB_WIDTH}.jpg` : url;
 }
 
+// MEH-4225: a new photo of a business is ours only, never on Cloudinary. The
+// sizes sit beside it, written by backend/app/services/business_photos.py; the
+// Worker answers a size that is not there yet with the photo itself.
+const BUSINESS_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/photos/(?:test/)?[0-9a-f]{20}/[0-9a-f]{32})\\.(?:jpg|png)$`);
+
+/** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
+function businessPhotoUrl(url, opts) {
+  const m = BUSINESS_PHOTO.exec(url);
+  if (!m) return null;
+  const crop = (opts.aspectRatio && R2_CROPS[opts.aspectRatio]) || "o";
+  const width = allowedWidth(usableWidth(opts.width) ?? DEFAULT_MAX_WIDTH);
+  return `${m[1]}/${crop}-w${R2_WIDE_CROPS.has(crop) ? width : Math.min(width, DEFAULT_MAX_WIDTH)}.webp`;
+}
+
+/** Is this a photo we store, at Cloudinary or in our own bucket? Then the
+ * browser may load it and a link card may name it; an outside address is not.
+ * @param {unknown} url */
+export function isStoredPhoto(url) {
+  return typeof url === "string" && (isCloudinaryUrl(url) || BUSINESS_PHOTO.test(url));
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
-  if (!isCloudinaryUrl(url)) return peoplePhotoUrl(url, usableWidth(opts.width));
+  if (!isCloudinaryUrl(url)) return businessPhotoUrl(url, opts) ?? peoplePhotoUrl(url, usableWidth(opts.width));
   // Already transformed — leave it alone.
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
   // MEH-4190: one of the allowed widths from here on, so the R2 copy and the
