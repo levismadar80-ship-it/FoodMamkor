@@ -132,6 +132,8 @@ export function problemOf(draft) {
     && within(range.max_per_option, 1, MAX_PER_OPTION) && (!draft.repeat || range.max_per_option >= 2);
   if (!numbersOk || range.min_select > range.max_select || range.min_select > named.length * range.max_per_option) return "range_invalid";
   if (named.filter((r) => r.is_default).length > range.max_select) return "too_many_defaults";
+  const paid = named.filter((r) => [r.price, ...Object.values(r.sizes)].some((p) => choicePriceOf(p) > 0));
+  if (paid.filter((r) => r.is_default).length > range.min_select) return "paid_default";
   return "";
 }
 

@@ -77,8 +77,13 @@ function sizeKey(name) {
   return (name ?? "").split(/\s+/).filter(Boolean).join(" ").toLowerCase();
 }
 
+/** An option that adds to the price, at any size. @param {{ price_agorot: number, size_prices?: Record<string, number> }} option */
+const costsMore = (option) => option.price_agorot > 0 || Object.values(option.size_prices ?? {}).some((price) => price > 0);
+
 /**
- * The options the owner marked «מסומנת מראש», when in stock.
+ * The options the owner marked «מסומנת מראש», when in stock. A paid one only
+ * where a choice is owed anyway (MEH-4467): nobody pays for an extra she did
+ * not pick. The server refuses it too; this covers groups saved before that.
  * @param {MenuGroup[]} groups
  * @returns {Counts}
  */
@@ -86,8 +91,11 @@ export function defaultCounts(groups) {
   /** @type {Counts} */
   const counts = {};
   for (const group of groups) {
+    let paidLeft = group.min_select;
     for (const option of group.options) {
-      if (option.is_default && option.in_stock) counts[option.id] = 1;
+      if (!option.is_default || !option.in_stock) continue;
+      if (costsMore(option) && (paidLeft -= 1) < 0) continue;
+      counts[option.id] = 1;
     }
   }
   return counts;

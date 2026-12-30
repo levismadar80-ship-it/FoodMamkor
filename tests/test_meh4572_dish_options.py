@@ -215,6 +215,21 @@ def test_more_defaults_than_the_group_allows_is_refused(client, db):
     assert _create(client, shop, bad).status_code == 422
 
 
+@pytest.mark.parametrize(
+    ("group", "default", "code"),
+    [
+        (EXTRAS, {"price_agorot": 500}, 422),
+        (EXTRAS, {"size_prices": {"משפחתית": 800}}, 422),
+        (EXTRAS, {}, 201),
+        (BREAD, {"price_agorot": 200}, 201),
+    ],
+)
+def test_a_paid_option_is_ticked_in_advance_only_where_a_choice_is_owed(client, db, group, default, code):
+    shop = Shop(db)
+    options = [{"name": "ראשונה", "is_default": True, **default}, {"name": "שנייה"}]
+    assert _create(client, shop, {**group, "options": options}).status_code == code
+
+
 def test_deleting_a_group_takes_it_off_every_dish_and_orders_keep_their_copy(client, db, flag_on, sent):
     shop = Shop(db)
     ids = _setup(client, shop)

@@ -67,6 +67,9 @@ describe("problemOf", () => {
     [draft(["א", "ב"], { rule: "custom", min: "3", max: "2" }), "range_invalid"],
     [draft(["א"], { rule: "custom", min: "2", max: "2" }), "range_invalid"],
     [draft(["א", "ב"], { rule: "one_optional", rows: [{ ...blankRow(0), name: "א", is_default: true }, { ...blankRow(1), name: "ב", is_default: true }] }), "too_many_defaults"],
+    [draft(["א"], { rule: "any", rows: [{ ...blankRow(0), name: "א", price: "5", is_default: true }] }), "paid_default"],
+    [draft(["א"], { rule: "any", rows: [{ ...blankRow(0), name: "א", sizes: { גדולה: "5" }, is_default: true }] }), "paid_default"],
+    [draft(["א"], { rule: "one_required", rows: [{ ...blankRow(0), name: "א", price: "5", is_default: true }] }), ""],
   ])("%#: %s", (d, key) => {
     expect(problemOf(d)).toBe(key);
   });

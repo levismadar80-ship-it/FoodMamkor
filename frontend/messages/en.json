@@ -15326,6 +15326,7 @@
     "duplicate_option": "Two add-ons have the same name. Change one of them.",
     "range_invalid": "The minimum is more than can be picked. Lower it or add add-ons.",
     "too_many_defaults": "More add-ons are pre-selected than the group allows.",
+    "paid_default": "A paid add-on can be pre-selected only in a group where a choice is required.",
     "dish_legend": "Add-ons for this dish",
     "dish_hint": "Tick the groups shown when this dish is ordered. New groups are added below the product list.",
     "dish_none": "No add-on groups yet. Add them under «Set up dish add-ons», below the product list.",
