@@ -463,7 +463,9 @@ describe("acting on the order", () => {
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
     expect(screen.getByText("בית העסק כתב: \u2068נשארה חלה אחת\u2069")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
-    expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
+    // One way to cancel: the quiet line in this card, not beside «מתאים לי».
+    expect(screen.getByTestId("order-proposal").contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(screen.getByTestId("order-accept").parentElement.children).toHaveLength(1);
     // MEH-4467: what the new sum and hour replace.
     expect(screen.getByTestId("order-proposal-was-total").textContent).toBe("במקום 56\u00A0₪");
     expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום .*09:00–10:00/);
@@ -771,12 +773,12 @@ describe("until when to cancel", () => {
     expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
   });
 
-  it("a proposed change: the line sits in the proposal card, above its buttons, once", () => {
+  it("a proposed change: the line sits in the proposal card, above its cancel, once", () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
     show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
     const line = screen.getByTestId("order-cancel-until");
     expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
-    expect(line.nextElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+    expect(line.nextElementSibling).toBe(screen.getByTestId("order-cancel"));
     expect(line.textContent).toMatch(/^גם אחרי שתאשרו, אפשר לבטל עד /);
   });
 

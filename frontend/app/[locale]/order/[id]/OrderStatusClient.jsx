@@ -199,6 +199,22 @@ function CancelUntil({ order, show }) {
 }
 
 /**
+ * Sapir 29/12: the cancel is a quiet underlined line, last in its card and
+ * under its own rule, so a thumb going for the button above does not land on
+ * it. Its deadline stays right above it.
+ * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: () => void }} props
+ */
+function CancelRow({ order, showUntil, busy = false, onCancel }) {
+  const t = useTranslations("order_status");
+  return (
+    <div className="border-t border-border pt-3" data-testid="order-cancel-row">
+      <CancelUntil order={order} show={showUntil} />
+      <Button variant="text" size="sm" className="-my-2 -ms-3 underline underline-offset-4" onClick={onCancel} disabled={busy} data-testid="order-cancel">{t("cancel")}</Button>
+    </div>
+  );
+}
+
+/**
  * What the sum below is made of, when a delivery fee is part of it: the
  * products and the delivery. Without it, food for 40 read as «לתשלום 69»
  * with nothing to explain the difference. A custom request has no lines: its
@@ -256,12 +272,10 @@ function Proposal({ order, busy, onAccept, onCancel }) {
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
       {p.note && <p className="text-fg-muted" lang={hebrewLang(p.note)}>{t("business_note", { note: isolate(p.note) })}</p>}
-      {/* Directly above this card's cancel button. */}
-      <CancelUntil order={order} show={order.can_cancel} />
       <ActionRow className="pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
-        <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
       </ActionRow>
+      <CancelRow order={order} showUntil={order.can_cancel} busy={busy} onCancel={onCancel} />
     </Card>
   );
 }
@@ -554,14 +568,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           </ActionRow>
         )}
-        {/* Sapir 29/12: the cancel is a quiet underlined line, last in the
-            card and under its own rule, so a thumb going for the change
-            does not land on it. Its deadline stays right above it. */}
         {!view.proposal && view.cancel === "cancel" && (
-          <div className="border-t border-border pt-3" data-testid="order-cancel-row">
-            <CancelUntil order={order} show />
-            <Button variant="text" size="sm" className="-my-2 -ms-3 underline underline-offset-4" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
-          </div>
+          <CancelRow order={order} showUntil onCancel={() => setState({ asking: true })} />
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
