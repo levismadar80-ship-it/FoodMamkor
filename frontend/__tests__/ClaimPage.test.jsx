@@ -313,7 +313,7 @@ describe("submitting", () => {
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
     expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true, social_consent: false });
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledExactlyOnceWith({ roleChanged: true });
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
   });
 
@@ -396,7 +396,7 @@ describe("submitting", () => {
     fireEvent.click(screen.getByTestId("claim-consent"));
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledExactlyOnceWith({ roleChanged: true });
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
     expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
   });

@@ -83,6 +83,7 @@ from app.routers import (
     producer_faqs,
     public_openapi,
     billing,
+    billing_payments,
     billing_statements,
     product_organize,
     testimonials,
@@ -399,6 +400,13 @@ def _include_passkeys(app: FastAPI) -> None:
     app.include_router(owner_passkey.router)
 
 
+def _include_billing(app: FastAPI) -> None:
+    """What a business is charged, its monthly statements, and its payments."""
+    app.include_router(billing.router)  # MEH-3181
+    app.include_router(billing_statements.router)  # MEH-3180
+    app.include_router(billing_payments.router)  # MEH-3180
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -416,8 +424,7 @@ def register_routers(app: FastAPI) -> None:
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
-    app.include_router(billing.router)  # MEH-3181
-    app.include_router(billing_statements.router)  # MEH-3180
+    _include_billing(app)
     _include_owner_links(app)
     app.include_router(producers.router)
     app.include_router(organizers.router)  # MEH-2461

@@ -199,7 +199,7 @@ export function HomeActiveOrderBar({ orders }) {
       data-testid="home-active-order-bar"
       className="flex items-center gap-3 rounded-full bg-primary text-white px-5 py-3 min-h-touch shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
     >
-      <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-green-300 shrink-0" />
+      <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-current text-green-300 shrink-0" />
       <span className="flex-1 min-w-0 text-sm font-medium line-clamp-2">{text}</span>
       <span className="shrink-0 text-sm font-bold">{t(one ? "home.active_order.details" : "home.active_order.all")}</span>
     </Link>

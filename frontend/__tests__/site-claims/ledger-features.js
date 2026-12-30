@@ -258,7 +258,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.structured_data.tip": {
-    sha: "f01d8716549f",
+    sha: "92ae2a102f8c",
     claims: [
       { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
       { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },

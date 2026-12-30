@@ -70,12 +70,20 @@ VALUES = {
     },
 }
 
+# Written by the delete itself, so no row can be there before it: why, and
+# which test reads what becomes of it.
+WRITTEN_BY_THE_DELETE = {
+    "billing_last_letters": "the last summary's address (services/billing_closing.py "
+    "_keep_address); tests/test_meh3180_left_open.py",
+}
 # Rows that outlive their person or business on purpose: why, and where decided.
 KEPT = dict.fromkeys(
     (
         "billable_events",
+        "billing_account_entries",
         "billing_adjustments",
         "billing_notices",
+        "billing_payment_requests",
         "billing_receipts",
         "billing_state_changes",
         "billing_statements",
@@ -287,6 +295,8 @@ def test_delete_with_a_row_in_every_table(client, db, door):
     attached = Attached(db)
     for table in Base.metadata.sorted_tables:
         if table.name in FK_ROOTS or not reaches(table):
+            continue
+        if table.name in WRITTEN_BY_THE_DELETE:
             continue
         for who in (person, other_person):
             for where in filter(None, (business, other_business)):

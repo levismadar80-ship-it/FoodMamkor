@@ -86,10 +86,6 @@ export default function AdminExperiencesPage() {
 
   const submitModal = async () => {
     if (!modalEx || !modalAction) return;
-    if (!feedback.trim()) {
-      showToast.error(t("experiences.validate_feedback"));
-      return;
-    }
     setBusy(true);
     try {
       const endpoint =

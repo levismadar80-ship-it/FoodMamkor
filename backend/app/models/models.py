@@ -229,6 +229,8 @@ class Producer(ProducerNotificationColumns, Base):
     # datetime.now(timezone.utc) — never naive utcnow. Expand-only (ADR-007).
     # Paired migration: e2a7c9d41b06.
     submitted_for_review_at = Column(DateTime(timezone=True), nullable=True)
+    # MEH-3180: when an owner took this page. Read it only by billing_track.joined_on().
+    owner_joined_on = Column(Date, nullable=True)
     images: Column[list[str]] = Column(ARRAY(Text), default=[])
     # MEH-766 ch6: is_verified DROPPED (revision d4e7a92c81b5) — verification
     # is verification_tier/verified_at only (ADR-022). Do not re-add.

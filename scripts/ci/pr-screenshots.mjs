@@ -451,7 +451,7 @@ async function allPhotosLoaded(page) {
       () =>
         [...document.images].every((img) => {
           const r = img.getBoundingClientRect();
-          return img.complete || r.width === 0 || r.right <= 0 || r.left >= window.innerWidth;
+          return img.complete || r.width === 0 || r.right <= 0 || r.left >= document.documentElement.clientWidth;
         }),
       null,
       { timeout: 10000, polling: 100 },

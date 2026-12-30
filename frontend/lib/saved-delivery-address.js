@@ -10,7 +10,7 @@
  *           and account deletion clear every saved address).
  */
 import { notifyClientStore } from "@/lib/use-client-store";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 /** @typedef {{ city: string, address: string }} DeliveryAddress */
 

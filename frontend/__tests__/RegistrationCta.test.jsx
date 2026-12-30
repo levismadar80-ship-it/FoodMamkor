@@ -110,6 +110,14 @@ describe("MEH-4080 — «בלי הרשמה» on an event", () => {
   });
 });
 
+describe("MEH-3180 — the server takes no sign-up now", () => {
+  it.each([false, true])("one line, and no form, waitlist or bar (full: %s)", (isFull) => {
+    cta({ method: "site_form", phone: "050-1234567", closed: true, isFull });
+    expect(screen.getByTestId("registration-closed").textContent).toBe(C.closed);
+    expect(document.querySelector("a, button")).toBeNull();
+  });
+});
+
 describe("MEH-3315 — «כמה אנשים»", () => {
   it("the form offers 1–10, defaults to 1, and posts the chosen party", async () => {
     api.post.mockResolvedValue({ data: { status: "registered" } });

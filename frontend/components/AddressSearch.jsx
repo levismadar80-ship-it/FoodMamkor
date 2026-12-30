@@ -11,6 +11,8 @@ import {
   newSessionToken,
 } from "@/lib/places";
 import { useDismiss } from "@/lib/use-dismiss";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -287,6 +289,8 @@ export default function AddressSearch({
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-muted"
+          // The shortest of the places an address is kept in, so it fits them all.
+          {...serverTextLimit(SHARED.address_max)}
           {...inputProps}
           aria-describedby={describedBy}
         />

@@ -35,6 +35,7 @@ const REPORT = {
   name: null,
   counted_at: "2027-03-10T12:20:00Z",
   value_agorot: 80000,
+  refunded_agorot: null,
   reason: "אף אחד לא הגיע לאסוף",
   reported_on: "2027-04-03",
 };
@@ -106,6 +107,14 @@ describe("BillingStatementsAdmin", () => {
     press(words.answer_send, within(dialog));
     expect(await screen.findByTestId("admin-billing-statements-error")).toBeInTheDocument();
     expect(screen.queryByTestId("admin-billing-answer")).toBeNull();
+  });
+
+  it("a refund says how much, and asks to take off only that", async () => {
+    server.page = { ...server.page, reports: [{ ...REPORT, refunded_agorot: 20000 }] };
+    show();
+    expect(await screen.findByTestId("admin-billing-report")).toHaveTextContent("שהחזיר ללקוח 200 ₪");
+    press(words.accept.button);
+    expect(await screen.findByTestId("admin-billing-answer")).toHaveTextContent(words.accept_refund.title);
   });
 
   it("says what each summary waits for", async () => {

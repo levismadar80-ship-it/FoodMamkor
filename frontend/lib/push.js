@@ -71,6 +71,7 @@ export async function currentPushEndpoint() {
     const sub = await currentPushSubscription();
     return sub ? sub.endpoint : null;
   } catch {
+    // No address to spare: the sign-out ends this browser's alerts too.
     return null;
   }
 }

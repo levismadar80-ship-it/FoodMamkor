@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -40,6 +40,13 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   test("a page wider than the screen is flagged as horizontal overflow", async ({ page }) => {
     await load(page, doc(`${CLEAN}<div style="width:3000px;height:10px;background:#2e6853"></div>`));
     const r = await screenChecks(page, "overflow");
+    expect(r.problems.join("\n")).toContain("Horizontal overflow");
+  });
+
+  test("a page a little too wide is flagged too: a phone zooms out to fit it", async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    await load(page, doc(`${CLEAN}<div style="width:${width + 200}px;height:10px;background:#2e6853"></div>`));
+    const r = await screenChecks(page, "a little overflow");
     expect(r.problems.join("\n")).toContain("Horizontal overflow");
   });
 
@@ -111,6 +118,26 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await load(page, doc(`${CLEAN}<p>אפשר לקרוא עוד על כך <a href="#x">כאן</a> ובעמוד העזרה של האתר.</p>`));
     const r = await screenChecks(page, "inline");
     expect(r.problems).toEqual([]);
+  });
+
+  // MEH-4467: on /map axe's contrast rule crashed and the scan came back clean.
+  test("faint text on a page with a map is found, and a rule of axe that crashes is an error", async ({ page }) => {
+    const withPicture = (cls: string) =>
+      doc(`${CLEAN}<div style="position:relative;height:60px;background:#fff"><img class="${cls}" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="position:absolute;width:300px;height:60px;mix-blend-mode:plus-lighter"><p style="position:relative;z-index:1;background:#fff">words over the map</p></div><p style="background:#fff;color:#bbb">planted faint text</p>`);
+    await load(page, withPicture("leaflet-tile"));
+    expect((await axeChecks(page)).map((v) => v.id)).toContain("color-contrast");
+    await load(page, withPicture("other-picture"));
+    await expect(axeChecks(page)).rejects.toThrow("axe did not finish");
+  });
+
+  // MEH-4467: a clause of /terms is a <div> with words of its own.
+  test("a <div> holding a sentence is running text, a <div> of controls is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const link = `<a href="#x">כאן</a>`;
+    await load(page, doc(`${CLEAN}<div>אפשר לקרוא עוד על כך ${link} ובעמוד העזרה של האתר.</div>`));
+    expect((await screenChecks(page, "clause")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}<div>${link}</div>`));
+    expect((await screenChecks(page, "row")).problems.join("\n")).toContain("Tap target < 44px");
   });
 
   test("a hit area widened by ::before counts at its widened size", async ({ page }) => {

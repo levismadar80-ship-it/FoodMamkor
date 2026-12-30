@@ -4,7 +4,8 @@
 /**
  * Module:   FocusedFieldInView
  * Purpose:  What gets the focus is on screen: in Safari a text field is not
- *           left under the sticky header, and in every browser a tab, chip or
+ *           left under the sticky header, in every browser a tall text box is
+ *           not left cut at the foot of the screen, and a tab, chip or
  *           card the keyboard reaches in a row that scrolls sideways is not
  *           left cut off at the row's edge.
  * Why:      globals.css gives every control a `scroll-margin-top` for this, and
@@ -12,6 +13,9 @@
  *           cursor instead and ignores the margin, so Shift+Tab, or a form that
  *           moves to its first empty field, stopped 12 px above the top of the
  *           screen (measured in WebKit on /recommend, 25/12).
+ *           Chrome too follows the cursor in a text box of several lines: on a
+ *           phone, Tab to a recipe's steps showed the first line and left the
+ *           rest under the bottom bar (measured in Chromium, 29/12).
  *           For a control that is partly in view the browser does not scroll
  *           a sideways row at all: on /admin at 390px a tab got the focus with
  *           6 of its 117px showing (measured in Chromium, 25/12).
@@ -65,13 +69,17 @@ function onFocusIn(event) {
   // The browser's own scroll comes after this event.
   requestAnimationFrame(() => {
     if (document.activeElement !== field) return;
-    const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-    const { top, left, width } = field.getBoundingClientRect();
+    const page = getComputedStyle(document.documentElement);
+    const header = Number.parseFloat(page.getPropertyValue("--chrome-top")) || 0;
+    const foot = window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0);
+    const { top, bottom, left, width } = field.getBoundingClientRect();
     // A bar under the header (dashboard tabs, section links) covers the first
     // lines of a tall text box the same way: there the browser follows the text
     // cursor, which can already be in view below the bar.
     const underABar = () => document.elementFromPoint(left + width / 2, top + 2)?.closest("[data-top-bar]");
-    if (top < header || underABar()) field.scrollIntoView({ block: "nearest", behavior: "instant" });
+    // Not under a finger or the mouse: the press would end on another line.
+    const cutAtTheFoot = bottom > foot && field.matches("textarea:not(:active)");
+    if (top < header || cutAtTheFoot || underABar()) field.scrollIntoView({ block: "nearest", behavior: "instant" });
   });
 }
 

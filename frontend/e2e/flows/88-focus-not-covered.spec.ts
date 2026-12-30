@@ -14,7 +14,8 @@
  * Control:  the self-tests: a control under a bar is found, a free one is not;
  *           every page must have been walked in its own content, or have
  *           none because what it links to is missing (NO_CONTROLS_WITHOUT);
- *           such a page must still show its text.
+ *           such a page must still show its text. A list whose only controls
+ *           are in its rows may be empty (CONTROLS_IN_ROWS).
  * History:  MEH-4467 (creation; 25/12/2026 every page).
  */
 import type { Page } from "@playwright/test";
@@ -103,6 +104,16 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
 };
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
+/** Lists whose rows bring the only controls: with nothing in them there is nowhere to stop. */
+const CONTROLS_IN_ROWS = ["/admin/audit-log", "/admin/videos", "/admin/whatsapp-failures"];
+/** What the walk of a signed-in page must reach: something, unless the page is one of those lists and is empty now. */
+const leastOwnStops = async (page: Page, route: string) => {
+  if (!CONTROLS_IN_ROWS.includes(route)) return 1;
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 }), "an empty list still shows its page").toBeVisible();
+  // The side menu is inside <main> too, but it is pinned, and the walk leaves pinned controls out.
+  return Math.min(1, await main.locator(":is(a[href], button, input, select, textarea, [tabindex='0']):not(aside *)").filter({ visible: true }).count());
+};
 const pageTurn = pageTurns();
 
 /** Down the page and back up; the count of stops is kept with the test. */
@@ -185,7 +196,7 @@ for (const role of SIGNED_IN_ROLES) {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
-        expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+        expect(stops, "control: the walk reached the page's own content").toBeGreaterThanOrEqual(await leastOwnStops(page, entry.route));
         expect(hidden, "focused controls that cannot be seen").toEqual([]);
         await keepRefreshedSession(page, role);
       });
@@ -220,7 +231,7 @@ for (const route of ["/", "/producers", "/about"]) {
       await down();
       const stuck = Array.from(document.querySelectorAll<HTMLElement>("a[href],button,input")).filter((el) => {
         const box = el.getBoundingClientRect();
-        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > window.innerWidth) return false;
+        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > document.documentElement.clientWidth) return false;
         for (let node: Element | null = el; node; node = node.parentElement) {
           const style = getComputedStyle(node);
           if (style.position === "sticky" && style.bottom === "auto") return true;

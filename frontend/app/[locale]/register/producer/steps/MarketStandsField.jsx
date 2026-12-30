@@ -19,6 +19,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { EMPTY_MARKET_STAND } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
 
@@ -55,7 +56,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t })
             value={stand.label}
             dir={typedDir(stand.label)}
             onChange={(event) => onEdit({ label: event.target.value })}
-            {...serverTextLimit(SHARED.field_max.MarketStandIn.label)}
+            {...serverTextLimit(FORM_SHARED.field_max.MarketStandIn.label)}
             required
             invalid={labelBad}
             aria-describedby={labelBad ? errorId : undefined}
@@ -99,7 +100,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t })
         value={stand.opening_hours}
         dir={typedDir(stand.opening_hours)}
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
-        {...serverTextLimit(SHARED.field_max.MarketStandIn.opening_hours)}
+        {...serverTextLimit(FORM_SHARED.field_max.MarketStandIn.opening_hours)}
       />
     </div>
   );

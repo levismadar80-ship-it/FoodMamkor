@@ -225,6 +225,7 @@ export function clearSavedCart(producerId) {
   try {
     localStorage.removeItem(savedCartKey(producerId));
   } catch {
+    // Storage blocked: the caller hears the cart is still there.
     return false;
   } finally {
     notifyClientStore();

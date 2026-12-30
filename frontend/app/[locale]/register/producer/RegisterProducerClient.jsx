@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -63,6 +63,7 @@ import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
@@ -109,7 +110,7 @@ function RegisterProducerPageBody({ routeKind }) {
   const router = useRouter();
   const params = useSearchParams();
   const prefillToken = params.get("prefill");
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-143: if already logged in, skip account-creation step.
   const isUpgrade = !!user;
   // Initialize step from localStorage token so there's no flicker — auth
@@ -410,8 +411,12 @@ function RegisterProducerPageBody({ routeKind }) {
   // StrictMode (dev) the effect body runs twice on mount, so a "have I run
   // before" flag is set by the first invocation and the second one scrolls a
   // page nobody navigated. A previous-value comparison is false on both.
+  // MEH-4467: a layout effect, so the jump comes before the new step is painted.
+  // A step set after an await (the final send, a sign-in) is not a click any
+  // more, so a plain effect ran one frame late: the shorter step was shown at
+  // the old scroll position first, and the footer flashed on screen.
   const prevStepRef = useRef(step);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = prevStepRef.current;
     prevStepRef.current = step;
     if (previous === step) return;
@@ -885,7 +890,7 @@ function RegisterProducerPageBody({ routeKind }) {
         // MEH-287: default true for older servers that don't return the flag.
         setWhatsappSent(res.data.whatsapp_sent ?? true);
         // Refresh auth context so user.role reflects the upgrade immediately.
-        await refreshUser();
+        await refreshUser({ roleChanged: true });
       }
       // MEH-435: successful submit — the funnel conversion event.
       trackEvent("producer_register_submitted");
@@ -937,6 +942,9 @@ function RegisterProducerPageBody({ routeKind }) {
   // The gates themselves are unchanged — a genuine mount-time visit by an
   // existing producer/admin still short-circuits before any form interaction,
   // because `submitted` is false until a submit has actually succeeded.
+  // Signed in, but who she is could not be read: going on would register her as
+  // a guest. What she filled in stays, and «try again» comes back to it.
+  if (!submitted && !user && authUnreachable) return <AuthUnreachableState />;
   if (!submitted && user?.role === "producer") {
     return (
       <StatusPage
