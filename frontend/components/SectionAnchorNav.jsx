@@ -176,6 +176,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       // so the bar reads as part of the page rather than a separate strip.
       // Opaque: at /95 the text scrolling underneath showed through.
       data-top-bar="always"
+      data-solid-under-header=""
       className={`sticky z-30 bg-background border-b border-primary/15 ${className}`}
     >
       {/* A mouse cannot swipe the row: the same arrows as the chip rows. */}
