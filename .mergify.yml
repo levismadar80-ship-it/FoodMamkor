@@ -95,6 +95,12 @@ queue_rules:
           - check-success=Visual review
           - author=dependabot[bot]
     merge_conditions:
+      # MEH-4467 (30/12/2026): the nightly browser suites start 01:30 UTC
+      # (e2e.yml) and read staging; each merge restarts it under them, and
+      # three nights in a row were red. Batches go on being tested, only the
+      # merge itself waits until 03:00 UTC. Mergify reads a schedule in a
+      # queue's merge_conditions this way (docs: configuration, data types).
+      - schedule!=01:28-03:00[UTC]
       - check-success=Staging health
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)

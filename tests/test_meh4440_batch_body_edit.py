@@ -121,3 +121,16 @@ def test_a_red_leg_ends_the_batch_and_nothing_else_does():
     hit = {k for k, j in JOBS.items() if matcher.search(j["name"])}
     assert hit <= needed | shards
     assert hit >= shards | {"frontend-knip", "frontend-tsc-strict", "backend-mypy", "lint-backend", "build", "pytest", "frontend-vitest"}
+
+
+def test_nothing_merges_while_the_nightly_suites_read_staging():
+    """The quiet hours open before the nightly's own cron and close after it."""
+    rules = yaml.safe_load((ROOT / ".mergify.yml").read_text("utf-8"))["queue_rules"]
+    e2e = yaml.safe_load((ROOT / ".github/workflows/e2e.yml").read_text("utf-8"))
+    # PyYAML reads the key `on` as True.
+    daily = [c["cron"].split() for c in e2e[True]["schedule"] if c["cron"].endswith("* * *")]
+    for rule in rules:
+        [quiet] = [c for c in rule["merge_conditions"] if str(c).startswith("schedule")]
+        start, end = re.fullmatch(r"schedule!=(\d\d:\d\d)-(\d\d:\d\d)\[UTC\]", quiet).groups()
+        for minute, hour, *_ in daily:
+            assert start < f"{int(hour):02}:{int(minute):02}" < end
