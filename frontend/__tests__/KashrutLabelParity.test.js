@@ -39,7 +39,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 import { BADGE_CONFIG, allBadges } from "@/lib/badges";
-import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import { CODE_TO_KEY } from "@/lib/kashrut-codes";
 import BadgeRow from "@/components/BadgeRow";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import ProducerCard from "@/components/ProducerCard";

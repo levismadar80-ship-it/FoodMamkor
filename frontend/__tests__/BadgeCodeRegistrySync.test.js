@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import { CODE_TO_KEY } from "@/lib/kashrut-codes";
 import { CERT_CODE_TO_KEY } from "@/lib/use-badge-code-label";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { SUPERVISOR_REQUEST_CODES } from "@/lib/use-badge-code-label";

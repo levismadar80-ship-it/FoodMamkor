@@ -7,7 +7,7 @@
  *           may approve: a kashrut code («מהדרין») or a certificate code
  *           («אורגני בתעודה»), in the words the public page uses.
  * Does NOT: decide which badges a page shows (lib/badges.js) or own the
- *           kashrut code list (components/KashrutBadgeStrip.jsx CODE_TO_KEY).
+ *           kashrut code list (lib/kashrut-codes.js CODE_TO_KEY).
  * Related:  backend/app/services/trust_tier.py CERT_BADGE_CODES, held equal by
  *           __tests__/BadgeCodeRegistrySync.test.js.
  * History:  MEH-4159 chunk B: the admin queue printed «organic-certified».
@@ -15,7 +15,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import { CODE_TO_KEY } from "@/lib/kashrut-codes";
 import { SUPERVISOR_CODES } from "@/lib/filter-taxonomy";
 import SERVER from "@/lib/server-constants.json";
 

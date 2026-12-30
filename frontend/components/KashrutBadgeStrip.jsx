@@ -11,20 +11,7 @@ import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
-
-// Display-only metadata = none. Labels + tooltips resolve via
-// t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
-// API contract from the backend. MEH-4352 removed `artisan-dairy` and MEH-4159
-// `organic-kosher`; a stored unknown code is skipped by the filters below,
-// never rendered.
-export const CODE_TO_KEY = {
-  rabanut: "rabanut",
-  badatz: "badatz",
-  chalak: "chalak",
-  mehadrin: "mehadrin",
-  shmitta: "shmitta",
-  kilayim: "kilayim",
-};
+import { CODE_TO_KEY } from "@/lib/kashrut-codes";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
