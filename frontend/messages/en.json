@@ -5714,7 +5714,6 @@
       "geo_loading": "Finding…",
       "geo_denied": "We don't have location access. Pick a city instead.",
       "geo_failure": "We couldn't detect your location. Pick a city instead.",
-      "skip": "Cancel",
       "popular_cities": {
         "tel_aviv": "Tel Aviv",
         "jerusalem": "Jerusalem",
