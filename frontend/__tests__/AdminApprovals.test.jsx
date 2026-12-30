@@ -195,7 +195,7 @@ describe("what each answer sends", () => {
     listed([]);
     await tick(UNDO_MS + 500);
     expect(api.post).toHaveBeenCalledWith(`/admin/producers/${ID(2)}/request-changes`, { feedback: "חסרה תמונה" });
-    expect(within(screen.getByTestId("approvals-end")).getByText(T.tally.returned).nextSibling).toHaveTextContent("1");
+    expect(within(screen.getByTestId("approvals-end")).getAllByRole("listitem")[2]).toHaveTextContent(`1 ${T.tally.returned}`);
   });
 
   it("a sheet: the ticked products go up with the version she saw, the rest are removed", async () => {
@@ -273,7 +273,7 @@ describe("the end", () => {
     await open([BUSINESS]);
     await press("approval-approve");
     expect(title()).toBe(T.end_title);
-    expect(screen.getByText(T.tally.approved).nextSibling).toHaveTextContent("1");
+    expect(within(screen.getByTestId("approvals-end")).getAllByRole("listitem")[0]).toHaveTextContent(`1 ${T.tally.approved}`);
   });
 
   it("a list that could not be read is an error with «נסו שוב», never the end", async () => {

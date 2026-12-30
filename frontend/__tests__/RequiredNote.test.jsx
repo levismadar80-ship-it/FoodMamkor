@@ -43,6 +43,7 @@ const WITHOUT = {
     "components/public/OrderSheetPhone.jsx",
   ],
   "staff screens only": [
+    "app/[locale]/admin/approvals/ItemBody.jsx",
     "app/[locale]/admin/kashrut/page.js",
     "app/[locale]/admin/outreach/page.jsx",
     "app/[locale]/admin/social-posts/page.jsx",

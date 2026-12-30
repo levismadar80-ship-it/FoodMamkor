@@ -33,12 +33,12 @@ function TheEnd({ tally, done }) {
     <div className="space-y-5" data-testid="approvals-end">
       <PageTitle id="approvals-end-title" kind="tool" tabIndex={-1} className="outline-none">{t(done > 0 ? "end_title" : "empty_title")}</PageTitle>
       {done > 0 && (
-        <Card as="dl" padding="lg" className="grid grid-cols-3 gap-3">
+        <Card as="ul" padding="lg" className="grid grid-cols-3 gap-3">
           {/** @type {const} */ (["approved", "rejected", "returned"]).map((k) => (
-            <div key={k} className="flex flex-col-reverse justify-end">
-              <dt>{t(`tally.${k}`)}</dt>
-              <dd className="font-headline-md text-headline-lg font-bold leading-tight">{tally[k]}</dd>
-            </div>
+            <li key={k}>
+              <span className="block font-headline-md text-headline-lg font-bold leading-tight">{tally[k]}</span>{" "}
+              <span>{t(`tally.${k}`)}</span>
+            </li>
           ))}
         </Card>
       )}
@@ -57,7 +57,7 @@ function Walk({ queue }) {
   const total = done + left;
   return (
     <>
-      <div className="sticky top-[var(--chrome-top,82px)] z-10 -mx-[min(1rem,5vw)] mb-5 border-b border-border bg-background px-[min(1rem,5vw)] pb-2.5 pt-1.5">
+      <div data-solid-under-header="" className="sticky top-[var(--chrome-top,82px)] z-10 -mx-[min(1rem,5vw)] mb-5 border-b border-border bg-background px-[min(1rem,5vw)] pb-2.5 pt-1.5">
         <div className="flex items-center justify-between gap-3">
           <Link href="/admin" onClick={() => void queue.flush()} className="tap-area text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px]">
             {t("exit")}

@@ -254,6 +254,8 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
+  "app/[locale]/admin/approvals/DecisionDialogs.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
+  "app/[locale]/admin/approvals/ItemBody.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
   "components/dashboard/ProductSaleField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductSaleField.test.jsx)",
   "components/dashboard/ProductQtyPercentField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductQtyPercentField.test.jsx)",
   "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",
