@@ -113,7 +113,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
     return r.fallback();
   });
   // MEH-4281: the add-product form reads how many customers a new product reaches.
-  await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));
+  await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0, new_post: 0, new_post_now: 0 }));
   await page.route("**/producers/me", (r: Route) => json(r, 200, { ...PROFILE, products: rows }));
 }
 

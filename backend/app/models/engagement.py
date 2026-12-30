@@ -241,14 +241,15 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
     """MEH-1338: append-only ledger of delivered favorite-alerts, per channel —
     the frequency-cap backing store for `fire_alerts`.
 
-    The cap is "at most one message per (user, producer, channel) in a rolling
-    24h window", so the cap check is an EXISTS on
-    (user_id, producer_id, channel, sent_at >= now-24h) — the composite index
-    below serves exactly that lookup. `alert_type` is recorded but is NOT part
-    of the cap key (a new_product and a new_event from the same producer on the
-    same channel within 24h still collapse to one send). It IS read for one
-    longer, per-type window: new_rescue, at most once a week per (user,
-    producer, channel) («טוב שנשאר», `_TYPE_CAP_WINDOWS` in routers/alerts.py).
+    The cap is "at most one message per (user, producer) in a rolling 24h
+    window", whatever the channel (MEH-4467; it was one per channel), so the
+    cap check is an EXISTS on (user_id, producer_id, sent_at >= now-24h) — the
+    composite index below serves it by its first two columns. `alert_type` is recorded but is NOT part
+    of the cap key (a new_product and a new_event from the same producer
+    within 24h still collapse to one send). It IS read for one
+    longer, per-type window: new_rescue and new_post, at most once a week per
+    (user, producer) (`_TYPE_CAP_WINDOWS` in routers/alerts.py). It is
+    also read for the owner's «how many got it» (services/producer_posts.py).
 
     Append-only from the request path; rows older than 30 days are deleted by
     the daily retention purge (services/retention_purge.py, MEH-2303). Rows
@@ -281,6 +282,11 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
         String(32), nullable=False
     )  # new_event|new_product|delivery_area
     sent_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    # MEH-4467: the update (producer_posts.id) this alert told about; NULL for
+    # every other type and for rows from before the column. No foreign key on
+    # purpose: a post deleted while its alerts are going out must not fail the
+    # insert, or a message that went out would be missing from the cap.
+    post_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must

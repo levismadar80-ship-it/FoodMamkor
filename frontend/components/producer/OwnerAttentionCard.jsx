@@ -247,7 +247,6 @@ function AttentionRow({ row, onHide, slot }) {
   const text = tA(row.text[0], row.text[1]);
   return (
     <li data-testid={`owner-attention-${row.key}`} className="flex flex-wrap items-center gap-x-3 py-2">
-      <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
       <span className="flex-1 min-w-24 text-sm text-text">{text}</span>
       <Link
         href={row.href}
