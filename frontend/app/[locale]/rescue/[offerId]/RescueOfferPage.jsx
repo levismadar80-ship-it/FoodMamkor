@@ -176,7 +176,7 @@ export default function RescueOfferPage({ offerId }) {
             {/* The business's own one-liner (Wolt's «about the venue» line): who packs the bag. */}
             {producer.short_description && (
               <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about" lang={hebrewLang(producer.short_description)}>
-                {producer.short_description}
+                <bdi>{producer.short_description}</bdi>
               </span>
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
