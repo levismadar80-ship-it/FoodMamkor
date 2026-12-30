@@ -151,9 +151,10 @@ describe("ADR-046 — home section order", () => {
     expect(problems, problems.join("\n\n")).toEqual([]);
   });
 
-  // Sapir 29/12: a cream strip between the two green bands. The sections between
-  // them can hide themselves; the map does not (only if its code fails to load).
-  it("the map stands between the two green bands", () => {
+  // Sapir 29/12: a bare cream strip between «היכרות» and the join band. The other
+  // sections between them can hide themselves; the map does not (only if its
+  // code fails to load).
+  it("the map stands between «היכרות» and the join band", () => {
     const order = renderedOrder(clientSrc);
     const map = order.indexOf("HomepageMiniMapLazy");
     expect(map).toBeGreaterThan(order.indexOf("HomeFeaturedForPlace"));

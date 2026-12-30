@@ -4,8 +4,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 /**
  * MEH-2441 — home page, design-distinct pass (Sapir 27/10).
  *
- * 1. The featured business ("היכרות") is a full-bleed brand-green band: the
- *    place (city · category) leads, then the name, then the quote.
+ * 1. The featured business ("היכרות") is a photo with a sand panel joined to it
+ *    (Sapir 30/12/2026, was a full-bleed green band): the name, the place
+ *    (city · category) under it, then the quote.
  *    The "מאחורי הקלעים" sub-heading and the long description are gone.
  * 2. "איך זה עובד" and the comparison teaser left home — the module no longer
  *    exports them (HomeClient can't mount what doesn't exist).
@@ -71,24 +72,26 @@ const FEATURED = {
 
 const classes = (el) => el.className.split(/\s+/);
 
-describe("MEH-2441 — featured business on the green band", () => {
-  it("is a full-bleed brand-green section", () => {
+describe("MEH-2441 — featured business, photo and sand panel", () => {
+  it("the panel is sand with dark text, and the section itself is not a band", () => {
     render(<HomeFeaturedProducer featured={FEATURED} />);
-    const band = screen.getByTestId("home-featured");
-    expect(band.tagName).toBe("SECTION");
-    expect(classes(band)).toEqual(expect.arrayContaining(["bg-primary", "text-background"]));
+    const section = screen.getByTestId("home-featured");
+    expect(section.tagName).toBe("SECTION");
+    expect(section.className).not.toMatch(/(^|\s)bg-/);
+    const panel = section.querySelector(".bg-background-alt");
+    expect(classes(panel)).toContain("text-text");
+    // One block: the photo and the text are both inside it.
+    expect(panel).toContainElement(screen.getByRole("img", { name: FEATURED.name }));
+    expect(panel).toContainElement(screen.getByText(FEATURED.quote));
   });
 
-  it("leads with the place, above the name, in an AA-passing cream", () => {
+  it("the place stands under the name, in the text colour", () => {
     render(<HomeFeaturedProducer featured={FEATURED} />);
     const place = screen.getByTestId("home-featured-place");
     expect(place.textContent).toBe("בנימינה · לחמים ואפייה");
-    // gold-on-dark on bg-primary is 4.04:1 — under AA for 13px text. Full cream,
-    // not /90: on the lighter green of dark mode 90% falls under 4.5 (MEH-4467).
-    expect(classes(place)).toContain("text-background");
-    expect(classes(place)).not.toContain("text-gold-on-dark");
+    expect(classes(place)).toContain("text-text");
     const name = screen.getByText(FEATURED.name);
-    expect(place.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(place.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("drops the sub-heading and the long description; keeps the quote and the meet link", () => {
@@ -125,10 +128,10 @@ describe("MEH-2441 — featured business on the green band", () => {
     expect(screen.queryByText(writeName)).not.toBeInTheDocument();
   });
 
-  it("attribution → its line in AA cream; none → no empty line", () => {
+  it("attribution → its line; none → no empty line", () => {
     const attribution = "דנה כהן · מאפיית השדה, בנימינה";
     const { unmount } = render(<HomeFeaturedProducer featured={{ ...FEATURED, attribution }} />);
-    expect(classes(screen.getByText(attribution))).toContain("text-background");
+    expect(screen.getByText(attribution)).toBeInTheDocument();
     unmount();
     const { container } = render(<HomeFeaturedProducer featured={FEATURED} />);
     expect(container.querySelectorAll("p.text-sm:not([data-testid=home-featured-place])")).toHaveLength(0);

@@ -149,7 +149,7 @@ export function selectFeaturedProducer(producers, now = undefined, city = null) 
     categorySlug: source.categories?.[0]?.slug,
     photo: source.images?.[0],
     quote: source.short_description.trim(),
-    // MEH-2441: no `story` — the green band shows one line (the quote); the
+    // MEH-2441: no `story` — the block shows one line (the quote); the
     // producer page owns the long description.
     // slug → pretty URL, else the UUID fallback (producerPath, MEH-3707).
     href: producerPath(source),

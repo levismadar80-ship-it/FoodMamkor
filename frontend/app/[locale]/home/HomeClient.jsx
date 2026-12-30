@@ -239,9 +239,8 @@ export default function HomeClient({
           (MEH-4406) a weekly rotation of businesses with one and a photo; none
           → the section hides. No fictional content ever ships.
           22/12/2026: with a known place, one she can get food from.
-          Before the map (29/12/2026): the map keeps this green band apart from
-          the green join band; with nothing between them a bare cream strip
-          showed. */}
+          Before the map (Sapir 29/12/2026): something always stands between it
+          and the green join band. */}
       <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
 
       {/* Mini-map (MEH-2747, Sapir 6/11): same place on phone and desktop, by

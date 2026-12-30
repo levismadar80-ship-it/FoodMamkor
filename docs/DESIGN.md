@@ -568,8 +568,8 @@ form-step titles are not section headings and keep their own classes. Until
 caption, «גלו לפי קטגוריה» at the h1 display size; elsewhere 18 / 20 / 24 and
 four clamp() ranges). Guards: `HomeSectionHeadingGuard.test.js` (no raw h2 on
 home) and `SectionHeadingRatchet.test.js` (a public file may not gain a
-hand-sized h2; the allowance list only shrinks). Bands (the green «היכרות»
-band, the closing CTA band) keep their own h2.
+hand-sized h2; the allowance list only shrinks). The closing CTA band
+keeps its own h2.
 
 **Page titles are `<PageTitle>`, by kind; tool pages use `<PageHeader>` (MEH-4469, 08/12/2026).**
 `components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
@@ -1373,30 +1373,28 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   moves only the paint, so VoiceOver and the keyboard read a different page
   (WCAG 1.3.2 / 2.4.3). Guards: `__tests__/VisualOrderGuard.test.js` (static)
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
-- **Featured business ("היכרות")** = the page's one strong colour moment: a
-  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with no
-  rule above it (Sapir 27/12/2026), and the space below the band is its own
-  (`mb-12 md:mb-16`, as the mini-map leaves above it: the sections under it carry
-  space only at their end); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
-  16:9 on a phone so the name, products and button share one screen with it;
-  the business's logo (`logo_url`) as a 64px round badge over the photo's
-  lower start corner, gone when there is none or it fails to load;
-  then, in the 5/12 column: place line `city · category` in
-  `text-background` 13px semibold (not gold: `gold-on-dark` on `primary` is
-  4.04:1, under AA for small text) → one 14px line on how to get the food
-  (delivery, the pickup city, or both; no line when the business set neither)
-  → the name in Frank Ruhl black 38/60px (`keep-all`) → the
-  business's `short_description` as plain large text, no
-  side bar → up to three of its products with a photo (one is a wide row, two
-  share it, three take three columns; photo, name, price, each opening the
-  business page; `home/HomeFeaturedProducts.jsx`; the server reads
-  them with the page, `lib/featured-products-ssr.js`, so the band has its final
-  height from the first paint, and a business picked for the visitor's place
-  is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
-  `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
-  shop» and Airbnb's host card; was an underlined text link). No sub-heading,
-  no long description (the producer page owns the story). Missing photo or a
-  failed load → a `primary-dark` tonal plate.
+- **Featured business ("היכרות")** = one block on the page's cream: a photo
+  with a sand panel (`bg-background-alt`, `text-text`) joined to it (Sapir
+  30/12/2026, on cards comparing layouts and three panel colours; until then a
+  full-bleed green band whose photo and text stood apart). The page's one green
+  band is now the closing call. h2 "היכרות" is a `SectionHeading`; the block
+  has its own space above and below (`my-12 md:my-16`). On a phone the photo is
+  edge to edge at 4:3 (`IMAGE_RATIOS.featured`) with the panel right under it;
+  from `md` they stand side by side (half and half, 7/5 from `lg`) with
+  `rounded-2xl` corners, at least 520px tall, and the photo fills the panel's
+  height. In the panel, in this order: the logo (`logo_url`, 60px round, 72px
+  from `lg`, gone when there is none or it fails to load) beside the name
+  (h3, 30/36px, `keep-all`) and the place line `city · category` → the
+  business's `short_description` → up to three of its products with a photo, one
+  full-width row each between thin lines (photo, name, price, each opening the
+  business page; `home/HomeFeaturedProducts.jsx`; the server reads them with the
+  page, `lib/featured-products-ssr.js`, so the block has its final height from
+  the first paint, and a business picked for the visitor's place is shown only
+  together with its products; no rows when none has a photo) → one 14px line on
+  how to get the food (delivery, the pickup city, or both; no line when the
+  business set neither) → "להכיר את {name}" as the green `primary` pill, full
+  width on a phone. No sub-heading, no long description (the producer page owns
+  the story). Missing photo or a failed load → a `primary-dark` tonal plate.
 - **Category grid:** layout A — 2 large + 8 small on desktop, the phone rail
   unchanged (MEH-2412). Photos stay. The two large tiles are **ירקות** and
   **לחמים ואפייה** (growers are the core of "from the source"; bakeries are the

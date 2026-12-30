@@ -3,10 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 
 /**
- * Home «היכרות» band, 22/12/2026 (Sapir's decision card): three of the
+ * Home «היכרות», 22/12/2026 (Sapir's decision card): three of the
  * business's products with photo and price, its logo, and a filled button.
  *
- * Cells (5-state rule): products 0 → no row · 1 → one tile · many → at most
+ * Cells (5-state rule): products 0 → no row · 1 → one row · many → at most
  * three, photo-less ones left out · a payload off the contract → no row. Logo: none → no badge · one →
  * badge.
  */
@@ -79,7 +79,7 @@ describe("pickFeaturedProducts", () => {
 describe("HomeFeaturedProducts", () => {
   const row = (products) => render(<HomeFeaturedProducts href="/the-garden" products={products} />);
 
-  it("one tile per product, each opening the business page", () => {
+  it("one row per product, each opening the business page", () => {
     row([product("עגבניות"), product("חסה")]);
     const tiles = screen.getAllByTestId("home-featured-product");
     expect(tiles).toHaveLength(2);
@@ -87,7 +87,7 @@ describe("HomeFeaturedProducts", () => {
     expect(within(tiles[0]).getByText("עגבניות")).toBeInTheDocument();
   });
 
-  it("one product: one tile", () => {
+  it("one product: one row", () => {
     row([product("חסה")]);
     expect(screen.getAllByTestId("home-featured-product")).toHaveLength(1);
   });
@@ -120,7 +120,7 @@ describe("the products come with the page (207px jump, 23/12/2026)", () => {
   });
 });
 
-describe("HomeFeaturedProducer band (22/12/2026)", () => {
+describe("HomeFeaturedProducer (22/12/2026)", () => {
   const FEATURED = {
     id: ID,
     name: "הגינה של רותם",
@@ -129,7 +129,7 @@ describe("HomeFeaturedProducer band (22/12/2026)", () => {
     href: "/the-garden",
   };
 
-  it("shows the logo badge when the business has one, and none without", () => {
+  it("shows the logo beside the name when the business has one, and none without", () => {
     const { unmount } = render(<HomeFeaturedProducer featured={{ ...FEATURED, logo: "https://res.cloudinary.com/demo/image/upload/v1/logo.png" }} />);
     expect(screen.getByTestId("home-featured-logo")).toBeInTheDocument();
     unmount();
@@ -147,25 +147,18 @@ describe("HomeFeaturedProducer band (22/12/2026)", () => {
     render(<HomeFeaturedProducer featured={FEATURED} />);
     const cta = screen.getByTestId("home-featured-cta");
     expect(cta).toHaveAttribute("href", "/the-garden");
-    expect(cta.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-full", "bg-background", "w-full"]));
+    expect(cta.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-full", "bg-action-primary", "w-full"]));
   });
 });
 
-describe("HomeFeaturedProducts layout by count (27/12/2026, Sapir)", () => {
-  const cls = (el) => el.getAttribute("class") || "";
-  it("1 product: one wide row across the column, photo beside the text", () => {
-    render(<HomeFeaturedProducts href="/b" products={[product("a")]} />);
-    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-1");
-    expect(cls(screen.getByTestId("home-featured-product"))).toContain("flex-row");
-  });
-  it("2 products: two columns of stacked tiles", () => {
-    render(<HomeFeaturedProducts href="/b" products={[product("a"), product("b")]} />);
-    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-2");
-    for (const t of screen.getAllByTestId("home-featured-product")) expect(cls(t)).toContain("flex-col");
-  });
-  it("3 products: three columns", () => {
-    render(<HomeFeaturedProducts href="/b" products={[product("a"), product("b"), product("c")]} />);
-    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-3");
-    expect(screen.getAllByTestId("home-featured-product")).toHaveLength(3);
+describe("HomeFeaturedProducts layout (30/12/2026, Sapir)", () => {
+  // jsdom has no layout: the classes stand for «full-width rows under each
+  // other», so a lone product never leaves an empty place beside it.
+  it.each([1, 2, 3])("%i product(s): full-width rows, photo first, never columns", (n) => {
+    render(<HomeFeaturedProducts href="/b" products={["a", "b", "c"].slice(0, n).map((x) => product(x))} />);
+    expect(screen.getByTestId("home-featured-products").className).not.toMatch(/grid-cols/);
+    const rows = screen.getAllByTestId("home-featured-product");
+    expect(rows).toHaveLength(n);
+    for (const row of rows) expect(row.firstElementChild).toHaveAttribute("data-testid", "product-thumb");
   });
 });
