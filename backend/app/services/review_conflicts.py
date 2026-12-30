@@ -95,7 +95,20 @@ def works_at(db: Session, user: User) -> Any:
 
 def recompute_producer_rating(producer_id: UUID, db: Session) -> None:
     """Recompute avg_rating + reviews_count from the public reviews: not hidden
-    by an admin and not in conflict (MEH-3258)."""
+    by an admin and not in conflict (MEH-3258).
+
+    The business row is held before counting (MEH-4467): of two reviews saved in
+    the same moment, the one that counted first must not write last. FOR NO KEY
+    UPDATE, so a new review or order of the business does not wait for it."""
+    producer = (
+        db.query(Producer)
+        .filter(Producer.id == producer_id)
+        .populate_existing()
+        .with_for_update(key_share=True)
+        .first()
+    )
+    if producer is None:
+        return
     row = (
         db.query(
             func.avg(ProducerReview.stars).label("avg"),
@@ -108,11 +121,9 @@ def recompute_producer_rating(producer_id: UUID, db: Session) -> None:
         )
         .one()
     )
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer:
-        producer.avg_rating = float(row.avg) if row.avg is not None else 0.0  # type: ignore[assignment]
-        producer.reviews_count = int(row.cnt or 0)  # type: ignore[assignment]
-        db.commit()
+    producer.avg_rating = float(row.avg) if row.avg is not None else 0.0  # type: ignore[assignment]
+    producer.reviews_count = int(row.cnt or 0)  # type: ignore[assignment]
+    db.commit()
 
 
 def _recompute_all(db: Session, producer_ids: set[Any]) -> None:

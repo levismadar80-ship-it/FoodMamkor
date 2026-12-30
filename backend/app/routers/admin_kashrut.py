@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
-from app.services.business_owner import owner_account
+from app.services.business_owner import owner_account, owner_email
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
@@ -43,6 +43,7 @@ from app.services.kashrut_grant import (
     printed_expiries,
     remove_badge,
 )
+from app.services.producer_listing import is_live_owner_row
 from app.services.trust_tier import (
     RABBINATE_CODE,
     REQUESTABLE_BADGE_CODES,
@@ -178,6 +179,28 @@ def _locked_decision(
     return req, producer
 
 
+def _tell_owner_approved(
+    db: Session, background_tasks: BackgroundTasks, producer: Producer
+) -> None:
+    """MEH-2602: the owner learns her badge is live (and until when)."""
+    email = owner_email(db, producer.id)
+    if not email:
+        return
+    path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+    background_tasks.add_task(
+        notify_kashrut_approved,
+        email,
+        producer.name,  # type: ignore[arg-type]
+        # The stored expiry (may be an earlier live badge's — MEH-2518),
+        # read back as the Israeli calendar day the public page shows.
+        as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
+        .astimezone(ISRAEL_TZ)
+        .strftime("%d.%m.%Y"),
+        path if is_live_owner_row(producer) else None,
+        test_cause=bool(producer.is_test),  # MEH-2952
+    )
+
+
 @router.post("/kashrut/{request_id}/approve", response_model=None)
 @limiter.limit("60/minute")
 def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2602 added the owner mail
@@ -233,22 +256,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         # badges send none until their own wording is approved.
         return {"detail": "badge אושר"}
 
-    # MEH-2602: the owner learns her badge is live (and until when).
-    owner = owner_account(db, producer.id)
-    if owner and owner.email:
-        path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
-        background_tasks.add_task(
-            notify_kashrut_approved,
-            owner.email,  # type: ignore[arg-type]
-            producer.name,  # type: ignore[arg-type]
-            # The stored expiry (may be an earlier live badge's — MEH-2518),
-            # read back as the Israeli calendar day the public page shows.
-            as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
-            .astimezone(ISRAEL_TZ)
-            .strftime("%d.%m.%Y"),
-            path,
-            test_cause=bool(producer.is_test),  # MEH-2952
-        )
+    _tell_owner_approved(db, background_tasks, producer)
     return {"detail": "badge אושר"}
 
 
@@ -258,10 +266,11 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     status_code=201,
 )
 @limiter.limit("60/minute")
-def grant_kashrut_badge(
+def grant_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     producer_id: UUID,
     body: AdminKashrutGrantIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> KashrutRequestOut:
@@ -305,6 +314,8 @@ def grant_kashrut_badge(
     db.add(req)
     db.commit()
     db.refresh(req)
+    if not is_cert:  # MEH-4159: a certificate badge has no mail of its own yet
+        _tell_owner_approved(db, background_tasks, producer)
     out = KashrutRequestOut.model_validate(req)
     out.producer_name = producer.name  # type: ignore[assignment]
     return out
