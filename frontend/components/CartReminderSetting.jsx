@@ -79,7 +79,7 @@ export default function CartReminderSetting() {
             data-testid="settings-cart-reminder-switch"
           />
         ) : (
-          !readFailed && <SkeletonBlock className="h-6 w-11 rounded-full" />
+          !readFailed && <SkeletonBlock className="h-6 w-11 shrink-0 rounded-full" />
         )}
       </div>
       {readFailed && (

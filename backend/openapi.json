@@ -2680,13 +2680,23 @@
       "AlertReachOut": {
         "description": "MEH-4281: how many customers a new item of each kind would reach now.",
         "properties": {
+          "new_post": {
+            "title": "New Post",
+            "type": "integer"
+          },
+          "new_post_now": {
+            "title": "New Post Now",
+            "type": "integer"
+          },
           "new_product": {
             "title": "New Product",
             "type": "integer"
           }
         },
         "required": [
-          "new_product"
+          "new_product",
+          "new_post",
+          "new_post_now"
         ],
         "title": "AlertReachOut",
         "type": "object"
@@ -5543,6 +5553,17 @@
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
+          },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
           },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
@@ -16332,6 +16353,17 @@
             "title": "Delivery Fee Agorot",
             "type": "integer"
           },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
+          },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
             "type": "integer"
@@ -20802,6 +20834,71 @@
           "status"
         ],
         "title": "OwnerPhotoOut",
+        "type": "object"
+      },
+      "OwnerPostOut": {
+        "description": "MEH-4467: the owner's own list also says what the alert did. Never on\nthe public page: `ProducerPostOut` stays without these two.",
+        "properties": {
+          "alerted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerted"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ordered_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordered After"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "OwnerPostOut",
         "type": "object"
       },
       "OwnerProductOut": {
@@ -49606,7 +49703,7 @@
     },
     "/admin/recipes/{recipe_id}/approve": {
       "post": {
-        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).",
+        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer) 24h cap also dedupes).",
         "operationId": "approve_recipe_admin_recipes__recipe_id__approve_post",
         "parameters": [
           {
@@ -58748,7 +58845,7 @@
     },
     "/producers/me/alert-reach": {
       "get": {
-        "description": "MEH-4281: how many customers a new product would reach right now.\n\nShown in the add-product form, so the owner knows a new product is a\nmessage to the people who asked for updates from her. Same predicate as\nthe send itself (`alert_reach` in routers/alerts.py).",
+        "description": "MEH-4281: how many customers a new product would reach right now, and\n(MEH-4467) an update of the business.\n\nShown in the add-product form and above the publish button of an update,\nso the owner knows each is a message to the people who asked for updates\nfrom her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).",
         "operationId": "my_alert_reach_producers_me_alert_reach_get",
         "responses": {
           "200": {
@@ -61651,7 +61748,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProducerPostOut"
+                    "$ref": "#/components/schemas/OwnerPostOut"
                   },
                   "title": "Response List My Posts Producers Me Posts Get",
                   "type": "array"
