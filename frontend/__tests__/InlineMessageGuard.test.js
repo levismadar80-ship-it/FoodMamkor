@@ -19,7 +19,6 @@ const OWNER = "components/ui/InlineMessage.jsx";
 const ALLOWED = {
   "app/[locale]/admin/producers/AdminDraftClaimActions.jsx": 1,
   "app/[locale]/events/EventsClient.jsx": 1,
-  "app/[locale]/favorites/FavoritesClient.jsx": 2,
   "app/[locale]/producer/dashboard/RejectedBanner.jsx": 1,
   "app/[locale]/producer/dashboard/edit/LocationsEditor.jsx": 1,
   "app/[locale]/producer/dashboard/group-buys/page.js": 1,

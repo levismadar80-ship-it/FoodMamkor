@@ -8,9 +8,11 @@ Touches:  Nothing. Pure functions of the order and the notification row.
 Does NOT: write or send a message, or commit: product_order_outbox does, in the
           transaction of the move and then row by row.
 Related:  app/services/product_order_outbox.py (the only caller),
+          tests/test_order_message_register.py (every kind in every status),
           tests/test_order_answer_emails.py, tests/test_pickup_day_of.py,
           tests/test_meh4343_reminder_v2.py
-History:  MEH-4467 (moved out of product_order_outbox, unchanged)
+History:  MEH-4467 (moved out of product_order_outbox, unchanged; «אושרה» by
+          WhatsApp and «לא מסתדר לי» are dropped once the order closed)
 """
 
 from datetime import datetime, timedelta
@@ -45,6 +47,9 @@ def starts_at(order: ProductOrder) -> object:
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
+    # MEH-4008: closed before it went out. MEH-4467: the WhatsApp too, which a
+    # Shabbat hold can keep for a day: «אושרה» after a cancellation is false.
+    "confirmed": ("confirmed", "ready", "handed"),
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
     # MEH-4467: cancelled again before it went out — that news goes instead.
@@ -55,6 +60,8 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     # MEH-4035: packed (or closed) before it went out: «מוכנה» is the news.
     "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
+    # MEH-4467: cancelled before it went out, and that news goes instead.
+    "buyer_cant_come": ("confirmed", "ready"),
     "buyer_thanks": ("handed",),  # MEH-4867
     # MEH-4467: cancelled before it went out, and that news goes instead.
     "items_removed": ("confirmed", "ready"),
@@ -104,14 +111,14 @@ def still_relevant(
         # news to the business. Auto-confirmed stays relevant: the email still
         # tells her about it, the WhatsApp is skipped in _compose.
         return str(order.status) not in ("cancelled", "declined", "expired")
-    if row.kind == "confirmed" and row.channel == "email":
-        # MEH-4008: an order closed before the email went out is not news.
-        return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
         if row.kind == "buyer_thanks":
             # MEH-4867: erased with her account before it went out
             in_state = in_state and order.thanked_at is not None
+        if row.kind == "buyer_cant_come":
+            # MEH-4467: she tapped «אני מגיע/ה» since; the latest tap wins
+            in_state = in_state and order.arrival_cant_at is not None
         until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end

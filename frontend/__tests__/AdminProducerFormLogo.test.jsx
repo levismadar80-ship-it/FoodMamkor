@@ -25,7 +25,7 @@ const wrap = (ui) =>
   );
 const save = () => fireEvent.submit(screen.getByRole("button", { name: FORM.submit_update }).closest("form"));
 const putBody = () => api.put.mock.calls.find((c) => c[0] === "/admin/producers/p-9")[1];
-const INITIAL = { name: "סנדרה", city: "פרדס חנה-כרכור", phone: "0522518862" };
+const INITIAL = { name: "סנדרה", city: "פרדס חנה-כרכור", phone: "0501234563" };
 
 beforeEach(() => {
   vi.clearAllMocks();

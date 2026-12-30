@@ -58,5 +58,4 @@ docs/JOBS.md merge=regen
 docs/NOTIFICATIONS.md merge=regen
 docs/ROUTE_ACCESS.md merge=regen
 docs/mcp-tool-fingerprints.json merge=regen
-docs/release/action-map.md merge=regen
 frontend/lib/server-constants.json merge=regen

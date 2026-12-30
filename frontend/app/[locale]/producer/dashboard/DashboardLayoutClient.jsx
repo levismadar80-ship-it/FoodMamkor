@@ -43,6 +43,8 @@ import {
   SignOut,
   Basket,
 } from "@phosphor-icons/react";
+import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
+import { useMarkedPath } from "@/lib/use-marked-path";
 import { useOrdersTab } from "@/lib/use-orders-tab";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
@@ -154,7 +156,7 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div data-top-bar="always" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
+      <div data-top-bar="always" data-solid-under-header="" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
             <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-1 md:px-2.5 lg:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
@@ -206,6 +208,7 @@ export default function ProducerDashboardLayout({ children }) {
   const newTools = useNewTools();
   const router = useRouter();
   const pathname = usePathname();
+  const markedPath = useMarkedPath(pathname, isOwnerDashboardRoute);
   const { user, loading: authLoading, logout, authUnreachable } = useAuth();
   // MEH-3191: each screen gets its own <title> — the active tab's label.
   const locale = useLocale();
@@ -301,7 +304,6 @@ export default function ProducerDashboardLayout({ children }) {
     );
   }
 
-  const isActive = (tab) => tabIsActive(tab, pathname);
   const tabs = tabsFor(user, orders.visible);
   const isOrganizer = user.producer_kind === "organizer";
   // MEH-3723: the dot goes on the tab that holds the new tool (registry
@@ -323,6 +325,7 @@ export default function ProducerDashboardLayout({ children }) {
         // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
         data-top-bar="always"
+        data-solid-under-header=""
         className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
@@ -332,12 +335,13 @@ export default function ProducerDashboardLayout({ children }) {
             horizontal scroll. sm+ keeps the original inline row. */}
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {tabs.map((tab) => {
-            const active = isActive(tab);
+            // Marked from the tap on; `aria-current` waits for the page itself.
+            const active = tabIsActive(tab, markedPath);
             return (
               <Link
                 key={tab.key}
                 href={tab.href}
-                aria-current={active ? "page" : undefined}
+                aria-current={tabIsActive(tab, pathname) ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
                 className={`${ROW_ITEM} ${
                   active
