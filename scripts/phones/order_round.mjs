@@ -125,6 +125,15 @@ async function whole(name) {
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try { await screen(name); } finally { await call("POST", `${S}/context`, { name: web }); }
 }
+/** With the keyboard open: is the field in focus whole, above the keys and above the send row? */
+async function underKeys(name, id) {
+  const [field, row, send, sight, inner, on] = await js(`const v = visualViewport, r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [Math.round(x.top), Math.round(x.bottom)]; };
+    return [r(arguments[0]), r(arguments[1]), r(arguments[2]), Math.round(v.height), innerHeight, document.activeElement.dataset.testid]`, at(id), at("order-sheet-footer"), at("order-sheet-send"));
+  console.log(`order, ${name}:`, JSON.stringify({ field, row, send, sight, inner, on }));
+  if (on !== id) problems.push(`${name}: focus is on ${on}`);
+  if (field[0] < 0 || field[1] > row[0] + 1) problems.push(`${name}: the field is under the send row`);
+  if (send[1] > sight + 1) problems.push(`${name}: the send button is behind the keyboard`);
+}
 /** Away with the keyboard, as the phone's own back key does. */
 async function closeKeyboard() {
   await js("document.activeElement?.blur()");
@@ -268,6 +277,19 @@ try {
     await finger(at("order-sheet-send-code"));
     await pause(2_500);
     await look("code-sent");
+    // The keyboard is open and its height stays: to another field and back, and a send refused by an empty one.
+    await touchField("קוד אימות") || await tap(at("order-sheet-code"));
+    await pause(1_500);
+    for (const id of ["order-sheet-name", "order-sheet-phone", "order-sheet-code", "order-sheet-name"]) {
+      await js("document.querySelector(arguments[0]).focus()", at(id));
+      await pause(900);
+      await underKeys(`moved to ${id}`, id);
+    }
+    await whole("moved-keyboard");
+    await finger(at("order-sheet-send")); // no code yet
+    await pause(1_500);
+    await underKeys("refused send", "order-sheet-code");
+    await whole("refused-keyboard");
     await type(at("order-sheet-code"), "246810");
     await pause(1_500);
     await look("before-send");
