@@ -116,7 +116,7 @@ def _mock_channels(monkeypatch):
     pushes = []
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
-        lambda sub, **kw: pushes.append({"sub": sub, **kw}),
+        lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
     )
     monkeypatch.setattr("app.routers.alerts.send_template", lambda to, tmpl, **kw: True)
     return pushes

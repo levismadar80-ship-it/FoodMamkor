@@ -8,7 +8,7 @@
  * page that owns two of the tabs still switches them without a navigation.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, within, cleanup, act } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -34,6 +34,7 @@ vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => 
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
+import { navigationSettled, navigationStarted } from "@/lib/nav-progress";
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
 
 // The phone layout that puts the toolbar on the tabs' own line.
@@ -47,6 +48,20 @@ beforeEach(() => {
   cleanup();
   nav.prefetch.mockClear();
   for (const key of Object.keys(gates)) gates[key] = false;
+});
+
+// MEH-4467: «קניות קבוצתיות» and «הזדמנויות» are pages of their own, so the mark
+// waited for them to load. It moves at the tap; the open tab is still announced.
+it("marks the tab of the page on its way, and gives the mark back if it never comes", () => {
+  gates.groupBuys = gates.rescue = true;
+  render(<ListingHubTabs active="groupBuys" />);
+  const marked = () => screen.getAllByRole("tab").filter((el) => el.className.split(" ").includes("border-primary")).map((el) => el.getAttribute("data-tab-value"));
+  expect(marked()).toEqual(["groupBuys"]);
+  act(() => navigationStarted("/en/rescue", "push"));
+  expect(marked()).toEqual(["rescue"]);
+  expect(screen.getByRole("tab", { selected: true })).toHaveAttribute("data-tab-value", "groupBuys");
+  act(() => navigationSettled());
+  expect(marked()).toEqual(["groupBuys"]);
 });
 
 describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
