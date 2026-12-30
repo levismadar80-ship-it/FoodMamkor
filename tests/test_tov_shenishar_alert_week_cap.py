@@ -52,7 +52,8 @@ def _seed(db, user, producer, alert_type, days_ago):
 def _pushes(monkeypatch):
     sent = []
     monkeypatch.setattr(
-        "app.services.push.send_push_notification", lambda *a, **k: sent.append(1)
+        "app.services.push.send_push_notification",
+        lambda *a, **k: sent.append(1) or "sent",
     )
     return sent
 
@@ -125,7 +126,7 @@ def test_the_week_is_per_business(db, monkeypatch):
 def test_the_week_holds_on_whatsapp_too(db, monkeypatch):
     sent = []
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda *a, **k: sent.append(1)
+        "app.routers.alerts.send_template", lambda *a, **k: sent.append(1) or True
     )
     producer = make_producer(db, name="weekG")
     user = make_user(db, email="wk-wa@example.com")
