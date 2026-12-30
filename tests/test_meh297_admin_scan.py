@@ -41,7 +41,7 @@ BUSINESS_LD = {
     "@context": "https://schema.org",
     "@type": "Bakery",
     "name": "מאפיית הדגמה",
-    "telephone": "054-4939627",
+    "telephone": "050-1234566",
     "email": "hello@example.com",
     "address": {
         "@type": "PostalAddress",
@@ -113,7 +113,7 @@ def test_returns_what_the_site_states(client, db, conn, site):
     assert out["ok"] is True
     args = out["draft_business_args"]
     assert args["name"] == "מאפיית הדגמה"
-    assert args["phone"] == "0544939627"
+    assert args["phone"] == "0501234566"
     assert args["city"] == "רעננה"
     assert args["contact_email"] == "hello@example.com"
     assert args["instagram"] == "demo_bakery"

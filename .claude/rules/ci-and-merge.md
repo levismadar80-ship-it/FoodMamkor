@@ -153,10 +153,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
          write the code reads every shot. It runs only with the
          `merge-queue` label or by hand with `pr`; until then it is pending. An
          open finding fails it, except one it marks older than the PR, or a
-         floating button over a row another shot shows whole (add
-         `Screenshot state: … show <row>`). A finding that is the design
-         gets a `Visual review answer: <why>` body line, one each, then
-         the label is removed and added to run it again.
+         floating button over a row another shot shows whole. A finding
+         that is the design gets a `Visual review answer: <why>` body line, then
+         `bash scripts/ci/reread-shots.sh <pr>`. Leave the label on: toggling it
+         runs all of `PR Checks` again.
        - Screen states: in the same run `scripts/ci/screen-states.mjs` draws the
          states no address opens (a rejected, paused or new business), from the
          PR's build and the commit it grew from; only pictures that changed are

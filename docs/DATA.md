@@ -4414,7 +4414,7 @@ These 22 routes were served but not named in this reference; they sat in
 `scripts/checks/api-docs-baseline.txt` from the day the guard was created
 (14/11/2026). Each line below was written from the handler and its schema on
 21/11/2026. The complete route list, with who may call each route, is generated
-from the code in [release/action-map.md](./release/action-map.md).
+from the code in [ROUTE_ACCESS.md](./ROUTE_ACCESS.md).
 
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.
