@@ -24,7 +24,8 @@ import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
  *           and an order sent there would sit in a real owner's list; so the
  *           seed refuses any non-local DB and this spec runs only when the run
  *           names a local backend (E2E_API_URL, set by e2e.yml for PR runs).
- *           Runs in the Chromium phone project (`mobile`) only: the code
+ *           Runs on a phone only (`mobile`, and Safari's engine in the
+ *           nightly job, e2e.yml every-form): the code
  *           route allows 5 sends an hour per IP, and the phone is where
  *           buyers order. Businesses that "any business" specs pick skip this
  *           one (flows/_stable-catalog.ts SPEC_ONLY_SLUGS).
@@ -45,8 +46,8 @@ const TEST_CODE = "246810";
 test.describe("order journey (MEH-4084)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page: only a PR run's local backend carries the order-taking business
   test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL); staging has no business that takes orders");
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: the code route's 5/hour per IP
-  test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only (code sends per hour)");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (the device), not the page: the code route's 5/hour per IP
+  test.skip(({ isMobile }) => !isMobile, "the phone projects only (code sends per hour)");
   test.describe.configure({ timeout: 120_000 });
 
   test("a guest orders, the owner confirms, the buyer cancels", async ({ page, browser }) => {
@@ -293,7 +294,7 @@ async function ownerContext(browser: Browser, page: Page): Promise<BrowserContex
   const password = process.env.DEMO_OWNER_PASSWORD || "";
   expect(password, "DEMO_OWNER_PASSWORD must be set for the order-journey owner").not.toBe("");
   const origin = new URL(page.url()).origin;
-  const ctx = await request.newContext({ baseURL: origin });
+  const ctx = await request.newContext({ baseURL: origin, ignoreHTTPSErrors: true });
   try {
     const { response, attempts } = await withRateLimitRetry(() =>
       ctx.post("/api/auth/login", { data: { email: OWNER_EMAIL, password } }),
