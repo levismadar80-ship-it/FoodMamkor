@@ -40,7 +40,50 @@ async function openRows(page: Page) {
   return rows;
 }
 
+/** «מה להכין»: a product's words beside its «לסמן שנגמר» button. */
+function prepList() {
+  const line = (n: number, name: string, over: object) => ({
+    product_id: `b1b2c3d4-0000-4000-8000-00000000000${n}`, variant_id: null, name, variant_name: null,
+    confirmed: 4, waiting: 0, limit: null, product_limit: null, ...over,
+  });
+  const day = new Date(Date.now() + 24 * HOUR).toISOString().slice(0, 10);
+  const lines = [line(1, "חלה מתוקה עם שומשום", { waiting: 2, limit: 20, product_limit: 20 }), line(2, "עוגת גבינה פירורים", {})];
+  return { days: [{ day, lines, group_buys: [], bags: [] }] };
+}
+
+const SIZES = [[375, "200%"], [320, "200%"], [320, "100%"], [375, "100%"]] as const;
+
+/** No word is broken and nothing leaves the screen, at this text size. */
+async function expectWholeWords(page: Page, size: string) {
+  await expect(async () => {
+    await scaleText(page, size);
+    const { squeezed, offscreen, overflowX } = await readTextScale(page);
+    expect({ squeezed, offscreen, overflowX }).toEqual({ squeezed: [], offscreen: [], overflowX: 0 });
+  }).toPass({ timeout: 8_000 });
+}
+
 const reason = notProvisioned("producer");
+
+test.describe("a product's row in «what to prepare»", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gates on the login fixture, not on the product (as in spec 94)
+  test.skip(reason !== null, reason ?? "");
+  test.use({ storageState: async ({}, use) => use(sessionOf("producer")), loadGuard: "errors" });
+
+  // Not 320px with 200% text: there the whole page may scroll sideways (spec 94 holds nothing at that size).
+  for (const [width, size] of SIZES.filter(([w, s]) => w !== 320 || s !== "200%")) {
+    test(`at ${width}px with ${size} text no word is broken`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await page.route((url) => url.pathname.endsWith("/producers/me/orders/prep"), (route) => route.fulfill({ json: prepList() }));
+      const reads = openReads(page);
+      await page.goto("/producer/dashboard/orders");
+      await expectLoaded(page, reads, "/producer/dashboard/orders");
+      await expect(page.getByTestId("orders-prep-line")).toHaveCount(2);
+      await expectWholeWords(page, size);
+      await keepRefreshedSession(page, "producer");
+    });
+  }
+});
+
 // The page opens only where the rescue pages are on: the nightly job that makes the examples.
 if (Object.keys(EXAMPLE_LINKS).length > 0) {
   test.describe("a rescue bag's row", EXAMPLE, () => {
@@ -48,15 +91,11 @@ if (Object.keys(EXAMPLE_LINKS).length > 0) {
     test.skip(reason !== null, reason ?? "");
     test.use({ storageState: async ({}, use) => use(sessionOf("producer")), loadGuard: "errors" });
 
-    for (const [width, size] of [[375, "200%"], [320, "200%"], [320, "100%"], [375, "100%"]] as const) {
+    for (const [width, size] of SIZES) {
       test(`at ${width}px with ${size} text no word is broken, and the buttons stay in the row`, async ({ page }) => {
         await page.setViewportSize({ width, height: 812 });
         const rows = await openRows(page);
-        await expect(async () => {
-          await scaleText(page, size);
-          const { squeezed, offscreen, overflowX } = await readTextScale(page);
-          expect({ squeezed, offscreen, overflowX }).toEqual({ squeezed: [], offscreen: [], overflowX: 0 });
-        }).toPass({ timeout: 8_000 });
+        await expectWholeWords(page, size);
         const waiting = rows.first();
         const hand = await waiting.getByTestId("rescue-order-hand").boundingBox();
         const menu = await waiting.getByRole("button").last().boundingBox();
