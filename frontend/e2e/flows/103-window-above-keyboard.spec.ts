@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { israelDayPlus, pickDay } from "./_delivery-days-shared";
 
 /**
  * MEH-4467: a window with fields while the phone's keyboard stays open.
@@ -48,7 +49,7 @@ test.describe("a window above the phone's keyboard", () => {
   });
 
   test("a refused send jumps to a field in sight", async ({ page }) => {
-    await page.getByTestId("order-sheet-day").getByRole("radio", { disabled: false }).last().click();
+    await pickDay(page.getByTestId("order-sheet"), israelDayPlus(2));
     await page.getByTestId("order-sheet-slot").getByRole("radio").first().click();
     await expect(page.getByTestId("order-sheet-send")).toBeEnabled();
     await page.getByTestId("order-sheet-phone").focus();
