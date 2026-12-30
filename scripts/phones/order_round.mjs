@@ -249,7 +249,13 @@ async function numberField(name) {
 try {
   const byWords = (words) => js("const b = [...document.querySelectorAll('main button, main a')].find((e) => e.innerText.includes(arguments[0]) && e.checkVisibility()); b?.scrollIntoView({ block: 'center', behavior: 'instant' }); b?.click(); return !!b", words);
   const box = (css) => js("const e = [...document.querySelectorAll(arguments[0])].find((x) => x.checkVisibility()); if (!e) return null; const r = e.getBoundingClientRect(), v = visualViewport; const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { top: Math.round(r.top - v.offsetTop), bottom: Math.round(r.bottom - v.offsetTop), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), sight: Math.round(v.height), onTop: e.contains(hit) }", css).then(JSON.stringify);
-  const first = (path) => js("const [path] = arguments; return fetch(path).then((r) => r.json()).then((d) => (Array.isArray(d) ? d : d.items ?? []).sort((a, b) => !!(b.image_url || b.images?.length) - !!(a.image_url || a.images?.length))[0]?.id ?? null)", path);
+  // Safari's driver does not wait for a promise, so the page keeps the answer and is asked for it.
+  const first = async (path) => {
+    await js("const [path] = arguments; window.__first = null; fetch(path).then((r) => r.json()).then((d) => { window.__first = (Array.isArray(d) ? d : d.items ?? []).sort((a, b) => !!(b.image_url || b.images?.length) - !!(a.image_url || a.images?.length))[0]?.id ?? 'none'; }); return 1", path);
+    await until(`the list ${path}`, "return !!window.__first");
+    const id = await js("return window.__first");
+    return id === "none" ? null : id;
+  };
   await go("/producers");
   await js("localStorage.setItem('cookieConsent', 'essential')");
 
@@ -282,7 +288,7 @@ try {
     await type(at("login-email"), "order-owner@example.com");
     await type(at("login-password"), DEMO_OWNER_PASSWORD);
     await watch();
-    await tap(at("login-submit"));
+    await finger(at("login-submit"));
     const inside = "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')";
     await until("signed in after one press", inside).catch(async (e) => {
       problems.push(e.message);
