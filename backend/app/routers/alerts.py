@@ -633,17 +633,17 @@ def _sanitize_wa_param(text: str) -> str:
 # real message from it. Until then v1 goes out; a tap is handled either way.
 FAVORITE_STOP_LIVE = False
 _STOP_PREFIX = "stop-updates:"
+_RESUME_PREFIX = "resume-updates:"
 
 
-def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
-    """A tap on «הפסקת עדכונים מבית העסק»: this business sends that person
-    nothing more, on WhatsApp or in the browser. Other businesses and order
-    messages go on. Returns what happened, for logs and tests."""
-    payload = str((message.get("button") or {}).get("payload") or "")
-    if not payload.startswith(_STOP_PREFIX):
+def _tapped_alert(
+    db: Session, message: dict[str, Any], payload: str, prefix: str
+) -> FavoriteAlert | str:
+    """The alert row a tapped button names, or why it is none of ours."""
+    if not payload.startswith(prefix):
         return "not_ours"
     try:
-        alert_id = UUID(payload[len(_STOP_PREFIX) :])
+        alert_id = UUID(payload[len(prefix) :])
     except ValueError:
         return "not_ours"
     alert = db.get(FavoriteAlert, alert_id)
@@ -654,6 +654,18 @@ def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
     sender = canonical_il_msisdn(message.get("from"))
     if sender is None or sender != canonical_il_msisdn(alert.user.phone):
         return "wrong_phone"
+    return alert
+
+
+def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
+    """A tap on «הפסקת עדכונים מבית העסק»: this business sends that person
+    nothing more, on WhatsApp or in the browser. Other businesses and order
+    messages go on. Returns what happened, for logs and tests."""
+    payload = str((message.get("button") or {}).get("payload") or "")
+    alert = _tapped_alert(db, message, payload, _STOP_PREFIX)
+    if isinstance(alert, str):
+        return alert
+    sender = canonical_il_msisdn(message.get("from"))
     name = _sanitize_wa_param(str(alert.producer.name or ""))
     # Two accounts can share a phone; each would go on sending to it.
     for row in db.query(FavoriteAlert).filter(
@@ -672,12 +684,43 @@ def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
         str(message.get("from")),
         _STOPPED_ONE.format(name=name),
         test_cause=bool(alert.user.is_test or alert.producer.is_test),
+        reply_button=(f"{_RESUME_PREFIX}{alert.id}", _RESUME_LABEL),
     )
     return "stopped"
 
 
-_STOPPED_ONE = (
-    "הפסקנו את העדכונים מ{name}. אפשר להפעיל אותם שוב באתר, בעמוד «המועדפים שלי»."
+def resume_from_tap(db: Session, message: dict[str, Any]) -> str:
+    """A tap on «להחזיר את העדכונים» under the answer to a stop. WhatsApp draws
+    every button the same size, so a stop can be pressed by mistake (Sapir
+    30/12). Only the account the update went to is switched back on: the stop
+    may have reached a second account that never asked for WhatsApp."""
+    reply = (message.get("interactive") or {}).get("button_reply") or {}
+    alert = _tapped_alert(db, message, str(reply.get("id") or ""), _RESUME_PREFIX)
+    if isinstance(alert, str):
+        return alert
+    sender = str(canonical_il_msisdn(message.get("from")))
+    # «הסר» came after the stop: an old button does not take it back.
+    blocked = user_phone_verify.is_opted_out(
+        db, sender
+    ) or not user_phone_verify.can_get_whatsapp(alert.user)
+    if not blocked:
+        alert.whatsapp_opt_in = True  # type: ignore[assignment]
+        db.commit()
+    name = _sanitize_wa_param(str(alert.producer.name or ""))
+    send_text(
+        str(message.get("from")),
+        _STILL_OFF if blocked else _RESUMED_ONE.format(name=name),
+        test_cause=bool(alert.user.is_test or alert.producer.is_test),
+    )
+    return "blocked" if blocked else "resumed"
+
+
+_STOPPED_ONE = "הפסקנו את העדכונים מ{name}. לחצתם בטעות? אפשר להחזיר אותם כאן."
+_RESUME_LABEL = "להחזיר את העדכונים"  # Meta: 20 characters at most
+_RESUMED_ONE = "העדכונים מ{name} חזרו."
+_STILL_OFF = (
+    "ביקשתם להפסיק את כל ההודעות בוואטסאפ, ולכן העדכונים לא חזרו. "
+    "אפשר להפעיל אותם באתר, בעמוד «המועדפים שלי»."
 )
 
 

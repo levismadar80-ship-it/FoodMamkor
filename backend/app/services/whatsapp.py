@@ -470,8 +470,16 @@ def _links_to_production(template: WhatsAppTemplate, to: str) -> bool:
     return True
 
 
-def send_text(to: str, body: str, test_cause: bool = False) -> bool:
+def send_text(
+    to: str,
+    body: str,
+    test_cause: bool = False,
+    reply_button: tuple[str, str] | None = None,
+) -> bool:
     """Send a free-form WhatsApp text message.
+
+    `reply_button` is (id, label) of one button under the text (MEH-4467). A
+    tap comes back to the webhook as an `interactive` message carrying the id.
 
     Only works inside the 24h customer-service window per Meta policy;
     business-initiated messages must use `send_template` instead.
@@ -487,12 +495,25 @@ def send_text(to: str, body: str, test_cause: bool = False) -> bool:
         return False
     if _blocked_outside_production("text", to, body):
         return False
-    payload = {
+    payload: dict[str, Any] = {
         "messaging_product": "whatsapp",
         "to": to.lstrip("+"),
         "type": "text",
         "text": {"body": body},
     }
+    if reply_button is not None:
+        button_id, label = reply_button
+        del payload["text"]
+        payload["type"] = "interactive"
+        payload["interactive"] = {
+            "type": "button",
+            "body": {"text": body},
+            "action": {
+                "buttons": [
+                    {"type": "reply", "reply": {"id": button_id, "title": label}}
+                ]
+            },
+        }
     return _post(payload, kind="text", to=to)
 
 

@@ -16,7 +16,12 @@ from app.models import AlertLog, FavoriteAlert, InboundMessage
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.routers import alerts as alerts_router
-from app.routers.alerts import alert_reach, fire_alerts, stop_from_tap
+from app.routers.alerts import (
+    alert_reach,
+    fire_alerts,
+    resume_from_tap,
+    stop_from_tap,
+)
 from app.schemas.schemas import AlertContent
 from app.services import producer_posts as posts_svc
 from app.services import rescue_digest
@@ -757,7 +762,9 @@ def replies(monkeypatch):
     out = []
     monkeypatch.setattr(
         "app.routers.alerts.send_text",
-        lambda to, body, test_cause=False: out.append((to, body)) or True,
+        lambda to, body, test_cause=False, reply_button=None: (
+            out.append((to, body, reply_button)) or True
+        ),
     )
     return out
 
@@ -785,8 +792,9 @@ def test_a_tap_stops_that_business_and_no_other(db, shop, sent, replies):
     alert = _row(db, user, producer).one()
 
     assert stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}")) == "stopped"
-    ((_, body),) = replies
+    ((_, body, button),) = replies
     assert "מאפיית השבוע" in body
+    assert button == (f"resume-updates:{alert.id}", "להחזיר את העדכונים")
 
     _fire(db, producer)
     assert sent == []  # neither WhatsApp nor the browser in its place
@@ -842,6 +850,84 @@ def test_a_signed_tap_through_the_webhook_stops_it(
     inbound = db.query(InboundMessage).filter_by(meta_message_id="wamid.stop01").one()
     assert inbound.bot_replied is True  # the after-hours reply skips a tap
     assert len(replies) == 1
+
+
+# ---------- a stop pressed by mistake ----------
+
+
+def _resume_tap(user, alert, *, phone=None, message_id="wamid.resume01"):
+    return {
+        "from": phone or f"972{user.phone[1:]}",
+        "id": message_id,
+        "timestamp": "1716381005",
+        "type": "interactive",
+        "interactive": {
+            "type": "button_reply",
+            "button_reply": {
+                "id": f"resume-updates:{alert.id}",
+                "title": "להחזיר את העדכונים",
+            },
+        },
+    }
+
+
+def test_a_tap_brings_the_updates_back_to_that_account_only(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    same_phone = _follower(db, producer, whatsapp=True)
+    same_phone.phone = f"+972{user.phone[1:]}"
+    db.commit()
+    alert = _row(db, user, producer).one()
+    stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}"))
+    assert resume_from_tap(db, _resume_tap(user, alert)) == "resumed"
+    assert _row(db, same_phone, producer).one().whatsapp_opt_in is False
+    assert replies[-1][1:] == ("העדכונים ממאפיית השבוע חזרו.", None)
+    _fire(db, producer)
+    assert sent == ["wa"]
+
+
+def test_a_foreign_phone_brings_nothing_back(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    alert = _row(db, user, producer).one()
+    stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}"))
+    tap = _resume_tap(user, alert, phone="972509999999")
+    assert resume_from_tap(db, tap) == "wrong_phone"
+    assert alert.whatsapp_opt_in is False
+    assert len(replies) == 1
+
+
+def test_an_old_button_does_not_take_back_a_later_opt_out(
+    client, db, shop, replies, monkeypatch
+):
+    """Stop, then «הסר», then the button of the first answer."""
+    from app.routers import whatsapp_webhook
+    from app.services.user_phone_verify import is_opted_out
+
+    monkeypatch.setattr(
+        whatsapp_webhook.settings, "whatsapp_app_secret", hook.FAKE_APP_SECRET
+    )
+    monkeypatch.setattr(whatsapp_webhook, "send_text", lambda *a, **k: True)
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    alert = _row(db, user, producer).one()
+    phone = f"972{user.phone[1:]}"
+    _post(client, _stop_tap(user, f"stop-updates:{alert.id}"))
+    _post(
+        client,
+        {
+            "from": phone,
+            "id": "wamid.optout01",
+            "timestamp": "1716381002",
+            "type": "text",
+            "text": {"body": "הסר"},
+        },
+    )
+    assert _post(client, _resume_tap(user, alert)).status_code == 200
+    db.expire_all()
+    assert _row(db, user, producer).one().whatsapp_opt_in is False
+    assert is_opted_out(db, phone) is True
+    assert "לא חזרו" in replies[-1][1]
 
 
 @pytest.mark.parametrize(

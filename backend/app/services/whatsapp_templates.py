@@ -374,7 +374,7 @@ class FavoriteAlertHeV2(FavoriteAlertHeV1):
     """
 
     name: ClassVar[str] = "favorite_alert_he_v2"
-    meta_category: ClassVar[str] = "UTILITY"  # not submitted yet (30/12/2026)
+    meta_category: ClassVar[str] = "MARKETING"  # sent for approval 30/12/2026
     # Not a body parameter: the quick-reply button's payload, the alert row id.
     payload: str
 

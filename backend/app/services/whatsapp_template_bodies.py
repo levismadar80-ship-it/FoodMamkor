@@ -226,11 +226,13 @@ _HE: dict[str, str] = {
         "אחרי שנאשר אותה, תג הכשרות ימשיך להופיע.\n" + SIGNATURE
     ),
     "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
-    # MEH-4467: v1 for a person who asked for updates, with a second button
-    # that stops this one business (META_BUTTONS). The link button is first.
+    # MEH-4467: a second button stops this one business (META_BUTTONS). DO NOT
+    # drop «פרסומת» from the start: a WhatsApp message without it was ruled a
+    # breach (docs/features/business-updates.md, «פרסומת»). Meta refuses two
+    # variables with no word between them. Approved by Sapir 30/12/2026.
     "favorite_alert_he_v2": (
-        "ביקשתם לקבל עדכונים מבית העסק {{1}}. העדכון החדש:\n\n{{2}}\n\n"
-        "לא רוצים עוד עדכונים מבית העסק הזה? אפשר להפסיק אותם בכפתור למטה."
+        "פרסומת · אצל {{1}} יש עדכון חדש:\n\n{{2}}\n\n"
+        "כל הפרטים בעמוד בית העסק במהמקור."
     ),
     "vacation_response_he_v3": (
         "שלום,\n\nההודעה שלכם ל{{1}} התקבלה. אנחנו בהפסקה כרגע, ונענה לכם כשנחזור."

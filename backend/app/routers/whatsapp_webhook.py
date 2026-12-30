@@ -47,10 +47,11 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
-from app.routers.alerts import stop_from_tap
+from app.routers.alerts import resume_from_tap, stop_from_tap
 from app.services import order_destination_verify
 from app.services import product_order_arrival
 from app.services import whatsapp_template_alerts
+from app.services.user_phone_verify import TAP_BODY
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -512,11 +513,15 @@ def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
 
 def _maybe_stop_one_business(db: Session, message: dict[str, Any]) -> None:
     """MEH-4467: a tap on the stop button of an update (favorite_alert_he_v2)
-    arrives as a `button` message. Fail-open like the opt-out."""
+    arrives as a `button` message, and a tap on the button of our answer that
+    takes it back as an `interactive` one. Fail-open like the opt-out."""
     try:
-        if (message.get("type") or "") != "button":
+        handle = {"button": stop_from_tap, "interactive": resume_from_tap}.get(
+            str(message.get("type") or "")
+        )
+        if handle is None:
             return
-        outcome = stop_from_tap(db, message)
+        outcome = handle(db, message)
         if outcome == "not_ours":
             return
         # REUSES: product_order_arrival.quiet_watchdog — a tap is not a
@@ -550,6 +555,8 @@ def _persist_message(db: Session, message: dict[str, Any]) -> str:
 
     if msg_type == "text":
         body = (message.get("text") or {}).get("body") or ""
+    elif (message.get("interactive") or {}).get("button_reply"):
+        body = TAP_BODY  # a tap too: it never cancels an earlier «הסר»
     else:
         # Non-text types (image / video / audio / document / sticker /
         # location / contacts / interactive / reaction / button etc.) —
