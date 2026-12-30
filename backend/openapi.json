@@ -4760,6 +4760,16 @@
             "title": "Hides Deal",
             "type": "boolean"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prices": {
             "items": {
               "$ref": "#/components/schemas/PriceStep"
@@ -4787,6 +4797,25 @@
             "format": "uuid",
             "title": "Product Id",
             "type": "string"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "shows_deal": {
+            "default": false,
+            "title": "Shows Deal",
+            "type": "boolean"
           }
         },
         "required": [

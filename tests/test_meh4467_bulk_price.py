@@ -156,8 +156,81 @@ def test_a_running_sale_ends_and_the_row_says_so(client, db, shop):
         (True, False),
         (False, True),
     ]
+    assert rows[1]["multi_buy"] is None
     saved = _save(client, owner, body, res.json()["seen"]).json()
     assert saved[0]["sale"] is None and saved[1]["multi_buy"] is None
+
+
+def test_a_hidden_quantity_deal_that_comes_back_is_shown_first(client, db, shop):
+    owner, add = shop
+    # 3 for 100 is no deal at 30 each, and is one again at 36.
+    hidden = add(price_min=30, multi_buy_qty=3, multi_buy_price_agorot=10000)
+    kept = add("עוגיות", 40, multi_buy_qty=3, multi_buy_price_agorot=10000)
+    still = add("עוגה", 20, multi_buy_qty=3, multi_buy_price_agorot=10000)
+    body, res = _ask(client, owner, [hidden, kept, still], percent=20)
+    deal = {"qty": 3, "price_agorot": 10000}
+    assert [
+        (r["multi_buy"], r["shows_deal"], r["hides_deal"]) for r in res.json()["rows"]
+    ] == [(deal, True, False), (deal, False, False), (None, False, False)]
+    saved = _save(client, owner, body, res.json()["seen"])
+    assert [p["multi_buy"] for p in saved.json()] == [deal, deal, None]
+
+
+def test_a_range_that_becomes_one_price_can_have_its_deal_again(client, shop):
+    owner, add = shop
+    # 1.20 to 1.25 less 10%: both ends are 1.10.
+    bread = add(
+        price_min=1.2, price_max=1.25, qty_discounts=[{"min_qty": 3, "percent": 10}]
+    )
+    body, res = _ask(client, owner, [bread], percent=10, direction="down")
+    row = res.json()["rows"][0]
+    assert (row["shows_deal"], row["qty_discounts"][0]["percent"]) == (True, 10)
+    saved = _save(client, owner, body, res.json()["seen"]).json()[0]
+    assert saved["qty_discounts"] == row["qty_discounts"]
+
+
+def test_a_deal_that_changed_since_the_preview_is_shown_again(client, db, shop):
+    owner, add = shop
+    bread = add(price_min=30, multi_buy_qty=3, multi_buy_price_agorot=10000)
+    body, res = _ask(client, owner, [bread], percent=20)
+    bread.multi_buy_price_agorot = 9500
+    db.commit()
+    assert _save(client, owner, body, res.json()["seen"]).status_code == 409
+    db.expire_all()
+    assert float(bread.price_min) == 30
+
+    _, res = _ask(client, owner, [bread], percent=20)
+    assert res.json()["rows"][0]["multi_buy"]["price_agorot"] == 9500
+    # Still hidden either way: the offer is the same, and so is the preview.
+    _, before = _ask(client, owner, [bread], percent=1)
+    bread.multi_buy_price_agorot = 9900
+    db.commit()
+    _, after = _ask(client, owner, [bread], percent=1)
+    assert before.json()["seen"] == after.json()["seen"]
+
+
+@pytest.mark.parametrize(
+    "deal",
+    [
+        {"multi_buy_qty": 3, "multi_buy_price_agorot": 7000},
+        {"qty_discounts": [{"min_qty": 3, "percent": 10}]},
+    ],
+)
+def test_the_end_of_a_sale_brings_the_quantity_deal_back(client, db, shop, deal):
+    owner, add = shop
+    now = utc_now()
+    bread = add(
+        sale_price_agorot=2000,
+        sale_started_at=now - timedelta(days=1),
+        sale_ends_at=now + timedelta(days=5),
+        **deal,
+    )
+    body, res = _ask(client, owner, [bread], percent=10)
+    row = res.json()["rows"][0]
+    assert (row["ends_sale"], row["shows_deal"]) == (True, True)
+    saved = _save(client, owner, body, res.json()["seen"]).json()[0]
+    for field in ("multi_buy", "qty_discounts"):
+        assert saved[field] == row[field]
 
 
 def test_a_price_from_a_sheet_stays_hers(client, db, shop):

@@ -9,8 +9,9 @@ Rules:    - Every price the product has moves: its own, the «עד» of a range,
             An amount in shekels is exact.
           - A product with a price that would leave 1-10,000 stays as it is,
             whole, and its row says so. So does one that has no price.
-          - The save takes the `seen` of the preview. A price that changed
-            since is a 409, so nobody saves prices she did not see.
+          - The save takes the `seen` of the preview. A price or a quantity
+            deal that changed since is a 409, so nobody saves what she did not
+            see.
 Touches:  products.price_min / price_max, product_variants.price_agorot,
           through apply_product_update (a synced product keeps her price) and
           the listeners of models/catalog.py (the 30 days, a running sale).
@@ -23,6 +24,8 @@ from __future__ import annotations
 
 import hashlib
 from decimal import Decimal
+from types import SimpleNamespace
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -37,6 +40,7 @@ from app.schemas.product_bulk_price import (
     BulkPriceRow,
     PriceStep,
 )
+from app.schemas.product_sale import MultiBuyOut, QtyDiscountStep
 from app.services import product_multi_buy, product_sale
 from app.services.owner_products import apply_product_update
 from app.services.product_organize import PRODUCT_NOT_FOUND_DETAIL
@@ -47,7 +51,7 @@ HIGH = agorot_from_shekels(PRODUCT_PRICE_MAX)
 
 CHANGED_DETAIL = api_error_detail(
     "product_prices_changed",
-    "אחד המחירים השתנה בינתיים. הרשימה עודכנה, צריך לבדוק אותה ולשמור שוב",
+    "אחד המחירים או המבצעים השתנה בינתיים. הרשימה עודכנה, צריך לבדוק אותה ולשמור שוב",
 )
 
 
@@ -59,6 +63,12 @@ def new_price(agorot: int, change: BulkPriceIn) -> int:
     # around: 1.99 less 1% stays 1.99 and does not become 2.00.
     rounded = (agorot * (100 + sign * change.percent) + 500) // 1000 * 10
     return max(agorot, rounded) if sign > 0 else min(agorot, rounded)
+
+
+def _new_shekels(value: Any, change: BulkPriceIn) -> Decimal | None:
+    if value is None:
+        return None
+    return Decimal(new_price(agorot_from_shekels(value), change)) / AGOROT_PER_SHEKEL
 
 
 def _step(
@@ -91,16 +101,51 @@ def _price_row(product: Product, change: BulkPriceIn) -> BulkPriceRow:
         row.problem = "same"
     else:
         row.ends_sale = product_sale.sale_running(product)
-        row.hides_deal = _hides_deal(product, change)
+        _quantity_deal(row, product, change)
     return row
 
 
-def _hides_deal(product: Product, change: BulkPriceIn) -> bool:
-    qty, price = product.multi_buy_qty, product.multi_buy_price_agorot
-    unit = product_multi_buy.unit_agorot(product)
-    if qty is None or price is None or unit is None:
-        return False
-    return int(qty) * new_price(unit, change) <= int(price) < int(qty) * unit
+def _after_save(product: Product, change: BulkPriceIn) -> Any:
+    """The product as it stands after the save, for the rules that ask about a
+    quantity deal: the new prices, and no sale (a new price ends it)."""
+    return SimpleNamespace(
+        price_unit=product.price_unit,
+        price_min=_new_shekels(product.price_min, change),
+        price_max=_new_shekels(product.price_max, change),
+        variants=[
+            SimpleNamespace(
+                id=v.id,
+                price_agorot=None
+                if v.price_agorot is None
+                else new_price(int(v.price_agorot), change),
+            )
+            for v in product.variants
+        ],
+        sale_price_agorot=None,
+        sale_percent=None,
+        sale_started_at=None,
+        sale_ends_at=None,
+        multi_buy_qty=product.multi_buy_qty,
+        multi_buy_price_agorot=product.multi_buy_price_agorot,
+        qty_discounts=product.qty_discounts,
+    )
+
+
+def _quantity_deal(row: BulkPriceRow, product: Product, change: BulkPriceIn) -> None:
+    """What a buyer gets for a quantity after the save, by the rules of the page.
+    A set hidden today comes back when the new price makes it cheaper again, and
+    any quantity deal comes back with the end of a sale. It is part of `seen`."""
+    today = product_multi_buy.public_deal(product) or product_multi_buy.public_steps(
+        product
+    )
+    after = _after_save(product, change)
+    if deal := product_multi_buy.public_deal(after):
+        row.multi_buy = MultiBuyOut(**deal)
+    if steps := product_multi_buy.public_steps(after):
+        row.qty_discounts = [QtyDiscountStep(**step) for step in steps]
+    applies = bool(row.multi_buy or row.qty_discounts)
+    row.shows_deal = applies and not today
+    row.hides_deal = bool(today) and not applies
 
 
 def _chosen_products(
@@ -155,8 +200,7 @@ def save_prices(
     ]
     for product in changed:
         payload = {
-            field: Decimal(new_price(agorot_from_shekels(value), change))
-            / AGOROT_PER_SHEKEL
+            field: _new_shekels(value, change)
             for field in ("price_min", "price_max")
             if (value := getattr(product, field)) is not None
         }

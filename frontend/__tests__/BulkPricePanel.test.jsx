@@ -7,7 +7,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import BulkPricePanel, { changeOf } from "@/components/dashboard/BulkPricePanel";
 
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), put: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
 const T = he.settings.products.bulk_price;
 const BREAD = { id: "p1", name: "לחם", price_min: "27.00", variants: [] };
@@ -107,21 +107,92 @@ describe("BulkPricePanel", () => {
   });
 
   it("a price that changed meanwhile is shown again before it is saved", async () => {
-    const change = open();
+    open();
     api.post.mockResolvedValueOnce({ data: { seen: "old", rows: [row("p1", [step(2700, 2970)])] } });
     fireEvent.click(box("לחם"));
     type("10");
     press("bulk-price-show");
     await screen.findByTestId("bulk-price-save");
     api.put.mockRejectedValueOnce({ response: { status: 409, data: { detail: { code: "product_prices_changed", message: he.error.api.product_prices_changed, params: {} } } } });
+    api.get.mockResolvedValueOnce({ data: [{ ...BREAD, price_min: "30.00" }] });
     api.post.mockResolvedValueOnce({ data: { seen: "new", rows: [row("p1", [step(3000, 3300)])] } });
     press("bulk-price-save");
     expect(await screen.findByText(he.error.api.product_prices_changed)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("bulk-price-preview-row").textContent).toContain("33"));
-    expect(change).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("bulk-price-open")).toBeNull();
     api.put.mockResolvedValue({ data: [] });
     press("bulk-price-save");
     await waitFor(() => expect(api.put).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ seen: "new" })));
+  });
+
+  it("says when a quantity deal comes back, and at what price", async () => {
+    open();
+    const deal = { multi_buy: { qty: 3, price_agorot: 10000 } };
+    api.post.mockResolvedValue({ data: { seen: "x", rows: [
+      row("p1", [step(3000, 3600)], { ...deal, shows_deal: true }),
+      row("p2", [step(4000, 4800)], { qty_discounts: [{ min_qty: 3, percent: 10 }] }),
+    ] } });
+    press("bulk-price-all");
+    type("20");
+    press("bulk-price-show");
+    const rows = await screen.findAllByTestId("bulk-price-preview-row");
+    expect(rows[0].textContent).toMatch(/תחזור להופיע בחנות: 3\u00a0ב-.*100/);
+    expect(rows[1].textContent).toContain("נשארת כמו שהיא: 10% הנחה על 3 יחידות ומעלה");
+  });
+
+  describe("the save has no clear answer", () => {
+    const SAVED = [{ ...BREAD, price_min: "29.70" }, { ...CAKE, price_min: "110.00", price_max: "165.00", variants: [{ ...CAKE.variants[0], price_agorot: 19800 }] }];
+    const answer = (status) => (status ? { response: { status, data: {} } } : new Error("Network Error"));
+    async function saveFails(status) {
+      const change = open();
+      api.post.mockResolvedValue({ data: { seen: "abc", rows: [
+        row("p1", [step(2700, 2970)]),
+        row("p2", [step(10000, 11000), step(15000, 16500, { up_to: true }), step(18000, 19800, { name: "גדולה" })]),
+      ] } });
+      press("bulk-price-all");
+      type("10");
+      press("bulk-price-show");
+      await screen.findByTestId("bulk-price-save");
+      api.put.mockRejectedValue(answer(status));
+      press("bulk-price-save");
+      return change;
+    }
+
+    it.each([undefined, 500, 409])("saved all the same (%s): the read shows it, and the change is not offered again", async (status) => {
+      api.get.mockResolvedValue({ data: SAVED });
+      const change = await saveFails(status);
+      expect(await screen.findByTestId("bulk-price-open")).toBeInTheDocument();
+      expect(api.get).toHaveBeenCalledWith("/producers/me/products");
+      expect(change.mock.calls[0][0].map((p) => p.price_min)).toEqual(["29.70", "110.00", null]);
+      expect(api.put).toHaveBeenCalledTimes(1);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
+
+    it("saved, and one product was edited since: the saved one is not marked for a second raise", async () => {
+      api.get.mockResolvedValue({ data: [SAVED[0], { ...SAVED[1], price_min: "90.00" }] });
+      await saveFails(409);
+      expect(await screen.findByText(T.partly_saved)).toBeInTheDocument();
+      expect([box("לחם").checked, box("עוגה").checked]).toEqual([false, true]);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
+
+    it("not saved: the same preview stays, and a second tap sends the same `seen`", async () => {
+      api.get.mockResolvedValue({ data: [BREAD, CAKE, ASK] });
+      await saveFails(500);
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      press("bulk-price-save");
+      await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+      expect(api.put.mock.calls[1]).toEqual(api.put.mock.calls[0]);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([undefined, 409])("the read fails too (%s): says so, and computes nothing new", async (status) => {
+      api.get.mockRejectedValue(new Error("Network Error"));
+      await saveFails(status);
+      expect(await screen.findByText(T.save_unclear)).toBeInTheDocument();
+      expect(screen.getAllByTestId("bulk-price-preview-row")[0].textContent).toMatch(/29\.70/);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("a product deleted while its new price is shown takes the preview away", async () => {

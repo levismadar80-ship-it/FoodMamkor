@@ -15,6 +15,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.limits import MAX_PRODUCTS
+from app.schemas.product_sale import MultiBuyOut, QtyDiscountStep
 
 # A drop of 100% would leave no price.
 MAX_PERCENT = 90
@@ -60,7 +61,11 @@ class BulkPriceRow(BaseModel):
     problem: Literal["no_price", "out_of_range", "same"] | None = None
     # A running sale ends with the regular price (models/catalog.py listener).
     ends_sale: bool = False
-    # «3 ב-100» would no longer be cheaper, so the page stops showing it.
+    # The quantity deal a buyer gets after the save, None = none; and whether
+    # that is a change: «3 ב-100» is cheaper again, or no longer cheaper.
+    multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None
+    shows_deal: bool = False
     hides_deal: bool = False
 
 
