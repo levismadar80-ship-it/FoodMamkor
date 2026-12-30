@@ -92,7 +92,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const uid = useId();
   // Leaving the form unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(`recipe:${initial?.id ?? "new"}`, { ...EMPTY, ...(initial || {}) });
-  const changed = useChanged(form);
+  const changed = useChanged(form, { ...EMPTY, ...(initial || {}) });
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const { uploading, pick } = useImageUpload({ words: { failed: t("errors.upload_image_failed") }, onError: (m) => m && showToast.error(m) });

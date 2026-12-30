@@ -74,9 +74,10 @@ describe("a row taken off an unsaved list", () => {
 describe("the save row of a long form", () => {
   /** @type {(entries: object[]) => void} */
   let see;
+  let watched;
   const at = (isIntersecting, top) => act(() => see([{ isIntersecting, boundingClientRect: { top } }]));
   const draw = (changed) => {
-    vi.stubGlobal("IntersectionObserver", class { constructor(cb) { see = cb; } observe() {} disconnect() {} });
+    vi.stubGlobal("IntersectionObserver", class { constructor(cb, options) { see = cb; watched = options; } observe() {} disconnect() {} });
     withIntl(<SubmitCancelRow submitLabel="שמירה" cancelLabel="ביטול" onCancel={() => {}} changed={changed} />);
   };
   const row = () => screen.getByTestId("submit-row");
@@ -104,12 +105,34 @@ describe("the save row of a long form", () => {
     expect(row().dataset.bottomBar).toBeUndefined();
     expect(button("ביטול").className).not.toMatch(/\bhidden\b/);
   });
+
+  it("a jump from past the form's end to its top is a crossing too", () => {
+    draw(true);
+    // Above the screen counts as on it: else a jump over the screen is silent.
+    expect(parseInt(watched.rootMargin, 10)).toBeGreaterThan(100000);
+  });
+
+  it("changed, the phone's keyboard opens: it steps out of its way, and comes back", () => {
+    const screenArea = Object.assign(new EventTarget(), { scale: 1, height: window.innerHeight });
+    vi.stubGlobal("visualViewport", screenArea);
+    const resize = (height, scale = 1) => act(() => { Object.assign(screenArea, { height, scale }); screenArea.dispatchEvent(new Event("resize")); });
+    draw(true);
+    at(false, 3000);
+    resize(window.innerHeight - 330);
+    expect(row().className).not.toContain("sticky");
+    expect(row().dataset.bottomBar).toBeUndefined();
+    resize(window.innerHeight);
+    expect(row().className).toContain("sticky");
+    // A pinch-zoomed page shows less too, and has no keyboard.
+    resize(window.innerHeight / 2, 2);
+    expect(row().className).toContain("sticky");
+  });
 });
 
 it("a form is changed only while it differs from how it opened", () => {
   function Form() {
     const [name, setName] = useState("לחם");
-    return <><input aria-label="שם" value={name} onChange={(e) => setName(e.target.value)} /><output>{String(useChanged({ name }))}</output></>;
+    return <><input aria-label="שם" value={name} onChange={(e) => setName(e.target.value)} /><output>{String(useChanged({ name }, { name: "לחם" }))}</output></>;
   }
   render(<Form />);
   const seen = () => screen.getByRole("status").textContent;

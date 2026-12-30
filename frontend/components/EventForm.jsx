@@ -224,7 +224,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const [ownerConsent, setOwnerConsent] = useState(false);
 
   const [form, setForm, forgetForm] = useKeptDraft(draftKey, seed(initial));
-  const changed = useChanged(form);
+  const changed = useChanged(
+    { form, repeat, repeatUntil },
+    { form: seed(initial), repeat: false, repeatUntil: "" },
+  );
   const forget = () => {
     forgetForm();
     forgetRepeat();
