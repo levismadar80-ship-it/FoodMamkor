@@ -19,15 +19,24 @@ Permanent architectural decisions recorded once, never re-litigated.
 
 ## When a decision changes
 
-A new decision that changes what Mehamakor is, promises or charges is done only
-when every place says it. In this order:
+A new decision that changes what Mehamakor is, promises or charges, how the work
+is done or how the site looks is done only when every place says it. In this order:
 
 1. **Decision.** Write the ADR; mark the old one `Superseded by`.
 2. **Old wording.** Add each replaced sentence to
    [`scripts/checks/retired-wording.tsv`](../../scripts/checks/retired-wording.tsv)
    and run `bash scripts/checks/retired-wording-guard.sh`: its red list is the
-   to-do list. A paraphrase is not caught, so the PR's cold read also gets the
-   question «does any sentence contradict this decision?».
+   to-do list. A paraphrase is not caught, so also search for the subject by its
+   names in Hebrew and in English, by its number or old value, and by the names
+   of the files and labels in it, read what comes up, and give the PR's cold read
+   the question «does any sentence contradict this decision?».
+   A second copy of a rule becomes a link to its one home; it is not updated.
+   The PR body says `Replaces: <row id>`, or `Replaces: nothing — <why>`
+   (`retired-wording-guard.sh`).
+   Tried on 30/12/2026 on 35 known contradictions, not worth another try as is:
+   nearest paragraph by words found 3 of 35 from the new rule and 39% from the
+   old one; a small model that read everything found none; the shared-paragraph
+   check gave 65 pairs, most of them pointers.
 3. **Code first, then text.** A number lives in a constant; the sentence follows
    (`frontend/__tests__/TextFactsMatchCode.test.js`).
 4. **Outside the repo.** Walk [MAP.md §2](../MAP.md) from top to bottom, and write
