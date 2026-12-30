@@ -33,6 +33,7 @@ from typing import Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
+from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.routers.menu_import import read_uploads
@@ -44,7 +45,9 @@ from app.services.menu_reader import read_menu
 from app.services.site_scan import scan_site
 from app.services.store_products import products_for
 
-router = APIRouter(prefix="/register/producer/import", tags=["auth"])
+router = APIRouter(
+    prefix="/register/producer/import", tags=["auth"], form_limits=FORM_LIMITS
+)
 logger = logging.getLogger(__name__)
 
 # MEH-4457: a route anyone may call gets its own daily share of the AI tier,

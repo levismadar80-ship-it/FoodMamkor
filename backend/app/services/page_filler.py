@@ -23,6 +23,7 @@ import logging
 import re
 from typing import Any
 
+from app.services.ai_client import log_stopped
 from app.config import ai_fast_request_kwargs
 from app.data.cities import STATIC_SPELLING_BY_KEY, canonical_city, city_key
 from app.schemas.page_fill import PageDraft
@@ -245,7 +246,7 @@ def read_page(text: str, categories: list[tuple[int, str]]) -> PageDraft | None:
         logger.warning("[page-fill] read failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[page-fill] read stopped: %s", response.stop_reason)
+        log_stopped("page-fill read", response.stop_reason)
         return None
     raw = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

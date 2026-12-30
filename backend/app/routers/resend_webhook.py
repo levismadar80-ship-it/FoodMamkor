@@ -38,6 +38,7 @@ from app.database import get_db
 from app.models.email_events import EMAIL_EVENT_TYPES, EmailEvent
 from app.models.models import User
 from app.rate_limit import limiter
+from app.services import billing_notice, billing_notice_reach
 from app.services.email import DEFAULT_KIND, KIND_RE
 from app.services.email_failure_digest import (
     OwnerToTell,
@@ -194,7 +195,19 @@ def _store_event(
             logger.error("[RESEND-WEBHOOK] digest line for a failed email FAILED")
             owner = None
     db.commit()
+    if inserted is not None and fields["kind"] == billing_notice.KIND_NOTICE:
+        _take_back_notice(db)
     return owner
+
+
+def _take_back_notice(db: Session) -> None:
+    """MEH-3180: a billing notice that came back is no notice. The event is
+    stored already, and the daily run does the same if this one fails."""
+    try:
+        billing_notice_reach.keep_undelivered(db)
+    except Exception:  # noqa: BLE001 — never fails the log
+        db.rollback()
+        logger.error("[RESEND-WEBHOOK] taking back a billing notice FAILED")
 
 
 @router.post("/resend")

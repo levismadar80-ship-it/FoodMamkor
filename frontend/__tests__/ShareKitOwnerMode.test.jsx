@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { ReviewsPageSchema } from "@/lib/api-responses";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import StoryCardCanvas from "@/components/StoryCardCanvas";
 import ReviewCardCanvas from "@/components/ReviewCardCanvas";
 
@@ -222,6 +222,9 @@ describe("ReviewCardCanvas — review counts and the reviewer-privacy gate (MEH-
     expect(await screen.findByTestId("review-card-error")).toBeInTheDocument();
     expect(screen.queryByTestId("review-card-empty")).not.toBeInTheDocument();
     expect(screen.queryByTestId("review-card-canvas")).not.toBeInTheDocument();
+    apiMock.get.mockResolvedValue(reviewsPayload([review({ id: "r1", stars: 5, body: "טעים" })]));
+    fireEvent.click(screen.getByTestId("review-card-error-retry"));
+    expect(await screen.findByTestId("review-card-canvas")).toBeInTheDocument();
   });
 
   it("a malformed payload is an error, never a half-drawn card (rule 19)", async () => {

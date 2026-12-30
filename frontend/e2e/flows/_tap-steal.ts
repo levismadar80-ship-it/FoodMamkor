@@ -98,7 +98,7 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
       );
     };
     const vh = innerHeight;
-    const vw = innerWidth;
+    const vw = document.documentElement.clientWidth;
     const height = Math.min(document.documentElement.scrollHeight, max);
     // Step by exactly the band checked below (y 70 … vh − 90), so the bands
     // meet and no strip of the page goes unchecked.

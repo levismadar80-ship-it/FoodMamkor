@@ -5,6 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -489,6 +490,47 @@ describe("acting on the order", () => {
     fireEvent.click(screen.getByTestId("order-cancel"));
     await act(async () => fireEvent.click(screen.getByTestId("order-cancel-confirm")));
     expect(screen.getByText(detail)).toBeTruthy();
+  });
+
+  // MEH-4467: the button she pressed is gone, and the page stayed where it was.
+  describe("after her own action, the focus goes to the headline", () => {
+    function Live({ start }) {
+      const [now, setNow] = useState(start);
+      return (
+        <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+          <OrderStatusView order={now} onChange={setNow} refOf={() => ({ token: TOKEN })} />
+        </NextIntlClientProvider>
+      );
+    }
+    const headline = () => screen.getByTestId("order-headline-focus");
+    const press = async (testId) => {
+      fireEvent.click(screen.getByTestId(testId));
+      await act(async () => { await Promise.resolve(); });
+    };
+
+    // Pressed without focus, as an iPhone does.
+    it("a cancel", async () => {
+      api.post.mockResolvedValue({ data: order({ status: "cancelled", can_cancel: false }) });
+      render(<Live start={order()} />);
+      expect(headline()).not.toHaveFocus();
+      fireEvent.click(screen.getByTestId("order-cancel"));
+      await press("order-cancel-confirm");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(headline()).toHaveFocus();
+    });
+
+    it("«מתאים לי» on a proposed change", async () => {
+      api.post.mockResolvedValue({ data: order({ status: "confirmed" }) });
+      render(<Live start={order({ status: "change_proposed", proposal: { slot_start: null, slot_end: null, total_agorot: 5000, note: "" } })} />);
+      await press("order-accept");
+      expect(headline()).toHaveFocus();
+    });
+
+    it("not when the order changed by itself", async () => {
+      const { rerender } = render(<Live key="a" start={order()} />);
+      rerender(<Live key="a" start={order({ status: "confirmed" })} />);
+      expect(headline()).not.toHaveFocus();
+    });
   });
 });
 

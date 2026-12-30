@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 from alembic.script import ScriptDirectory
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.models.product_orders import (
     ProductOrderItem,
@@ -473,9 +475,12 @@ def test_an_unanswered_request_expires_and_the_buyer_is_told(db):
     assert owed(db, late.id) == [("closed", "whatsapp"), ("expired", "email")]
 
 
-def test_an_order_that_cannot_be_closed_does_not_hold_back_the_rest(db, monkeypatch):
+def test_an_order_that_cannot_be_closed_does_not_hold_back_the_rest(
+    db, monkeypatch, caplog
+):
     """MEH-4467: the oldest goes first, so one that raises stopped the sweep
-    before every later order, again on each tick."""
+    before every later order, again on each tick. The fault is reported, and
+    the log names the order that is stuck."""
     shop = Shop(db)
     stuck, late = (
         due_order(db, shop, "pending", expires_at=utc_now() - timedelta(minutes=ago))
@@ -490,10 +495,47 @@ def test_an_order_that_cannot_be_closed_does_not_hold_back_the_rest(db, monkeypa
         return close(session, order, *args)
 
     monkeypatch.setattr(sweeper, "apply_transition", fail_one)
+    told = []
+    monkeypatch.setattr(
+        sweeper, "capture_background_exception", lambda exc, task: told.append(exc)
+    )
     assert expire_due(db) == 1
+    assert [str(exc) for exc in told] == ["cannot close"]
+    (line,) = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert str(stuck_id) in line.getMessage()
+    assert line.exc_info[1] is told[0]
     db.expire_all()
     assert db.get(ProductOrder, stuck_id).status == "pending"
     assert db.get(ProductOrder, late.id).status == "expired"
+
+
+def test_one_sweep_closes_the_oldest_up_to_its_limit(db):
+    shop, now = Shop(db), utc_now()
+    ids = [
+        due_order(db, shop, "pending", expires_at=now - timedelta(minutes=ago)).id
+        for ago in (1, 9, 5)
+    ]
+    assert expire_due(db, limit=2) == 2
+    db.expire_all()
+    status = [db.get(ProductOrder, oid).status for oid in ids]
+    assert status == ["pending", "expired", "expired"]
+
+
+def test_an_order_answered_or_held_since_the_read_is_left(db):
+    """The business may be confirming it at this very moment."""
+    shop, now = Shop(db), utc_now()
+    past = now - timedelta(minutes=1)
+    answered = due_order(db, shop, "confirmed", expires_at=past).id
+    held = due_order(db, shop, "pending", expires_at=past).id
+    assert sweeper._expire_one(db, answered, now) is False
+    with Session(db.get_bind()) as business:
+        business.query(ProductOrder).filter_by(id=held).with_for_update().one()
+        db.execute(text("SET lock_timeout = '2s'"))  # waiting for it would raise
+        db.commit()
+        assert sweeper._expire_one(db, held, now) is False
+        db.execute(text("RESET lock_timeout"))
+        db.commit()
+    assert sweeper._expire_one(db, held, now) is True
 
 
 def test_an_observant_business_takes_no_order_during_a_festival(

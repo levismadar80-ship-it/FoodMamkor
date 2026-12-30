@@ -65,7 +65,6 @@
 1	phone-code	backend/app/utils/pii.py
 1	currency-sign	frontend/app/[locale]/admin/group-buys/page.js
 1	site-domain	frontend/app/[locale]/c/[token]/page.js
-1	phone-code	frontend/app/[locale]/contact/ContactClient.jsx
 1	site-domain	frontend/app/[locale]/contact/ContactClient.jsx
 1	currency-sign	frontend/app/[locale]/events/[id]/EventDetailClient.jsx
 1	currency-sign	frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx
@@ -84,14 +83,12 @@
 2	currency-sign	frontend/components/DeliveryChecker.jsx
 2	currency-sign	frontend/components/DeliveryTerms.jsx
 1	currency-sign	frontend/components/EventEntryRow.jsx
-1	phone-code	frontend/components/GuideHelpLine.jsx
 1	tz	frontend/components/HomeWhatsOn.jsx
 1	currency-sign	frontend/components/OfferBadge.jsx
 2	currency-sign	frontend/components/PricingCalculator.jsx
 1	currency-sign	frontend/components/ProductPrice.jsx
 6	currency-sign	frontend/components/ProductsSection.jsx
 1	site-domain	frontend/components/StoryCardCanvas.jsx
-1	phone-code	frontend/components/SupportContactSheet.jsx
 1	currency-sign	frontend/components/dashboard/ProductVariantsField.jsx
 2	currency-sign	frontend/components/dashboard/orders/OrderCard.jsx
 1	currency-sign	frontend/components/group-buy/GroupBuyLineTotal.jsx

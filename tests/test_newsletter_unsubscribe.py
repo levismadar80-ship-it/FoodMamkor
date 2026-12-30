@@ -100,6 +100,15 @@ class TestTheProofOutlivesTheSubscription:
             .all()
         )
 
+    def test_a_consent_with_no_record_of_its_text_is_not_kept(self, client, db):
+        """A date alone proves nothing, and must not stop her from leaving."""
+        db.add(NewsletterSubscriber(email=self.EMAIL, consented_at=GIVEN))
+        db.commit()
+        token = create_unsubscribe_token(self.EMAIL)
+        assert _leave_by_page(client, token).status_code == 200
+        assert _count(db, self.EMAIL) == 0
+        assert self._proofs(db) == []
+
     @pytest.mark.parametrize("leave", [_leave_by_page, _leave_by_mail_client])
     def test_both_ways_to_leave_keep_every_proven_consent(self, client, db, leave):
         db.add(

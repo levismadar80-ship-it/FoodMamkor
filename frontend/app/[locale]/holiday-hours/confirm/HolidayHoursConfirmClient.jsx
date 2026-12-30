@@ -11,11 +11,11 @@
  */
 
 import { LinkBreak } from "@phosphor-icons/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
 import api from "@/lib/api";
 import useEmailLinkAction from "@/hooks/useEmailLinkAction";
-import { warnClosedDayOrders } from "@/lib/closed-day-orders";
+import { ORDERS_HREF } from "@/lib/closed-day-orders";
 
 const EDIT_HREF = "/producer/dashboard/edit?group=location";
 
@@ -32,18 +32,8 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   const tFresh = useTranslations("page_freshness");
   const tErr = useTranslations("error");
   const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
-  const locale = useLocale();
   const { status, send, result } = useEmailLinkAction(
-    async () => {
-      const res = await api.post("/holiday-hours/confirm", { token, choice });
-      // MEH-4467: like the dashboard row, name the orders already accepted on
-      // the days just closed. Signed out, the orders are not hers to read here
-      // and the helper shows nothing.
-      if (choice === "closed" && res?.data?.days?.length) {
-        warnClosedDayOrders({ dates: res.data.days }, { t: tClosed, locale });
-      }
-      return res;
-    },
+    () => api.post("/holiday-hours/confirm", { token, choice }),
     Boolean(token),
   );
 
@@ -66,6 +56,21 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
           body={t("already_set_body")}
           primary={other}
           testid="holiday-hours-already"
+        />
+      );
+    }
+    // MEH-4467: the server counts the orders already accepted on the days just
+    // closed, so an owner who is signed out hears of them too.
+    const orders = choice === "closed" ? (result?.orders ?? null) : 0;
+    if (orders !== 0) {
+      return (
+        <StatusPage
+          icon="seed"
+          title={t("done_title")}
+          body={orders === null ? tClosed("check_failed") : tClosed("count", { count: orders })}
+          primary={{ href: ORDERS_HREF, label: tClosed("action"), testid: "holiday-hours-orders" }}
+          secondary={home}
+          testid="holiday-hours-done"
         />
       );
     }

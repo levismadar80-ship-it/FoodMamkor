@@ -16,6 +16,7 @@ import MyOrdersClient from "@/app/[locale]/my-orders/MyOrdersClient";
 import ClaimClient from "@/app/[locale]/claim/ClaimClient";
 import StaffInviteClient from "@/app/[locale]/staff-invite/StaffInviteClient";
 import OwnerInviteClient from "@/app/[locale]/owner-invite/OwnerInviteClient";
+import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import OAuthAuthorizeClient from "@/app/[locale]/oauth/authorize/OAuthAuthorizeClient";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -89,6 +90,8 @@ const PAGES = [
     },
     () => screen.findByTestId("oauth-login"),
   ],
+  // Going on as a guest there would open a second account for a business owner.
+  ["/register/producer", RegisterProducerClient, () => {}, () => screen.findByTestId("register-frame-account")],
 ];
 
 const show = (Page) =>

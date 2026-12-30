@@ -421,7 +421,7 @@ const inPage = {
     const seen = (el: Element | null) => {
       if (!el || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
       const r = el.getBoundingClientRect();
-      return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < document.documentElement.clientWidth;
     };
     const wordsSeen = (text: string) => {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

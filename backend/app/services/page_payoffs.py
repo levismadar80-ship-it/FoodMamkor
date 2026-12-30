@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer, ProducerAnalyticsDaily, Product
 from app.services.producer_listing import is_business
+from app.services.analytics import skip_insight
 from app.utils.clock import israel_today
 
 # In the order the card lists them.
@@ -217,8 +218,8 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
                 }
             )
         return out
-    except Exception:  # noqa: BLE001 — an insights extra never breaks the page
-        db.rollback()  # a failed statement aborts the transaction (review)
+    except Exception as exc:  # noqa: BLE001 — an insights extra never breaks the page
+        skip_insight(db, exc, "page_payoffs")
         return []
 
 

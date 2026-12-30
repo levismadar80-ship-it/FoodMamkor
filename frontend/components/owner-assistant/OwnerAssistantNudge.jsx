@@ -32,12 +32,15 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
   if (!canHelp) return null;
   if (variant === "link") {
     return (
-      <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-        <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0" />
-        <span>{t("body")}</span>
-        <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 underline underline-offset-2">
-          {t("cta")}
-        </Button>
+      <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex items-start sm:items-center gap-x-2 text-sm text-fg-muted">
+        <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0 mt-0.5 sm:mt-0" />
+        {/* Only the sentence and its link may wrap: the icon stays beside them. */}
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span>{t("body")}</span>
+          <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 underline underline-offset-2">
+            {t("cta")}
+          </Button>
+        </span>
       </p>
     );
   }

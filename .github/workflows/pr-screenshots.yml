@@ -90,6 +90,11 @@ concurrency:
   group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || (github.event.action == 'labeled' && github.event.label.name != 'merge-queue' && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
   cancel-in-progress: true
 
+# The site draws its WhatsApp links only when the support number is set (lib/support-chat.js).
+# Not a real number: the tests never open it.
+env:
+  NEXT_PUBLIC_SUPPORT_PHONE: "972500000000"
+
 jobs:
   reviewer-probe:
     name: Check visual reviewer connection

@@ -36,6 +36,7 @@ import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot }
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -314,7 +315,7 @@ function AllergenDetailFields({ idPrefix, form, onChange, tForm }) {
           data-testid={`product-${d.column.replace("_", "-")}-input`}
           size="sm"
           label={tForm(`${d.key}_label`)}
-          {...serverTextLimit(SHARED.field_max.ProductCreate[d.column])}
+          {...serverTextLimit(FORM_SHARED.field_max.ProductCreate[d.column])}
           value={form[d.column] || ""}
           placeholder={tForm(`${d.key}_placeholder`)}
           onChange={(e) => onChange(d.column, e.target.value)}
@@ -337,7 +338,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
-        {...serverTextLimit(SHARED.field_max.ProductCreate.storage_info)}
+        {...serverTextLimit(FORM_SHARED.field_max.ProductCreate.storage_info)}
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}

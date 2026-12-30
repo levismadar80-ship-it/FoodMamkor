@@ -35,7 +35,7 @@ from app.models import Producer, User
 from app.models.events import Experience
 from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
-from app.services import admin_passkey
+from app.services import admin_passkey, billing_track
 from app.services.account_guards import is_super_admin
 from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
@@ -128,6 +128,7 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     if _hosts_live_experiences(db, owner.id):
         raise HTTPException(status_code=409, detail=_LIVE_EXPERIENCES)
 
+    billing_track.owner_unlinked(producer)  # MEH-3180
     owner.producer_id = None  # type: ignore[assignment]
     # MEH-4476: «בלי תעודת כשרות» was her word; nobody stands behind it now.
     producer.kashrut_none_declared_at = None  # type: ignore[assignment]

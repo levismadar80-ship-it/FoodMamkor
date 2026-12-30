@@ -47,7 +47,7 @@ function StageBar({ stage }) {
           key={key}
           aria-current={i === current ? "step" : undefined}
           data-testid="owner-welcome-stage"
-          className={`text-xs ${i === current ? "font-semibold text-primary" : "text-fg-muted"}`}
+          className={`text-xs text-balance ${i === current ? "font-semibold text-primary" : "text-fg-muted"}`}
         >
           <span
             aria-hidden="true"

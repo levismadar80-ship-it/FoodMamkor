@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
@@ -40,7 +41,7 @@ from app.utils.db_worker import run_db_worker_for_session
 
 log = logging.getLogger("app.upload")
 
-router = APIRouter(prefix="/upload", tags=["upload"])
+router = APIRouter(prefix="/upload", tags=["upload"], form_limits=FORM_LIMITS)
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB — matches docs/SECURITY.md fix 6
 

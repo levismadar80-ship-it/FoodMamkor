@@ -65,7 +65,7 @@ function MailLink({ email }) {
   return (
     <ExternalLink
       href={`mailto:${email}`}
-      className="text-primary underline"
+      className="tap-area text-primary underline"
       dir="ltr"
     >
       <EmailAddress email={email} />
