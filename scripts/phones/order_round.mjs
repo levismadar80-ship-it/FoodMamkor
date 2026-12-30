@@ -94,6 +94,22 @@ async function finger(css) {
     await call("POST", `${S}/context`, { name: web });
   }
 }
+/** The iPhone brings its keyboard only for its own touch, not for the driver's click. */
+async function touchField(label) {
+  if (!label || JSON.parse(CAPS).platformName !== "iOS") return false;
+  const web = await call("GET", `${S}/context`);
+  await call("POST", `${S}/context`, { name: "NATIVE_APP" });
+  try {
+    const field = await call("POST", `${S}/element`, { using: "xpath", value: `//XCUIElementTypeTextField[contains(@label,'${label}') or contains(@name,'${label}')]` });
+    await call("POST", `${S}/element/${field[ELEMENT]}/click`, {});
+    return true;
+  } catch (e) {
+    console.log(`field «${label}» by touch: ${e.message.slice(0, 120)}`);
+    return false;
+  } finally {
+    await call("POST", `${S}/context`, { name: web });
+  }
+}
 /** One finger, down and up, in the phone's own coordinates. */
 async function touchAt(x, y) {
   console.log(`touch at ${Math.round(x)},${Math.round(y)}`);
@@ -111,6 +127,20 @@ async function until(what, script, ...args) {
     if (Date.now() > end) throw new Error(`never happened: ${what}`);
     await pause(500);
   }
+}
+
+/** Notes what the page itself saw, for a press that led nowhere. */
+const watch = () => js(`if (window.__seen) return; const seen = (window.__seen = []);
+  const note = (x) => seen.length < 60 && seen.push(x);
+  for (const type of ["touchend", "pointercancel", "click", "submit", "invalid"]) addEventListener(type, (e) => {
+    const at = e.target?.closest?.("[data-testid]")?.dataset.testid ?? e.target?.tagName;
+    note(type + "@" + at); setTimeout(() => e.defaultPrevented && note(type + " held"));
+  }, true);
+  addEventListener("error", (e) => note("error " + e.message), true);
+  addEventListener("unhandledrejection", (e) => note("rejected " + (e.reason?.message ?? e.reason)));`);
+async function tell() {
+  console.log("page saw:", await js(`return [navigator.userAgent.match(/(Chrome|Version)\\/[0-9.]+/)?.[0], ...(window.__seen ?? [])].join(" · ")`).catch((e) => e.message));
+  console.log("requests:", await js(`return performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).slice(-8).map((e) => new URL(e.name).pathname.replace("/api", "") + " " + e.responseStatus + " " + Math.round(e.duration) + "ms").join(" · ")`).catch((e) => e.message));
 }
 
 const problems = [];
@@ -157,6 +187,7 @@ async function part(name, work) {
     await work();
   } catch (error) {
     problems.push(`stopped at «${name}»: ${error.message}`);
+    await tell();
     await look("stopped").catch(() => {});
     console.log("messages:", await js("return [...document.querySelectorAll('[role=alert], [role=status]')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ')").catch(() => ""));
   }
@@ -173,8 +204,9 @@ async function numberField(name) {
     return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) || !!e.closest("label, div")?.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   }) ?? null`, css);
   if (!there) return console.log(`${name}: no open number field on this screen`);
-  await call("POST", `${S}/element/${there[ELEMENT]}/click`, {});
-  await pause(1_500);
+  const label = await js("return arguments[0].labels?.[0]?.innerText.trim().split(/\\n/)[0] ?? ''", there);
+  if (!(await touchField(label))) await call("POST", `${S}/element/${there[ELEMENT]}/click`, {});
+  await pause(2_000);
   const at = await js("const r = document.activeElement.getBoundingClientRect(), v = visualViewport; return { field: document.activeElement.tagName, top: Math.round(r.top - v.offsetTop), bottom: Math.round(r.bottom - v.offsetTop), sight: Math.round(v.height), scale: v.scale }");
   console.log(`${name}: ${JSON.stringify(at)}`);
   if (at.field !== "INPUT" || at.top < 0 || at.bottom > at.sight) problems.push(`${name}: the number field is out of sight`);
@@ -207,10 +239,12 @@ try {
     await type(at("order-sheet-code"), "246810");
     await pause(1_500);
     await look("before-send");
+    await watch();
     await finger(at("order-sheet-send")); // the keyboard is open
     const sent = "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)";
     await until("the order page after one touch", sent).catch(async (e) => {
       problems.push(e.message); // said, and the rest of the round still gets its order
+      await tell();
       await look("touch-missed");
       await tap(at("order-sheet-send"));
       await until("the order page", sent);
@@ -225,8 +259,15 @@ try {
     await type(at("login-email"), "order-owner@example.com");
     await type(at("login-password"), DEMO_OWNER_PASSWORD);
     await look("login");
+    await watch();
     await tap(at("login-submit"));
-    await until("signed in", "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')");
+    const inside = "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')";
+    await until("signed in after one press", inside).catch(async (e) => {
+      problems.push(e.message);
+      await tell();
+      await js("document.querySelector(arguments[0]).click()", at("login-submit"));
+      await until("signed in", inside);
+    });
     await look("signed-in");
   });
 
