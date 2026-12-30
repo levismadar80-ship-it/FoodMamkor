@@ -6,7 +6,7 @@
  *           size when there are two or more, each group (one pick = radio,
  *           several = checkboxes, more than one of an option = − n +), the
  *           quantity, and one «הוספה להזמנה · X שקלים» that shows the full price.
- *           Options the owner marked «מסומנת מראש» start picked. A tap on
+ *           Free options the owner marked «מסומנת מראש» start picked. A tap on
  *           «הוספה» with a required group still empty marks that group and
  *           moves to it, instead of a disabled button that says nothing
  *           (Wolt, Uber Eats and 10bis do the same).
@@ -90,6 +90,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
     const missing = firstMissing(groups, counts);
     if (missingSize || missing) {
       setTried(true);
+      setAdded(""); // «נוסף» of the dish before, beside «חסר», would be untrue.
       const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
       target?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
       // A stepper group has buttons and no input.
