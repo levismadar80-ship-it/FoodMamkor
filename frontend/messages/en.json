@@ -4376,6 +4376,7 @@
         "review_reply": "Business replied to a review",
         "brand_post_live": "Post about a business went live",
         "brand_post_failed": "Social post failed",
+        "whatsapp_template_alert": "WhatsApp template update from Meta, to the admin",
         "order_new_order": "New order for a business",
         "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
