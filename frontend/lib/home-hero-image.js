@@ -31,9 +31,15 @@ export const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", wi
 // copy: 282 KB instead of 141 KB. R2 stores no width between the two. A 3x
 // phone of 390px draws ~1364 device px, so the copy is stretched by ~14%; the
 // two real screens side by side look the same (22/12).
+// 29/12 (MEH-4467): that copy goes through /_next/image at 1080, like the
+// photos of the business cards: 83 KB instead of 141. The live home page was
+// 4% over the page-weight budget (scripts/checks/lighthouserc.cjs), and this
+// was its heaviest file. Side by side at 3x the two look the same (29/12).
 // /en is NOT included: its band is taller (443–472px, longer copy) so its photo
 // is shown up to ~978 CSS px — /en keeps w_1920. 640px and up: unchanged.
-export const HERO_PHONE_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
+export const HERO_PHONE_SOURCE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
+// 1080 is one of Next's own deviceSizes; the optimizer refuses any other width.
+export const HERO_PHONE_IMAGE = `/_next/image?url=${encodeURIComponent(HERO_PHONE_SOURCE)}&w=1080&q=75`;
 
 // MEH-4190 (14/12): phones up to 420px get the same 16:9 copy as the rest of
 // the phone range. MEH-4519 item 2 gave them a centred 4:3 crop instead, a
@@ -58,7 +64,7 @@ export const HERO_WIDE_MEDIA = "not all and (max-width: 639px)";
  * found only after the stylesheet (PageSpeed 11/12: «LCP request discovery»,
  * resource load delay 670 ms mobile, 1,170 ms desktop). Preload the very URL
  * the hero layer's CSS picks, with high priority, and nothing else: on /he the
- * w1200 phone copy up to 639px and w_1920 above it; /en has no phone copy.
+ * phone image up to 639px and w_1920 above it; /en has no phone copy.
  * @param {string} locale
  */
 export function preloadHeroImage(locale) {
