@@ -12,7 +12,8 @@ Related:  startup.register_scheduler_jobs · hebrew_calendar.py (the hour) ·
           registration_reminders.py (the evening-before shape, MEH-3312) ·
           group_buy_expiry.py (lock + outbox shape)
 History:  MEH-3610 (creation); MEH-4467 (its job moved here from
-          startup.py; Shabbat and festivals)
+          startup.py; Shabbat and festivals; a place nobody took goes to
+          the next in line)
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.models.models import GroupBuy, Producer
 from app.sentry import capture_background_exception
 from app.services.buyer_language import Worded
+from app.services.group_buy_capacity import pass_on_missed_places
 from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
 from app.services.group_buy_pickup_place import pickup_text
@@ -137,7 +139,12 @@ def run_group_buy_pickup_reminder_job() -> None:
     db = SessionLocal()
     try:
         count = send_pickup_reminders(db)
-        logger.info("[GROUP-BUY-PICKUP] daily run complete reminded=%s", count)
+        passed_on = pass_on_missed_places(db)
+        logger.info(
+            "[GROUP-BUY-PICKUP] daily run complete reminded=%s passed_on=%s",
+            count,
+            passed_on,
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="group_buy_pickup_reminder")

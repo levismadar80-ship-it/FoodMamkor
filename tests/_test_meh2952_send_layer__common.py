@@ -662,6 +662,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
     ),
+    ("services/email.py", "send_email", "enqueue_email"): (
+        1,
+        NONE,
+        "emails_owed_in (MEH-4467): send_email has already returned on test_cause",
+    ),
     ("services/email_quota_wait.py", "keep_for_later", "enqueue_email"): (
         1,
         NONE,
