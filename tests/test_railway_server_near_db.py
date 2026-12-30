@@ -172,5 +172,8 @@ def test_staging_is_moved_and_production_is_only_told():
         )
         for env in ("production", "staging")
     }
-    assert lines["staging"].endswith("https://staging.mehamakor.co.il")
-    assert lines["production"].endswith("https://mehamakor.co.il --only-warn")
+    assert lines["staging"].split()[-1] == "https://staging.mehamakor.co.il"
+    assert lines["production"].split()[-2:] == [
+        "https://mehamakor.co.il",
+        "--only-warn",
+    ]
