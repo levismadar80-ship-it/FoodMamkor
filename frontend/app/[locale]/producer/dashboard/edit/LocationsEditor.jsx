@@ -1280,17 +1280,21 @@ function LocationForm({
           (MEH-1242 PR2 manual-coords disclosure). */}
       <details
         open={coordsOpen}
-        className="rounded-md border border-border bg-surface px-3 py-2"
+        className="group/coords rounded-md border border-border bg-surface px-3 py-2"
       >
         {/* MEH-1595: 44px minimum tap target — the row was 16px tall, on the
-            one control an owner has to go looking for. Padding + min-height
-            only: no `display` override, because anything other than the
-            default `list-item` drops the disclosure triangle that signals the
-            row is expandable. */}
+            one control an owner has to go looking for. The caret is the
+            site's, as on «פרטים נוספים» above: it shows that the row opens. */}
         <summary
-          className="min-h-touch cursor-pointer py-3 text-xs font-medium text-fg-muted"
+          className="flex min-h-touch cursor-pointer list-none items-center gap-2 py-3 text-xs font-medium text-fg-muted marker:hidden [&::-webkit-details-marker]:hidden"
           data-testid="location-coords-toggle"
         >
+          <CaretDown
+            size={14}
+            weight="bold"
+            aria-hidden="true"
+            className="shrink-0 transition-transform motion-reduce:transition-none group-open/coords:rotate-180"
+          />
           {tForm("coords_summary")}
         </summary>
         <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
