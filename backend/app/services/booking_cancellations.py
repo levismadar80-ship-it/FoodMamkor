@@ -84,6 +84,7 @@ from app.services.buyer_language import (
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
@@ -112,7 +113,10 @@ def _experience_host_name(ex: Experience) -> str:
 
 
 def _message(
-    reg: Registration, item: Event | Experience, host_name: str
+    reg: Registration,
+    item: Event | Experience,
+    host_name: str,
+    locale: str | None = None,
 ) -> RegistrantEmail:
     place = (
         _event_place(item)
@@ -128,7 +132,7 @@ def _message(
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
         day, at, past_first = reg.session_date, reg.session_time, False
-    locale = buyer_locale(reg)
+    locale = locale or buyer_locale(reg)
     site = language_site_url(locale)
     return RegistrantEmail(
         title=item.title or "",  # type: ignore[arg-type]
@@ -142,6 +146,7 @@ def _message(
         item_url=f"{site}/{_kind_path(item)}/{item.id}",
         host_url=_host_url(item, site),
         locale=locale,
+        about=cause_ref("registration", reg.id),
     )
 
 
@@ -792,9 +797,12 @@ def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     )
 
 
-def registrant_message(reg: Registration, item: Event | Experience) -> RegistrantEmail:
-    """MEH-3312: the same plain values every registrant email carries."""
-    return _message(reg, item, _host_name_for(item))
+def registrant_message(
+    reg: Registration, item: Event | Experience, locale: str | None = None
+) -> RegistrantEmail:
+    """MEH-3312: the same plain values every registrant email carries, in her
+    language unless `locale` names one."""
+    return _message(reg, item, _host_name_for(item), locale)
 
 
 def is_test_item(item: Event | Experience) -> bool:

@@ -213,6 +213,8 @@ def test_visitor_mail_has_no_field_for_sender_text():
         "seller",
         # MEH-4467: he or en, matched against the list of site languages
         "locale",
+        # MEH-4467: the row's id, for the queue; never in the mail itself
+        "about",
     }
     assert fields == expected, (
         "a new field on the visitor email: did the SENDER type it? (MEH-3373)"
