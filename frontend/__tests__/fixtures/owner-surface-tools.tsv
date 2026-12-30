@@ -67,6 +67,7 @@ PUT /producers/me	none: the page record itself; each field belongs to its own ed
 POST /producers/me/ai-fill-image	page_fill
 POST /producers/me/ai-fill/{form}	page_fill
 GET /producers/me/alert-reach	follower_updates
+POST /producers/me/answer	none: one optional question from Mehamakor about opening the shop; not a tool
 GET /producers/me/analytics	views
 POST /producers/me/availability-confirm	hours
 POST /producers/me/availability-state	hours
