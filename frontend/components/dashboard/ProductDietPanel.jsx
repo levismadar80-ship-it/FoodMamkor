@@ -9,7 +9,8 @@
  * Touches:  PUT /producers/me/products/{id} with that one tag.
  * Does NOT: tick a tag by itself (MEH-4237: only the business declares one),
  *           or offer a product that is off the page.
- * States:   no offer → nothing drawn; closed → a count; open → the products;
+ * States:   no offer → nothing drawn; closed → a count; open → one group for each
+ *           tag, its meaning said once, then its products;
  *           the last one answered → a line that says so.
  * Related:  lib/diet-from-text.js (what is offered) ·
  *           components/dashboard/ProductMoreFields.jsx (the same five chips).
@@ -35,7 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
  */
 export default function ProductDietPanel({ products, today, hidden = false, onSaved }) {
   const t = useTranslations("settings.products.diet_offers");
-  const tForm = useTranslations("settings.products.form");
+  const tProducts = useTranslations("settings.products");
   const tCommon = useTranslations("common.aria"); // «סגירה»
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -47,14 +48,17 @@ export default function ProductDietPanel({ products, today, hidden = false, onSa
     .map((product) => ({ product, offers: dietOffers(product).filter((o) => !turnedDown.has(offerKey(product, o.code))) }))
     .filter((row) => row.offers.length > 0);
   if (rows.length === 0 && !open) return null;
+  const codes = [...new Set(rows.flatMap((row) => row.offers.map((o) => o.code)))];
+  let line = open ? t("note") : t("found", { count: rows.length });
+  if (rows.length === 0) line = t("all_done");
 
   return (
     <section ref={section} tabIndex={-1} hidden={hidden} aria-labelledby={`${listId}-title`} className="mb-5 border-b border-border pb-5 focus:outline-none" data-testid="product-diet">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-40">
-          <Heading level={4} size={4} id={`${listId}-title`}>{tForm("diet_heading")}</Heading>
+        <div className="min-w-0 flex-1 basis-36">
+          <Heading level={4} size={4} id={`${listId}-title`}>{tProducts("form.diet_heading")}</Heading>
           <p className="text-sm text-fg-muted" aria-live="polite" data-testid="product-diet-count">
-            {rows.length === 0 ? t("all_done") : t("found", { count: rows.length })}
+            {line}
           </p>
         </div>
         <Button type="button" variant={open ? "text" : "outlined"} size="sm" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
@@ -63,22 +67,19 @@ export default function ProductDietPanel({ products, today, hidden = false, onSa
         </Button>
       </div>
       <div id={listId} hidden={!open}>
-        {open && rows.length > 0 && (
-          <>
-            <p className="mt-2 text-sm text-text">{t("note")}</p>
-            <ul className="mt-1 divide-y divide-border">
-              {rows.map(({ product, offers }) => (
-                <li key={product.id} className="py-3" data-testid="product-diet-row">
-                  <p className="own-direction break-words text-sm font-medium text-text">{product.name}</p>
-                  {offers.map((offer) => (
-                    <DietOffer key={offer.code} product={product} offer={offer} onSaved={onSaved}
-                      onAnswered={() => section.current?.focus({ preventScroll: true })} />
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {open &&
+          codes.map((code) => (
+            <div key={code} className="mt-5" data-testid={`product-diet-tag-${code}`}>
+              <p id={`${listId}-${code}`} className="text-sm font-semibold text-primary">{tProducts(`form.diet_${code}`)}</p>
+              <p className="text-xs text-fg-muted">{tProducts(`form.diet_def_${code}`)}</p>
+              <ul aria-labelledby={`${listId}-${code}`} className="mt-1 divide-y divide-border">
+                {rows.flatMap(({ product, offers }) => offers.filter((o) => o.code === code).map((offer) => (
+                  <DietOffer key={product.id} product={product} offer={offer} onSaved={onSaved}
+                    onAnswered={() => section.current?.focus({ preventScroll: true })} />
+                )))}
+              </ul>
+            </div>
+          ))}
       </div>
     </section>
   );
@@ -126,20 +127,20 @@ function DietOffer({ product, offer, onSaved, onAnswered }) {
   };
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid={`product-diet-offer-${offer.code}`}>
-      <div className="min-w-0 flex-1 basis-56 text-xs text-fg-muted">
-        <p>{t("you_wrote", { words: offer.words })}</p>
-        <p>{t("means", { meaning: tProducts(`form.diet_def_${offer.code}`) })}</p>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="product-diet-row">
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="own-direction break-words text-sm font-medium text-text">{product.name}</p>
+        {offer.words && <p className="own-direction line-clamp-2 break-words text-xs text-fg-muted">{t("quote", { words: offer.words })}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button type="button" variant="outlined" size="sm" loading={saving} className="md:min-w-44" aria-label={t("tick_aria", { tag, name: product.name })} onClick={tick}>
-          {t("tick", { tag })}
+      <div className="flex shrink-0 items-center gap-1">
+        <Button type="button" variant="outlined" size="sm" loading={saving} aria-label={t("tick_aria", { tag, name: product.name })} onClick={tick}>
+          {t("tick")}
         </Button>
         <Button type="button" variant="text" size="sm" busy={saving} aria-label={t("not_right_aria", { tag, name: product.name })} onClick={turnDown}>
           {t("not_right")}
         </Button>
       </div>
       {error && <InlineMessage size="xs" className="w-full">{error}</InlineMessage>}
-    </div>
+    </li>
   );
 }
