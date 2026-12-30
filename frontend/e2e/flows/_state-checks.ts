@@ -27,7 +27,7 @@ import { textScaleReader } from "./_text-scale";
 /** Two sticky/fixed bars whose rects overlap by more than 4px both ways. */
 export function pinnedOverlap(): string[] {
   const problems: string[] = [];
-  const vw = window.innerWidth;
+  const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   // Keyed on the two elements only, never on pixels: one overlap seen at many
   // scroll positions is one problem, not one per scroll rest.
@@ -123,7 +123,7 @@ export function dialogDuplicates(): string[] {
     if (!visible(dlg)) continue;
     // A sheet kept mounted but translated off-screen is closed.
     const dr = dlg.getBoundingClientRect();
-    if (dr.bottom <= 0 || dr.top >= window.innerHeight || dr.right <= 0 || dr.left >= window.innerWidth) continue;
+    if (dr.bottom <= 0 || dr.top >= window.innerHeight || dr.right <= 0 || dr.left >= document.documentElement.clientWidth) continue;
     // The city dialog the page's own city button opens: its fields ARE the city control.
     if (
       dlg.id === "location-modal-title" ||
@@ -167,7 +167,7 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
   const windows = Array.from(document.querySelectorAll("[role=dialog], dialog[open]")).filter((d) => {
     // A sheet kept mounted but moved off the screen is closed.
     const r = d.getBoundingClientRect();
-    return d.checkVisibility() && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+    return d.checkVisibility() && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < document.documentElement.clientWidth;
   });
   const before = root.style.fontSize;
   const [x, y] = [window.scrollX, window.scrollY];
@@ -238,7 +238,7 @@ function installStateChecks(pinned: () => string[], dupes: () => string[], bigTe
   const isOpen = (d: Element): boolean => {
     const r = d.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return false;
-    if (r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth) return false;
+    if (r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= document.documentElement.clientWidth) return false;
     return getComputedStyle(d).visibility !== "hidden";
   };
   const openDialogs = new Set<Element>();

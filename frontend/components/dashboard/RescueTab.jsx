@@ -61,6 +61,9 @@ const FORBIDDEN = 403;
 /** The two values of «what is in the bag», as one string to compare. @param {string} items @param {string[]} allergens */
 const contentsKey = (items, allergens) => JSON.stringify([items.trim(), [...allergens].sort()]);
 
+/** What the loader stands for: the cards, or what is still missing below them. @param {{ loaded: boolean }} lists @param {{ quiet: boolean }} day */
+const loaderFor = (lists, day) => (lists.loaded && !day.quiet ? "rest" : "cards");
+
 /** @param {{ scheduleLabel?: string, guideLabel?: string }} props labels that live in namespaces the page reads */
 export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const today = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
@@ -611,7 +614,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && <div data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
+          {/* Two loaders, not one that moves: once cards take the first one's place,
+              another (new, by its key) waits below them for the rest. */}
+          {!settled && <div key={loaderFor(lists, day)} data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>

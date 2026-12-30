@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { leftAppleWindow, openAppleWindow } from "@/lib/apple-sign-in-error";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -104,7 +105,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
       finish("apple", authorization.id_token, name || null);
     };
     const handleFailure = (event) => {
-      if (event.detail?.error !== "popup_closed_by_user") {
+      if (!leftAppleWindow(event.detail)) {
         onError?.(t("apple_error"));
       }
     };
@@ -136,7 +137,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
       {appleId && (
         <Pressable
           type="button"
-          onClick={() => window.AppleID?.auth.signIn()}
+          onClick={() => openAppleWindow(() => onError?.(t("apple_error")))}
           loading={loading === "apple"}
           disabled={loading !== null || google.busy}
           spinnerSize={22}

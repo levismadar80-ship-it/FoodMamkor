@@ -34,6 +34,7 @@ import { shekelsPlain } from "@/lib/product-orders";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
@@ -221,7 +222,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border-subtle pb-2" data-testid="product-variant-edit-row">
       <div className="flex-1 min-w-[8rem]">
-        <Input size="sm" label={t("name_label")} value={row.name} {...serverTextLimit(SHARED.field_max.ProductVariantIn.name)} placeholder={t("name_placeholder")}
+        <Input size="sm" label={t("name_label")} value={row.name} {...serverTextLimit(FORM_SHARED.field_max.ProductVariantIn.name)} placeholder={t("name_placeholder")}
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">

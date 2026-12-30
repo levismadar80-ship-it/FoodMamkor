@@ -23,6 +23,7 @@ import json
 import logging
 from typing import Any
 
+from app.services.ai_client import log_stopped
 from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
 from app.services import ai_budget
 from app.services.menu_reader import (
@@ -97,7 +98,7 @@ def _ask(names: list[str], existing: list[str], room: int) -> dict[str, Any] | N
         logger.warning("[groups] suggest failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[groups] suggest stopped: %s", response.stop_reason)
+        log_stopped("groups suggest", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

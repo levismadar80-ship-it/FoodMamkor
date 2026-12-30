@@ -5,6 +5,7 @@
  * Cells: selection 0 (no bar) / 1 / many × groups 0 / many; suggestion
  * closed / loading / shown / failed / empty / saved → undone.
  */
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -31,9 +32,15 @@ const PRODUCTS = [
 function mount(groups = GROUPS, products = PRODUCTS) {
   api.get.mockResolvedValue({ data: groups });
   const onChange = vi.fn();
+  // The list above keeps what the card reports, as ProductsSection does.
+  function Page() {
+    const [list, setList] = useState(products);
+    onChange.mockImplementation(setList);
+    return <ProductOrganizer products={list} onProductsChange={onChange} />;
+  }
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <ProductOrganizer products={products} onProductsChange={onChange} />
+      <Page />
     </NextIntlClientProvider>,
   );
   fireEvent.click(screen.getByTestId("product-organizer-open"));

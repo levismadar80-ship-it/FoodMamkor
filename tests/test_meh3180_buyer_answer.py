@@ -14,6 +14,7 @@ from app import pricing
 from app.models.product_orders import (
     PRODUCT_ORDER_BUYER_ANSWERS,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
 from app.services import product_order_actions as actions
@@ -124,7 +125,9 @@ def test_the_answers_fit_the_order(client, db, flag_on, status, over, options):
     assert read(client, order)["answer_options"] == options
     refused = set(PRODUCT_ORDER_BUYER_ANSWERS) - set(options)
     for answer in refused:
-        assert say(client, order, answer).status_code == 409
+        res = say(client, order, answer)
+        assert res.status_code == 409
+        assert res.json()["detail"] == buyer_answer.ANSWER_CLOSED_DETAIL
     assert row_of(db, order).buyer_answer is None
 
 
@@ -146,6 +149,30 @@ def test_an_order_she_cancelled_herself_asks_nothing(client, db, flag_on):
     res = client.post(f"{STATUS}/cancel", json=ref(order))
     assert res.status_code == 200, res.text
     assert res.json()["answer_options"] == []
+
+
+def test_only_this_orders_own_cancel_is_asked_about(client, db, flag_on):
+    """Another order the business cancelled later says nothing about hers."""
+    shop = Shop(db)
+    hers = ended_order(db, shop, "confirmed", hours=-72)
+    assert client.post(f"{STATUS}/cancel", json=ref(hers)).status_code == 200
+    other = ended_order(db, shop, "confirmed")
+    actions.business_simple_move(db, other.id, BUSINESS, "cancelled", "נגמר הקמח")
+    db.commit()
+    assert say(client, hers, "received").status_code == 409
+    assert say(client, other, "received").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "status, accepted",
+    [("cancelled", False), ("declined", True), ("expired", True)],
+)
+def test_an_order_that_never_was_due_asks_nothing(db, status, accepted):
+    order = ended_order(db, Shop(db), status)
+    if not accepted:
+        order.confirmed_at = None
+    closing = ProductOrderEvent(to_status=status, actor="business")
+    assert buyer_answer.answer_options(order, closing, utc_now()) == ()
 
 
 def test_a_new_answer_replaces_the_old_one(client, db, flag_on):

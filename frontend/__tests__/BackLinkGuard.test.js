@@ -34,7 +34,6 @@ const EXEMPT_FILES = new Set([
 const EXEMPT_KEYS = new Set([
   "events.detail.back_to_all", // #4422
   "experiences.detail.back_to_all", // #4422
-  "group_buys.detail.back_to_list_arrow", // unused key, no caller
 ]);
 
 export function handRolledBackLinks(src) {

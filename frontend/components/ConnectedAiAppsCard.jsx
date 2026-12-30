@@ -175,13 +175,18 @@ function ConnectionRow({ row, onGone, onChanged, onEnded }) {
   );
 }
 
-export default function ConnectedAiAppsCard() {
-  const t = useTranslations("settings.security.connected_apps");
-  const tError = useTranslations("error");
-  const { data, error, mutate } = useUserApi("/oauth/connections", {
+/** The list's one read: the page asks too, so it knows when the card has its final height. */
+export function useConnectedApps() {
+  return useUserApi("/oauth/connections", {
     view: "parsed",
     transform: (/** @type {unknown} */ raw) => OAuthConnectionsSchema.parse(raw),
   });
+}
+
+export default function ConnectedAiAppsCard() {
+  const t = useTranslations("settings.security.connected_apps");
+  const tError = useTranslations("error");
+  const { data, error, mutate } = useConnectedApps();
   const rows = /** @type {Connection[] | undefined} */ (data);
   const failed = Boolean(error);
   const [gone, setGone] = useState(/** @type {string | null} */ (null));

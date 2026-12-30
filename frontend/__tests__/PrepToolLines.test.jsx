@@ -80,6 +80,18 @@ describe("«מה להכין» with group buys and bags", () => {
     expect(links[0].textContent).toContain("קמח מלא");
   });
 
+  it("two baskets of one day are told apart by their pickup hours (MEH-4467)", async () => {
+    await showPrep({
+      bags: [
+        bag({ pickup_start: `${FRI}T08:45:00Z`, pickup_end: `${FRI}T10:45:00Z` }),
+        bag({ id: ID(6) }),
+      ],
+    });
+    const [noon, evening] = screen.getAllByTestId("orders-prep-bags").map((line) => line.textContent);
+    expect(noon).toContain("הוזמנו מתוך 5 · איסוף \u206610:45–12:45\u2069");
+    expect(evening).toContain("הוזמנו מתוך 5 · איסוף \u206618:00–19:00\u2069");
+  });
+
   it("many: each group buy and each bag offer is its own line; a single item is named", async () => {
     await showPrep({
       group_buys: [gb(), gb({ id: ID(4), product_name: "שמן זית", units: 2, funded: false })],

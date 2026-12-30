@@ -86,6 +86,7 @@ describe("Insights tab — analytics fetch failure (MEH-1777)", () => {
 
     expect(await screen.findByTestId("insights-load-error")).toBeInTheDocument();
     expect(screen.getByText(he.dashboard.producer.section_errors.analytics)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(he.dashboard.producer.nav.insights);
     // The permanent-loading regression: this string must NOT be showing once
     // the error state has resolved.
     expect(screen.queryByText(he.dashboard.producer.loading_analytics)).not.toBeInTheDocument();
@@ -130,6 +131,7 @@ describe("Tools tab — dashboard fetch failure (MEH-1777)", () => {
 
     expect(await screen.findByTestId("tools-load-error")).toBeInTheDocument();
     expect(screen.getByText(he.dashboard.producer.section_errors.tools)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(he.dashboard.producer.nav.tools);
     expect(screen.queryByText(he.dashboard.producer.loading_data)).not.toBeInTheDocument();
   });
 

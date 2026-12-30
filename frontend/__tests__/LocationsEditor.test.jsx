@@ -841,6 +841,20 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     expect(apiMock.put.mock.calls[0][1].opening_hours).toBe("Sun 09:00-12:00");
   });
 
+  it("a failed re-read is said above the list; the form she is typing in stays (MEH-4467)", async () => {
+    apiMock.state.locations = [];
+    const onReadFailed = vi.fn();
+    const editor = (key) => <LocationsEditor refreshKey={key} onReadFailed={onReadFailed} />;
+    const { rerender } = render(editor(0));
+    fireEvent.click(await screen.findByText("settings.locations.empty_cta"));
+    await screen.findByTestId("location-form");
+    apiMock.get.mockRejectedValueOnce(new Error("offline"));
+    rerender(editor(1));
+    expect(await screen.findByText(/settings\.locations\.load_failed/)).toBeInTheDocument();
+    expect(screen.getByTestId("location-form")).toBeInTheDocument();
+    expect(onReadFailed).toHaveBeenLastCalledWith(true);
+  });
+
   it("a new refreshKey makes the list read again", async () => {
     apiMock.state.locations = [ROW];
     const { rerender } = render(<LocationsEditor hoursElsewhere refreshKey={0} />);
@@ -950,6 +964,19 @@ describe("LocationsEditor — dragging the pin", () => {
     typeUnresolved();
     expect(apiMock.get.mock.calls.filter(([url]) => url === "/cities/center")).toHaveLength(0);
     fireEvent.blur(screen.getByTestId("location-address"));
+    expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
+  });
+
+  it("a long press on the button below still gets its click: the map waits for the press, not for a clock (MEH-4467)", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    fireEvent.focus(screen.getByTestId("location-address"));
+    typeUnresolved();
+    fireEvent.pointerDown(screen.getByTestId("location-save"));
+    fireEvent.blur(screen.getByTestId("location-address"));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    fireEvent.click(document.body);
     expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
   });
 

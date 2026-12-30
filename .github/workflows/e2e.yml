@@ -92,6 +92,11 @@ concurrency:
   group: e2e-${{ github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The site draws its WhatsApp links only when the support number is set (lib/support-chat.js).
+# Not a real number: the tests never open it.
+env:
+  NEXT_PUBLIC_SUPPORT_PHONE: "972500000000"
+
 jobs:
   filter:
       name: Paths filter
@@ -1429,7 +1434,8 @@ jobs:
         timeout-minutes: 15
         working-directory: frontend
         run: |
-          mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts)
+          # 103 walks no order: it opens each list, on every PR's own database.
+          mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts | grep -v 103-lists-none-one-many)
           printf '%s\n' "${specs[@]}"
           npx playwright test "${specs[@]}" --project=mobile --workers=2 --retries=1
         env:
@@ -1598,9 +1604,8 @@ jobs:
   # MEH-2895 — E2E REPORT: one verdict for the two shards.
   # Merges the shards' blob reports, re-derives the counts the old single job
   # computed (executed / unexpected / flaky / skipped), fails if either shard
-  # left no report, and posts the QA comment once. Not in e2e-gate's needs:
-  # each shard already enforces its own coverage floor, and this job only
-  # reports.
+  # left no report, and posts the QA comment once. In e2e-gate's
+  # needs since MEH-4467: only the joined shards can tell that a test ran in none.
   # ─────────────────────────────────────────────────────────────────
   e2e-report:
     name: E2E report (merged shards)
@@ -1705,6 +1710,17 @@ jobs:
           if [ "$STATS_FLAKY" -gt 0 ]; then
             echo "::warning::$STATS_FLAKY flaky test(s) passed only on retry — each needs a Linear card today (testing.md, MEH-2972). Names: the 'N flaky' block in each shard's log."
           fi
+
+      # A test skipped in every project reads as a pass. Pull requests only: they
+      # run on their own backend, where a spec that writes is allowed to run.
+      - name: No test that nobody ran
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.coverage-floor.outcome == 'success'
+        run: |
+          node --test scripts/ci/__tests__/e2e-never-ran.test.mjs
+          node scripts/ci/e2e-never-ran.mjs frontend/playwright-report/results.json
 
       # MEH-4374 — off pull requests a flaky test opens a Linear card (or adds
       # a comment to its open one), due in 14 days, so the warning above never
@@ -2519,7 +2535,8 @@ jobs:
     # the staging tip. PRs are untouched. If the paths filter itself failed the
     # gate still runs, so its R_FILTER guard can go red.
     # MEH-3153: e2e-webkit-core is a leg — see its header.
-    needs: [filter, e2e, e2e-webkit-core]
+    # MEH-4467: e2e-report, for its step «No test that nobody ran».
+    needs: [filter, e2e, e2e-webkit-core, e2e-report]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -2531,6 +2548,7 @@ jobs:
           # run it (the same three triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
           WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          R_E2E_REPORT: ${{ needs.e2e-report.result }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (push
           # runs test Railway staging and ignore it, MEH-2973), so it only
@@ -2598,6 +2616,10 @@ jobs:
           else
             check "Playwright E2E (WebKit core — blocking)" "$R_WEBKIT_CORE"
           fi
+
+          # MEH-4467: a test that every project of every shard skipped fails the
+          # report. The job is skipped by design where the suite did not run.
+          check "E2E report (a test nobody ran, a shard with no report)" "$R_E2E_REPORT"
 
           if [ "$fail" -ne 0 ]; then
             echo "::error::E2E gate failed — Playwright E2E (mobile Pixel 5 + VRT) did not pass."

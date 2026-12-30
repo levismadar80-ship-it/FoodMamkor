@@ -75,6 +75,7 @@ PLACE = ("city", "address", "lat", "lng")
 # other one-per-business tables (order settings, windows, offers, billing,
 # staff — the kept owner's own set-up and grants) and the billing ledger never
 # move: they die with the other row (Fable review, MEH-3885).
+# A page that has an account is never merged away (admin_owned_merge._was_live).
 APPEND_MOVED = frozenset(
     {
         "events",

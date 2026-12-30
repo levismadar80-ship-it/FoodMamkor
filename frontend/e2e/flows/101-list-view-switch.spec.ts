@@ -35,7 +35,7 @@ test("the large card is kept from the list to home, from the first paint", async
   const photo = (await page.getByTestId("producer-card-media").first().boundingBox())!;
   expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
   expect(photo.width).toBeGreaterThan(PHONE.width * 0.85);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Before any script of the page ran: the server's HTML is already one in a row.
   await page.goto("/", { waitUntil: "commit" });

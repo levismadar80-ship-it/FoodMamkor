@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.auth import require_producer
 from app.database import get_db
 from app.api_errors import api_error_detail
@@ -49,7 +50,9 @@ from app.services.catalog_sources import (
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_anyio
 
-router = APIRouter(prefix="/producers/me", tags=["producer-management"])
+router = APIRouter(
+    prefix="/producers/me", tags=["producer-management"], form_limits=FORM_LIMITS
+)
 
 # Copy: frontend/messages/he.json error.api.<code>; the message equals it word
 # for word (scripts/checks/backend-error-copy-guard.sh).

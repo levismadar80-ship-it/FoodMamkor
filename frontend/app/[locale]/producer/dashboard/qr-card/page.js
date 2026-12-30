@@ -11,6 +11,7 @@ import { useRouter } from "@/i18n/navigation";
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { buildBusinessQrUrl, renderQrSvg } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
@@ -46,6 +47,7 @@ import Button from "@/components/ui/Button";
  */
 export default function QrCardPage() {
   const t = useTranslations("qr_card");
+  const tErrors = useTranslations("dashboard.producer.section_errors");
   // The word «הדפסה» already lives with the day sheet's print button.
   const tDaySheet = useTranslations("dashboard.producer.orders.day");
   const router = useRouter();
@@ -53,6 +55,8 @@ export default function QrCardPage() {
   const [producer, setProducer] = useState(null);
   const [svg, setSvg] = useState(null);
   const [denied, setDenied] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-3557: one format at a time; A6 stays the default, as before the kit.
   const [format, setFormat] = useState(/** @type {typeof PRINT_FORMATS[number]} */ ("a6"));
 
@@ -75,13 +79,17 @@ export default function QrCardPage() {
         }
         setProducer(data);
       })
-      .catch(() => {
-        if (alive) setDenied(true);
+      .catch((error) => {
+        if (!alive) return;
+        // A refusal goes back to the dashboard, like a closed gate. A dropped
+        // connection is not a refusal: say so, and let her try again.
+        if ([401, 403, 404].includes(error?.response?.status)) setDenied(true);
+        else setLoadFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, [authLoading, user]);
+  }, [authLoading, user, attempt]);
 
   useEffect(() => {
     if (denied) router.replace("/producer/dashboard");
@@ -104,6 +112,13 @@ export default function QrCardPage() {
     };
   }, [url]);
 
+  if (!producer && loadFailed) {
+    const retry = () => {
+      setLoadFailed(false);
+      setAttempt((n) => n + 1);
+    };
+    return <ListLoadError message={tErrors("profile")} onRetry={retry} testId="qr-card-load-error" />;
+  }
   if (!producer) return null;
 
   const Layout = LAYOUTS[format];

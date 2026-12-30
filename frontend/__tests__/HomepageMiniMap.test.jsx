@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -295,11 +295,16 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
     expect(screen.queryByText(M.loading)).toBeNull();
   });
 
-  it("GET /producers failure → the same fallback, not a stuck skeleton", async () => {
+  it("GET /producers failure → says so, and «נסו שוב» brings the map", async () => {
     apiMock.state.error = new Error("network");
     renderMap();
     expect(await screen.findByText(M.pre_launch_hint, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(mapEl()).toBeNull();
+    apiMock.state.error = null;
+    apiMock.state.producers = PLOTTABLE;
+    fireEvent.click(screen.getByTestId("home-minimap-load-error-retry"));
+    await waitFor(() => expect(mapEl()).not.toBeNull(), { timeout: 3000 });
+    expect(screen.queryByTestId("home-minimap-load-error")).toBeNull();
   });
 
   it("a non-array payload is treated as empty (rule 19 — never iterate an unknown shape)", async () => {
