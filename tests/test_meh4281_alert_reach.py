@@ -94,11 +94,11 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
     sent = {"push": 0, "wa": 0}
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
-        lambda sub, **k: sent.__setitem__("push", sent["push"] + 1),
+        lambda sub, **k: sent.__setitem__("push", sent["push"] + 1) or "sent",
     )
     monkeypatch.setattr(
         "app.routers.alerts._send_whatsapp_alert",
-        lambda phone, *a, **k: sent.__setitem__("wa", sent["wa"] + 1),
+        lambda phone, *a, **k: sent.__setitem__("wa", sent["wa"] + 1) or True,
     )
     fire_alerts(db, producer.id, "new_product", AlertContent(title="t", body="b", url="/x"))
     recipients = {row.user_id for row in db.query(AlertLog).all()}

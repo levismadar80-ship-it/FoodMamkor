@@ -17,14 +17,14 @@ Exported helper:
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 import logging
 import re
 from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, null, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
@@ -491,8 +491,6 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     alerts: list[FavoriteAlert],
     target_cities: list[str] | None,
 ) -> None:
-    from app.services.push import send_push_notification
-
     producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
 
     targets = _normalize_targets(target_cities)
@@ -506,43 +504,29 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
 
         # MEH-1338: each channel is capped independently — skip a channel that
         # already delivered to this (user, producer) within the last 24h. The
-        # AlertLog row is written only after a non-raising send, so a failed
-        # send doesn't suppress the next attempt.
+        # AlertLog row is written only for a message that really went out
+        # (MEH-4467: the send helpers answer that; before, a push that was
+        # skipped or refused was recorded too, used up the cap and was counted
+        # to the owner as a customer who got it).
         # MEH-1373: the cap check and the AlertLog write are NOT atomic — safe
         # only while the backend runs a single replica (true on Railway today).
         # Scale-out lets two workers pass _recently_sent concurrently and
         # double-send; closing it needs a unique constraint on
         # (user_id, producer_id, channel, window-bucket) or an advisory lock.
+        user_id = cast(UUID, alert.user_id)
         if alert.push_subscription and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_PUSH,
-            alert_type,
+            db, user_id, producer_id, _CHANNEL_PUSH, alert_type
         ):
             try:
-                send_push_notification(
-                    alert.push_subscription,  # type: ignore[arg-type]
-                    title=content.title,
-                    body=body,
-                    url=content.url,
-                )
-                _record_alert_send(
-                    db,
-                    alert.user_id,  # type: ignore[arg-type]
-                    producer_id,
-                    _CHANNEL_PUSH,
-                    alert_type,
-                )
+                if _push_alert(db, alert, alert_type, content, body):
+                    _record_alert_send(
+                        db, user_id, producer_id, _CHANNEL_PUSH, alert_type
+                    )
             except Exception as exc:
-                log.warning("push failed for user %s: %s", alert.user_id, exc)
+                log.warning("push failed for user %s: %s", user_id, exc)
 
         if _alert_whatsapp_reachable(alert) and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_WHATSAPP,
-            alert_type,
+            db, user_id, producer_id, _CHANNEL_WHATSAPP, alert_type
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the
@@ -550,7 +534,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                 # text message only delivers inside the 24h service window, which
                 # a favoriting customer almost never has open → Meta 131047
                 # window_expired and the alert vanishes silently.
-                _send_whatsapp_alert(
+                if _send_whatsapp_alert(
                     alert.user.phone,
                     producer_name,
                     content,
@@ -560,16 +544,43 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                         alert.user.is_test
                         or (alert.producer is not None and alert.producer.is_test)
                     ),
-                )
-                _record_alert_send(
-                    db,
-                    alert.user_id,  # type: ignore[arg-type]
-                    producer_id,
-                    _CHANNEL_WHATSAPP,
-                    alert_type,
-                )
+                ):
+                    _record_alert_send(
+                        db, user_id, producer_id, _CHANNEL_WHATSAPP, alert_type
+                    )
             except Exception as exc:
-                log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+                log.warning("whatsapp alert failed for user %s: %s", user_id, exc)
+
+
+# MEH-4467: how long the push service keeps an alert for a phone that is off or
+# asleep. With 0 (the default) such a phone never got it. A rescue bag is
+# picked up today, so its alert is never delivered late.
+_PUSH_TTL_S = int(timedelta(hours=12).total_seconds())
+_PUSH_NOW_OR_NEVER = frozenset({"new_rescue"})
+
+
+def _push_alert(
+    db: Session,
+    alert: FavoriteAlert,
+    alert_type: str,
+    content: AlertContent,
+    body: str,
+) -> bool:
+    """One browser alert; True only when the push service took it. A browser
+    it says no longer exists is forgotten, as the order push does (MEH-4650)."""
+    from app.services.push import PUSH_GONE, PUSH_SENT, send_push_notification
+
+    outcome = send_push_notification(
+        cast(dict[str, Any], alert.push_subscription),
+        title=content.title,
+        body=body,
+        url=content.url,
+        ttl=0 if alert_type in _PUSH_NOW_OR_NEVER else _PUSH_TTL_S,
+    )
+    if outcome == PUSH_GONE:
+        alert.push_subscription = null()  # type: ignore[assignment]
+        db.commit()
+    return outcome == PUSH_SENT
 
 
 # MEH-1329: Meta template parameters reject newline / tab / 4+ consecutive
@@ -597,7 +608,8 @@ def _sanitize_wa_param(text: str) -> str:
 
 def _send_whatsapp_alert(
     to: str, producer_name: str, content: AlertContent, test_cause: bool = False
-) -> None:
+) -> bool:
+    """True only when Meta took the message (MEH-4467)."""
     # MEH-1329: business-initiated, so send the approved utility template
     # favorite_alert_he_v1 (not a free-form text message). {{1}} = business name,
     # {{2}} = the sanitized headline; content.body carries a newline and is
@@ -621,8 +633,8 @@ def _send_whatsapp_alert(
             producer_name,
             content.title,
         )
-        return
-    send_template(
+        return False
+    return send_template(
         to,
         FavoriteAlertHeV1(
             producer_name=name,

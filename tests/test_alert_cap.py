@@ -60,10 +60,10 @@ def _count(db, channel=None):
 def _patch(monkeypatch):
     push, wa = [], []
     monkeypatch.setattr(
-        "app.services.push.send_push_notification", lambda *a, **k: push.append(1)
+        "app.services.push.send_push_notification", lambda *a, **k: push.append(1) or "sent"
     )
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda *a, **k: wa.append(1)
+        "app.routers.alerts.send_template", lambda *a, **k: wa.append(1) or True
     )
     return push, wa
 

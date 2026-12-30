@@ -14,11 +14,12 @@ from conftest import auth_header, make_producer, make_user, verify_phone
 from app.models import AlertLog, FavoriteAlert
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
-from app.routers.alerts import fire_alerts
+from app.routers.alerts import alert_reach, fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 
 PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
+CONTENT = AlertContent(title="t", body="b", url="/x")
 
 
 @pytest.fixture
@@ -34,10 +35,10 @@ def shop(db):
 def sent(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "app.services.push.send_push_notification", lambda *a, **k: calls.append("push")
+        "app.services.push.send_push_notification", lambda *a, **k: calls.append("push") or "sent"
     )
     monkeypatch.setattr(
-        "app.routers.alerts._send_whatsapp_alert", lambda *a, **k: calls.append("wa")
+        "app.routers.alerts._send_whatsapp_alert", lambda *a, **k: calls.append("wa") or True
     )
     return calls
 
@@ -78,9 +79,7 @@ def _heard(db, user, producer, *, alert_type="new_post", channel="push", ago):
 
 
 def _fire(db, producer):
-    fire_alerts(
-        db, producer.id, "new_post", AlertContent(title="t", body="b", url="/x")
-    )
+    fire_alerts(db, producer.id, "new_post", CONTENT)
 
 
 def _reach(client, headers):
@@ -235,3 +234,62 @@ def test_the_public_page_never_carries_the_numbers(client, db, shop):
     posts = client.get(f"/producers/{producer.id}").json()["posts"]
     assert len(posts) == 1
     assert not {"alerted", "ordered_after"} & posts[0].keys()
+
+
+# A message that did not go out is not a message the customer got: it must not
+# use up the cap, and the owner must not be told that it arrived.
+
+
+@pytest.mark.parametrize("outcome", ["skipped", "failed", "gone"])
+def test_a_push_that_did_not_go_out_is_not_recorded(db, shop, monkeypatch, outcome):
+    producer, _ = shop
+    _follower(db, producer)
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification", lambda *a, **k: outcome
+    )
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    assert db.query(AlertLog).count() == 0
+
+
+@pytest.mark.parametrize("outcome, kept", [("gone", False), ("failed", True)])
+def test_only_a_browser_that_is_gone_is_forgotten(db, shop, monkeypatch, outcome, kept):
+    producer, _ = shop
+    _follower(db, producer)
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification", lambda *a, **k: outcome
+    )
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    db.expire_all()
+    assert bool(db.query(FavoriteAlert).one().push_subscription) is kept
+    assert alert_reach(db, producer.id, "new_post") == int(kept)
+
+
+def test_a_whatsapp_meta_did_not_take_is_not_recorded(db, shop, monkeypatch):
+    producer, _ = shop
+    _follower(db, producer, push=False, whatsapp=True)
+    monkeypatch.setattr("app.routers.alerts.send_template", lambda *a, **k: False)
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    assert db.query(AlertLog).count() == 0
+
+
+@pytest.mark.parametrize("alert_type, waits", [("new_post", True), ("new_rescue", False)])
+def test_only_a_rescue_alert_is_never_delivered_late(
+    db, shop, monkeypatch, alert_type, waits
+):
+    producer, _ = shop
+    _follower(db, producer)
+    ttls = []
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification",
+        lambda *a, ttl, **k: ttls.append(ttl) or "sent",
+    )
+
+    fire_alerts(db, producer.id, alert_type, CONTENT)
+
+    assert [ttl > 0 for ttl in ttls] == [waits]
