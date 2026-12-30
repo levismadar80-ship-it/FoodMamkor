@@ -124,41 +124,66 @@ def run_practice(db: Session, body: PracticeOrderIn, user_id: Any) -> PracticeOr
         db.rollback()
 
 
+# A product with any of these is orderable only on some days, hours, amounts or
+# at another total. The check picks none of them, so a refusal is a real fault.
+_CONDITIONS = (
+    "price_is_estimate",
+    "variants",
+    "option_groups",
+    "contains_alcohol",
+    "available_weekdays",
+    "available_from",
+    "available_until",
+    "lead_days",
+    "serve_hours",
+    "min_order_qty",
+    "order_qty_step",
+    "multi_buy",
+    "qty_discounts",
+)
+
+
 def _test_order(menu: dict[str, Any], producer_id: Any) -> OrderCreateIn | None:
-    """One unit of the first plain product at the first pickup time, at the
-    price the menu shows; None when the menu offers no such order."""
+    """The first product with no condition, enough of it for the business's own
+    minimum, at the first pickup time; None when the menu has no such order."""
+    if menu["time_mode"] == "day":
+        return None  # each order needs an hour agreed by hand
+    limited = {row["product_id"] for row in menu["stock"]}
     product = next(
         (
             p
             for p in menu["products"]
             if p["in_stock"]
             and p["price_min_agorot"]
-            and not (p["price_is_estimate"] or p["variants"] or p["option_groups"])
-            and not p["contains_alcohol"]
+            and p["id"] not in limited
+            and not any(p[name] for name in _CONDITIONS)
         ),
         None,
     )
     slot = next((s for s in menu["slots"] if s["fulfilment"] == "pickup"), None)
     if product is None or slot is None:
         return None
+    price = product["price_min_agorot"]
+    qty = max(1, -(-(menu["min_order_agorot"] or 0) // price))
     return OrderCreateIn(
         producer_id=producer_id,
-        items=[{"product_id": product["id"], "qty": 1}],
+        items=[{"product_id": product["id"], "qty": qty}],
         fulfilment="pickup",
         slot_start=slot["start"],
         pickup_location_id=slot["location_id"],
         customer_name="בדיקה שעתית",
         phone=ORDER_CHECK_PHONE,
-        expected_total_agorot=product["price_min_agorot"],
+        expected_total_agorot=price * qty,
         idempotency_key=uuid.uuid4(),
     )
 
 
 def _walk(db: Session, order: OrderCreateIn, actions: list[str], wanted: str) -> str:
+    """Empty when both sides show `wanted`, else what each side shows."""
     steps = [PracticeStepIn(action=action) for action in actions]
     seen = run_practice(db, PracticeOrderIn(order=order, steps=steps), None)
     if seen.business.status == seen.buyer.status == wanted:
-        return "ok"
+        return ""
     return (
         f"after {actions[-1]}: business {seen.business.status}, "
         f"buyer {seen.buyer.status}"
@@ -167,10 +192,21 @@ def _walk(db: Session, order: OrderCreateIn, actions: list[str], wanted: str) ->
 
 def check_test_business(db: Session) -> str:
     """Order from the hidden test business, confirm, hand over; then order and
-    decline. Returns "ok", or what stopped it. Nothing is kept.
+    decline. Nothing is kept, and nothing is sent.
+
+    Returns one of three, so a quiet hour never reads as a tried order:
+    «ok, …» names what was walked; «skipped, …» means the business is resting
+    and no order was tried; anything else is what stopped it. Only a business
+    with `is_test` is ever picked: that flag hides it from the whole site.
 
     Raises what the order path raises: a refusal is a fault here, because the
-    order was built from the menu the business offers right now."""
+    order is built from the menu the business offers right now, with a product
+    that has no condition of its own.
+
+    Not covered, so «ok» does not speak for them: the pages and the HTTP routes,
+    the phone code, a business that billing stopped, and the billing row of a
+    real hand-over (a test business is never billed). A browser covers the first
+    two on staging."""
     found = (
         db.query(Producer, ProducerOrderSettings)
         .join(ProducerOrderSettings, ProducerOrderSettings.producer_id == Producer.id)
@@ -178,18 +214,30 @@ def check_test_business(db: Session) -> str:
         .order_by(Producer.created_at)
         .all()
     )
+    resting = None
     for producer, row in found:
         menu = menu_body(db, producer, row, utc_now())
         if menu["resting_until"] is not None:
-            return "ok"  # closed for Shabbat or a festival, as it should be
+            # Shabbat or a festival, as it should be. Another may be open.
+            resting = resting or producer.id
+            continue
         order = _test_order(menu, producer.id)
         if order is None:
             continue  # a test business that is not set up; another may be
-        if menu["auto_confirm"]:
-            return _walk(db, order, ["ready", "handed"], "handed")
-        result = _walk(db, order, ["confirm", "ready", "handed"], "handed")
-        return result if result != "ok" else _walk(db, order, ["decline"], "declined")
-    return "no test business has a product and a pickup time to order"
+        # Read from a sent order, not from the setting: past its number of
+        # orders for one pickup time, such a business is asked by hand again.
+        born = run_practice(db, PracticeOrderIn(order=order, steps=[]), None)
+        if born.business.status == "confirmed":
+            # It confirmed by itself, so there is no moment to decline.
+            stopped = _walk(db, order, ["ready", "handed"], "handed")
+            return stopped or f"ok, business {producer.id}: handed over only"
+        stopped = _walk(db, order, ["confirm", "ready", "handed"], "handed") or _walk(
+            db, order, ["decline"], "declined"
+        )
+        return stopped or f"ok, business {producer.id}: handed over, and declined"
+    if resting is not None:
+        return f"skipped, business {resting} is resting"
+    return "no test business has a plain product and a pickup time to order"
 
 
 # REUSES: app/services/cart_reminder_job.py — heartbeat + fresh session, never
@@ -204,13 +252,15 @@ def run_order_check() -> None:
     try:
         result = check_test_business(db)
         log.info("[ORDER-CHECK] %s", result)
-        if result != "ok":
-            report_ops_alert(
+        if not result.startswith(("ok, ", "skipped, ")):
+            reported = report_ops_alert(
                 "order_check",
                 "hourly",
                 "The hourly test order did not go through",
                 {"result": result},
             )
+            if not reported:
+                log.error("[ORDER-CHECK] the alert was not sent: %s", result)
     except Exception as exc:
         capture_background_exception(exc, task="order_check")
         log.error("[ORDER-CHECK] run crashed", exc_info=True)
