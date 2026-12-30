@@ -266,6 +266,11 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     const named = within(screen.getByTestId("producers-empty-filters")).getAllByRole("button").map((b) => b.textContent);
     expect(named).toEqual(["משק הכרמל", "תל אביב-יפו"]);
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+    // Its place stays, out of sight and out of reach: a row that left with the
+    // answer moved «מפה» from under the finger (issue 8593; e2e flows/103).
+    const wordTags = (hidden) => screen.getAllByRole("button", { hidden }).filter((button) => button.textContent === "משק הכרמל");
+    expect(wordTags(false)).toHaveLength(1);
+    expect(wordTags(true)).toHaveLength(2);
 
     fireEvent.click(screen.getByTestId("producers-empty-filter-search"));
     await flush();
