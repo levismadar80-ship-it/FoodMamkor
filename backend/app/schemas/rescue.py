@@ -590,7 +590,9 @@ class RescueOwnerHistoryOut(BaseModel):
 class RescueRatingsOut(BaseModel):
     """What buyers said of this business's bags, summed (MEH-4467). Only
     ratings whose buyer was told that the business sees them. No names, no
-    dates and no words, so a number is never tied to a person."""
+    dates and no words. With one rating the sum is that rating, and a business
+    that handed over one bag can guess whose: the form says «without your
+    name», not that it cannot be guessed."""
 
     count: int
     average: float | None = None

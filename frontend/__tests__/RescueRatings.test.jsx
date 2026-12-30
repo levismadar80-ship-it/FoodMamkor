@@ -41,7 +41,7 @@ describe("the owner's bag ratings", () => {
     expect((await screen.findByTestId("rescue-ratings-average")).textContent).toContain("4.3 (12)");
     expect(screen.queryByTestId("rescue-ratings-few")).toBeNull();
     expect(screen.getByLabelText("5 מתוך 5 · 8 דירוגים")).toBeInTheDocument();
-    expect(screen.getByTestId("rescue-ratings-contents").textContent).toBe("מה היה בסל? לחם (9), מאפים (4)");
+    expect(screen.getByTestId("rescue-ratings-contents").textContent).toBe("מה היה בסלים: לחם (9), מאפים (4)");
   });
 
   it("a failed read says so, and the retry reads again", async () => {

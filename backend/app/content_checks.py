@@ -848,14 +848,13 @@ GAP_CEILING = 4
 # MEH-4467: where a person reads each `private` field, "<file>::<text in it>".
 # A bag rating was collected for weeks and no screen showed it to anyone; a
 # field with no reader fails tests/test_meh4242_content_checks.py. "none: …"
-# says why nobody reads it, and only for what is not kept.
+# says why nobody reads it: not kept, or never typed by a person on a screen.
 _ORDERS = "frontend/components/dashboard/orders"
 _ORDER_SEEN = {
     "customer_name": f"{_ORDERS}/OrderCard.jsx::order.customer_name",
     "delivery_address": f"{_ORDERS}/OrderCard.jsx::order.delivery_address",
     "delivery_city": f"{_ORDERS}/OrderCard.jsx::order.delivery_city",
-    # The zone sets the delivery fee and the hours; the order keeps the city.
-    "delivery_zone_name": f"{_ORDERS}/OrderCard.jsx::order.delivery_city",
+    "delivery_zone_name": "none: picks the delivery fee; the card shows the city",
     "gift.message": f"{_ORDERS}/GiftFacts.jsx::gift.message",
     "gift.recipient_name": f"{_ORDERS}/GiftFacts.jsx::gift.recipient_name",
     "gift.recipient_phone": f"{_ORDERS}/GiftFacts.jsx::gift.recipient_phone",
@@ -901,7 +900,7 @@ SEEN_AT: dict[str, dict[str, str]] = {
     f"POST {_OWN_ORDERS}/practice/quote": _QUOTE,
     f"POST {_OWN_ORDERS}/practice": _PRACTICE,
     f"POST {_OWN_ORDERS}/{{order_id}}/ready": {
-        "note": "none: no screen or tool sends a note with «ready»"
+        "note": "none: no screen sends one with «ready», and the buyer is not shown it"
     },
     f"POST {_OWN_ORDERS}/{{order_id}}/cancel": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/decline": _CLOSING_NOTE,

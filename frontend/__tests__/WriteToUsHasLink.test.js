@@ -39,7 +39,7 @@ const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
   "terms.sections.conduct.p5": ["app/[locale]/terms/page.js", CONTACT],
   "privacy.sections.third_parties.items.anthropic": ["app/[locale]/privacy/page.js", "mailto:"],
   "guides.article.help_link": ["components/GuideHelpLine.jsx", "<Link href={href}"],
-  // A refusal in a passing message, on any page: the footer's «צור קשר».
+  // A passing message on any page: the link is the footer's. /map has no footer.
   "error.mapper.server_ref": ["components/Footer.jsx", CONTACT],
 });
 

@@ -47,7 +47,7 @@ function rescueHowSteps(producer, isItem = false) {
  *           Waze / Google), what is usually inside, allergens, how pickup
  *           works, and the cancellation rule.
  * Does NOT: show the price or the button (RescueOfferAction), or the bag
- *           reviews — those feed the pilot metrics only (RescueReview model).
+ *           ratings — the business sees them summed (dashboard/RescueRatings).
  * History:  MEH-3586 (creation) · MEH-3610 (allergens drawn by the shared
  *           components/offer-detail/AllergenSection, the group buy's block)
  *

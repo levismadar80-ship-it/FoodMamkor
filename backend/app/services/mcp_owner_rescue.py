@@ -318,7 +318,9 @@ RESCUE_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Her rescue bags for today and tomorrow, at every pickup point: how "
             "many were published, how many are left, the pickup window and "
-            "each bag_id. Who reserved is shown only in the dashboard."
+            "each bag_id. Also how buyers rated her bags so far: the average, "
+            "the stars and what was in the bags, without names. Who reserved "
+            "is shown only in the dashboard."
         ),
         "inputSchema": {
             "type": "object",

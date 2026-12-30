@@ -64,8 +64,9 @@ export default function RescueRatings() {
       />
       {contents.length > 0 && (
         <p className="text-sm text-text" data-testid="rescue-ratings-contents">
-          {t("review.contents")}{" "}
-          {contents.map(([tag, count]) => `${t(`review.tag.${tag}`)} (${count})`).join(", ")}
+          {t("dashboard.ratings.contents", {
+            list: contents.map(([tag, count]) => `${t(`review.tag.${tag}`)} (${count})`).join(", "),
+          })}
         </p>
       )}
       <p className="text-sm text-fg-muted">{t("dashboard.ratings.note")}</p>
