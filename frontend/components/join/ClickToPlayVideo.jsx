@@ -4,7 +4,7 @@
  * Module:   ClickToPlayVideo
  * Purpose:  A video that waits for a tap under one round play button. The
  *           browser's own bar appears only once it plays: before that it lay
- *           over the filmed page and hid its rating and town (Sapir 30/12/2026).
+ *           over the filmed page and hid its rating and town (design review, 30/12/2026).
  *           Nothing is downloaded before the tap.
  * Related:  components/join/JoinFeatures.jsx (the muted clips that play by themselves).
  */
@@ -44,7 +44,7 @@ export default function ClickToPlayVideo({ src, poster, width, height, ariaLabel
           label={t("play")}
           onClick={start}
           data-testid="join-video-play"
-          className="absolute inset-0 m-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-background/90 text-primary shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="absolute inset-0 m-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-background/90 text-primary shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Play size={28} weight="fill" aria-hidden="true" />
         </IconButton>
