@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-112 send sites · 109 on a single channel.
+113 send sites · 110 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -63,7 +63,6 @@
 | `services/cart_reminder.py` | `_send` | מייל | לקוחה |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/cloudinary_usage_alert.py` | `_send_jump_alert` | מייל | בלי שורת עסק |
-| `services/people_count_alert.py` | `_email_admin` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_admin_brand_post_failed` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
@@ -105,6 +104,7 @@
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
+| `services/people_count_alert.py` | `_email_admin` | מייל | בלי שורת עסק |
 | `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_arrival.py` | `_reply` | וואטסאפ | לקוחה |
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
