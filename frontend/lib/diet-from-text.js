@@ -48,6 +48,25 @@ const CONTRADICTED = {
   no_added_sugar: SWEETENED,
 };
 
+/**
+ * What the owner ticked under «מכיל» and «עלול להכיל» (backend/app/allergens.py)
+ * against the tag. Milk in «מכיל» is not against «ללא לקטוז»: lactose-free
+ * cheese is milk.
+ * @type {Record<string, { contains?: string[], may?: string[] }>}
+ */
+const DECLARED_AGAINST = {
+  gluten_free: { contains: ["gluten"], may: ["gluten"] },
+  lactose_free: { may: ["milk"] },
+  vegan: { contains: ["milk", "eggs", "fish", "crustaceans", "molluscs"] },
+  vegetarian: { contains: ["fish", "crustaceans", "molluscs"] },
+};
+/** @param {any} product @param {string} code */
+const declaredAgainst = (product, code) =>
+  Boolean(
+    DECLARED_AGAINST[code]?.contains?.some((a) => product?.allergens?.includes(a)) ||
+      DECLARED_AGAINST[code]?.may?.some((a) => product?.may_contain?.includes(a)),
+  );
+
 /** The words before or after the tag deny it, or make it an option. */
 const DENIED =
   /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s[א-ת]{0,12}\s?$|(?:\b(?:not|non|never|cannot)|n[’']t)[ -][a-z]{0,12} ?$/i;
@@ -93,7 +112,7 @@ export function dietOffers(product) {
   const description = (product?.description || "").trim();
   const everything = `${name}\n${description}\n${product?.ingredients || ""}`;
   const found = TAGS.flatMap(({ code, says }) => {
-    if (product?.[`is_${code}`]) return [];
+    if (product?.[`is_${code}`] || declaredAgainst(product, code)) return [];
     const inName = readTag(says, name, true);
     const inText = readTag(says, description, false);
     const words = inName.words ?? inText.words;
