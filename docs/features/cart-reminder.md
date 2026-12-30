@@ -9,7 +9,8 @@
 **קבצים מרכזיים**
 * `backend/app/models/saved_carts.py` — הטבלאות `saved_carts`, ‏`cart_reminder_consents` ו-`cart_reminder_past_consents`, ומפתחות הנוסחים.
 * `backend/app/services/cart_reminder.py` — שמירת העגלה, ההסכמה, מי זכאית, המייל.
-* מול הביקורות: בקשת «איך היה?» על הזמנה (`backend/app/services/product_order_outbox.py`) שיוצאת עד 12 שעות לפני או אחרי דוחה את התזכורת לריצה מאוחרת יותר; ובדף הבית `frontend/app/[locale]/home/HomeReviewNudge.jsx` לא שואל «איך היה» על בית עסק שיש אצלו עגלה פתוחה.
+* מול שאר המיילים שיכולים לחכות: לכל היותר אחד כזה ביום לכתובת, לפי `backend/app/services/email_one_a_day.py` (ספיר 30/12/2026). בקשת «איך היה?» על הזמנה קודמת לעגלה: אם היא יצאה היום או תצא היום, התזכורת מחכה לריצה מאוחרת יותר. עגלה שחיכתה יותר מ-48 שעות כבר לא מקבלת תזכורת.
+* בדף הבית `frontend/app/[locale]/home/HomeReviewNudge.jsx` לא שואל «איך היה» על בית עסק שיש אצלו עגלה פתוחה.
 * `backend/app/services/cart_order_by.py` — «כדי לקבל במועד הקרוב, שלחו את ההזמנה עד…» במייל.
 * `backend/app/services/cart_reminder_job.py` — המשימה השעתית (20 אחרי כל שעה, 09:20–19:20).
 * `frontend/lib/saved-cart-server.js` — העתקת העגלה לשרת, מ-`frontend/lib/order-cart-saved.js`.
@@ -21,6 +22,7 @@
 
 **טסטים**
 * `tests/test_meh4069_cart_reminder.py`
+* `tests/test_meh4069_one_email_a_day.py` — שבוע של לקוחה, גם בסדר אקראי: לא יוצאים שני מיילים שיכולים לחכות באותו יום.
 * `tests/test_cart_order_by.py` — מועד הסגירה במייל.
 * `frontend/__tests__/HomeOpenCart.test.jsx` — השורה בדף הבית.
 * `frontend/__tests__/CartReminder.test.jsx` — התיבה והמתג.

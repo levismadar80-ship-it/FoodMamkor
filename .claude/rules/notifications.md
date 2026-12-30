@@ -51,6 +51,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   claimed, an invite accepted with the page live) is no email; it is in
   `/admin`. A new admin notice defaults to the digest. Digest copy needs her
   word-for-word approval (rule 22).
+- **One email that can wait, per address a day (MEH-4069):** a new kind
+  gets a row in `docs/email-one-a-day.tsv` (a test checks).
 - WhatsApp outside Meta's 24-hour window must be an approved template.
   Free-text `send_text` there is dropped (131047).
 

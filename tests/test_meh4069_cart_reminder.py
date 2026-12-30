@@ -255,17 +255,16 @@ class TestWhoIsDue:
     @pytest.mark.parametrize(
         ("hours", "row_outcome", "expected"),
         [
-            (-2, "sent", "later"),
-            (2, "pending", "later"),
-            (-13, "sent", "sent"),
-            (13, "pending", "sent"),
+            (2, "pending", "later"),  # still to go out today
+            (13, "pending", "sent"),  # tomorrow's
             (-2, "skipped", "sent"),  # that email never left
         ],
     )
-    def test_a_review_request_near_holds_it_for_a_later_run(  # noqa: PLR0913
+    def test_a_review_request_due_today_goes_first(  # noqa: PLR0913
         self, db, sent, hours, row_outcome, expected
     ):
-        """One email a day: «איך היה?» about an earlier order goes first."""
+        """One email that can wait a day (MEH-4069): «איך היה?» about an
+        earlier order goes before the cart."""
         user = _buyer(db)
         producer, products = _business(db)
         cart = _cart(db, user, producer, products)
@@ -297,8 +296,6 @@ class TestWhoIsDue:
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {expected: 1}
         if expected == "later":
             assert sent == []
-            later = WEEKDAY_NOON + timedelta(hours=hours + 13)
-            assert svc.send_due_reminders(db, now=later) == {"sent": 1}
 
     @pytest.mark.parametrize(
         ("case", "outcome", "carts"),

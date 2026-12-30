@@ -62,6 +62,7 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
@@ -1152,6 +1153,8 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         _finish(row, "not_relevant", now)
         return
     if held_for_rest(db, row, producer, now):
+        return
+    if put_off(db, row, order, now):  # MEH-4069: one «can wait» email a day
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
