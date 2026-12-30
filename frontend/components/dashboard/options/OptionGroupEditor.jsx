@@ -215,8 +215,6 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )}
         </fieldset>
 
-        {error && <InlineMessage tone="error">{error}</InlineMessage>}
-
         {storedId && (
           confirming ? (
             <div className="space-y-2" data-testid="option-group-delete-confirm">
@@ -231,7 +229,9 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )
         )}
       </div>
-      <DialogFooter>
+      <DialogFooter testId="option-group-footer">
+        {/* Beside the button: above it, the message sat under this bar on a phone (MEH-4467). */}
+        {error && <InlineMessage tone="error" className="mb-2">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" busy={busy} data-testid="option-group-save">{t("save")}</Button>
           <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
