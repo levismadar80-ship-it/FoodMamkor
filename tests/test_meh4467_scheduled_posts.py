@@ -16,7 +16,7 @@ import app.services.approved_edit_moderation as moderation
 from app.limits import MAX_LIVE_POSTS
 from app.models.producer_posts import ProducerPost
 from app.services.producer_posts import public_posts
-from app.services.producer_posts_job import publish_due_posts
+from app.services.producer_posts_job import publish_due_updates
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -74,7 +74,7 @@ def test_it_waits_seen_by_the_owner_and_not_on_the_page(client, db, owner, sent)
     assert [bool(p["publish_at"]) for p in mine] == [True]
     row = db.query(ProducerPost).one()
     assert row.expires_at - row.publish_at == timedelta(days=7)
-    assert publish_due_posts(db) == 0
+    assert publish_due_updates(db) == 0
     assert sent == []
 
 
@@ -88,8 +88,8 @@ def test_no_time_goes_up_at_once_as_before(client, db, owner, sent):
 def test_the_job_publishes_once_and_alerts_once(db, owner, sent):
     producer, _ = owner
     post = _due(db, producer, late=timedelta(hours=6))
-    assert publish_due_posts(db) == 1
-    assert publish_due_posts(db) == 0
+    assert publish_due_updates(db) == 1
+    assert publish_due_updates(db) == 0
     db.refresh(post)
     assert post.publish_at is None
     # Six hours late: it still stays its seven days, and it is new today.
@@ -109,7 +109,7 @@ def test_an_unsure_text_waits_and_goes_up_with_no_alert(
     assert row.alert_held is True
     row.publish_at = utc_now() - timedelta(minutes=1)
     db.commit()
-    assert publish_due_posts(db) == 1
+    assert publish_due_updates(db) == 1
     assert sent == []
 
 
@@ -117,7 +117,7 @@ def test_a_business_off_the_site_alerts_nobody(db, owner, sent):
     producer, _ = owner
     producer.status = "suspended"
     _due(db, producer)
-    assert publish_due_posts(db) == 1
+    assert publish_due_updates(db) == 1
     assert sent == []
 
 
@@ -153,5 +153,5 @@ def test_one_that_fails_does_not_hold_back_the_next(db, owner, sent, monkeypatch
             raise RuntimeError("deleted this moment")
 
     monkeypatch.setattr(alerts, "fire_alerts", fire)
-    assert publish_due_posts(db) == 2
+    assert publish_due_updates(db) == 2
     assert len(fires) == 2

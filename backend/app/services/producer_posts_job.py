@@ -55,7 +55,7 @@ def _claim_next(db: Session) -> ProducerPost | None:
     return post
 
 
-def publish_due_posts(db: Session) -> int:
+def publish_due_updates(db: Session) -> int:
     """Publish every update whose time has come; how many went up."""
     from app.routers.alerts import fire_alerts
 
@@ -87,7 +87,7 @@ def run_scheduled_posts() -> None:
 
     db = SessionLocal()
     try:
-        done = publish_due_posts(db)
+        done = publish_due_updates(db)
         if done:
             log.info("[SCHEDULED-POSTS] published %d", done)
     except Exception as exc:
