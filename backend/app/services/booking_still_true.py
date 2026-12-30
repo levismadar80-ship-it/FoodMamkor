@@ -3,7 +3,8 @@
 Module:   booking_still_true
 Purpose:  Whether a queued email about a sign-up, a surprise bag, a group buy
           or the delivery waiting list is still true when its turn comes.
-Touches:  reads; `_date_opened` alone also writes (its docstring).
+Touches:  reads; `_put_right` corrects the queued row, `_date_opened` and
+          `_town_open` give back a «told once» (their docstrings).
 Does NOT: decide who is mailed in the first place (each area's own sender).
 Related:  email_still_true.py (calls these) · email_outbox `about`.
 History:  MEH-4467 (creation)
@@ -13,8 +14,9 @@ always did. A cause that was deleted makes a promise untrue.
 """
 
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from datetime import datetime
+from html import escape
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -53,34 +55,48 @@ def _body_lines(row: Any) -> list[str]:
     return [_one_line(line) for line in str(row.body or "").splitlines()]
 
 
-def _says_other(row: Any, facts: Iterable[tuple[str, str]], words: Any) -> bool:
-    """A «label: value» line of the email no longer gives today's value.
-    A label that is not in the email, or a fact with no value now, is no
-    answer either way. «value (instead of the old one)» gives the value too."""
-    lines = _body_lines(row)
-    for label, value in facts:
-        said = [x for x in lines if x.startswith(f"{label}: ")]
-        if not (value and said):
-            continue
-        now = f"{label}: {_one_line(value)}"
-        instead = words.SIGNUP_INSTEAD.partition("{old}")[0].format(new=now)
-        # The whole value: «Example 1» is not still true of «Example 12».
-        if said[0] != now and not said[0].startswith(instead):
-            return True
-    return False
+def _put_right(row: Any, label: str, value: str) -> bool:
+    """The «label: value» line of the email says today's `value`, corrected in
+    place when it said an older one. False: there is no value now, or the old
+    one was not found in the html part, so the email cannot be put right. A
+    label that is not in the email is no answer either way."""
+    old = next((x for x in _body_lines(row) if x.startswith(f"{label}: ")), "")
+    now = f"{label}: {_one_line(value)}"
+    # The whole value: «Example 1» is not still true of «Example 12».
+    # «value (instead of the old one)» gives the value too.
+    instead = [
+        booking_words(at).SIGNUP_INSTEAD.partition("{old}")[0].format(new=now)
+        for at in LANGUAGES
+    ]
+    if not old or old == now or old.startswith(tuple(instead)):
+        return True
+    if not value:
+        return False
+    if row.html:
+        plain, bold = escape(f"{label}: "), f"<b>{escape(label)}:</b> "
+        was, new = (escape(x.partition(": ")[2]) for x in (old, now))
+        html = str(row.html).replace(plain + was, plain + new)
+        html = html.replace(bold + was, bold + new)
+        if html == row.html:
+            return False
+        row.html = html
+    row.body = "\n".join(
+        now if _one_line(x) == old else x for x in str(row.body).splitlines()
+    )
+    return True
 
 
 # ---------- sign-ups to events and workshops ----------
 
 
-def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
-    """The date, the hour, the place or the price in the email changed since.
-    Whoever is signed up was mailed the change by then (after_item_edit), with
-    her cancel link, so the old one would only contradict it."""
+def _facts_of_today(row: Any, reg: Registration, item: Event | Experience) -> bool:
+    """The date, the hour, the place and the price in the email are the ones of
+    today, corrected if the business changed them since. Dropping the email
+    could lose news that is only in it. False only when it cannot be put right,
+    or a «tomorrow» whose day moved."""
     # Lazy: booking_cancellations reaches email_outbox.
     from app.services.booking_cancellations import _price_in, registrant_message
 
-    m = registrant_message(reg, item)
     price: Any
     if isinstance(item, Event):
         price, has_day = item.price, True
@@ -90,14 +106,23 @@ def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
         has_day = reg.session_date is not None or not (
             item.is_recurring or item.by_arrangement
         )
-    words = booking_words(m.locale)
-    when = f"{m.date_text}, {m.time_text}" if m.time_text else m.date_text
-    facts = [(words.PLACE, m.place)]
-    if has_day:
-        facts += [(words.WHEN, when), (words.ITEM_MOVED_WHEN, when)]
-    if not item.price_on_request:
-        facts.append((words.PRICE, _price_in(price, words)))
-    return _says_other(row, facts, words)
+    # In every language: she may have changed hers since it was written.
+    for at in LANGUAGES:
+        m = registrant_message(reg, item, at)
+        words = booking_words(at)
+        when = f"{m.date_text}, {m.time_text}" if m.time_text else m.date_text
+        facts = [(words.PLACE, m.place)]
+        if has_day:
+            said = [x for x in _body_lines(row) if x.startswith(f"{words.WHEN}: ")]
+            if row.kind == "registration_reminder" and said:
+                if not (m.date_text and m.date_text in said[0]):
+                    return False
+            facts += [(words.WHEN, when), (words.ITEM_MOVED_WHEN, when)]
+        if not item.price_on_request:
+            facts.append((words.PRICE, _price_in(price, words)))
+        if not all(_put_right(row, k, v) for k, v in facts if v):
+            return False
+    return True
 
 
 def _signup(*statuses: str, facts: bool = False) -> Check:
@@ -107,7 +132,7 @@ def _signup(*statuses: str, facts: bool = False) -> Check:
         reg = _cause(db, row, "registration", Registration)
         if reg is None or str(reg.status) not in statuses:
             return False
-        return not (facts and _facts_moved(row, reg, reg.event or reg.experience))
+        return not facts or _facts_of_today(row, reg, reg.event or reg.experience)
 
     return check
 
@@ -167,20 +192,20 @@ def _bag(status: str, before_pickup_ends: bool = True) -> Check:
 # ---------- group buys ----------
 
 
-def _pickup_line_is_old(row: Any, gb: GroupBuy) -> bool:
-    """The pickup time in the email is not the one set now. Everyone in the
-    group was mailed the new one."""
+def _pickup_of_today(row: Any, gb: GroupBuy) -> bool:
+    """The pickup time in the email is the one set now, corrected if it moved.
+    Not in the reminder: it says when to come, and the new time has its own."""
     # Lazy: group_buy_pickup_text is on the senders' import graph.
     from app.services.group_buy_pickup_text import pickup_window
 
+    before = row.body
     for at in LANGUAGES:
         words = booking_words(at)
         label = words.PICKUP_TIME.partition(":")[0]
         window = pickup_window(gb.pickup_starts_at, gb.pickup_ends_at, words)  # type: ignore[arg-type]
-        said = [x for x in _body_lines(row) if x.startswith(f"{label}: ")]
-        if said and said[0] != f"{label}: {_one_line(window)}":
-            return True
-    return False
+        if not _put_right(row, label, window):
+            return False
+    return bool(row.kind != "group_buy_pickup_reminder" or row.body == before)
 
 
 def _group_still(*statuses: str, member: bool = False, pickup: bool = False) -> Check:
@@ -194,7 +219,7 @@ def _group_still(*statuses: str, member: bool = False, pickup: bool = False) -> 
             return False
         if member and not _reader_has(db, row, gb, GroupBuyCommit):
             return False
-        return not (pickup and _pickup_line_is_old(row, gb))
+        return not pickup or _pickup_of_today(row, gb)
 
     return check
 
@@ -236,14 +261,20 @@ def _group_no_show(db: Session, row: Any, now: datetime) -> bool:
 
 
 def _town_open(db: Session, row: Any, now: datetime) -> bool:
-    """She did not ask to stop, and the business still delivers there."""
+    """She did not ask to stop, and the business still delivers there. She is
+    told once, so an email that is dropped gives her that once back."""
     if not row.about:
         return True
     # Lazy: delivery_waitlist imports the senders.
     from app.services.delivery_waitlist import still_reached
 
     entry = _cause(db, row, "delivery_waitlist", DeliveryWaitlistEntry)
-    return entry is not None and still_reached(db, entry)
+    if entry is None:
+        return False
+    if not still_reached(db, entry):
+        entry.notified_at = None
+        return False
+    return True
 
 
 CHECKS: dict[str, Check] = {
@@ -269,10 +300,9 @@ CHECKS: dict[str, Check] = {
         "open", "funded", member=True, pickup=True
     ),
     "group_buy_pickup_reminder": _group_still("funded", member=True, pickup=True),
-    # Also once the group is done: the food may be at her home.
-    "group_buy_allergens_changed": _group_still(
-        "open", "funded", "fulfilled", member=True
-    ),
+    # Also once the group is done: the food may be at her home. Not asked if she
+    # is a member: whoever changed her address since would not be found.
+    "group_buy_allergens_changed": _group_still("open", "funded", "fulfilled"),
     "group_buy_funded": _group_still("funded"),
     "group_buy_joined": _group_still("funded"),
     "group_buy_below_goal_business": _group_still("open"),
