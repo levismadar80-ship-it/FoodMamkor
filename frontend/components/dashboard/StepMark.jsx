@@ -1,6 +1,3 @@
-// @ts-check
-import { CheckCircle, Circle } from "@phosphor-icons/react";
-
 /**
  * Module:   StepMark
  * Purpose:  The sign in front of a step in a «what is left» list: a full
@@ -10,9 +7,11 @@ import { CheckCircle, Circle } from "@phosphor-icons/react";
  * Does NOT: say it to a screen reader: the row writes «הושלם» / «עדיין חסר».
  * Related:  ProfileCompletenessCard.jsx, orders/OrderSetupChecklist.jsx
  * History:  MEH-4467 (creation; the two lists drew the same state differently)
- *
- * @param {{ done: boolean }} props
  */
+// @ts-check
+import { CheckCircle, Circle } from "@phosphor-icons/react";
+
+/** @param {{ done: boolean }} props */
 export default function StepMark({ done }) {
   return done ? (
     <CheckCircle size={20} weight="fill" aria-hidden="true" data-testid="step-done" className="shrink-0 text-primary" />
