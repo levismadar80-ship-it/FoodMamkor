@@ -660,14 +660,14 @@ describe("the business photo", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
 
   it("shows the business's first photo beside the headline", () => {
-    const { container } = show(order({ status: "confirmed", producer_image_url: PHOTO }));
+    show(order({ status: "confirmed", producer_image_url: PHOTO }));
     const cell = screen.getByTestId("order-business-photo");
     const img = cell.querySelector("img");
     expect(img).not.toBeNull();
     expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
     // The business is named beside it, so the photo is decorative.
     expect(img.getAttribute("alt")).toBe("");
-    expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
+    expect(screen.getByTestId("order-headline").textContent).toBe("ההזמנה אושרה");
     expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
@@ -722,7 +722,7 @@ describe("how to keep each dish, once handed (MEH-4866)", () => {
 describe("a photo beside each dish (MEH-4518)", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/challah.jpg";
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
-  const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
+  const cells = () => within(screen.getByTestId("order-lines")).queryAllByTestId("product-thumb");
 
   it("no photo on any line: text rows, no letter squares (MEH-4467)", () => {
     show(order({ items: [dish("חלה", null)] }));

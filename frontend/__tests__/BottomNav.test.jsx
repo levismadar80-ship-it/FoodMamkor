@@ -90,6 +90,7 @@ vi.mock("@/components/AccountSheet", () => ({
 
 // MEH-4821: the cart is a link of its own after the tabs (its cases are in
 // BottomNavCart.test.jsx); these cases are about the tabs.
+const selectedMark = () => screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
 const tabLinks = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href") !== "/cart");
 
 describe("BottomNav", () => {
@@ -332,7 +333,7 @@ describe("BottomNav", () => {
     expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
     expect(fill).toHaveClass("opacity-100", "motion-safe:transition-opacity");
     const nav = screen.getByTestId("bottom-nav");
-    const indicator = nav.querySelector("[data-bottom-nav-indicator]");
+    const indicator = selectedMark();
     expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
     expect(indicator.style.insetInlineStart).toBe("");
     expect(indicator).toHaveAttribute("data-selected-index", "1");
@@ -340,7 +341,7 @@ describe("BottomNav", () => {
     pathnameRef.current = "/";
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
-    expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
+    expect(selectedMark()).toBe(indicator);
     expect(indicator).toHaveAttribute("data-selected-index", "0");
     expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
     expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
@@ -353,7 +354,7 @@ describe("BottomNav", () => {
   it("targets the account affordance without changing the route selection", () => {
     tabRef.joined = true;
     render(<BottomNav />);
-    const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
+    const indicator = selectedMark();
     fireEvent.click(screen.getByRole("button"));
     expect(indicator).toHaveAttribute("data-selected-index", "3");
     expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
@@ -363,7 +364,7 @@ describe("BottomNav", () => {
 
   describe("the mark answers the tap, not the page's load (Sapir 29/12)", () => {
     const bar = () => screen.getByTestId("bottom-nav");
-    const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
+    const fill = selectedMark;
     const tab = (name) => within(bar()).getByRole("link", { name });
     const cartFill = () => bar().querySelector("[data-nav-cart-fill]");
 
@@ -417,7 +418,7 @@ describe("BottomNav", () => {
   it("does not point at a route when none is current", () => {
     pathnameRef.current = "/producers";
     render(<BottomNav />);
-    expect(screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]")).toBeNull();
+    expect(selectedMark()).toBeNull();
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
