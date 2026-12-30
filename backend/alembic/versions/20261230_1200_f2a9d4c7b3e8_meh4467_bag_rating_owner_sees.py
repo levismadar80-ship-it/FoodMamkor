@@ -1,0 +1,33 @@
+"""a bag rating says whether its buyer was told that the business sees it
+
+Revision ID: f2a9d4c7b3e8
+Revises: b8d2f6a4c1e7
+Create Date: 2026-12-30 12:00:00.000000+00:00
+
+MEH-4467. The form used to say that a rating outside the business page «stays
+with us». It now says that the business sees it without a name, and only a
+rating given under that text may be counted for the business.
+
+Expand-only (ADR-007): one nullable column with no default, no foreign key and
+no index. No row is changed: NULL means the buyer was not told, and that rating
+is never shown to the business.
+"""
+
+from typing import Sequence, Union
+
+import sqlalchemy as sa
+from alembic import op
+
+revision: str = "f2a9d4c7b3e8"
+down_revision: Union[str, None] = "b8d2f6a4c1e7"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
+    op.add_column("rescue_reviews", sa.Column("owner_sees", sa.Boolean(), nullable=True))
+
+
+def downgrade() -> None:
+    op.drop_column("rescue_reviews", "owner_sees")

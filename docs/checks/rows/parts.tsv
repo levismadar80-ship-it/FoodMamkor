@@ -57,6 +57,7 @@ part	ui/PreviewBanner	look	2	unchecked
 part	ui/ProductThumb	look	2	unchecked					
 part	ui/RadioCard	look	2	unchecked					
 part	ui/RatingCompact	look	2	unchecked					
+part	ui/RatingDistribution	look	2	unchecked					
 part	ui/RefundNote	look	2	unchecked					
 part	ui/RequiredNote	look	2	unchecked					
 part	ui/RollingAmount	look	2	unchecked					

@@ -40,6 +40,7 @@
 * `tests/test_meh4271_testimonials.py` — צילומי המלצות: רק מאושר ציבורי, בעלים רק של העסק שלה, מגבלה 10, magic bytes, הדירוג לא זז.
 * `frontend/__tests__/TestimonialShots.test.jsx` — הבלוק הציבורי (0 / 1 / הרבה, פתוח / סגור).
 * `frontend/__tests__/TestimonialsCard.test.jsx` · `frontend/__tests__/AdminTestimonialsQueue.test.jsx` — הכרטיס של בעלת העסק ותור האדמין (0 / 1 / הרבה).
+* `frontend/components/ui/RatingDistribution.jsx` — כמה דירוגים לכל כוכב: בביקורות של בית העסק ובסיכום דירוגי הסלים בלוח הבקרה (MEH-4467).
 * `tests/test_meh4242_one_review.py` — מערכת ביקורות אחת: דירוג סל הופך לביקורת על בית העסק, נבדק, נספר בדירוג, לא דורס ביקורת קודמת; הזמנה שנמסרה פותחת את הטופס; `can_write_first` אומר מה שהשמירה תענה; טקסט ותמונה מהסל, ומה נשאר עם הסל. `frontend/__tests__/RescueReviewWords.test.jsx` — הטופס של הסל. `frontend/__tests__/ReviewsSection.test.jsx` — הטופס בדף נפתח לפיו (0/1/רבים).
 * `tests/test_meh3034_review_photos.py` · `frontend/__tests__/ReviewPhotos.test.jsx` — תמונות: ניקוי EXIF/GPS, דחייה לפני שמירה, רק העלאה של המחברת מתיקיית הביקורות, תקרה של 3, הסתרה באדמין; 0/1/רבים בטופס ובתצוגה. הטופס שולח רשימת תמונות רק אחרי שהביקורת הקודמת נפתחה בו, או כשנוספה תמונה, כדי שקריאה שנכשלה לא תמחק תמונות שמורות; ורשימה שלא נטענה מציגה «נסו שוב» (`frontend/__tests__/ReviewsSection.test.jsx`, MEH-3625).
 * `tests/test_meh4837_people_photos.py` — תמונות של אנשים ב-R2: שמירה, מחיקה, בעלות על הכתובת, והמעבר הלילי מ-Cloudinary.

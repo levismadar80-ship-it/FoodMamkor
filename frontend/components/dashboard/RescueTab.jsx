@@ -44,6 +44,7 @@ import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescuePublishForm from "@/components/dashboard/RescuePublishForm";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
+import RescueRatings from "@/components/dashboard/RescueRatings"; // MEH-4467
 import RescueSettings from "@/components/dashboard/RescueSettings";
 import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
@@ -621,6 +622,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {settled && savedContents === null && (
             <ListLoadError message={tSection("tools")} onRetry={loadContents} testId="rescue-items-error" className="py-2" />
           )}
+          {settled && <RescueRatings />}
           {settled && (
             <RescueSettings
               contents={contentsInForm ? null : contents}

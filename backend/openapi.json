@@ -38684,6 +38684,47 @@
         "title": "RescueProducerSummary",
         "type": "object"
       },
+      "RescueRatingsOut": {
+        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names, no\ndates and no words, so a number is never tied to a person.",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "contents": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Contents",
+            "type": "object"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "count",
+          "counts",
+          "contents"
+        ],
+        "title": "RescueRatingsOut",
+        "type": "object"
+      },
       "RescueReviewCreate": {
         "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional. The form sends the text and one photo only when the rating goes\npublic (`RescueMyOrderOut.review_goes_public`).",
         "properties": {
@@ -38714,6 +38755,11 @@
               }
             ],
             "title": "Contents Tags"
+          },
+          "owner_sees": {
+            "default": false,
+            "title": "Owner Sees",
+            "type": "boolean"
           },
           "photo_url": {
             "anyOf": [
@@ -65407,6 +65453,33 @@
           }
         ],
         "summary": "My Pilot Locations",
+        "tags": [
+          "rescue"
+        ]
+      }
+    },
+    "/producers/me/rescue/ratings": {
+      "get": {
+        "description": "MEH-4467: how buyers rated this business's bags. Sums only; no buyer.",
+        "operationId": "list_my_bag_ratings_producers_me_rescue_ratings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Bag Ratings",
         "tags": [
           "rescue"
         ]

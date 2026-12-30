@@ -23,7 +23,8 @@ are exactly the route's fields. The check is one of CHECKS:
   ai_read      the AI reads it to suggest something; nothing it reads is
                published without passing another declared check
   admin_review an admin reads it before it is public (or it only reaches her)
-  private      only the sender, the business it is for, or the admin sees it
+  private      only the sender, the business it is for, or the admin sees it;
+               SEEN_AT below names the screen, so nothing is kept unseen
   not_content  not free text a person reads: an id, a code, a URL, a city
                from the list, an allergen code, a fixed set of values
   gap          public and unchecked — names its card; GAP_CEILING only goes down
@@ -577,7 +578,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "comment contents_tags",
-            "pilot metrics only: no page prints a bag review (rescue_writes.py)",
+            "the business sees the ticks as sums, without a name; the words "
+            "are public through the review writer, which checks them",
         ),
         d("gap", "photo_url", IMAGES_GAP),
     ),
@@ -841,3 +843,85 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
 
 # Known gaps, counted as Declared entries with check "gap". Only goes down.
 GAP_CEILING = 4
+
+
+# MEH-4467: where a person reads each `private` field, "<file>::<text in it>".
+# A bag rating was collected for weeks and no screen showed it to anyone; a
+# field with no reader fails tests/test_meh4242_content_checks.py. "none: …"
+# says why nobody reads it, and only for what is not kept.
+_ORDERS = "frontend/components/dashboard/orders"
+_ORDER_SEEN = {
+    "customer_name": f"{_ORDERS}/OrderCard.jsx::order.customer_name",
+    "delivery_address": f"{_ORDERS}/OrderCard.jsx::order.delivery_address",
+    "delivery_city": f"{_ORDERS}/OrderCard.jsx::order.delivery_city",
+    # The zone sets the delivery fee and the hours; the order keeps the city.
+    "delivery_zone_name": f"{_ORDERS}/OrderCard.jsx::order.delivery_city",
+    "gift.message": f"{_ORDERS}/GiftFacts.jsx::gift.message",
+    "gift.recipient_name": f"{_ORDERS}/GiftFacts.jsx::gift.recipient_name",
+    "gift.recipient_phone": f"{_ORDERS}/GiftFacts.jsx::gift.recipient_phone",
+    "items.note": f"{_ORDERS}/OrderCard.jsx::line.note",
+    "free_items.name": f"{_ORDERS}/OrderCard.jsx::line.name",
+    "note": f"{_ORDERS}/OrderCard.jsx::order.note",
+    # A custom order keeps its request as the order's note.
+    "text": f"{_ORDERS}/OrderCard.jsx::order.note",
+}
+_NOT_KEPT = "none: answered on the spot and not kept"
+_BUYER_PAGE = "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx"
+_QUOTE = dict.fromkeys(("delivery_city", "free_items.name", "items.note"), _NOT_KEPT)
+_PRACTICE = dict.fromkeys(
+    [*(f"order.{field}" for field in _ORDER_SEEN), "steps.note"], _NOT_KEPT
+)
+_CLOSING_NOTE = {"note": f"{_BUYER_PAGE}::order.business_note"}
+_CHAT = {"messages.content": _NOT_KEPT, "section": _NOT_KEPT}
+_SEARCH = {
+    "search_term": "frontend/app/[locale]/producer/dashboard/insights/page.js::search_terms"
+}
+_SIGN_UP = {"name": "frontend/components/RegistrationsList.jsx::r.name"}
+_OWN_ORDERS = "/producers/me/product-orders"
+SEEN_AT: dict[str, dict[str, str]] = {
+    "POST /producers/me/order-destinations": {
+        "label": f"{_ORDERS}/OrderDestinationsCard.jsx::dest.label"
+    },
+    "POST /chat/owner": _CHAT,
+    "POST /chat": _CHAT,
+    "POST /pricing/ai-fill": {"text": _NOT_KEPT},
+    "POST /pricing/ai-fill-image": {"<file>": _NOT_KEPT},
+    "POST /rescue/orders/{order_id}/review": {
+        "contents_tags": "frontend/components/dashboard/RescueRatings.jsx::ratings.contents",
+        "comment": "frontend/components/ReviewsSection.jsx::review.body",
+    },
+    "POST /events/{event_id}/registrations": _SIGN_UP,
+    "POST /experiences/{experience_id}/registrations": _SIGN_UP,
+    "POST /product-orders": _ORDER_SEEN,
+    "POST /product-orders/custom": _ORDER_SEEN,
+    f"POST {_OWN_ORDERS}/manual": _ORDER_SEEN,
+    f"PUT {_OWN_ORDERS}/{{order_id}}/lines": _ORDER_SEEN,
+    "POST /product-orders/quote": _QUOTE,
+    f"POST {_OWN_ORDERS}/manual/quote": _QUOTE,
+    f"POST {_OWN_ORDERS}/practice/quote": _QUOTE,
+    f"POST {_OWN_ORDERS}/practice": _PRACTICE,
+    f"POST {_OWN_ORDERS}/{{order_id}}/ready": {
+        "note": "none: no screen or tool sends a note with «ready»"
+    },
+    f"POST {_OWN_ORDERS}/{{order_id}}/cancel": _CLOSING_NOTE,
+    f"POST {_OWN_ORDERS}/{{order_id}}/decline": _CLOSING_NOTE,
+    f"POST {_OWN_ORDERS}/{{order_id}}/propose-change": {
+        "note": f"{_BUYER_PAGE}::p.note"
+    },
+    "POST /producers/me/orders/handover-link": {
+        "place": "frontend/app/[locale]/order/handover/HandoverListClient.jsx::list.place_label"
+    },
+    f"PUT {_OWN_ORDERS}/customers/note": {
+        "note": f"{_ORDERS}/OrderCustomersCard.jsx::saveCustomerNote"
+    },
+    f"PUT {_OWN_ORDERS}/{{order_id}}/owner-note": {
+        "note": f"{_ORDERS}/OrderCard.jsx::order.owner_note"
+    },
+    "POST /producers/{producer_id}/view": _SEARCH,
+    "POST /producers/{producer_id}/whatsapp-click": _SEARCH,
+    "POST /producers/{producer_id}/contact-click": _SEARCH,
+    "POST /producers/search-impressions": _SEARCH,
+    "POST /upload/person-photo/orders": {
+        "<file>": f"{_BUYER_PAGE}::order.inspiration_image_url"
+    },
+}

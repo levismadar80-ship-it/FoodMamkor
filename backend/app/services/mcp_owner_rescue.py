@@ -43,7 +43,11 @@ from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
 from app.services.mcp_owner_page_writes import _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
-from app.services.rescue_reads import business_offers_today, rescue_bags_enabled
+from app.services.rescue_reads import (
+    business_bag_ratings,
+    business_offers_today,
+    rescue_bags_enabled,
+)
 from app.utils.clock import israel_today
 
 _RESCUE_URL = "producer/dashboard/rescue"
@@ -117,6 +121,9 @@ def tool_list_my_rescue_bags(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     _flag_gate()
     return {
         "rescue_bags": _todays_bags(ctx),
+        "bag_ratings": business_bag_ratings(
+            ctx.db, producer_id=ctx.session.producer.id
+        ),
         "dashboard_url": site_url(_RESCUE_URL),
     }
 

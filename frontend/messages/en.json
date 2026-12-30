@@ -7255,7 +7255,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it. Reports about businesses: the kind of problem and what you wrote, and if you are signed in, also the account you reported from. If you left an email, it reaches us only in an email message, so that we can answer you."
+            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it. The rating and tags of a surprise bag are shown to the business in a summary, without your name. Reports about businesses: the kind of problem and what you wrote, and if you are signed in, also the account you reported from. If you left an email, it reaches us only in an email message, so that we can answer you."
           },
           "favorites_share": {
             "label": "Sharing your favorites:",
@@ -9829,7 +9829,7 @@
         "heading": "My events",
         "pending_note": "Your events will appear on the site once your business is approved.",
         "rejected_note": "Your events will appear on the site once you fix and resubmit, and your business is approved.",
-        "inactive_note": "Your business is inactive right now, so your events don't appear on the site. Contact us to reactivate it.",
+        "inactive_note": "Your business is inactive right now, so your events don't appear on the site. <contact>Contact us</contact> to reactivate it.",
         "organizer_heading": "Your events",
         "create_cta": "New event",
         "empty_title": "No events yet",
@@ -11962,7 +11962,7 @@
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
       "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a license, an exemption approval or a registration, which we checked, gets the \"Verified\" badge. \"Declared\" means the business declared that it is responsible for meeting the legal requirements, and that we checked no document.",
-      "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, talk to us, and we'll explain.",
+      "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>talk to us</contact>, and we'll explain.",
       "catA": {
         "meat": "Meat",
         "fish": "Fish",
@@ -12494,7 +12494,7 @@
       "title": "How was the bag?",
       "star": "{n} out of 5",
       "public_note": "Your rating, words and photo will appear on the business page, with your first name and the initial of your last name.",
-      "private_note": "This rating stays with us and will not appear on the business page.",
+      "private_note": "This rating won't appear on the business page. The business will see it without your name.",
       "comment": "A few words, optional",
       "photo_hint": "One photo, optional",
       "contents": "What was in it?",
@@ -12506,7 +12506,7 @@
         "cooked": "Cooked",
         "other": "Other"
       },
-      "problem": "Something wrong? Write to us and we'll sort it.",
+      "problem": "Something wrong? <contact>Write to us</contact> and we'll sort it.",
       "submit": "Submit",
       "failed": "We couldn't send your review. Try again.",
       "thanks": "Thank you! Your review is saved."
@@ -12525,6 +12525,12 @@
       "cancel_too_late": "The free cancellation time has passed, so your reservation stands."
     },
     "dashboard": {
+      "ratings": {
+        "title": "Bag ratings",
+        "count": "{count, plural, one {1 rating} other {# ratings}}",
+        "note": "Ratings are shown without names.",
+        "load_failed": "We could not load the bag ratings."
+      },
       "title": "Surprise bags",
       "lead": "Today's surplus: publish, hand over against a code, mark it.",
       "back": "Back to tools",
@@ -13646,7 +13652,7 @@
     "submit_error": "We could not complete the sign-up. Try again.",
     "existing": {
       "signed_in_as": "You're signed in as {email}. The shop will move to this account.",
-      "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or write to us.",
+      "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or <contact>write to us</contact>.",
       "has_account": "Already have a Mehamakor account?",
       "login_link": "Sign in",
       "resend": "Send a new code",
