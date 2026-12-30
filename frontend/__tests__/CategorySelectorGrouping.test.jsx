@@ -16,7 +16,7 @@ const CATS = [
   { id: 7, name: "פירות", slug: "fruit" },
   { id: 8, name: "מותססים וכבושים", slug: "ferments" },
   { id: 9, name: "מוצרים מוכנים", slug: "prepared" },
-  { id: 10, name: "צמחי מרפא ותוספים", slug: "herbs" },
+  { id: 10, name: "חליטות ותה צמחים", slug: "herbs" },
   { id: 11, name: "סבונים טבעיים", slug: "care" },
   { id: 12, name: "קוסמטיקה טבעית", slug: "cosmetics" },
   { id: 13, name: "נרות וארומה", slug: "candles" },
