@@ -74,9 +74,13 @@ def test_no_reason_line_when_meta_gave_none(client, mail, reason):
             {"new_category": "UTILITY", "correct_category": "MARKETING"},
             "עומדת לשנות",
         ),
+        (
+            {"previous_category": "UTILITY", "new_category": "AUTHENTICATION"},
+            "לקוד אימות",
+        ),
     ],
 )
-def test_a_move_to_marketing_is_told(client, mail, value, words):
+def test_a_move_to_another_type_is_told(client, mail, value, words):
     _post(client, CATEGORY, **value)
     assert words in mail[0][0]
 
