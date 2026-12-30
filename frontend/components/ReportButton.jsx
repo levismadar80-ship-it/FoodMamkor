@@ -22,7 +22,7 @@ import SHARED from "@/lib/server-constants.json";
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
-// underlined link as its neighbours, led by a « · » separator. The red trigger
+// underlined link as its neighbours. The red trigger
 // stood out as the loudest thing in the page's fine print.
 // MEH-4182: `kind` + `itemId` report one item of the business (recipe,
 // experience, event, group_buy) instead of the business: POST
@@ -81,7 +81,6 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   return (
     <>
-      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
       <Pressable
         type="button"
         onClick={() => setShowModal(true)}
