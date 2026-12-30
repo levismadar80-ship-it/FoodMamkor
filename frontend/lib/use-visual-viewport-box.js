@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 /**
  * Module:   use-visual-viewport-box
@@ -10,7 +10,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
  * Does NOT: decide anything about layout; the caller applies the box as an
  *           inline style. Not a fix for the iOS 26 fixed-bottom drift on the
  *           rest of the site (that is components/IosViewportPin.jsx).
- * Related:  components/MiniMap.jsx (fullscreen overlay).
+ * Related:  components/MiniMap.jsx (fullscreen overlay); useKeyboardRoom below:
+ *           ui/Dialog.jsx, ChatWidget.jsx, OwnerAssistantPanel.jsx.
  * History:  MEH-3509 — the MiniMap overlay was `fixed inset-0`, sized to the
  *           LAYOUT viewport. On an iPhone with the page pinch-zoomed (a pinch on
  *           the gesture-less inline map zooms the page) or with iOS 26 drift,
@@ -57,6 +58,37 @@ export function useVisualViewportBox(active) {
     const [top, left, width, height] = key.split(",").map(Number);
     return { top, left, width, height };
   }, [key]);
+}
+
+/** The on-screen keyboard is never shorter than this; a toolbar is never taller. */
+const KEYBOARD_MIN_PX = 120;
+
+/**
+ * Where a window stands while the phone's keyboard is open, null while it is
+ * closed (MEH-4467, a real Galaxy S25: the order's send button and the
+ * assistant's X were behind the keyboard or above the screen). A keyboard
+ * shrinks only the visual viewport; `fixed`, `vh` and `dvh` do not feel it.
+ * `overlay` is for a full-screen backdrop, `panel` for a bar fixed to the
+ * bottom. A page that is pinch-zoomed is left alone: a window squeezed into
+ * the zoomed part could not be read.
+ *
+ * @param {boolean} open
+ * @param {import("react").RefObject<HTMLElement | null>} [ref] a window whose
+ *   fields scroll: the one being typed in stays in sight when it gets shorter
+ */
+export function useKeyboardRoom(open, ref) {
+  const box = useVisualViewportBox(open);
+  const up = box !== null && window.visualViewport?.scale !== undefined
+    && Math.abs(window.visualViewport.scale - 1) <= 0.01
+    && window.innerHeight - box.height > KEYBOARD_MIN_PX;
+  const height = up ? box.height : 0;
+  useEffect(() => {
+    const field = document.activeElement;
+    if (height && field && field !== ref?.current && ref?.current?.contains(field)) field.scrollIntoView?.({ block: "center" });
+  }, [height, ref]);
+  return up
+    ? { overlay: { top: box.top, bottom: "auto", height }, panel: { bottom: `calc(100% - ${box.top + height}px)`, maxHeight: height } }
+    : null;
 }
 
 /** "" when there is nothing to correct, else "top,left,width,height". */

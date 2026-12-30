@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkle, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
@@ -295,6 +296,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   // MEH-4282: desktop clears the cookie banner too. At 24px flat the launcher
   // covered the banner's «רק הכרחיים» at 1280, so refusing cookies was harder
   // than accepting them. The var is 0 once the banner is gone.
+  const keyboard = useKeyboardRoom(open);
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
@@ -361,7 +363,7 @@ export default function ChatWidget({ launcher = true } = {}) {
       {/* ── Chat panel ── */}
       {open && (
         <div
-          style={panelStyle}
+          style={{ ...panelStyle, ...keyboard?.panel }}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
           ref={panelRef}
