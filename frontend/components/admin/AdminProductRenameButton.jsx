@@ -20,7 +20,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import { DraftProductSchema } from "@/lib/api-responses";
+import { DraftProductSchema } from "@/lib/api-responses-admin";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";

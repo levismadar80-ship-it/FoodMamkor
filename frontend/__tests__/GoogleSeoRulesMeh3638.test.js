@@ -18,7 +18,7 @@ const deliveryOnly = {
   slug: "shikui-herbals",
   name: "שיקוי",
   city: "תל אביב-יפו",
-  phone: "050-853-0320",
+  phone: "050-123-4565",
   has_physical_location: false,
   offers_delivery: true,
   delivery_nationwide: true,
@@ -67,11 +67,11 @@ describe("business JSON-LD address (MEH-3638)", () => {
 
 describe("telephone in E.164 (MEH-3638)", () => {
   it.each([
-    ["0508530320", "+972508530320"],
-    ["050-853-0320", "+972508530320"],
+    ["0501234565", "+972501234565"],
+    ["050-123-4565", "+972501234565"],
     ["03-5551234", "+97235551234"],
     ["077-1234567", "+972771234567"],
-    ["+972 52 251 8862", "+972522518862"],
+    ["+972 50 123 4563", "+972501234563"],
   ])("%s → %s", (input, expected) => {
     expect(toE164Phone(input)).toBe(expected);
   });
@@ -82,6 +82,6 @@ describe("telephone in E.164 (MEH-3638)", () => {
   });
 
   it("the business node carries the E.164 form", () => {
-    expect(business(buildJsonLd(deliveryOnly, "he")).telephone).toBe("+972508530320");
+    expect(business(buildJsonLd(deliveryOnly, "he")).telephone).toBe("+972501234565");
   });
 });

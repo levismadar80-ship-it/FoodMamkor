@@ -36,3 +36,4 @@ cancel-closed-pr-runs.yml	תחזוקה	כש-PR נסגר או ממוזג, מבט�
 close-train-members.yml	תחזוקה	כשרכבת מיזוג נכנסת ל-staging, סוגר כל PR שהיא לקחה ושלא השתנה מאז. מי שהשתנה נשאר פתוח עם אזהרה (`scripts/pr/close-train-members.py`).	קפטן המיזוג	לא	active
 release-check.yml	אחרי מיזוג	כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה.	ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת	לא	active
 product-shots.yml	ניטור מתוזמן	מצלם מחדש כל לילה את התמונות והסרטונים של המסכים שלנו (/join והעמודים שלו), ופותח PR אחד עם מה שהשתנה. את המדריכים ואת /join/orders מצלם recurring-checks.yml.	ה-thread התורן (issue עם תווית ci-alert)	לא	active
+release-pictures.yml	אחרי מיזוג	ב-PR של גרסה ל-main: מצלם את דף הבית המלא באתר מול staging, בטלפון ובמחשב, זה ליד זה, ומקשר בתגובה עם מה שהמדידה מצאה רק בחדש.	ה-thread שפתח את ה-PR לשחרור	לא	active

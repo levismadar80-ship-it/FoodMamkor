@@ -22,7 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses";
+import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";

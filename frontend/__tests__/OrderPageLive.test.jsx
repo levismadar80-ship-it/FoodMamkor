@@ -90,6 +90,68 @@ describe("the page follows the order", () => {
     expect(screen.getByTestId("order-news").textContent).toBe("");
   });
 
+  // MEH-4467: «שיתוף פרטי האיסוף» carries what to pay, so it follows every
+  // answer the page took, and only those.
+  describe("what the shared pickup message says to pay", () => {
+    const ready = { status: "ready", pickup_code: "4821", due_at_pickup_agorot: 5600 };
+    const shared = async () => {
+      const share = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, "share", { configurable: true, value: share });
+      fireEvent.click(screen.getByTestId("order-share-pickup"));
+      await wait(0);
+      delete navigator.share;
+      return share.mock.calls[0][0].text;
+    };
+
+    it("the same answer again keeps the sum", async () => {
+      answer(ready);
+      await mount();
+      await wait(EVERY * 4);
+      expect(await shared()).toContain("56");
+    });
+
+    it("a payment logged meanwhile: the next check takes the sum off", async () => {
+      answer(ready);
+      await mount();
+      answer({ ...ready, due_at_pickup_agorot: null });
+      await wait();
+      expect(await shared()).not.toContain("₪");
+    });
+
+    it("a cancel meanwhile: the next check takes the button off", async () => {
+      answer(ready);
+      await mount();
+      answer({ ...ready, status: "cancelled" });
+      await wait();
+      expect(screen.queryByTestId("order-share-pickup")).toBeNull();
+    });
+
+    it("checks that fail for over a minute: no sum", async () => {
+      answer(ready);
+      await mount();
+      vi.mocked(api.post).mockRejectedValue(new Error("offline"));
+      await wait(EVERY * 3);
+      expect(await shared()).not.toContain("₪");
+    });
+
+    it("an answer the page threw away does not make the old one fresh", async () => {
+      answer(ready);
+      await mount();
+      let release = () => {};
+      vi.mocked(api.post).mockImplementation(() => new Promise((resolve) => { release = () => resolve({ data: order({ ...ready, due_at_pickup_agorot: null }) }); }));
+      await wait();
+      const dialog = document.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      document.body.append(dialog);
+      await wait(EVERY + 5_000);
+      release();
+      await wait(0);
+      dialog.remove();
+      expect(await shared()).not.toContain("₪");
+    });
+  });
+
   it("a hidden tab asks nothing; coming back asks at once", async () => {
     await mount();
     await seeTab(false);

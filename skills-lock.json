@@ -109,7 +109,7 @@
     "directory-submissions": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "8b1b081cb30e73ad5a9d5cfaaf2d500144ef59a974c50ae64be7c64cef15a1da"
+      "computedHash": "866853e16855dcce5077ae92d5b4d1f6eb45b92a7825295cf2e60e205e8f515b"
     },
     "distill": {
       "source": "pbakaus/impeccable",
@@ -379,7 +379,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "be5aac7bf20f6f21fe515540a7b0c82521e35aa192c284abc2725ed0d701b36d"
+      "computedHash": "e9cc0e44a77ce51909d261a26b5d879cfd52a0a7b399ea391ccf5cc29543172c"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b33092967d6ee083341ff697dfaadb81718125cf532d6eb875b069d72ea4fb84"
+      "computedHash": "ac8df54b886a310a402ddcd413280caaa44f22837254a5973a2bf9884b49ac57"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -419,7 +419,7 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "aab9ee469eeccec00de9ae99cde4cbddfad30ea88b01cdab8ca325cecc9a7428"
+      "computedHash": "91801325ac949f33b75f50e5faac71cbc0ff7ee7d0eca4fb83c50c06c5d35159"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
@@ -444,7 +444,12 @@
     "merge-train": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "03d032871f55c6c7c1064d49fd4f3c1ad87d7010b3c65b1755e0656676caaeb8"
+      "computedHash": "3ef343d7bc5734fabba29192b25a4a8db22a8e1518749c75ac287550a0ca915a"
+    },
+    "mehamakor-whatsapp-messages": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "29f465f349551396973ae5ab22e5181bdf2835741d80b7c813db001cb0943620"
     }
   }
 }

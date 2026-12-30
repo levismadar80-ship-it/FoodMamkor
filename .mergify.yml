@@ -95,6 +95,12 @@ queue_rules:
           - check-success=Visual review
           - author=dependabot[bot]
     merge_conditions:
+      # MEH-4467 (30/12/2026): the nightly browser suites start 01:30 UTC
+      # (e2e.yml) and read staging; each merge restarts it under them, and
+      # three nights in a row were red. Batches go on being tested, only the
+      # merge itself waits until 03:00 UTC. Mergify reads a schedule in a
+      # queue's merge_conditions this way (docs: configuration, data types).
+      - schedule!=01:28-03:00[UTC]
       - check-success=Staging health
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
@@ -109,14 +115,30 @@ queue_rules:
       # MEH-4782: every heavy leg succeeded on the batch (a cancelled one does
       # not fail CI gate, it fails this).
       - check-success=Full checks
+      # MEH-4467 (30/12/2026): a red leg ends the batch at once. CI gate says so
+      # only when every other leg has ended: on 29/12 batch #8407 had a red Knip
+      # at 21:16 and was still first in line at 21:52, waiting for a pytest
+      # shard that had no runner, with two batches stacked on it. Only legs that
+      # CI gate needs belong here, so nothing new can block a merge.
+      # Mergify counts a cancelled check as failed too (check-cancelled is its own
+      # list since 06/2026), and a cancelled leg is not a verdict: with one on the
+      # batch this line says nothing and CI gate decides, as before.
+      # Test: tests/test_meh4440_batch_body_edit.py.
+      - or:
+          - '-check-failure~=^(Frontend Knip|Frontend tsc strict|Frontend build|Frontend unit tests|Backend tests|Backend mypy|Backend lint|Seed coverage contract) ?\('
+          - 'check-cancelled~=^(Frontend Knip|Frontend tsc strict|Frontend build|Frontend unit tests|Backend tests|Backend mypy|Backend lint|Seed coverage contract) ?\('
     merge_method: squash
     # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
     # 2 PRs when it is quiet, so a red batch splits fast; up to 10 when it backs up
     # (25/12; was 5). That night ~90 finished PRs waited behind a 20-job runner
     # cap: a batch costs one full run whatever its size, so 10 a batch lands them
     # with half the runs. Every check of a batch is unchanged.
+    # From 5 (30/12, was 2): Mergify gives each free slot ceil(waiting / slots)
+    # PRs, so 7 waiting PRs became 2+2+2+1, four full runs (about 24 jobs each)
+    # in line behind 230 jobs. With 5 and two slots they are 5+2. A quiet queue
+    # still leaves after batch_max_wait_time with what it has.
     batch_size:
-      min: 2
+      min: 5
       max: 10
     batch_max_wait_time: 5 min
     max_checks_retries: 0
@@ -149,11 +171,12 @@ pull_request_rules:
           - run-e2e
 
 merge_queue:
-  # Sapir 19/12: three batches tested side by side, so one failing batch no
-  # longer holds the next. One batch = one full E2E run and the account has a
-  # 20-job cap (one self-hosted runner once the repo is private): past the cap
-  # the extra batches wait for runners, they do not fail.
-  max_parallel_checks: 3
+  # Sapir 19/12: batches tested side by side, so one failing batch no longer
+  # holds the next. Two, not three, since 30/12 (Sapir: merge in a smarter way):
+  # one batch is about 24 jobs and the account runs 40 at once, so a third only
+  # waited for runners and made all three smaller. Past the cap (one self-hosted
+  # runner once the repo is private) a batch waits, it does not fail.
+  max_parallel_checks: 2
   # Suppress queue-control and status-comment churn; queue checks and the
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).
   queue_controls_comment: false
