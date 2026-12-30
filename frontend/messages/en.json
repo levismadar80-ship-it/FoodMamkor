@@ -4270,6 +4270,7 @@
         "product_order_custom": "New custom request for a business",
         "product_order_change": "Business asked to change an order",
         "product_order_closed": "Order cancelled",
+        "product_order_declined": "Order not approved",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_today": "Reminder of today's pickup",
         "owner_email_failing": "Emails to the business are bouncing",
