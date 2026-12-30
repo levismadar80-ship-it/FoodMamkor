@@ -152,8 +152,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
        - `Visual review` (`scripts/ci/visual-review.py`): a Claude that did not
          write the code reads every shot. It runs only with the
          `merge-queue` label or by hand with `pr`; until then it is pending. An
-         open finding fails it, except one it marks older than the PR. A finding
-         that is the design gets a `Visual review answer: <why>` body line, then
+         open finding fails it, except one it marks older than the PR, or a
+         floating button over a row another shot shows whole (add
+         `Screenshot state: … show <row>`). A finding that is the design
+         gets a `Visual review answer: <why>` body line, one each, then
          the label is removed and added to run it again.
        - Screen states: in the same run `scripts/ci/screen-states.mjs` draws the
          states no address opens (a rejected, paused or new business), from the
