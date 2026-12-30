@@ -38,9 +38,9 @@ SEEN = Path(__file__).with_name("law_watch_seen.tsv")
 SITE = "https://he.wikisource.org/w/index.php"
 AGENT = "Mozilla/5.0 (compatible; law-watch)"
 TIMEOUT = 30
-# The site answers 429 to a faster reader.
-PAUSE_S = 4
-RETRY_WAITS_S = (15, 45)
+# At 4 seconds the site answered 429 for 5 of the 27 pages (30/12/2026).
+PAUSE_S = 10
+RETRY_WAITS_S = (30, 90)
 
 HEADER = re.compile(r"\{\{ח:פתיח-התחלה\}\}(.*?)\{\{ח:סוגר\}\}", re.DOTALL)
 AMENDMENT = re.compile(r"\{\{ח:תיבה\|([^{}|]*)\|([^{}|]*)(?:\|(https?://[^{}|\s]+))?\}\}")

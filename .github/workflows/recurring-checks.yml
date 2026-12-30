@@ -393,7 +393,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # MEH-4467: which laws the site relies on were amended. About 3 minutes, up
+      # MEH-4467: which laws the site relies on were amended. About 5 minutes, up
       # to 30 when the site asks to slow down. It never costs the reminder.
       - name: Laws the site relies on
         run: timeout 1800 python3 -u scripts/ops/law_watch.py > "$RUNNER_TEMP/laws.txt" 2>&1 || true
