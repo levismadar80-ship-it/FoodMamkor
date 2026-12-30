@@ -12,6 +12,9 @@ import Pressable from "@/components/ui/Pressable";
  * One look everywhere (15/12, Sapir): a filled tint pill inside a 44px tap
  * target. The white bordered variant made the map's location tag look like a
  * different kind of control from the filter tags on home and the lists.
+ * `accessibleLabel` replaces the default «remove {label}» and must contain the
+ * visible label: a person who speaks to the phone says the words on the tag
+ * (WCAG 2.5.3, axe label-content-name-mismatch).
  * @param {{ label: string, onRemove: () => void, testId?: string, className?: string, filterKey?: string, accessibleLabel?: string, labelTestId?: string, leading?: import("react").ReactNode }} props
  */
 export default function AppliedFilterPill({ label, onRemove, testId, className = "", filterKey, accessibleLabel, labelTestId, leading }) {

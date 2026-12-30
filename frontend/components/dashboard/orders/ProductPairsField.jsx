@@ -76,16 +76,20 @@ export default function ProductPairsField({ product, products, busy, onSave }) {
       </div>
       {chosen.length > 0 && (
         <ul className="flex flex-wrap gap-x-2">
-          {chosen.map((other) => (
-            <li key={other} className="min-w-0 max-w-full">
-              <AppliedFilterPill
-                label={shown(byId.get(other)) ? byId.get(other).name : t("pairs_hidden", { name: byId.get(other).name })}
-                accessibleLabel={t("pairs_remove", { name: byId.get(other).name })}
-                onRemove={() => change(chosen.filter((x) => x !== other))}
-                testId={`${id}-${other}`}
-              />
-            </li>
-          ))}
+          {chosen.map((other) => {
+            const { name } = byId.get(other);
+            const label = shown(byId.get(other)) ? name : t("pairs_hidden", { name });
+            return (
+              <li key={other} className="min-w-0 max-w-full">
+                <AppliedFilterPill
+                  label={label}
+                  accessibleLabel={t("pairs_remove", { name: label })}
+                  onRemove={() => change(chosen.filter((x) => x !== other))}
+                  testId={`${id}-${other}`}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       <p id={`${id}-hint`} className="text-xs text-fg-muted">{t("pairs_hint", { max: PAIRS_MAX })}</p>

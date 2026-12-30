@@ -119,6 +119,11 @@ describe("the owner's pick", () => {
     expect(onSave).toHaveBeenCalledWith(["b"]);
   });
 
+  it("names a hidden product by the words on its tag", () => {
+    field(["d"]);
+    expect(screen.getByRole("button", { name: "להסיר את מוצר d (לא מוצג עכשיו)" })).toBeVisible();
+  });
+
   it("at three there is nothing more to add", () => {
     field(["a", "b", "c"]);
     expect(screen.queryByLabelText("להציע איתו גם")).toBeNull();
