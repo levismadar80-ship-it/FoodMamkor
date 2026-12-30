@@ -30,11 +30,12 @@ import { serializeJsonLd } from "@/lib/seo";
  *   backLabel: string,
  *   items: { id: string, name: string }[],
  *   referrer: string,
+ *   statedCategory?: number,
  *   mapHref?: string,
  *   chipGroups: { heading: string, testId: string, links: { key: string, href: string, label: string }[] }[],
  * }} props
  */
-export default function LandingListingPage({ jsonLd, heading, countLine, hubLabel, backLabel, items, referrer, mapHref, chipGroups }) {
+export default function LandingListingPage({ jsonLd, heading, countLine, hubLabel, backLabel, items, referrer, statedCategory, mapHref, chipGroups }) {
   return (
     // MEH-4605: a div, not <main> — the layout already renders <main id="main-content">.
     <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
@@ -52,7 +53,7 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
       <BusinessCardGrid className="mt-2 md:mt-8">
         {items.map((producer, i) => (
           // MEH-2233: the LCP here is a first-row card photo.
-          <ProducerCard key={producer.id} producer={producer} referrer={referrer} imagePriority={cardImagePriority(i)} />
+          <ProducerCard key={producer.id} producer={producer} referrer={referrer} statedCategory={statedCategory} imagePriority={cardImagePriority(i)} />
         ))}
       </BusinessCardGrid>
       <div className="mt-2">
