@@ -288,7 +288,10 @@ describe("MEH-2014 PR 2 — a picked city becomes the sort origin", () => {
     // active filter; one tap on it clears the origin.
     const pill = within(origin).getByTestId("clear-user-location");
     expect(pill).toContainElement(within(origin).getByTestId("sort-origin-label"));
-    expect(pill).toHaveAccessibleName(T.clear_location);
+    // The name holds the words on the tag (WCAG 2.5.3).
+    expect(pill).toHaveAccessibleName(
+      he.map.filter.aria.remove.replace("{label}", within(origin).getByTestId("sort-origin-label").textContent),
+    );
   });
 
   it("still applies the city FILTER when the geocode fails", async () => {
@@ -431,7 +434,9 @@ describe("MEH-2525 — the origin is announced, and the desktop chip keeps its t
     expect(desktopChips).toHaveLength(1);
     expect(desktopChips[0]).toContainElement(desktop[0]);
     const chip = within(desktop[0]).getByTestId("sort-origin-chip");
-    expect(within(chip).getByTestId("clear-user-location")).toHaveAccessibleName(T.clear_location);
+    expect(within(chip).getByTestId("clear-user-location")).toHaveAccessibleName(
+      he.map.filter.aria.remove.replace("{label}", within(chip).getByTestId("sort-origin-label").textContent),
+    );
     expect(chip.className).not.toMatch(/(^|\s)border(\s|$)/);
   });
 });

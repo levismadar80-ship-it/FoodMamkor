@@ -666,15 +666,14 @@ export default function MapPage({ initialChipGate = null }) {
           // MEH-2415: ONE removable chip (pin · origin · ✕) instead of two loose
           // text runs. On mobile there is no sort select beside it, so the old
           // label + underlined "clear" line read as stray text (Sapir 27/10).
-          // The chip is the Google Maps / Airbnb active-location pattern. The
-          // ✕'s accessible name is the existing clear_location string — no new
-          // copy. MEH-2506: the ✕ alone keeps 44px via -my-3, and
+          // The chip is the Google Maps / Airbnb active-location pattern. Its
+          // accessible name is the pill's own «remove {label}», so it contains
+          // the visible words (WCAG 2.5.3). MEH-2506: the ✕ alone keeps 44px via -my-3, and
           // FilterChipsBar's origin row (mt-3 mb-1) is what keeps that hit area
           // clear.
           <span data-testid="sort-origin-chip" className="inline-flex max-w-full min-w-0">
             <AppliedFilterPill label={originLabel} onRemove={handleClearLocation}
               testId="clear-user-location" labelTestId="sort-origin-label"
-              accessibleLabel={t("map.client.sort.clear_location")}
               leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />
           </span>
         )}
