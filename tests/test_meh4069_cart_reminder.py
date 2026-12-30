@@ -20,6 +20,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
     ProductOrder,
+    ProductOrderNotification,
 )
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
@@ -250,6 +251,54 @@ class TestWhoIsDue:
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"ordered": 1}
         assert db.query(SavedCart).count() == 0
         assert sent == []
+
+    @pytest.mark.parametrize(
+        ("hours", "row_outcome", "expected"),
+        [
+            (-2, "sent", "later"),
+            (2, "pending", "later"),
+            (-13, "sent", "sent"),
+            (13, "pending", "sent"),
+            (-2, "skipped", "sent"),  # that email never left
+        ],
+    )
+    def test_a_review_request_near_holds_it_for_a_later_run(  # noqa: PLR0913
+        self, db, sent, hours, row_outcome, expected
+    ):
+        """One email a day: «איך היה?» about an earlier order goes first."""
+        user = _buyer(db)
+        producer, products = _business(db)
+        cart = _cart(db, user, producer, products)
+        order = ProductOrder(
+            producer_id=producer.id,
+            user_id=user.id,
+            customer_name="דנה",
+            customer_phone="972501234567",
+            fulfilment="pickup",
+            slot_start=WEEKDAY_NOON - timedelta(days=1),
+            slot_end=WEEKDAY_NOON - timedelta(hours=23),
+            estimated_total_agorot=2000,
+            status="handed",
+            source="site",
+            created_at=cart.created_at - timedelta(days=2),
+        )
+        db.add(order)
+        db.flush()
+        db.add(
+            ProductOrderNotification(
+                order_id=order.id,
+                kind="review_request",
+                channel="email",
+                outcome=row_outcome,
+                send_after=WEEKDAY_NOON + timedelta(hours=hours),
+            )
+        )
+        db.commit()
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {expected: 1}
+        if expected == "later":
+            assert sent == []
+            later = WEEKDAY_NOON + timedelta(hours=hours + 13)
+            assert svc.send_due_reminders(db, now=later) == {"sent": 1}
 
     @pytest.mark.parametrize(
         ("case", "outcome", "carts"),

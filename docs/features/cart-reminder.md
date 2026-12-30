@@ -9,6 +9,7 @@
 **קבצים מרכזיים**
 * `backend/app/models/saved_carts.py` — הטבלאות `saved_carts`, ‏`cart_reminder_consents` ו-`cart_reminder_past_consents`, ומפתחות הנוסחים.
 * `backend/app/services/cart_reminder.py` — שמירת העגלה, ההסכמה, מי זכאית, המייל.
+* מול הביקורות: בקשת «איך היה?» על הזמנה (`backend/app/services/product_order_outbox.py`) שיוצאת עד 12 שעות לפני או אחרי דוחה את התזכורת לריצה מאוחרת יותר; ובדף הבית `frontend/app/[locale]/home/HomeReviewNudge.jsx` לא שואל «איך היה» על בית עסק שיש אצלו עגלה פתוחה.
 * `backend/app/services/cart_order_by.py` — «כדי לקבל במועד הקרוב, שלחו את ההזמנה עד…» במייל.
 * `backend/app/services/cart_reminder_job.py` — המשימה השעתית (20 אחרי כל שעה, 09:20–19:20).
 * `frontend/lib/saved-cart-server.js` — העתקת העגלה לשרת, מ-`frontend/lib/order-cart-saved.js`.

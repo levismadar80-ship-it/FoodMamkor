@@ -35,7 +35,11 @@ from sqlalchemy.orm import Session
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.models.catalog import Product
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder, ProductOrderItem
+from app.models.product_orders import (
+    ProductOrder,
+    ProductOrderItem,
+    ProductOrderNotification,
+)
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
     CART_REMINDER_STILL_HOLD,
@@ -83,6 +87,10 @@ QUIET_FOR = timedelta(hours=3)
 TOO_OLD = timedelta(hours=48)
 # At most one reminder per account in this span, whatever the number of carts.
 ONE_PER = timedelta(days=7)
+# «איך היה?» about an order (product_order_outbox) this close, before or after,
+# holds the reminder back: one email a day, not two. Under TOO_OLD - QUIET_FOR,
+# so a held cart still gets its reminder on a later run.
+REVIEW_MAIL_APART = timedelta(hours=12)
 EMAIL_KIND = "cart_reminder"
 SHOWN_ITEMS = 3
 
@@ -319,6 +327,23 @@ def _maybe_ordered_since(db: Session, cart: SavedCart, user: User) -> bool:
             ProductOrder.source == "site",
             ProductOrder.customer_phone == phone,
         ),
+    )
+
+
+def _review_mail_near(db: Session, user_id: Any, now: datetime) -> bool:
+    """A review request went to her, or is about to, whatever the business."""
+    return (
+        db.query(ProductOrderNotification.id)
+        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
+        .filter(
+            ProductOrder.user_id == user_id,
+            ProductOrderNotification.kind == "review_request",
+            ProductOrderNotification.outcome.in_(("pending", "sent")),
+            ProductOrderNotification.send_after > now - REVIEW_MAIL_APART,
+            ProductOrderNotification.send_after < now + REVIEW_MAIL_APART,
+        )
+        .first()
+        is not None
     )
 
 
@@ -612,7 +637,8 @@ def send_due_reminders(db: Session, now: datetime | None = None) -> dict[str, in
         return {"rest": 1}
     for cart in _due_carts(db, now):
         try:
-            outcome = _send(db, cart, now)
+            near = _review_mail_near(db, cart.user_id, now)
+            outcome = "later" if near else _send(db, cart, now)
         except Exception:  # noqa: BLE001 — one cart never stops the rest
             db.rollback()
             log.exception("[CART-REMINDER] one cart raised")
