@@ -83,7 +83,6 @@ dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
 dashboard.producer.manage_events.inactive_note	16
-dashboard.producer.name_change.intro	15
 dashboard.producer.orders.actions.no_show_lead	16
 dashboard.producer.orders.customer_messages.intro	19
 dashboard.producer.orders.customers.note	15

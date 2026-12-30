@@ -20,7 +20,8 @@ Related:  routers/producer_me.py update_my_producer / create_my_product /
 History:  MEH-3261 (creation, grill-retro decision D11); MEH-3995 (ping only
           when FLAGGED); MEH-4242 (pickup points, variants, product groups and
           the rescue bag's «בדרך כלל» — public text that had no check;
-          declared in app/content_checks.py).
+          declared in app/content_checks.py); MEH-1872 (30/12/2026: a new
+          business name, `name_reads_as_same_business`).
 """
 
 from __future__ import annotations
@@ -140,6 +141,8 @@ REJECTED_DETAIL = "הטקסט אינו עומד בהנחיות הקהילה של
 
 _VALID = {"APPROVED", "FLAGGED", "REJECTED"}
 _FIELD_NAMES = {
+    "current_name": "השם הנוכחי",  # MEH-1872
+    "requested_name": "השם החדש",
     "body": "עדכון מבית העסק",  # MEH-4569
     "question": "שאלה שלקוחות שואלים",  # MEH-3506
     "answer": "התשובה של בית העסק",
@@ -189,6 +192,21 @@ _MAX_CHECKED_CHARS = 60_000
 _client: Any = None
 
 
+# MEH-1872 (Sapir 30/12/2026): a name the AI approves is on the site at once, so
+# the question here is wider than bad language: is it still the same business?
+_NAME_SYSTEM = """אתה בודק שמות של בתי עסק לאתר מהמקור — {site_role}.
+בית עסק מאושר ביקש להחליף את השם שמוצג באתר. בדוק את השם החדש ותחזיר JSON בלבד.
+
+{data_rule}
+
+החזר JSON בלבד (ללא ```json):
+{{"status": "APPROVED" | "FLAGGED" | "REJECTED", "reason": "..."}}
+
+APPROVED אם זה שם סביר של אותו בית עסק: תיקון כתיב, קיצור, תוספת, שם מותג או שם חדש לגמרי שמתאים למה שהעסק מוכר. שם פרטי, שם באנגלית ושם בלי מילה על אוכל תקינים
+FLAGGED אם: השם מתאר סוג אחר של עסק ממה שכתוב בתיאור, נשמע כמו רשת או מותג מוכר של מישהו אחר, כולל תואר או אישור («כשר», «מאומת», «רשמי», «מספר 1»), טענת בריאות, טלפון, כתובת אתר, מחיר או משפט פרסומת, או שלא ברור
+REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, פעילות לא חוקית"""
+
+
 def _get_client() -> Any:
     global _client
     if _client is None:
@@ -231,7 +249,7 @@ def _cut_verdict(raw: str) -> str:
     return cut.group(1) if cut else "FLAGGED"
 
 
-def moderate(texts: dict[str, str], surface: str) -> str | None:
+def moderate(texts: dict[str, str], surface: str, system: str = _SYSTEM) -> str | None:
     """'APPROVED' | 'FLAGGED' | 'REJECTED', or None on fail-open (the save goes
     through exactly as for APPROVED; the miss is reported to Sentry)."""
     if not texts:
@@ -249,7 +267,7 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
             **ai_fast_request_kwargs(json_schema=REVIEW_VERDICT_SCHEMA),
             max_tokens=300,  # same headroom as reviews (MEH-2335)
             timeout=_LOCKED_SAVE_TIMEOUT_S,
-            system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
+            system=system.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
         if getattr(msg, "stop_reason", None) == "refusal":
@@ -267,6 +285,18 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         log.warning("[approved-edit] AI check failed (%s)", surface, exc_info=True)
         report_fail_open(surface, classify_failure(exc, truncated=truncated))
         return None
+
+
+def name_reads_as_same_business(producer: Any, requested: str) -> bool:
+    """MEH-1872: True only when the AI really answered APPROVED for this name.
+    A doubt, a no or no answer at all (no key, a timeout) is False, and the
+    request waits for the admin: DO NOT treat the fail-open None as a yes."""
+    texts = {
+        "current_name": _norm(producer.name),
+        "requested_name": requested,
+        "description": _norm(producer.description) or _norm(producer.short_description),
+    }
+    return moderate(texts, "business_name", _NAME_SYSTEM) == "APPROVED"
 
 
 def check_or_reject(texts: dict[str, str], surface: str) -> str | None:

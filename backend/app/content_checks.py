@@ -169,10 +169,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/name-change-requests": (
         d(
-            "admin_review",
-            "requested_name reason",
-            "a new business name goes live only when the admin approves it",
+            "ai_text",
+            "requested_name",
+            "a new business name goes live at once only when the AI approves it; "
+            "any other answer, a failed check, a checked document or a name "
+            "another business has waits for the admin (Sapir 30/12/2026)",
+            "app.services.approved_edit_moderation.name_reads_as_same_business",
         ),
+        d("private", "reason", "read by the admin only"),
     ),
     "POST /producers/me/availability-state": (
         d("not_content", "state", "one of the fixed availability states"),

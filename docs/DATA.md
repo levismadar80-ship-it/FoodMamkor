@@ -2733,8 +2733,13 @@ POST   /users/me/verify-phone/confirm            auth      — MEH-3302: { code:
 POST   /producers/me/verify-phone                producer  — send WhatsApp OTP (3/10min); MEH-2122 B: 503 «לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע…» when WhatsApp is configured and the send failed (test rows and unconfigured envs stay 200)
 POST   /producers/me/verify-phone/confirm        producer  — confirm code, sets phone_verified (5/min). MEH-3245: the code must have been sent to the CURRENT number (a code for an earlier number → 400)
 POST   /producers/me/kashrut-request             producer  — request a kashrut or certificate badge, or a supervising body (MEH-4467: badge_code sup-*, with supervisor_name for sup-other) (10/hr); needs cert_url (400 badge_request_photo_required)
-POST   /producers/me/name-change-requests        producer  — MEH-1872 file a business-name change for re-moderation (5/hr).
-                                               The public producers.name does NOT move here — only an admin approval moves it.
+POST   /producers/me/name-change-requests        producer  — MEH-1872 change the business name (5/hr). `status` in the answer:
+                                               `approved` = the AI approved it and producers.name moved now, with one line in the
+                                               admin's morning digest (Sapir 30/12/2026); `pending` = the public name did not move,
+                                               an admin decides. Always `pending`: any other AI answer or a failed check, a page that
+                                               is not approved, a business with «מאומת» or a live certificate, a name that claims
+                                               kashrut, a name another business has or nearly has.
+                                               409 at MAX_NAME_CHANGES requests (limits.py).
                                                400 if the requested name equals the current one; 409 if a PENDING request
                                                already exists (one open request per producer, so the admin never has to guess
                                                which change was wanted). `name` remains ABSENT from producer_me's
@@ -2754,7 +2759,9 @@ POST   /admin/producers/{id}/video/approve       admin     — MEH-339: pending 
 POST   /admin/producers/{id}/video/reject        admin     — MEH-339: {reason 3–300} clears pending, stores video_rejection_reason; owner mail; the live video stays. 409 video_nothing_pending (60/min)
 DELETE /admin/producers/{id}/video               admin     — MEH-339: removes the live and pending video (60/min)
 GET    /admin/name-change-requests               admin     — the review queue; ?status=pending (default). Each row carries
-                                               current_name + requested_name side by side (60/min)
+                                               current_name + requested_name side by side, and taken_by
+                                               [{id, name, status, same}]: the businesses that have that name
+                                               (same: true) or one close to it (60/min)
 PATCH  /admin/name-change-requests/{id}          admin     — {status: approved|rejected, reason_for_business?}. approved writes
                                                producers.name; rejected leaves it untouched. 409 on an already-reviewed
                                                request — re-approving would move the public name from a decision already
