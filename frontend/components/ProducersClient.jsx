@@ -1026,6 +1026,10 @@ export default function ProducersClient({
   const showPageOverflow =
     !hasActiveChips && !listFailed && baseItems.length === 0 && liveTotal > 0;
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
+  // A search that found nothing (Sapir 30/12): another category here would filter
+  // an empty list, and there are no cards to switch the view of. The ways on
+  // are in the empty state alone, so they start on the first screen.
+  const searchFoundNothing = showFilterEmpty && Boolean(searchQ);
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
@@ -1239,7 +1243,7 @@ export default function ProducersClient({
           same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
       <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
       <div
-        className="-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0"
+        className={`-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0 ${searchFoundNothing ? "hidden" : ""}`}
         data-testid="producers-filter-bar"
       >
       <div
@@ -1337,7 +1341,7 @@ export default function ProducersClient({
           sort moves into the sheet. Beside the count the phone has the view
           switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
           map floats at the bottom centre. */}
-        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${searchFoundNothing ? "hidden " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link">
           <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}

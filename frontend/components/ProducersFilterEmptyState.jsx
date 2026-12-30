@@ -85,21 +85,22 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           ))}
         </div>
       )}
-      {/* Sapir 30/12: one centred row of buttons, one of them filled. After a
-          search it is the assistant, which gets the words already typed; the
-          filters state has only the clear button, so that one is filled. */}
+      {/* Sapir 30/12, by what helps her most. The filled one always leads to
+          businesses (it clears the search and the filters). The assistant is
+          outlined: it may help, and its own button is on every page. Without a
+          search the state is about filters, so clearing them is the one button. */}
       <div className="mx-auto flex max-w-sm flex-col gap-2 sm:max-w-none sm:flex-row sm:justify-center">
+        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg"
+          variant="primary" className={searchQ ? "" : "self-center"}>
+          {searchQ ? t("title.all") : t("filters.clear_all")}
+        </Button>
         {searchQ && (
-          <Button type="button" variant="primary" size="lg" aria-haspopup="dialog"
+          <Button type="button" variant="outlined" size="lg" aria-haspopup="dialog"
             onClick={() => openSiteChat("no_results", searchQ)} data-testid="search-ask-assistant"
             leadingIcon={<Sparkle size={20} aria-hidden="true" />}>
             {tRoot("chat.launcher_open_label")}
           </Button>
         )}
-        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg"
-          variant={searchQ ? "outlined" : "primary"} className={searchQ ? "" : "self-center"}>
-          {t("filters.clear_all")}
-        </Button>
       </div>
       {searchQ && (
         <div className="mt-4">
