@@ -39,6 +39,7 @@ for (const [route, marker] of [
 test.describe("control: the reader sees text laid out against its language", () => {
   const html = (dir: string, body: string) => `<html dir="${dir}"><meta charset="utf-8"><body>${body}</body></html>`;
   const plain = "<style>::placeholder{unicode-bidi:plaintext}</style>";
+
   for (const [what, dir, body, found] of [
     ["a Hebrew hint in a left-to-right field", "rtl", '<input dir="ltr" placeholder="כתובת המייל">', 1],
     ["the same hint, laid out by its language", "rtl", `${plain}<input dir="ltr" placeholder="כתובת המייל">`, 0],
@@ -78,6 +79,7 @@ const turn = pageTurns();
 test.describe("every public page in English, each text by its own language", () => {
   for (const entry of GUEST_PAGES) {
     const tonight = turn();
+
     test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- the nightly turn, not the product
       test.skip(!tonight(), NOT_TONIGHT);
@@ -91,10 +93,12 @@ for (const role of ["consumer", "producer"] as const) {
     const reason = notProvisioned(role);
     // eslint-disable-next-line playwright/no-skipped-test -- gates on the login fixture and its password, not on the product (specs 12 and 25)
     test.skip(reason !== null, reason ?? "");
+
     test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
     for (const entry of pagesOf(role)) {
       const tonight = turn();
+
       test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- the nightly turn, not the product
         test.skip(!tonight(), NOT_TONIGHT);

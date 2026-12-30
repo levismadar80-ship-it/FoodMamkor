@@ -93,11 +93,10 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
 });
 
 // MEH-4467: the hint of a field typed left to right follows its own language.
-// A hint has no box of its own in the DOM, so its side is read off a picture.
+// A hint has no box of its own in the DOM, so its side is read off a picture. Firefox (not run here) ignores the rule.
 
 for (const [path, side] of [["/forgot-password", "right"], ["/en/forgot-password", "left"]] as const) {
-  test(`${path}: the hint in the empty email field sits on the ${side}`, async ({ page, browserName }) => {
-    test.skip(browserName === "firefox", "Firefox ignores unicode-bidi on ::placeholder");
+  test(`${path}: the hint in the empty email field sits on the ${side}`, async ({ page }) => {
     await page.goto(path);
     const field = page.getByTestId("forgot-email");
     await expect(field).toBeVisible();
