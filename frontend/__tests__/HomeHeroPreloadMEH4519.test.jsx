@@ -49,7 +49,7 @@ async function compiledMediaOfHeroLayer() {
 beforeEach(() => preload.mockClear());
 
 describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks", () => {
-  it("/he: the w1200 phone copy up to 639px, w_1920 above, both high priority", () => {
+  it("/he: the phone image up to 639px, w_1920 above, both high priority", () => {
     preloadHeroImage("he");
     expect(preload.mock.calls).toEqual([
       [HERO_PHONE_IMAGE, { as: "image", fetchPriority: "high", media: HERO_PHONE_MEDIA }],
@@ -79,7 +79,9 @@ describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks",
     ];
     // 2 CSS urls, then /he's phone and wide preloads and /en's one.
     expect(urls).toEqual([HERO_IMAGE, HERO_PHONE_IMAGE, HERO_PHONE_IMAGE, HERO_IMAGE, HERO_IMAGE]);
-    for (const u of urls) expect(u.startsWith(`${R2_IMAGE_HOST}/16x9/`), u).toBe(true);
+    // The phone image goes through /_next/image; its source is our copy too.
+    const source = (u) => new URL(u, "https://site.test").searchParams.get("url") ?? u;
+    for (const u of urls) expect(source(u).startsWith(`${R2_IMAGE_HOST}/16x9/`), u).toBe(true);
   });
 
   it("/en: one w_1920 preload at every width (its band has no phone copy)", () => {
