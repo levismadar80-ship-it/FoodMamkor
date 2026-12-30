@@ -4999,6 +4999,8 @@
       "empty": "אין בקשות ממתינות",
       "current_label": "שם נוכחי",
       "requested_label": "שם מבוקש",
+      "taken_label": "השם כבר תפוס אצל",
+      "similar_label": "שם דומה יש אצל",
       "reason_label": "סיבה מבעלת העסק",
       "reject_reason_label": "סיבה לדחייה (לא חובה). בית העסק יקרא אותה במייל",
       "approve": "אישור",

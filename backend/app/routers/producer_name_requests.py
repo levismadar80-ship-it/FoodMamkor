@@ -19,9 +19,12 @@ History:  MEH-1872 (creation) — reopens the gap MEH-1851 left when it closed
 """
 
 import logging
+from collections.abc import Iterable
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
@@ -30,6 +33,7 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models.models import Producer, ProducerNameChangeRequest, User
 from app.rate_limit import limiter
+from app.schemas.group_buys_requests import NameTakenByOut
 from app.schemas.schemas import (
     ProducerNameChangeRequestCreate,
     ProducerNameChangeRequestOut,
@@ -46,7 +50,7 @@ from app.services.content_notifications import (
 )
 from app.services.business_owner import owner_email
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
-from app.services.producer_duplicates import name_key
+from app.services.producer_duplicates import name_key, names_are_close
 from app.services.producer_listing import is_live_owner_row
 from app.services.submission_gate import is_host_page
 from app.services.producer_queries import get_producer_or_404
@@ -95,16 +99,52 @@ def _needs_a_person(db: Session, producer: Producer, requested: str) -> bool:
     """What no AI answer can settle. A page that is not up is read whole by the
     admin. A checked document (the verified badge, any certificate badge) names
     the business, so its name does not move without her. A name that says
-    «כשר», or that another business already has, is hers too."""
+    «כשר», or that another business has or nearly has, is hers too."""
     if producer.status != "approved" or producer.verified_at is not None:
         return True
     attach_cert_badges([producer], db)
     certified = producer.cert_badges or producer.kashrut_supervision
     if certified or not kashrut_gated(producer) or text_claims(requested):
         return True
-    key = name_key(requested)
     others = db.query(Producer.name).filter(Producer.id != producer.id)
-    return any(name_key(name) == key for (name,) in others)
+    return any(names_are_close(name, requested) for (name,) in others)
+
+
+def _one_name_at_a_time(db: Session) -> None:
+    """Until this transaction ends no other request moves a name, so two
+    businesses asking for one name at the same moment cannot both get it."""
+    # REUSES: backend/app/services/admin_create_duplicates.py — xact advisory lock.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": "producer-name-change"},
+        )
+
+
+def _with_taken_by(
+    db: Session, rows: Iterable[ProducerNameChangeRequest]
+) -> list[ProducerNameChangeRequestOut]:
+    """Each waiting request says which other businesses have that name or one
+    close to it. One query for the whole queue."""
+    out = [ProducerNameChangeRequestOut.model_validate(r) for r in rows]
+    if not any(r.status == "pending" for r in out):
+        return out
+    businesses: list[Any] = db.query(Producer.id, Producer.name, Producer.status).all()
+    for r in out:
+        if r.status != "pending":
+            continue
+        key = name_key(r.requested_name)
+        r.taken_by = sorted(
+            (
+                NameTakenByOut(
+                    id=b.id, name=b.name, status=b.status, same=name_key(b.name) == key
+                )
+                for b in businesses
+                if b.id != r.producer_id and names_are_close(b.name, r.requested_name)
+            ),
+            key=lambda t: (not t.same, t.name),
+        )
+    return out
 
 
 def _publish_name(
@@ -168,6 +208,8 @@ def request_name_change(
         status="pending",
     )
     db.add(row)
+    if ai_approved:
+        _one_name_at_a_time(db)
     if ai_approved and not _needs_a_person(db, producer, requested):
         _publish_name(db, producer, row)
     db.commit()
@@ -205,13 +247,15 @@ def list_name_change_requests(
     status: str = "pending",
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
-) -> list[ProducerNameChangeRequestOut] | list[ProducerNameChangeRequest]:
-    """The admin queue. Old and new name travel together on every row."""
-    return (
+) -> list[ProducerNameChangeRequestOut]:
+    """The admin queue. Old and new name travel together on every row, with the
+    businesses that already have the new one."""
+    return _with_taken_by(
+        db,
         db.query(ProducerNameChangeRequest)
         .filter(ProducerNameChangeRequest.status == status)
         .order_by(ProducerNameChangeRequest.created_at.asc())
-        .all()
+        .all(),
     )
 
 
@@ -273,7 +317,8 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
 ) -> ProducerNameChangeRequestOut | ProducerNameChangeRequest:
     """Approve (the name moves) or reject (it does not). With `_publish_name`,
     the only writers of `producers.name` outside the admin producer form."""
-    row = db.get(ProducerNameChangeRequest, request_id)
+    # Locked: of two decisions at once the second is told it was decided.
+    row = db.get(ProducerNameChangeRequest, request_id, with_for_update=True)
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
     if row.status != "pending":
@@ -282,6 +327,7 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
         raise HTTPException(status_code=409, detail="הבקשה כבר נסקרה")
 
     if body.status == "approved":
+        _one_name_at_a_time(db)
         producer = get_producer_or_404(db, row.producer_id)
         producer.name = row.requested_name
 

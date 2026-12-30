@@ -42,6 +42,7 @@ import Textarea from "@/components/ui/Textarea";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import NameTakenBy from "@/components/admin/NameTakenBy";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -177,6 +178,8 @@ export default function AdminNameChangeRequestsPage() {
                     </p>
                   </div>
                 </div>
+
+                <NameTakenBy businesses={r.taken_by} />
 
                 {r.reason && (
                   <div>

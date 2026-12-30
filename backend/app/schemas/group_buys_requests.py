@@ -531,8 +531,19 @@ class ProducerNameChangeRequestOwnerOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class NameTakenByOut(BaseModel):
+    """A business whose name is the requested one, or close to it."""
+
+    id: UUID
+    name: str
+    status: str
+    same: bool  # True: the same name, False: a similar one
+
+
 class ProducerNameChangeRequestOut(ProducerNameChangeRequestOwnerOut):
     admin_notes: str | None = None
+    # Of a waiting request only, the same name first.
+    taken_by: list[NameTakenByOut] = Field(default_factory=list)
 
 
 class ProducerNameChangeRequestUpdate(BaseModel):

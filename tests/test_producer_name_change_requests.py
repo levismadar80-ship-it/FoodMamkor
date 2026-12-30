@@ -18,7 +18,7 @@ import pytest
 from app import limits
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
-from app.models.models import KashrutBadgeRequest
+from app.models.models import KashrutBadgeRequest, Producer
 from app.services import admin_digest, approved_edit_moderation, content_notifications
 from app.services.trust_tier import CERT_BADGE_CODES
 from app.utils.clock import utc_now
@@ -418,12 +418,67 @@ class TestLiveAtOnce:
         assert _file(client, _owner(db, producer)).json()["status"] == "pending"
 
     @pytest.mark.parametrize(
-        "name", ["לחם  הגליל", "לחם הכפר הכשר למהדרין"], ids=["taken", "says kosher"]
+        "name",
+        [
+            "לחם  הגליל",
+            "לחם הגליל חיפה",
+            "לחמי הגליל",
+            "הגליל",
+            "לחם הכפר הכשר למהדרין",
+        ],
+        ids=["taken", "with a town", "a letter apart", "part of it", "says kosher"],
     )
     def test_a_name_that_is_not_only_hers_waits(self, client, db, ai, name):
         make_producer(db, name="לחם הגליל", status="pending")
         producer = make_producer(db, name="מאפיית הכפר")
         assert _file(client, _owner(db, producer), name).json()["status"] == "pending"
+
+    def test_two_businesses_asking_for_one_name_at_once_only_one_gets_it(
+        self, client, db, ai
+    ):
+        """The other one asks while the AI reads the first, and both are told
+        yes: the second transaction waits for the first and then sees it."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        headers = [
+            auth_header(_owner(db, make_producer(db, name=name)))
+            for name in ("מאפיית א", "מתוק ב")
+        ]
+        together = Barrier(2)
+
+        def both_read():
+            together.wait(timeout=10)
+            return "APPROVED"
+
+        def ask(header):
+            return client.post(
+                "/producers/me/name-change-requests",
+                json={"requested_name": "לחם הכפר"},
+                headers=header,
+            ).json()
+
+        ai["answer"] = both_read
+        with ThreadPoolExecutor(2) as pool:
+            answers = list(pool.map(ask, headers))
+        assert sorted(a["status"] for a in answers) == ["approved", "pending"]
+        db.expire_all()
+        assert db.query(Producer).filter_by(name="לחם הכפר").count() == 1
+
+    def test_the_queue_says_who_has_the_name(self, client, db, ai):
+        make_producer(db, name="לחם הכפר חיפה", status="pending")
+        holder = make_producer(db, name="לחם הכפר")
+        make_producer(db, name="גבינות העמק")
+        producer = make_producer(db, name="מאפיית הכפר")
+        _file(client, _owner(db, producer))
+        [row] = client.get(
+            "/admin/name-change-requests", headers=auth_header(_admin(db))
+        ).json()
+        assert [(t["name"], t["same"]) for t in row["taken_by"]] == [
+            ("לחם הכפר", True),
+            ("לחם הכפר חיפה", False),
+        ]
+        assert row["taken_by"][0]["id"] == str(holder.id)
 
     def test_a_badge_given_while_the_ai_was_reading_wins(self, client, db, ai):
         producer = make_producer(db, name="מאפיית הכפר")

@@ -4999,6 +4999,8 @@
       "empty": "No pending requests.",
       "current_label": "Current name",
       "requested_label": "Requested name",
+      "taken_label": "The name is already used by",
+      "similar_label": "A similar name is used by",
       "reason_label": "Reason from the owner",
       "reject_reason_label": "Reason for rejecting (optional). The business reads it in the email",
       "approve": "Approve",
