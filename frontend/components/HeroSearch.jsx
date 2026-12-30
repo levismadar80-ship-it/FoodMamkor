@@ -139,6 +139,11 @@ const LOOK_CARD = {
   guide: "",
 };
 
+// The list ends on the screen and scrolls inside, also with 200% text: the rem
+// is the field and the space above it, which grow with the reader's text. Both
+// lists take it; without it the assistant's row lay below the screen.
+const FITS_SCREEN = "md:max-h-[min(70vh,calc(100dvh-12rem))] md:overflow-auto";
+
 // One row of the list. On a phone the list is the screen: body-size text, a
 // taller row and a hairline between rows instead of the card around them.
 const ROW_CLASS =
@@ -500,7 +505,7 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
+        className="flex-1 min-w-0 -my-2.5 py-2.5 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
         name="q"
         enterKeyHint="search"
         spellCheck={false}
@@ -530,7 +535,7 @@ export default function HeroSearch({
       {showAutocomplete && (
         <div
           data-testid="hero-search-dropdown"
-          className={`${look.panel} md:max-h-[70vh] md:overflow-auto ${look.scroll}`}
+          className={`${look.panel} ${FITS_SCREEN} ${look.scroll}`}
         >
           {corrected && (
             <SearchCorrectionNote
@@ -735,7 +740,7 @@ export default function HeroSearch({
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div className={look.panel}>
+        <div className={`${look.panel} ${FITS_SCREEN} ${look.scroll}`}>
         <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (
