@@ -7,6 +7,7 @@
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.
 * `frontend/app/[locale]/admin/producers/new/` · `frontend/app/[locale]/admin/producers/[id]/edit/`
+* `frontend/app/[locale]/admin/approvals/` — מסך האישורים (MEH-2359): כל מה שמחכה, פריט אחד בכל פעם, הדחוף קודם. אישור, דחייה עם סיבה, הערה או דילוג, וביטול של ההחלטה האחרונה; ההחלטה נשלחת רק כשה«ביטול» נעלם. נפתח מ«להתחיל» בדף הבית. תורי האישור הנפרדים נשארו.
 * `frontend/app/[locale]/admin/videos/` — «סרטונים לאישור» (MEH-339): רק סרטונים שנשלחו לפני 30/12/2026, מאז סרטון חדש עולה מיד. הקישור החדש של בית העסק לצד זה שבדף, נגן יוטיוב, רשימת בדיקה, אישור או דחייה עם סיבה. האישור והדחייה שולחים את הסרטון שנבדק, והשרת מסרב (409) אם הקישור הוחלף בינתיים. השרת `backend/app/routers/producer_video.py`, הטסט `tests/test_meh339_producer_video.py`.
 * `frontend/app/[locale]/admin/audit-log/` — מסך יומן הפעולות (MEH-3306), לקריאה בלבד.
 * `frontend/app/[locale]/admin/emails/` — מיילים שנשלחו ב-30 הימים האחרונים ו«שליחה חוזרת» (MEH-3404); הפירוט ב-`docs/features/email.md`.
@@ -15,6 +16,8 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/admin.py`
+* `backend/app/routers/admin_approvals.py` + `backend/app/services/approval_queue.py` + `backend/app/schemas/admin_approvals.py` — הרשימה האחת של כל מה שמחכה (`GET /admin/approvals`). לקריאה בלבד: כל החלטה עוברת בנתיב הקיים של אותו תור.
+* `frontend/app/[locale]/admin/ApprovalsStart.jsx` — הכרטיס «להתחיל» בדף הבית של האדמין.
 * `frontend/lib/use-admin-list.js` — הקריאה המשותפת של רשימות הניהול (מתכונים, חוויות, דיווחים, כשרות, משתמשים, פנייה יזומה, בתי עסק, קבוצות רכישה, ביקורות, וגם רשימת המתכונים של בית העסק בלוח הבקרה): שורת טעינה רק לפני התשובה הראשונה, שגיאה בנפרד מרשימה ריקה, ואחרי כל פעולה הרשימה נקראת שוב ונשארת על המסך בינתיים. בנוי על `frontend/lib/use-api.js` (MEH-4467). רשימת הבדיקה של בית עסק ועורך דפי «אודות» ו«תקנון» קוראים גם הם דרך `useUserApi`.
 * `backend/app/services/admin_producer_reads.py` — מה שמסכי בתי העסק של האדמין קוראים: הרשימה וסדר התור, בית עסק בודד, רשימת הרישיונות שפגים בקרוב ומוני `/admin/stats`. ה-routes נשארים ב-`backend/app/routers/admin.py` (MEH-3562).
 * `backend/app/services/admin_producer_writes.py` — יצירה ועריכה של בית עסק באדמין (`POST /admin/producers`, ‏`PUT /admin/producers/{id}`): slug, קטגוריות, אזורי משלוח, המלצת העורכת, בדיקות ההשהיה והניקוי אחרי השמירה. ה-routes נשארים ב-`backend/app/routers/admin.py` (MEH-3843).
@@ -68,6 +71,7 @@
 **Flags.** אין. ‏`SUPER_ADMIN_EMAIL` הוא הגדרת סביבה, לא flag.
 
 **טסטים**
+* `tests/test_admin_approvals.py` · `tests/test_admin_decision_from_old_list.py` · `frontend/__tests__/AdminApprovals.test.jsx` · `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts` — מסך האישורים.
 * `tests/test_admin_approval_transitions.py` · `tests/test_admin_queue_sla_aging.py` · `tests/test_admin_error_no_leak.py`
 * `tests/test_admin_producer_delete_cascade.py` — **השומר** של מחיקת בית עסק (MEH-4224): תמונות בית העסק נשארות ב-Cloudinary, רק תמונת הבעלים נמחקת; `frontend/__tests__/AdminProducerDelete.test.jsx` — הדיאלוג (`frontend/app/[locale]/admin/producers/DeleteProducerDialog.jsx`): הכפתור נעול עד שמוקלד שם בית העסק.
 * `frontend/__tests__/CopyScreensFresh.test.js` — **השומר** של «טקסטים באתר»: הרשימה השמורה שווה לבנייה טרייה מהקוד; `frontend/__tests__/AdminCopyScreen.test.jsx` — המסך (0 / 1 / רבים × סגור / פתוח, סינון לפי מסך).

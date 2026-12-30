@@ -170,6 +170,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/admin",
       "/admin/ai-visibility",
       "/admin/analytics",
+      "/admin/approvals",
       "/admin/emails",
       "/admin/audit-log",
       "/admin/billing",

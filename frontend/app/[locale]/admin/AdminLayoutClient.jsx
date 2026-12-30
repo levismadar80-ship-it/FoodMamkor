@@ -71,7 +71,8 @@ const readHeaderSlot = () => document.getElementById("admin-header-slot");
 // everything else is a burden") cuts it to what the job needs:
 //
 //   approvals — always: the home («מה מחכה לטיפול») and the businesses table,
-//               both carrying the pending-approval count.
+//               the table with the pending-approval count. The home has no
+//               number here: its own card counts everything that waits.
 //   queues    — the secondary moderation queues (admin/queues.js, ONE source
 //               shared with the home page). A queue is listed only while it
 //               has items; reports stay at 0 (safety signal, MEH-217 card).
@@ -86,7 +87,7 @@ const NAV_SECTIONS = [
   {
     key: "approvals",
     items: [
-      { href: "/admin", key: "dashboard", Icon: Gauge, stat: "pending_producers" },
+      { href: "/admin", key: "dashboard", Icon: Gauge, stat: "pending_producers", noNumber: true },
       { href: "/admin/producers", key: "producers", Icon: Storefront, stat: "pending_producers" },
     ],
   },
@@ -243,6 +244,7 @@ function AdminShell({ children }) {
   const badgeCountFor = (item) => {
     if (!item.stat) return null;
     if (countsError) return item.stat === "pending_producers" ? COUNT_UNKNOWN : null;
+    if (item.noNumber) return null;
     const n = queueCount(stats, item);
     return n !== null && n > 0 ? n : null;
   };

@@ -2749,6 +2749,11 @@ POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {statu
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
 PUT    /producers/me/video                       producer  — MEH-339: {url} a YouTube / Instagram / Facebook link to ONE video (services/producer_video.py, closed host list) → live at once (30/12/2026), a line in the admin's morning digest. Unsupported link → 422 code video_link_unsupported. The live link again → clears pending (10/min)
 DELETE /producers/me/video                       producer  — MEH-339: removes the live and the pending video at once, no review (10/min)
+GET    /admin/approvals                          admin     — MEH-2359: everything that waits for a decision, one list, the most urgent
+                                               first: {total, items[]}. Each item: key, kind, why, urgent, waiting_since,
+                                               business, history (earlier answers), reasons (ready ones), can_note, and one
+                                               block for its kind. It only reads: a decision goes to the route its kind
+                                               already has. Order and rules: services/approval_queue.py (60/min)
 GET    /admin/videos/pending                     admin     — MEH-339: the review queue, oldest first, with the live video beside the new one (60/min)
 POST   /admin/producers/{id}/video/approve       admin     — MEH-339: pending → live (video_verified_at, video_status=unchecked); owner mail. 409 video_nothing_pending (60/min)
 POST   /admin/producers/{id}/video/reject        admin     — MEH-339: {reason 3–300} clears pending, stores video_rejection_reason; owner mail; the live video stays. 409 video_nothing_pending (60/min)

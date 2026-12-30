@@ -185,7 +185,8 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/admin` | Admin dashboard: pending queue counts, stats, health |
+| `/admin` | «מה מחכה לטיפול»: how many decisions wait, the most urgent one, «להתחיל», and a row for each kind |
+| `/admin/approvals` | Everything that waits for a decision, one item on the screen at a time, from the most urgent: approve, reject, ask for a fix, skip, undo. `?kind=` starts with one kind (MEH-2359) |
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180); a list of what is worth a look, shown once billing notices open |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
 | `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404) |
