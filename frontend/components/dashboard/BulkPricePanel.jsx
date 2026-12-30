@@ -218,7 +218,7 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
   if (preview) {
     const changing = preview.rows.filter((r) => !r.problem).length;
     return (
-      <Card className="mb-4 max-w-2xl space-y-4" data-testid="bulk-price-preview">
+      <Card className="mb-4 space-y-4" data-testid="bulk-price-preview">
         {heading(t("preview_heading"), changing ? t("preview_count", { count: changing }) : t("preview_none"))}
         <ul className="divide-y divide-border border-y border-border">
           {preview.rows.map((r) => (
@@ -239,7 +239,7 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
   }
 
   return (
-    <Card className="mb-4 max-w-2xl space-y-5" data-testid="bulk-price-panel">
+    <Card className="mb-4 space-y-5" data-testid="bulk-price-panel">
       {heading(t("heading"), t("panel_hint"))}
       <RequiredNote />
       <PillChoice label={t("direction_label")} value={direction} onChange={setDirection} testId="bulk-price-direction"
