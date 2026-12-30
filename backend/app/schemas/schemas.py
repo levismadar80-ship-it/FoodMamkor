@@ -1323,6 +1323,7 @@ from app.schemas.site import (  # noqa: E402
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
+    SearchMissIn as SearchMissIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     CardProductsOut as CardProductsOut,
     ProductCardOut as ProductCardOut,

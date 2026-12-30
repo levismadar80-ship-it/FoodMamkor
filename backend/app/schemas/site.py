@@ -688,6 +688,12 @@ class DeliveryWaitlistHostConfirmIn(BaseModel):
     token: str = Field(..., min_length=1, max_length=2000)
 
 
+class SearchMissIn(BaseModel):
+    """Body of POST /search/miss: the words the dropdown found nothing for."""
+
+    q: str = Field(max_length=200)
+
+
 class SearchImpressionsIn(BaseModel):
     """MEH-4613: body of POST /producers/search-impressions — the term a
     visitor searched on /producers and the businesses the page showed for it.

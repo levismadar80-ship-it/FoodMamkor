@@ -9,6 +9,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { AssistantRow } from "@/components/AssistantButton";
+import { openSiteChat } from "@/lib/business-chat";
 import { popularSearchCategories } from "@/lib/home-categories";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import Button from "@/components/ui/Button";
@@ -92,6 +94,12 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       >
         {t("filters.clear_all")}
       </Button>
+      {/* The same way out as in the search box, with the words already asked. */}
+      {searchQ && (
+        <div className="mx-auto mt-2 max-w-sm">
+          <AssistantRow onClick={() => openSiteChat("no_results", searchQ)} />
+        </div>
+      )}
       {searchQ && (
         <div className="mt-4">
           <Link

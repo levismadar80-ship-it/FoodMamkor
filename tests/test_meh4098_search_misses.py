@@ -115,3 +115,29 @@ def test_a_search_logs_the_town_it_was_filtered_by(client, db, chosen, logged):
         client.get("/producers", params={"q": "קומבוצ'ה", **chosen}).status_code == 200
     )
     assert [row.city for row in db.query(SearchQuery)] == [logged]
+
+
+def test_a_search_left_in_the_dropdown_is_counted(client, db):
+    _search(db, "קינואה סגולה")
+    db.commit()
+    resp = client.post("/search/miss", json={"q": "  קינואה   סגולה "})
+    assert resp.status_code == 204, resp.text
+    assert [(r["query"], r["count"]) for r in _misses(client, db)] == [
+        ("קינואה סגולה", 2)
+    ]
+
+
+@pytest.mark.parametrize(
+    "words", ["050-1234567", "dana@example.com", "הרצל 12", "ק", "   "]
+)
+def test_words_that_may_be_personal_are_not_kept(client, db, words):
+    assert client.post("/search/miss", json={"q": words}).status_code == 204
+    assert db.query(SearchQuery).count() == 0
+
+
+def test_a_bot_counts_nothing(client, db):
+    resp = client.post(
+        "/search/miss", json={"q": "קינואה"}, headers={"User-Agent": "Googlebot/2.1"}
+    )
+    assert resp.status_code == 204
+    assert db.query(SearchQuery).count() == 0

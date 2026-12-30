@@ -32,7 +32,7 @@ from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.spelling import correct_query  # MEH-1665
-from app.models import Category, DeliveryArea, Producer, Product
+from app.models import Category, DeliveryArea, Producer, Product, SearchQuery
 from app.rate_limit import limiter
 from app.schemas.schemas import (
     CardProductsOut,
@@ -40,6 +40,7 @@ from app.schemas.schemas import (
     ProducerHit,
     ProductCardOut,
     ProductHit,
+    SearchMissIn,
     SearchOut,
 )
 from app.services.natural_search import fallback_queries, parse_query
@@ -53,6 +54,8 @@ from app.services.product_search import (  # 14/12/2026: product results
     token_conditions,
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
+from app.services.search_terms import normalize_term
+from app.services.analytics import is_bot_user_agent
 from app.utils.hebrew_search import regular_form, tokenize
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
@@ -142,6 +145,28 @@ def smart_search(  # noqa: PLR0913 — query parameters FastAPI reads
                 corrected.corrected_query = alternative
                 return corrected
     return result
+
+
+@router.post("/search/miss", status_code=204)
+@limiter.limit("20/minute")
+def record_search_miss(
+    request: Request, data: SearchMissIn, db: Session = Depends(get_db)
+) -> None:
+    """A search the visitor left in the dropdown after it found nothing.
+
+    GET /search answers every keystroke and writes nothing, so without this
+    the admin's «searches that found nothing» held only those that went on to
+    /producers?q=. The browser sends the words once, when the search closes
+    (frontend/lib/use-search-miss.js). Words with a digit, «@» or «/» may be a
+    phone, an email or an address: not kept (search_terms.normalize_term).
+    Accepted risk, as there: anyone can post made-up words, and could as well
+    search for them.
+    """
+    words = normalize_term(data.q)
+    if words is None or is_bot_user_agent(request.headers.get("user-agent")):
+        return
+    db.add(SearchQuery(query=words, results_count=0))
+    db.commit()
 
 
 @router.get("/search/card-products", response_model=list[CardProductsOut])

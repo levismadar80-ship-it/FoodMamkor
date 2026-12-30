@@ -775,6 +775,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "MEH-4613: normalized query is stored only as a business-level aggregate",
         ),
     ),
+    "POST /search/miss": (
+        d(
+            "private",
+            "q",
+            "MEH-4467: words of a search that found nothing, for the admin only; none with a digit, @ or /",
+        ),
+    ),
     "POST /producers/search-impressions": (
         d(
             "private",
