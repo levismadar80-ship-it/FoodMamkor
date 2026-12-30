@@ -39,13 +39,14 @@ test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${i
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 
 /** Who fills it in: nobody, the role's shared account, or an account of its own. */
-async function signedIn({ role, as }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
+async function signedIn({ role, as, profile }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
   if (role === "guest") return undefined;
   if (!as) return sessionOf(role);
   const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
   const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
   expect(answer.ok(), `${as} signs in`).toBe(true);
   const { access_token: token } = (await answer.json()) as { access_token: string };
+  if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);
   const { cookies } = await ctx.storageState();
   await ctx.dispose();
   return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
