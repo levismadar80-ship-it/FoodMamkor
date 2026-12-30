@@ -43,6 +43,7 @@ from app.services.kashrut_grant import (
     printed_expiries,
     remove_badge,
 )
+from app.services.producer_listing import is_live_owner_row
 from app.services.trust_tier import (
     RABBINATE_CODE,
     REQUESTABLE_BADGE_CODES,
@@ -175,7 +176,7 @@ def _tell_owner_approved(
         as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
         .astimezone(ISRAEL_TZ)
         .strftime("%d.%m.%Y"),
-        path if producer.status == "approved" else None,
+        path if is_live_owner_row(producer) else None,
         test_cause=bool(producer.is_test),  # MEH-2952
     )
 
