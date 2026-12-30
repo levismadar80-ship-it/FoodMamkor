@@ -18,8 +18,13 @@ import { useCallback, useEffect, useRef } from "react";
 /** @type {Set<string>} */
 const sent = new Set();
 
+// The most POST /search/miss takes. Longer words are not sent at all: cut here,
+// the server could not see a phone number in the part that was dropped.
+const LONGEST = 200;
+
 /** @param {string} words */
 function send(words) {
+  if (words.length > LONGEST) return;
   const key = words.toLowerCase();
   if (sent.has(key)) return;
   sent.add(key);
@@ -27,7 +32,7 @@ function send(words) {
     fetch("/api/search/miss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: words.slice(0, 200) }),
+      body: JSON.stringify({ q: words }),
       keepalive: true,
     }).catch(() => {});
   } catch {

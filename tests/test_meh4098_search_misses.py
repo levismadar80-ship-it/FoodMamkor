@@ -135,6 +135,22 @@ def test_words_that_may_be_personal_are_not_kept(client, db, words):
     assert db.query(SearchQuery).count() == 0
 
 
+# 60 characters are kept and 200 are taken: a phone past either line still counts.
+@pytest.mark.parametrize("words", ["ש" * 60, "Quinoa סגולה " * 5, "ש" * 188])
+def test_a_phone_past_the_kept_part_drops_the_whole_search(client, db, words):
+    typed = f"{words} 050-1234567"
+    assert len(typed) <= 200
+    assert client.post("/search/miss", json={"q": typed}).status_code == 204
+    assert db.query(SearchQuery).count() == 0
+
+
+def test_the_longest_search_taken_is_kept_short(client, db):
+    assert client.post("/search/miss", json={"q": "ש" * 200}).status_code == 204
+    assert [row.query for row in db.query(SearchQuery)] == ["ש" * 60]
+    assert client.post("/search/miss", json={"q": "ש" * 201}).status_code == 422
+    assert db.query(SearchQuery).count() == 1
+
+
 def test_a_bot_counts_nothing(client, db):
     resp = client.post(
         "/search/miss", json={"q": "קינואה"}, headers={"User-Agent": "Googlebot/2.1"}

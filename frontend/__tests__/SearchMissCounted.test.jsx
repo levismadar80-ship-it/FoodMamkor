@@ -54,4 +54,12 @@ describe("useSearchMiss", () => {
     box(true, "quinoa").unmount();
     expect(words()).toEqual(["Quinoa"]);
   });
+
+  it("sends long words whole, and words the server would refuse not at all", () => {
+    const most = `${"Quinoa סגולה ".repeat(14)}050-1234567890123`.slice(0, 200);
+    box(true, most).unmount();
+    box(true, "ש".repeat(200)).unmount();
+    box(true, `${"ש".repeat(200)} 050-1234567`).unmount();
+    expect(words()).toEqual([most, "ש".repeat(200)]);
+  });
 });

@@ -24,8 +24,10 @@ const sent = new Map();
  * @param {Array<{ id?: string }>} items the businesses on screen
  */
 export function reportSearchImpressions(term, items) {
-  const q = typeof term === "string" ? term.replace(/\s+/g, " ").trim().slice(0, 60) : "";
-  if (q.length < 2 || !Array.isArray(items)) return;
+  const q = typeof term === "string" ? term.replace(/\s+/g, " ").trim() : "";
+  // Sent whole or not at all: the server keeps 60 characters, but refuses a
+  // phone number or an email anywhere in it. 500 is the most it takes.
+  if (q.length < 2 || q.length > 500 || !Array.isArray(items)) return;
   if (!isCountedVisit()) return;
   const key = q.toLowerCase();
   const seen = sent.get(key) ?? new Set();
