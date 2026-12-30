@@ -10,7 +10,10 @@ Does NOT: copy the fields of the form (they arrive in the create body, as she
           left them), or what belongs to the first product alone: a running
           sale or deal, a package stamp and its approval, a link to a sheet it
           came from, «המוצר המוביל», «אזל»; or what she could not take off
-          the copy: «מבית X» (an admin sets it) and «דל פחמימות» (withdrawn).
+          the copy: «מבית X» (an admin sets it) and «דל פחמימות» (withdrawn);
+          or what no longer fits what she changed: another price unit leaves
+          the options, add-ons and quantity rule behind, and a price of her own
+          leaves the old price label.
 Related:  frontend/lib/product-form.js (the same split, on the form's side).
 History:  MEH-4467 (creation; Sapir 30/12/2026).
 """
@@ -24,16 +27,14 @@ from sqlalchemy.orm import Session
 
 from app.models import Product, User
 from app.models.catalog import ProductOptionLink, ProductVariant
-from app.services.owner_products import own_product_or_404
+from app.services.owner_products import own_pairs, own_product_or_404
 from app.services.product_organize import PRODUCT_NOT_FOUND_DETAIL
 
 COPIED_COLUMNS = (
     "group_id",
-    "price_range",
     "contains_alcohol",
     "is_orderable",
     "lead_days",
-    "pairs_with",
     "ships",
 )
 # Checked together (product_daily_stock.refuse_quantity_rule), so copied together.
@@ -49,16 +50,27 @@ def copy_source(db: Session, user: User, product_id: UUID) -> Product:
     return source
 
 
-def copy_hidden_fields(source: Product, product: Product, sent: set[str]) -> None:
-    """`sent`: what the request answered itself; that stays."""
-    rule = () if sent & set(QUANTITY_RULE) else QUANTITY_RULE
-    for column in (*COPIED_COLUMNS, *rule):
+def copy_the_rest(
+    db: Session, source: Product, product: Product, sent: set[str]
+) -> None:
+    """What the form did not show, checked as an ordinary save checks it.
+    `sent`: what the request answered itself; that stays. `product` is already
+    added; the caller commits, so all of it is saved or none."""
+    # «2 units at least» or «large, 180 shekels» means something else per 100 grams.
+    same_unit = bool(product.price_unit == source.price_unit)
+    rule = QUANTITY_RULE if same_unit and not sent & set(QUANTITY_RULE) else ()
+    label = ("price_range",) if product.price_min is None else ()
+    for column in (*COPIED_COLUMNS, *rule, *label):
         if column not in sent:
             setattr(product, column, getattr(source, column))
+    if "pairs_with" not in sent:
+        product.pairs_with = own_pairs(db, source, source.pairs_with)  # type: ignore[assignment, arg-type]
+    db.flush()  # the options need its id
+    if same_unit:
+        _copy_options(db, source, product)
 
 
-def copy_options(db: Session, source: Product, product: Product) -> None:
-    """The caller has flushed `product` (it has an id) and commits."""
+def _copy_options(db: Session, source: Product, product: Product) -> None:
     for v in source.variants:
         db.add(
             ProductVariant(

@@ -123,6 +123,17 @@ describe("ProductsSection — «שכפול»", () => {
     expect(shown()).toBe(true);
   });
 
+  it("another price unit: the note says the options stay behind", async () => {
+    await openMenu(0);
+    fireEvent.click(copyItem());
+    const unit = () => document.getElementById("new-product-price-unit");
+    if (!unit()) fireEvent.click(screen.getByTestId("product-more-details-toggle"));
+    fireEvent.change(unit(), { target: { value: "kg" } });
+    const note = screen.getByTestId("duplicate-note");
+    expect(within(note).getByText(P.copied_other_unit.replace("{name}", CAKE.name))).toBeInTheDocument();
+    expect(within(note).queryByText(P.copied_options.replace("{name}", CAKE.name))).toBeNull();
+  });
+
   it("the product being copied cannot be deleted from under its copy", async () => {
     await openMenu(1);
     fireEvent.click(copyItem());

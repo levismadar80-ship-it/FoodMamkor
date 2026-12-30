@@ -8,6 +8,7 @@ first product alone. Another business's product can never be the source.
 import uuid
 
 import pytest
+from fastapi import HTTPException
 
 from app.models import Product
 from app.models.catalog import ProductOptionGroup, ProductOptionLink, ProductVariant
@@ -169,6 +170,60 @@ def test_a_quantity_rule_of_her_own_is_not_mixed_with_the_source_s(client, db, c
     assert res.status_code == 201, res.text
     new = db.get(Product, uuid.UUID(res.json()["id"]))
     assert (new.min_order_qty, new.order_qty_step, new.daily_limit) == (3, None, None)
+
+
+def test_another_unit_leaves_the_options_and_the_rule_behind(client, db, cake):
+    """«גדולה, 180 ₪» and «at least 2» were written for one whole cake."""
+    owner, source, _ = cake
+    res = _copy(client, owner, source.id, price_unit="kg")
+    assert res.status_code == 201, res.text
+    assert res.json()["variants"] == [] and res.json()["option_groups"] == []
+    new = db.get(Product, uuid.UUID(res.json()["id"]))
+    assert (new.min_order_qty, new.order_qty_step, new.daily_limit) == (None,) * 3
+    assert new.lead_days == 2 and new.contains_alcohol
+
+
+def test_a_new_price_leaves_the_old_label_and_a_size_without_a_price_follows_it(
+    client, db, cake
+):
+    owner, source, _ = cake
+    source.price_range = "120 ₪"
+    db.commit()
+    body = _copy(client, owner, source.id, price_min=95).json()
+    new = db.get(Product, uuid.UUID(body["id"]))
+    assert new.price_range is None
+    assert [v.price_agorot for v in new.variants] == [18000, None]
+
+
+def test_the_source_changed_while_the_form_was_open(client, db, cake):
+    """The form was opened on the old product; the save reads it as it is now."""
+    owner, source, _ = cake
+    source.variants[0].price_agorot = 21000
+    db.delete(source.variants[1])
+    gone = source.pairs_with[0]
+    db.query(Product).filter(Product.id == gone).delete()
+    db.commit()
+    new = db.get(Product, uuid.UUID(_copy(client, owner, source.id).json()["id"]))
+    assert [(v.name, v.price_agorot) for v in new.variants] == [("גדולה", 21000)]
+    assert new.pairs_with is None
+    # The unit moved under her: what she sees is per unit, so no size of a kilo.
+    source.price_unit = "kg"
+    db.commit()
+    late = _copy(client, owner, source.id, price_unit="unit").json()
+    assert late["variants"] == [] and late["price_unit"] == "unit"
+
+
+def test_a_failure_while_copying_saves_nothing(client, db, cake, monkeypatch):
+    owner, source, _ = cake
+    before = db.query(Product).count()
+
+    def broken(*_):
+        raise HTTPException(status_code=409, detail="x")
+
+    monkeypatch.setattr("app.services.product_copy._copy_options", broken)
+    assert _copy(client, owner, source.id).status_code == 409
+    db.rollback()
+    assert db.query(Product).count() == before
 
 
 def test_a_draft_or_missing_source_is_404(client, db, cake):

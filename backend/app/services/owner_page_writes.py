@@ -70,11 +70,7 @@ from app.services.packaging_stamp import (
 )
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
-from app.services.product_copy import (
-    copy_hidden_fields,
-    copy_options,
-    copy_source,
-)
+from app.services.product_copy import copy_source, copy_the_rest
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
@@ -108,14 +104,11 @@ def create_owner_product(
         bool(producer and _test_cause(producer, user)),
     )
     product = Product(producer_id=user.producer_id, **data.model_dump())
-    if source:
-        copy_hidden_fields(source, product, data.model_fields_set)
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
     sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
     if source:
-        db.flush()
-        copy_options(db, source, product)
+        copy_the_rest(db, source, product, data.model_fields_set)
     db.commit()
     db.refresh(product)
     _queue_stamp_review(background_tasks, product, stamp_snapshot(None))

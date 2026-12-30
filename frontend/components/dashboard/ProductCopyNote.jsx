@@ -13,8 +13,8 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
-/** @param {{ product: Record<string, any>, nameId: string }} props */
-export default function ProductCopyNote({ product, nameId }) {
+/** @param {{ product: Record<string, any>, nameId: string, sameUnit: boolean }} props */
+export default function ProductCopyNote({ product, nameId, sameUnit }) {
   const t = useTranslations("settings.products");
   useEffect(() => {
     // After the ⋮ gives focus back to its button.
@@ -29,7 +29,7 @@ export default function ProductCopyNote({ product, nameId }) {
   return (
     <div className="text-sm text-text space-y-1" role="status" data-testid="duplicate-note">
       <p>{t("copied_from", { name: product.name })}</p>
-      {(product.variants?.length > 0 || product.option_groups?.length > 0) && <p>{t("copied_options", { name: product.name })}</p>}
+      {(product.variants?.length > 0 || product.option_groups?.length > 0) && <p>{t(sameUnit ? "copied_options" : "copied_other_unit", { name: product.name })}</p>}
     </div>
   );
 }
