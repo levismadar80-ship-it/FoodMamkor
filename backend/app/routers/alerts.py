@@ -34,7 +34,12 @@ from app.data.cities import town_key
 from app.database import end_transaction, get_db
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
-from app.services import alert_late_refusal, user_phone_verify  # MEH-3302
+from app.services import (
+    alert_late_refusal,
+    alert_waiting,
+    marketing_whatsapp,
+    user_phone_verify,  # MEH-3302
+)
 from app.services.whatsapp import send_template, send_text
 from app.services.whatsapp_templates import (
     FavoriteAlertHeV1,
@@ -404,7 +409,7 @@ def _fan_out_alerts(
         return False
 
     try:
-        alerts = _opted_in_alerts(db, producer_id, col_name)
+        alerts = opted_in_alerts(db, producer_id, col_name)
     except Exception as exc:
         log.error("fire_alerts: DB query failed: %s", exc)
         return False
@@ -412,15 +417,16 @@ def _fan_out_alerts(
     return _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
 
 
-def _opted_in_alerts(
-    db: Session, producer_id: UUID, col_name: str
+def opted_in_alerts(
+    db: Session, producer_id: UUID, col_name: str, user_id: UUID | None = None
 ) -> list[FavoriteAlert]:
-    """Every alert row that has `col_name` switched on for a live business.
+    """Every alert row that has `col_name` switched on for a live business,
+    or only the one of `user_id`.
 
     MEH-4281: shared by the fan-out and by `alert_reach`, so the number an
     owner is shown and the people who get the message can't drift apart.
     """
-    return (
+    query = (
         db.query(FavoriteAlert)
         .options(
             joinedload(FavoriteAlert.user),
@@ -437,8 +443,10 @@ def _opted_in_alerts(
             getattr(FavoriteAlert, col_name).is_(True),
             is_business(),
         )
-        .all()
     )
+    if user_id is not None:
+        query = query.filter(FavoriteAlert.user_id == user_id)
+    return query.all()
 
 
 def _alert_whatsapp_reachable(alert: FavoriteAlert) -> bool:
@@ -464,7 +472,7 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     col_name = _ALERT_COL[alert_type]
     return sum(
         1
-        for alert in _opted_in_alerts(db, producer_id, col_name)
+        for alert in opted_in_alerts(db, producer_id, col_name)
         if _alert_has_channel(alert)
     )
 
@@ -490,7 +498,7 @@ def alert_reach_now(
     }
     return sum(
         1
-        for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
+        for alert in opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
         if alert.user_id not in told and _alert_has_channel(alert)
     )
 
@@ -504,8 +512,6 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     target_cities: list[str] | None,
 ) -> bool:
     """True only when nobody had a message to get (see `fire_alerts`)."""
-    producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
-
     targets = _normalize_targets(target_cities)
 
     # Read before the first send: each one ends a transaction, and a person who
@@ -525,25 +531,8 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             # advisory lock.
             if body is None or _recently_told(db, user_id, producer_id, alert_type):
                 continue
-            queued: list[str] = []  # the WhatsApp message id, once Meta took it
-            channel = _send_once(
-                db, alert, alert_type, content, body, producer_name, queued.append
-            )
-            # Only a message that really went out is recorded (MEH-4467): a
-            # failed one must not use up the cap or be counted to the owner.
-            if channel:
+            if tell_one(db, alert, alert_type, content, body):
                 nobody = False
-                row_id = _record_alert_send(
-                    db,
-                    user_id,
-                    producer_id,
-                    channel,
-                    alert_type,
-                    content.post_id,
-                    alert_late_refusal.fallback(content, body) if queued else None,
-                )
-                if queued:
-                    alert_late_refusal.watch(db, queued[0], row_id)
             elif _alert_has_channel(alert):
                 nobody = False  # tried, and a refusal may be a late answer
         except Exception as exc:
@@ -553,6 +542,36 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             db.rollback()
             log.warning("alert failed for user %s: %s", user_id, exc)
     return nobody
+
+
+def tell_one(
+    db: Session, alert: FavoriteAlert, alert_type: str, content: AlertContent, body: str
+) -> str | None:
+    """Send one person one alert and write it down; the channel it went out on,
+    `alert_waiting.WAITING` for one that waits for a free day, or None."""
+    # Read before the send, which ends the transaction.
+    user_id, producer_id = cast(UUID, alert.user_id), cast(UUID, alert.producer_id)
+    producer_name = alert.producer.name if alert.producer else ""
+    queued: list[str] = []  # the WhatsApp message id, once Meta took it
+    channel = _send_once(
+        db, alert, alert_type, content, body, producer_name, queued.append
+    )
+    # Only a message that really went out is recorded (MEH-4467): a failed or a
+    # waiting one must not use up the business's week or be counted to the owner.
+    if channel is None or channel == alert_waiting.WAITING:
+        return channel
+    row_id = _record_alert_send(
+        db,
+        user_id,
+        producer_id,
+        channel,
+        alert_type,
+        content.post_id,
+        alert_late_refusal.fallback(content, body) if queued else None,
+    )
+    if queued:
+        alert_late_refusal.watch(db, queued[0], row_id)
+    return channel
 
 
 def _send_once(  # noqa: PLR0913 — one recipient's row and message
@@ -569,8 +588,13 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
     MEH-4467: WhatsApp first for a person who switched it on for this business
     (she verified a phone for it, and a push that "went out" may never be
     seen); the browser for everyone else, and when WhatsApp did not take it.
+    A phone gets one marketing WhatsApp a day from all businesses together:
+    after it, the browser, and with no browser the alert waits for a morning.
     """
-    if _alert_whatsapp_reachable(alert):
+    on_whatsapp = _alert_whatsapp_reachable(alert)
+    phone = str(alert.user.phone) if on_whatsapp else None
+    day_is_free = on_whatsapp and marketing_whatsapp.take(db, phone, alert_type)
+    if day_is_free:
         try:
             if _send_whatsapp_alert(
                 alert.user.phone,
@@ -588,8 +612,12 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
             log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+        marketing_whatsapp.release(db, phone)
     if alert.push_subscription and push_alert(db, alert, alert_type, content, body):
         return _CHANNEL_PUSH
+    if on_whatsapp and not day_is_free:
+        if alert_waiting.hold(db, alert, alert_type, content, body):
+            return alert_waiting.WAITING
     return None
 
 

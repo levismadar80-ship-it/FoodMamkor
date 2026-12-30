@@ -1489,3 +1489,16 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+marketing_whatsapp_days.created_at	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.day	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.kind	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.phone_hash	messages	keyed hash: which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.updated_at	messages	which phone already got a marketing WhatsApp today
+waiting_alerts.alert_type	technical	a follower's alert that waits for a free morning
+waiting_alerts.content	technical	a follower's alert that waits for a free morning
+waiting_alerts.created_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.id	technical	a follower's alert that waits for a free morning
+waiting_alerts.post_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.producer_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.updated_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.user_id	technical	a follower's alert that waits for a free morning

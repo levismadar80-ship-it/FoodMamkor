@@ -107,6 +107,9 @@ from app.models.holiday_hours import HolidayHoursReminder
 # 1500-line cap); the package import runs before any `from app.models.models`.
 from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 
+# MEH-4467: registered here for the same reason.
+import app.models.alert_waiting  # noqa: E402,F401
+
 # MEH-3506: registered here for the same reason.
 from app.models.producer_faqs import ProducerFaq  # noqa: E402,F401
 import app.models.unanswered_topics  # noqa: E402,F401

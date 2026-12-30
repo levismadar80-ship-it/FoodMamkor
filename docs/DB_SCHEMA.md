@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1483 columns.
+115 tables, 1496 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -67,6 +67,7 @@
 | `home_products` | 31 | users |
 | `inbound_messages` | 11 | — |
 | `kashrut_badge_requests` | 11 | producers, users |
+| `marketing_whatsapp_days` | 5 | — |
 | `newsletter_past_consents` | 7 | — |
 | `newsletter_subscribers` | 8 | — |
 | `oauth_grants` | 23 | producers, users |
@@ -132,6 +133,7 @@
 | `static_pages` | 5 | — |
 | `user_phone_otp_tokens` | 10 | users |
 | `users` | 32 | producers |
+| `waiting_alerts` | 8 | producer_posts, producers, users |
 
 ### `admin_audit_log`
 
@@ -1309,6 +1311,16 @@
 
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
 - `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
+
+### `marketing_whatsapp_days`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `phone_hash` | `CHAR(64)` | NOT NULL |  | PK | messages |
+| `day` | `DATE` | NOT NULL |  | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | messages |
 
 ### `newsletter_past_consents`
 
@@ -3215,4 +3227,26 @@
 - `ix_users_last_active_at` (last_active_at)
 - `ix_users_producer_id` (producer_id)
 - `ix_users_reset_token` (reset_token)
+
+### `waiting_alerts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `post_id` | `UUID` | yes |  | FK → `producer_posts.id` ON DELETE CASCADE | technical |
+| `alert_type` | `VARCHAR(40)` | NOT NULL |  |  | technical |
+| `content` | `JSONB` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**UNIQUE**
+
+- `uq_waiting_alerts_user_producer`: (user_id, producer_id)
+
+**Indexes**
+
+- `ix_waiting_alerts_post_id` (post_id)
+- `ix_waiting_alerts_producer_id` (producer_id)
 <!-- END GENERATED -->

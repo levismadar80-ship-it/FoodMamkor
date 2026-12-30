@@ -272,7 +272,7 @@ def _break_the_read(monkeypatch):
     def down(*a, **k):
         raise RuntimeError("database down")
 
-    monkeypatch.setattr(alerts_router, "_opted_in_alerts", down)
+    monkeypatch.setattr(alerts_router, "opted_in_alerts", down)
 
 
 @pytest.mark.parametrize(

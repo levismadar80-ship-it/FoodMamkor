@@ -309,12 +309,16 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
 def run_held_post_alerts() -> None:
     """Send the alerts of updates posted at night, on Shabbat or a holiday."""
     from app.database import SessionLocal
+    from app.services.alert_waiting import send_waiting
 
     # An alert a stopped server missed on Friday must not go out on Shabbat.
     if alert_hold_until(utc_now()) is not None:
         return
     db = SessionLocal()
     try:
+        # Those that waited from before go first, or a new update would take
+        # the customer's one WhatsApp of the day every morning.
+        log.info("[POST-ALERTS] waiting alerts sent: %s", send_waiting(db))
         log.info("[POST-ALERTS] held alerts sent: %s", send_held_alerts(db))
     except Exception as exc:
         capture_background_exception(exc, task="held_post_alerts")

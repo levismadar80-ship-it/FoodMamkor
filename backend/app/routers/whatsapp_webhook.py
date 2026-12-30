@@ -48,7 +48,7 @@ from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.routers.alerts import resume_from_tap, stop_from_tap
-from app.services import alert_late_refusal, order_destination_verify
+from app.services import alert_late_refusal, alert_reply, order_destination_verify
 from app.services import product_order_arrival
 from app.services import whatsapp_template_alerts
 from app.services.user_phone_verify import TAP_BODY
@@ -392,6 +392,7 @@ def _process_messages(
             _maybe_verify_order_destination(db, message)
             _maybe_confirm_arrival(db, message)
             _maybe_stop_one_business(db, message)
+            _maybe_answer_alert_reply(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -532,6 +533,16 @@ def _maybe_stop_one_business(db: Session, message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] stop-updates tap failed: %s", exc)
+
+
+def _maybe_answer_alert_reply(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: her question to a business, written under its update. Fail-open."""
+    try:
+        if alert_reply.answer(db, message) == "answered":
+            logger.info("[WEBHOOK] a reply to an update was pointed to its business")
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] alert reply failed: %s", exc)
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:
