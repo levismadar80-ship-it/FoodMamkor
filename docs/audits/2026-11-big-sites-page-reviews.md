@@ -47,11 +47,25 @@ the index.
 | MCP docs | `/mcp` | MEH-2109. A developer page, not a shopper page, so the models are the documentation pages of companies with a public MCP server: Stripe ([docs.stripe.com/mcp](https://docs.stripe.com/mcp)), Notion ([common MCP clients](https://developers.notion.com/guides/mcp/common-mcp-clients.md)), Intercom ([MCP connectors](https://www.intercom.com/help/en/articles/11461635-add-mcp-connectors-for-popular-apps-or-custom-mcps)), Linear ([connect MCP servers](https://linear.app/docs/connect-mcp-servers)). All four give the server URL first, then per-client steps, then the tools and what data they touch. Ours does the same in the legal pages' shell, in Hebrew and English. No nav or footer link: it is reached from the connector directories, the agent catalogs and the sitemap. Post-launch: none. Screenshots in the PR |
 | Holiday page | `/producers/holiday/[holidaySlug]` | MEH-4285. Google advises one URL for a recurring season, reused every year, so links and ranking carry over ([SEJ: one URL for seasonal content](https://www.searchenginejournal.com/google-recommends-using-one-url-for-all-seasonal-content/280445/), [SEJ: permanent Black Friday URLs](https://www.searchenginejournal.com/google-recommends-permanent-urls-for-black-friday-pages/386384/)); Etsy keeps standing editorial holiday pages ([Editors' Picks](https://www.etsy.com/featured)). Ours: the shelf's heading and tagline as H1 and intro, the next date of the holiday, the category's businesses, a link to the full category. Live all year; under 3 businesses it is noindex and out of the sitemap, at 0 an empty state. Entry: the homepage holiday shelf's link. Post-launch: none |
 | Join by business type | `/join/for/[type]` | MEH-4619. Square, Shopify and Toast each keep one sign-up page per kind of food seller, in that seller's words, with the same sign-up button ([Square: bakery](https://squareup.com/us/en/restaurants/bakery), [Shopify: sell baked goods](https://www.shopify.com/sell/baked-goods), [Toast: cafe and bakery](https://pos.toasttab.com/restaurant-pos/cafe-bakery)). Ours: six types Sapir picked (21/12): what a page here gives that type, its own FAQ, the type's recently approved businesses, and the one /join form. Entry: a row of type links on /join and the sitemap. Post-launch: none |
+| Workshop | `/experiences/[id]` | 30/12/2026, layout only, from the code and phone screenshots of 24/12, big sites from search summaries. Compared with [an Airbnb experience](https://www.airbnb.com/experiences/161021), [a Cozymeal class](https://www.cozymeal.com/cooking-class/61301/healthy-mediterranean-feast) and [Eventbrite's refund policy](https://www.eventbrite.com/help/en-us/articles/130304/how-to-set-a-refund-policy/). Missing on the page: the cancellation rule (shown only inside the sign-up form of a paid workshop, `components/RegistrationCta.jsx`), allergens and what is included (no fields), the business's rating, a «more» row at the end. Waits for Sapir's choice |
+| Group buy | `/group-buys/[id]` | 30/12/2026, layout only, from the code and phone screenshots of 24/12, big sites from search summaries. Missing: the business's rating, a «more» row at the end. Waits for Sapir's choice |
+| Surprise bag | `/rescue/[offerId]` | 30/12/2026, layout only, from the code and phone screenshots of 24/12, big sites from search summaries. The most complete of the four; missing only a «more» row at the end. Waits for Sapir's choice |
+| Region | `/producers/region/[region]` | 30/12/2026, layout only, from the code. The map button opens the whole country; `/producers/[category]/[region]` keeps the category and drops the region. `/map` takes no region parameter. Waits for Sapir's choice |
+| Cart, my orders | `/cart`, `/my-orders` | 30/12/2026, layout only, from the code and phone screenshots of 24/12, big sites from search summaries, against the [Medusa starter](https://github.com/medusajs/nextjs-starter-medusa) (MIT). Cart: no gap. A my-orders row shows no total and no order number; after the pause on new order features |
+| Help | `/help`, `/help/cancel` | 30/12/2026, layout only, from the code. No gap |
+| Categories, shared favorites | `/categories`, `/producers/[category]`, `/favorites/shared/[token]` | 30/12/2026, layout only, from the code. No gap |
 
 ## Not yet reviewed
 
-None as of 14/11/2026: every route outside the out-of-scope list has a row
-above. A new page gets its row in the PR that adds it (rule 37b).
+As of 30/12/2026, routes with no row above. A new page gets its row in the PR
+that adds it (rule 37b).
 
-**Out of scope:** `/terms`, `/privacy`, `/accessibility` (legal text) ·
+- Joining: `/join/check`, `/join/compare`, `/join/group-buys`, `/join/orders`,
+  `/join/pricing`, `/join/rescue`, `/join/tools`, `/staff-invite`.
+- Opened from a link: `/c/[token]`, `/v/[token]`, `/draft-preview/[token]`,
+  `/order/handover`, `/order-destinations/verify`, `/holiday-hours/confirm`,
+  `/freshness/confirm`, `/oauth/authorize`, the `/unsubscribe` pages.
+- `/producers/season` is changing in PR #8436; compare it once that lands.
+
+**Out of scope:** `/terms`, `/terms/business`, `/privacy`, `/accessibility` (legal text) ·
 `/admin/**` (Sapir only) · `/dev/components`.
