@@ -146,8 +146,8 @@ function useBadgesThatFit(lineRef, earned, hasLead) {
  * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
  * @param {{ line: { text: string, closed: boolean } | null }} props
  */
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null, statedBadges?: string[] }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges) */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null, statedBadges = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null, statedBadges?: string[], statedCategory?: number | string }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges). `statedCategory`: the same for the id of the category the title names; a card whose own category is another one still says it */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null, statedBadges = undefined, statedCategory = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const locale = useLocale();
@@ -654,7 +654,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           blank (docs/DESIGN.md «Business cards are one size»). No price here
           (MEH-1210). */}
       <div className="min-w-0 px-2.5 py-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body" data-row-card-body="">
-        <CardWords producer={producer} href={producerHref} linkProps={intent} leadText={leadText} distanceLabel={distanceLabel} highlightQuery={highlightQuery} />
+        <CardWords producer={producer} href={producerHref} linkProps={intent} leadText={leadText} distanceLabel={distanceLabel} highlightQuery={highlightQuery} statedCategory={statedCategory} />
         <div className="border-t border-border pt-1.5 empty:border-transparent [container-type:inline-size]" data-testid="card-logistics" data-card-details="">
           <CardFulfillmentLine producer={producer} t={t} tMap={tMap} fee={cardFee} freeAbove={freeAbove} />
         </div>

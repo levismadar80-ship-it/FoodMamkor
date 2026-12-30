@@ -97,11 +97,10 @@ def build_rows() -> list[tuple[str, str, list[str], str]]:
 
 def render() -> str:
     rows = build_rows()
-    one = sum(1 for r in rows if len(r[2]) == 1)
+    # No totals line: two PRs that each add one write the same new total, git
+    # sees no conflict, and the merge-queue batch is red (30/12/2026).
     lines = [
         BEGIN,
-        "",
-        f"{len(rows)} send sites · {one} on a single channel.",
         "",
         "| קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |",
         "|---|---|---|---|",

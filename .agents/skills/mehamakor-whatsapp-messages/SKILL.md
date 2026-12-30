@@ -5,6 +5,10 @@ description: "Use before writing or changing a WhatsApp message the site sends (
 
 # WhatsApp messages the site sends
 
+A message about the person's own order follows «The shape». A message that
+tells customers about a business's news or offer (category MARKETING) follows
+«A marketing message» first: the order shape makes it sound official.
+
 Meta approves every template by hand, and a changed word is a new submission.
 So the wording is right before Sapir sees it, and all changes go in one batch.
 Whether a message should exist, and on which channel, is decided first by
@@ -22,6 +26,24 @@ Whether a message should exist, and on which channel, is decided first by
    most.
 
 A one-time code has Meta's own fixed text and a copy button, with no link.
+
+## A marketing message
+
+In this order, before the first wording is written:
+
+1. **Read real ones.** At least five messages that businesses like ours sent to
+   their customers: what Sapir sent, WhatsApp groups, other sites. Note the
+   first words and the last line. Never copy their names or numbers to the repo.
+2. **Run `copywriting`,** then `hebrew-content-writer`. Say in the reply that
+   both ran.
+3. **Open with the news itself,** in the words a business would use («השבוע
+   אצל …», the product, the closing hour). Never «יש עדכון חדש».
+4. **One sentence, one action.** The last line leads to the button and to
+   nothing else.
+5. **The law and Meta's rules come last,** as a check on a wording that already
+   sounds like a person. What they add stays as short as it can be.
+6. **Show Sapir two whole messages** as they look on the phone, with a
+   recommendation, not one sentence at a time.
 
 ## Say each thing once
 
@@ -52,6 +74,13 @@ A button that opens an order is tried with one real test message first.
 
 ## Gotchas
 
+- 30/12/2026: Sapir turned down the wording of the update alert again and again
+  («למה צריך את כל הרשמי»). It was written from the law and Meta's rules, with
+  no real message beside it and without `copywriting`, because this skill spoke
+  only of order messages.
+- The checker before 30/12/2026 (PR 8440) read only its standard input: given a
+  file name on an old branch it checked an empty text and printed `OK`. Trust
+  only the line `N templates, 0 problems`.
 - Reply buttons and a link button in one message: several guides say WhatsApp on
   a computer does not show it, one says it does, and Meta's page is blocked here
   (30/12/2026). Open one real test message on a computer before relying on it.

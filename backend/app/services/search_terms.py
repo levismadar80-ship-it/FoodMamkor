@@ -38,6 +38,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import ProducerSearchTermMonthly
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today
 
 TERM_MAX = 60
@@ -156,6 +157,8 @@ def _month_terms(db: Session, producer_id: UUID, month: date) -> list[dict[str, 
         .filter(
             ProducerSearchTermMonthly.producer_id == producer_id,
             ProducerSearchTermMonthly.month == month,
+            # A month that began before the clean start mixes both.
+            counted_day(ProducerSearchTermMonthly.month),
         )
         .order_by(
             ProducerSearchTermMonthly.shown.desc(), ProducerSearchTermMonthly.term

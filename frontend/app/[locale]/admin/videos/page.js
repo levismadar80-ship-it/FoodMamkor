@@ -3,7 +3,8 @@
 
 /**
  * Module:   admin/videos/page
- * Purpose:  The video review queue (MEH-339): each business's new link beside
+ * Purpose:  The videos sent before 30/12/2026, when a new link stopped waiting
+ *           for approval (Sapir). MEH-339: each business's waiting link beside
  *           the one on its page now, a player to check it plays, a short
  *           checklist, approve or reject with a reason.
  * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve

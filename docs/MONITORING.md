@@ -2,7 +2,7 @@
 
 > Defense-in-depth alongside Sentry. Sentry catches exceptions in code that ran; synthetic monitoring catches the case where code did not run at all (host down, DNS dead, certificate expired, free-tier dyno cold-stalled). Pair both.
 
-This file is a setup runbook for Smadar. Claude Code does not own the UptimeRobot dashboard — the setup is manual UI clicks, documented here so the steps are reproducible if the account is ever reset.
+This file is a setup runbook for Sapir. Claude Code does not own the UptimeRobot dashboard — the setup is manual UI clicks, documented here so the steps are reproducible if the account is ever reset.
 
 ---
 
@@ -91,11 +91,11 @@ Cap each branch at 5 steps per `<constraints>` in MEH-563.
 2. Check deploy logs for the last 10 minutes — look for OOM, crash loop, or failed deploy.
 3. If logs show OOM or crash loop: redeploy the previous green commit (Settings → Deployments → ⋯ → Redeploy).
 4. If logs are clean but health still 503: check Railway status page (<https://status.railway.com>) — could be platform-wide.
-5. If platform is healthy and our service is broken: open a SEV-1 in Linear (see `docs/BUG_SEVERITY.md`), tag Smadar.
+5. If platform is healthy and our service is broken: open a SEV-1 in Linear (see `docs/BUG_SEVERITY.md`), tag Sapir.
 
 ### Alert: monitor 2 (`backend-producers`) DOWN, monitor 1 GREEN
 1. DB-side problem (Railway Postgres or query path). Health endpoint does not touch the DB; producers does.
-2. `railway logs -s postgres` (from Smadar's terminal — Claude Code is denied this; see `.claude/rules/security.md`).
+2. `railway logs -s postgres` (from Sapir's terminal — Claude Code is denied this; see `.claude/rules/security.md`).
 3. Check Railway Postgres metrics for connection saturation, disk-full, lock contention.
 4. If DB is healthy: the query itself is broken — open Linear ticket with the failing URL.
 5. Severity: SEV-2 (subset of routes broken, login still works) per `docs/BUG_SEVERITY.md`.
@@ -168,4 +168,4 @@ workflow closes it.
 - `.claude/rules/observability.md` — dashboard-receipt protocol for **events that did fire**; this doc handles the **events that didn't fire** case.
 - `docs/BUG_SEVERITY.md` — SEV-1..SEV-4 SLAs referenced in §6.
 - `docs/SECURITY.md` — TRAP 9 baseline + cert / TLS handling.
-- `.claude/rules/security.md` — deny-list for production commands (the runbook above only references commands Smadar runs from her own terminal).
+- `.claude/rules/security.md` — deny-list for production commands (the runbook above only references commands Sapir runs from her own terminal).

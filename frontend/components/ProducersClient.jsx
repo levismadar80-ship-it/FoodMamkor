@@ -1397,6 +1397,7 @@ export default function ProducersClient({
               <div className="relative">
                 <ProducerCard
                   producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
+                  statedCategory={!searchQ && categoryFilter.length === 1 ? categoryFilter[0] : undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}

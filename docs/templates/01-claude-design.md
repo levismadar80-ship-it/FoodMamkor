@@ -64,9 +64,9 @@ LOCKED — do not deviate without explicit approval:
 Colors:
 - primary: #2e6853 (deep green)
 - background: #FBF8F2 (warm cream — NOT default Opus cream)
-- accent gold: #896714
-- text dark: #1C1A17
-- text muted: #6b6b6b
+- accent: #785A12 (gold: small labels and highlights, never a price)
+- text: #1C1A17
+- muted: #545048
 
 Typography:
 - Rubik for every text role, headlines at 700 (details: docs/DESIGN.md → typography)
@@ -239,7 +239,7 @@ NOT in scope: backend changes, new endpoints.
 </task>
 
 <brand_lock>
-[as above — primary #2e6853, bg #FBF8F2, etc.]
+[as above — primary #2e6853, background #FBF8F2, etc.]
 </brand_lock>
 
 <page_must_include>

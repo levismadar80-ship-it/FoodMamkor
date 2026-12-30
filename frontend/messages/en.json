@@ -586,6 +586,7 @@
       "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
+      "invalid_instagram": "This Instagram username is not valid. Example: {example}",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person for a removed date. They will get an email.} other {Saving cancels the sign-ups of # people for a removed date. They will get an email.}}",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
@@ -4985,10 +4986,10 @@
           ]
         },
         "videos": {
-          "q": "How do I approve a business's video?",
+          "q": "How do I remove a business's video?",
           "steps": [
-            "Each row shows the new video beside the one on the page now. A YouTube video plays here; Instagram and Facebook open in a new tab.",
-            "«Approve» puts it on the page at once. «Reject» needs a reason, which is emailed to the owner. The previous video stays on the page."
+            "In the morning email, open the link to the business's edit page, and there, under the photos, press «Remove the video». The edit page also opens from «Businesses». A video a business adds is on its page at once.",
+            "A video sent before 30.12.2026 and not approved yet is not on the page. It is under «Videos»: «Approve» puts it on the page, and «Reject» needs a reason, which is emailed to the business."
           ]
         }
       }
@@ -9971,6 +9972,7 @@
         "last_7d": "7 days",
         "last_30d": "30 days",
         "total": "All time",
+        "counted_since": "Views and clicks here are counted from {date}",
         "compare": {
           "up": "<num>+{percent, number}%</num> vs {span}",
           "down": "<num>−{percent, number}%</num> vs {span}",
@@ -10905,7 +10907,7 @@
         "input_label": "Video link",
         "replace_label": "Link to a different video",
         "hint": "From YouTube, Instagram or Facebook. Up to a minute and a half is best.",
-        "submit": "Send for approval",
+        "submit": "Save video",
         "remove": "Remove the video",
         "live_label": "In your shop now",
         "pending_label": "Waiting for approval",
@@ -10914,11 +10916,11 @@
         "rejected": "Your last video wasn't approved: {reason}",
         "broken": "The video is no longer available at its source (deleted or hidden), so it isn't shown in your shop. You can send a new link.",
         "rights": "Send only your own video that you're allowed to show. A video with children or customers in it needs their consent.",
-        "sent": "The link was sent for approval.",
+        "sent": "The video was added to your shop.",
         "removed": "The video was removed from your shop.",
         "save_error": "Saving failed. Try again.",
         "load_error": "We couldn't load your video details.",
-        "remove_confirm_live": "The video will come off the shop, and a new one will need approval again.",
+        "remove_confirm_live": "The video will come off your shop. You can add another one at any time.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel",
@@ -14404,6 +14406,7 @@
     "guide_title": "How to open or update a Google profile",
     "step_1": "Go to Google Business Profile, and open a profile for your business or verify one that already exists.",
     "step_2": "In the «Website» field, paste the link to your shop on Mehamakor.",
+    "step_order_link": "Taking orders on Mehamakor? Add the same link under «Food ordering» too, if the option appears.",
     "step_3": "Check that the name, phone and opening hours match your shop here.",
     "open_google": "Open Google Business Profile",
     "copy_link": "Copy the link to your shop",
@@ -14595,7 +14598,7 @@
         "delete_faq": "Delete a question and answer",
         "publish_update": "Post a new update on the shop page",
         "delete_update": "Delete an update from the shop page",
-        "set_page_video": "Send a video for Mehamakor to check before it is on the shop page",
+        "set_page_video": "Add a video to the shop page",
         "set_page_video_remove": "Remove the video from the shop page",
         "save_sections": "Update the product sections (names, order and hours)",
         "save_sections_remove": "Delete a product section (its products stay in the shop)",

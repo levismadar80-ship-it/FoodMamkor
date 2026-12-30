@@ -649,7 +649,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
           not moved. */}
       {!busy && !(datasetEmpty && isExp) && (
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
+        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 empty:hidden" data-testid="events-add-footer">
           {/* MEH-3969: owner → the dashboard form; anyone else → a short
               dialog to business sign-up. */}
           <HostAddCta
@@ -658,7 +658,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             variant="text"
             size="sm"
             testId="events-add-cta"
-            className="min-w-0 hover:underline"
+            /* -ms-3: the words start where the rows above start. */
+            className="-ms-3 min-w-0 hover:underline"
             /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
             trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
           >

@@ -235,14 +235,15 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           the list loads or failed, for the same layout-shift reason as on
           /events (MEH-3809): drawn with the rows, it is inserted, not moved. */}
       {!loading && !error && (
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="group-buys-add-footer">
+        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 empty:hidden" data-testid="group-buys-add-footer">
           <HostAddCta
             href="/producer/dashboard/group-buys"
             guestHref={GROUP_BUYS_GUIDE_PATH}
             variant="text"
             size="sm"
             testId="group-buys-add-cta"
-            className="min-w-0 hover:underline"
+            /* -ms-3: the words start where the rows above start. */
+            className="-ms-3 min-w-0 hover:underline"
             trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
           >
             {t("add_cta")}
