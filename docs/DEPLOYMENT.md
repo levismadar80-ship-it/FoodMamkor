@@ -663,6 +663,7 @@ AI fails open: chat, moderation, bio writing, menu reading and risk scoring go "
 WhatsApp and email fail open: a dead key makes `send_*` return False and log an ERROR, and no business is told its order never arrived. `GET /api/health/whatsapp` reads our own phone-number object from Graph (`?fields=id`), and `GET /api/health/email` lists Resend domains. Neither sends anything. Each is cached 10 minutes per process, and a failure goes to Sentry once per code.
 
 - `200 {"status":"ok"}` — the key works. `200 {"status":"disabled"}` — not configured, outside production only.
+- `200 code=version_moved` (WhatsApp only) — Meta retired the version in `WHATSAPP_API_VERSION` and answers with `served`. Messages still go out. Move the variable to a current version and test a send.
 - `503 code=missing_config` — production is missing `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`, or `RESEND_API_KEY`. Set it in Railway.
 - `503 code=token_invalid` — the token expired or was revoked (Graph code 190; Resend 401/403). Issue a new system-user token in Meta Business Manager, or a new Resend key, and replace it in Railway.
 - `503 code=graph_<n>` / `http_<n>` / `graph_unknown` / `not_json` / an exception name — the provider answered something else, or did not answer. Check status.fb.com or resend-status.com first.

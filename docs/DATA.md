@@ -4377,6 +4377,8 @@ GET /health/whatsapp             public, 10/min — does Meta still accept the W
                                  ONE read of our phone-number object (Graph GET /{phone_number_id}
                                  ?fields=id). Sends no message. Cached 10 min per process.
                                    200 {"status":"ok"}
+                                   200 {"status":"ok","code":"version_moved","asked","served"}  Meta
+                                        retired our API version and answers with another; also in Sentry
                                    200 {"status":"disabled"}   not configured, outside production
                                    503 {"status":"error","http":<code|null>,"code":"missing_config"
                                         (production only)|"token_invalid" (Graph 190)|"graph_<n>"|
