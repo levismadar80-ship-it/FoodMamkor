@@ -298,7 +298,8 @@ export default function AboutProcessClient() {
               {verifiedTag}
               <span className="font-body-md text-sm leading-snug text-fg-muted">{t("matrix.groupA_doc")}</span>
             </div>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-3 py-4 md:grid-cols-3">
+            {/* rem columns: at double text size the names stand one under the other. */}
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-x-6 gap-y-3 py-4 md:grid-cols-3">
               {CATS_A.map(({ key, slug }) => (
                 <li key={key} data-testid="process-matrix-row" className="font-headline-md font-bold text-lg leading-tight text-text">
                   <CategoryWithIcon slug={slug}>{t(`matrix.catA.${key}`)}</CategoryWithIcon>
