@@ -207,7 +207,7 @@ describe("the status buttons", () => {
     renderCard();
     const cancel = screen.getByTestId("order-action-cancel");
     expect(cancel.className).toContain("text-danger-700");
-    expect(cancel.className).not.toContain("border-action-primary");
+    expect(cancel.className).not.toContain("quiet-fill");
     expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
   });
 });
