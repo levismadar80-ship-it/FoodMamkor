@@ -28,6 +28,8 @@ let ids = new Set();
 // anywhere drops the card at once. Rows with no created_at sort last.
 let rows = [];
 let loaded = false;
+// The saved businesses as they were when the list first loaded (29/12/2026).
+let idsAtLoad = /** @type {string[]} */ ([]);
 let loadingPromise = null;
 const listeners = new Set();
 // MEH-2743: bumped on logout; any response from before it is dropped (the
@@ -122,6 +124,7 @@ export function ensureFavoritesLoaded() {
       pendingLocal.clear();
       applyRows(res.data);
       loaded = true;
+      idsAtLoad = getFavoriteProducers().map((p) => String(p.id));
       syncStripHint();
       notify();
       // A heart tapped mid-load whose POST the server had not seen yet.
@@ -164,6 +167,15 @@ function applyRows(data) {
  */
 export function getFavoriteProducers() {
   return rows.filter((p) => ids.has(p.id));
+}
+
+/**
+ * What «צפית לאחרונה» leaves out, because the favorites row beside it shows it.
+ * From the first load and not live: a heart tapped on a recent card must not
+ * take that card away from under the finger.
+ */
+export function favoriteIdsAtLoad() {
+  return idsAtLoad;
 }
 
 /** @param {string | number} producerId */
@@ -257,6 +269,7 @@ function refreshRows(attempt = 1) {
 export function resetFavoritesCache() {
   ids = new Set();
   rows = [];
+  idsAtLoad = [];
   seenIds = new Set();
   pendingLocal.clear();
   refreshing = null;
