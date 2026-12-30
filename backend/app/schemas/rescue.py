@@ -233,6 +233,8 @@ class RescueReviewCreate(BaseModel):
     contents_tags: list[Annotated[str, Field(max_length=100)]] | None = Field(
         None, max_length=MAX_TAG_LIST
     )
+    # What was in the bag, in her words: for the business only, never public.
+    contents_text: str | None = Field(default=None, max_length=120)
     photo_url: str | None = Field(default=None, max_length=500)
     # MEH-4242: the same 500 as the review form, so the business review never
     # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
@@ -243,6 +245,11 @@ class RescueReviewCreate(BaseModel):
     # The form told her that the business sees the rating, without her name
     # (MEH-4467). Left out: a page from before that text.
     owner_sees: bool = False
+
+    @field_validator("contents_text")
+    @classmethod
+    def _clean_contents_text(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=120) or None
 
 
 class RescueReviewOut(BaseModel):
@@ -589,8 +596,8 @@ class RescueOwnerHistoryOut(BaseModel):
 
 class RescueRatingsOut(BaseModel):
     """What buyers said of this business's bags, summed (MEH-4467). Only
-    ratings whose buyer was told that the business sees them. No names, no
-    dates and no words. With one rating the sum is that rating, and a business
+    ratings whose buyer was told that the business sees them. No names and no
+    dates. `written` is the latest ten texts on what was in the bag. With one rating the sum is that rating, and a business
     that handed over one bag can guess whose: the form says «without your
     name», not that it cannot be guessed."""
 
@@ -598,6 +605,7 @@ class RescueRatingsOut(BaseModel):
     average: float | None = None
     counts: dict[str, int]
     contents: dict[str, int]
+    written: list[str]
 
 
 class RescueDonatedIn(BaseModel):

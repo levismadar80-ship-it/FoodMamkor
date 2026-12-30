@@ -3,9 +3,9 @@
 /**
  * Module:   RescueRatings
  * Purpose:  How buyers rated this business's bags: the average, how many gave
- *           each number of stars, and what they ticked as in the bag.
- * Does NOT: name a buyer or show a single rating; the server sends sums only,
- *           of ratings whose buyer was told that the business sees them. No
+ *           each number of stars, what they ticked as in the bag, and the latest texts on it.
+ * Does NOT: name a buyer or show a single rating; the server sends sums and
+ *           texts only, of ratings whose buyer was told that the business sees them. No
  *           ratings yet: nothing is shown.
  * Related:  backend GET /producers/me/rescue/ratings · components/rescue/RescueReview.jsx
  * History:  MEH-4467 (creation)
@@ -21,7 +21,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import RatingCompact from "@/components/ui/RatingCompact";
 import RatingDistribution from "@/components/ui/RatingDistribution";
 
-/** @typedef {{ count: number, average?: number | null, counts: Record<string, number>, contents: Record<string, number> }} BagRatings */
+/** @typedef {{ count: number, average?: number | null, counts: Record<string, number>, contents: Record<string, number>, written?: string[] }} BagRatings */
 
 export default function RescueRatings() {
   const t = useTranslations("rescue");
@@ -47,6 +47,7 @@ export default function RescueRatings() {
   const rated = { reviews_count: ratings.count, avg_rating: ratings.average };
   const few = cardReviewCountOnly(rated);
   const contents = Object.entries(ratings.contents);
+  const written = ratings.written ?? [];
   return (
     <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-ratings">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -68,6 +69,14 @@ export default function RescueRatings() {
             list: contents.map(([tag, count]) => `${t(`review.tag.${tag}`)} (${count})`).join(", "),
           })}
         </p>
+      )}
+      {written.length > 0 && (
+        <div className="text-sm text-text" data-testid="rescue-ratings-written">
+          <p>{t("dashboard.ratings.written")}</p>
+          <ul className="list-disc ps-5">
+            {written.map((text, i) => <li key={i} dir="auto" className="break-words">{text}</li>)}
+          </ul>
+        </div>
       )}
       <p className="text-sm text-fg-muted">{t("dashboard.ratings.note")}</p>
     </section>

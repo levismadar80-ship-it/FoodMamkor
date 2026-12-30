@@ -120,10 +120,18 @@ describe("a rating that goes on the business page", () => {
 it("a rating that stays with the bag asks for no text or photo, and says so", async () => {
   render(<RescueReview orderId="o1" goesPublic={false} />);
   expect(screen.getByTestId("rescue-review-public-note").textContent).toBe(he.rescue.review.private_note);
-  expect(screen.queryByTestId("rescue-review-contents-note")).toBeNull();
+  expect(screen.getByTestId("rescue-review-contents-note").textContent).toBe(he.rescue.review.contents_note);
   expect(screen.queryByTestId("rescue-review-comment")).toBeNull();
   expect(screen.queryByTestId("review-photo-picker")).toBeNull();
   fireEvent.click(screen.getByTestId("rescue-review-star-4"));
   send();
   await waitFor(() => expect(submitReview).toHaveBeenCalledWith("o1", { rating: 4, contents_tags: [], public: false, owner_sees: true }));
+});
+
+it.each([true, false])("what was in the bag in her own words is sent for the business (public: %s)", async (goesPublic) => {
+  render(<RescueReview orderId="o1" goesPublic={goesPublic} />);
+  fireEvent.click(screen.getByTestId("rescue-review-star-4"));
+  fireEvent.change(screen.getByLabelText(he.rescue.review.contents_text), { target: { value: " לחם שאור " } });
+  send();
+  await waitFor(() => expect(submitReview).toHaveBeenCalledWith("o1", { rating: 4, contents_tags: [], contents_text: "לחם שאור", public: goesPublic, owner_sees: true }));
 });

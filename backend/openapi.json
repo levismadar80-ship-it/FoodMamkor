@@ -38834,7 +38834,7 @@
         "type": "object"
       },
       "RescueRatingsOut": {
-        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names, no\ndates and no words. With one rating the sum is that rating, and a business\nthat handed over one bag can guess whose: the form says «without your\nname», not that it cannot be guessed.",
+        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names and no\ndates. `written` is the latest ten texts on what was in the bag. With one rating the sum is that rating, and a business\nthat handed over one bag can guess whose: the form says «without your\nname», not that it cannot be guessed.",
         "properties": {
           "average": {
             "anyOf": [
@@ -38864,12 +38864,20 @@
             },
             "title": "Counts",
             "type": "object"
+          },
+          "written": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Written",
+            "type": "array"
           }
         },
         "required": [
           "count",
           "counts",
-          "contents"
+          "contents",
+          "written"
         ],
         "title": "RescueRatingsOut",
         "type": "object"
@@ -38904,6 +38912,18 @@
               }
             ],
             "title": "Contents Tags"
+          },
+          "contents_text": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contents Text"
           },
           "owner_sees": {
             "default": false,
@@ -65609,7 +65629,7 @@
     },
     "/producers/me/rescue/ratings": {
       "get": {
-        "description": "MEH-4467: how buyers rated this business's bags. Sums only; no buyer.",
+        "description": "MEH-4467: how buyers rated this business's bags: sums, and the\nlatest texts on what was in them. No buyer.",
         "operationId": "list_my_bag_ratings_producers_me_rescue_ratings_get",
         "responses": {
           "200": {

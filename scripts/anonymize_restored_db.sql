@@ -167,6 +167,7 @@ UPDATE billing_receipts SET
     document_url = 'https://example.com/receipt';
 
 UPDATE rescue_reviews SET
+    contents_text = NULL,
     photo_url = NULL;
 
 -- A hidden or flagged review was never public; a published one is.

@@ -8,7 +8,9 @@ MEH-4467. The form used to say that a rating outside the business page «stays
 with us». It now says that the business sees it without a name, and only a
 rating given under that text may be counted for the business.
 
-Expand-only (ADR-007): one nullable column with no default, no foreign key and
+`contents_text` is what she wrote, in her own words, was in the bag.
+
+Expand-only (ADR-007): two nullable columns with no default, no foreign key and
 no index. No row is changed: NULL means the buyer was not told, and that rating
 is never shown to the business.
 """
@@ -26,8 +28,14 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
-    op.add_column("rescue_reviews", sa.Column("owner_sees", sa.Boolean(), nullable=True))
+    op.add_column(
+        "rescue_reviews", sa.Column("owner_sees", sa.Boolean(), nullable=True)
+    )
+    op.add_column(
+        "rescue_reviews", sa.Column("contents_text", sa.String(120), nullable=True)
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("rescue_reviews", "contents_text")
     op.drop_column("rescue_reviews", "owner_sees")

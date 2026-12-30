@@ -355,6 +355,8 @@ class RescueReview(UpdatedAt, Base):
     # MEH-4467: the form told her that the business sees this rating without
     # her name. NULL = she was told it «stays with us»; never show it.
     owner_sees = Column(Boolean, nullable=True)
+    # MEH-4467: what was in the bag, in her words. For the business only.
+    contents_text = Column(String(120), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     order = relationship("RescueOrder", back_populates="review")

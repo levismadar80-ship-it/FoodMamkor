@@ -69,7 +69,8 @@ def list_my_bag_ratings(
     current_user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> RescueRatingsOut | dict[str, Any]:
-    """MEH-4467: how buyers rated this business's bags. Sums only; no buyer."""
+    """MEH-4467: how buyers rated this business's bags: sums, and the
+    latest texts on what was in them. No buyer."""
     if not current_user.producer_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

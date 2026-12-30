@@ -7266,7 +7266,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it. The rating and tags of a surprise bag are shown to the business in a summary, without your name. Reports about businesses: the kind of problem and what you wrote, and if you are signed in, also the account you reported from. If you left an email, it reaches us only in an email message, so that we can answer you."
+            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it. The rating of a surprise bag, and what you ticked or wrote was in it, are shown to the business without your name. Reports about businesses: the kind of problem and what you wrote, and if you are signed in, also the account you reported from. If you left an email, it reaches us only in an email message, so that we can answer you."
           },
           "favorites_share": {
             "label": "Sharing your favorites:",
@@ -12506,7 +12506,8 @@
       "title": "How was the bag?",
       "star": "{n} out of 5",
       "public_note": "Your rating, words and photo will appear on the business page, with your first name and the initial of your last name.",
-      "contents_note": "The business sees what you ticked, without your name.",
+      "contents_note": "Only the business sees what you tick and write here, without your name.",
+      "contents_text": "Details, optional",
       "private_note": "This rating won't appear on the business page. The business will see it without your name.",
       "comment": "A few words, optional",
       "photo_hint": "One photo, optional",
@@ -12542,6 +12543,7 @@
         "title": "Bag ratings",
         "count": "{count, plural, one {1 rating} other {# ratings}}",
         "contents": "What was in the bags: {list}",
+        "written": "What buyers wrote was in the bags",
         "note": "Ratings are shown without names.",
         "load_failed": "We could not load the bag ratings."
       },

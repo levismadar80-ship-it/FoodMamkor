@@ -119,11 +119,12 @@ def tool_list_my_rescue_bags(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         raise ToolInputError("list_my_rescue_bags takes no arguments")
     _require(ctx, "business:read")
     _flag_gate()
+    ratings = business_bag_ratings(ctx.db, producer_id=ctx.session.producer.id)
+    # Buyers' own words were promised to the business alone, not to its AI app.
+    del ratings["written"]
     return {
         "rescue_bags": _todays_bags(ctx),
-        "bag_ratings": business_bag_ratings(
-            ctx.db, producer_id=ctx.session.producer.id
-        ),
+        "bag_ratings": ratings,
         "dashboard_url": site_url(_RESCUE_URL),
     }
 

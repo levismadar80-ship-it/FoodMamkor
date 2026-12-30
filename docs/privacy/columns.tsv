@@ -1099,6 +1099,7 @@ rescue_orders.status	orders	a surprise-bag reservation
 rescue_orders.user_id	orders	a surprise-bag reservation
 rescue_reviews.comment	ugc	a review of a surprise bag
 rescue_reviews.contents_tags	ugc	a review of a surprise bag
+rescue_reviews.contents_text	ugc	a review of a surprise bag
 rescue_reviews.created_at	ugc	a review of a surprise bag
 rescue_reviews.highlight_tags	ugc	a review of a surprise bag
 rescue_reviews.id	ugc	a review of a surprise bag

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1481 columns.
+113 tables, 1482 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -120,7 +120,7 @@
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
 | `rescue_orders` | 13 | rescue_offers, users |
-| `rescue_reviews` | 10 | rescue_orders |
+| `rescue_reviews` | 11 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 6 | producers |
 | `review_photos` | 7 | producer_reviews |
@@ -2951,6 +2951,7 @@
 | `photo_url` | `VARCHAR(500)` | yes |  |  | ugc |
 | `comment` | `TEXT` | yes |  |  | ugc |
 | `owner_sees` | `BOOLEAN` | yes |  |  | ugc |
+| `contents_text` | `VARCHAR(120)` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | ugc |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 

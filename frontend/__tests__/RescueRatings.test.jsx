@@ -32,16 +32,18 @@ describe("the owner's bag ratings", () => {
     expect(screen.queryByTestId("rescue-ratings-average")).toBeNull();
     expect(screen.getByLabelText("1 מתוך 5 · דירוג אחד")).toBeInTheDocument();
     expect(screen.queryByTestId("rescue-ratings-contents")).toBeNull();
+    expect(screen.queryByTestId("rescue-ratings-written")).toBeNull();
     expect(screen.getByText(text.note)).toBeInTheDocument();
   });
 
   it("many: the average, every star, and what was in the bags", async () => {
-    answer({ count: 12, average: 4.3, counts: counts({ 5: 8, 4: 3, 1: 1 }), contents: { bread: 9, pastry: 4 } });
+    answer({ count: 12, average: 4.3, counts: counts({ 5: 8, 4: 3, 1: 1 }), contents: { bread: 9, pastry: 4 }, written: ["לחם שאור", "שתי חלות"] });
     renderHe(<RescueRatings />);
     expect((await screen.findByTestId("rescue-ratings-average")).textContent).toContain("4.3 (12)");
     expect(screen.queryByTestId("rescue-ratings-few")).toBeNull();
     expect(screen.getByLabelText("5 מתוך 5 · 8 דירוגים")).toBeInTheDocument();
     expect(screen.getByTestId("rescue-ratings-contents").textContent).toBe("מה היה בסלים: לחם (9), מאפים (4)");
+    expect(screen.getAllByRole("listitem").slice(-2).map((li) => li.textContent)).toEqual(["לחם שאור", "שתי חלות"]);
   });
 
   it("a failed read says so, and the retry reads again", async () => {

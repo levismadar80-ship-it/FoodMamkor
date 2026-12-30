@@ -579,8 +579,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
-            "comment contents_tags",
-            "the business sees the ticks as sums, without a name; the words "
+            "comment contents_tags contents_text",
+            "the business sees the ticks as sums and what was written of the "
+            "contents, without a name; the words "
             "are public through the review writer, which checks them",
         ),
         d("gap", "photo_url", IMAGES_GAP),
@@ -889,6 +890,7 @@ SEEN_AT: dict[str, dict[str, str]] = {
     "POST /pricing/ai-fill-image": {"<file>": _NOT_KEPT},
     "POST /rescue/orders/{order_id}/review": {
         "contents_tags": "frontend/components/dashboard/RescueRatings.jsx::ratings.contents",
+        "contents_text": "frontend/components/dashboard/RescueRatings.jsx::ratings.written",
         "comment": "frontend/components/ReviewsSection.jsx::review.body",
     },
     "POST /events/{event_id}/registrations": _SIGN_UP,

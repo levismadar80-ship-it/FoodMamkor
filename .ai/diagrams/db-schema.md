@@ -1316,6 +1316,7 @@ erDiagram
         json highlight_tags "JSONB, nullable"
         string photo_url "nullable (500)"
         text comment "nullable; MEH-4242: only when no business review was written from it"
+        string contents_text "nullable (120); MEH-4467: what was in the bag in her words, for the business only"
         boolean owner_sees "MEH-4467: she was told that the business sees the rating; NULL = never shown to it"
         timestamp created_at
     }

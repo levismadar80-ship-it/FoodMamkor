@@ -826,9 +826,14 @@ def business_offer_history(
 def business_bag_ratings(db: Session, *, producer_id: Any) -> dict[str, Any]:
     """Every rating of this business's bags whose buyer was told that the
     business sees it (MEH-4467), as sums. A rating from before that text
-    (`owner_sees` NULL) is not counted: it was promised to stay with us."""
+    (`owner_sees` NULL) is not counted: it was promised to stay with us.
+    What buyers wrote was in the bag comes as text: the latest ten."""
     rows = (
-        db.query(RescueReview.rating, RescueReview.contents_tags)
+        db.query(
+            RescueReview.rating,
+            RescueReview.contents_tags,
+            RescueReview.contents_text,
+        )
         .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
         .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
         .join(
@@ -839,15 +844,17 @@ def business_bag_ratings(db: Session, *, producer_id: Any) -> dict[str, Any]:
             ProducerLocation.producer_id == producer_id,
             RescueReview.owner_sees.is_(True),
         )
+        .order_by(RescueReview.created_at.desc())
         .all()
     )
-    stars = Counter(rating for rating, _ in rows)
-    tags = Counter(tag for _, picked in rows for tag in set(picked or ()))
+    stars = Counter(rating for rating, _, _ in rows)
+    tags = Counter(tag for _, picked, _ in rows for tag in set(picked or ()))
     return {
         "count": len(rows),
-        "average": round(sum(r for r, _ in rows) / len(rows), 1) if rows else None,
+        "average": round(sum(r for r, _, _ in rows) / len(rows), 1) if rows else None,
         "counts": {str(n): stars[n] for n in range(5, 0, -1)},
         "contents": {tag: tags[tag] for tag in RESCUE_CONTENT_TAGS if tags[tag]},
+        "written": [text for _, _, text in rows if text][:10],
     }
 
 

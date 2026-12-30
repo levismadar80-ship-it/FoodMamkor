@@ -21,6 +21,7 @@ def test_no_ratings_is_a_zero_and_no_average(client, db, shop, rescue_on):
         "average": None,
         "counts": {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0},
         "contents": {},
+        "written": [],
     }
 
 
@@ -39,6 +40,7 @@ def test_sums_the_stars_and_the_known_tags(client, db, shop, rescue_on):
         "average": 3.3,
         "counts": {"5": 1, "4": 1, "3": 0, "2": 0, "1": 1},
         "contents": {"bread": 2, "pastry": 1},
+        "written": [],
     }
     assert "rate0" not in res.text and "חופשי" not in res.text
 
@@ -68,3 +70,46 @@ def test_only_its_own_bags_and_only_for_the_owner(client, db, shop, rescue_on):
     assert _get(client, stranger).json()["count"] == 0
     assert _get(client, buyer).status_code == 403
     assert client.get(URL).status_code == 401
+
+
+def test_what_she_wrote_was_in_the_bag_reaches_only_the_business(
+    client, db, shop, rescue_on
+):
+    for n, text in enumerate([" <b>לחם שאור</b> וזיתים ", "   ", "שתי חלות"]):
+        buyer, order = _handed_order(client, db, shop, f"wrote{n}@example.com")
+        r = _rate(client, buyer, order, contents_text=text, owner_sees=True)
+        assert r.status_code == 201, r.text
+    assert _get(client, shop["owner"]).json()["written"] == [
+        "שתי חלות",
+        "לחם שאור וזיתים",
+    ]
+    public = client.get(f"/producers/{shop['producer'].id}/reviews")
+    assert public.status_code == 200 and "חלות" not in public.text
+
+
+def test_a_text_longer_than_the_column_is_refused(client, db, shop, rescue_on):
+    buyer, order = _handed_order(client, db, shop, "long@example.com")
+    assert _rate(client, buyer, order, contents_text="א" * 121).status_code == 422
+
+
+def test_a_text_from_a_form_that_did_not_say_so_is_not_shown(
+    client, db, shop, rescue_on
+):
+    buyer, order = _handed_order(client, db, shop, "untold@example.com")
+    assert _rate(client, buyer, order, contents_text="חלה").status_code == 201
+    assert _get(client, shop["owner"]).json()["written"] == []
+
+
+def test_her_words_do_not_reach_the_owners_ai_app(client, db, shop, rescue_on):
+    from types import SimpleNamespace
+
+    from app.services import mcp_owner_rescue
+
+    buyer, order = _handed_order(client, db, shop, "ai-app@example.com")
+    r = _rate(client, buyer, order, contents_text="לחם שאור", owner_sees=True)
+    assert r.status_code == 201, r.text
+    session = SimpleNamespace(producer=shop["producer"], has_scope=lambda _: True)
+    ctx = SimpleNamespace(db=db, session=session)
+    answer = mcp_owner_rescue.tool_list_my_rescue_bags(ctx, {})
+    assert answer["bag_ratings"]["count"] == 1
+    assert "שאור" not in str(answer)
