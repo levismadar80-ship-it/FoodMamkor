@@ -583,6 +583,7 @@
       }
     },
     "api": {
+      "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
@@ -9753,6 +9754,12 @@
             "cta": "To contact details"
           }
         }
+      },
+      "writing_help": {
+        "cta": "Suggest wording",
+        "hint": "Write a few words and we'll suggest wording, with Anthropic's AI.",
+        "choose": "Choose one of the two to go on.",
+        "no_name": "Write a few words first."
       },
       "owner_story": {
         "heading": "Behind the business",
