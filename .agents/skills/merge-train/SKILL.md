@@ -38,6 +38,11 @@ cause, not the case:
    answer` lines and the labels before it is marked ready. A later edit replaces a run
    that still waits, and the PR goes to the end of the line.
 
+4. **A finished PR lies outside the queue.** A red staging puts every waiting PR out,
+   and none returns when it turns green. `next-prs.py` names them `BRING BACK`: a new
+   commit each (`update-branch`), a few at a time while machines are short. The label
+   alone does nothing (30/12: sixteen PRs, two hours).
+
 A new kind of delay gets its line here on the day it is found.
 
 ## 1. One snapshot, every PR in one bucket
@@ -85,6 +90,11 @@ line for machines as the batch (30/12: a batch waited 35 minutes for one).
   label or body restarts checks. Never edit a `mergify/merge-queue/*` draft's body.
 - A PR can leave the queue without a word (a label change, a cancelled or red
   `Staging health`). It returns with a new head: update its branch with staging.
+- A PR that changes how an existing part is drawn: before the label, search `frontend/e2e`
+  for every class, id and testid its diff removes, and fix the spec in the same PR. On
+  30/12 a link lost its `font-mono`, one spec still looked for it, and a batch of seven fell.
+- A batch is running and one of its checks is red: read it now. Fix it on the PR at
+  fault and push; that PR leaves, and the others are tested again without it.
 - GitHub sends no event when staging moves into a conflict with a PR. Read
   `mergeable` again after each landing.
 
