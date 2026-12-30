@@ -440,7 +440,11 @@ BUSINESS = ("draft", "pending", "approved", "rejected", "inactive")
 # The row lock is not asked for: an admin's decision reads and does not lock, on
 # purpose (MEH-2007, MEH-2908; app/api_errors.py refuse_if_decided_since).
 BUSINESS_DOORS = {
-    "approve": dict.fromkeys(BUSINESS[1:], ("approved", ["producer_approved"])),
+    # A page that is already on the site: a second press tells her nothing.
+    "approve": {
+        **dict.fromkeys(BUSINESS[1:], ("approved", ["producer_approved"])),
+        "approved": ("approved", []),
+    },
     "reject": dict.fromkeys(BUSINESS[1:], ("rejected", ["producer_rejected"])),
     # Un-pausing is not an approval: no «ברוכים הבאים» again (MEH-769).
     "toggle-status": {
@@ -448,7 +452,7 @@ BUSINESS_DOORS = {
         "inactive": ("approved", []),
     },
     "submit-for-review": {"draft": ("pending", ["submission_received"])},
-    "request-review": {"pending": ("pending", []), "rejected": ("pending", [])},
+    "request-review": {"pending": ("pending", []), "rejected": ("pending", ["submission_received"])},
 }
 
 
