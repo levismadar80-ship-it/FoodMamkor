@@ -48,7 +48,8 @@ export default function WritingHelp({ kind, text, question = "", onUse, fieldId,
       idPrefix={fieldId}
       maxLength={maxLength}
       focusAfterUse={fieldId}
-      source={text}
+      // The whole request: a changed question makes the suggestion old too.
+      source={JSON.stringify([kind, text, question])}
       onOpenChange={onOpenChange}
       ready={() => text.trim() !== ""}
       request={async () => {

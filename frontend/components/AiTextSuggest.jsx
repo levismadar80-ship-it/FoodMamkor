@@ -37,8 +37,8 @@ const TOO_MANY = 429;
  *   focusAfterUse?: string,
  *   source?: string,
  *   onOpenChange?: (open: boolean) => void,
- * }} props  source: the field's own words. When they change after the press, the
- *   suggestion is about an older text and goes away, so it never lands on top
+ * }} props  source: all the request is made of. When it changes after the press, the
+ *   suggestion is about an older draft and goes away, so it never lands on top
  *   of newer words. onOpenChange: the form holds its save while a preview
  *   waits for a choice, and the preview says so (`t("choose")`)
  */

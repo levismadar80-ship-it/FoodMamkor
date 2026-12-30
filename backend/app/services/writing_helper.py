@@ -7,12 +7,13 @@ Purpose:  «הצעת ניסוח» (MEH-4467): a clearer Hebrew wording of the fe
 Touches:  The Anthropic API only (services/ai_text.py). No DB.
 Does NOT: save or moderate (each field's own save does both), or write from
           nothing: with no text of hers there is no suggestion.
-Related:  services/description_writer.py and services/reply_writer.py (the
+Related:  services/wording_facts.py, services/description_writer.py and services/reply_writer.py (the
           same shape, and the lists of claims and promises used here).
 History:  MEH-4467 (creation; Sapir 30/12, «כפתור בתוך הטופס»)
 
 What code holds, whatever the model answers: no number (in digits or in words)
-or weekday she did not write, no number of hers left out, none of the listed
+or weekday she did not write, none of hers left out or moved to another fact, no
+«לא» or «רק» added, dropped or moved (services/wording_facts.py), none of the listed
 claims (kosher, homemade, gluten-free…) or offers (discount, gift…) she did not
 make, no link, and whole sentences only. «שני»/«אחת» standing alone are not
 read as numbers, and a claim in words no list has is hers to catch: she reads
@@ -28,9 +29,10 @@ from app.models.producer_faqs import FAQ_ANSWER_MAX
 from app.models.producer_posts import POST_MAX_CHARS
 from app.services import ai_text
 from app.services.description_writer import _TERMS
-from app.services.form_fill_windows import day_named
+from app.services.form_fill_windows import DAYS
 from app.services.hebrew_numbers import digitize
 from app.services.reply_writer import _PROMISES, _plain_marks
+from app.services.wording_facts import same_facts
 
 LIMITS = {
     "update": POST_MAX_CHARS,
@@ -108,15 +110,29 @@ def _term(term: str) -> re.Pattern[str]:
     )
 
 
+# «ראשונ»: wording_facts hands the word over with a plain last letter.
+_DAY_WORD = re.compile(
+    "[ובלהמ]{0,2}(" + "|".join(d.replace("ן", "נ") for d in DAYS) + ")"
+)
 _CLAIMS = tuple(_term(t) for t in _TERMS + _PROMISES + _MORE_TERMS)
 
 
-def _plain_numbers(text: str) -> set[str]:
+def _one_way(text: str) -> str:
+    """Every number written the one way the checks compare."""
     text = _PHONE.sub(r"\1\2\3", _THOUSANDS.sub("", text))
-    text = _CENTS.sub(
+    return _CENTS.sub(
         lambda m: f".{m.group(1)}" if m.group(1) else "", _ROUND_HOUR.sub(r"\1", text)
     )
-    return {n.lstrip("0") or "0" for n in _NUMBER.findall(text)}
+
+
+def _plain_numbers(text: str) -> set[str]:
+    return {n.lstrip("0") or "0" for n in _NUMBER.findall(_one_way(text))}
+
+
+def _day_in_word(word: str) -> str | None:
+    """The day a word names, with a prefix («ובשישי»), or None."""
+    named = _DAY_WORD.fullmatch(word)
+    return named.group(1) if named else None
 
 
 def _all_numbers(text: str, *, strict: bool) -> set[str]:
@@ -127,9 +143,15 @@ def _all_numbers(text: str, *, strict: bool) -> set[str]:
     )
 
 
+def _says_day(day: int, text: str) -> bool:
+    """«בשישי», «ושישי», «לשישי», «ביום שישי»."""
+    pattern = rf"(?<![א-ת])[ובלהמ]{{0,2}}(?:יום )?{DAYS[day]}(?![א-ת])"
+    return bool(re.search(pattern, text))
+
+
 def _names_day(day: int, sentence: str) -> bool:
     strict = _FIRST_DAYS.get(day)
-    return bool(strict.search(sentence)) if strict else day_named(day, sentence)
+    return bool(strict.search(sentence)) if strict else _says_day(day, sentence)
 
 
 def _invents(sentence: str, source: str) -> bool:
@@ -137,12 +159,14 @@ def _invents(sentence: str, source: str) -> bool:
     if _all_numbers(sentence, strict=True) - _all_numbers(source, strict=False):
         return True
     if any(
-        _names_day(day, sentence) and not day_named(day, source) for day in _WEEKDAYS
+        _names_day(day, sentence) and not _says_day(day, source) for day in _WEEKDAYS
     ):
         return True
     if any(link in sentence.lower() and link not in source.lower() for link in _LINKS):
         return True
     said, hers = ai_text._plain(sentence), ai_text._plain(source)
+    # «ללא ביצים» and «בלי ביצים» are one claim.
+    hers = f"{hers} {hers.replace('ללא', 'בלי')} {hers.replace('בלי', 'ללא')}"
     return any(c.search(said) and not c.search(hers) for c in _CLAIMS)
 
 
@@ -159,13 +183,23 @@ def _fit_sentences(text: str, limit: int) -> str:
 
 def clean_wording(answer: str, source: str, limit: int) -> str | None:
     """The answer with every sentence the owner's words do not back dropped,
-    or None when nothing is left or one of the owner's numbers is gone."""
+    or None when nothing is left, a number or a day of hers is gone, or a fact
+    may have moved (wording_facts.py)."""
     text = _plain_marks(_RANGE_DASH.sub("-", answer.strip()))
     kept = " ".join(s for s in ai_text.split_sentences(text) if not _invents(s, source))
     text = _fit_sentences(kept.strip('"«» '), limit)
     # Her price or closing time is the one thing a rewrite may not lose.
     hers = _plain_numbers(digitize(source, strict=True, clock=True))
     if not text or hers - _all_numbers(text, strict=False):
+        return None
+    if any(_names_day(d, source) and not _says_day(d, text) for d in _WEEKDAYS):
+        return None
+    if not same_facts(
+        source,
+        text,
+        lambda words: _one_way(digitize(words, strict=True, clock=True)),
+        _day_in_word,
+    ):
         return None
     return text
 

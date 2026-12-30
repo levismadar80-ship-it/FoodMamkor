@@ -90,6 +90,26 @@ describe("«הצעת ניסוח»: what differs between the places (MEH-4467)", 
     expect(asked()[0][1]).toEqual({ kind: "faq", text: "כן", question: "יש משלוחים?" });
   });
 
+  it("a changed question drops the suggestion for the old one, on its way or open", async () => {
+    const field = await mount("faq");
+    const question = screen.getByTestId("faq-question");
+    fireEvent.change(question, { target: { value: "יש משלוחים?" } });
+    fireEvent.change(field, { target: { value: "כן" } });
+    let answer;
+    api.post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    press();
+    fireEvent.change(question, { target: { value: "יש חניה?" } });
+    answer({ data: { text: "כן, יש משלוחים." } });
+    await waitFor(() => expect(screen.queryByText(W.loading)).toBeNull());
+    expect(screen.queryByLabelText(W.preview_label)).toBeNull();
+
+    press();
+    await screen.findByLabelText(W.preview_label);
+    fireEvent.change(question, { target: { value: "יש חניה לנכים?" } });
+    expect(screen.queryByLabelText(W.preview_label)).toBeNull();
+    expect(field).toHaveValue("כן");
+    expect(screen.getByTestId("faq-save")).toBeEnabled();
+  });
 });
 
 const SAVE = { update: "posts-publish", faq: "faq-save" };
