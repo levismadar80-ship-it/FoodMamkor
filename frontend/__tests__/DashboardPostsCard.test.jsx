@@ -7,9 +7,11 @@
  * (asks once, then removes) · too long (publish disabled) · pending business
  * (a line says it shows after approval) · failed load (retry).
  * MEH-4467: who the alert reaches (approved · not yet) · what an update's
- * alert did (nothing known · alerted only · alerted and ordered).
+ * alert did (nothing known · alerted only · alerted and ordered). The WhatsApp
+ * message: (0 · 1 · many live) × (just published · not), the tenth update, a
+ * business customers can't open, ordering on and off.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -167,5 +169,85 @@ describe("PostsCard (MEH-4569)", () => {
     renderCard();
     await screen.findByTestId("posts-item");
     expect(screen.queryByTestId("posts-item-alerted")?.textContent ?? null).toBe(said);
+  });
+});
+
+describe("an update sent to the owner's group (MEH-4467)", () => {
+  const PAGE = { url: "https://mehamakor.co.il/golan?src=wa" };
+  const open = vi.fn();
+  const sent = () => new URL(open.mock.calls.at(-1)[0]);
+  const publish = async (text) => {
+    fireEvent.change(screen.getByTestId("posts-body"), { target: { value: text } });
+    fireEvent.click(screen.getByTestId("posts-publish"));
+    await screen.findByTestId("posts-published");
+  };
+  beforeEach(() => {
+    open.mockReset();
+    vi.stubGlobal("open", open);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("no live updates: nothing to send", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderCard({ sharePage: PAGE });
+    await screen.findByTestId("posts-empty");
+    expect(screen.queryByTestId("posts-item-share")).toBeNull();
+    expect(screen.queryByTestId("posts-share")).toBeNull();
+  });
+
+  it.each([
+    ["ordering on", true, "להזמנה"],
+    ["ordering off", false, "לכל הפרטים"],
+  ])("%s: the link opens WhatsApp with the update and the page, no number", async (_, takesOrders, word) => {
+    api.get.mockResolvedValue({ data: [post(1, "חלות טריות\nעד מחר ב-12:00")] });
+    renderCard({ sharePage: PAGE, takesOrders });
+    fireEvent.click(await screen.findByTestId("posts-item-share"));
+    expect(sent().origin + sent().pathname).toBe("https://wa.me/");
+    expect(sent().searchParams.get("text")).toBe(`חלות טריות\nעד מחר ב-12:00\n\n${word}: ${PAGE.url}`);
+  });
+
+  it("many live: a link on each, named by its own text", async () => {
+    api.get.mockResolvedValue({ data: [post(1), post(2), post(3)] });
+    renderCard({ sharePage: PAGE });
+    const links = await screen.findAllByTestId("posts-item-share");
+    expect(links).toHaveLength(3);
+    expect(links[1]).toHaveAccessibleDescription("עדכון 2");
+    fireEvent.click(links[1]);
+    expect(sent().searchParams.get("text")).toContain("עדכון 2");
+  });
+
+  it.each([[0], [1], [2]])("just published over %i live: one button for the new one, links on the rest, until typing again", async (n) => {
+    api.get.mockResolvedValue({ data: Array.from({ length: n }, (_, i) => post(i)) });
+    api.post.mockResolvedValue({ data: post(99, "הבאצ׳ החדש") });
+    renderCard({ sharePage: PAGE, takesOrders: true });
+    await waitFor(() => expect(screen.queryAllByTestId("posts-item")).toHaveLength(n));
+    await publish("הבאצ׳ החדש");
+    expect(screen.getByTestId("posts-share").textContent).toContain(T.share_line);
+    expect(screen.queryAllByTestId("posts-item-share")).toHaveLength(n);
+    fireEvent.click(screen.getByTestId("posts-share-send"));
+    expect(sent().searchParams.get("text")).toBe(`הבאצ׳ החדש\n\nלהזמנה: ${PAGE.url}`);
+    fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "עוד" } });
+    expect(screen.queryByTestId("posts-share")).toBeNull();
+    expect(screen.getAllByTestId("posts-item-share")).toHaveLength(n + 1);
+  });
+
+  it("the tenth update: the form is gone, the button is there", async () => {
+    api.get.mockResolvedValue({ data: Array.from({ length: 9 }, (_, i) => post(i)) });
+    api.post.mockResolvedValue({ data: post(99) });
+    renderCard({ sharePage: PAGE });
+    await screen.findAllByTestId("posts-item");
+    await publish("עשירי");
+    expect(screen.getByTestId("posts-full")).toBeTruthy();
+    expect(screen.getByTestId("posts-share-send")).toBeTruthy();
+  });
+
+  it("a page customers can't open yet: no button and no links", async () => {
+    api.get.mockResolvedValue({ data: [post(1)] });
+    api.post.mockResolvedValue({ data: post(99) });
+    renderCard({ approved: false, sharePage: null });
+    await screen.findAllByTestId("posts-item");
+    await publish("חדש");
+    expect(screen.queryByTestId("posts-share")).toBeNull();
+    expect(screen.queryByTestId("posts-item-share")).toBeNull();
   });
 });

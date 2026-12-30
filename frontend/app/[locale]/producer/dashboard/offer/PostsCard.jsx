@@ -18,7 +18,7 @@
  *           MAX_LIVE_POSTS · backend/app/schemas/producer_posts.py
  *           POST_DURATION_DAYS.
  * History:  MEH-4569 (creation). MEH-4467 (who the alert reaches, and what it
- *           did, 30/12/2026).
+ *           did; the WhatsApp message to the owner's group, 30/12/2026).
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
@@ -40,6 +40,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
 import AlertReachLine from "@/components/producer/AlertReachLine";
+import UpdateShare from "@/components/dashboard/UpdateShare";
 import { invalidateApi } from "@/lib/use-api";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
@@ -56,8 +57,15 @@ const DEFAULT_DAYS = 30;
  * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null }} Post
  */
 
-/** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
-export function PostsCard({ approved, reportDirty = () => {} }) {
+/**
+ * @param {{
+ *   approved: boolean,
+ *   reportDirty?: (key: string, dirty: boolean) => void,
+ *   sharePage?: { url: string } | null,
+ *   takesOrders?: boolean,
+ * }} props  sharePage: what a message about an update links to; null = no share
+ */
+export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, takesOrders = false }) {
   const t = useTranslations("producer.posts");
   // Shared words reused, not copied (messages-hygiene guard).
   const tDash = useTranslations("dashboard.producer");
@@ -102,6 +110,8 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
     if (published) invalidateApi("/producers/me/alert-reach");
   }, [published]);
 
+  // The new update is the first in the list; its own share button is above it.
+  const justPublished = published ? posts?.[0] : undefined;
   const full = (posts?.length ?? 0) >= MAX_LIVE_POSTS;
   const length = body.trim().length;
   const tooLong = length > POST_MAX_CHARS;
@@ -274,9 +284,14 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       {/* Outside the full/not-full branch: the post that fills the list still
           gets its confirmation. */}
       {published && (
-        <InlineMessage tone="success" size="xs" data-testid="posts-published">
-          {t("published")}
-        </InlineMessage>
+        <div className="space-y-1">
+          <InlineMessage tone="success" size="xs" data-testid="posts-published">
+            {t("published")}
+          </InlineMessage>
+          {justPublished && (
+            <UpdateShare body={justPublished.body} page={sharePage} takesOrders={takesOrders} place="published" />
+          )}
+        </div>
       )}
 
       {error && (
@@ -311,7 +326,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                   <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
                 )}
                 <div className="min-w-0 flex-1 basis-32">
-                  <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
+                  <p id={`${bodyId}-${post.id}`} className="text-sm whitespace-pre-line break-words">{post.body}</p>
                   <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
@@ -320,6 +335,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       {t("alerted", { count: post.alerted ?? 0 })}
                       {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
                     </p>
+                  )}
+                  {post !== justPublished && (
+                    <UpdateShare body={post.body} page={sharePage} takesOrders={takesOrders} place="list" describedBy={`${bodyId}-${post.id}`} />
                   )}
                 </div>
                 <div className="ms-auto flex flex-col items-end gap-1">
