@@ -127,8 +127,12 @@ queue_rules:
     # (25/12; was 5). That night ~90 finished PRs waited behind a 20-job runner
     # cap: a batch costs one full run whatever its size, so 10 a batch lands them
     # with half the runs. Every check of a batch is unchanged.
+    # From 5 (30/12, was 2): Mergify gives each free slot ceil(waiting / slots)
+    # PRs, so 7 waiting PRs became 2+2+2+1, four full runs (about 24 jobs each)
+    # in line behind 230 jobs. With 5 and two slots they are 5+2. A quiet queue
+    # still leaves after batch_max_wait_time with what it has.
     batch_size:
-      min: 2
+      min: 5
       max: 10
     batch_max_wait_time: 5 min
     max_checks_retries: 0
@@ -161,11 +165,12 @@ pull_request_rules:
           - run-e2e
 
 merge_queue:
-  # Sapir 19/12: three batches tested side by side, so one failing batch no
-  # longer holds the next. One batch = one full E2E run and the account has a
-  # 20-job cap (one self-hosted runner once the repo is private): past the cap
-  # the extra batches wait for runners, they do not fail.
-  max_parallel_checks: 3
+  # Sapir 19/12: batches tested side by side, so one failing batch no longer
+  # holds the next. Two, not three, since 30/12 (Sapir: merge in a smarter way):
+  # one batch is about 24 jobs and the account runs 40 at once, so a third only
+  # waited for runners and made all three smaller. Past the cap (one self-hosted
+  # runner once the repo is private) a batch waits, it does not fail.
+  max_parallel_checks: 2
   # Suppress queue-control and status-comment churn; queue checks and the
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).
   queue_controls_comment: false
