@@ -7192,8 +7192,8 @@
     "collection_notice": {
       "chat": "What you write here is sent to Anthropic's AI to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
-      "experience": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
-      "event": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
+      "experience": "What you submit here is intended for publication on the site, and is also checked by AI (Anthropic).",
+      "event": "What you submit here is intended for publication on the site, and is also checked by AI (Anthropic).",
       "category_request": "The request is sent to us for review and is not published on the site.",
       "report": "The report is sent to us for review and is not published on the site.",
       "newsletter": "Includes advertising. You can cancel at any time.",
@@ -7490,7 +7490,7 @@
       },
       "reviews": {
         "title": "11. Reviews",
-        "p1": "11.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
+        "p1": "11.1. Anyone who contacted a business or ordered from it through the site, or received a review link from it, can write a review of it. The review is shown with the first name and the initial of the last name.",
         "p2": "11.2. Every review goes through an automatic check. An offensive review will be removed. So will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
         "p3": "11.3. The business can reply to a review. The reply is shown below the review."
       },
@@ -9089,7 +9089,7 @@
       },
       "strength": {
         "heading": "How complete your shop is",
-        "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone. Above 80%, customers trust more.",
+        "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone.",
         "label_weak": "Your shop is missing details, so it's harder to find you",
         "label_ok": "OK, but there's room to improve",
         "label_strong": "Almost complete",
@@ -13762,7 +13762,7 @@
       "coming_subBagFee": "Commission with a subscription on each surprise bag picked up: ₪{to} instead of ₪{was}",
       "coming_disputeDays": "Days to write to us about an order that did not take place, from receiving the monthly summary: {to} instead of {was}",
       "coming_trialDays": "First days without commission, if you join from this date and after the launch: {to} instead of {was}",
-      "coming_earlyMonths": "Months of gift subscription, if you join from this date and still during the launch: {to} instead of {was}",
+      "coming_earlyMonths": "First months with a reduced commission, if you join from this date and still during the launch: {to} instead of {was}",
       "coming_noticeDays": "How many days ahead we tell you before the first charge: {to} instead of {was}",
       "coming_priceChangeDays": "How many days ahead we tell you about a change in the price list: {to} instead of {was}"
     }
