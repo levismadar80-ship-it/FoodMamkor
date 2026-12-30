@@ -215,50 +215,33 @@ async function numberField(name) {
 }
 
 try {
-  if (process.env.LABEL_PROBE) await labelProbe(`${BASE}/order-journey-demo`).catch((e) => console.log("label probe:", e.message));
-  await part("the guest's order", async () => {
-    await go("/order-journey-demo");
-    await js("localStorage.setItem('cookieConsent', 'essential')");
-    await go("/order-journey-demo");
-    await tap(at("order-add"));
-    await seen(at("order-bar-open"));
-    await look("business-page");
-    await tap(at("order-bar-open"));
-    await seen(at("order-sheet"));
-    await pause(2_500); // the price arrives
-    await look("order-sheet");
-    await js(`[...document.querySelectorAll('[data-testid="order-sheet-day"] [role=radio]:not([disabled])')][2].click()`);
-    await tap(`${at("order-sheet-slot")} [role=radio]`);
-    await look("time-picked");
-    await type(at("order-sheet-name"), buyer);
-    await type(at("order-sheet-phone"), PHONE_NUMBER);
-    await look("typing");
-    await finger(at("order-sheet-send-code"));
-    await pause(2_500);
-    await look("code-sent");
-    await type(at("order-sheet-code"), "246810");
-    await pause(1_500);
-    await look("before-send");
-    await watch();
-    await finger(at("order-sheet-send")); // the keyboard is open
-    const sent = "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)";
-    await until("the order page after one touch", sent).catch(async (e) => {
-      problems.push(e.message); // said, and the rest of the round still gets its order
-      await tell();
-      await look("touch-missed");
-      await tap(at("order-sheet-send"));
-      await until("the order page", sent);
-    });
-    await seen(at("order-status"));
-    await look("order-sent");
-    order = await js("return location.pathname + location.search + location.hash");
-  });
+  const byWords = (words) => js("const b = [...document.querySelectorAll('main button, main a')].find((e) => e.innerText.includes(arguments[0]) && e.checkVisibility()); b?.scrollIntoView({ block: 'center', behavior: 'instant' }); b?.click(); return !!b", words);
+  const box = (css) => js("const e = [...document.querySelectorAll(arguments[0])].find((x) => x.checkVisibility()); if (!e) return null; const r = e.getBoundingClientRect(), v = visualViewport; const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { top: Math.round(r.top - v.offsetTop), bottom: Math.round(r.bottom - v.offsetTop), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), sight: Math.round(v.height), onTop: e.contains(hit) }", css).then(JSON.stringify);
+  const first = (path) => js("const [path] = arguments; return fetch(path).then((r) => r.json()).then((d) => (Array.isArray(d) ? d : d.items ?? []).sort((a, b) => !!(b.image_url || b.images?.length) - !!(a.image_url || a.images?.length))[0]?.id ?? null)", path);
+  await go("/producers");
+  await js("localStorage.setItem('cookieConsent', 'essential')");
 
+  await part("any page: one way to the assistant", async () => {
+    await go("/producers");
+    await js("scrollTo({ top: 900, behavior: 'instant' })");
+    await look("page-scrolled");
+    console.log("header assistant:", await box("header [aria-haspopup=dialog], [data-header] [aria-haspopup=dialog]"));
+    await tap("[aria-haspopup=dialog][aria-label='עוזרת'], header [aria-haspopup=dialog][title]");
+    await pause(2_000);
+    await look("assistant-open");
+  });
+  for (const [name, list, page] of [["workshop", "/api/experiences", "/experiences/"], ["event", "/api/events", "/events/"]]) await part(`${name} page`, async () => {
+    const id = await first(list);
+    if (!id) throw new Error("no example in the list");
+    await go(page + id);
+    await seen("main h1");
+    await look(name);
+    console.log(`${name} share:`, await box(at("share-overlay")), "heart:", await box("main [aria-pressed]"));
+  });
   await part("the owner signs in", async () => {
     await go("/login");
     await type(at("login-email"), "order-owner@example.com");
     await type(at("login-password"), DEMO_OWNER_PASSWORD);
-    await look("login");
     await watch();
     await tap(at("login-submit"));
     const inside = "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')";
@@ -268,85 +251,46 @@ try {
       await js("document.querySelector(arguments[0]).click()", at("login-submit"));
       await until("signed in", inside);
     });
-    await look("signed-in");
   });
-
-  if (order) await part("the owner confirms", async () => {
-    await go("/producer/dashboard/orders?tab=orders");
-    await until("the order on the board", "return document.body.innerText.includes(arguments[0])", buyer);
-    await look("board");
-    const mine = `const c = [...document.querySelectorAll('[data-testid="order-card"]')].find((e) => e.innerText.includes(arguments[0]));`;
-    // Another order may hold the open card, and past five the rest are folded.
-    await js(`document.querySelector('[data-testid="orders-waiting-all"][aria-expanded="false"]')?.click()`);
-    await js(`[...document.querySelectorAll('[data-testid="orders-waiting-row"]')].find((e) => e.innerText.includes(arguments[0]))?.click()`, buyer);
-    await until("the confirm button", `${mine} return !!c?.querySelector('[data-testid="order-action-confirm"]')`, buyer);
-    await look("order-open");
-    await js(`${mine} c.querySelector('[data-testid="order-action-confirm"]').click()`, buyer);
-    await look("confirmed-message");
-    await until("it left the waiting list", `return !document.querySelector('[data-testid="orders-waiting"]')?.innerText.includes(arguments[0])`, buyer);
-    await tap(at("orders-tab-confirmed"));
-    await until("it is confirmed", `${mine} return c?.dataset.status === "confirmed"`, buyer);
-    await look("confirmed-tab");
+  await part("a new workshop", async () => {
+    await go("/producer/dashboard/experiences/new");
+    await seen("main form input");
+    await look("new-workshop");
+    const field = "main form input:is([type=text], :not([type]))";
+    const label = await js("const e = [...document.querySelectorAll(arguments[0])].find((x) => x.checkVisibility()); return e.labels?.[0]?.innerText.trim().split(/\\n/)[0].replace(/[ *]+$/, '') ?? ''", field);
+    await touchField(label);
+    await type(field, "ס");
+    await pause(1_500);
+    await look("new-workshop-typed");
+    console.log(`workshop «${label}»:`, await box(field), "save:", await box("main form button[type=submit]"));
+    await js("document.activeElement.blur()");
+    await pause(1_500);
+    await look("new-workshop-closed");
+    console.log("save, keyboard closed:", await box("main form button[type=submit]"));
   });
-
-  await part("save something", async () => {
-    await go("/producer/dashboard/edit#faq");
-    await seen(at("faq-card"));
-    await look("edit");
-    await js("document.querySelector('[data-testid=\"faq-add\"]')?.click()"); // open already when she has none
-    await type(at("faq-question"), `אפשר לבוא עם ילדים? ${Date.now() % 1000}`);
-    await type(at("faq-answer"), "כן, בשמחה.");
-    await look("question-typed");
-    await tap(at("faq-save"));
-    await seen(at("faq-saved"));
-    await look("question-saved");
-  });
-
-  for (const [name, path] of [
-    ["dashboard", "/producer/dashboard"], ["products", "/producer/dashboard/edit?group=products"], ["edit", "/producer/dashboard/edit"],
-    ["rescue", "/producer/dashboard/rescue"], ["rescue-schedule", "/producer/dashboard/rescue/schedule"], ["order-settings", "/producer/dashboard/orders?tab=settings"],
-    ["insights", "/producer/dashboard/insights"], ["billing", "/producer/dashboard/billing"],
-    ["share", "/producer/dashboard/share"], ["tools", "/producer/dashboard/tools"],
-  ]) await part(`owner: ${name}`, async () => {
-    await go(path);
-    await seen("main h1, main h2");
-    await look(name);
-    if (name === "products") { // the price card starts closed
-      await js("[...document.querySelectorAll('main button[aria-expanded=false]')].find((b) => b.innerText.includes('מחיר התחלתי'))?.click()");
-      await pause(1_000);
-    }
-    if (["products", "rescue-schedule", "order-settings"].includes(name)) await numberField(name);
-  });
-
-  for (const [name, path] of [
-    ["home", "/"], ["map", "/map"], ["producers", "/producers"], ["cart", "/cart"], ["season", "/producers/season"],
-  ]) await part(name, async () => {
-    await go(path);
-    await seen(name === "map" ? "canvas, .leaflet-container, .maplibregl-map" : "main h1, main h2");
-    await look(name);
-  });
-
-  await part("the delivery guide", async () => {
-    await go("/about/for-businesses/guides/delivery-days");
+  await part("a location's menu", async () => {
+    await go("/producer/dashboard/edit");
     await seen("main h1");
-    await look("guide");
-    const marked = "return document.querySelector('nav [aria-current]')?.innerText ?? null";
-    const first = "return document.querySelector('nav [aria-current]')?.closest('nav')?.querySelector('a, button')?.innerText ?? null";
-    await js("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })");
-    await look("guide-end");
-    await js("scrollTo({ top: 0, behavior: 'instant' })");
-    await look("guide-back-up");
-    console.log("guide tab marked after going back up:", await js(marked), "· first tab:", await js(first));
+    await pause(1_500);
+    if (!(await byWords("מיקום, משלוחים"))) throw new Error("no locations section");
+    await pause(2_000);
+    await js("[...document.querySelectorAll('main button[aria-expanded=false]')].find((b) => b.innerText.trim().startsWith('מיקומים'))?.click()");
+    await pause(1_500);
+    await look("locations");
+    await tap("main button[aria-label^='אפשרויות עבור']");
+    await pause(1_000);
+    await look("location-menu");
+    console.log("menu:", await box("[role=menu]"));
   });
-
-  if (order) await part("the buyer cancels", async () => {
-    await go(order);
-    await tap(at("order-cancel"));
-    await seen(at("order-cancel-confirm"));
-    await look("cancel-question");
-    await tap(at("order-cancel-confirm"));
-    await until("cancelled", `return document.querySelector('[data-testid="order-status"]')?.dataset.status === "cancelled"`);
-    await look("cancelled");
+  await part("the phone's own share sheet", async () => {
+    await go("/events/" + (await first("/api/events")));
+    await seen("main h1");
+    await pause(1_500);
+    await watch();
+    await finger(at("share-overlay"));
+    await pause(2_500);
+    await look("share-sheet");
+    await tell();
   });
 } finally {
   await call("DELETE", S).catch(() => {});
