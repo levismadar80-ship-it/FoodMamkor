@@ -24,7 +24,7 @@ import { variantPrice } from "@/lib/product-variants";
 import { priceLabelText } from "@/lib/utils";
 
 /** @param {{ product: any, href: string, alone: boolean }} props */
-function ProductRow({ product, href, alone }) {
+function FeaturedProductRow({ product, href, alone }) {
   return (
     <li>
       <BusinessLink
@@ -71,7 +71,7 @@ export default function HomeFeaturedProducts({ href, products = [] }) {
   return (
     <ul className="divide-y divide-text/15 border-y border-text/15" data-testid="home-featured-products">
       {products.map((product) => (
-        <ProductRow key={product.id} product={product} href={href} alone={products.length === 1} />
+        <FeaturedProductRow key={product.id} product={product} href={href} alone={products.length === 1} />
       ))}
     </ul>
   );
