@@ -34,6 +34,7 @@ from conftest import auth_header, make_producer, make_user
 SENDERS = (
     "send_delisted_cancel_email",
     "send_registrant_delisted",
+    "send_registrant_taken_down",
     "send_registrant_cancelled",
     "send_registrant_moved",
     "send_owner_delisted",
@@ -317,6 +318,68 @@ class TestOwnerDeletesAccount:
             ("send_delisted_cancel_email", "b1@example.com"),
             ("send_registrant_delisted", "e1@example.com"),
         ]
+
+
+class TestTheTeamTakesOneWorkshopDown:
+    """MEH-4467: a rejected workshop left its sign-ups «registered»: the page
+    was gone, the reminder skipped them and nobody told them."""
+
+    def _reject(self, client, db, ex):
+        return client.post(
+            f"/admin/experiences/{ex.id}/reject",
+            json={"feedback": "חסר רישיון"},
+            headers=auth_header(_admin(db)),
+        )
+
+    def test_its_registrants_are_cancelled_and_told(self, client, db, sent):
+        _, owner = _business(db)
+        ex = _experience(db, owner)
+        coming = _signup(db, ex, "a@example.com")
+        waiting = _signup(db, ex, "b@example.com")
+        waiting.status = "waitlisted"
+        other = _signup(db, _experience(db, owner), "c@example.com")
+        db.commit()
+        ids = [coming.id, waiting.id]
+        assert self._reject(client, db, ex).status_code == 200
+        assert _statuses(db, Registration, ids) == [("cancelled",)] * 2
+        assert _statuses(db, Registration, [other.id]) == [("registered",)]
+        assert _kinds(sent) == [
+            ("send_registrant_taken_down", "a@example.com"),
+            ("send_registrant_taken_down", "b@example.com"),
+        ]
+
+    @pytest.mark.parametrize("case", ["nobody signed up", "already over", "again"])
+    def test_nobody_is_mailed(self, client, db, sent, case):
+        _, owner = _business(db)
+        ex = _experience(db, owner, days=-3 if case == "already over" else 7)
+        if case != "nobody signed up":
+            reg = _signup(db, ex, "a@example.com")
+            reg.status = "cancelled" if case == "again" else "registered"
+            db.commit()
+        assert self._reject(client, db, ex).status_code == 200
+        assert sent == []
+
+    @pytest.mark.parametrize("locale", ["he", "en"])
+    def test_the_email_blames_nobody(self, monkeypatch, locale):
+        """The host did not cancel and may still hold it: the email says that
+        the page is gone, not that the workshop is."""
+        from app.services import registration_emails as mails
+
+        box = []
+        monkeypatch.setattr(mails, "send_email", lambda *a, **k: box.append((a, k)))
+        mails.send_registrant_taken_down(
+            "a@example.com",
+            mails.RegistrantEmail(
+                title="סדנת לחם", date_text="יום שני 5/1", time_text="", place="",
+                host_name="נועה", cancel_url="x", host_url="", locale=locale,
+                item_url="https://example.com/experiences/1",
+            ),
+        )  # fmt: skip
+        (((_, subject, body, *_), _),) = box
+        assert "סדנת לחם" in subject and "סדנת לחם" in body
+        assert "יום שני 5/1" in body
+        assert ("כבר לא מופיעה" if locale == "he" else "no longer listed") in body
+        assert "אין צורך להגיע" not in body and "no need to come" not in body
 
 
 # ---------- 2. the business changes one event or experience ----------

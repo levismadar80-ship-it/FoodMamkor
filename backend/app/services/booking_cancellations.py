@@ -67,6 +67,7 @@ from app.services.registration_emails import (
     send_pickup_updated,
     send_registrant_method_changed,
     send_registrant_moved,
+    send_registrant_taken_down,
 )
 from app.services.product_order_actions import (  # MEH-3768
     count_unaccepted_orders,
@@ -625,10 +626,13 @@ def cancel_item_signups(
     item: Event | Experience,
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    *,
+    by_the_team: bool = False,
 ) -> int:
-    """The business cancelled or is deleting ``item``: cancel its active
-    sign-ups and mail each registrant. Before a delete — the cascade removes
-    the rows. A past item is left alone (nobody is waiting on it)."""
+    """The business cancelled or is deleting ``item``, or the team took it off
+    the site (``by_the_team``): cancel its active sign-ups and mail each
+    registrant. Before a delete — the cascade removes the rows. A past item is
+    left alone (nobody is waiting on it)."""
     if not _signups_live(item):
         return 0
     host_name = _host_name_for(item)
@@ -646,9 +650,8 @@ def cancel_item_signups(
         (r, item, host_name)
         for r in _active_registrations(db, _column_for(item), [item.id])
     ]
-    return _cancel_and_queue(
-        db, background_tasks, regs, send_registrant_cancelled, test_cause
-    )
+    sender = send_registrant_taken_down if by_the_team else send_registrant_cancelled
+    return _cancel_and_queue(db, background_tasks, regs, sender, test_cause)
 
 
 def cancel_session_signups(

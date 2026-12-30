@@ -994,7 +994,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 4 | `is_active` flip only | experiences.py:560, experiences.py:567 | — | GAP | — |
 | 4 | → `approved` | admin_experiences.py:88 | `POST /admin/experiences/{experience_id}/approve` | `tests/_test_experiences__p01.py:797` | — |
 | 4 | → `changes_requested` | admin_experiences.py:128 | `POST /admin/experiences/{experience_id}/request-changes` | `tests/_test_experiences__p01.py:853` | — |
-| 4 | → `rejected` | admin_experiences.py:164 | `POST /admin/experiences/{experience_id}/reject` | `tests/_test_experiences__p01.py:826` | — |
+| 4 | → `rejected` | admin_experiences.py:164 | `POST /admin/experiences/{experience_id}/reject` | `tests/_test_experiences__p01.py:826` | nearest function — audit line may have drifted |
 | 5 | `(pending, published=False)` | producer_recipes.py:157 | `POST /producers/me/recipes` | `tests/test_meh1000_recipe_admin_notification.py:142` | — |
 | 5 | `(pending, published=False)` — content edit unpublishes | producer_recipes.py:295 | `GET /producers/me/recipes/{recipe_id}` | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | — |
 | 5 | `(approved, published=True)` | admin_recipes.py:138 | `POST /admin/recipes/{recipe_id}/approve` | `tests/_test_meh2952_send_layer__p01.py:247` | — |
@@ -1011,7 +1011,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 9 | `registrations.status` | registrations.py:375, registrations.py:377, registrations.py:383, registrations.py:226 … | `POST /events/{event_id}/registrations`, `POST /experiences/{experience_id}/registrations`, `POST /registrations/{token}/cancel` | `tests/test_meh2109_customer_signups.py:209` | nearest function — audit line may have drifted |
 | 9 | `events` | — | — | GAP | — |
 | 9 | `users` | admin_extra.py:185, auth.py:627, auth.py:830, producer_claim.py:249 | `POST /admin/users/{user_id}/block`, `POST /auth/login`, `POST /auth/check-password`, `POST /admin/producers/{producer_id}/claim-link` | `tests/_test_api__p03.py:168` | nearest function — audit line may have drifted; nearest write handler — audit line may have drifted |
-| 9 | not covered by the audit (time box) | admin_kashrut.py:210 | `POST /admin/kashrut/{request_id}/approve` | `tests/test_meh2518_kashrut_real_expiry.py:50` | — |
+| 9 | not covered by the audit (time box) | admin_kashrut.py:210 | `POST /admin/kashrut/{request_id}/approve`, `POST /admin/producers/{producer_id}/kashrut` | `tests/test_meh2518_kashrut_real_expiry.py:50` | — |
 
 ## Mandatory extra rows (§B.3)
 

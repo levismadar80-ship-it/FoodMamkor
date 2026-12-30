@@ -311,10 +311,22 @@ def send_registrant_delisted(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
     """The site took the business off, so its sign-ups were cancelled."""
+    _send_off_the_site(to, m, booking_words(m.locale).SIGNUP_DELISTED, test_cause)
+
+
+def send_registrant_taken_down(
+    to: str, m: RegistrantEmail, test_cause: bool = False
+) -> None:
+    """The team took one workshop off the site (MEH-4467). The host did not
+    cancel it and may still hold it, so the email does not say it is off."""
+    _send_off_the_site(to, m, booking_words(m.locale).WORKSHOP_TAKEN_DOWN, test_cause)
+
+
+def _send_off_the_site(to: str, m: RegistrantEmail, why: str, test_cause: bool) -> None:
     words = booking_words(m.locale)
     title = _one_line(m.title)
     lines = [
-        words.SIGNUP_DELISTED.format(
+        why.format(
             host=_one_line(m.host_name),
             title=title,
             on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text),

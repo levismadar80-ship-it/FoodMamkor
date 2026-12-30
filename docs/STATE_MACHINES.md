@@ -207,6 +207,9 @@ an approved workshop back to pending, with a line in the admin's morning digest;
 a date, places, price or map pin does not (`experience_writes._needs_review`). Public = approved, active, host
 business live, and a future date (a recurring workshop stays open after its
 first date).
+A reject by the admin also cancels the upcoming sign-ups and the waitlist and
+emails each person (`cancel_item_signups(by_the_team=True)`, MEH-4467); a request
+for changes leaves them, because the workshop is expected back.
 
 **Sign-up** (`registrations`): registered · cancelled · waitlisted ·
 interested (MEH-3314, MEH-4019; the CHECK `ck_registrations_status` holds the

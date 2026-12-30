@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Experience, User
+from app.services.booking_cancellations import cancel_item_signups, is_test_item
 from app.services.experience_views import _serialize_detail
 from app.services.content_publish import (  # MEH-4150
     ping_experience_if_public,
@@ -187,6 +188,7 @@ def reject_experience(
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "rejected"  # type: ignore[assignment]
     ex.rejection_reason = action.feedback or ""  # type: ignore[assignment]
+    cancel_item_signups(db, ex, background_tasks, is_test_item(ex), by_the_team=True)
     db.commit()
     db.refresh(ex)
     if was_live:  # MEH-2852: the live page just went away
