@@ -2,8 +2,9 @@
 #
 # Read by the `e2e-webkit-core` job in .github/workflows/e2e.yml
 # (docs/ci/meh-3153-webkit-core.patch.md): it runs exactly these files in the
-# `webkit-iphone13` project on every push to staging (public CI mode) and on
-# every PR that carries `run-e2e` (both modes). A red here is a red gate.
+# `webkit-iphone13` project every night (public CI mode) and on every PR that
+# carries `run-e2e` (both modes). A push to staging runs the lines that
+# after-landing.txt has too (MEH-4467). A red here is a red gate.
 #
 # Chosen 20/11/2026 from the two latest nightly WebKit runs (44437769648,
 # 44654487659): core pages (home, business page, map, producers list, owner
