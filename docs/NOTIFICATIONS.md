@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-112 send sites · 109 on a single channel.
+113 send sites · 110 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -106,6 +106,7 @@
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
 | `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_arrival.py` | `_reply` | וואטסאפ | לקוחה |
+| `services/product_order_auto_answer.py` | `answer` | וואטסאפ | לקוחה |
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |

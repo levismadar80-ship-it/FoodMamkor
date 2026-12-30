@@ -53,6 +53,14 @@ ARRIVAL_NOT_OPEN = (
     "ההזמנה שלכם מבית העסק {business_name} כבר לא פעילה. לכל הפרטים: {link}"
 )
 
+# To a buyer with an open order who writes to our number (Sapir 29/12/2026).
+AUTO_ANSWER = (
+    "שלום, זו תשובה אוטומטית. בית העסק {business_name} לא רואה הודעות "
+    "שנשלחות לכאן.\n"
+    "לפנייה לבית העסק ולכל פרטי ההזמנה: {link}\n"
+    "תודה, צוות מהמקור"
+)
+
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 # MEH-3593: the place's «הוראות איסוף», in the rescue email's words
 # (rescue_emails.py), under the address it explains.

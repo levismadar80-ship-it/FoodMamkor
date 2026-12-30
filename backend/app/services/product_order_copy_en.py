@@ -62,6 +62,13 @@ ARRIVAL_NOT_OPEN = (
     "Your order from {business_name} is no longer active. All the details: {link}"
 )
 
+AUTO_ANSWER = (
+    "Hello, this is an automatic reply. {business_name} doesn't see messages "
+    "sent here.\n"
+    "To contact them and for all the order details: {link}\n"
+    "Thank you, the Mehamakor team"
+)
+
 ADDRESS_LINE = "Pickup address: {address}\n"
 PICKUP_NOTE_LINE = "Pickup instructions: {note}\n"
 PICKUP_CODE_LINE = "The number to say at pickup: {code}\n"
