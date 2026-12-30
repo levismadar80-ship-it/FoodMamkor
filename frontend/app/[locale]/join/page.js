@@ -160,7 +160,7 @@ export default async function JoinPage({ params }) {
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="mb-8 sm:mb-10 sm:text-center" data-testid="join-hero">
           <p className="text-sm font-medium text-accent mb-3">{t("eyebrow")}</p>
-          <PageTitle kind="hero" tone="primary" className="mb-5">
+          <PageTitle kind="hero" className="mb-5">
             {t("h1")}
           </PageTitle>
           <p className="text-text/85 leading-relaxed max-w-read sm:mx-auto mb-8">{t("subhead")}</p>
@@ -189,7 +189,7 @@ export default async function JoinPage({ params }) {
             data-testid="join-hero-import-cta"
             className="-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold text-primary focus-ring"
           >
-            <span className="underline underline-offset-4">{t("import_link")}</span>
+            <span>{t("import_link")}</span>
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
