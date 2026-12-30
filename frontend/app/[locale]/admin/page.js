@@ -13,7 +13,7 @@ import PageTitle from "@/components/ui/PageTitle";
 
 // On a phone the layout's way back to the site sits right under the page: with a
 // height of its own the page does not push it down when the list arrives.
-const HOME = "space-y-6 max-w-3xl min-h-96 md:min-h-0";
+const HOME = "space-y-6 max-w-3xl min-h-screen md:min-h-0";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
