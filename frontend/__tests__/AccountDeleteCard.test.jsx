@@ -184,7 +184,7 @@ describe("MEH-4467 — «למה אתם עוזבים?»", () => {
     openCard();
     fireEvent.change(screen.getByRole("textbox", { name: /reason_label/ }), { target: { value: typed } });
     typeEmail();
-    fireEvent.change(document.getElementById("danger-password"), { target: { value: "example" } });
+    fireEvent.change(screen.getByLabelText(/current_label/), { target: { value: "example" } });
     fireEvent.click(screen.getByRole("button", { name: `${NS}.submit_cta` }));
     await waitFor(() => expect(mockDelete).toHaveBeenCalled());
     return mockDelete.mock.calls[0][0];
