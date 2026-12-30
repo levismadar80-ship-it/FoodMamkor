@@ -18,6 +18,7 @@ import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import useDragToClose from "@/lib/use-drag-to-close";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
@@ -44,6 +45,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
   // to it would be scoping to "the whole screen".
   const panelRef = useRef(null);
+  const keyboard = useKeyboardRoom(open, panelRef);
   const dragHandle = useDragToClose({ panelRef, onClose });
   const closeRef = useRef(null);
 
@@ -183,6 +185,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     <div
       ref={overlayRef}
       className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      style={keyboard?.overlay}
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -196,7 +199,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
