@@ -61,7 +61,7 @@ _CHANGE_UNANSWERED = "לא התקבלה תשובה לשינוי שבית העס�
 _PRICE_UNANSWERED = "לא התקבלה תשובה על המחיר שבית העסק הציע"
 
 
-def _live() -> bool:
+def _buttons_on() -> bool:
     # A button always opens the live site: Meta keeps its address in the
     # template. From staging it would lead to an order that is not there.
     return ORDER_BUTTONS_LIVE and outbound_guard.is_production()
@@ -77,19 +77,19 @@ class _Ask:
     sample: bool = False
 
 
-def _page(link: str) -> str:
+def _button_page(link: str) -> str:
     return link.removeprefix(f"{settings.frontend_url}/")
 
 
-def _items(order: ProductOrder) -> str:
+def _items_line(order: ProductOrder) -> str:
     return _no_links(wa_param(items_text(order)))
 
 
-def _fill(
+def _fill_buttons(
     template: type[bt.OrderButtonTemplate], ask: _Ask, **more: str
 ) -> bt.OrderButtonTemplate:
     """The new text from the old one's fields; `more` are those it lacked."""
-    values = {**ask.values, "page": _page(ask.values["link"]), **more}
+    values = {**ask.values, "page": _button_page(ask.values["link"]), **more}
     return template(**{field: values[field] for field in template.model_fields})
 
 
@@ -99,17 +99,17 @@ Maker = Callable[
 ]
 
 
-def _same(template: type[bt.OrderButtonTemplate]) -> Maker:
-    return lambda ask: _fill(template, ask)
+def _same_facts(template: type[bt.OrderButtonTemplate]) -> Maker:
+    return lambda ask: _fill_buttons(template, ask)
 
 
 def _with_items(template: type[bt.OrderButtonTemplate]) -> Maker:
-    return lambda ask: _fill(template, ask, items=_items(ask.order))
+    return lambda ask: _fill_buttons(template, ask, items=_items_line(ask.order))
 
 
 def _custom_received(ask: _Ask) -> bt.OrderButtonTemplate:
     order = ask.order
-    return _fill(
+    return _fill_buttons(
         bt.ProductOrderCustomReceivedV3,
         ask,
         guests=str(order.guests),
@@ -119,23 +119,25 @@ def _custom_received(ask: _Ask) -> bt.OrderButtonTemplate:
     )
 
 
-def buyer_cancelled(order: ProductOrder, customer: str) -> bt.OrderButtonTemplate:
+def buyer_cancelled_buttons(
+    order: ProductOrder, customer: str
+) -> bt.OrderButtonTemplate:
     """To the business, so it stops preparing: the email alone may be read
     hours later. Not made from an older text; there was none."""
     return bt.ProductOrderBuyerCancelledV2(
         customer_name=customer,
-        items=_items(order),
+        items=_items_line(order),
         day=_day(order.slot_start),
-        page=_page(business_link()),
+        page=_button_page(business_link()),
     )
 
 
 def cancelled_channels() -> tuple[str, ...]:
     """How the business hears that the customer cancelled."""
-    return ("whatsapp", "email") if _live() else ("email",)
+    return ("whatsapp", "email") if _buttons_on() else ("email",)
 
 
-def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
+def _confirmed_buttons(ask: _Ask) -> bt.OrderButtonTemplate:
     # Imported here: product_order_views imports product_order_state, which
     # imports the outbox.
     from app.services.product_order_views import order_prepay_link, prepay_timing
@@ -151,42 +153,42 @@ def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
         is not None
     )
     of = bt.ProductOrderConfirmedPrepayV2 if ahead else bt.ProductOrderConfirmedV2
-    return _fill(of, ask, items=_items(ask.order))
+    return _fill_buttons(of, ask, items=_items_line(ask.order))
 
 
-def _ready(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
+def _ready_buttons(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
     """With navigation and the pickup number, and behind it the text without
     them. Meta twice filed another text with this number as a login code
     (30/12/2026); if it does so here, the buyer still gets the button."""
     from app.services.product_order_views import pickup_route  # cycle, as above
 
     street, code = pickup_route(ask.db, ask.order), ask.order.pickup_code
-    plain = _fill(bt.ProductOrderReadyV3, ask)
+    plain = _fill_buttons(bt.ProductOrderReadyV3, ask)
     if not street or not code:
         return (plain,)
     route = quote(street, safe="")
-    pickup = _fill(
+    pickup = _fill_buttons(
         bt.ProductOrderReadyPickupV1, ask, pickup_code=str(code), map_query=route
     )
     return (pickup, plain)
 
 
-def _waiting(ask: _Ask) -> bt.OrderButtonTemplate | None:
+def _waiting_buttons(ask: _Ask) -> bt.OrderButtonTemplate | None:
     # «לאישור או לדחייה» is wrong for a custom request: it waits for a price.
-    return None if ask.order.is_custom else _fill(bt.ProductOrderWaitingV2, ask)
+    return None if ask.order.is_custom else _fill_buttons(bt.ProductOrderWaitingV2, ask)
 
 
 def _tomorrow_pickup(ask: _Ask) -> bt.OrderButtonTemplate | None:
     if not REMINDER_BUTTONS_LIVE:
         return None
-    return _fill(bt.ProductOrderTomorrowPickupV1, ask)
+    return _fill_buttons(bt.ProductOrderTomorrowPickupV1, ask)
 
 
-def _today(ask: _Ask) -> bt.OrderButtonTemplate | None:
+def _today_buttons(ask: _Ask) -> bt.OrderButtonTemplate | None:
     code = ask.order.pickup_code
     if not REMINDER_BUTTONS_LIVE or not code:
         return None
-    return _fill(bt.ProductOrderTodayV2, ask, pickup_code=str(code))
+    return _fill_buttons(bt.ProductOrderTodayV2, ask, pickup_code=str(code))
 
 
 def closed_reason(db: Session, order: ProductOrder) -> str | None:
@@ -212,7 +214,7 @@ def closed_reason(db: Session, order: ProductOrder) -> str | None:
     return f"{reason}. בית העסק כתב: {note}" if reason and note else reason
 
 
-def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
+def _closed_buttons(ask: _Ask) -> bt.OrderButtonTemplate | None:
     order = ask.order
     reason = _REASONS["declined"] if ask.sample else closed_reason(ask.db, order)
     if reason is None:
@@ -221,7 +223,7 @@ def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
     paid = cancelled_after_paying(order, ask.producer.payment_info, logged)
     maybe_paid = paid or order.confirmed_at is not None
     refund = buyer_refund_line(str(ask.producer.name)).removesuffix(".")
-    return _fill(
+    return _fill_buttons(
         bt.ProductOrderClosedV3,
         ask,
         day=_day(order.slot_start),
@@ -235,20 +237,20 @@ def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
 _WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
     wt.ProductOrderReceivedV1: _with_items(bt.ProductOrderReceivedV2),
     wt.ProductOrderCustomReceivedV1: _custom_received,
-    wt.ProductOrderConfirmedV1: _confirmed,
+    wt.ProductOrderConfirmedV1: _confirmed_buttons,
     wt.ProductOrderConfirmedParcelV1: _with_items(bt.ProductOrderConfirmedParcelV2),
-    wt.ProductOrderChangeV2: _same(bt.ProductOrderChangeV3),
-    wt.ProductOrderReadyV1: _ready,
-    wt.ProductOrderTomorrowV2: _same(bt.ProductOrderTomorrowV5),
+    wt.ProductOrderChangeV2: _same_facts(bt.ProductOrderChangeV3),
+    wt.ProductOrderReadyV1: _ready_buttons,
+    wt.ProductOrderTomorrowV2: _same_facts(bt.ProductOrderTomorrowV5),
     wt.ProductOrderTomorrowV4: _tomorrow_pickup,
-    wt.ProductOrderTodayV1: _today,
-    wt.ProductOrderClosedV1: _closed,
+    wt.ProductOrderTodayV1: _today_buttons,
+    wt.ProductOrderClosedV1: _closed_buttons,
     wt.ProductOrderNewV1: _with_items(bt.ProductOrderNewV2),
     wt.ProductOrderAutoV1: _with_items(bt.ProductOrderAutoV2),
     wt.ProductOrderNewParcelV1: _with_items(bt.ProductOrderNewParcelV2),
     wt.ProductOrderAutoParcelV1: _with_items(bt.ProductOrderAutoParcelV2),
-    wt.ProductOrderCustomV1: _same(bt.ProductOrderCustomV2),
-    wt.ProductOrderWaitingV1: _waiting,
+    wt.ProductOrderCustomV1: _same_facts(bt.ProductOrderCustomV2),
+    wt.ProductOrderWaitingV1: _waiting_buttons,
 }
 
 
@@ -265,7 +267,11 @@ def with_buttons(
     English version of these."""
     first = templates[0]
     make = _WITH_BUTTONS.get(type(first))
-    if not _live() or make is None or first.send_language != MARKET.whatsapp_language:
+    if (
+        not _buttons_on()
+        or make is None
+        or first.send_language != MARKET.whatsapp_language
+    ):
         return templates
     try:
         newer = make(_Ask(db, order, producer, first.model_dump(), sample))

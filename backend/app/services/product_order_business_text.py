@@ -58,7 +58,7 @@ from app.services.product_order_facts import (
 from app.services.product_order_news import starts_at as _starts
 from app.services.product_order_paid import cancelled_by_us
 from app.services.product_order_whatsapp_buttons import (
-    buyer_cancelled as buyer_cancelled_whatsapp,
+    buyer_cancelled_buttons,
 )
 from app.utils.money import shekels_text
 
@@ -244,5 +244,5 @@ def buyer_cancelled(order: ProductOrder, _place: str | None, _repeat: int) -> Te
         f"בוטלה {by}.\n{_nameless_details(order)}לפרטי ההזמנה: {business_link()}"
     )
     # By WhatsApp only when the customer cancelled herself: the text says so.
-    template = buyer_cancelled_whatsapp(order, _no_links(_customer(order)))
+    template = buyer_cancelled_buttons(order, _no_links(_customer(order)))
     return template, BUYER_CANCELLED_SUBJECT, body
