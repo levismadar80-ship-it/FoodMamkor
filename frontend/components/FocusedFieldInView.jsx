@@ -4,19 +4,21 @@
 /**
  * Module:   FocusedFieldInView
  * Purpose:  What gets the focus is on screen: in Safari a text field is not
- *           left under the sticky header, and in every browser a tab, chip or
+ *           left under the sticky header or cut by the foot of the screen,
+ *           and in every browser a tab, chip or
  *           card the keyboard reaches in a row that scrolls sideways is not
  *           left cut off at the row's edge.
  * Why:      globals.css gives every control a `scroll-margin-top` for this, and
  *           Chrome follows it. For a text field Safari scrolls to the text
  *           cursor instead and ignores the margin, so Shift+Tab, or a form that
  *           moves to its first empty field, stopped 12 px above the top of the
- *           screen (measured in WebKit on /recommend, 25/12).
+ *           screen (measured in WebKit on /recommend, 25/12), and Tab left a
+ *           text box with only its first lines in view (/admin/producers/new, 30/12).
  *           For a control that is partly in view the browser does not scroll
  *           a sideways row at all: on /admin at 390px a tab got the focus with
  *           6 of its 117px showing (measured in Chromium, 25/12).
  * Does NOT: move a row for a mouse or finger press (the click would be lost), or
- *           a field that is already clear of the header, one inside a
+ *           a field that is already whole on screen, one inside a
  *           dialog or in a bar that sticks to the top, or any other control.
  *           DO NOT use `scroll-padding-top` on <html> instead: it adds to
  *           every `scroll-mt-*` the sections carry.
@@ -54,6 +56,12 @@ function showWholeInRow(el) {
   });
 }
 
+/** What a finger or a mouse button is holding down now: moving a field then would select its text. @type {EventTarget | null} */
+let held = null;
+/** @param {PointerEvent} event */
+const onPress = (event) => { held = event.target; };
+const onLetGo = () => { held = null; };
+
 /** @param {FocusEvent} event */
 function onFocusIn(event) {
   // MEH-4467: `focusin` can be dispatched on the document itself, which has no
@@ -62,23 +70,31 @@ function onFocusIn(event) {
   const field = /** @type {HTMLElement} */ (event.target);
   showWholeInRow(field);
   if (!isTextEntry(field) || field.closest('[role="dialog"], [data-top-bar]')) return;
+  const pressed = held === field;
   // The browser's own scroll comes after this event.
   requestAnimationFrame(() => {
     if (document.activeElement !== field) return;
-    const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-    const { top, left, width } = field.getBoundingClientRect();
+    const page = getComputedStyle(document.documentElement);
+    const header = Number.parseFloat(page.getPropertyValue("--chrome-top")) || 0;
+    // globals.css keeps the room of the bottom bar as the page's scroll padding.
+    const foot = window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0);
+    const { top, bottom, left, width } = field.getBoundingClientRect();
     // A bar under the header (dashboard tabs, section links) covers the first
     // lines of a tall text box the same way: there the browser follows the text
     // cursor, which can already be in view below the bar.
     const underABar = () => document.elementFromPoint(left + width / 2, top + 2)?.closest("[data-top-bar]");
-    if (top < header || underABar()) field.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (top < header || underABar() || (bottom > foot && !pressed)) field.scrollIntoView({ block: "nearest", behavior: "instant" });
   });
 }
 
 export default function FocusedFieldInView() {
   useEffect(() => {
-    document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
+    /** @type {Array<[string, any]>} */
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo]];
+    for (const [name, answer] of heard) document.addEventListener(name, answer, true);
+    return () => {
+      for (const [name, answer] of heard) document.removeEventListener(name, answer, true);
+    };
   }, []);
   return null;
 }
