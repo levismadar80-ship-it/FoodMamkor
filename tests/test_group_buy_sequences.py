@@ -16,6 +16,7 @@ is in tests/_sequences_common.py.
 from datetime import timedelta
 
 from fastapi import BackgroundTasks
+import pytest
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -23,10 +24,17 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
-from _sequences_common import RUNS, buyers, example, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import (  # noqa: F401 — a fixture
+    PARTS,
+    RUNS,
+    buyers,
+    example,
+    mails,
+    play_part,
+    reached,
+)
 from _test_group_buys_api__common import _make_group_buy, _producer_user
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist, User
 from app.services.group_buy_expiry import expire_unfunded_group_buys
@@ -368,8 +376,9 @@ MUST_REACH = {
 }
 
 
-def test_any_sequence_keeps_every_promise(client, db, mails):
+@pytest.mark.parametrize("part", PARTS)
+def test_any_sequence_keeps_every_promise(part, client, db, mails):
     reached.clear()
-    run_state_machine_as_test(machine_for(client, db, mails), settings=RUNS)
+    play_part(machine_for(client, db, mails), part)
     missing = MUST_REACH - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

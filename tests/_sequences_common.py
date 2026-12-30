@@ -12,7 +12,9 @@ from collections import Counter
 from itertools import count
 
 import pytest
-from hypothesis import HealthCheck, Phase, settings
+from anyio.from_thread import start_blocking_portal
+from hypothesis import HealthCheck, Phase, seed, settings
+from hypothesis.stateful import run_state_machine_as_test
 
 import app.services.email as email_module
 import conftest
@@ -31,12 +33,22 @@ RUNS = settings(
     # No «explain» phase: it replays a failure many times and says little here.
     phases=(Phase.explicit, Phase.generate, Phase.shrink),
 )
+# A long play is cut into parts, each a test of its own, so none nears the 60 s
+# CI gives one test. The parts play different sequences (a seed each, the same
+# on every run), and together as many as one whole play.
+PARTS = (1, 2)
 example = count()  # one number per played sequence, so addresses never repeat
 reached: Counter = Counter()  # what the played sequences got to, per test
 
 
+def play_part(machine, part):
+    """One part's share of the sequences."""
+    share = settings(RUNS, max_examples=RUNS.max_examples // len(PARTS))
+    run_state_machine_as_test(seed(part)(machine), settings=share)
+
+
 @pytest.fixture
-def mails(monkeypatch):
+def mails(monkeypatch, client):
     """Every email that leaves the app, at its last step: [(to, kind)]."""
     out: list[tuple[str, str | None]] = []
 
@@ -54,7 +66,13 @@ def mails(monkeypatch):
     # both, so both copies are patched.
     for copy in (conftest, tests.conftest):
         monkeypatch.setattr(copy, "hash_password", lambda _: "x")
-    return out
+    # One event loop for the whole test. A TestClient outside `with` starts a
+    # thread and a loop for each request, and a played test sends about 850:
+    # on CI that came to 30-57 s of the 60 s a test may take (30/12). `with
+    # client` would also start the app's own background jobs.
+    with start_blocking_portal() as portal:
+        monkeypatch.setattr(client, "portal", portal)
+        yield out
 
 
 def buyers(db, how_many, tag):
