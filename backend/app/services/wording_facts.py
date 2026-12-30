@@ -2,7 +2,7 @@
 """
 Module:   wording_facts
 Purpose:  Does a rewording still say the same facts? (MEH-4467). The same
-          numbers are not enough: «חלה 20 ₪, איסוף ב-18:00» and «חלה 18 ₪,
+          numbers are not enough: «חלה ב-20, איסוף ב-18:00» and «חלה ב-18,
           איסוף ב-20:00» hold the same two, and «אין משלוחים» is one word away
           from «יש משלוחים».
 Touches:  Nothing. Text in, yes or no out.
@@ -18,15 +18,20 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from app.market import MARKET
+
 NEAR = 3
 _PREFIXES = set("ובלהמשכ")
 _BREAK = "|"  # a clause ends here
-_TOKEN = re.compile(r"\d+(?:[:.]\d+)*|[א-ת]+(?:[\"״'׳][א-ת]+)*|[₪%]|[.,;:!?\n()]")
+_SIGN = MARKET.currency_symbol
+_TOKEN = re.compile(
+    r"\d+(?:[:.]\d+)*|[א-ת]+(?:[\"״'׳][א-ת]+)*|%|[.,;:!?\n()]|" + re.escape(_SIGN)
+)
 _ENDINGS = re.compile(r"(?:ימ|יות|ות|ה|ת)$")
 _FINALS = str.maketrans("ךםןףץ", "כמנפצ")
 
 _UNITS = {
-    "price": {"₪", "שח", "שקל", "שקלימ"},
+    "price": {_SIGN, "שח", "שקל", "שקלימ"},
     "percent": {"%", "אחוז", "אחוזימ"},
     "weight": {"קג", "קילו", "גרמ", "גר", "ליטר", "מל"},
     "distance": {"קמ", "קילומטר"},
@@ -66,7 +71,7 @@ def _tokens(text: str) -> list[str]:
     return [t for t in found if t not in _PREFIXES]
 
 
-def _about(word: str) -> bool:
+def _is_subject(word: str) -> bool:
     known = set().union(*_UNITS.values())
     return word[0] in "אבגדהוזחטיכלמנסעפצקרשת" and word not in (known | _SMALL | _NOT)
 
@@ -88,7 +93,7 @@ def _nearest(tokens: list[str], values: dict[int, str]) -> dict[str, set[str]]:
     groups = _groups(tokens, values)
     out: dict[str, set[str]] = {}
     for at, token in enumerate(tokens):
-        if at in values or not _about(token):
+        if at in values or not _is_subject(token):
             continue
         far = {
             g: abs(g[0] - at) if at < g[0] else abs(at - g[1])
@@ -109,7 +114,7 @@ def _numbers_at(tokens: list[str]) -> dict[int, str]:
     return {i: t.lstrip("0") or "0" for i, t in enumerate(tokens) if t[0].isdigit()}
 
 
-def _kinds(tokens: list[str], clocks: set[str]) -> dict[str, set[str]]:
+def _counts_what(tokens: list[str], clocks: set[str]) -> dict[str, set[str]]:
     """What each number counts, where the text says so."""
     out: dict[str, set[str]] = {}
     for at, value in _numbers_at(tokens).items():
@@ -144,7 +149,7 @@ def _clocks(text: str) -> set[str]:
 def _numbers_moved(
     hers: list[str], said: list[str], clocks: tuple[set[str], set[str]]
 ) -> bool:
-    was, now = _kinds(hers, clocks[0]), _kinds(said, clocks[1])
+    was, now = _counts_what(hers, clocks[0]), _counts_what(said, clocks[1])
     near_was = _nearest(hers, _numbers_at(hers))
     near_now = _nearest(said, _numbers_at(said))
     side_was, side_now = _sides(hers), _sides(said)
@@ -190,9 +195,11 @@ def _denied(tokens: list[str]) -> tuple[int, int, list[set[str]]]:
         for t in tokens[at + 1 :]:
             if t in _TURNS or t == _BREAK or len(after) == NEAR:
                 break
-            if _about(t):
+            if _is_subject(t):
                 after.append(t)
-        before = [t for t in tokens[max(0, at - 2) : at] if t != _BREAK and _about(t)]
+        before = [
+            t for t in tokens[max(0, at - 2) : at] if t != _BREAK and _is_subject(t)
+        ]
         about.append({_stem(t) for t in after or before})
     return len(about), len(about) + opening, about
 
