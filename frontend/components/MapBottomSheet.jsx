@@ -379,17 +379,13 @@ export default function MapBottomSheet({
           // here" (Sapir 27/10); the peek row is the only line a phone shows,
           // so the cause and the way out both live on it.
           <div className="flex items-center justify-between gap-3 w-full">
-            <p className="text-sm font-medium text-accent" data-testid="sheet-filtered-zero">
+            <p className="text-sm font-medium text-text" data-testid="sheet-filtered-zero">
               {t("count_filtered_zero")}
             </p>
-            <Pressable
-              type="button"
-              onClick={onResetFilters}
-              data-testid="sheet-reset-filters"
-              className="inline-flex items-center min-h-touch -my-2.5 shrink-0 text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-            >
+            {/* Filled, as the way out on the other empty screens; raised a little, off the bottom bar. */}
+            <Button type="button" size="sm" onClick={onResetFilters} data-testid="sheet-reset-filters" className="-mt-4 -mb-1 shrink-0">
               {tRoot("producers.title.all")}
-            </Pressable>
+            </Button>
           </div>
         ) : (
           <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
@@ -425,6 +421,9 @@ export default function MapBottomSheet({
         onFocus={(e) => {
           if (snap === PEEK && e.target.matches(":focus-visible")) onSnapChange(HALF);
         }}
+        // An empty list has nothing to focus, and a scroll area a keyboard
+        // cannot reach is an axe failure (scrollable-region-focusable).
+        tabIndex={!loading && count === 0 ? 0 : undefined}
         className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1"
       >
         {/* MEH-2639: the near-me notice. Above the list, inside the scroller,
