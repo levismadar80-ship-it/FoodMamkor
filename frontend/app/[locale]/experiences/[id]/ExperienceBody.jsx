@@ -23,8 +23,9 @@ import api from "@/lib/api";
 import { Link } from "@/i18n/navigation";
 import { splitBringList } from "@/lib/bring-list";
 import { hebrewLang } from "@/lib/hebrew-lang";
-import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
+import { toEventEntry } from "@/lib/event-entry";
 import AllergenSection from "@/components/offer-detail/AllergenSection";
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 // ssr:false inside; the box is reserved in the server HTML (MEH-4452).
 import MiniMap from "@/components/MiniMapLazy";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
@@ -51,14 +52,14 @@ function HostTextChecklist({ title, items, headingId, testId }) {
   );
 }
 
-/** Terms of use 10.6 in short. The confirmation email with the cancel link goes only to who signed up on the site. */
+/** Terms of use 10.6 in short: that right, like the cancel link, is for who signed up on the site. */
 function CancelSection({ onSite, paid }) {
   const t = useTranslations("experiences.detail");
   return (
     <Card as="section" padding="lg" aria-labelledby="experience-cancel-title" data-testid="experience-cancel">
       <SectionHeading size="content" id="experience-cancel-title" className="mb-3">{t("cancel_title")}</SectionHeading>
       <p className="text-base text-text">{t(onSite ? "cancel_on_site" : "cancel_with_host")}</p>
-      {paid && (
+      {onSite && paid && (
         <>
           <p className="mt-2 text-sm text-fg-muted" data-testid="experience-cancel-law">{t("cancel_law")}</p>
           <Link href="/terms" className="tap-area mt-2 inline-block text-sm text-primary underline">{t("cancel_terms_link")}</Link>
@@ -86,19 +87,15 @@ function MoreFromHost({ ex, producerId, name, today }) {
   const list = (found.producerId === producerId ? found.list : [])
     .filter((/** @type {any} */ other) => String(other.id) !== String(ex.id))
     .slice(0, MORE_SHOWN);
-  if (!list.length) return null;
+  // No host on the rows: they are all this business's own.
   return (
-    <section aria-labelledby="experience-more-heading" data-testid="experience-more">
-      <SectionHeading id="experience-more-heading" size="content" className="mb-3">{t("more_from", { name })}</SectionHeading>
-      <ul className="border-t border-border">
-        {list.map((other) => (
-          <li key={other.id}>
-            {/* No host on the rows: they are all this business's own. */}
-            <EventEntryRow entry={toEventEntry({ ...other, host: null }, "experiences", tList, today)} freeLabel={t("free")} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <MoreFromBusiness
+      title={t("more_from", { name })}
+      entries={list.map((other) => toEventEntry({ ...other, host: null }, "experiences", tList, today))}
+      freeLabel={t("free")}
+      headingId="experience-more-heading"
+      testId="experience-more"
+    />
   );
 }
 

@@ -82,6 +82,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
 | The number of a real step (1, 2, 3) in a green circle; form parts filled in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
+| A business's rating beside its name on an offer, or only how many reviews below three | `ui/BusinessRating.jsx` | — |
+| «More from this business» at the end of an event or a workshop | `offer-detail/MoreFromBusiness.jsx` | — |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |

@@ -3,6 +3,7 @@ the food, and names the business's rating beside the host.
 """
 
 from _test_experiences__common import _make_experience, _make_host, _payload
+from app.services.mcp_owner_workshops import _review_note
 from conftest import auth_header
 
 
@@ -56,3 +57,9 @@ def test_the_host_carries_the_business_rating(client, db):
     db.commit()
     shown = client.get(f"/experiences/{ex.id}").json()["host"]
     assert (shown["avg_rating"], shown["reviews_count"]) == (4.5, 6)
+
+
+def test_the_ai_app_warns_of_a_check_only_when_the_save_makes_one(db):
+    ex = _make_experience(db, _make_host(db), status="approved")
+    assert _review_note(ex, {"allergens": ["milk"]}) is None
+    assert "checks" in (_review_note(ex, {"included": "קפה"}) or "")

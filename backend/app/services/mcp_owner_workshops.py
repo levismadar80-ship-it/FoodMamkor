@@ -31,6 +31,7 @@ from app.allergens import ALLERGEN_CODES
 from app.models import Experience
 from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
+    _REVIEWED_FIELDS,
     people_cancelled_by,
     submit_experience_for,
     update_experience_row,
@@ -194,15 +195,18 @@ def _workshop_input(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[st
 
 
 def _review_note(ex: Experience, changes: dict[str, Any]) -> str | None:
-    content = [k for k in changes if k not in _NON_CONTENT_FIELDS]
-    if not content or ex.status not in ("approved", "changes_requested", "rejected"):
-        return None
     if ex.status == "approved":
+        # The save's own list: a price or an allergen does not take a page down.
+        if not any(k in _REVIEWED_FIELDS for k in changes):
+            return None
         return (
             "This changes the workshop's text or details, so Mehamakor checks "
             "it again. If the automatic check approves it, it stays on the "
             "site; otherwise it is off the site until Mehamakor approves it."
         )
+    content = [k for k in changes if k not in _NON_CONTENT_FIELDS]
+    if not content or ex.status not in ("changes_requested", "rejected"):
+        return None
     return "This sends the workshop back to Mehamakor for review."
 
 

@@ -32,6 +32,7 @@ import EntityCover from "@/components/EntityCover";
 import OffNotice from "@/components/ui/OffNotice";
 import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
 import { FEW_SPOTS, toEventEntry } from "@/lib/event-entry";
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
@@ -42,7 +43,6 @@ import RegistrationCta from "@/components/RegistrationCta";
 import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
@@ -369,19 +369,14 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
           {/* MEH-2548: the owner's other upcoming events (Meetup «more events
               from this group»). Absent when there are none. */}
-          {moreList.length > 0 && event.producer_name && (
-            <section aria-labelledby="event-more-heading" data-testid="event-more">
-              <SectionHeading id="event-more-heading" size="content" className="mb-3">
-                {t("more_from", { name: event.producer_name })}
-              </SectionHeading>
-              <ul className="border-t border-border">
-                {moreList.map((ev) => (
-                  <li key={ev.id}>
-                    <EventEntryRow entry={toEventEntry({ ...ev, producer_name: null }, "events", t, today)} freeLabel={t("free")} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {event.producer_name && (
+            <MoreFromBusiness
+              title={t("more_from", { name: event.producer_name })}
+              entries={moreList.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", t, today))}
+              freeLabel={t("free")}
+              headingId="event-more-heading"
+              testId="event-more"
+            />
           )}
 
           {/* MEH-2989: no owner card and no «כל האירועים» link at the end —

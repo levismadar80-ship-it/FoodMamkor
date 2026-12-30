@@ -12,8 +12,7 @@ import Avatar from "@/components/ui/Avatar";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
 import { israelTime, walkingMinutes } from "@/lib/rescue";
 import RescueRowPrice from "@/components/rescue/RescueRowPrice";
-import RatingCompact from "@/components/ui/RatingCompact";
-import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
+import BusinessRating from "@/components/ui/BusinessRating";
 import { useNow } from "@/lib/use-israel-today";
 import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
@@ -60,7 +59,6 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
-  const tRoot = useTranslations();
   const producer = offer?.producer;
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
   // Called before the early return (rules of hooks).
@@ -160,16 +158,9 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
         </span>
         {/* Sapir 05/12: the rating on the card, as Too Good To Go shows it.
             The listing cards' one format and rule (from 3 reviews). */}
-        {hasCardRating(producer) && (
-          <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-row-rating" />
-        )}
         {/* MEH-3080: one or two reviews → how many, no star, no average
             (the listing cards' rule, lib/rating-gate.js). */}
-        {cardReviewCountOnly(producer) > 0 && (
-          <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="rescue-row-review-count">
-            {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
-          </span>
-        )}
+        <BusinessRating business={producer} testId="rescue-row" countClass="text-xs" />
         <RescueRowPrice
           offer={offer}
           testId="rescue-row"

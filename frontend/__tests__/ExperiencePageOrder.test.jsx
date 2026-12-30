@@ -81,7 +81,7 @@ describe("cancelling", () => {
   it.each([
     ["site_form", 150, t.cancel_on_site, true],
     ["site_form", null, t.cancel_on_site, false],
-    ["whatsapp", 150, t.cancel_with_host, true],
+    ["whatsapp", 150, t.cancel_with_host, false],
     ["phone", null, t.cancel_with_host, false],
   ])("%s, price %s", async (method, price, line, law) => {
     await open({ registration_method: method, price_per_person: price });
