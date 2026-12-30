@@ -26,6 +26,12 @@ export const isParcel = (order) => order.fulfilment === "shipping";
 export const statusWord = (order) => (order.status === "handed" && isParcel(order) ? PARCEL_LEFT : order.status);
 
 /**
+ * The number of a parcel that left; the business may not have one.
+ * @param {{ status: string, fulfilment?: string | null, tracking_number?: string | null }} order
+ */
+export const trackingOf = (order) => (statusWord(order) === PARCEL_LEFT && order.tracking_number) || null;
+
+/**
  * Add, correct or take off (null) the number of a parcel that left.
  * @param {string} orderId @param {string | null} number
  * @returns {Promise<any>} the updated order
