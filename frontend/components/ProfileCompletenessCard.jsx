@@ -442,7 +442,7 @@ function CardHead({ title, done, total, t, embedded = false }) {
           {title}
         </Heading>
       ) : (
-        <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
+        <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-text" aria-live="polite">
           {title}
         </h2>
       )}
