@@ -95,7 +95,7 @@ export function infoRowTitle(key, t, single = true) {
   if (key === "pickup") return t("group_buys.delivery.pickup");
   if (key === "stores") return t("partner_stores.page_heading");
   if (key === "hours") return t("producer.detail.hours.heading");
-  return t(single ? "producer.detail.sections.location" : "producer.detail.sections.location_row");
+  return t(single ? "producer.detail.sections.location" : "map.mini.default_label");
 }
 
 /**

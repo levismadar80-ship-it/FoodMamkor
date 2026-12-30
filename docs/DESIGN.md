@@ -1288,7 +1288,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   `dir="ltr"`, expand → weekly table with font-weight-only today), Waze/Google
   **brand SVGs** (not mirrored, not recolored) on the standard deep links.
   **OwnerCard "מאחורי העסק":** data-gated — compact (single-letter `ui/Avatar` at
-  inline-start + name + city) is the live variant; bio/photo variants dormant
+  inline-start + name; no town, the top of the page says it, 30/12/2026) is the live variant; bio/photo variants dormant
   until MEH-1335; hidden entirely without contact_name.
 - **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048; since
   23/12/2026 the excerpt is off the business page and stays only on a rescue

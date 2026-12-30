@@ -261,7 +261,7 @@ export function HomeFeaturedProducer({ featured }) {
             )}
             <FeaturedHandover handover={featured.handover} />
             {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
-            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
+            <h3 className="font-headline-lg font-bold text-4xl lg:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
               {featured.name}
             </h3>
             <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug" lang={hebrewLang(featured.quote)}>
