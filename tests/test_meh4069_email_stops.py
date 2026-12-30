@@ -14,6 +14,7 @@ from app.models.engagement import NewsletterPastConsent
 from app.models.models import User
 from app.models.saved_carts import CartReminderConsent
 from app.services import email_stops
+from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS as ADS
 from app.utils.clock import utc_now
 
 NOW = utc_now()
@@ -24,7 +25,7 @@ def _line(db, kind):
     return next(x for x in email_stops.summary(db, NOW) if x["kind"] == kind)
 
 
-def _left(db, email, ended_at, version="v"):
+def _left(db, email, ended_at, version=ADS[0]):
     db.add(
         NewsletterPastConsent(
             email=email, consent_version=version, given_at=OLD, ended_at=ended_at
@@ -66,12 +67,18 @@ def test_sent_and_spam_are_counted_for_the_last_30_days(db):
 
 
 def test_who_turned_the_cart_reminder_off(db):
-    for at in (RECENT, OLD, None):
+    # The last one unticked the box before any reminder reached her.
+    for at, reminded in ((RECENT, OLD), (OLD, OLD), (None, OLD), (RECENT, None)):
         user = User(email=f"{uuid.uuid4().hex}@x.co.il", name="ד", role="consumer")
         db.add(user)
         db.flush()
         db.add(
-            CartReminderConsent(user_id=user.id, consent_version="v", withdrawn_at=at)
+            CartReminderConsent(
+                user_id=user.id,
+                consent_version="v",
+                withdrawn_at=at,
+                last_reminded_at=reminded,
+            )
         )
     db.commit()
     assert _line(db, "cart_reminder")["stopped"] == 1
@@ -79,8 +86,10 @@ def test_who_turned_the_cart_reminder_off(db):
 
 @pytest.mark.parametrize(("back_on_the_list", "expected"), [(False, 1), (True, 0)])
 def test_one_person_with_two_wordings_left_once(db, back_on_the_list, expected):
-    _left(db, "dana@x.co.il", RECENT, "v1")
-    _left(db, "dana@x.co.il", RECENT, "v2")
+    _left(db, "dana@x.co.il", RECENT, ADS[0])
+    _left(db, "dana@x.co.il", RECENT, ADS[-1])
+    # Agreed only to news, so no holiday email ever went to her.
+    _left(db, "news-only@x.co.il", RECENT, "an-older-wording")
     _left(db, "long-ago@x.co.il", OLD)
     if back_on_the_list:  # a newer wording ended the old row; she never left
         db.add(NewsletterSubscriber(email="Dana@x.co.il"))
@@ -93,6 +102,6 @@ def test_only_the_first_page_without_a_search_carries_it(client, db):
     first = client.get("/admin/emails", headers=head)
     assert first.status_code == 200, first.text
     assert [x["kind"] for x in first.json()["stops"]] == list(email_stops.KINDS)
-    for params in ({"q": "dana"}, {"status": "problem"}):
+    for params in ({"q": "dana"}, {"status": "problem"}, {"before": NOW.isoformat()}):
         page = client.get("/admin/emails", headers=head, params=params)
         assert page.json()["stops"] is None

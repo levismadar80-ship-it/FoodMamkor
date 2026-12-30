@@ -4304,12 +4304,12 @@
       "title": "Sent emails",
       "subtitle": "Emails the site sent in the last 30 days, and whether they arrived. No newsletter, WhatsApp or phone notifications.",
       "stops": {
-        "title": "How many people stopped",
-        "note": "In the last 30 days. The review request has no stop link.",
+        "title": "How many people stopped getting emails",
+        "note": "People who got one and stopped in the last 30 days, by the link in the email or in their settings. For the holiday email: people who left the mailing list.",
         "columns": {
           "kind": "Email",
           "sent": "Sent",
-          "stopped": "Stopped",
+          "stopped": "People who stopped",
           "spam": "Marked as spam"
         },
         "kinds": {
@@ -4317,7 +4317,7 @@
           "cart_reminder": "Cart reminder",
           "campaign": "Holiday email"
         },
-        "not_counted": "Not counted"
+        "not_counted": "No unsubscribe link"
       },
       "resend_hint": "Sign-in links, codes, reminders, summaries and emails that are out of date can't be sent again.",
       "search_label": "Search by full email address or name",

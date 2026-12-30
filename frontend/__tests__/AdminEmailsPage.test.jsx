@@ -92,6 +92,13 @@ describe("admin sent emails", () => {
     expect(line("review_request")).toEqual(["12", M.stops.not_counted, "0"]);
     expect(line("cart_reminder")).toEqual(["7", "2", "1"]);
     expect(line("campaign")).toEqual(["0", "0", "0"]);
+
+    // A search answers without counts; the table stays, with one read each.
+    apiMock.get.mockResolvedValueOnce({ data: { items: [], stops: null } });
+    fireEvent.change(screen.getByLabelText(M.filter.label), { target: { value: "problem" } });
+    await screen.findByText(M.empty_problem);
+    expect(screen.getByRole("cell", { name: "12" })).toBeTruthy();
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
     unmount();
 
     apiMock.get.mockResolvedValueOnce({ data: { items: [], stops: null } });
