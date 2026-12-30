@@ -924,8 +924,8 @@ text** (a bare `<` or `&` is kept as typed), so it is NOT safe to render via
 sink encodes on output.
 
 - **Helper:** `backend/app/services/sanitization.py` →
-  `sanitize_text(value, max_length)`. Strips all HTML tags with
-  `bleach.clean(value, tags=[], strip=True)`, decodes entities, and repeats
+  `sanitize_text(value, max_length)`. Strips all HTML tags and
+  control characters, decodes entities, and repeats
   until stable (≤5 passes; otherwise, or if a tag opener like `<img` remains,
   it keeps the encoded form), then caps length (MEH-3317).
 - **Applied to** 30 fields across 11 schemas covering producers,
@@ -1749,7 +1749,7 @@ Create SECURITY_REPORT.md with findings and fixes applied.
 - File upload: בדוק MIME type + גודל + UUID שם קובץ
 - CORS: רק mehamakor.co.il (לא *)
 - Passwords: bcrypt בלבד
-- Input: sanitize עם bleach על כל textarea
+- Input: `sanitize_text` על כל textarea (בלי ספריית HTML)
 - Secrets: .env בלבד, .gitignore מעודכן
 ```
 
