@@ -6901,7 +6901,7 @@
           "orders": {
             "topic": "Orders",
             "other": "Depends on the system you chose",
-            "ours": "With orders through Mehamakor you can mark a product as sold out and pause orders on Shabbat and holidays. If an order is waiting for approval and you haven't answered, you get a reminder."
+            "ours": "Mark products as sold out, pause orders on Shabbat and holidays, and get reminders of unanswered orders."
           },
           "payment": {
             "topic": "Payment",
