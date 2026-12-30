@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 #
 # Module:   open-pr.sh
-# Purpose:  Open a PR the way workflow rule 46 asks, in one command: as a
-#           draft with its whole body and every label, then mark it ready once
-#           (one full CI run, E2E included).
+# Purpose:  Open a PR the way workflow rule 46 asks, in one command: check the
+#           body with check-body.sh, open a draft with its whole body and every
+#           label, then mark it ready once (one full CI run, E2E included).
+#           A body a guard would refuse opens nothing (exit 1); for a base
+#           other than staging the body is not checked, and it says so.
 # Touches:  GitHub REST API (pulls, issue labels, ccr ready_for_review).
 # Does NOT: push (push first, after scripts/merge-staging.sh), subscribe the
 #           thread to PR activity (no subscriptions: one scheduled CI check per
 #           round), merge, or arm auto-merge (the merge thread decides).
-# Related:  .claude/rules/workflow.md rule 46; scripts/merge-staging.sh.
+# Related:  .claude/rules/workflow.md rule 46; scripts/merge-staging.sh;
+#           scripts/pr/check-body.sh.
 # History:  MEH-4443 (Sapir 16/12: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»).
 #
 # USAGE  bash scripts/pr/open-pr.sh --title "fix: …" --body-file body.md \
@@ -47,6 +50,18 @@ if [ -n "$existing" ] && [ "$existing" != "null null" ]; then
   pr="${existing% *}"; is_draft="${existing#* }"
   echo "open-pr: already open as #$pr (body left as it is; edit it on the PR)"
 else
+  # The guards that read the body, before CI does: between 29/12 and 30/12/2026
+  # Repo guards turned 50 PR runs red, most of them on a line of the body.
+  # check-body.sh compares with staging only, so for another base it proves nothing.
+  if [ "$base" != staging ]; then
+    echo "open-pr: the body was NOT checked: check-body.sh knows only PRs into staging, this one goes into $base" >&2
+  elif ! body_report="$(bash "$(dirname "$0")/check-body.sh" "$body_file" --title "$title" \
+                       --labels "$(IFS=,; echo "${labels[*]-}")" 2>&1)"; then
+    awk '/^FAIL /{f=1} /^(PASS|WARN|SKIP) /{f=0} f' <<<"$body_report" >&2
+    [ -n "$(grep -m1 '^FAIL ' <<<"$body_report")" ] || tail -n 5 <<<"$body_report" >&2
+    echo "open-pr: nothing opened. Fix the lines above and run again." >&2
+    exit 1
+  fi
   pr="$(gh api "repos/$REPO/pulls" -f title="$title" -f head="$branch" -f base="$base" \
         -F draft=true -F body=@"$body_file" --jq .number)"
   is_draft=true
