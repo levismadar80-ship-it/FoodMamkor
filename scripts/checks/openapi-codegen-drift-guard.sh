@@ -33,6 +33,8 @@
 #   bash scripts/checks/openapi-codegen-drift-guard.sh --write      # regenerate
 #   bash scripts/checks/openapi-codegen-drift-guard.sh --self-test  # prove it bites
 #
+# run-alone: it rebuilds backend/openapi.json and frontend/lib/generated in place, and other guards read them
+
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
