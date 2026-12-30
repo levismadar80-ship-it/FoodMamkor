@@ -5,7 +5,7 @@ Purpose:  POST /chat/owner/product-photo — the owner attaches a photo of a
           product in her dashboard assistant; the photo is stored in her own
           upload folder and the model suggests a name and a short description
           for the card she then checks, prices and adds. MEH-4013.
-Touches:  Cloudinary (through upload.py's own-folder upload) · the Anthropic
+Touches:  R2, or Cloudinary (through upload.py's own-folder upload) · the Anthropic
           API (services/product_photo_reader.py, fast tier).
 Does NOT: create the product (POST /producers/me/products does, after she
           taps «הוספה», with the same ownership check on the photo, MEH-3247);
