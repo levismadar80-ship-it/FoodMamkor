@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { OwnerInviteCreatedSchema } from "@/lib/api-responses";
+import { OwnerInviteCreatedSchema } from "@/lib/api-responses-admin";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";

@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-37 workflows · 35 פעילים · 2 כבויים ב-GitHub · 17 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
+38 workflows · 36 פעילים · 2 כבויים ב-GitHub · 18 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -69,6 +69,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `release-check.yml` | Release check | כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה. | תזמון `37 * * * *` UTC<br>ידני | 1 | לא | לא | ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת | פעיל |
+| `release-pictures.yml` | Home page before a release | ב-PR של גרסה ל-main: מצלם את דף הבית המלא באתר מול staging, בטלפון ובמחשב, זה ליד זה, ומקשר בתגובה עם מה שהמדידה מצאה רק בחדש. | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 1 | כן | לא | ה-thread שפתח את ה-PR לשחרור | פעיל |
 | `sync-generated-conflicts.yml` | Sync generated-file conflicts | אחרי כל מיזוג ל-staging: PR בתור שמתנגש רק בקבצים שנוצרים אוטומטית מקבל מיזוג של staging ובנייה מחדש של הקבצים (scripts/merge-staging.sh), ונדחף בטוקן של GitHub App (MEH_SYNC_APP_* או בוט ה-VRT). התנגשות בקוד אמיתי: Claude מציע פתרון לפי resolve-conflicts בלי לדחוף. ה-PR יוצא מהתור ומקבל תגובה עם הפתרון, ואדם בודק ודוחף (תווית conflict-proposal, או auto-resolve-failed). עד 2 PRs בכל מיזוג. | push → staging<br>ידני | 3 | לא | לא | ה-thread שפתח את ה-PR (ההתנגשות שנשארה מופיעה בסיכום הריצה) | פעיל |
 
 ### ניטור מתוזמן
