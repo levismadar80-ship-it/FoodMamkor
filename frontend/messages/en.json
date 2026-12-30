@@ -14197,7 +14197,7 @@
     "cancelled_by_business": "The business cancelled the order",
     "day_at": "{day} at {time}",
     "cant_come": "You wrote that you can't come, and we told the business. You can contact it to arrange another time.",
-    "return_terms": "A packaged product that keeps can be cancelled, by writing to the business, up to 14 days after you receive the product or the written confirmation, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if they spoke with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered.",
+    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered.",
     "cancel_until_after_accept": "You can still cancel after you accept, until {cutoff}."
   },
   "order_again": {
@@ -15609,7 +15609,7 @@
       "meta_description": "Where to cancel a transaction made on Mehamakor, and what to do when the link is missing.",
       "intro": "Your transaction is with the business. You cancel it here on the site or with the business.",
       "order_body": "With an account: in “<link>My orders</link>”, with the “{button}” button. Without an account: on the page that opened after you sent the order, or through the WhatsApp link that comes once the business confirms.",
-      "after_receiving_title": "After the order arrived",
+      "after_receiving_title": "After you receive the order",
       "registration_title": "A workshop, event or experience",
       "registration_body": "Through the link in the confirmation email, with the “{button}” button.",
       "group_buy_body": "On the group's page, with the “{button}” button.",

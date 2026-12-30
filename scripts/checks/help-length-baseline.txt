@@ -190,6 +190,7 @@ order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	19
 order_status.link_inactive	16
+order_status.return_terms	66
 owner_email_unsubscribe.success_body	16
 page_fill.blocked	15
 page_fill.intro	19
@@ -203,6 +204,8 @@ product_weekdays.editor_where	16
 recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15
 recommend.subtitle	15
+registration.signup.interest_privacy	23
+registration.signup.privacy	20
 rescue.confirm.terms	18
 rescue.confirm.terms_no_cancel	17
 rescue.dashboard.item.personal_text_note	19
