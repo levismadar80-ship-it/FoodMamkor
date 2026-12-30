@@ -61,7 +61,7 @@ _ORDERED_WITHIN = timedelta(days=7)
 
 def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
     """MEH-4467: the owner's live posts, each with how many people its alert
-    went to and how many of them ordered in the week after. A ledger row counts
+    went to and, once that week is over, how many of them ordered in it. A ledger row counts
     for the post it names; one that names none is not guessed from its time."""
     posts = list(live_posts_query(db, producer_id))
     if not posts:
@@ -118,8 +118,10 @@ def _with_results(
         and sent_to[user_id] <= ordered_at < sent_to[user_id] + _ORDERED_WITHIN
     }
     # The owner sees who orders: a count that moves by one with an order names
-    # the follower, so a small one is not shown, zero included.
-    if len(ordered) >= RARE_BELOW:
+    # the follower. So it shows once, when everyone's week is over, and a small
+    # one (zero included) not at all. A 7-day update is gone by then.
+    week_over = max(sent_to.values()) + _ORDERED_WITHIN <= utc_now()
+    if week_over and len(ordered) >= RARE_BELOW:
         out.ordered_after = len(ordered)
     return out
 
@@ -129,7 +131,7 @@ def fire_new_post_alert(
 ) -> None:
     """Tell the people who saved the business, through the same bell as a new
     product or event (MEH-4569, Sapir 10/12: one place, not a second one).
-    The caps per (user, business, channel) apply inside fire_alerts: 24 hours
+    The caps per (user, business) apply inside fire_alerts: 24 hours
     over every alert type (MEH-1338) and a week over updates (MEH-4467), so
     three posts in one week send one message."""
     # REUSES: services/content_publish.py _fire_new_recipe_alert — lazy import

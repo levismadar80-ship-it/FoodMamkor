@@ -379,7 +379,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 304 | GET | `/recipes/in-season` | `producer_recipes.list_in_season_recipes` | anonymous | `tests/test_meh4406_in_season_unified.py:106` | n/a | — | 1 |
 | 305 | GET | `/producers/{slug}/recipes` | `producer_recipes.list_public_recipes` | anonymous | `tests/test_meh2952_is_test_exclusion.py:502` | n/a | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 1 |
 | 306 | GET | `/producers/{slug}/recipes/{recipe_id}` | `producer_recipes.get_public_recipe` | anonymous | `tests/test_meh3342_recipe_old_slug.py:49` | n/a | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 1 |
-| 307 | GET | `/producers/me/posts` | `producer_posts.list_my_posts` | business/organizer | `tests/test_meh4467_updates_reach.py:202` | `tests/test_refusals_reached.py:103` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 3 |
+| 307 | GET | `/producers/me/posts` | `producer_posts.list_my_posts` | business/organizer | `tests/test_meh4467_updates_reach.py:216` | `tests/test_refusals_reached.py:103` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 3 |
 | 308 | POST | `/producers/me/posts` | `producer_posts.create_my_post` | business/organizer · verified email | `tests/test_meh4569_producer_posts.py:92` | `tests/test_meh4569_producer_posts.py:170` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 5 |
 | 309 | DELETE | `/producers/me/posts/{post_id}` | `producer_posts.delete_my_post` | business/organizer | `tests/test_meh4569_producer_posts.py:326` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 10 |
 | 310 | GET | `/admin/producers/{producer_id}/posts` | `producer_posts.admin_list_posts` | admin | `tests/test_meh4569_producer_posts.py:369` | GAP | — | 5 |
@@ -749,7 +749,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `offer` | return | live | `/producer/dashboard/offer` | n/a | `frontend/__tests__/OfferBadge.test.jsx:14` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:129` | covered |
 | `product_discounts` | return | live | — | `tests/test_product_multi_buy.py:22` (imports module) | `frontend/__tests__/DiscountShare.test.jsx:8` | n/a | covered |
 | `order_customers` | return | live | — | `tests/test_meh3561_order_customers.py:78` (imports module) | `frontend/__tests__/OrderBidi.test.jsx:17` | n/a | covered |
-| `posts` | return | live | `/producer/dashboard/offer` | `tests/test_meh4467_updates_reach.py:202` (5/5 routes in file) | `frontend/__tests__/DashboardPostsCard.test.jsx:27` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:129` | covered |
+| `posts` | return | live | `/producer/dashboard/offer` | `tests/test_meh4467_updates_reach.py:216` (5/5 routes in file) | `frontend/__tests__/DashboardPostsCard.test.jsx:27` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:129` | covered |
 | `punch_card` | return | live | `/producer/dashboard/punch-card` | `tests/test_punch_card.py:21` (imports module) | `frontend/__tests__/PunchCard.test.jsx:19` | GAP | covered |
 | `group_buys` | return | live | `/producer/dashboard/group-buys` | n/a | `frontend/__tests__/GroupBuyCardFulfillment.test.jsx:10` | `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:387` | covered |
 | `events` | return | live | `/producer/dashboard/events` | n/a | `frontend/__tests__/EventsCategoryChipContrast.test.jsx:3` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:374` | covered |

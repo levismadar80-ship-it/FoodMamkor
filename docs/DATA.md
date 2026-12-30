@@ -3439,7 +3439,7 @@ Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` →
 
 ```
 GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first; each with `alerted` (people its alert went to, from `alert_log`, null when unknown)
-                                                             and `ordered_after` (how many of them ordered on the site in the week after; null under 5; an order the weekly job made is not counted). Never on the public payload (MEH-4467)
+                                                             and `ordered_after` (how many of them ordered on the site in the week after; null until that week is over, and under 5; an order the weekly job made is not counted). Never on the public payload (MEH-4467)
 POST   /producers/me/posts                       producer  — require_verified_producer — 20/hr — body {body (1–300), image_url?, days (7|30|90)};
                                                              cap first (11th live → 409), image must be her own upload to our cloud (assert_own_upload, else 403),
                                                              AI check kind "post" for every business, approved or not (REJECTED → 422,

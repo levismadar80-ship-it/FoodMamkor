@@ -241,12 +241,17 @@ def _recently_told(
 
 def _in_cap_window(alert_type: str, now: datetime) -> Any:
     """The ledger rows that stop an `alert_type` alert now. One rule for the
-    send and for the number the owner is shown."""
-    return or_(
-        AlertLog.sent_at >= now - _CAP_WINDOW,
-        and_(
-            AlertLog.alert_type == alert_type,
-            AlertLog.sent_at >= now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW),
+    send and for the number the owner is shown. Only a follower's alert counts:
+    the owner's codes digest has a channel of its own (services/rescue_digest.py)."""
+    return and_(
+        AlertLog.channel.in_((_CHANNEL_PUSH, _CHANNEL_WHATSAPP)),
+        or_(
+            AlertLog.sent_at >= now - _CAP_WINDOW,
+            and_(
+                AlertLog.alert_type == alert_type,
+                AlertLog.sent_at
+                >= now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW),
+            ),
         ),
     )
 

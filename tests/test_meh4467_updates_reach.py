@@ -18,6 +18,7 @@ from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.routers import alerts as alerts_router
 from app.routers.alerts import alert_reach, fire_alerts
 from app.schemas.schemas import AlertContent
+from app.services import rescue_digest
 from app.services.producer_posts import fire_new_post_alert
 from app.utils.clock import utc_now
 
@@ -120,6 +121,19 @@ def test_a_new_product_three_days_ago_does_not_hold_an_update_back(db, shop, sen
     assert sent == ["push"]
 
 
+def test_the_owners_codes_digest_does_not_hold_an_update_back(client, db, shop, sent):
+    """An owner who follows her own business: the digest is not an alert."""
+    producer, headers = shop
+    user = _follower(db, producer)
+    _heard(
+        db, user, producer, alert_type=rescue_digest.ALERT_TYPE,
+        channel=rescue_digest.CHANNEL_DIGEST, ago=timedelta(hours=1),
+    )  # fmt: skip
+    assert _reach(client, headers) == (1, 1)
+    _fire(db, producer)
+    assert sent == ["push"]
+
+
 # ---------- what the owner sees before publishing ----------
 
 
@@ -212,15 +226,28 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
 def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
     """She sees who orders, so a small count names a follower."""
     producer, headers = shop
-    post = _post(db, producer)
+    post = _post(db, producer, ago=timedelta(days=8))
     people = [_follower(db, producer) for _ in range(6)]
     for user in people:
-        _heard(db, user, producer, ago=timedelta(days=2), post=post)
+        _heard(db, user, producer, ago=timedelta(days=8), post=post)
     for user in people[:4]:
-        _order(db, producer, user)
+        _order(db, producer, user, ago=timedelta(days=3))
     assert _listed(client, headers) == [(6, None)]
-    _order(db, producer, people[4])
+    _order(db, producer, people[4], ago=timedelta(days=3))
     assert _listed(client, headers) == [(6, 5)]
+
+
+@pytest.mark.parametrize(("last_told", "shown"), [(6, None), (8, 5)])
+def test_orders_are_counted_once_the_whole_week_is_over(client, db, shop, last_told, shown):
+    """A count that grows while people order names the one who just did."""
+    producer, headers = shop
+    post = _post(db, producer, ago=timedelta(days=8))
+    people = [_follower(db, producer) for _ in range(6)]
+    for user in people[:5]:
+        _heard(db, user, producer, ago=timedelta(days=8), post=post)
+        _order(db, producer, user, ago=timedelta(days=3))
+    _heard(db, people[5], producer, ago=timedelta(days=last_told), post=post)
+    assert _listed(client, headers) == [(6, shown)]
 
 
 def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
@@ -270,12 +297,12 @@ def test_the_week_starts_at_the_first_message(client, db, shop, first, second):
     """Two channels, two hours apart: an order between them counts, whichever
     row the database hands over first."""
     producer, headers = shop
-    post = _post(db, producer)
+    post = _post(db, producer, ago=timedelta(days=9))
     people = [_follower(db, producer) for _ in range(5)]
     for user in people:
-        _heard(db, user, producer, channel=second, ago=timedelta(hours=40), post=post)
-        _heard(db, user, producer, channel=first, ago=timedelta(hours=42), post=post)
-        _order(db, producer, user, ago=timedelta(hours=41))
+        _heard(db, user, producer, channel=second, ago=timedelta(hours=200), post=post)
+        _heard(db, user, producer, channel=first, ago=timedelta(hours=202), post=post)
+        _order(db, producer, user, ago=timedelta(hours=201))
     assert _listed(client, headers) == [(5, 5)]
 
 
