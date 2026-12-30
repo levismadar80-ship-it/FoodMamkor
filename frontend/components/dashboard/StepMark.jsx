@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   StepMark
  * Purpose:  The sign in front of a step in a «what is left» list: a full
@@ -8,7 +9,6 @@
  * Related:  ProfileCompletenessCard.jsx, orders/OrderSetupChecklist.jsx
  * History:  MEH-4467 (creation; the two lists drew the same state differently)
  */
-// @ts-check
 import { CheckCircle, Circle } from "@phosphor-icons/react";
 
 /** @param {{ done: boolean }} props */
