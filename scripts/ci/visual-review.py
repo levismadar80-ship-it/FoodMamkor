@@ -54,6 +54,7 @@ CHECKLIST = """\
    `<route> pretend <api path> with <json>` a screen behind a switch that is off,
    `<route> pretend <api path> header X-<name> with <json>` a part that waits for a header
    the staging server does not send yet,
+   `<route> fill ... click ... pretend POST <api path> with <json>` the screen after a form was sent (nothing is really sent),
    `<route> fail <api path>` what the page says when that request got no answer,
    `<route> fill ... click ... fail <api path> with 422 <json>` what a form says when the server refuses it,
    `<route> built with NEXT_PUBLIC_X=value` a part drawn only when a build setting is on,
@@ -357,6 +358,9 @@ def brief(folder, body, out_path):
         if s.get("crash"):  # a flag, not the text: a typed value can hold the same words
             lines.append("  - synthetic: the capture made the site's frame fail on purpose, to show the last error page "
                          "(app/global-error.js): the crash itself is not a finding, the look of the page is")
+        if s.get("sent"):
+            lines.append("  - nothing was sent to the server: the answer to that send was written in the PR body, so the screen after "
+                         "it can be seen: judge how the screen looks, and take no fact about the server from it")
         if s.get("failed"):
             lines.append("  - the capture left a request of this page without an answer, or refused it, on purpose: that something did "
                          "not load or was not sent is not a finding, what the screen says about it is")
@@ -705,7 +709,7 @@ def self_test():
     status |= 0 if told == [True, False] else 1
     print(f"  [{'ok' if told == [True, False] else 'XX'}] a pretended answer is named in the brief")
     # 24/12: the same for a pretended build setting and a crash made on purpose.
-    for flag, note in (("built", "built with that setting"), ("crash", "fail on purpose"), ("failed", "on purpose: that something did")):
+    for flag, note in (("built", "built with that setting"), ("crash", "fail on purpose"), ("failed", "on purpose: that something did"), ("sent", "nothing was sent to the server")):
         told = []
         for said in ({flag: True}, {"state": 'fill #x with "a crash frame built with NEXT_PUBLIC_A=b"'}):
             d = tempfile.mkdtemp()
