@@ -61,7 +61,8 @@ Land the clean ones before starting on red or conflicting ones.
 Sapir, 30/12/2026: always put PRs in the right order. The queue takes them by the
 hour of the label, so the order is made by who gets the label when. `next-prs.py`
 prints `MIGRATION CLASH` and `CONFLICT PAIR` lines; none may be left between two
-labelled PRs.
+labelled PRs. `LINT RISE` names PRs that pass alone on the same spare room in the lint
+total: bring the finding down in one of them before a train or a batch joins them.
 
 1. What fixes a red staging, then security and anything with a date.
 2. A PR that others stand on, before them.

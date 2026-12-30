@@ -82,7 +82,7 @@ const REPO_ROOT = resolve(HERE, "..", "..");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
 const BASELINE_PATH = join(HERE, "eslint-ratchet-baseline.tsv");
 // __tests__ joined on 15/12/2026 (MEH-4467) for the testing-library / vitest rules.
-const SCAN_DIRS = ["app", "components", "lib", "hooks", "__tests__"];
+export const SCAN_DIRS = ["app", "components", "lib", "hooks", "__tests__"];
 const MAX_BUFFER = 512 * 1024 * 1024;
 
 /** Exact rule ids, or a `prefix/` that gates every rule of that plugin. */
@@ -337,7 +337,7 @@ export function ownRise(before, current, files) {
 }
 
 /** Rows of the files this change touches, as they were at `base`. */
-async function rowsAt(base, files) {
+export async function rowsAt(base, files) {
   process.chdir(FRONTEND_DIR); // next/babel is looked up from the working directory
   const { ESLint } = createRequire(join(FRONTEND_DIR, "package.json"))("eslint");
   const eslint = new ESLint({ cwd: FRONTEND_DIR });

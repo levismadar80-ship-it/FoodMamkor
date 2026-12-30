@@ -22,6 +22,9 @@ other takes its label back after that landing (merge-train, «The order»).
 And a rules file that the waiting PRs, joined, push over its size cap: each fits
 alone, and together they failed two batches on 30/12/2026 (#8590 with #8543,
 #8583 with #8614).
+Last come the lint rules that waiting PRs raise (lint-growth.mjs): the ratchet counts
+the whole tree, so each passes alone on the same spare room. The first run reads every
+changed file, some minutes; what it has read it keeps, so stop it and run it again.
 
 Reads only: it changes no label and merges nothing; it fetches the heads it compares. GitHub works out
 `mergeable` on demand, so a PR it has not answered for says so; run it again.
@@ -33,7 +36,9 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
 REPO = "levismadar80-ship-it/FoodMamkor"
 GATE = "CI gate (required)"
 HEALTH = "Staging health"
@@ -200,6 +205,17 @@ def over_cap(grown, caps, now):
             for f, who in sorted(grown.items()) if now[f] + sum(b for _, b in who) > caps[f]]
 
 
+def lint_rises(heads):
+    """What scripts/pr/lint-growth.mjs says of these PRs, or why it could not be read."""
+    if not heads:
+        return []
+    r = subprocess.run(["node", "scripts/pr/lint-growth.mjs", *(f"{n}={sha}" for n, sha in sorted(heads.items()))],
+                       capture_output=True, text=True, cwd=ROOT)
+    if r.returncode:
+        return [f"NOT READ: {(r.stderr.strip().splitlines() or ['no answer'])[-1][:160]}"]
+    return r.stdout.splitlines()
+
+
 def look(number):
     full = api(f"pulls/{number}")
     sha = full["head"]["sha"]
@@ -239,7 +255,9 @@ def main():
     grown = growth({n: {f["filename"] for f in fs} for n, fs in files.items()}, heads, caps)
     for line in over_cap(grown, caps, sizes("origin/staging", caps)):
         print(f"RULES OVER CAP    {line}  | shorten a line in one that is not being tested now")
-    print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train")
+    print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train", flush=True)
+    for line in lint_rises(heads):
+        print(f"LINT RISE         {line}  | bring it down in the PR, or keep these out of one batch")
 
 
 def self_test():
