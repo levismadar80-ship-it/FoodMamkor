@@ -2209,6 +2209,17 @@ jobs:
         run: uv sync --frozen
         working-directory: backend
 
+      # The image has no /usr/share/zoneinfo, and the app reads Asia/Jerusalem as
+      # it is imported (job 162945514689). Python's own copy, in the version of
+      # uv.lock, where it is listed for Windows only; not from the apt mirror.
+      - name: Give Python the time zones the image lacks (PR runs in the image)
+        if: ${{ github.event_name == 'pull_request' && job.container.id }}
+        run: |
+          version="$(sed -n '/^name = "tzdata"$/{n;s/^version = "\(.*\)"$/\1/p;}' uv.lock)"
+          uv pip install --python .venv/bin/python "tzdata==${version:?not in uv.lock}"
+          .venv/bin/python -c 'import zoneinfo; print(zoneinfo.ZoneInfo("Asia/Jerusalem"))'
+        working-directory: backend
+
       # In a container job the service answers at `postgres`, not localhost, and
       # start-local-backend.sh and every seed script refuse any other host. So
       # localhost:5432 is carried to the service of this same job.
