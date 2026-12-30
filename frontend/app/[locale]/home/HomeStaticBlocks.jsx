@@ -36,8 +36,17 @@ const RECENT_PLACEHOLDER_CARDS = 3;
 // MEH-3080 (22/12): only for three or more; one or two show nothing.
 export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_ENTRIES);
 
-export function HomeRecentlyViewed({ items, settled = true }) {
+/**
+ * @param {{ items: any[], settled?: boolean, elsewhere?: Array<string | number> }} props
+ *   `elsewhere`: the favorites, newest first. The ones «המועדפים שלך» right
+ *   above shows are left out here, and fewer than three left is no row (Sapir
+ *   29/12/2026).
+ */
+export function HomeRecentlyViewed({ items, settled = true, elsewhere = [] }) {
   const t = useTranslations();
+  const taken = new Set(elsewhere.slice(0, FAVORITES_STRIP_MAX).map(String));
+  const left = items.filter((p) => !taken.has(String(p.id)));
+  const enough = left.length === items.length || recentLayout(left.length) === "shelf";
   const [mounted, setMounted] = useState(false);
   const [expected, setExpected] = useState(/** @type {boolean | null} */ (null));
   useIsomorphicLayoutEffect(() => {
@@ -47,7 +56,7 @@ export function HomeRecentlyViewed({ items, settled = true }) {
   }, []);
   return (
     <ProducerStrip
-      items={mounted && expected ? items : []}
+      items={mounted && expected && enough ? left : []}
       heading={t("home.recent.heading")}
       className="pt-6 pb-2"
       placeholderCount={!mounted || (expected && !settled) ? RECENT_PLACEHOLDER_CARDS : 0}
