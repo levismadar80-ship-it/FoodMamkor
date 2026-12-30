@@ -90,7 +90,8 @@ STATE_EMAIL = "state-{}@example.com"
 
 def _user(db: Any, key: str, **extra: Any) -> User:
     """A demo account nobody signs in to: a random, unrecorded password."""
-    from app.auth import hash_password  # heavy import, only when seeding
+    # heavy import, only when seeding
+    from scripts._unused_password import unused_password_hash
 
     existing = db.query(User).filter(User.email == STATE_EMAIL.format(key)).first()
     if existing is not None:
@@ -99,7 +100,7 @@ def _user(db: Any, key: str, **extra: Any) -> User:
     user = User(
         email=STATE_EMAIL.format(key),
         name=f"Demo {key}",  # English: no Hebrew without approval
-        password_hash=hash_password(secrets.token_urlsafe(24)),
+        password_hash=unused_password_hash(),
         **extra,
     )
     db.add(user)
