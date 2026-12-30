@@ -124,7 +124,7 @@ describe("a ceiling", () => {
     pick(/עד 30/);
     fireEvent.click(screen.getByRole("button", { name: /עוגות/ }));
     expect(rows()).toEqual([]);
-    fireEvent.click(within(screen.getByTestId("product-price-empty")).getByRole("button", { name: "ניקוי הסינון" }));
+    fireEvent.click(within(screen.getByTestId("product-price-empty")).getByRole("button", { name: "ניקוי הכול" }));
     expect(rows()).toEqual(numbers(0, 1, 2, 3, 4, NO_PRICE));
     expect(toolbar.last.count).toBe(0);
   });

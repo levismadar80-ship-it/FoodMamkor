@@ -92,6 +92,7 @@ export function ProductSortChoice({ from, value, onChange }) {
 /** @param {{ filter: ReturnType<typeof useProductPriceFilter>, products: any[], now: Date, resultCount: number }} props */
 export function ProductPriceSheet({ filter, products, now, resultCount }) {
   const t = useTranslations("product_price_filter");
+  const chip = useTranslations("filter_axes.price_30");
   if (!filter.open) return null;
   const { sort, upTo } = filter.choice;
   const ceilings = priceCeilings(products, now);
@@ -108,7 +109,7 @@ export function ProductPriceSheet({ filter, products, now, resultCount }) {
               options={[{ value: "all", label: t("any_price") },
                 ...ceilings.map((n) => ({ value: String(n), label: t("up_to", { price: formatPrice(n) ?? "" }) }))]}
               onChange={(next) => filter.pick({ upTo: next === "all" ? null : Number(next) })} />
-            {products.some((p) => WEIGHED.has(p.price_unit)) && <p className="m-0 text-xs text-fg-muted" data-testid="product-price-unit-note">{t("unit_note")}</p>}
+            {products.some((p) => WEIGHED.has(p.price_unit)) && <p className="m-0 text-xs text-fg-muted" data-testid="product-price-unit-note">{chip("subtext")}</p>}
           </FilterSheetSection>
         )}
       </>} />
@@ -118,10 +119,11 @@ export function ProductPriceSheet({ filter, products, now, resultCount }) {
 /** A group with nothing under the price. @param {{ upTo: number, onClear: () => void }} props */
 export function ProductPriceEmpty({ upTo, onClear }) {
   const t = useTranslations("product_price_filter");
+  const sheet = useTranslations("filters.sheet");
   return (
     <div className="py-6 text-center border-t border-border" role="status" data-testid="product-price-empty">
       <p className="text-sm text-fg-muted mb-2">{t("empty", { price: formatPrice(upTo) ?? "" })}</p>
-      <Button size="sm" variant="outlined" onClick={onClear}>{t("empty_clear")}</Button>
+      <Button size="sm" variant="outlined" onClick={onClear}>{sheet("clear")}</Button>
     </div>
   );
 }

@@ -14280,11 +14280,9 @@
     "price_asc": "Price: low to high",
     "price_desc": "Price: high to low",
     "price": "Price",
-    "any_price": "All",
+    "any_price": "Any price",
     "up_to": "Up to {price}",
-    "unit_note": "By the price per item or per kilo",
-    "empty": "No products here up to {price}.",
-    "empty_clear": "Clear filter"
+    "empty": "No products here up to {price}."
   },
   "price_unit": {
     "unit": "per unit",

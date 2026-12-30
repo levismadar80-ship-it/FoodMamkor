@@ -2,7 +2,7 @@
 /**
  * Module:   product-price-order
  * Purpose:  Sorting and filtering a shop's products by price: the one price a
- *           product is compared by, the order, and which «עד N ₪» choices a
+ *           product is compared by, the order, and which price ceilings a
  *           shop has a use for.
  * Does NOT: draw anything (components/public/ProductPriceFilter.jsx), or sort
  *           the search results: the server does, over every match

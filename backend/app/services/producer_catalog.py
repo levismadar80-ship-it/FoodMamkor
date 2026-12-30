@@ -58,7 +58,7 @@ def validate_listing_sort(
 
 
 def check_price_limit(price_up_to: int | None) -> None:
-    """«עד N ₪» is one of the site's own limits, on the businesses and on the
+    """A price ceiling is one of the site's own limits, on the businesses and on the
     product cards of a search alike."""
     if price_up_to is not None and price_up_to not in PRICE_LIMITS:
         raise HTTPException(status_code=422, detail=NOT_IN_LIST)

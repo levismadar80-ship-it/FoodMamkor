@@ -1022,7 +1022,7 @@ export default function ProducersClient({
   });
   const hydrated = useHydrated();
   const [productSort, setProductSort] = useState(/** @type {import("@/lib/product-price-order").ProductSort} */ ("default"));
-  // «מוצר עד 30 ₪» narrows the products too; with both limits lit, the lower one.
+  // The price chips narrow the products too; with both limits lit, the lower one.
   const productUpTo = SHARED.price_limits.find((limit) => chips[`price_${limit}`]) ?? null;
   const products = useSearchProducts(searchQ, false, { sort: productSort, upTo: productUpTo }); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);

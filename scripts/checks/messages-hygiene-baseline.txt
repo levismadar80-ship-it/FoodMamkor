@@ -263,13 +263,11 @@ duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
 duplicate	2	מחוברים בתור <addr>{email}</addr>.
 duplicate	2	מחיקת החשבון
-duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקי
 duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
-duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
 duplicate	2	מיילים שנשלחו
 duplicate	2	מיקום על המפה
@@ -471,9 +469,11 @@ duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
+duplicate	3	מחיר
 duplicate	3	מחיר בשקלים
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
+duplicate	3	מיון
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
