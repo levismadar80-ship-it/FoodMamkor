@@ -84,7 +84,7 @@ function RequestCard({ item, busy, onMark }) {
           NOT_TEXT.test(line) ? (
             <p key={i} className="text-sm text-fg-muted">{t("not_text")}</p>
           ) : (
-            <p key={i} dir="auto" className="min-h-4">{line}</p>
+            <p key={i} className="min-h-4"><bdi>{line}</bdi></p>
           ),
         )}
       </div>

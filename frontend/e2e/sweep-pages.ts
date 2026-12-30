@@ -35,7 +35,7 @@ export const NOT_YET = {
     admin: [
       "/admin/ai-visibility", "/admin/analytics", "/admin/emails", "/admin/audit-log", "/admin/billing",
       "/admin/category-requests", "/admin/copy", "/admin/help", "/admin/name-change-requests", "/admin/social-posts",
-      "/admin/requests", "/admin/testimonials", "/admin/videos", "/admin/whatsapp-failures",
+      "/admin/testimonials", "/admin/videos", "/admin/whatsapp-failures",
     ],
   },
   "cut-labels": {
