@@ -95,6 +95,7 @@ from app.services.product_order_facts import (
     _when_day,
     business_pickup_place,
     buyer_link,
+    deadline_sentence,
     order_facts,
     pickup_facts,
     pickup_place,
@@ -641,6 +642,7 @@ def received_body(order: ProductOrder, name: str, link: str) -> str:
             business_name=name,
             facts=order_facts(order, words=words),
             link=link,
+            until=deadline_sentence(order, words.RECEIVED_UNTIL, words),
         )
     )
 
@@ -690,6 +692,7 @@ def _received_email(
             day=_day(order.slot_start, words),
             guests=order.guests,
             link=link,
+            until=deadline_sentence(order, words.CUSTOM_RECEIVED_UNTIL, words),
         )
         subject = words.CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _buyer_mail(order, address, (subject, body), test, "order_received")
@@ -758,7 +761,8 @@ def _closed_variant(db: Session, order: ProductOrder) -> str:
     if event is None:
         return "neutral"
     if status == "expired" and event.from_status == "change_proposed":
-        return "neutral"  # the buyer was the one asked to answer
+        # the buyer was the one asked to answer
+        return "price_unanswered" if order.is_custom else "change_unanswered"
     if status == "cancelled" and event.actor not in ("business", "admin"):
         return "neutral"  # e.g. the business was taken off the site
     return status
@@ -815,11 +819,19 @@ def confirmed_body(  # noqa: PLR0913 — the facts of one email
     facts: str,
     cancel: str,
     words: ModuleType = hebrew,
+    pay_ahead: bool = False,
 ) -> str:
     """The «אושרה» email, also shown to the owner (product_order_customer_messages)."""
     return str(
         words.CONFIRMED_BODY.format(
-            business_name=name, facts=facts, cancel=cancel, link=link, seller=seller
+            business_name=name,
+            facts=facts + (words.CONFIRMED_PAY_AHEAD if pay_ahead else ""),
+            cancel=cancel,
+            details=words.CONFIRMED_PAY_DETAILS
+            if pay_ahead
+            else words.CONFIRMED_DETAILS,
+            link=link,
+            seller=seller,
         )
     )
 
@@ -829,6 +841,8 @@ def _confirmed_email(
 ) -> _Message | str:
     """MEH-4008: «ההזמנה אושרה» by email, naming the seller and her number;
     MEH-4066: and what she ordered."""
+    from app.services.product_order_views import pays_all_ahead  # import cycle
+
     address, link = _buyer_address(buyer), buyer_link(order)
     if address is None or link is None:
         return "no_address"
@@ -836,7 +850,8 @@ def _confirmed_email(
     words = buyer_words(order)
     seller = seller_line(db, producer, words)
     facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
-    body = confirmed_body(name, link, seller, facts, cancel, words)
+    ahead = pays_all_ahead(producer, order)
+    body = confirmed_body(name, link, seller, facts, cancel, words, ahead)
     body = price_line(db, order, body, "buyer")
     subject = words.CONFIRMED_SUBJECT.format(business_name=name)
     return _buyer_mail(order, address, (subject, body), test, "order_confirmed")
