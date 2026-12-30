@@ -63,12 +63,23 @@ describe("OrderBusinessLinks", () => {
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
   });
 
-  it("the contact button follows the business's channel: WhatsApp with the greeting", async () => {
+  it("the contact button follows the business's channel: WhatsApp with a ready message", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
     const btn = await screen.findByTestId("primary-contact-button");
     expect(btn.textContent).toBe(he.contact_cta.whatsapp);
     expect(btn.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972521234567\?text=/);
+  });
+
+  // MEH-4118: the ready message names her and the order, with a day or without.
+  it.each([
+    ["יום שישי 4.12", "היי, כאן דנה. לגבי ההזמנה שלי דרך מהמקור ליום שישי 4.12:"],
+    [null, "היי, כאן דנה. לגבי ההזמנה שלי דרך מהמקור:"],
+  ])("the WhatsApp message is about her order (day: %s)", async (day, text) => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
+    show({ customerName: "דנה", day });
+    const btn = await screen.findByTestId("primary-contact-button");
+    expect(new URL(btn.getAttribute("href")).searchParams.get("text")).toBe(text);
   });
 
   // MEH-4467 (Sapir 25/12): the page has its own main button, so here the

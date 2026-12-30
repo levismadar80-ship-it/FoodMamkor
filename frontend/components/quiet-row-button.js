@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * MEH-4467 (Sapir 25/12): the order page's row of full-width white buttons,
- * one look for the contact button and «קבלת עדכונים» under it. That page has a
+ * MEH-4467 (Sapir 25/12): the order page's full-width white contact button
+ * (and the `row` look of ProducerUpdatesButton). That page has a
  * main button of its own, so no channel is filled there; only the icon is
  * coloured.
  */

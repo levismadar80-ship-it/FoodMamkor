@@ -1490,9 +1490,10 @@ fill is opaque, because on a phone the button floats over photos.
 
 On the order page (`/order/[id]`) the business card's contact button is quiet
 (`<PrimaryContactButton quiet>`): white, neutral border, full width, only the
-icon coloured, with «קבלת עדכונים» under it in the same shape
-(`QUIET_ROW_CTA`). That page has a filled main action of its own (Sapir
-25/12/2026, MEH-4467).
+icon coloured (`QUIET_ROW_CTA`). That page has a filled main action of its own
+(Sapir 25/12/2026, MEH-4467). What is about this order comes first (write to them,
+a problem, the seller's details); «קבלת עדכונים» is about later, so it is a quiet
+line, last, under a rule (Sapir 30/12/2026).
 
 ### Chrome budget — at most one top + one bottom sticky layer (MEH-1202)
 

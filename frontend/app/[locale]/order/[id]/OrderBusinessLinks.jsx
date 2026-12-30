@@ -4,7 +4,7 @@
 /**
  * Module:   OrderBusinessLinks
  * Purpose:  MEH-3755 — on the buyer's order page: the business's contact
- *           button (the channel it chose), its updates and help; and, as OrderNav, Waze / Google Maps for the pickup address, which
+ *           button (the channel it chose), help, and its updates last; and, as OrderNav, Waze / Google Maps for the pickup address, which
  *           the page shows beside the address itself.
  * Touches:  GET /producers/{id} (public; the order carries only the id).
  * Does NOT: show the order itself or the business's name (once, beside the
@@ -19,9 +19,11 @@
  * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
  *           for this read, so the block is in the first paint, not pushed in);
  *           MEH-2526 (`updates` slot: the order page puts «קבלת עדכונים»
- *           under the row, OrderBusinessUpdates.jsx); MEH-4467 (OrderNav moved
+ *           last in the card, OrderBusinessUpdates.jsx); MEH-4467 (OrderNav moved
  *           out of the business block, to the card that names the address).
  */
+
+import { useTranslations } from "next-intl";
 
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
@@ -59,34 +61,32 @@ export function OrderNav({ address = null }) {
 /**
  * @param {{
  *   producerId: string,
+ *   customerName?: string | null,
+ *   day?: string | null,
  *   children?: import("react").ReactNode,
  *   updates?: ((producer: { id: string, name: string, slug?: string | null }) => import("react").ReactNode) | null,
  * }} props
  */
-export default function OrderBusinessLinks({ producerId, updates = null, children = null }) {
+export default function OrderBusinessLinks({ producerId, customerName = null, day = null, updates = null, children = null }) {
+  const t = useTranslations("order_status.problem");
   const { data: producer } = useOrderBusiness(producerId);
   if (!producer && !children) return null;
+  // The message names her and the order (MEH-4118): the general greeting says
+  // «הגעתי דרך מהמקור», and she has already ordered.
+  const waMessage = day
+    ? t("wa_text", { name: customerName || "", day })
+    : t("wa_text_no_day", { name: customerName || "" });
   return (
     <Card className="space-y-3" data-testid="order-business">
-      {producer && <BusinessRows producer={producer} updates={updates} />}
-      {/* Sapir 29/12: help with the order and the seller's details belong to
-          the business, not loose between two cards. */}
-      {children && (
-        <div className="space-y-1 border-border [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3" data-testid="order-help">{children}</div>
-      )}
-    </Card>
-  );
-}
-
-/** @param {{ producer: any, updates: any }} props */
-function BusinessRows({ producer, updates }) {
-  return (
-    <>
-      {/* MEH-3459: the contact button is the business page's own, not a copy. */}
-      <PrimaryContactButton producer={producer} quiet />
+      {/* This order first: write to them, a problem, who the seller is. The
+          business's news is about later, so it is last, under a line: between
+          the button and the help it read as a second, unfinished button
+          (Sapir 30/12). MEH-3459: the contact button is the business page's own. */}
+      {producer && <PrimaryContactButton producer={producer} waMessage={waMessage} quiet />}
+      {children && <div className="space-y-1" data-testid="order-help">{children}</div>}
       {/* MEH-2526: a slot, so this module (which the cart imports for
           useOrderBusiness) does not import the updates button. */}
-      {updates ? updates(producer) : null}
-    </>
+      {producer && updates && <div className="border-t border-border pt-1">{updates(producer)}</div>}
+    </Card>
   );
 }

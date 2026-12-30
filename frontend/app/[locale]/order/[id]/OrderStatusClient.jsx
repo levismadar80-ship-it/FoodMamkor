@@ -625,13 +625,14 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
       {/* MEH-3755: the business page and its contact button. */}
-      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates}>
+      <OrderBusinessLinks
+        producerId={order.producer_id}
+        updates={renderUpdates}
+        customerName={order.customer_name}
+        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+      >
         {/* MEH-4118: the business first, then us — closed until she asks. */}
-        <OrderProblemHelp
-          producerId={order.producer_id}
-          customerName={order.customer_name}
-          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
-        />
+        <OrderProblemHelp producerId={order.producer_id} />
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
         {order.seller_id_number && (
           <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller">
