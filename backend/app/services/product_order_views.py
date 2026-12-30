@@ -55,6 +55,7 @@ from app.services.product_order_buyer_answer import (  # MEH-3180
 )
 from app.services.product_order_paid import (
     cancelled_after_paying,
+    due_at_pickup,
     is_owed,
     with_logged_payment,
 )
@@ -301,7 +302,7 @@ class _BuyerFacts:
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
-    logged: set[Any]  # cancelled orders the business logged a payment on
+    logged: set[Any]  # orders the business logged a payment on
     punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
     cards: dict[tuple[Any, str], Card]  # each buyer's card there
 
@@ -478,6 +479,13 @@ class _BuyerFacts:
                 producer.payment_info if producer else None,
                 order.id in self.logged,
             ),
+            "due_at_pickup_agorot": due_at_pickup(
+                order,
+                producer.payment_info if producer else None,
+                order.id in self.logged,
+            )
+            if order.fulfilment == "pickup"
+            else None,
             "prepay_link": link,  # MEH-4199
             "prepay_timing": prepay_timing(producer.payment_info)
             if link and producer
