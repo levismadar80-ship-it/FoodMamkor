@@ -86,18 +86,20 @@ describe("insights period switcher (MEH-2570)", () => {
   });
 });
 
-describe("the clean start of the count (MEH-4467)", () => {
-  const withSince = (counted_since) =>
-    apiGet.mockImplementation((url) =>
-      Promise.resolve({
-        data: url === "/producers/me" ? { status: "approved", slug: "x" } : { ...analytics, counted_since },
-      }),
-    );
+function withSince(counted_since) {
+  apiGet.mockImplementation((url) =>
+    Promise.resolve({
+      data: url === "/producers/me" ? { status: "approved", slug: "x" } : { ...analytics, counted_since },
+    }),
+  );
+}
 
+describe("the clean start of the count (MEH-4467)", () => {
   it("names the day while the server sends one", async () => {
     withSince("2026-12-31");
     renderPage();
-    expect((await screen.findByTestId("insights-counted-since")).textContent).toBe("צפיות ולחיצות נספרות כאן מ-31.12.2026");
+    const line = await screen.findByTestId("insights-counted-since");
+    expect(line.textContent).toBe("צפיות ולחיצות נספרות כאן מ-31.12.2026");
   });
 
   it("says nothing on null and on an older payload", async () => {
