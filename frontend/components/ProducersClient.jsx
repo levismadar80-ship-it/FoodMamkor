@@ -12,8 +12,8 @@ import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
-import { ProductSortChoice } from "@/components/public/ProductPriceFilter";
-import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
+import SearchProductRow from "@/components/SearchProductRow"; // 14/12/2026 product results
+import { useSearchProductsByPrice } from "@/components/SearchProductsByPrice";
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
@@ -61,7 +61,6 @@ import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
 import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
-import SHARED from "@/lib/server-constants.json";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
@@ -1021,10 +1020,8 @@ export default function ProducersClient({
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  const [productSort, setProductSort] = useState(/** @type {import("@/lib/product-price-order").ProductSort} */ ("default"));
-  // The price chips narrow the products too; with both limits lit, the lower one.
-  const productUpTo = SHARED.price_limits.find((limit) => chips[`price_${limit}`]) ?? null;
-  const products = useSearchProducts(searchQ, false, { sort: productSort, upTo: productUpTo }); // drawn with the list, never after it
+  // Drawn with the list, never after it. Their sort stands in the one «סינון» panel (Sapir 30/12).
+  const { products, sortChoice: productSortChoice } = useSearchProductsByPrice(searchQ, chips);
   const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
@@ -1033,11 +1030,6 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
-  // Sapir 30/12: the products of a search, by price, in the one «סינון» panel. Nothing to sort under two.
-  const productSortChoice = searchQ && (products.cards.length > 1 || productSort !== "default") ? (
-    <ProductSortChoice from="search" value={productSort}
-      onChange={(sort) => { trackEvent("product_price_filter", { from: "search", sort }); setProductSort(sort); }} />
-  ) : null;
   const renderSort = (testId, inSheet = false) => (
     <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />

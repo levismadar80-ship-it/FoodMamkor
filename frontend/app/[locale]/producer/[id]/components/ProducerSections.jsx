@@ -50,9 +50,9 @@ import { sharedEstimateKeys } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { POPULAR_MIN, SEARCH_FROM, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
+import { POPULAR_MIN, SEARCH_FROM, mostOrderedIds, popularProducts } from "@/lib/product-menu-filter";
 import { ProductPriceEmpty, ProductPriceSheet, useProductPriceFilter } from "@/components/public/ProductPriceFilter";
-import { arrangeByPrice } from "@/lib/product-price-order";
+import { shopRows, withLead } from "@/lib/shop-rows";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -220,22 +220,19 @@ export default function ProducerSections({
   // Sapir 30/12: sorted or filtered by price, the leading product is one of
   // the list, in its own place by price.
   const now = useNow();
-  const allProducts = signatureProduct ? [signatureProduct, ...gridAll] : gridAll;
+  const allProducts = withLead(signatureProduct, gridAll);
   const price = useProductPriceFilter(allProducts, now, () =>
     requestAnimationFrame(() => productsSectionRef.current?.scrollIntoView({ block: "start" })));
-  const gridProducts = price.on
-    ? arrangeByPrice(visibleProducts(allProducts, { ...filters, popular: popularProducts(allProducts, producer.popular_product_ids) }), price.choice, now)
-    : visibleProducts(gridAll, { ...filters, popular });
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
   // Sapir 23/12: photos instead of rows, only when every product has one.
   const photoGrid = photoGridFits(producer.products);
   const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
-  // Sapir 30/12: among rows the leading product is the first row, so a chip or
-  // a search filters it like the rest. Above photos it always stands.
-  const leading = signatureProduct && !price.on ? [signatureProduct] : [];
-  const leadShown = photoGrid ? leading : visibleProducts(leading, { ...filters, popular: popularProducts(leading, producer.popular_product_ids) });
+  const { gridProducts, leadShown } = shopRows(
+    { lead: signatureProduct, grid: gridAll, popularIds: producer.popular_product_ids, leadStays: photoGrid },
+    filters, price.on ? { ...price.choice, now } : null,
+  );
 
   // MEH-2045: the list the sheet pages through — the products this section
   // shows, in the order it shows them: the leading one first, then the rest.
