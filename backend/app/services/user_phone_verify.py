@@ -265,6 +265,7 @@ def _take_from_others(db: Session, user: User, proved: str) -> None:
     for other_id, phone in rows:
         if canonical_il_msisdn(str(phone)) != proved:
             continue
+        # guard-ok: the row against itself, as read just above
         db.query(User).filter(User.id == other_id, User.phone == phone).update(
             {User.phone_verified_at: None}, synchronize_session="fetch"
         )
@@ -279,14 +280,16 @@ def keep_proved_phone(db: Session, user: User, proved: str | None) -> None:
 
     Only an empty account phone, or the same number not yet verified, is
     filled; another number on her account is hers to change in her profile.
+    Either way, another account that carried `proved` verified stops: the phone
+    is in this person's hands now.
     WhatsApp alert consent is NOT set: none of these is a yes to alerts.
     Caller commits (it is mid-request)."""
     if proved is None:
         return
     values: dict[Any, Any] = {User.phone_verified_at: datetime.now(timezone.utc)}
+    _take_from_others(db, user, proved)
     if user.phone and canonical_il_msisdn(str(user.phone)) != proved:
         return
-    _take_from_others(db, user, proved)
     # Read again under the lock: another account may have taken the number.
     db.expire(user, ["phone_verified_at"])
     if is_verified(user):

@@ -102,6 +102,23 @@ describe("the WhatsApp-code step", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
   });
 
+  it("MEH-4467: another account proved the number meanwhile: the code step appears, and the ticks stay", async () => {
+    serve({ ...PREVIEW, phone_code_required: false, phone_hint: null });
+    wrap();
+    fireEvent.click(await screen.findByTestId("claim-consent"));
+    api.post.mockImplementation((url) =>
+      url === "/producer-claim/preview"
+        ? Promise.resolve({ data: { ...PREVIEW, phone_code_required: true, phone_hint: "567" } })
+        : Promise.reject(
+            Object.assign(new Error("x"), { response: { status: 422, data: { detail: { code: "claim_phone_code_needed", message: he.error.api.claim_phone_code_needed } } } }),
+          ),
+    );
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    expect(await screen.findByTestId("claim-phone")).toHaveTextContent("567");
+    expect(screen.getByTestId("claim-error")).toHaveTextContent(he.error.api.claim_phone_code_needed);
+    expect(screen.getByTestId("claim-consent")).toBeChecked();
+  });
+
   it("names the last three digits, and refuses to claim before a code is typed", async () => {
     serve({ ...PREVIEW, phone_code_required: true, phone_hint: "567" });
     wrap();

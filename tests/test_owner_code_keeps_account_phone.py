@@ -269,14 +269,16 @@ def test_the_account_s_own_code_takes_the_number_and_it_can_come_back(db):
         assert not user_phone_verify.is_verified(_fresh(db, loser))
 
 
-def test_a_wrong_code_or_a_code_for_another_number_takes_nothing(client, db):
+def test_a_wrong_code_takes_nothing_and_a_right_one_does(client, db):
     before = _verified_account(db, "had-it@example.com", NUMBER)
     owner = _owner(db, account_phone=OTHER_PHONE, verified=True)
     assert _prove_in_dashboard(client, owner, code="000000").status_code == 400
     assert user_phone_verify.is_verified(_fresh(db, before))
-    # Right code, but her account carries another number, which stays hers.
+    # Her account carries another number, which stays hers and verified; the
+    # phone is still in her hands, so the older account's mark ends.
     assert _prove_in_dashboard(client, owner).status_code == 200
-    assert user_phone_verify.is_verified(_fresh(db, before))
+    assert not user_phone_verify.is_verified(_fresh(db, before))
+    assert user_phone_verify.is_verified(_fresh(db, owner))
     assert _fresh(db, owner).phone == OTHER_PHONE
 
 

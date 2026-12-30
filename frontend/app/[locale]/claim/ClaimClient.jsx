@@ -250,7 +250,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
       else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
-      if (PHONE_CODE_REFUSALS.has(error?.response?.data?.detail?.code)) setCodeRefused(true);
+      const refusal = error?.response?.data?.detail?.code;
+      if (phoneRequired && PHONE_CODE_REFUSALS.has(refusal)) setCodeRefused(true);
+      // Another account proved the number since the page was read (MEH-4467):
+      // read it again, so the code step she now needs is there.
+      if (refusal === "claim_phone_code_needed" && !phoneRequired) setAttempt((n) => n + 1);
     } finally {
       setSubmitting(false);
     }

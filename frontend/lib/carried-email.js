@@ -19,18 +19,18 @@ let carried = null;
 const listeners = new Set();
 
 /** @param {{ email: string } | null} next */
-function set(next) {
+function leave(next) {
   carried = next;
   listeners.forEach((tell) => tell());
 }
-const subscribe = (/** @type {() => void} */ tell) => {
+const subscribeCarried = (/** @type {() => void} */ tell) => {
   listeners.add(tell);
   return () => listeners.delete(tell);
 };
 
 /** @param {string} email */
 export function carryEmail(email) {
-  set(email.trim() ? { email: email.trim() } : null);
+  leave(email.trim() ? { email: email.trim() } : null);
 }
 
 /**
@@ -39,13 +39,13 @@ export function carryEmail(email) {
  * @param {(email: string) => void} fill
  */
 export function useCarriedEmail(fill) {
-  const left = useSyncExternalStore(subscribe, () => carried, () => null);
+  const left = useSyncExternalStore(subscribeCarried, () => carried, () => null);
   const [filled, setFilled] = useState(/** @type {{ email: string } | null} */ (null));
   if (left && left !== filled) {
     setFilled(left);
     fill(left.email);
   }
   useEffect(() => {
-    if (left) set(null); // read once
+    if (left) leave(null); // read once
   }, [left]);
 }
