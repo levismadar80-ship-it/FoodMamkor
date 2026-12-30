@@ -172,6 +172,8 @@ def reject_experience(
         db.query(Experience)
         .options(joinedload(Experience.host).joinedload(User.producer))
         .filter(Experience.id == experience_id)
+        # MEH-4467: of two rejects at once, only the first tells the guests.
+        .with_for_update(of=Experience)
         .first()
     )
     if not ex:
