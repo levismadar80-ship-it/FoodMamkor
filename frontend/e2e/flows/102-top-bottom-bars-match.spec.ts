@@ -83,10 +83,17 @@ async function feel(page: Page, control: string, shape: string) {
   // Let go away from it, so nothing opens.
   await page.mouse.move(195, 420);
   await page.mouse.up();
-  // A key first, then the focus: Safari's Tab passes over links, so the way
-  // back to a control that stands after the logo never led to it.
+  // A key first, then the focus: the browser then draws its keyboard look.
   await page.keyboard.press("Tab");
   await target.focus();
+  // And a real Tab reaches it. Safari's own Tab passes over links, so the way
+  // back to a control that stands after the logo leads elsewhere there.
+  if (page.context().browser()?.browserType().name() !== "webkit") {
+    await page.keyboard.press("Shift+Tab");
+    await expect(target).not.toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+  }
   await expect.poll(() => target.evaluate((el) => el.matches(":focus-visible")), `${control} shows its keyboard look`).toBe(true);
   const ring = await target.evaluate((el) => {
     const css = getComputedStyle(el);
