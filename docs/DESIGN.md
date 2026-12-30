@@ -820,6 +820,11 @@ the newsletter, a search with a button, the pickup code, the business search in 
 and the presence check. Not where a second field, a tick box, or an error under the
 field comes before the button: ordering, sign-in, password reset, a delivery waiting list.
 
+**A value changed elsewhere is text, not a locked field (Sapir, 30/12/2026).** The
+account email, the number a code goes to: the value as text, and right under it the
+link that changes it. A locked box with a button under it reads as two fields.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box.
+
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
 changes, and everything in one card or form starts on one edge.

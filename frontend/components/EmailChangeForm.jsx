@@ -127,14 +127,15 @@ export default function EmailChangeForm() {
 
   if (!open) {
     return (
-      <div ref={closedRef} id="email-change" className="mt-2 space-y-2" data-testid="email-change">
+      <div ref={closedRef} id="email-change" data-testid="email-change">
         {/* Always mounted, so a screen reader announces the text when it lands. */}
         <div aria-live="polite">
-          {sentTo && <InlineMessage tone="success">{t("sent", { email: sentTo })}</InlineMessage>}
+          {sentTo && <InlineMessage tone="success" className="mt-2">{t("sent", { email: sentTo })}</InlineMessage>}
         </div>
         <Button
-          variant="outlined"
+          variant="text"
           size="sm"
+          className="-ms-3 underline underline-offset-4"
           aria-expanded={false}
           onClick={() => {
             setError(null);

@@ -555,6 +555,14 @@ describe("SettingsPage", () => {
 });
 
 describe("Changing the email from inside the profile form", () => {
+  it("shows the address as text: a locked box with a button under it read as two fields", () => {
+    paramsRef.current = new URLSearchParams("");
+    userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
+    render(<SettingsPage />);
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("dana@example.com");
+    expect(document.querySelector("input[type=email]")).toBeNull();
+  });
+
   it("sends only the email change: a form in a form reloads the page in a real browser and sends nothing", async () => {
     paramsRef.current = new URLSearchParams("");
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };

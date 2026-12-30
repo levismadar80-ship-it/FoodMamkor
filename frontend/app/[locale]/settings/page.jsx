@@ -356,16 +356,10 @@ export function ProfileTab() {
         {/* Refs MEH-4259: our emails to this address bounce (every account). */}
         <EmailBouncedBanner onSettings />
         <div>
-          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the account email: the line under it says how to change it (provider hint or the change form) */}
-          <Input
-            id="profile-email"
-            type="email"
-            label={t("field_email_label")}
-            value={user.email || ""}
-            readOnly
-            disabled
-            dir="ltr"
-          />
+          {/* Text, not a locked field: a box with a button under it read as two
+              fields (Sapir 30/12/2026). The number in PhoneVerifyCard is shown the same way. */}
+          <p className="text-sm font-medium text-text">{t("field_email_label")}</p>
+          <p data-testid="profile-email" className="mt-1 break-words text-text"><bdi dir="ltr">{user.email}</bdi></p>
           {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
               «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
           {isOAuth ? (
