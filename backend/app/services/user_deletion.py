@@ -21,6 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
+from app.services.admin_digest import forget_shop_answers
 from app.services.staff_membership import end_staff_membership
 from app.models.models import (
     ContactMessage,
@@ -392,6 +393,7 @@ def _delete_own_producer(
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
         billing_report.forget_words(db, producer_id)
+        forget_shop_answers(db, str(producer.name))  # MEH-4467
         billing_receipt_details.forget_unused(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()

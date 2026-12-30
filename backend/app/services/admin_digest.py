@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
+from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,44 @@ def defer_in(db: Session, section: str, line: str) -> None:
             send_after=HOLD_UNTIL,
         )
     )
+
+
+# MEH-4467: one optional question at the end of a step; every answer is read here.
+STEP_ANSWERS = {
+    "account_deleted": "מחיקת חשבון, למה עזבו",
+    "shop_opened": "פתיחת חנות, מה היה קשה או לא ברור",
+}
+
+
+def _shop_answer_start(place: str, shop: str) -> str:
+    return " ".join(f"{STEP_ANSWERS[place]} ({unlinked(shop)}):".split())
+
+
+def defer_shop_answer(db: Session, place: str, answer: str, shop: str) -> None:
+    """An owner's answer, with her shop's name, in the caller's transaction.
+    No web address in it becomes a link in the email (MEH-4900)."""
+    if answer:  # nothing but spaces or tags is no answer
+        defer_in(db, CHECK, f"{_shop_answer_start(place, shop)} {unlinked(answer)}")
+
+
+def forget_shop_answers(db: Session, shop: str) -> None:
+    """The shop is being deleted: an answer the morning email has not taken yet
+    goes with it, in the caller's transaction."""
+    db.query(EmailOutbox).filter(
+        EmailOutbox.kind == DIGEST_KIND,
+        EmailOutbox.outcome == "pending",
+        EmailOutbox.body.startswith(
+            _shop_answer_start("shop_opened", shop), autoescape=True
+        ),
+    ).delete(synchronize_session=False)
+
+
+def defer_reason_for_leaving(answer: str | None) -> None:
+    """After the account is gone, in a session of its own (`defer` never
+    raises), so a lost answer cannot make a finished deletion look failed.
+    DO NOT add who left: the form promises the answer comes without a name."""
+    if answer:
+        defer(CHECK, f"{STEP_ANSWERS['account_deleted']}: {unlinked(answer)}")
 
 
 def _overdue_lines(db: Session, now: datetime | None) -> list[str]:

@@ -361,6 +361,7 @@
 | POST | `/producers/me/ai-fill/{form}` | business owner | 10 per 1 hour; 20 per 1 day |
 | GET | `/producers/me/alert-reach` | business owner | 120 per 1 minute |
 | GET | `/producers/me/analytics` | business owner | — |
+| POST | `/producers/me/answer` | business owner | 5 per 1 hour |
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/account` | business owner | 60 per 1 minute |

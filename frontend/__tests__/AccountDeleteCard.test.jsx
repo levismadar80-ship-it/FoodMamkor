@@ -175,3 +175,26 @@ describe("a business owner is told what goes with the account", () => {
     expect(screen.queryByTestId("delete-owner-warning")).toBeNull();
   });
 });
+
+describe("MEH-4467 — «למה אתם עוזבים?»", () => {
+  const leave = async (typed) => {
+    userRef.current = base;
+    mockDelete.mockResolvedValue(undefined);
+    render(<AccountDeleteCard />);
+    openCard();
+    fireEvent.change(screen.getByRole("textbox", { name: /reason_label/ }), { target: { value: typed } });
+    typeEmail();
+    fireEvent.change(screen.getByLabelText(/current_label/), { target: { value: "example" } });
+    fireEvent.click(screen.getByRole("button", { name: `${NS}.submit_cta` }));
+    await waitFor(() => expect(mockDelete).toHaveBeenCalled());
+    return mockDelete.mock.calls[0][0];
+  };
+
+  it("the answer goes with the deletion", async () => {
+    expect(await leave(" אין משלוח לעיר שלי ")).toEqual({ password: "example", reason: "אין משלוח לעיר שלי" });
+  });
+
+  it("left empty, the deletion goes as before", async () => {
+    expect((await leave("  ")).reason).toBeUndefined();
+  });
+});

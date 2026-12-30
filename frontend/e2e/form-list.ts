@@ -259,6 +259,7 @@ export const NOT_FORMS: Record<string, string> = {
   "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",
   "components/auth/SignInAgainForm.jsx": "the check signs in through it over every form behind a sign-in (_form-check.ts signInAgain)",
   "components/rescue/RescueReview.jsx": "the E2E build runs with the rescue pilot off, so its page is a 404; __tests__/RescueReviewWords.test.jsx sends it",
+  "components/producer/OpeningQuestion.jsx": "one optional question, drawn only while a shop waits for approval, and the example data has no such shop; __tests__/OpeningQuestion.test.jsx sends it, closes it and fails it",
   "components/dashboard/orders/OrderProductsCard.jsx": BY_ITSELF,
   "components/dashboard/orders/DailyLimitField.jsx": BY_ITSELF,
   "components/dashboard/orders/ProductsBulkBar.jsx": BY_ITSELF,
