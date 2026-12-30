@@ -89,6 +89,16 @@ def test_an_owner_who_proved_the_number_orders_without_a_code(
     assert db.query(ProductOrder).one().user_id == owner.id
 
 
+def test_an_account_already_proved_is_told_so_and_gets_no_code(client, db):
+    """`verified` is what tells the card not to open a code box."""
+    owner = _owner(db, account_phone=NUMBER, verified=True)
+    owner.whatsapp_consent_at = datetime.now(timezone.utc)
+    db.commit()
+    sent = client.post("/users/me/verify-phone", headers=auth_header(owner))
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["verified"] is True
+
+
 @pytest.mark.parametrize("verified", [True, False])
 def test_another_number_on_the_account_is_left_alone(client, db, flag_on, verified):
     owner = _owner(db, account_phone=OTHER_PHONE, verified=verified)

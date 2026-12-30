@@ -106,7 +106,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   if (liveToken && liveToken !== token) setToken(liveToken);
   const [preview, setPreview] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  // The preview's outcome, with the {attempt, token} it answered: a newer
+  // The preview's outcome, with the {attempt, token, account} it answered: a newer
   // attempt shows the loader until its own answer arrives.
   const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
   // MEH-3122: the link the server refused. Kept in memory only (storage is
@@ -148,7 +148,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
     }
   }, [tokenFromPath]);
 
-  const previewKey = token ? `${attempt}|${token}` : null;
+  // MEH-4467: whether a code is needed depends on who asks (an account that
+  // already proved this number needs none), so the read waits for the sign-in
+  // state and runs again when she signs in on this page. Waiting also means an
+  // expired session is refreshed or dropped first, never answered with a 401.
+  const previewKey = token && !authLoading ? `${attempt}|${user?.id ?? "guest"}|${token}` : null;
   useEffect(() => {
     if (!previewKey) return undefined;
     let cancelled = false;

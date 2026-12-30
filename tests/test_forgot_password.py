@@ -14,8 +14,9 @@ from app.services import one_time_secret
 from app.auth import hash_password, verify_password
 from app.database import SessionLocal
 from app.models.models import User
+from app.models.producer_staff import ProducerStaff
 from app.services.password_policy import PolicyResult
-from conftest import make_user
+from conftest import make_producer, make_user
 from app.utils.clock import utc_now
 
 
@@ -123,6 +124,28 @@ class TestResetPassword:
         assert user.email_verified is True
         assert user.email_verify_token is None
 
+    def test_an_owner_who_proves_the_address_leaves_waiting_staff_invites(self, client, db):
+        """As the verification link does (MEH-4138): an owner is not staff."""
+        user = make_user(db, role="producer", email="owner-reset@example.com")
+        user.email_verified = False
+        user.producer_id = make_producer(db, name="העסק שלה").id
+        other = make_producer(db, name="עסק אחר")
+        db.add(
+            ProducerStaff(
+                producer_id=other.id,
+                invited_email=user.email,
+                status="pending",
+                expires_at=utc_now() + timedelta(days=7),
+            )
+        )
+        token = self._plant_token(db, user)
+        resp = client.post(
+            "/auth/reset-password", json={"token": token, "new_password": "SecurePass123!"}
+        )
+        assert resp.status_code == 200, resp.text
+        db.expire_all()
+        assert db.query(ProducerStaff).filter_by(status="pending").count() == 0
+
     def test_an_address_changed_meanwhile_is_not_verified(self, client, db, monkeypatch):
         """The link proves the inbox it was sent to, never the address the
         account moved to while the request was running."""
@@ -141,7 +164,10 @@ class TestResetPassword:
             return PolicyResult(ok=True)
 
         monkeypatch.setattr("app.routers.auth.validate_password", _policy)
-        client.post("/auth/reset-password", json={"token": token, "new_password": "SecurePass123!"})
+        resp = client.post(
+            "/auth/reset-password", json={"token": token, "new_password": "SecurePass123!"}
+        )
+        assert resp.status_code == 200, resp.text
         db.expire_all()
         moved = db.get(User, user_id)
         assert moved.email == "new@example.com"

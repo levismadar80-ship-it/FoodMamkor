@@ -3,7 +3,7 @@
 
 /**
  * Module:   lib/use-latest-phone-proof
- * Purpose:  An order form opened by an account whose phone reads «not
+ * Purpose:  An order form, or the guest-orders row, opened by an account whose phone reads «not
  *           verified» re-reads the account once: she may have proved the phone
  *           since this page loaded, with the dashboard's code, when claiming
  *           a ready page, or in another tab.
@@ -12,6 +12,7 @@
  *           the number itself, and the order route checks again. A failed
  *           read changes nothing, so she gets the code step.
  * Related:  components/public/OrderSheet.jsx, CustomRequestSheet.jsx,
+ *           app/[locale]/my-orders/GuestOrdersByPhone.jsx,
  *           lib/use-known-phone.js (the same question for a guest),
  *           backend/app/services/user_phone_verify.py (keep_proved_phone)
  * History:  MEH-4467 (creation)
