@@ -871,7 +871,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:65` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
-| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
+| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:44` | covered |
 | `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:199` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
@@ -921,7 +921,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producer/dashboard/qr-card` | GAP | `frontend/__tests__/PrintKit.test.jsx:48` | covered |
 | `/producer/dashboard/recipes/[id]/edit` | GAP | `frontend/__tests__/OwnerEditScreensLoad.test.jsx:12` | covered |
 | `/producer/dashboard/recipes` | GAP | `frontend/__tests__/DashboardEmptyStateFormExclusive.test.jsx:66` | covered |
-| `/producer/dashboard/rescue/counter-card` | GAP | `frontend/__tests__/RescueCounterCardBusinessName.test.jsx:20` | covered |
+| `/producer/dashboard/rescue/counter-card` | GAP | `frontend/__tests__/RescueCounterCardBusinessName.test.jsx:22` | covered |
 | `/producer/dashboard/rescue` | GAP | `frontend/__tests__/RescueDashboardBackLink.test.jsx:19` | covered |
 | `/producer/dashboard/rescue/schedule` | GAP | `frontend/__tests__/RescuePagesStaticLocale.test.jsx:25` | covered |
 | `/producer/dashboard/reviews` | GAP | `frontend/__tests__/DashboardReviewsPage.test.jsx:10` | covered |
@@ -1004,7 +1004,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 6 | edit via race branch | reviews.py:577 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | — |
 | 6 | hide | reviews.py:708 | `GET /producers/{producer_id}/reviews`, `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:100` | — |
 | 6 | unhide | reviews.py:731 | `GET /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:100` | — |
-| 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |
+| 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | a delete transition reached no DELETE handler — audit line may be off |
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3180_unmarked_bags_groups.py:292` (names release_reserved_bags) | — |
 | 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |
 | 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `GET /producers/me/recipes/{recipe_id}`, `PUT /admin/categories/{category_id}`, `PUT /admin/users/{user_id}/role` | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |

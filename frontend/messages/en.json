@@ -14427,7 +14427,6 @@
     "ask_deposit": "The business asks for a deposit"
   },
   "owner_assistant": {
-    "button": "Assistant",
     "title": "Mehamakor assistant",
     "close": "Close the assistant",
     "log_label": "Conversation with the assistant",

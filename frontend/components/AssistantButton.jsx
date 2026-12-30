@@ -41,8 +41,8 @@ export default function AssistantButton({ askBusiness, className = "" }) {
       className={`group flex size-touch shrink-0 items-center justify-center gap-1.5 border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted xl:w-auto xl:px-3.5 ${className}`}
       data-testid={askBusiness ? "header-business-assistant" : "header-assistant"}>
       <Sparkle size={20} aria-hidden="true" className={`max-md:size-[24px] ${FLOATING_ICON}`} />
-      {/* A word where there is room: in tests of Amazon's assistant nobody
-          noticed the icon alone at the top (NN/g; Sapir 29/12). */}
+      {/* A word where there is room: people missed AI buttons that were small
+          or had no label (NN/g, site AI chatbots, 20/3/2026). */}
       <span className="hidden text-sm font-medium xl:inline">{t("launcher_word")}</span>
     </FloatingShape>
   );
