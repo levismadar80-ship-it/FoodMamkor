@@ -47,12 +47,10 @@ function TheEnd({ tally, done }) {
   );
 }
 
-function Approvals() {
+/** @param {{ queue: ReturnType<typeof useApprovalQueue> }} props */
+function Walk({ queue }) {
   const t = useTranslations("admin.approvals");
-  const tc = useTranslations("admin.common");
-  const queue = useApprovalQueue(useSearchParams().get("kind"));
   const { current, left, done } = queue;
-  if (queue.loading) return <SkeletonList count={3} label={tc("loading_f")} />;
   // A list that could not be read is never «סיימת».
   if (!current && queue.error) return <AdminLoadError testId="approvals-load-error" onRetry={() => queue.reload()} />;
   if (!current) return <TheEnd tally={queue.tally} done={done} />;
@@ -82,12 +80,16 @@ function Approvals() {
   );
 }
 
+function Approvals() {
+  const tc = useTranslations("admin.common");
+  const queue = useApprovalQueue(useSearchParams().get("kind"));
+  // A box of its own for each: one box that grew from the skeleton into an item
+  // counted as a layout shift of the whole screen.
+  return queue.loading
+    ? <div key="loading" className="max-w-3xl"><SkeletonList count={3} label={tc("loading_f")} /></div>
+    : <div key="walk" className="max-w-3xl"><Walk queue={queue} /></div>;
+}
+
 export default function AdminApprovalsPage() {
-  return (
-    <div className="max-w-3xl">
-      <Suspense>
-        <Approvals />
-      </Suspense>
-    </div>
-  );
+  return <Suspense><Approvals /></Suspense>;
 }
