@@ -6,7 +6,7 @@
  *           size when there are two or more, each group (one pick = radio,
  *           several = checkboxes, more than one of an option = − n +), the
  *           quantity, and one «הוספה להזמנה · X שקלים» that shows the full price.
- *           Options the owner marked «מסומנת מראש» start picked. A tap on
+ *           Free options the owner marked «מסומנת מראש» start picked. A tap on
  *           «הוספה» with a required group still empty marks that group and
  *           moves to it, instead of a disabled button that says nothing
  *           (Wolt, Uber Eats and 10bis do the same).

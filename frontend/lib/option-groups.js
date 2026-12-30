@@ -133,8 +133,7 @@ export function problemOf(draft, sizes) {
   if (!numbersOk || range.min_select > range.max_select || range.min_select > named.length * range.max_per_option) return "range_invalid";
   const ticked = groupBodyFrom(draft, sizes).options.filter((o) => o.is_default);
   if (ticked.length > range.max_select) return "too_many_defaults";
-  const paid = ticked.some((o) => o.price_agorot > 0 || Object.values(o.size_prices).some((p) => p > 0));
-  if (paid && ticked.length > range.min_select) return "paid_default";
+  if (ticked.some((o) => o.price_agorot > 0 || Object.values(o.size_prices).some((p) => p > 0))) return "paid_default";
   return "";
 }
 

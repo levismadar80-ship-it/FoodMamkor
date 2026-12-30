@@ -12,7 +12,7 @@ import uuid
 import pytest
 
 from app import limits
-from app.models.catalog import ProductOptionLink
+from app.models.catalog import ProductOptionGroup, ProductOptionLink
 from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
 from tests.conftest import auth_header, make_user
@@ -221,21 +221,39 @@ def test_more_defaults_than_the_group_allows_is_refused(client, db):
         (EXTRAS, {"price_agorot": 500}, 422),
         (EXTRAS, {"size_prices": {"משפחתית": 800}}, 422),
         (EXTRAS, {}, 201),
-        (BREAD, {"price_agorot": 200}, 201),
+        # A required group too, whether or not a free choice stands beside it.
+        (BREAD, {"price_agorot": 200}, 422),
+        (BREAD, {"size_prices": {"משפחתית": 800}}, 422),
+        (BREAD, {}, 201),
     ],
 )
-def test_a_paid_option_is_ticked_in_advance_only_where_a_choice_is_owed(client, db, group, default, code):
+def test_a_paid_option_is_never_ticked_in_advance(client, db, group, default, code):
     shop = Shop(db)
     options = [{"name": "ראשונה", "is_default": True, **default}, {"name": "שנייה"}]
     assert _create(client, shop, {**group, "options": options}).status_code == code
 
 
-def test_a_free_tick_that_fills_the_choice_leaves_no_room_for_a_paid_one(client, db):
+def test_a_paid_tick_saved_before_the_rule_is_never_charged_unless_picked(client, db, flag_on, sent):
+    """The quote and the order price only the option ids that were sent."""
     shop = Shop(db)
-    options = [{"name": "ראשונה", "is_default": True}, {"name": "שנייה", "is_default": True, "price_agorot": 500}]
-    group = {**BREAD, "max_select": 2, "options": options}
-    assert _create(client, shop, group).status_code == 422
-    assert _create(client, shop, {**group, "min_select": 2}).status_code == 201
+    ids = _setup(client, shop)
+    for group in db.query(ProductOptionGroup):
+        group.options = [{**o, "is_default": o.get("price_agorot", 0) > 0} for o in group.options]
+    db.commit()
+
+    def quoted(*names):
+        return client.post("/product-orders/quote", json={
+            "producer_id": shop.id,
+            "items": [{**_line(ids, *names), "product_id": str(shop.bread.id)}],
+            "fulfilment": "pickup",
+        }).json()["subtotal_agorot"]
+
+    assert quoted("לבן") == 2800
+    assert quoted("מלא", "גבינה") == 2800 + 200 + 500
+    # Nothing picked in the required group: refused, not filled in for her.
+    assert _order(client, shop, sent, _line(ids)).status_code == 422
+    assert _order(client, shop, sent, _line(ids, "לבן")).status_code in (200, 201)
+    assert db.query(ProductOrder).one().items[0].unit_price_agorot == 2800
 
 
 def test_deleting_a_group_takes_it_off_every_dish_and_orders_keep_their_copy(client, db, flag_on, sent):
