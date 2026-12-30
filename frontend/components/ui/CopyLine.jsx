@@ -13,7 +13,9 @@
  * History:  MEH-4467 (Sapir 30/12/2026: the copy icon alone is understood and
  *           should not take a row; found on the order page, applied to the site).
  */
+import { Fragment } from "react";
 import CopyButton from "@/components/ui/CopyButton";
+import { urlParts } from "@/components/mcp/ServerUrl";
 
 /**
  * @param {{
@@ -30,7 +32,13 @@ export default function CopyLine({ value, testId, labels, className = "text-xs",
     <div className="flex flex-wrap items-center gap-1 rounded-md bg-background ps-2">
       {/* Such a link opens private details: Clarity records page text unless told not to. */}
       <p id={id} dir="ltr" data-clarity-mask="true" data-testid={id} className={`min-w-0 grow basis-0 py-2 text-text [overflow-wrap:anywhere] ${className}`}>
-        {value}
+        {/* A new line starts before a "/": Safari split «ruach» after its «c». */}
+        {urlParts(value).map((part, i) => (
+          <Fragment key={`${i}-${part}`}>
+            {i > 0 && <wbr />}
+            <span className="inline-block max-w-full">{part}</span>
+          </Fragment>
+        ))}
       </p>
       <CopyButton value={value} testId={testId} labels={labels} describedBy={id} variant="ghost" iconOnly onCopied={onCopied} className="min-w-touch shrink-0" />
     </div>

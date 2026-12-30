@@ -30,6 +30,13 @@ describe("CopyLine", () => {
     expect(button).toHaveAccessibleDescription(URL_);
   });
 
+  it("the link is whole, in pieces that start at a slash", () => {
+    show();
+    const line = screen.getByTestId("demo-url");
+    expect(line).toHaveTextContent(URL_, { normalizeWhitespace: false });
+    expect(line.innerHTML.split("<wbr>")).toHaveLength(3);
+  });
+
   it("the link is kept out of Clarity's recordings", () => {
     show();
     expect(screen.getByTestId("demo-url").dataset.clarityMask).toBe("true");
