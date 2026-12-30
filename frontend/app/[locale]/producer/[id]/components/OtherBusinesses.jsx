@@ -84,7 +84,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
         )}
         <CardRail colClassName="auto-cols-[18rem]" data-testid="other-businesses-row">
           {cards.map(({ p, referrer }) => (
-            <ProducerCard key={p.id} producer={p} referrer={referrer} />
+            <ProducerCard key={p.id} producer={p} referrer={referrer} statedCategory={showSimilar ? producer.categories?.[0]?.id : undefined} />
           ))}
         </CardRail>
       </FadeInSection>
