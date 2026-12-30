@@ -35,3 +35,5 @@ no-state-colours	no state-colou?r palette|palette has no state colou?rs|add[[:sp
 dashboard-feminine	NOT pure feminine|those keep feminine by policy	ADR-037: every reader is addressed neutrally, on every surface	ADR-037	brand voice = HYBRID, NOT pure feminine	-
 red-waits-always	RED waits for .go. per chunk	RED without a queue card waits; a queue card runs by ADR-032 §2	ADR-032, Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	(§6, ADR-016) — RED waits for `go` per chunk.	-
 workflows-off-limits	\.github/[^ ]* is off limits	a workflow change is an ordinary PR (security-code.md)	Sapir 21/12/2026, MEH-4766	`.github/**` is off limits from the shell	-
+site-is-new	האתר (שלנו )?(עוד |עדיין )?חדש|אתר צעיר	say what the site is, and what is still missing («באזור שלכם יש עדיין מעט בתי עסק»)	Sapir 24/12/2026	האתר חדש, ובתי העסק הראשונים מצטרפים	-
+commission-from-1000	הגיעו ל-?1,000|2% עם מנוי	«העמלה היא רק על החלק שמעל 500 ₪ בחודש»; 3% with a subscription (docs/PRICING.md)	Sapir 23/12/2026, 25/12/2026	ההזמנות בתשלום הגיעו ל-1,000 ₪	-

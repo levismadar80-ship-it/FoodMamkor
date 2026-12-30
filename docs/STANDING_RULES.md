@@ -23,7 +23,7 @@ Hierarchy» (ADR-035), with her standing rules in this file.
   lives.
 - **The project instructions are a paste of
   [PROJECT_INSTRUCTIONS.md](./PROJECT_INSTRUCTIONS.md).** Change that file in a
-  PR, then paste it into the project.
+  PR; the main chat then updates it.
 - **Memories hold tool access, account quirks and a pointer here, not rules
   or preferences** (Mehamekor, Duet, any account; ADR-035 amended 11/12).
   A session that finds a memory line that disagrees with the repo deletes

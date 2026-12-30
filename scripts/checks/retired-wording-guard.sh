@@ -6,7 +6,8 @@
 #           sentences are rows in scripts/checks/retired-wording.tsv.
 #           And a PR that changes a rule, one of our skills or a decision says
 #           in its body what it replaced: `Replaces: <row ids>`, or
-#           `Replaces: nothing — <why>`. On 30/12/2026 13 decisions stood in the
+#           `Replaces: nothing — <why>`. With a row id it also says
+#           `Outside:`, what was searched in Drive and project memory. On 30/12/2026 13 decisions stood in the
 #           rules beside the older rule they had replaced (MEH-4467).
 # Touches:  nothing; reads every tracked text file except history, and in a pull
 #           request its body, its number and its changed files.
@@ -119,7 +120,9 @@ replaces() {
   for id in $ids; do
     cut -f1 "$RULES" | grep -qxF -- "$id" || { echo "«Replaces:» names «$id», which is not a row id in retired-wording.tsv."; return 1; }
   done
-  return 0
+  # A replaced sentence also lives where no scan reaches: Drive, project memory.
+  printf '%s\n' "$body" | grep -qE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Outside:(\*\*)?[[:space:]]*[^[:space:]]' && return 0
+  echo "«Replaces:» names a row and the body has no «Outside:» line: which of Drive and project memory were searched for the old wording, and what changed."; return 1
 }
 
 replaces_self_test() {
@@ -135,7 +138,9 @@ replaces_self_test() {
   t "rule, empty line"     1 "docs/DESIGN.md" "Replaces:"
   t "nothing, no reason"   1 "docs/DESIGN.md" "Replaces: nothing"
   t "nothing, a reason"    0 "docs/DESIGN.md" "Replaces: nothing — a typo"
-  t "a real row, bold"     0 "CLAUDE.md" "- **Replaces:** two-founders, buy-directly"
+  t "a real row, bold"     0 "CLAUDE.md" $'- **Replaces:** two-founders, buy-directly\n- **Outside:** Drive: 1 fixed'
+  t "a row, no Outside"    1 "CLAUDE.md" "Replaces: two-founders"
+  t "a row, empty Outside" 1 "CLAUDE.md" $'Replaces: two-founders\nOutside:'
   t "a row that is absent" 1 "CLAUDE.md" "Replaces: no-such-row"
   return "$bad"
 }

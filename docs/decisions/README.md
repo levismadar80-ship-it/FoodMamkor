@@ -41,10 +41,14 @@ is done or how the site looks is done only when every place says it. In this ord
    (`frontend/__tests__/TextFactsMatchCode.test.js`).
 4. **Outside the repo.** Walk [MAP.md §2](../MAP.md) from top to bottom, and write
    the month in «Last checked» for the outside places.
-5. **Drive.** Fix the documents in use; an old document gets a first line that
-   says it is old and links the current one, and moves to the archive folder.
+5. **Drive and project memory.** Search both for the old wording and the old value.
+   In a document or a note still in use, the fact becomes a link to its home in
+   the repo, not a corrected copy (ADR-035). An old document's title starts with
+   «ישן, לא לשימוש ·». The PR body says `Outside: <what was searched and changed>`
+   next to a `Replaces:` line that names a row (`retired-wording-guard.sh`).
 6. **Pasted copies.** The project settings hold a pasted copy of
-   [PROJECT_INSTRUCTIONS.md](../PROJECT_INSTRUCTIONS.md): paste it again.
+   [PROJECT_INSTRUCTIONS.md](../PROJECT_INSTRUCTIONS.md): when that file changed,
+   ask the project's main chat to update the settings from it.
 7. **Promises already made.** A message or terms a business already got under the
    old wording are not changed by an edit: decide if the promise stands or a
    notice goes out.

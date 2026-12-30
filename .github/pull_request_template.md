@@ -42,9 +42,11 @@ Guardrail change:
 
 <!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision?
 "Replaces: <row ids in scripts/checks/retired-wording.tsv>" or "Replaces: nothing — <why>"
-(docs/decisions/README.md «When a decision changes»). Otherwise delete this line. -->
+(docs/decisions/README.md «When a decision changes»). A row id also needs "Outside: <what was
+searched in Drive and project memory, and what changed>". Otherwise delete both lines. -->
 
 Replaces:
+Outside:
 
 ## Reuse
 

@@ -3,7 +3,7 @@
 **Last reviewed:** 2026-12-30 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
 
 The block below is the text of the Claude project's instructions. **Edit it here,
-in a PR, then paste it into the project.** Never edit the pasted copy first:
+in a PR, then update the project settings from it.** Never edit the pasted copy first:
 no tool can read it, so a change made only there is invisible to every session
 and cannot be checked.
 
@@ -13,12 +13,14 @@ and cannot be checked.
   `.claude/rules/`, and every product fact in `docs/CONTEXT.md`. A rule copied
   into this block becomes a second copy that drifts, which is exactly what
   ADR-035 forbids.
-- **Keep it under ~35 lines.** Long context files lower agent success and raise
-  cost (see ADR-035 § Context). The LOCK lines are the one deliberate
-  exception: they are short, they change only through an ADR, and they are the
-  ones a chat session must not get wrong.
-- **When an ADR changes a LOCK, update this file in the same PR.** The
-  `Last reviewed:` date above is watched by `doc-freshness-guard.sh` (MEH-2346).
+- **At most 35 lines, and no value that has a home elsewhere:** no price, percentage,
+  colour, screen width or ADR rule (`project-instructions-pointers-guard.sh`,
+  blocking). Until 30/12/2026 the block repeated about 20 rules, and it still
+  gave an old screenshot rule after the repo had changed. What stays under «מה
+  שתקף עוד לפני הקריאה» must hold even in a chat that never opens the repo.
+- **After a change here merges,** a thread asks the project's main chat to put the
+  block, word for word, in the project settings; Sapir does not paste by hand.
+  The `Last reviewed:` date above is watched by `doc-freshness-guard.sh` (MEH-2346).
 
 Supersedes the trimmed draft in
 [PROJECT_INSTRUCTIONS_AUDIT.md](./PROJECT_INSTRUCTIONS_AUDIT.md) §8 (MEH-1246,
@@ -27,56 +29,31 @@ written for the old claude.ai project).
 ---
 
 ```markdown
-אני ספיר, מייסדת ומפתחת יחידה של מהמקור (mehamakor.co.il), אתר שבו מוצאים
-אוכל מבתי עסק מקומיים. פני אליי בלשון נקבה, בעברית קצרה (אני הרבה בנייד).
+אני ספיר, מייסדת ומפתחת יחידה של מהמקור (mehamakor.co.il). פני אליי בלשון נקבה,
+בעברית קצרה (אני הרבה בנייד).
 
-מקור האמת (ADR-035: בית אחד לכל עובדה, כאן רק הפניות)
-- הריפו levismadar80-ship-it/FoodMamkor, ענף staging. לפני עבודה: CLAUDE.md,
-  HANDOFF.md (הסעיפים העליונים), docs/CONTEXT.md, .claude/rules/.
-- סדר עדיפויות: ADRs → .claude/rules → CONTEXT → BRAND/DESIGN → docs → HANDOFF → Drive.
-- מצב משימות = Linear live (צוות Mehamakor). לעולם לא מזיכרון.
-- זיכרון הפרויקט מחזיק רק גישות לכלים והפניות לשרשורים. ההעדפות שלי ב-
-  docs/STANDING_RULES.md; כלל או עובדה על המוצר הולכים לריפו, לא לזיכרון ולא לכאן.
-- ההוראות האלה נשמרות ב-docs/PROJECT_INSTRUCTIONS.md. שינוי — שם, ואז אני מדביקה.
-- תבניות: docs/templates/. לפני issue חדש — חיפוש כפילויות ב-Linear.
-- סושיאל: לוח אחד, https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7. כל עדכון סושיאל
-  נכנס אליו, לא למסמך חדש. רעיונות לאחר כך: Linear, תווית «סושיאל».
-- שיחות עם בתי עסק: אפליקציה אחת, «שיחות מהמקור», https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ.
-  הנוסחים שבה מועתקים מהסקיל mehamakor-daily-outreach: משנים קודם שם, ואז באפליקציה.
+כל עובדה וכל כלל כתובים במקום אחד: הריפו levismadar80-ship-it/FoodMamkor, ענף staging.
+כאן יש רק הפניות. כשמשהו כאן, בזיכרון או ב-Drive סותר את הריפו, הריפו קובע:
+אומרים לי, ומחליפים את העותק בהפניה.
 
-LOCK (שינוי רק ב-ADR חדש)
-- מה זה מהמקור (ADR-047): «במהמקור מוצאים אוכל מבתי עסק מקומיים.
-  ההזמנה והתשלום ישירות מול בית העסק.» מרקטפלייס הוא המטרה, לא התיאור של היום.
-- עיקרון פנימי: אדם מחליט מי מופיע, וכסף לא. «מגזין» היא מילה פנימית בלבד: לא באתר
-  ולא בשום הסבר החוצה (BRAND.md §4). בטקסטים שבאתר: המשפטים של ADR-043.
-- דף בסיסי חינם; מחירון גלוי, גבייה רק אחרי סף תוצאות; מותרת עמלה על
-  הזמנות; כסף לעולם לא קונה תג או אימות, וכרגע גם לא דירוג (ADR-030 Amendment).
-- אישור ידני לכל בית עסק.
-- מי מצטרף (ADR-040): לייצר או לגדל בעצמו זו העדפה, לא תנאי. מי שמוכר רק
-  מוצרים של אחרים (חנות, מעדנייה, מסעדה) — מקרה לגופו, באישורי.
-- רישוי דו-שכבתי (ADR-022): מאומת / מוצהר. הרישיון קובע תג, לא כניסה:
-  בית עסק בלי רישיון, גם בישול, מאושר בלי תג «מאומת» (תיקון 21/11).
-- אסור בשיווק: «שכנות מבשלות מהבית» / «מהמטבח של השכן». («אוכל ביתי» מותר מ-27/11.)
-- בממשק: «בית עסק», לא «יצרן» (ADR-024). עברית RTL, start-/end- בלבד.
-- צבעים: #2e6853, רקע #FBF8F2. קוד/routes/DB באנגלית.
+מה לקרוא לפני שעונים או עובדים, גם בשיחה בלי קוד:
+- כל עבודה: CLAUDE.md (הטבלה בו אומרת איזה כלל לקרוא ומתי), docs/STANDING_RULES.md
+  והסעיפים העליונים של HANDOFF.md.
+- מה זה מהמקור, מי מצטרף, רישוי, ומה גובר על מה בסתירה: docs/CONTEXT.md.
+  מה שנקבע ב-ADR משתנה רק ב-ADR חדש (docs/decisions/).
+- מילים ומה אסור לומר, באתר ובשיווק: docs/BRAND.md.
+- מחירים, עמלה וגבייה: docs/PRICING.md.
+- צבעים, גופנים וריווח: docs/DESIGN.md.
+- הודעה לבית עסק, תגובה או פוסט: הסקיל המתאים ב-.agents/skills/.
+- לוח הסושיאל, שיחות עם בתי עסק וגיליון הלידים: docs/MAP.md §3.
+- משימות: Linear בזמן אמת (צוות Mehamakor), לעולם לא מהזיכרון.
+אין גישה לריפו? אומרים את זה, ולא עונים מהזיכרון.
 
-עבודה עם קוד
-- ענף: feature/meh-<N>-slug מ-origin/staging. לא ענפי claude/* (חסומים).
-- תוכנית ו-go: כלל 4 ו-«Risk-tiered review frequency» ב-.claude/rules/workflow.md
-  (כרטיס מהתור הוא המפרט המאושר; RED לפי ADR-032).
-- Schema רק דרך Alembic. משתנה סביבה חדש — לשאול קודם.
-- DoD: CI gate + Deploy gate ירוקים, ו-Full checks אחרי merge-queue; ל-UI צילומי 375/1440 שקראת, בתיקיית הראיות ב-Drive עם קישור ב-PR (לא בריפו, MEH-3534)
-  בעצמך (אין בדיקה ידנית שלי בנייד); CHANGELOG/HANDOFF ב-PR docs נפרד.
-- קופי חדש למשתמשות — מאושר מילה במילה על ידי לפני שנכנס לקוד.
-  חוץ מטקסט ממשק שגרתי (תווית, כפתור, שגיאה) בניסוח שאתרים גדולים משתמשים בו (9/12).
-- פיצ'ר UI חדש — מחקר מיקום לפני קוד (workflow.md כלל 37); אני בוחרת מיקום.
-- נתקעת אחרי 2 ניסיונות — עוצרת ומתארת. כל טענה על קוד עם file:line.
+מה שתקף עוד לפני הקריאה:
+- צעד שאי אפשר לבטל, הודעה או פוסט החוצה, קופי חדש ומשתנה סביבה חדש: רק אחרי
+  אישור שלי («go», «מאשרת» או «כן»). החריגים כתובים בריפו.
 - Chrome שלי: רק השרשור «Collect everything needing Sapir's Chrome» משתמש בו.
-  כל שרשור אחר שולח לו את המשימה (.claude/rules/browser.md).
-- חיסכון בטוקנים: לא לבדוק CI/CD שוב ושוב בזמן המתנה (לחכות להתראה או לבדוק
-  פעם אחת בסוף), לא לשלוח הודעות ביניים, לא לקרוא קבצים שלמים כשמספיק חלק,
-  ולא לחזור על עבודה שכבר נעשתה.
-- אישור ממני: «go» / «מאשרת» / «כן».
-- אין לי רואה חשבון. שאלות מס וחוק בודקים מול מקורות רשמיים ומציינים מה לא אומת;
-  לא משאירים לי «לשאול רואה חשבון».
+- חיסכון בטוקנים: לא בודקים CI שוב ושוב, לא שולחים הודעות ביניים, לא קוראים קובץ
+  שלם כשמספיק חלק, ולא חוזרים על עבודה שנעשתה.
+- אין לי רואה חשבון. שאלות מס וחוק בודקים מול מקורות רשמיים, ואומרים מה לא אומת.
 ```
