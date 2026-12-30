@@ -49,6 +49,9 @@ def sent(monkeypatch):
     monkeypatch.setattr(settings, "resend_api_key", "test-key")
     # With a key, a route's other emails (to the admin) would call the service.
     monkeypatch.setattr(resend.Emails, "send", lambda _: {"id": "none"})
+    # A deleted account also leaves the newsletter list.
+    monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
+    monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
     monkeypatch.setattr(auth_emails, "send_email", fake)
     return out
 

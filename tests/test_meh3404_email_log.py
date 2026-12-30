@@ -41,6 +41,9 @@ def outbox(monkeypatch):
     monkeypatch.setattr(settings, "resend_api_key", "re_test")
     monkeypatch.setattr(settings, "env", "production")
     monkeypatch.setattr(resend.Emails, "send", staticmethod(send))
+    # A deleted account also leaves the newsletter list.
+    monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
+    monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
     monkeypatch.setattr(
         resend.Emails,
         "get",
