@@ -444,11 +444,13 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     """
     col_name = _ALERT_COL[alert_type]
     return sum(
-        1 for alert in _opted_in_alerts(db, producer_id, col_name) if _reachable(alert)
+        1
+        for alert in _opted_in_alerts(db, producer_id, col_name)
+        if _alert_has_channel(alert)
     )
 
 
-def _reachable(alert: FavoriteAlert) -> bool:
+def _alert_has_channel(alert: FavoriteAlert) -> bool:
     """A message to this row has a way to go out, caps aside."""
     return bool(alert.push_subscription) or _alert_whatsapp_reachable(alert)
 
@@ -467,7 +469,7 @@ def alert_reach_now(db: Session, producer_id: UUID, alert_type: str) -> int:
     return sum(
         1
         for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
-        if alert.user_id not in told and _reachable(alert)
+        if alert.user_id not in told and _alert_has_channel(alert)
     )
 
 
