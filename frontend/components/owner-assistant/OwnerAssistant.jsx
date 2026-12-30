@@ -47,7 +47,6 @@ const EMPTY = /** @type {Msg[]} */ ([]);
 
 /** @param {{ className?: string }} props */
 export default function OwnerAssistant({ className = "" }) {
-  const t = useTranslations("owner_assistant");
   const word = useTranslations("chat")("launcher_word"); // the same word as in the shop pages
   const pathname = usePathname();
   const { user } = useAuth();

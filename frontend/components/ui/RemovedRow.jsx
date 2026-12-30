@@ -37,20 +37,22 @@ export function useRemovedRow(rows, setRows) {
   };
 }
 
-/** @param {{ name?: string | null, onUndo: () => void }} props no name draws nothing */
-export default function RemovedRow({ name, onUndo }) {
+/** @param {{ name?: string | null, row?: object | null, onUndo: () => void }} props
+ * no name draws nothing; `row` is `gone`, so a second row of the same name is news too */
+export default function RemovedRow({ name, row, onUndo }) {
   const t = useTranslations("common");
   const undo = useRef(/** @type {HTMLSpanElement | null} */ (null));
   useEffect(() => {
     // The pressed bin left with its row, so a keyboard starts from «ביטול».
     if (name && document.activeElement === document.body) undo.current?.querySelector("button")?.focus({ preventScroll: true });
-  }, [name]);
+  }, [name, row]);
   return (
     <div role="status">
       {name && (
-        <p className="flex flex-wrap items-center gap-x-1 text-sm text-text" data-testid="row-removed">
+        <p className="flex flex-wrap items-center gap-x-4 text-sm text-text" data-testid="row-removed">
           <span className="min-w-0 break-words">{t("row_removed", { name })}</span>
-          <span ref={undo}>
+          {/* The word starts where the line does when it wraps under it. */}
+          <span ref={undo} className="-ms-3">
             <Button variant="text" size="sm" onClick={onUndo}>{t("undo")}</Button>
           </span>
         </p>

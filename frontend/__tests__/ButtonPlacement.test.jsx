@@ -36,7 +36,7 @@ describe("a row taken off an unsaved list", () => {
     return (
       <>
         <ul>{rows.map((row, i) => <li key={row.id}>{row.name}<button type="button" onClick={() => removed.remove(i)}>{`הסרה ${row.id}`}</button></li>)}</ul>
-        <RemovedRow name={removed.gone?.name} onUndo={removed.putBack} />
+        <RemovedRow name={removed.gone?.name} row={removed.gone} onUndo={removed.putBack} />
       </>
     );
   }
@@ -53,6 +53,15 @@ describe("a row taken off an unsaved list", () => {
     fireEvent.click(button(he.common.undo));
     expect(ids()).toEqual(after);
     expect(screen.queryByTestId("row-removed")).toBeNull();
+  });
+
+  it("a second row of the same name gives the keyboard «ביטול» again", () => {
+    withIntl(<List start={[{ id: "a", name: "קטן" }, { id: "b", name: "קטן" }]} />);
+    for (const id of ["a", "b"]) {
+      button(`הסרה ${id}`).focus();
+      fireEvent.click(button(`הסרה ${id}`));
+      expect(document.activeElement).toBe(button(he.common.undo));
+    }
   });
 
   it("an empty row leaves without a word", () => {

@@ -203,7 +203,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
           {withCost && <CostField id={variantCostId(productId, row.key)} row={row} productPrice={productPrice} onChange={(cost) => edit(i, { cost })} />}
         </VariantRow>
       ))}
-      <RemovedRow name={rows.length < MAX_VARIANTS ? removed.gone?.name.trim() : null} onUndo={removed.putBack} />
+      <RemovedRow name={rows.length < MAX_VARIANTS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
       )}

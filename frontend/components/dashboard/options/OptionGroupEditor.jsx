@@ -189,7 +189,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <OptionRowFields key={row.key} row={row} index={i} last={i === draft.rows.length - 1} sizes={sizes}
               edit={editRow} move={moveRow} remove={() => removed.remove(i)} />
           ))}
-          <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} onUndo={removed.putBack} />
+          <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
           {draft.rows.length < MAX_OPTIONS ? (
             <Button type="button" variant="outlined" size="sm" data-testid="option-add"
               onClick={() => patch({ rows: [...draft.rows, blankRow(draft.rows.length)] })}>
