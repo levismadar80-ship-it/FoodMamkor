@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Module:   scripts/release/action_map.py
-Purpose:  Generate docs/release/action-map.md — every action an actor can take
+Purpose:  Generate docs/release/action-map.md (git ignores it) — every action an actor can take
           (API route, business tool, page, state transition) crossed with the
           test that covers it, as `file:line` evidence or `GAP`. Package B of
           the anchor-release plan (MEH-2892 §B, card MEH-2894).
@@ -22,8 +22,8 @@ CLI
   python scripts/release/action_map.py --write    regenerate the report
   Needs PYTHONPATH=backend:. and the env the app imports with (ENV, SECRET_KEY).
 
-A REPORT, NOT A GATE (Sapir 10/11, option ג). The doc is regenerated with
---write when someone wants a fresh picture; nothing compares its cells or its
+A REPORT, NOT A GATE (Sapir 10/11, option ג). The doc is written with --write
+when someone wants a fresh picture; nothing compares its cells or its
 `file:line` citations with the code, and no check pins a line number. The ONE
 guard is tests/test_action_map_complete.py: every backend route (method + path
 + handler) and every business tool (id) has a row. It runs where pytest runs.

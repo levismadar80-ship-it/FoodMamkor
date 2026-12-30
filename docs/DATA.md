@@ -1706,6 +1706,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-4467 — whom to ask about the money after a cancel (2026-12-24):** no schema change. `BuyerOrderOut.refund_note` is true on a cancelled order the business had confirmed when it marked or logged a payment, or asked for the money ahead when it confirmed the order (`product_orders.prepay_timing`, above) or asks for it today, with a link or without (`product_order_paid.cancelled_after_paying`). `GroupBuyDetail.refund_note` is the same for the caller's own place in a cancelled group that was funded. `RescueMyOrderOut.may_have_paid` (`GET /rescue/orders/mine`) covers a bag. The site never knows who paid: the text starts with «אם כבר שילמתם».
 
+> **MEH-4467 (2026-12-29) — what a friend who collects the order pays:** no schema change. `BuyerOrderOut.due_at_pickup_agorot` is the sum in the message «שיתוף פרטי האיסוף», on a confirmed or ready pickup only; null when the order is marked paid, a payment was logged, the business asks for money ahead, or the price is not final (`product_order_paid.due_at_pickup`).
+
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «מעבר לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
 > **MEH-4205 (2026-12-03) — the owner's view names a place only when it tells orders apart:** no schema change. `business_view` (the owner's `GET /producers/me/product-orders` and every owner action that returns an order) now returns `place_label` as null when it equals the business's only place of that kind (one `kind=pickup` point → its text; one delivery zone → its name; `order_places.only_places`, read once per list). Two or more places, or an order whose place is gone (its kept text differs from the place left), keep it. The buyer's view is unchanged. The owner's order card shows the line «נקודת איסוף / אזור משלוח: …» under the slot.
@@ -4412,7 +4414,7 @@ These 22 routes were served but not named in this reference; they sat in
 `scripts/checks/api-docs-baseline.txt` from the day the guard was created
 (14/11/2026). Each line below was written from the handler and its schema on
 21/11/2026. The complete route list, with who may call each route, is generated
-from the code in [release/action-map.md](./release/action-map.md).
+from the code in [ROUTE_ACCESS.md](./ROUTE_ACCESS.md).
 
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.

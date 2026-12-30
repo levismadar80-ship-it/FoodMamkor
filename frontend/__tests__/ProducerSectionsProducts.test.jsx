@@ -137,7 +137,8 @@ const producerWith = (products) => ({
 });
 
 describe("ProducerSections products — imageless canonical placeholder (MEH-1138)", () => {
-  it("MEH-1305 E: imageless GRID card renders a typographic no-photo cell (initial on tint, no leaf)", () => {
+  // Sapir 29/12: the photo stands at the row's end, only where there is one.
+  it("a mixed list: the photo comes after the text, and a product without one gets text alone", () => {
     render(
       <ProducerSections
         {...baseProps}
@@ -147,16 +148,15 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
         ])}
       />,
     );
-    // The product initial carries the grid's no-photo state on a
-    // sand tint (MEH-1126 "no icon" intent). (The leaf check that
-    // stood here can no longer fail: MEH-2833 removed Leaf from the file.)
-    const initial = screen.getByText("ג"); // first letter of "גרנולה"
-    expect(initial).toBeInTheDocument();
-    const placeholder = initial.closest("div");
-    expect(placeholder.className).toMatch(/bg-background-alt/);
-    expect(placeholder.getAttribute("aria-label")).toContain("גרנולה ביתית");
-    // MEH-1168 P1: the brand wordmark stays gone from the product placeholder.
-    expect(screen.queryByText("מהמקור")).not.toBeInTheDocument();
+    const rowOf = (name) => screen.getByText(name).closest('[data-testid="product-row"]');
+    const [without, withPhoto] = [rowOf("גרנולה ביתית"), rowOf("דבש")];
+    expect(within(without).queryByTestId("product-thumb")).toBeNull();
+    expect(within(without).queryByText("ג")).toBeNull();
+    const thumb = within(withPhoto).getByTestId("product-thumb");
+    expect(withPhoto.lastElementChild).toBe(thumb);
+    expect(within(withPhoto).getByText("דבש").compareDocumentPosition(thumb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // An arrow in some rows would stand in the photos' column.
+    expect(screen.queryByTestId("row-chevron")).toBeNull();
   });
 
   it("MEH-4467: no product with a photo → text rows, no letter squares", () => {
@@ -164,6 +164,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     expect(screen.queryByTestId("product-thumb")).toBeNull();
     expect(screen.queryByText("ג")).toBeNull();
     expect(screen.getByText("גרנולה ביתית")).toBeInTheDocument();
+    expect(screen.getByTestId("row-chevron")).toBeInTheDocument();
   });
 
   it("imageless card still shows the product name in the card body", () => {
