@@ -21,6 +21,7 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { withRateLimitRetry } from "../login-retry";
+import { noteListRead } from "./_list-budget";
 
 export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
   const info = test.info();
@@ -36,6 +37,7 @@ export async function readList(request: APIRequestContext, url: string): Promise
       info.annotations.push({ type: "rate-limited", description: `${url}: turned away, waited ${Math.round(waitMs / 1000)} s` });
     },
   });
+  noteListRead();
   return response;
 }
 
