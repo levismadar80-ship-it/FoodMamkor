@@ -112,15 +112,16 @@ describe("VideoCard", () => {
     expect(screen.queryByText(YT.url)).toBeNull();
   });
 
-  it("submit sends the link and shows the waiting state", async () => {
+  it("submit saves the link and shows it as the one in the shop", async () => {
     await renderCard(owner());
-    api.put.mockResolvedValue({ data: owner({ pending: IG }) });
+    api.put.mockResolvedValue({ data: owner({ live: IG }) });
     const input = await screen.findByTestId("video-input");
     fireEvent.change(input, { target: { value: IG.url } });
     fireEvent.click(screen.getByTestId("video-submit"));
     await screen.findByText(V.sent);
     expect(api.put).toHaveBeenCalledWith("/producers/me/video", { url: IG.url });
-    expect(screen.getByTestId("video-pending")).toBeTruthy();
+    expect(screen.getByText(IG.url)).toBeTruthy();
+    expect(screen.queryByTestId("video-pending")).toBeNull();
   });
 
   it("remove asks once more, and only the confirm deletes", async () => {

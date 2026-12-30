@@ -1,15 +1,17 @@
 """
 Module:   routers/producer_video
-Purpose:  The business video (MEH-339): the owner sets or removes one link,
-          the admin approves, rejects, or removes it.
+Purpose:  The business video (MEH-339): the owner sets or removes one link and
+          it is on the page at once (Sapir 30/12/2026); the admin removes it,
+          and approves or rejects a link sent before that date.
 Touches:  producers.video_* columns; Resend (owner mail on approve / reject);
-          the admin morning digest (a new link to review).
+          the admin morning digest (a line with the link to remove it).
 Does NOT: fetch anything from YouTube or Meta (the nightly liveness job), parse
           links (services/producer_video.py), or decide what the public page
           shows (Producer.video in models.py).
 Related:  backend/app/schemas/producer_video.py,
           docs/STATE_MACHINES.md «Business video».
-History:  MEH-339 (creation, 04/12/2026).
+History:  MEH-339 (creation, 04/12/2026; no approval before it shows,
+          30/12/2026).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.services.business_owner import owner_email
 from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
+from app.config import settings
 from app.auth import require_admin, require_producer
 from app.database import get_db
 from app.models import Producer, User
@@ -36,6 +39,7 @@ from app.schemas.producer_video import (
     VideoReviewIn,
 )
 from app.services import admin_digest
+from app.services.auth_notifications import _sanitize_wa_param
 from app.services.content_notifications import (
     notify_video_approved,
     notify_video_rejected,
@@ -143,7 +147,7 @@ def set_my_video(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    """The owner's new link waits for the admin; the live one stays meanwhile."""
+    """The owner's link is on the page at once and replaces the one there."""
     return send_video(db, user.producer_id, parse_video_or_422(body.url))
 
 
@@ -156,25 +160,27 @@ def send_video(db: Session, producer_id: object, parsed: ParsedVideo) -> OwnerVi
         and str(p.video_provider) == parsed.provider
         and str(p.video_id) == parsed.key
     )
-    # MEH-4251 review: re-sending the link that already waits keeps its place
-    # in the queue and adds no second digest line.
-    same_as_pending = (
-        str(p.video_pending_provider) == parsed.provider
-        and str(p.video_pending_id) == parsed.key
-    )
-    if same_as_live:
-        _clear_pending(p)
-    elif not same_as_pending:
-        p.video_pending_provider = parsed.provider  # type: ignore[assignment]
-        p.video_pending_id = parsed.key  # type: ignore[assignment]
-        p.video_pending_at = utc_now()  # type: ignore[assignment]
+    # A link sent before 30/12/2026 may still wait: a newer one drops it.
+    _clear_pending(p)
+    if not same_as_live:
+        _set_live(p, parsed)
+        # A page that is not public yet is read whole, its video included,
+        # before it is approved.
+        if is_live_owner_row(p):
+            _defer_digest_line(db, p)
     db.commit()
-    if not same_as_live and not same_as_pending and not p.is_test:
-        try:
-            admin_digest.defer(admin_digest.APPROVE, f"סרטון חדש לאישור: {p.name}")
-        except Exception as e:  # noqa: BLE001 — fire-and-forget, logged
-            log.error("[VIDEO] digest line failed for %s: %s", p.id, e)
     return owner_video_view(p)
+
+
+def _defer_digest_line(db: Session, p: Producer) -> None:
+    """Inside the caller's transaction. CHECK and not AUTO: that section says
+    the AI approved it, and nobody reads the video itself."""
+    edit = f"{settings.frontend_url.rstrip('/')}/admin/producers/{p.id}/edit"
+    admin_digest.defer_in(
+        db,
+        admin_digest.CHECK,
+        f"סרטון חדש: {_sanitize_wa_param(str(p.name))}. להסרה: {edit}",
+    )
 
 
 @router.delete("/producers/me/video", response_model=OwnerVideoOut)
