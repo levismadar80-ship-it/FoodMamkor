@@ -115,8 +115,9 @@ jobs:
           # What runs out on a date: docs/ACCESS.md §9 (domains, tokens, yearly
           # figures, API versions), its rows not looked at for 120 days, and
           # folders kept «for now». A check that could not run says so.
-          for check in scripts/checks/expiry-register-check.sh scripts/checks/access-staleness.sh scripts/health/recheck-date-scan.sh; do
-            bash "$check" > "$RUNNER_TEMP/dates.txt" 2>&1
+          # Then Meta's API versions, months before one is retired.
+          for check in "bash scripts/checks/expiry-register-check.sh" "bash scripts/checks/access-staleness.sh" "bash scripts/health/recheck-date-scan.sh" "python3 scripts/ops/graph_version_behind.py"; do
+            $check > "$RUNNER_TEMP/dates.txt" 2>&1
             code=$?
             if [ "$code" != "0" ]; then { echo "$check did not run (exit $code):"; tail -5 "$RUNNER_TEMP/dates.txt"; } >> "$out"; fi
             grep -E '^(EXPIRY (WARN|UNKNOWN)|ACCESS STALE|RECHECK)' "$RUNNER_TEMP/dates.txt" >> "$out"
