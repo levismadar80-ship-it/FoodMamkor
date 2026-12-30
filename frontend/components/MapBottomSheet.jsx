@@ -434,7 +434,7 @@ export default function MapBottomSheet({
         {!loading && nearMeEmpty && (
           <div
             data-testid="sheet-near-me-empty"
-            className="mb-3 rounded-md border border-primary/20 bg-green-50 px-4 py-3 text-sm text-primary"
+            className="mb-3 rounded-md border border-primary/20 bg-green-50 px-4 py-3 text-sm text-text"
           >
             {t("near_me_empty")}
           </div>
