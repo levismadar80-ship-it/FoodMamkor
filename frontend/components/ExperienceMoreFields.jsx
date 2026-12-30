@@ -41,6 +41,7 @@ const PANEL_ID = "experience-more-fields";
  */
 export default function ExperienceMoreFields({ included, onIncluded, allergens, onAllergens, requirements, onRequirements, minimum, onMinimum, error }) {
   const t = useTranslations("experiences.new");
+  const tDetail = useTranslations("experiences.detail");
   const tProducts = useTranslations("settings.products.form");
   const filled = [included, requirements, minimum].some((v) => String(v ?? "").trim() !== "") || allergens.length > 0;
   const [userOpen, setUserOpen] = useState(filled);
@@ -66,7 +67,7 @@ export default function ExperienceMoreFields({ included, onIncluded, allergens, 
         <div className="space-y-5 pt-2">
           <Textarea
             id="experience-included"
-            label={t("field_included")}
+            label={tDetail("included_title")}
             value={included}
             onChange={onIncluded}
             rows={3}

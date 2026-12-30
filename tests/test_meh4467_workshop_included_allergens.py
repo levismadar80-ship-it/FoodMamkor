@@ -32,7 +32,7 @@ def test_nothing_marked_is_not_declared_and_never_none_of_them(client, db):
 
 
 def test_an_unknown_allergen_is_refused(client, db):
-    host = _make_host(db, email_verified=True)
+    host = _make_host(db, role="producer", email_verified=True)
     ex = _make_experience(db, host, status="approved")
     assert _put(client, host, ex, allergens=["sand"]).status_code == 422
     body = _payload(allergens=["sand"])
