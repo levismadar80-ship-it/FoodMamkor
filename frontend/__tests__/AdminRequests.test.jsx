@@ -56,16 +56,16 @@ describe("the admin's messages", () => {
   it("each kind says how to answer it", async () => {
     server.waiting = [contact, chat, wrong, newLink];
     show();
-    const [a, b, c, d] = (await rows()).map((row) => within(row));
-    expect(a.getByTestId("request-reply")).toHaveAttribute("href", "mailto:dana@example.com");
-    expect(a.getByText("שורה שנייה")).toBeInTheDocument();
-    expect(b.getByTestId("request-reply")).toHaveAttribute("href", "https://wa.me/972501234567");
-    expect(b.getByText(T.not_text)).toBeInTheDocument();
-    expect(c.queryByTestId("request-reply")).toBeNull();
-    expect(c.getByText(T.reply_in_mail)).toBeInTheDocument();
-    expect(c.getByText("מאפייה")).toHaveAttribute("href", `/admin/producers/${id(9)}/edit`);
-    expect(d.getByText(T.new_link_text)).toBeInTheDocument();
-    expect(d.getByText(T.business_gone)).toBeInTheDocument();
+    const [mail, whatsapp, report, link] = await rows();
+    expect(within(mail).getByTestId("request-reply")).toHaveAttribute("href", "mailto:dana@example.com");
+    expect(within(mail).getByText("שורה שנייה")).toBeInTheDocument();
+    expect(within(whatsapp).getByTestId("request-reply")).toHaveAttribute("href", "https://wa.me/972501234567");
+    expect(within(whatsapp).getByText(T.not_text)).toBeInTheDocument();
+    expect(within(report).queryByTestId("request-reply")).toBeNull();
+    expect(within(report).getByText(T.reply_in_mail)).toBeInTheDocument();
+    expect(within(report).getByText("מאפייה")).toHaveAttribute("href", `/admin/producers/${id(9)}/edit`);
+    expect(within(link).getByText(T.new_link_text)).toBeInTheDocument();
+    expect(within(link).getByText(T.business_gone)).toBeInTheDocument();
   });
 
   it("the mark sends every message of the person, and «ביטול» brings the row back", async () => {

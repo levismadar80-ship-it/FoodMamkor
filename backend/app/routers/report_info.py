@@ -18,6 +18,8 @@ History:  MEH-1443 (creation). MEH-3260: POST /reports/review — a visitor
 
 from html import escape as html_escape
 from uuid import UUID
+from datetime import datetime
+from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
@@ -193,7 +195,10 @@ def report_review(
         db,
         "review_report",
         message=review_reports.inbox_text(
-            data.reason, data.details, int(review.stars), review.created_at
+            data.reason,
+            data.details,
+            int(review.stars),
+            cast(datetime, review.created_at),
         ),
         producer_id=producer.id,
     )
