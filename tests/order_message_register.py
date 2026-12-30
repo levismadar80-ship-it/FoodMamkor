@@ -82,6 +82,12 @@ MESSAGES: dict[str, Message] = {
          "until": Gap("אם לא תגיע תשובה עד", "the page says by when, the email does not"),
          "details": LINK},
     ),
+    "received, no email on file": Message(
+        "received", "whatsapp", "buyer", "pending",
+        {"why": "נשלחה", "money": No("nothing is owed until the business says yes"),
+         "next": "נעדכן אתכם", "until": No("no action waits for her; the page says by when"),
+         "details": LINK},
+    ),
     "confirmed": Message(
         "confirmed", "whatsapp", "buyer", "confirmed",
         {**CONFIRMED_PAY, "money": PAY, "next": No("nothing to do until the pickup")},
@@ -370,7 +376,7 @@ JOB_STEPS: dict[str, str] = {
 OWED_ON: dict[str, tuple[str, ...]] = {
     "new_order": ("email", "whatsapp"),
     "business_reminder": ("email", "whatsapp"),
-    "received": ("email",),
+    "received": ("email", "whatsapp"),
     "confirmed": ("email", "whatsapp"),
     "change_proposed": ("whatsapp",),
     "day_before": ("whatsapp",),
@@ -449,7 +455,7 @@ NOT_URGENT: dict[str, str] = {
     "expired": "the order is over",
     "change_unanswered": "the order is over",
     "buyer_thanks": "nothing to do",
-    "received": "the page she is on says it; PR 8242 adds a WhatsApp",
+    "received": "the page she is on says it",
     "review_request": "a day later",
     "ready_email": "stands in for the WhatsApp",
     "closed_email": "stands in for the WhatsApp",
@@ -575,7 +581,7 @@ BY_HAND: dict[str, str | No | Gap] = {
     "a buyer cancels her own order": Gap(
         "a written record", "paid ahead, she has no message saying who returns it"
     ),
-    "a guest sends an order": Gap("received", "PR 8242 sends it by WhatsApp"),
+    "a guest sends an order": "received",
     "a delivery leaves for her": No("the business phones; it has no courier screen"),
     "a buyer says «לא מסתדר לי» and the business does not answer": Gap(
         "remind the business", "she was told the business will get back to her"
