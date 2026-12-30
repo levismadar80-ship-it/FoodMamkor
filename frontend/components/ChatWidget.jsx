@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkle, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
@@ -118,6 +119,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const keyboard = useKeyboardRoom(open);
   const inputRef = useRef(null);
 
   const tAny = useTranslations();
@@ -361,7 +363,7 @@ export default function ChatWidget({ launcher = true } = {}) {
       {/* ── Chat panel ── */}
       {open && (
         <div
-          style={panelStyle}
+          style={{ ...panelStyle, ...keyboard?.panel }}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
           ref={panelRef}

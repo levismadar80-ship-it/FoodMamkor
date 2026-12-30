@@ -147,6 +147,11 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //   crash frame                     the frame of the site (its header) fails, so
 //                                   app/global-error.js takes the page: no address,
 //                                   click or answer leads there (#7612).
+//   keyboard on <selector>          types into nothing, but puts the cursor there and
+//                                   opens a phone's keyboard, drawn as a grey block. For
+//                                   a window that must move above the keys (#8486): no
+//                                   browser here has a keyboard. Needs a phone's width,
+//                                   `at 390`.
 // A state that types sends no write to the server: only the screen is captured. The
 // price of an order goes out (unless a `pretend` answers it), though it is a POST: it
 // reads, and saves nothing.
@@ -174,7 +179,7 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$)|keyboard\s+on\s)|\s*$)`;
 const isJson = (text) => { try { return Boolean(JSON.parse(text)); } catch { return false; } };
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
@@ -187,6 +192,7 @@ const STEPS = [
   [`^fail\\s+(/\\S+)${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { fail: m[1] })],
   [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
   [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
+  [`^keyboard\\s+on\\s+(.+?)${NEXT}`, (m) => ({ keyboard: m[1] })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -208,6 +214,7 @@ function stepText(s) {
   if (s.fail) return `fail ${s.fail}${s.status ? ` with ${s.status} ${s.json}` : ""}`;
   if (s.built) return `built with ${s.built}=${s.value}`;
   if (s.crash) return "crash frame";
+  if (s.keyboard) return `keyboard on ${s.keyboard}`;
   if (s.show) return `show ${s.show}`;
   return s.unread || `click ${s.click}`;
 }
@@ -558,18 +565,43 @@ async function frameCrashed(page) {
     .then(() => true, () => false);
 }
 
+// `keyboard on`: a phone's keyboard shrinks only the visual viewport, so that is what the
+// page is given (as in e2e/flows/103-window-above-keyboard.spec.ts), from before it opens.
+const KEYS_SHARE = 0.4; // of the screen's height: 336 of 844px on an iPhone
+async function keyboardReady(page) {
+  await page.addInitScript(() => {
+    const seen = Object.assign(new EventTarget(), { keys: 0, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 });
+    Object.defineProperties(seen, { height: { get: () => window.innerHeight - seen.keys }, width: { get: () => window.innerWidth } });
+    Object.defineProperty(window, "visualViewport", { value: seen });
+  });
+}
+async function openKeyboard(page, field) {
+  await field.focus({ timeout: 10000 });
+  await page.evaluate((share) => {
+    const keys = Math.round(window.innerHeight * share);
+    const block = document.createElement("div");
+    block.setAttribute("aria-hidden", "true");
+    block.style.cssText = `position:fixed;inset:auto 0 0 0;height:${keys}px;background:#c9ccd3;z-index:2147483647;pointer-events:none`;
+    document.body.append(block);
+    window.visualViewport.keys = keys;
+    window.visualViewport.dispatchEvent(new Event("resize"));
+  }, KEYS_SHARE);
+}
+
 async function runStep(page, step) {
   if (step.always || step.fail || step.built || step.crash) return; // already in place before the page opened
   if (step.answer) {
     await answerRequests(page, step);
     return;
   }
-  const target = page.locator(step.fill || step.type || step.drag || step.show || step.click).first();
+  const target = page.locator(step.fill || step.type || step.drag || step.show || step.keyboard || step.click).first();
   if (step.fill || step.type) {
     await target.fill(step.value, { timeout: 10000 });
   } else if (step.show) {
     await target.waitFor({ state: "visible", timeout: 10000 });
     await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  } else if (step.keyboard) {
+    await openKeyboard(page, target);
   } else if (step.drag) {
     await target.waitFor({ state: "visible", timeout: 10000 });
     await mapTilesDrawn(page); // a pin moves while its map is still settling
@@ -633,10 +665,11 @@ function noWrites(route) {
 }
 
 async function shootState(shared, name, used, st, i) {
-  // What `built with` and `crash frame` put in a tab stays in it, so they get their own.
+  // What `built with`, `crash frame` and `keyboard on` put in a tab stays in it, so they get their own.
   const settings = st.steps.filter((s) => s.built);
   const crash = st.steps.some((s) => s.crash);
-  const own = settings.length > 0 || crash;
+  const keyboard = st.steps.some((s) => s.keyboard);
+  const own = settings.length > 0 || crash || keyboard;
   const page = own ? await shared.context().newPage() : shared;
   let status = null;
   let error = null;
@@ -662,10 +695,12 @@ async function shootState(shared, name, used, st, i) {
     }
     if (settings.length) await buildWith(page, settings);
     if (crash) await crashFrame(page);
+    if (keyboard) await keyboardReady(page);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
     if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
+    if (keyboard && (!st.at || st.at >= WIDTHS.desktop)) throw new Error("`keyboard on` needs a phone's width: start the steps with `at 390`");
     if (settings.length && !st.steps.some((s) => s.show)) throw new Error("`built with` needs a `show <selector>` of the part that setting brings up");
     if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
     // A held page never goes quiet: give its placeholder time to show instead.
