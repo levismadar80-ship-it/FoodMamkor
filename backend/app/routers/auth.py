@@ -1135,7 +1135,8 @@ def delete_account(
     # confirmation is dropped and logged like every other send it causes.
     user_is_test = bool(user.is_test)
     delete_user_and_data(db, user, background_tasks, context="auth.delete_account")
-    defer_reason_for_leaving(body.reason)
+    if not user_is_test:
+        defer_reason_for_leaving(body.reason)
 
     # Send confirmation email
     _send_deletion_email(

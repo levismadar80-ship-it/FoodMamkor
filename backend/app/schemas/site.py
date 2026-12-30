@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     EmailStr,
     Field,
     ValidationError,
@@ -868,6 +869,17 @@ def _step_answer(value: str) -> str:
 StepAnswer = Annotated[
     str, Field(max_length=STEP_ANSWER_MAX), AfterValidator(_step_answer)
 ]
+
+
+def _fit_answer(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    return value[:STEP_ANSWER_MAX].encode("utf-8", "ignore").decode()
+
+
+# Beside a step that must go through (deleting an account): words that are too
+# long or broken are cut, never a reason to refuse the step.
+StepAnswerCut = Annotated[StepAnswer, BeforeValidator(_fit_answer)]
 
 
 class StepAnswerIn(BaseModel):

@@ -11021,8 +11021,8 @@
         }
       },
       "opening_question": {
-        "question": "What was hard or unclear?",
-        "help": "About opening the shop. Your answer reaches us with the shop's name.",
+        "question": "What was hard or unclear about opening the shop?",
+        "help": "Your answer reaches us with the shop's name.",
         "thanks": "Thank you, we got it.",
         "failed": "We couldn't send it. Please try again."
       }

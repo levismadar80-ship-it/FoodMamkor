@@ -92,7 +92,7 @@ export default function OpeningQuestion({ producerId }) {
         {error && <InlineMessage>{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" size="sm" disabled={!text.trim() || sending}>{tDash("orders.actions.send")}</Button>
-          <Button variant="outlined" size="sm" onClick={close}>{tDash("orders.intro.later")}</Button>
+          <Button variant="outlined" size="sm" disabled={sending} onClick={close}>{tDash("orders.intro.later")}</Button>
         </ActionRow>
       </form>
     </Card>

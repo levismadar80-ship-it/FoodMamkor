@@ -50,6 +50,17 @@ describe("OpeningQuestion", () => {
     expect(field()).toBeInTheDocument();
   });
 
+  it("cannot be closed while an answer is on its way", async () => {
+    let done;
+    post.mockReturnValue(new Promise((resolve) => { done = resolve; }));
+    ask();
+    fireEvent.change(field(), { target: { value: "התמונות" } });
+    fireEvent.click(button(SEND));
+    expect(button(LATER)).toBeDisabled();
+    done({});
+    expect(await screen.findByRole("status")).toHaveTextContent(S.thanks);
+  });
+
   it("a failed send keeps the words and can be sent again", async () => {
     post.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     ask();

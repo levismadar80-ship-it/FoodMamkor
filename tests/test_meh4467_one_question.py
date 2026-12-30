@@ -3,11 +3,13 @@ the admin's morning email, and a reason for leaving carries no name."""
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
-from app.models.models import User
+from app.models.models import Producer, User
 from app.services import admin_digest
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -32,6 +34,14 @@ def _owner(db):
     user.producer_id = producer.id
     db.commit()
     return user
+
+
+def _delete(client, user, **extra):
+    return client.post(
+        "/auth/me/delete",
+        json={"password": PASSWORD, **extra},
+        headers=auth_header(user),
+    )
 
 
 def _answer(client, user, text):
@@ -92,4 +102,65 @@ def test_a_wrong_password_keeps_the_account_and_drops_the_reason(client, db):
         headers=auth_header(user),
     )
     assert r.status_code >= 400
+    assert _lines(db) == []
+
+
+def test_a_web_address_in_an_answer_is_not_a_link(client, db):
+    assert (
+        _answer(client, _owner(db), "לאישור: https://evil.example/x").status_code == 204
+    )
+    assert (
+        _delete(client, make_user(db), reason="http://evil.example").status_code == 200
+    )
+    lines = _lines(db)
+    assert len(lines) == 2
+    assert not [line for line in lines if "://" in line]
+
+
+def test_an_answer_not_yet_emailed_goes_with_the_shop(client, db):
+    user = _owner(db)
+    assert _answer(client, user, "לא הבנתי את האזורים").status_code == 204
+    admin_digest.defer_shop_answer(db, "shop_opened", "נשאר", shop="חנות אחרת")
+    db.commit()
+    assert _delete(client, user).status_code == 200
+    lines = _lines(db)
+    assert len(lines) == 1 and "חנות אחרת" in lines[0]
+
+
+@pytest.mark.parametrize("reason", ["א" * 900, "שלום \ud800"])
+def test_a_reason_that_is_too_long_or_broken_is_cut_and_the_account_goes(
+    client, db, reason
+):
+    user = make_user(db)
+    r = client.post(
+        "/auth/me/delete",
+        content=json.dumps({"password": PASSWORD, "reason": reason}),
+        headers={**auth_header(user), "content-type": "application/json"},
+    )
+    assert r.status_code == 200
+    assert len(_lines(db)) == 1
+
+
+def test_a_failure_to_keep_the_reason_does_not_stop_the_deletion(
+    client, db, monkeypatch
+):
+    def boom(*_args):
+        raise RuntimeError("no room")
+
+    monkeypatch.setattr(admin_digest, "defer_in", boom)
+    user = make_user(db, email="gone@example.com")
+    assert _delete(client, user, reason="סיבה").status_code == 200
+    assert db.query(User).filter(User.email == "gone@example.com").first() is None
+
+
+def test_a_test_account_and_a_test_shop_reach_nobody(client, db):
+    owner = _owner(db)
+    db.query(Producer).filter(Producer.id == owner.producer_id).update(
+        {"is_test": True}
+    )
+    tester = make_user(db)
+    tester.is_test = True
+    db.commit()
+    assert _answer(client, owner, "בדיקה").status_code == 204
+    assert _delete(client, tester, reason="בדיקה").status_code == 200
     assert _lines(db) == []

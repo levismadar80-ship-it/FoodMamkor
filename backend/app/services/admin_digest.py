@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
+from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -108,10 +109,27 @@ STEP_ANSWERS = {
 }
 
 
+def _shop_answer_start(place: str, shop: str) -> str:
+    return " ".join(f"{STEP_ANSWERS[place]} ({unlinked(shop)}):".split())
+
+
 def defer_shop_answer(db: Session, place: str, answer: str, shop: str) -> None:
-    """An owner's answer, with her shop's name, in the caller's transaction."""
+    """An owner's answer, with her shop's name, in the caller's transaction.
+    No web address in it becomes a link in the email (MEH-4900)."""
     if answer:  # nothing but spaces or tags is no answer
-        defer_in(db, CHECK, f"{STEP_ANSWERS[place]} ({shop}): {answer}")
+        defer_in(db, CHECK, f"{_shop_answer_start(place, shop)} {unlinked(answer)}")
+
+
+def forget_shop_answers(db: Session, shop: str) -> None:
+    """The shop is being deleted: an answer the morning email has not taken yet
+    goes with it, in the caller's transaction."""
+    db.query(EmailOutbox).filter(
+        EmailOutbox.kind == DIGEST_KIND,
+        EmailOutbox.outcome == "pending",
+        EmailOutbox.body.startswith(
+            _shop_answer_start("shop_opened", shop), autoescape=True
+        ),
+    ).delete(synchronize_session=False)
 
 
 def defer_reason_for_leaving(answer: str | None) -> None:
@@ -119,7 +137,7 @@ def defer_reason_for_leaving(answer: str | None) -> None:
     raises), so a lost answer cannot make a finished deletion look failed.
     DO NOT add who left: the form promises the answer comes without a name."""
     if answer:
-        defer(CHECK, f"{STEP_ANSWERS['account_deleted']}: {answer}")
+        defer(CHECK, f"{STEP_ANSWERS['account_deleted']}: {unlinked(answer)}")
 
 
 def _overdue_lines(db: Session, now: datetime | None) -> list[str]:

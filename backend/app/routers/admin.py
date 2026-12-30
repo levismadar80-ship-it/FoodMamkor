@@ -18,6 +18,7 @@ from app.auth import require_admin
 from app.utils.clock import israel_today
 from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
+from app.services.admin_digest import forget_shop_answers
 from app.services.image_mirror import schedule_mirror  # MEH-4190
 from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
     delist_business,
@@ -350,6 +351,7 @@ def admin_delete_producer(
     # name would inherit every link to this one.
     retired_slugs.retire_slug(db, producer, "deleted")
     billing_report.forget_words(db, cast(UUID, producer.id))
+    forget_shop_answers(db, str(producer.name))  # MEH-4467
     billing_receipt_details.forget_unused(db, cast(UUID, producer.id))
 
     # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE) plus

@@ -782,5 +782,7 @@ def send_step_answer(
 ) -> None:
     """MEH-4467: «מה היה קשה או לא ברור?», one line in the admin's morning email."""
     producer = get_producer_or_404(db, user.producer_id)
+    if producer.is_test:  # MEH-2952: a test shop's words reach nobody
+        return
     defer_shop_answer(db, body.place, body.text, shop=str(producer.name))
     db.commit()
