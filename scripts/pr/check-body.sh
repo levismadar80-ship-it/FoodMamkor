@@ -64,6 +64,7 @@ if ! git merge-base "$base_sha" "$head_sha" >/dev/null 2>&1; then
   echo "cannot resolve the merge base with origin/staging; no guards ran" >&2
   exit 3
 fi
+merge_base="$(git merge-base "$base_sha" "$head_sha")"
 real_git="$(command -v git)" || exit 3
 local_path="$PATH"
 if [[ "$(git rev-parse --is-shallow-repository)" == false ]]; then
@@ -73,14 +74,24 @@ if [[ "$(git rev-parse --is-shallow-repository)" == false ]]; then
 # Emulate only the known staging fetches in a complete checkout. Some of the
 # real guards read FETCH_HEAD; answer those exact forms with the pinned base,
 # without writing shared Git metadata that another task could overwrite.
+# `origin base` is reuse-line-guard's self-test, whose sample repo has no origin.
 case "$*" in
   'fetch --no-tags --quiet --depth=50 origin staging'|\
   'fetch --no-tags --quiet --depth=100 origin staging'|\
   'fetch --no-tags --quiet --depth=100 origin refs/heads/staging'|\
   'fetch --no-tags --quiet --depth=200 origin staging'|\
+  'fetch --no-tags --quiet --depth=100 origin base'|\
   'fetch --no-tags --quiet --deepen=100'|\
   'fetch --no-tags --quiet --deepen=200')
     exit 0 ;;
+  # CI checks out a merge of the PR, and lib/pr-base.sh reads the base from its
+  # first parent. Here HEAD is the branch, so its base is the merge base. A
+  # guard's own sample repo has another folder and gets the real answer.
+  'cat-file -p HEAD')
+    [[ "$PWD" == "$LOCAL_BODY_ROOT" ]] &&
+      { printf 'parent %s\n' "$LOCAL_BODY_MERGE_BASE" "$LOCAL_BODY_HEAD_SHA"; exit 0; } ;;
+  'rev-parse --verify --quiet HEAD^1^{commit}')
+    [[ "$PWD" == "$LOCAL_BODY_ROOT" ]] && { printf '%s\n' "$LOCAL_BODY_MERGE_BASE"; exit 0; } ;;
   'rev-parse FETCH_HEAD'|\
   'rev-parse --verify FETCH_HEAD^{commit}'|\
   'rev-parse --verify --quiet FETCH_HEAD^{commit}')
@@ -104,6 +115,7 @@ for g in $(grep -lE 'GITHUB_EVENT_PATH|_PR_BODY' scripts/checks/*.sh | sort); do
   out="$(env -i PATH="$local_path" HOME="$HOME" LANG="${LANG:-C.UTF-8}" \
          LOCAL_BODY_REAL_GIT="$real_git" LOCAL_BODY_BASE_SHA="$base_sha" \
          LOCAL_BODY_FETCH_ERRORS="$tmp/fetch-errors" \
+         LOCAL_BODY_ROOT="$root" LOCAL_BODY_MERGE_BASE="$merge_base" LOCAL_BODY_HEAD_SHA="$head_sha" \
          GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH="$tmp/event.json" \
          GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$head_ref" \
          GITHUB_REF="refs/heads/$head_ref" GITHUB_SHA="$head_sha" \
