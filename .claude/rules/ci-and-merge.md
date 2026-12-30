@@ -215,8 +215,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       line.
     - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
       specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
-      PR starts no suite and no `E2E gate`. A batch, staging, the nightly and a
-      manual run always run it whole.
+      PR starts no suite and no `E2E gate`. A batch, a release PR, the nightly
+      and a manual run always run it whole. A landing on staging runs search,
+      order, login and dashboard only (`frontend/e2e/after-landing.txt`, Sapir
+      30/12), or the whole suite while staging is not green.
     - When a batch is red, quote each shard's `N passed` / `N failed` /
       `N flaky`, or the `✘` lines, never "E2E gate: success".
     - **A gate that aggregated a SKIPPED run is not evidence**. Read
@@ -232,13 +234,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     first in the queue, and `Staging health` passes it and its Mergify draft
     (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it.
-    **Deciding whether staging is red:** "the latest staging run passed" is not
-    it, since a run that SKIPPED Playwright reports `E2E gate: success`. Read
-    back through the staging runs (push, schedule and dispatch only) to the last
-    one whose `Playwright E2E` jobs actually EXECUTED, and use that conclusion.
-    A gap of skips leaves the question open, and an open question, like a run
-    whose jobs can't be read, is not a green. `scripts/ci/staging_health.py
-    decide` answers it this way; the required `Staging health` status posts it on
+    **Deciding whether staging is red:** `scripts/ci/staging_health.py decide`.
+    It reads back through the staging runs to the last one whose `Playwright E2E`
+    jobs EXECUTED: a run that skipped them says `E2E gate: success` and proves
+    nothing, and what can't be read is not a green. The required `Staging health` status posts it on
     every PR. `pending` (the fix's run is going): PRs are tested, none merges.
 
 ---
@@ -328,9 +327,9 @@ Mergify batch is treated as a ready `run-e2e` PR in both modes. Shard counts and
 schedules: `.github/workflows/e2e.yml`.
 
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
-`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
-(public mode) and on every `run-e2e` PR (both modes, there on a backend of its
-own). It is a leg of `E2E gate`
+`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) at night (public mode), on
+every `run-e2e` PR (both modes, on a backend of its own), and after a landing the
+lines that are in `after-landing.txt` too. It is a leg of `E2E gate`
 and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
 non-voting. Add a spec to the list only after it was green on recent nights. The
 nightly skips when the newest nightly or manual run on the same staging commit

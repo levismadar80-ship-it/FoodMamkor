@@ -24,6 +24,7 @@ USAGE
   staging_health.py post-all           # every open PR into staging (workflow_run)
   staging_health.py post-all --started # the same, when a staging run starts; nothing to post on a green staging
   staging_health.py last-green         # the commit staging's suite last passed on
+  staging_health.py after-landing      # which browser specs a push to staging runs, as job outputs
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
@@ -55,6 +56,10 @@ PLAYWRIGHT_PREFIX = "Playwright E2E (Vercel preview)"
 # Chromium red (each half walks back on its own). No such run in the window =
 # no vote, so the window before the job existed reads exactly as before.
 WEBKIT_CORE_PREFIX = "Playwright E2E (WebKit core"
+# MEH-4467 (Sapir 30/12/2026): a push to staging runs only the main paths
+# (AFTER_LANDING_LIST). e2e.yml writes this into the name of both jobs then.
+SHORT_MARK = " main paths"
+AFTER_LANDING_LIST = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "e2e", "after-landing.txt")
 CONTEXT = "Staging health"
 FIX_LABEL = "fixes-staging-red"
 QUEUE_LABEL = "merge-queue"
@@ -107,8 +112,15 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
     Playwright jobs all skipped, or that was cancelled/superseded, or that is
     still running, says nothing and is passed over — «a gap of skips does not
     clear an earlier failure».
+
+    A short run is let start only while the last verdict is green, so its red is
+    a red, and its green speaks for the whole suite, with one gap: a whole run
+    that was going when the short one started. If that one ended red, it decides.
     """
+    short_green: tuple[dict, Verdict] | None = None
     for run in runs:
+        if short_green and not _was_going_at(run, short_green[0]):
+            continue
         if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
             continue
         pw = [j for j in jobs_of(run) if (j.get("name") or "").startswith(prefix)]
@@ -123,8 +135,40 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
         if bad:
             names = ", ".join(f"{j['name']}={j['conclusion']}" for j in bad)
             return Verdict("red", f"staging {sha}: {names}", url)
-        return Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
+        green = Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
+        if short_green:
+            return short_green[1]
+        if not any(_is_short(j) for j in ran):
+            return green
+        short_green = run, green
+    if short_green:
+        return short_green[1]
     return Verdict("unknown", f"no staging E2E run in the last {len(runs)} executed Playwright")
+
+
+def _is_short(job: dict) -> bool:
+    return SHORT_MARK in (job.get("name") or "")
+
+
+def _was_going_at(run: dict, short: dict) -> bool:
+    """An older nightly or manual run that ended after the short run started.
+
+    Pushes never overlap (e2e.yml, group e2e-staging-push), so only these two
+    are asked for their jobs: the walk stays a call or two long.
+    """
+    return run.get("event") != "push" and (run.get("updated_at") or "") > (short.get("created_at") or "")
+
+
+def after_landing(verdict: Verdict, listed: str) -> str:
+    """The outputs of e2e.yml's `landing` step: which specs a push runs.
+
+    The main paths only while staging is green. Otherwise the whole suite, so
+    that what turns staging green again has run what was red.
+    """
+    specs = [line.strip() for line in listed.splitlines() if line.strip() and not line.strip().startswith("#")]
+    if verdict.state != "green" or not specs:
+        return "mode=full"
+    return f"mode=selected\nspecs={' '.join(specs)}\nshards=[1]\nshard_total=1"
 
 
 def being_rechecked(runs: list[dict], jobs_of, verdict: Verdict) -> bool:
@@ -143,7 +187,7 @@ def being_rechecked(runs: list[dict], jobs_of, verdict: Verdict) -> bool:
 
 
 def _suite_passed_whole(jobs: list[dict]) -> bool:
-    """Every Chromium shard and the WebKit core job ran and passed.
+    """Every Chromium shard and the WebKit core job ran and passed, on all specs.
 
     Stricter than the verdict: a verdict may rest on the jobs that ran, a
     baseline says «nothing before this commit needs testing again», so a shard
@@ -154,7 +198,7 @@ def _suite_passed_whole(jobs: list[dict]) -> bool:
         name = job.get("name") or ""
         if not name.startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX)):
             continue
-        if job.get("conclusion") != "success":
+        if job.get("conclusion") != "success" or _is_short(job):
             return False
         part = re.search(r" (\d+)/(\d+)$", name)
         if part:
@@ -426,6 +470,11 @@ def main(argv: list[str]) -> int:
             print()
         return 0
     verdict = read_verdict(repo)
+    if cmd == "after-landing":
+        with open(AFTER_LANDING_LIST, encoding="utf-8") as f:
+            print(after_landing(verdict, f.read()))
+        print(f"staging was {verdict.state} before this push: {verdict.detail}", file=sys.stderr)
+        return 0
     print(f"staging health: {verdict.state} — {verdict.detail} {verdict.url}")
     if cmd == "decide":
         return 0 if verdict.state == "green" else 1
@@ -480,6 +529,9 @@ def _last_green_self_test() -> int:
         ("one shard red", suite((ok3, "failure", ok3)), "completed", True, "c1"),
         ("one shard skipped", suite((ok3, "skipped", ok3)), "completed", True, "c1"),
         ("one shard missing", suite((ok3, ok3)), "completed", True, "c1"),
+        ("the short run after a landing", [{**j, "name": j["name"].replace(" 1/3", f"{SHORT_MARK} 1/1")}
+                                            for j in suite() if " 2/3" not in j["name"] and " 3/3" not in j["name"]],
+         "completed", True, "c1"),
         ("WebKit red", suite(webkit="failure"), "completed", True, "c1"),
         ("WebKit missing", suite(webkit=None), "completed", True, "c1"),
         ("still running", suite(), "in_progress", True, "c1"),
@@ -562,6 +614,7 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _short_run_self_test()
     status |= _pending_self_test()
     status |= _last_green_self_test()
     status |= _batch_self_test()
@@ -575,6 +628,66 @@ def self_test() -> int:
         anchored = prefix in text
         status |= not anchored
         print(f"  [{'ok' if anchored else 'XX'}] job-name prefix «{prefix}» present in .github/workflows/{E2E_WORKFLOW}")
+    return status
+
+
+def _short_run_self_test() -> int:
+    """After a landing only the main paths run; what their green may say, and when."""
+    status = 0
+
+    def run(i, event="push", created="10:00", updated="10:20"):
+        return {"id": i, "status": "completed", "event": event, "head_sha": f"c{i}", "html_url": f"u{i}",
+                "created_at": created, "updated_at": updated}
+
+    def jobs(chromium, short, webkit="success"):
+        mark, total = (SHORT_MARK, 1) if short else ("", 3)
+        return [*({"name": f"{PLAYWRIGHT_PREFIX}{mark} {n}/{total}", "conclusion": chromium} for n in range(1, total + 1)),
+                {"name": f"{WEBKIT_CORE_PREFIX} — blocking){mark}", "conclusion": webkit}]
+
+    night = run(1, "schedule", "01:30", "02:30")
+    for name, newer, older, older_jobs, newer_jobs, want in [
+        ("a short green after a green night", run(2), night, jobs("success", False), jobs("success", True), "green"),
+        ("a short red", run(2), night, jobs("success", False), jobs("failure", True), "red"),
+        ("a short red in WebKit only", run(2), night, jobs("success", False), jobs("success", True, "failure"), "red"),
+        ("a short green that ran beside a night that ended red", run(2, created="01:40", updated="01:50"), night,
+         jobs("failure", False), jobs("success", True), "red"),
+        ("a short green beside a night whose WebKit ended red", run(2, created="01:40", updated="01:50"), night,
+         jobs("success", False, "failure"), jobs("success", True), "red"),
+        ("a short green beside a green night", run(2, created="01:40", updated="01:50"), night,
+         jobs("success", False), jobs("success", True), "green"),
+        ("the whole suite on a push after a red night", run(2), night, jobs("failure", False), jobs("success", False),
+         "green"),
+        ("a cancelled short run says nothing", run(2), night, jobs("failure", False), jobs("cancelled", True), "red"),
+    ]:
+        by_id = {2: newer_jobs, 1: older_jobs}
+        got = decide([newer, older], lambda r, by_id=by_id: by_id[r["id"]]).state
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] after a landing: {name} → {got}")
+    asked: list[int] = []
+    decide([run(9), *(run(i) for i in range(8, 0, -1))], lambda r: asked.append(r["id"]) or jobs("success", True))
+    ok = asked == [9]
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] after a landing: older pushes are not read again → asked {asked}")
+
+    listed = "# a comment\n\ne2e/flows/a.spec.ts\n e2e/flows/b.spec.ts \n"
+    short = "mode=selected\nspecs=e2e/flows/a.spec.ts e2e/flows/b.spec.ts\nshards=[1]\nshard_total=1"
+    for name, state, text, want in [
+        ("green → the main paths", "green", listed, short),
+        ("red → the whole suite", "red", listed, "mode=full"),
+        ("unreadable → the whole suite", "unknown", listed, "mode=full"),
+        ("an empty list → the whole suite", "green", "# nothing\n", "mode=full"),
+    ]:
+        ok = after_landing(Verdict(state, "x"), text) == want
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] a push on a staging that is {name}")
+    # The workflow half: both voting jobs carry the mark, and only on a push.
+    with open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
+              encoding="utf-8") as f:
+        names = [line for line in f if line.strip().startswith("name: Playwright E2E (")]
+    mark = f"${{{{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '{SHORT_MARK}' || '' }}}}"
+    ok = [any(p in line and mark in line for line in names) for p in (PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX)] == [True] * 2
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] both voting jobs of {E2E_WORKFLOW} mark their short run")
     return status
 
 

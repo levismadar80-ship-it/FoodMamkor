@@ -1077,10 +1077,10 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 |---|---|---|
 | Runner | `ubuntu-latest` | `self-hosted` (the runner on Sapir's PC) |
 | E2E on a PR | by paths or `run-e2e`, 4 shards | only with `run-e2e`, 2 shards |
-| E2E on push to staging | yes, 2 shards | none |
+| E2E on push to staging | the main paths, 1 shard; the whole suite, 3 shards, while staging is not green (MEH-4467) | none |
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
-| WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| WebKit core, blocking (MEH-3153) | nightly + every `run-e2e` PR; after a push to staging only the main paths (MEH-4467) | every `run-e2e` PR only |
 | Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 pytest shards, 4 vitest shards | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
