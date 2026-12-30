@@ -44,6 +44,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
+| A row taken off an unsaved list, «ביטול» | `ui/RemovedRow.jsx` | `ButtonPlacement` |
 | A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
@@ -129,6 +130,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
 | One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` one small centred line | `ui/DisclosureRow.jsx` | `DisclosureRow` |
+| Caret (`trailingIcon`) of a text button that opens a part under it | `ui/OpenCaret.jsx` | — |
 | Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
@@ -230,9 +232,7 @@ when the line is missing.
 - **Central components are RED tier** (testing.md «Rule 5a») — e.g.
   `MapClient.jsx`, `ProducerCard.jsx`, listed in
   `.claude/central-components.json`.
-- **One i18n mechanism**: `next-intl` only. The old
-  `lib/language-context.js` (`useLanguage()`) and `lib/i18n-key-map.js` are
-  deleted; `OneI18nMechanismGuard.test.js` fails if either comes back.
+- **One i18n mechanism**: `next-intl` only (`OneI18nMechanismGuard.test.js`).
 - **Zod before consuming an API response** (workflow rule 19): `safeParse()` via
   `lib/schemas.js` (producer feeds, request side) or `lib/api-responses.js`
   (every other response), never a hand-written field list. Each surface routes
@@ -243,5 +243,4 @@ when the line is missing.
   the file is path-exempted in `.claude/hooks/rtl-allowlist.txt`.
 
 ## Cross-refs
-- `.claude/central-components.json` — review-frequency tier list.
 - `frontend/messages/he.json` (translation keys).
