@@ -277,6 +277,15 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     return stored_prepay_link(producer.payment_info)
 
 
+def pays_all_ahead(producer: Any, order: ProductOrder) -> bool:
+    """MEH-4467: the buyer still owes the whole sum ahead. A deposit is part of
+    it, so the texts that ask for all of it do not fit one."""
+    return (
+        order_prepay_link(producer, order) is not None
+        and prepay_timing(producer.payment_info) == "advance"
+    )
+
+
 # MEH-4126: what a list of orders loads with them, so buyer_views reads no
 # relationship per order. A caller that lists orders passes these to its query.
 BUYER_VIEW_LOADS = (
