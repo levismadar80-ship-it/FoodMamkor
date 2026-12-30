@@ -30,7 +30,6 @@ describe("OpeningQuestion", () => {
   it("sends what was typed, thanks, and is not asked again on this device", async () => {
     post.mockResolvedValue({});
     const { unmount } = ask();
-    expect(button(SEND)).toBeDisabled();
     fireEvent.change(field(), { target: { value: " אזורי המשלוח " } });
     fireEvent.click(button(SEND));
     expect(await screen.findByRole("status")).toHaveTextContent(S.thanks);
@@ -38,6 +37,14 @@ describe("OpeningQuestion", () => {
     unmount();
     const { container } = ask();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("with nothing typed, «שליחה» leads to the field and sends nothing", () => {
+    ask();
+    fireEvent.change(field(), { target: { value: "  " } });
+    fireEvent.click(button(SEND));
+    expect(field()).toHaveFocus();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("«לא עכשיו» closes it for this business only, and sends nothing", () => {

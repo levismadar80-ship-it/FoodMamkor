@@ -16,7 +16,7 @@
  * History:  MEH-4467 (creation, Sapir 30/12/2026).
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { formErrorMessage } from "@/lib/errors";
@@ -45,6 +45,7 @@ export default function OpeningQuestion({ producerId }) {
   const [sent, setSent] = useState(false);
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState("");
+  const field = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
 
   const remember = () => {
     try {
@@ -60,6 +61,11 @@ export default function OpeningQuestion({ producerId }) {
 
   const submit = async (/** @type {import("react").FormEvent} */ event) => {
     event.preventDefault();
+    if (!text.trim()) {
+      // A pale button read as broken; nothing typed yet leads to the field.
+      field.current?.focus();
+      return;
+    }
     setSending(true);
     setError("");
     try {
@@ -82,6 +88,7 @@ export default function OpeningQuestion({ producerId }) {
       <form onSubmit={submit} className="space-y-3">
         <Textarea
           id="opening-question"
+          ref={field}
           label={<>{t("question")} <OptionalMark /></>}
           helperText={t("help")}
           maxLength={ANSWER_MAX}
@@ -91,7 +98,7 @@ export default function OpeningQuestion({ producerId }) {
         />
         {error && <InlineMessage>{error}</InlineMessage>}
         <ActionRow>
-          <Button type="submit" size="sm" disabled={!text.trim()} busy={sending}>{tDash("orders.actions.send")}</Button>
+          <Button type="submit" size="sm" busy={sending}>{tDash("orders.actions.send")}</Button>
           <Button variant="text" size="sm" busy={sending} onClick={close}>{tDash("orders.intro.later")}</Button>
         </ActionRow>
       </form>
