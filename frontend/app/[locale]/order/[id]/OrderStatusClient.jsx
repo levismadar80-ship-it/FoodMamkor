@@ -90,6 +90,7 @@ const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
 const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
 import PageTitle from "@/components/ui/PageTitle";
+import Notice from "@/components/ui/Notice";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
@@ -122,10 +123,10 @@ function LateNote({ order }) {
   const t = useTranslations("order_status");
   if (!order.late_from || order.status !== "confirmed") return null;
   return (
-    <div className="rounded-md bg-warning-50 p-3 text-warning-800" role="status" data-testid="order-late">
+    <Notice tone="warning" role="status" data-testid="order-late">
       <p className="font-semibold">{t("late", { now: hoursText(handoverOf(order)), was: hoursText(order.late_from) })}</p>
       <p>{t("late_help")}</p>
-    </div>
+    </Notice>
   );
 }
 

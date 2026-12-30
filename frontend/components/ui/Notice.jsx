@@ -1,12 +1,13 @@
 // @ts-check
 /**
  * Module:   Notice
- * Purpose:  The one green box that tells a visitor something about the screen
- *           she is on: words in the text colour, a green icon before them.
+ * Purpose:  The one tinted box that tells something about the screen: words
+ *           in the text colour, and only the ground and the icon take a colour.
+ *             tone="info" (default) green · tone="warning" something to act on
  *           Two facts for one moment go in one Notice, a <NoticeLine> each,
  *           not in two boxes one under the other.
  * Does NOT: report that an action failed or succeeded (InlineMessage does),
- *           or hold buttons.
+ *           or draw a card with a form in it.
  * Related:  components/ui/PreviewBanner.jsx (this box with the eye) ·
  *           app/[locale]/register/producer/RegisterProducerClient.jsx ·
  *           components/MapBottomSheet.jsx
@@ -14,18 +15,25 @@
  *           different colours and stood one under the other (MEH-4467).
  */
 
+const TONE = {
+  info: { box: "bg-green-50 border border-primary/30", icon: "text-primary" },
+  warning: { box: "bg-warning-50 border border-warning-200", icon: "text-warning-800" },
+};
+
 /**
- * @param {{ as?: any, icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }} props
+ * @param {{ as?: any, tone?: "info" | "warning", icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }} props
  *   className  layout only: the outer spacing
  */
-export default function Notice({ as: Tag = "div", icon: Icon, className = "", children, ...rest }) {
+export default function Notice({ as: Tag = "div", tone = "info", icon: Icon, className = "", children, ...rest }) {
+  const look = TONE[tone];
+  const Words = Tag === "div" ? "div" : "span";
   return (
     <Tag
       {...rest}
-      className={`flex items-start gap-2 bg-green-50 border border-primary/30 rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
+      className={`flex items-start gap-2 ${look.box} rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
     >
-      {Icon && <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5 text-primary" />}
-      <span>{children}</span>
+      {Icon && <Icon size={18} aria-hidden="true" className={`shrink-0 mt-0.5 ${look.icon}`} />}
+      <Words className="min-w-0 flex-1">{children}</Words>
     </Tag>
   );
 }

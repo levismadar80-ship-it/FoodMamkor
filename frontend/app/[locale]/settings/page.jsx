@@ -51,6 +51,7 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Notice from "@/components/ui/Notice";
 
 const WRONG_PASSWORD = 403;
 
@@ -709,8 +710,9 @@ function LogoutAllDevicesCard() {
       </div>
 
       {confirming && (
-        <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
+        <Notice tone="warning" className="mt-4">
+          <div className="space-y-3">
+          <p className="text-sm text-text font-medium">{t("confirm_prompt")}</p>
           <ActionRow>
             <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
               {t("confirm_submit")}
@@ -720,7 +722,8 @@ function LogoutAllDevicesCard() {
             </Button>
           </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        </div>
+          </div>
+        </Notice>
       )}
     </Card>
   );

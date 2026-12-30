@@ -347,6 +347,31 @@ const dashboardPageTemplate = {
   },
 };
 
+// A message in a tinted box, drawn by hand. Sapir 30/12: two notices of the
+// joining form had their words in different colours, each written on its own.
+const BOX_GROUND = /(?:^|[\s"'`])bg-(?:(?:green|warning|danger|success)-(?:50|100)|(?:primary|accent|error)\/\d+)(?=[\s"'`])/;
+const noHtmlNoticeBox = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A tinted message box made by hand. Use ui/Notice (tone info or warning) for a fact about the screen, ui/InlineMessage variant=\"box\" for what failed or succeeded.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = ["div", "p", "section", "aside"].includes(tagName(node) || "") && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (BOX_GROUND.test(text) && /\brounded-(?:sm|md|lg)\b/.test(text) && /(?:^|[\s"'`])p[xy]?-\d/.test(text)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 // A state in a coloured pill, drawn by hand: a <span> that is a small round (or
 // md) label with a status colour, or with a colour picked from a list by status.
 // The colour list is recognised by name (STATUS_…, TONE_…, or a cls / colour /
@@ -427,6 +452,7 @@ const plugin = {
     "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
+    "no-html-notice-box": noHtmlNoticeBox,
     "no-side-stripe": noSideStripe,
   },
 };

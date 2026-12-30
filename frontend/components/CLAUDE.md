@@ -51,7 +51,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «Cancelled» / «already over» line on an event, workshop or group-buy page | `ui/OffNotice.jsx` | — |
 | A send or save button that is never grey over an empty field: the press names each gap, focuses the first | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
 | A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
-| Green box about the screen (two facts: one box) · «this is a preview» strip | `ui/Notice.jsx` · `ui/PreviewBanner.jsx` | — |
+| Tinted box about the screen (two facts: one) · preview strip | `ui/Notice.jsx` · `ui/PreviewBanner.jsx` | `no-html-notice-box` |
 | One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `lib/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |
 | Lazy code of a window: a failed download is said, the next press retries | `ui/window-chunk.jsx` | `WindowChunk` |

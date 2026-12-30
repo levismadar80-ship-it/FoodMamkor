@@ -66,6 +66,7 @@ import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -96,9 +97,9 @@ function endTimeFrom(start, minutes) {
 function JustApproved({ live }) {
   const t = useTranslations("experiences");
   return (
-    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+    <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
       {live ? t("detail.just_published") : t("new.toast_waiting")}
-    </div>
+    </InlineMessage>
   );
 }
 
@@ -335,9 +336,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           />
 
           {justSubmitted && ex.status === "pending" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+            <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
               {t("just_submitted")}
-            </div>
+            </InlineMessage>
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (

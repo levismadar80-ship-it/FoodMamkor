@@ -33,6 +33,7 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Notice from "@/components/ui/Notice";
 import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
 const NOT_FOUND = 404;
@@ -156,8 +157,9 @@ function ConnectionRow({ row, onGone, onChanged, onEnded }) {
         <CustomerDetailsSwitch row={row} onChanged={onChanged} onEnded={onEnded} />
       )}
       {confirming && (
-        <div className="mt-3 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">
+        <Notice tone="warning" className="mt-3">
+          <div className="space-y-3">
+          <p className="text-sm text-text font-medium">
             {t("confirm_prompt", { app: row.app_name })}
           </p>
           <ActionRow>
@@ -169,7 +171,8 @@ function ConnectionRow({ row, onGone, onChanged, onEnded }) {
             </Button>
           </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        </div>
+          </div>
+        </Notice>
       )}
     </li>
   );

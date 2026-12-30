@@ -89,6 +89,7 @@ import { pointNameParts } from "@/lib/pickup-point-name";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
@@ -1405,15 +1406,15 @@ function AddressState({ geocoded, unresolved, townMoved, confirmLabel, pin, pinD
         </p>
       )}
       {!geocoded && (
-        <p
+        <Notice
+          as="p" tone="warning"
           data-testid="location-address-unresolved"
           role="status"
           // MEH-2931: a fact the owner must act on, not a footnote.
-          className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
         >
           {/* No map (the town has no known centre) → the line points at the fields. */}
           {tForm(problem)}
-        </p>
+        </Notice>
       )}
       {pin && (
         <>

@@ -52,6 +52,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Notice from "@/components/ui/Notice";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
@@ -529,10 +530,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (
-          <div data-testid="rescue-pending-banner" role="status" className="bg-warning-50 border border-warning-200 rounded-md px-4 py-3">
-            <p className="font-semibold text-warning-800">{t("pending_title")}</p>
-            <p className="text-sm text-warning-800">{t("pending_body")}</p>
-          </div>
+          <Notice tone="warning" data-testid="rescue-pending-banner" role="status">
+            <p className="font-semibold text-text">{t("pending_title")}</p>
+            <p className="text-sm text-text">{t("pending_body")}</p>
+          </Notice>
         ) : (
           <p data-testid="rescue-not-approved" role="status" className="text-sm text-text">
             {t("not_approved")}

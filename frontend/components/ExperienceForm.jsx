@@ -75,6 +75,7 @@ import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Notice from "@/components/ui/Notice";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
 
@@ -636,19 +637,19 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         {/* Live moderation feedback */}
         {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
         {verdict?.status === "FLAGGED" && (
-          <div className="bg-warning-50 border border-warning-300 text-warning-800 rounded-md p-3 text-sm">
-            <Warning size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason}
+          <Notice tone="warning" icon={Warning}>
+            {verdict.reason}
             {verdict.suggestion && (
-              <p className="text-xs text-warning-700 mt-1">
+              <p className="text-xs text-text mt-1">
                 <Lightbulb size={14} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.suggestion}
               </p>
             )}
-          </div>
+          </Notice>
         )}
         {verdict?.status === "REJECTED" && (
-          <div className="bg-danger-50 border border-danger-300 text-danger-800 rounded-md p-3 text-sm">
+          <InlineMessage as="div" variant="box" className="rounded-md p-3">
             <XCircle size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason || t("rejected_fallback")}
-          </div>
+          </InlineMessage>
         )}
         {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
             address. REUSES: components/EventForm.jsx:364-399 (markup + states).

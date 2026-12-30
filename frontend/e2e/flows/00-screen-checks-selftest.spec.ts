@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, noticeStackChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -689,5 +689,32 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+test.describe("noticeStackChecks self-test", () => {
+  const box = (words: string, style = "", inside = "") =>
+    `<div style="background:#e8f2de;border:1px solid #9fc3b4;padding:12px;margin:0 0 16px;${style}">${words}${inside}</div>`;
+  const ACCOUNT = box("אתם מחוברים עם dana@example.com");
+  const FILLED = box("מילאנו עבורכם את פרטי העסק", "color:#2e6853");
+  for (const [what, body, found] of [
+    ["two notices 16px apart", `${ACCOUNT}${FILLED}`, 1],
+    ["one notice", ACCOUNT, 0],
+    ["two notices with a step title between them", `${ACCOUNT}<h2>פרטי העסק</h2>${FILLED}`, 0],
+    ["two notices far apart", `${ACCOUNT}<div style="height:1px;margin-top:60px"></div>${FILLED}`, 0],
+    ["a green one and a yellow one say different things", `${ACCOUNT}${box("העמוד מחכה לאישור", "background:#fdf3d8")}`, 0],
+    ["a list of three alike", `${ACCOUNT}${ACCOUNT}${ACCOUNT}`, 0],
+    ["white cards", `${box("כרטיס", "background:#ffffff")}${box("כרטיס", "background:#ffffff")}`, 0],
+    ["a box with a field in it", `${ACCOUNT}${box("עיר", "", '<input aria-label="עיר">')}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await noticeStackChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${ACCOUNT}${FILLED}`));
+    expect((await screenChecks(page, "notices")).problems.join("\n")).toContain("Two message boxes one under the other");
   });
 });

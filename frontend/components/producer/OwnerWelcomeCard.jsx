@@ -27,6 +27,7 @@ import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/button-look";
+import Notice from "@/components/ui/Notice";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
@@ -117,9 +118,9 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
       {stage && <StageBar stage={stage} />}
       {children}
       {stage && (
-        <p className="text-sm text-text bg-primary/5 rounded-md px-3 py-2.5 mt-4" data-testid="owner-welcome-next">
+        <Notice as="p" className="mt-4" data-testid="owner-welcome-next">
           {t(`next.${stage}`)}
-        </p>
+        </Notice>
       )}
       {stage === "pending" && (
         <div className="flex flex-wrap items-center gap-3 mt-4">

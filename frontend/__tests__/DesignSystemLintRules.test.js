@@ -99,6 +99,21 @@ tester.run("no-html-status-pill", rule("no-html-status-pill"), {
   ],
 });
 
+tester.run("no-html-notice-box", rule("no-html-notice-box"), {
+  valid: [
+    "<Notice tone='warning'>המיקום לא נמצא</Notice>",
+    "<InlineMessage variant='box' className='rounded-md px-3 py-2'>לא נשמר</InlineMessage>",
+    "<div className='rounded-lg bg-surface border border-border p-4'>כרטיס</div>",
+    "<div className='rounded-md p-3 hover:bg-green-50'>שורה</div>",
+    "<div className='h-24 bg-green-50 rounded-md'>מקום לתמונה</div>",
+  ],
+  invalid: [
+    bad("<div className='bg-green-50 text-primary border border-primary/30 rounded-md p-3 text-sm'>מילאנו</div>", "hand"),
+    bad("<p className='text-warning-800 bg-warning-50 rounded-md px-3 py-2'>שימו לב</p>", "hand"),
+    bad("<div className={`rounded-lg bg-primary/5 p-4 ${className}`}>הודעה</div>", "hand"),
+  ],
+});
+
 tester.run("no-side-stripe", rule("no-side-stripe"), {
   valid: [
     "<div className='border-s-2 border-border ps-4'>שדות</div>",
@@ -254,6 +269,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/StepNumber.jsx", "design-system/no-html-step-number"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
     ["components/ui/StatePill.jsx", "design-system/no-html-status-pill"],
+    ["components/ui/Notice.jsx", "design-system/no-html-notice-box"],
     ["components/ui/DataTable.jsx", "design-system/no-html-table"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);

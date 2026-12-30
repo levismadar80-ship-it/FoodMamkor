@@ -23,6 +23,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Notice from "@/components/ui/Notice";
 import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
@@ -136,33 +137,32 @@ export function BusinessNameCard({ profile }) {
       </div>
 
       {justSent && (
-        <div
-          className="bg-green-50 border border-primary rounded-md p-4 text-sm text-text"
-          role="status"
+        <InlineMessage
+          tone="success" variant="box" className="rounded-md px-4 py-3"
           data-testid="name-change-sent"
         >
           {t("sent_confirmation")}
-        </div>
+        </InlineMessage>
       )}
 
       {pending ? (
-        <div
-          className="bg-warning-50 border border-warning-300 rounded-md p-4 space-y-1"
+        <Notice
+          tone="warning"
           role="status"
           data-testid="name-change-pending"
         >
-          <p className="text-sm font-semibold text-text">{t("pending_heading")}</p>
+          <p className="text-sm font-semibold text-text mb-1">{t("pending_heading")}</p>
           <p className="text-sm text-fg-muted">
             {t("pending_detail", { name: pending.requested_name })}
           </p>
-        </div>
+        </Notice>
       ) : (
         <form onSubmit={submit} className="space-y-3" data-testid="name-change-form">
           {refused && (
-            <div className="bg-warning-50 border border-warning-300 rounded-md p-4 space-y-1" data-testid="name-change-refused">
-              <p className="text-sm font-semibold text-text">{t("refused_heading")}</p>
+            <Notice tone="warning" data-testid="name-change-refused">
+              <p className="text-sm font-semibold text-text mb-1">{t("refused_heading")}</p>
               <p className="text-sm text-fg-muted">{t("refused_detail", { name: refused.requested_name })}</p>
-            </div>
+            </Notice>
           )}
           <Input
             id="name-change-input"
