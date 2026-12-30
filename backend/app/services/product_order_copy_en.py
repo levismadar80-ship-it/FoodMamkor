@@ -93,8 +93,8 @@ RECEIVED_BODY = (
 CUSTOM_RECEIVED_UNTIL = " If there's no answer by {deadline}, the request is cancelled."
 CUSTOM_RECEIVED_SUBJECT = "Your request was sent to {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "Your request was sent to {business_name}. The business will get back to you "
-    "with a price, and then you can accept it or drop the request.{until}\n"
+    "Your request was sent to {business_name}.{until} The business will get back to you "
+    "with a price, and then you can accept it or drop the request.\n"
     "{fulfilment} on {day}. Number of guests: {guests}.\nRequest details: {link}"
 )
 CONFIRMED_SUBJECT = "Order confirmed: {business_name}"

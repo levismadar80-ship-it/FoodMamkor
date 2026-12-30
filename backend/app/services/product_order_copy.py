@@ -279,8 +279,9 @@ CUSTOM_WAITING_BODY = (
 CUSTOM_RECEIVED_UNTIL = " אם לא תגיע תשובה עד {deadline}, הבקשה תתבטל."
 CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "הבקשה שלכם נשלחה אל {business_name}. בית העסק יחזור אליכם עם מחיר, "
-    "ואז תוכלו לאשר אותו או לוותר.{until}\n"
+    # {until} here, not after the price: the answer it waits for is the business's.
+    "הבקשה שלכם נשלחה אל {business_name}.{until} בית העסק יחזור אליכם עם מחיר, "
+    "ואז תוכלו לאשר אותו או לוותר.\n"
     "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nלפרטי הבקשה: {link}"
 )
 ITEMS_HEADING = "מה הזמנתם:"
