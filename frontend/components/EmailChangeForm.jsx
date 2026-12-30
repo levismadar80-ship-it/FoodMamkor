@@ -42,6 +42,7 @@ const FORM_ID = "email-change-form";
  *  address as it is now. «שינוי» stands on its line, and goes under a long one. */
 export default function EmailChangeForm({ children }) {
   const t = useTranslations("settings.profile.email_change");
+  const tShort = useTranslations("choice_disclosure");
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
   const tMissing = useTranslations("forms.missing");
@@ -148,7 +149,7 @@ export default function EmailChangeForm({ children }) {
               pendingFocus.current = "email";
             }}
           >
-            {t("open_short")}
+            {tShort("change")}
           </Button>
         </div>
       </div>
