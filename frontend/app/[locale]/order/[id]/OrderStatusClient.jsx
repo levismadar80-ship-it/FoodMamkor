@@ -149,9 +149,9 @@ function linesAddUp(order) {
 function TrackingCard({ number }) {
   const t = useTranslations("order_status");
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3" data-testid="order-parcel">
-      <p id="order-tracking" className="min-w-0 break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(number) })}</p>
-      <CopyButton value={number} testId="order-tracking" describedBy="order-tracking"
+    <Card className="flex flex-wrap items-center gap-1" data-testid="order-parcel">
+      <p id="order-tracking" className="max-w-[calc(100%-3rem)] break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(number) })}</p>
+      <CopyButton value={number} testId="order-tracking" describedBy="order-tracking" variant="ghost" iconOnly className="min-w-touch"
         labels={{ copy: t("tracking_copy.copy"), copied: t("tracking_copy.copied"), copyFailed: t("tracking_copy.failed") }} />
     </Card>
   );
