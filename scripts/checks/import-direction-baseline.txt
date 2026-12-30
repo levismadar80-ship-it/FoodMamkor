@@ -94,5 +94,4 @@ frontend/lib/use-ask-first.jsx -> frontend/components/ui/ActionRow
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Button
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Dialog
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Heading
-frontend/lib/use-badge-code-label.js -> frontend/components/KashrutBadgeStrip
 frontend/lib/use-scoped-search.jsx -> frontend/components/OfferScopedSearch
