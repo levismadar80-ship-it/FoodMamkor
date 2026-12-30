@@ -1173,6 +1173,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "admin notice; a test business is never queued, so never published (MEH-3327)",
     ),
+    ("services/whatsapp_template_alerts.py", "on_change", "send_email"): (
+        1,
+        NONE,
+        "admin notice about our template at Meta; no business in it (MEH-4467)",
+    ),
     # --- delivery waitlist ---
     ("services/delivery_waitlist.py", "_notify_cities", "send_email"): (
         1,
