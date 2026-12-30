@@ -44,13 +44,13 @@ const SHARE_TONE = {
   dark: "bg-background text-primary hover:bg-surface-card",
 };
 
-// `full` stands under a form with its own green button: outlined, so the page
+// `full` stands under a form with its own green button: the quiet beige one, so the page
 // has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
-const SHARE_OUTLINE = "border border-primary bg-surface-card text-primary hover:bg-primary/5 active:bg-primary/10";
+const SHARE_OUTLINE = "border border-transparent quiet-fill text-text";
 
-// MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them.
+// MEH-3058: secondary actions are quiet pills, same shape as «שתפו» above them.
 const CARD_CLASSES =
-  "flex items-center justify-center gap-2 rounded-full border border-primary bg-surface-card px-3 min-h-touch text-sm font-semibold text-primary text-center leading-tight hover:bg-primary/5 active:bg-primary/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "flex items-center justify-center gap-2 rounded-full border border-transparent quiet-fill px-3 min-h-touch text-sm font-semibold text-text text-center leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {object} props
