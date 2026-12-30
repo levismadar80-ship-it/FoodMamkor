@@ -51,7 +51,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
           checked={props.consent}
           onChange={(e) => props.onConsent(e.target.checked)}
         >
-          <span className="leading-relaxed text-fg-muted">
+          <span className="isolate leading-relaxed text-fg-muted">
             {tReg.rich("terms.combined", {
               tos: (chunks) => (
                 <Link href="/terms" target="_blank" className={LINK_CLASS}>{chunks}</Link>
@@ -64,7 +64,9 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
                 <Link href="/privacy" target="_blank" className={LINK_CLASS}>{chunks}</Link>
               ),
               // A button inside the label is interactive content, so a click
-              // on it opens the text and does not tick the box.
+              // on it opens the text and does not tick the box. Its 44px tap
+              // area lies behind the sentence, so the links on the line above
+              // keep every tap of their own.
               declaration: (chunks) => (
                 <Pressable
                   type="button"
@@ -72,7 +74,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
                   aria-controls={declarationId}
                   onClick={() => setDeclarationOpen((open) => !open)}
                   data-testid={`${testIdPrefix}-declaration-toggle`}
-                  className={LINK_CLASS}
+                  className={`tap-area before:-z-10 ${LINK_CLASS}`}
                 >
                   {chunks}
                 </Pressable>
