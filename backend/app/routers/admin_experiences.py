@@ -134,7 +134,9 @@ def request_changes(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    lock_item(db, ex)
     refuse_if_decided_since(ex.status, action.expected_status)
+    refuse_if_edited_since(ex.updated_at, action.seen_updated_at)
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "changes_requested"  # type: ignore[assignment]
@@ -178,7 +180,9 @@ def reject_experience(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    lock_item(db, ex)
     refuse_if_decided_since(ex.status, action.expected_status)
+    refuse_if_edited_since(ex.updated_at, action.seen_updated_at)
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "rejected"  # type: ignore[assignment]

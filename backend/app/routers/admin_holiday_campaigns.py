@@ -34,8 +34,8 @@ from app.utils.clock import utc_now
 router = APIRouter(prefix="/admin/holiday-campaigns", tags=["admin-holiday-campaigns"])
 
 
-def _get(db: Session, campaign_id: UUID) -> HolidayCampaign:
-    campaign = db.get(HolidayCampaign, campaign_id)
+def _get(db: Session, campaign_id: UUID, *, lock: bool = False) -> HolidayCampaign:
+    campaign = db.get(HolidayCampaign, campaign_id, with_for_update=lock)
     if campaign is None:
         raise HTTPException(
             status_code=404,
@@ -112,7 +112,9 @@ def update_campaign(
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> HolidayCampaign:
-    campaign = _get(db, campaign_id)
+    # Held until the commit: an edit that arrives with someone's approval must
+    # not change the text they approved (MEH-4467).
+    campaign = _get(db, campaign_id, lock=True)
     if campaign.status != "draft":
         raise HTTPException(
             status_code=409,

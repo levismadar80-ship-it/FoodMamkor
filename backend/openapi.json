@@ -10038,6 +10038,18 @@
               }
             ],
             "title": "Feedback"
+          },
+          "seen_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Updated At"
           }
         },
         "title": "ExperienceModerationAction",
@@ -31100,6 +31112,18 @@
               }
             ],
             "title": "Feedback"
+          },
+          "seen_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Updated At"
           }
         },
         "title": "ProducerRecipeModerationAction",

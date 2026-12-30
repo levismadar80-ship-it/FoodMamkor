@@ -97,6 +97,7 @@ export default function AdminExperiencesPage() {
       await api.post(`/admin/experiences/${modalEx.id}/${endpoint}`, {
         feedback: feedback.trim(),
         expected_status: modalEx.status,
+        seen_updated_at: modalEx.updated_at,
       });
       showToast.success(
         modalAction === "changes" ? t("experiences.changes_toast") : t("experiences.reject_toast"),

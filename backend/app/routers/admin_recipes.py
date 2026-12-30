@@ -173,7 +173,9 @@ def request_recipe_changes(
         )
 
     recipe = _load_or_404(db, recipe_id)
+    lock_item(db, recipe)
     refuse_if_decided_since(recipe.moderation_status, action.expected_status)
+    refuse_if_edited_since(recipe.updated_at, action.seen_updated_at)
     was_published = bool(recipe.published)  # MEH-2852
     recipe.moderation_status = "needs_revision"  # type: ignore[assignment]
     recipe.moderation_notes = action.feedback  # type: ignore[assignment]
@@ -213,7 +215,9 @@ def reject_recipe(
     but this one is closed. `feedback` becomes moderation_notes (may be
     empty if the admin doesn't want to give a reason)."""
     recipe = _load_or_404(db, recipe_id)
+    lock_item(db, recipe)
     refuse_if_decided_since(recipe.moderation_status, action.expected_status)
+    refuse_if_edited_since(recipe.updated_at, action.seen_updated_at)
     was_published = bool(recipe.published)  # MEH-2852
     recipe.moderation_status = "rejected"  # type: ignore[assignment]
     recipe.moderation_notes = action.feedback or ""  # type: ignore[assignment]

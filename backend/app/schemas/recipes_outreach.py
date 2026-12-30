@@ -185,6 +185,8 @@ class ProducerRecipeModerationAction(BaseModel):
     feedback: str | None = Field(None, max_length=2000)
     # MEH-4467: the status the admin's screen showed (app/api_errors.py).
     expected_status: str | None = Field(None, max_length=20)
+    # MEH-4467: and the `updated_at` of the text it showed, as approve sends.
+    seen_updated_at: datetime | None = None
 
 
 # --- MEH-22 Outreach leads ---

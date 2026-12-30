@@ -158,6 +158,26 @@ def _turn_on(
     apply_badge(producer, badge_code, expires_on, printed, now)
 
 
+def _locked_decision(
+    db: Session, request_id: UUID
+) -> tuple[KashrutBadgeRequest, Producer]:
+    """The request and its business, held until the commit (MEH-4467). A second
+    decision made in the same moment waits here and sees the first; the badges
+    are one list on the business, rewritten whole. The business is locked
+    first: a revoke writes sister requests too, and two of them, each holding
+    one, would block each other."""
+    asked = db.query(KashrutBadgeRequest).filter(KashrutBadgeRequest.id == request_id)
+    producer_id = asked.with_entities(KashrutBadgeRequest.producer_id).scalar()
+    producer = get_producer_or_404(db, producer_id, lock=True) if producer_id else None
+    req = asked.with_for_update().first() if producer else None
+    if not (req and producer):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
+        )
+    return req, producer
+
+
 @router.post("/kashrut/{request_id}/approve", response_model=None)
 @limiter.limit("60/minute")
 def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2602 added the owner mail
@@ -168,16 +188,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "pending":
         raise HTTPException(
             status_code=409,
@@ -185,8 +196,6 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
                 "kashrut_request_already_handled", "הבקשה כבר טופלה"
             ),
         )
-
-    producer = get_producer_or_404(db, req.producer_id)
 
     if str(req.badge_code) not in REQUESTABLE_BADGE_CODES:
         # A request filed before its code was retired can only be rejected.
@@ -266,7 +275,7 @@ def grant_kashrut_badge(
             status_code=400,
             detail=api_error_detail("kashrut_badge_code_invalid", "קוד תג לא תקין"),
         )
-    producer = get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id, lock=True)
     # ADR-036: the public cert proxy never serves an organizer's certificate,
     # so a badge here would be one with no certificate behind it.
     if producer.kind == "organizer":
@@ -309,16 +318,7 @@ def reject_kashrut_request(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "pending":
         raise HTTPException(
             status_code=409,
@@ -334,11 +334,10 @@ def reject_kashrut_request(
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
     owner = owner_account(db, req.producer_id)
-    producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     # MEH-4159: a certificate badge has no rejection mail of its own yet; the
     # kashrut one would tell the owner her kashrut certificate was refused.
     is_cert = req.badge_code in STANDALONE_CODES
-    if owner and owner.email and producer and not is_cert:
+    if owner and owner.email and not is_cert:
         background_tasks.add_task(
             notify_kashrut_rejected,
             owner.email,  # type: ignore[arg-type]
@@ -363,16 +362,7 @@ def revoke_kashrut_badge(
     request for that badge code on the business — a renewal leaves two — and
     when no badge is left clears the verified/expiry pair, so the «כשר» header
     line, the ?kosher filter and the certificate proxy all stop at once."""
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "approved":
         raise HTTPException(
             status_code=409,
@@ -380,8 +370,6 @@ def revoke_kashrut_badge(
                 "kashrut_only_approved_badge_revocable", "אפשר לבטל רק תג שאושר"
             ),
         )
-
-    producer = get_producer_or_404(db, req.producer_id)
 
     others = [
         code

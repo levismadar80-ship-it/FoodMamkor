@@ -552,8 +552,10 @@ HELD_ELSEWHERE = {
     "product_order_state.reopen_no_show": "test_undo_no_show",
     "user_deletion.release_reserved_bags": "test_meh2871_state_combinations",
 }
-# Rows of another kind: billing, sign-ups, catalog links, social posts, a business's offer line.
+# Rows of another kind: billing, sign-ups, catalog links, social posts, a business's offer line,
+# requests for a kashrut badge (test_two_decisions_at_once).
 OTHER_ROWS = """
+    admin_kashrut.approve_kashrut_request admin_kashrut.reject_kashrut_request
     ai_visibility_runner.running_run billing_ledger.void_reported billing_month._fill_statement
     billing_month.close_summaries billing_report.lower_statement
     booking_cancellations._cancel_and_queue booking_cancellations._retire_past_signups
