@@ -370,7 +370,7 @@ def _capture_image_urls(
         old_story_card_url = producer.story_card_url  # type: ignore[assignment]
         captured_urls += _business_image_urls(db, producer)
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
-        captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
+        captured_urls += [str(url) for url in [hp.photo, *(hp.images or [])] if url]
     captured_urls += _review_photo_urls(db, user, producer_id)
     captured_urls += _bag_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
