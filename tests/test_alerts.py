@@ -512,7 +512,7 @@ class TestDeliveryAreaTargeting:
     def test_other_alert_types_unaffected(self, db, monkeypatch):
         """new_event / new_product call sites don't pass target_cities — a user
         with no city keeps receiving them exactly as before. Two producers so
-        the MEH-1338 per-(user, producer, channel) cap can't mask the result."""
+        the MEH-1338 per-(user, producer) cap can't mask the result."""
         calls = self._capture_push(monkeypatch)
         p_event = make_producer(db, name="Farm OtherEvent")
         p_product = make_producer(db, name="Farm OtherProduct")

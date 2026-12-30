@@ -1,7 +1,7 @@
 """an update posted at night tells its followers in the morning
 
 Revision ID: e4c7a1f9b3d6
-Revises: c5b9e3a7f2d8
+Revises: b8d2f6a4c1e7
 Create Date: 2026-12-30 06:00:00.000000+00:00
 
 MEH-4467. An update posted at 23:00, on Shabbat or a holiday sent its alert at
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "e4c7a1f9b3d6"
-down_revision: Union[str, None] = "c5b9e3a7f2d8"
+down_revision: Union[str, None] = "b8d2f6a4c1e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

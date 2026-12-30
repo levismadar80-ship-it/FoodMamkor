@@ -385,6 +385,8 @@ class AlertContent(BaseModel):
     title: str
     body: str
     url: str = "/"
+    # MEH-4467: the update the alert is about, kept on its alert_log rows.
+    post_id: UUID | None = None
 
 
 # --- Chat (chat.py) ---

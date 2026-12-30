@@ -241,18 +241,28 @@ def _recently_told(
 
 def _in_cap_window(alert_type: str, now: datetime) -> Any:
     """The ledger rows that stop an `alert_type` alert now. One rule for the
-    send and for the number the owner is shown."""
-    return or_(
-        AlertLog.sent_at >= now - _CAP_WINDOW,
-        and_(
-            AlertLog.alert_type == alert_type,
-            AlertLog.sent_at >= now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW),
+    send and for the number the owner is shown. Only a follower's alert counts:
+    the owner's codes digest has a channel of its own (services/rescue_digest.py)."""
+    return and_(
+        AlertLog.channel.in_((_CHANNEL_PUSH, _CHANNEL_WHATSAPP)),
+        or_(
+            AlertLog.sent_at >= now - _CAP_WINDOW,
+            and_(
+                AlertLog.alert_type == alert_type,
+                AlertLog.sent_at
+                >= now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW),
+            ),
         ),
     )
 
 
-def _record_alert_send(
-    db: Session, user_id: UUID, producer_id: UUID, channel: str, alert_type: str
+def _record_alert_send(  # noqa: PLR0913 — one argument per ledger column
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    alert_type: str,
+    post_id: UUID | None = None,
 ) -> None:
     """Append an AlertLog row so the next event within 24h is capped."""
     db.add(
@@ -261,6 +271,7 @@ def _record_alert_send(
             producer_id=producer_id,
             channel=channel,
             alert_type=alert_type,
+            post_id=post_id,
         )
     )
     db.commit()
@@ -433,11 +444,13 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     """
     col_name = _ALERT_COL[alert_type]
     return sum(
-        1 for alert in _opted_in_alerts(db, producer_id, col_name) if _reachable(alert)
+        1
+        for alert in _opted_in_alerts(db, producer_id, col_name)
+        if _alert_has_channel(alert)
     )
 
 
-def _reachable(alert: FavoriteAlert) -> bool:
+def _alert_has_channel(alert: FavoriteAlert) -> bool:
     """A message to this row has a way to go out, caps aside."""
     return bool(alert.push_subscription) or _alert_whatsapp_reachable(alert)
 
@@ -456,7 +469,7 @@ def alert_reach_now(db: Session, producer_id: UUID, alert_type: str) -> int:
     return sum(
         1
         for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
-        if alert.user_id not in told and _reachable(alert)
+        if alert.user_id not in told and _alert_has_channel(alert)
     )
 
 
@@ -472,28 +485,33 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
 
     targets = _normalize_targets(target_cities)
 
-    for alert in alerts:
-        # MEH-1360: None → geo-filtered, skip this recipient entirely (before
-        # the cap check — rationale in _recipient_body).
-        body = _recipient_body(alert, content, targets)
-        if body is None:
-            continue
-
-        # MEH-1373: the cap check and the AlertLog write are NOT atomic — safe
-        # only while the backend runs a single replica (true on Railway today).
-        # Scale-out lets two workers pass _recently_told concurrently and
-        # double-send; closing it needs a unique constraint on
-        # (user_id, producer_id, window-bucket) or an advisory lock.
-        user_id = cast(UUID, alert.user_id)
+    # Read before the first send: each one ends a transaction, and a person who
+    # leaves the business in the middle has no row left to read.
+    people = [(cast(UUID, alert.user_id), alert) for alert in alerts]
+    for user_id, alert in people:
         try:
-            if _recently_told(db, user_id, producer_id, alert_type):
+            # MEH-1360: None → geo-filtered, skip this recipient entirely
+            # (before the cap check — rationale in _recipient_body).
+            body = _recipient_body(alert, content, targets)
+            # MEH-1373: the cap check and the AlertLog write are NOT atomic —
+            # safe only while the backend runs a single replica (true on
+            # Railway today). Scale-out lets two workers pass _recently_told
+            # concurrently and double-send; closing it needs a unique
+            # constraint on (user_id, producer_id, window-bucket) or an
+            # advisory lock.
+            if body is None or _recently_told(db, user_id, producer_id, alert_type):
                 continue
             channel = _send_once(db, alert, alert_type, content, body, producer_name)
             # Only a message that really went out is recorded (MEH-4467): a
             # failed one must not use up the cap or be counted to the owner.
             if channel:
-                _record_alert_send(db, user_id, producer_id, channel, alert_type)
+                _record_alert_send(
+                    db, user_id, producer_id, channel, alert_type, content.post_id
+                )
         except Exception as exc:
+            # Without the rollback one failed write refuses every query after
+            # it, and nobody further down the list is told.
+            db.rollback()
             log.warning("alert failed for user %s: %s", user_id, exc)
 
 
