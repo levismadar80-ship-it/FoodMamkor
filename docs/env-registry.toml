@@ -1278,6 +1278,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Webhook subscribe challenge token."
 
+[vars.GITHUB_RUN_ATTEMPT]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; staging_health.py tells a first run of its post job from a re-run by it."
+
 [vars.GITHUB_RUN_ID]
 owner = "platform"
 integration = "github"
