@@ -21,6 +21,7 @@ Usage:  exception_lists.py [<changed file>…]   register check, and a probe of 
 from __future__ import annotations
 
 import concurrent.futures as cf
+import os
 import re
 import shutil
 import subprocess
@@ -90,11 +91,16 @@ def probe(tree: Path, row: list[str]) -> str | None:
     before = target.read_text(encoding="utf-8")
     stale = stale.replace("{TAB}", "\t")
 
+    # The copy has one commit and no PR, so a guard that is told of one looks
+    # for a base that is not there. The nightly probe runs without these too.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+
     def run() -> tuple[int, str]:
         try:
             p = subprocess.run(
                 ["bash", guard],
                 cwd=tree,
+                env=env,
                 capture_output=True,
                 text=True,
                 timeout=TIMEOUT,
@@ -127,6 +133,12 @@ def copy_tree(files: list[str], to: Path) -> None:
         "user.email=probe@localhost",
         "-c",
         "commit.gpgsign=false",
+        # A commit this big starts git's clean-up in the background, which then
+        # writes into the folder while it is being deleted.
+        "-c",
+        "gc.auto=0",
+        "-c",
+        "maintenance.auto=false",
     ]
     for args in (["init", "-q"], ["add", "-A", "-f"], ["commit", "-qm", "probe"]):
         subprocess.run([*git, *args], cwd=to, check=True, capture_output=True)
@@ -209,7 +221,13 @@ def self_test() -> int:
         "sees.sh": ("grep -q gone sees-baseline.txt && exit 1; exit 0", False),
         "blind.sh": ("exit 0", True),
         "red.sh": ("exit 1", True),
+        "asks-for-a-pr.sh": (
+            'grep -q gone asks-for-a-pr-baseline.txt || [ -n "${GITHUB_BASE_REF:-}" ] && exit 1; exit 0',
+            False,
+        ),
     }
+    pr_before = os.environ.get("GITHUB_BASE_REF")
+    os.environ["GITHUB_BASE_REF"] = "staging"
     with tempfile.TemporaryDirectory() as d:
         for name, (body, wants_problem) in guards.items():
             path = name.replace(".sh", "-baseline.txt")
@@ -221,6 +239,10 @@ def self_test() -> int:
                 bad.append(f"{path} was not put back")
     for n in bad:
         print(f"self-test FAIL: {n}")
+    if pr_before is None:
+        del os.environ["GITHUB_BASE_REF"]
+    else:
+        os.environ["GITHUB_BASE_REF"] = pr_before
     print(f"exception_lists self-test: {'ok' if not bad else 'FAILED'}")
     return 1 if bad else 0
 

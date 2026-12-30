@@ -12,6 +12,7 @@ similar-code.yml	בדיקה ב-PR	מזהיר כש-PR מוסיף פונקציה �
 squawk.yml	בדיקה ב-PR	בודק את ה-SQL של כל מיגרציה חדשה ב-PR (squawk): פקודה שתנעל טבלה בייצור, עמודת NOT NULL בלי ברירת מחדל, מחיקת עמודה, טבלה או שורות בלי דרך חזרה.	ה-thread שפתח את ה-PR	כן, ל-PR עם מיגרציה (תנאי בתור של Mergify)	active
 migration-timing.yml	בדיקה ב-PR	מריץ את המיגרציות החדשות של ה-PR על עותק של ה-DB של staging, הלוך, חזור ושוב הלוך: כמה זמן כל אחת לקחה, אילו טבלאות נכתבו מחדש, והאם נכשלה על נתונים אמיתיים.	ה-thread שפתח את ה-PR	כן, ל-PR עם מיגרציה (תנאי בתור של Mergify)	active
 post-deploy-checks.yml	אחרי מיזוג	אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי.	קפטן המיזוג	לא (אחרי מיזוג)	active
+lint-cache.yml	אחרי מיזוג	בודק את הקוד של staging ב-ESLint ושומר את התוצאות, כדי ש-PR יבדוק רק את הקבצים ששינה (בערך 10 דקות פחות).	קפטן המיזוג	לא (אחרי מיזוג)	active
 post-merge-lock-check.yml	אחרי מיזוג	uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging.	קפטן המיזוג	לא (אחרי מיזוג)	active
 changelog.yml	אחרי מיזוג	עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31).	—	לא	disabled_manually
 staging-smoke.yml	כלי ידני	הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד.	מי שהריצה	לא	active
