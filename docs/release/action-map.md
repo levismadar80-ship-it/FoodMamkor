@@ -1006,7 +1006,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 6 | unhide | reviews.py:731 | `GET /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:100` | — |
 | 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | a delete transition reached no DELETE handler — audit line may be off |
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3180_unmarked_bags_groups.py:292` (names release_reserved_bags) | — |
-| 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |
+| 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | nearest function — audit line may have drifted |
 | 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `GET /producers/me/recipes/{recipe_id}`, `PUT /admin/categories/{category_id}`, `PUT /admin/users/{user_id}/role` | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |
 | 9 | `registrations.status` | registrations.py:375, registrations.py:377, registrations.py:383, registrations.py:226 … | `POST /events/{event_id}/registrations`, `POST /experiences/{experience_id}/registrations`, `POST /registrations/{token}/cancel` | `tests/test_meh2109_customer_signups.py:209` | nearest function — audit line may have drifted |
 | 9 | `events` | — | — | GAP | — |
