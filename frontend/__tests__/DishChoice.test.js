@@ -51,6 +51,8 @@ describe("dish-choice rules", () => {
     const free = { id: "o-pickle", name: "חמוצים", price_agorot: 0, in_stock: true };
     expect(defaultCounts([{ ...extras, options: ticked([extras.options[0], bySize, free]) }])).toEqual({ "o-pickle": 1 });
     expect(defaultCounts([{ ...bread, options: ticked([bread.options[1]]) }])).toEqual({ "o-dark": 1 });
+    // A free one already fills the choice that is owed.
+    expect(defaultCounts([{ ...bread, max_select: 2, options: ticked([bread.options[1], free]) }])).toEqual({ "o-pickle": 1 });
   });
 
   it("names the first required group still empty", () => {

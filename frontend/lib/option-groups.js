@@ -119,9 +119,9 @@ const within = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
  * What is wrong with a draft, as a message key, or "" when it can be saved.
  * Mirrors the server's checks (schemas/product_options.py), so the owner
  * reads the reason here instead of a refused request.
- * @param {Draft} draft
+ * @param {Draft} draft @param {string[]} [sizes] as in groupBodyFrom: only a price that will be sent counts
  */
-export function problemOf(draft) {
+export function problemOf(draft, sizes) {
   const named = draft.rows.filter((r) => r.name.trim());
   if (!NAME_CHAR.test(draft.name) || named.length === 0 || named.some((r) => !NAME_CHAR.test(r.name))) return "need_names";
   if (named.some((r) => Number.isNaN(choicePriceOf(r.price)) || Object.values(r.sizes).some((p) => Number.isNaN(choicePriceOf(p))))) return "price_invalid";
@@ -131,9 +131,10 @@ export function problemOf(draft) {
   const numbersOk = within(range.min_select, 0, MAX_SELECT) && within(range.max_select, 1, MAX_SELECT)
     && within(range.max_per_option, 1, MAX_PER_OPTION) && (!draft.repeat || range.max_per_option >= 2);
   if (!numbersOk || range.min_select > range.max_select || range.min_select > named.length * range.max_per_option) return "range_invalid";
-  if (named.filter((r) => r.is_default).length > range.max_select) return "too_many_defaults";
-  const paid = named.filter((r) => [r.price, ...Object.values(r.sizes)].some((p) => choicePriceOf(p) > 0));
-  if (paid.filter((r) => r.is_default).length > range.min_select) return "paid_default";
+  const ticked = groupBodyFrom(draft, sizes).options.filter((o) => o.is_default);
+  if (ticked.length > range.max_select) return "too_many_defaults";
+  const paid = ticked.some((o) => o.price_agorot > 0 || Object.values(o.size_prices).some((p) => p > 0));
+  if (paid && ticked.length > range.min_select) return "paid_default";
   return "";
 }
 

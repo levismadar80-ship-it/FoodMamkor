@@ -92,7 +92,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
   /** @param {any} e */
   const submit = async (e) => {
     e.preventDefault();
-    const problem = problemOf(draft);
+    const problem = problemOf(draft, sizes);
     if (problem) {
       setError(problem === "price_invalid" ? t(problem, { max: numberFormat(MARKET.locale).format(PRICE_MAX) }) : t(problem));
       return;

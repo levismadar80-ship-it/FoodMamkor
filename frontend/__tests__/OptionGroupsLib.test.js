@@ -79,6 +79,22 @@ describe("problemOf", () => {
   });
 });
 
+describe("problemOf: a paid add-on ticked in advance", () => {
+  const row = (/** @type {number} */ n, more = {}) => ({ ...blankRow(n), name: `ת${n}`, is_default: true, ...more });
+
+  it("a free one that already fills the required choice leaves no room for a paid one", () => {
+    const d = draft([], { rule: "custom", min: "1", max: "2", rows: [row(0), row(1, { price: "5" })] });
+    expect(problemOf(d)).toBe("paid_default");
+    expect(problemOf({ ...d, min: "2" })).toBe("");
+  });
+
+  it("a price for a size no linked dish has is not sent, so it does not count", () => {
+    const d = draft([], { rule: "any", rows: [row(0, { sizes: { גדולה: "5" } })] });
+    expect(problemOf(d, ["קטנה"])).toBe("");
+    expect(problemOf(d, ["גדולה"])).toBe("paid_default");
+  });
+});
+
 describe("groupBodyFrom", () => {
   it("drops blank rows, keeps ids, sends agorot and only the filled size prices", () => {
     const d = draftFrom(group({ options: [{ id: O1, name: "טחינה", price_agorot: 250, in_stock: false, is_default: true, size_prices: { גדולה: 400 } }] }));

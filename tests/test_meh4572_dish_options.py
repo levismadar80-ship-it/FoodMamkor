@@ -230,6 +230,14 @@ def test_a_paid_option_is_ticked_in_advance_only_where_a_choice_is_owed(client, 
     assert _create(client, shop, {**group, "options": options}).status_code == code
 
 
+def test_a_free_tick_that_fills_the_choice_leaves_no_room_for_a_paid_one(client, db):
+    shop = Shop(db)
+    options = [{"name": "ראשונה", "is_default": True}, {"name": "שנייה", "is_default": True, "price_agorot": 500}]
+    group = {**BREAD, "max_select": 2, "options": options}
+    assert _create(client, shop, group).status_code == 422
+    assert _create(client, shop, {**group, "min_select": 2}).status_code == 201
+
+
 def test_deleting_a_group_takes_it_off_every_dish_and_orders_keep_their_copy(client, db, flag_on, sent):
     shop = Shop(db)
     ids = _setup(client, shop)

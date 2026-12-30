@@ -91,12 +91,10 @@ export function defaultCounts(groups) {
   /** @type {Counts} */
   const counts = {};
   for (const group of groups) {
-    let paidLeft = group.min_select;
-    for (const option of group.options) {
-      if (!option.is_default || !option.in_stock) continue;
-      if (costsMore(option) && (paidLeft -= 1) < 0) continue;
-      counts[option.id] = 1;
-    }
+    const ticked = group.options.filter((option) => option.is_default && option.in_stock);
+    const free = ticked.filter((option) => !costsMore(option));
+    const owed = Math.max(0, group.min_select - free.length);
+    for (const option of [...free, ...ticked.filter(costsMore).slice(0, owed)]) counts[option.id] = 1;
   }
   return counts;
 }
