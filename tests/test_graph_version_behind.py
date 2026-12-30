@@ -47,7 +47,7 @@ def test_a_version_it_cannot_find_is_an_error(tmp_path):
 
 
 def test_the_real_files_still_hold_a_version():
-    gvb.lines(0)
+    assert gvb.lines(0) == []
 
 
 def test_newest_comes_from_the_release_number():
