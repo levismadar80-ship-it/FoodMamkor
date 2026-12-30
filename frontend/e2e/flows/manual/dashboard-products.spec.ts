@@ -509,7 +509,7 @@ test.describe("products card — edit flow", () => {
       await expect(menu).toBeVisible();
       await layoutSettled(menu);
       const items = menu.getByRole("menuitem");
-      await expect(items).toHaveText(["עריכה", "מחיקה"]);
+      await expect(items).toHaveText(["עריכה", "שכפול", "מחיקה"]);
       const covered = await items.evaluateAll((els) =>
         els.flatMap((el) => {
           const r = el.getBoundingClientRect();

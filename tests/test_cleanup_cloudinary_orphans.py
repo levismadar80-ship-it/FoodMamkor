@@ -218,7 +218,7 @@ class TestSourceConstants:
             ("Producer", "consent_screenshot_url"),
             # MEH-4390: the buyer's photo on a custom request.
             ("ProductOrder", "inspiration_image_url"),
-            # MEH-3325: the photo a queued or published social post uses.
+            # MEH-3325: the photo a queued social post uses.
             ("SocialPost", "image_url"),
             ("ReviewPhoto", "url"),  # MEH-3034: a photo on a customer review
             ("ProducerPost", "image_url"),  # MEH-4569: a business update's photo

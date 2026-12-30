@@ -22,6 +22,10 @@ class TestIsBotUserAgent:
             "Slackbot-LinkExpanding 1.0",
             "Some Spider crawler",
             "YandexBot/3.0",
+            # Our own browser tests (frontend/playwright.config.ts).
+            "Mozilla/5.0 (Linux; Android 11; Pixel 5) Chrome/160.0 Mobile Safari/537.36 HeadlessChrome",
+            # Our own Grafana check.
+            "Mozilla/5.0 (X11; Linux x86_64) Chrome/156.0.0.0 Safari/537.36 GrafanaSyntheticMonitoring",
         ],
     )
     def test_known_bots(self, ua):

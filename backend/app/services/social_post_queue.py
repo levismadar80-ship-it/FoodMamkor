@@ -35,6 +35,7 @@ from app.market import MARKET
 from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
+from app.services import business_photos
 from app.services.image_ownership import fixed_upload_pid
 from app.services.kashrut_claim_words import strip_kashrut_claims  # MEH-2572
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -119,6 +120,9 @@ def post_image_url(producer: Producer) -> str | None:
     # (another host or cloud, a fetch URL) counts as no photo.
     if fixed_upload_pid(url) is None:
         return None
+    ours = business_photos.copy_url(url, "post.jpg")  # MEH-4225
+    if ours is not None:
+        return ours
     head, tail = url.split(_CLOUDINARY_MARK, 1)
     url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail
     if len(url) > IMAGE_URL_MAX:
