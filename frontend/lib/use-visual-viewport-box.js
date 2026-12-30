@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { isTextEntry } from "@/lib/text-entry";
+
 /**
  * Module:   use-visual-viewport-box
  * Purpose:  The box a `position: fixed` overlay needs to cover exactly what is
@@ -75,7 +77,7 @@ export const KEYBOARD_MIN_PX = 120;
  *
  * @param {boolean} open
  * @param {import("react").RefObject<HTMLElement | null>} [ref] a window whose
- *   fields scroll: the one being typed in stays in sight when it gets shorter
+ *   fields scroll: the one being typed in is brought to its middle
  */
 export function useKeyboardRoom(open, ref) {
   const box = useVisualViewportBox(open);
@@ -84,8 +86,18 @@ export function useKeyboardRoom(open, ref) {
     && window.innerHeight - box.height > KEYBOARD_MIN_PX;
   const height = up ? box.height : 0;
   useEffect(() => {
-    const field = document.activeElement;
-    if (height && field && field !== ref?.current && ref?.current?.contains(field)) field.scrollIntoView?.({ block: "center" });
+    const panel = ref?.current;
+    if (!height || !panel) return undefined;
+    // Fields only: a button that moved under the finger would lose the press.
+    const show = () => {
+      const field = document.activeElement;
+      if (panel.contains(field) && isTextEntry(field)) field?.scrollIntoView?.({ block: "center" });
+    };
+    show();
+    // «Next», or a refused send. A real iPhone 17 scrolls for the caret alone,
+    // and left the field's top edge and its name above the window.
+    panel.addEventListener("focusin", show);
+    return () => panel.removeEventListener("focusin", show);
   }, [height, ref]);
   return up
     ? { overlay: { paddingTop: box.top, paddingBottom: Math.max(0, window.innerHeight - box.top - height) }, panel: { bottom: `calc(100% - ${box.top + height}px)`, maxHeight: height } }

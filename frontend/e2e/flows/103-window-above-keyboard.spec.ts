@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { israelDayPlus, pickDay } from "./_delivery-days-shared";
 
 /**
  * MEH-4467: a window with fields while the phone's keyboard stays open.
@@ -30,6 +31,7 @@ test.describe("a window above the phone's keyboard", () => {
     });
     await page.goto("/order-journey-demo");
     await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeInViewport();
     await page.getByTestId("order-bar-open").click();
     await expect(page.getByTestId("order-sheet-name")).toBeVisible();
   });
@@ -44,11 +46,11 @@ test.describe("a window above the phone's keyboard", () => {
       expect(await bottomOf(page, "order-sheet-send")).toBeLessThanOrEqual(645 - KEYS);
     }
     await keyboard(page, 0);
-    expect(await bottomOf(page, "order-sheet")).toBe(645);
+    await expect.poll(() => bottomOf(page, "order-sheet"), "back at the screen's edge, once its slide ends").toBe(645);
   });
 
   test("a refused send jumps to a field in sight", async ({ page }) => {
-    await page.getByTestId("order-sheet-day").getByRole("radio", { disabled: false }).last().click();
+    await pickDay(page.getByTestId("order-sheet"), israelDayPlus(2));
     await page.getByTestId("order-sheet-slot").getByRole("radio").first().click();
     await expect(page.getByTestId("order-sheet-send")).toBeEnabled();
     await page.getByTestId("order-sheet-phone").focus();
@@ -68,7 +70,7 @@ test.describe("a window above the phone's keyboard", () => {
     expect(await focused(page)).toEqual({ inSight: true, covered: false });
     await page.setViewportSize({ width: 360, height: 645 });
     await keyboard(page, 0);
-    expect(await bottomOf(page, "order-sheet")).toBe(645);
+    await expect.poll(() => bottomOf(page, "order-sheet"), "back at the screen's edge, once its slide ends").toBe(645);
   });
 });
 

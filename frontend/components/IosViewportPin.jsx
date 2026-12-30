@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { isTextEntry } from "@/lib/text-entry";
 import { KEYBOARD_MIN_PX } from "@/lib/use-visual-viewport-box";
 
 /**
@@ -56,25 +57,12 @@ import { KEYBOARD_MIN_PX } from "@/lib/use-visual-viewport-box";
  * cannot change anything there.
  */
 
-const NON_TEXT_INPUT_TYPES = new Set([
-  "button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit",
-]);
-
 export function isIosWebKit(nav) {
   if (!nav) return false;
   const ua = nav.userAgent || "";
   if (/iPhone|iPad|iPod/.test(ua)) return true;
   // iPadOS 13+ reports a desktop Mac UA; touch points give it away.
   return nav.platform === "MacIntel" && (nav.maxTouchPoints || 0) > 1;
-}
-
-export function isTextEntry(el) {
-  if (!el || !el.tagName) return false;
-  if (el.isContentEditable) return true;
-  const tag = el.tagName.toLowerCase();
-  if (tag === "textarea" || tag === "select") return true;
-  if (tag !== "input") return false;
-  return !NON_TEXT_INPUT_TYPES.has((el.type || "text").toLowerCase());
 }
 
 const MAX_SHIFT_RATIO = 0.6;

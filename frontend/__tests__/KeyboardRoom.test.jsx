@@ -43,6 +43,16 @@ describe("a window while the phone's keyboard is open", () => {
     set({ offsetTop: 40 }); // the page only moved
     expect(b.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(a.scrollIntoView).not.toHaveBeenCalled();
+    act(() => a.focus()); // «Next» on the open keyboard
+    expect(a.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a button where the finger found it", () => {
+    render(<Dialog open onClose={() => {}} label="x"><button type="button">שליחה</button></Dialog>);
+    const button = Object.assign(screen.getByRole("button"), { scrollIntoView: vi.fn() });
+    set({ height: 352 });
+    act(() => button.focus());
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("puts a panel of the bottom edge on top of the keyboard", () => {
