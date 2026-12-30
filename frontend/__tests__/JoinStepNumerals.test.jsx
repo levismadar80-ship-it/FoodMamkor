@@ -92,7 +92,9 @@ describe("MEH-2799 · /join v2 structure", () => {
     // The label comes from the page: the browser has no events messages on /join.
     expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
     const link = hero.getByTestId("join-hero-import-cta");
-    expect(link.querySelector("span").classList.contains("underline")).toBe(true);
+    // Sapir 29/12/2026: a link with an arrow carries no line under its words.
+    expect(link.querySelector("svg")).not.toBeNull();
+    expect(link.querySelector(".underline")).toBeNull();
     expect(link.classList.contains("gap-1")).toBe(true);
     expect(link.classList.contains("underline")).toBe(false);
   });
