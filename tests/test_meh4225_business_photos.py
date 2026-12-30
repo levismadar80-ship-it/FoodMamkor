@@ -315,13 +315,14 @@ def test_the_night_removes_sizes_whose_photo_is_gone(bucket, cloudinary_calls):
     assert f"{_pid(kept)}/post.jpg" in bucket.objects
 
 
-def test_a_photo_sent_again_today_waits_from_today(db, bucket, cloudinary_calls):
+def test_a_photo_sent_again_waits_thirty_days_from_then(db, bucket, cloudinary_calls):
     url = upload.store_in_own_folder(_bytes(), USER)
     business_photos_nightly.nightly()
     notes = json.loads(bucket.objects[NOTES]["Body"])
     long_ago = (datetime.now(UTC) - timedelta(days=31)).isoformat()
     bucket.objects[NOTES]["Body"] = json.dumps(dict.fromkeys(notes, long_ago)).encode()
     assert upload.store_in_own_folder(_bytes(), USER) == url
+    bucket.written[url.removeprefix(HOST)] -= timedelta(days=2)
     business_photos_nightly.nightly()
     assert url.removeprefix(HOST) in bucket.objects
 
