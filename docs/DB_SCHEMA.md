@@ -1857,7 +1857,7 @@
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `alert_due_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `alert_taken_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `alert_told_nobody` | `BOOLEAN` | yes |  |  | business |
+| `alert_told_nobody` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
