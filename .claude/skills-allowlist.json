@@ -697,6 +697,15 @@
       "notes": "Mehamakor operations skill (how PRs land on staging), written with Sapir from her merge-train notes of 27-28/12/2026 and the lessons of 29/12. Ideas read in mblode/agent-skills pr-babysitter and shipshitdev/skills git merge; no text copied. Prose only: one SKILL.md, no scripts, no env reads.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
+    },
+    "mehamakor-whatsapp-messages": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-30",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (Sapir 30/12/2026). Prose only: how a WhatsApp template is written and checked. No network, no env reads. It names backend/app/services/whatsapp_template_lint.py, which lives outside the skill folder.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
     }
   }
 }
