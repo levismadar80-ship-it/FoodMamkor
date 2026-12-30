@@ -240,6 +240,8 @@ def test_a_paid_tick_saved_before_the_rule_is_never_charged_unless_picked(client
     for group in db.query(ProductOptionGroup):
         group.options = [{**o, "is_default": o.get("price_agorot", 0) > 0} for o in group.options]
     db.commit()
+    shown = client.get(GROUPS_URL, headers=shop.headers).json()
+    assert not any(o["is_default"] for g in shown for o in g["options"])
 
     def quoted(*names):
         return client.post("/product-orders/quote", json={

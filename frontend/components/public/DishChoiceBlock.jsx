@@ -87,6 +87,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
     const missing = firstMissing(groups, counts);
     if (missingSize || missing) {
       setTried(true);
+      setAdded(""); // «נוסף» of the dish before, beside «חסר», would be untrue.
       const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
       target?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
       // A stepper group has buttons and no input.
