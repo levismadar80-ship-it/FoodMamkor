@@ -66,7 +66,7 @@ from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4
 from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 from app.services.signup_race import canonical_email
-from app.services.user_phone_verify import is_opted_out, is_verified
+from app.services.user_phone_verify import TAP_BODY, is_opted_out, is_verified
 
 logger = logging.getLogger(__name__)
 
@@ -427,7 +427,8 @@ def _strangers_opt_out(db: Session, user: User) -> UUID | None:
         return None
     latest = (
         db.query(InboundMessage.id)
-        .filter(InboundMessage.from_phone == phone)
+        # A button tap after the «הסר» is not her last word (is_opted_out).
+        .filter(InboundMessage.from_phone == phone, InboundMessage.body != TAP_BODY)
         .order_by(InboundMessage.received_at.desc())
         .first()
     )

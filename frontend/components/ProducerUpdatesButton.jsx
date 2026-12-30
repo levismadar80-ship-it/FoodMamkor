@@ -204,7 +204,11 @@ export default function ProducerUpdatesButton({
       const next = !currentlyOn;
       const whatsapp = Boolean(prefs?.whatsapp_opt_in && hasPhone);
       const body = {
-        ...typesTo(next),
+        // Types still on with no channel: a stop from WhatsApp left what she
+        // chose, so turning on brings back that and not every type.
+        ...(next && updatesWanted(prefs)
+          ? Object.fromEntries(TYPES.map((k) => [k, Boolean(prefs[k])]))
+          : typesTo(next)),
         whatsapp_opt_in: whatsapp,
         // null keeps any stored push subscription (alerts.py only overwrites
         // when a value is sent).

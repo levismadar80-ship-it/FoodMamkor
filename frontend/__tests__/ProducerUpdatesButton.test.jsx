@@ -245,7 +245,7 @@ describe("MEH-2526 · ProducerUpdatesButton", () => {
     expect(button()).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("saved, types on but no channel (a stop from WhatsApp): OFF, and a press turns on and asks for one", async () => {
+  it("saved, types on but no channel (a stop from WhatsApp): OFF, and a press keeps her types and asks for one", async () => {
     mockUser.current = { id: "u1", phone: "0501234567" };
     const onOpenAlerts = vi.fn();
     serve({
@@ -258,7 +258,12 @@ describe("MEH-2526 · ProducerUpdatesButton", () => {
 
     fireEvent.click(button());
     await waitFor(() => expect(onOpenAlerts).toHaveBeenCalledTimes(1));
-    expect(api.put.mock.calls[0][1].notify_new_post).toBe(true);
+    // Only what she had chosen comes back, not every type.
+    expect(api.put.mock.calls[0][1]).toMatchObject({
+      notify_new_post: true,
+      notify_new_product: false,
+      notify_new_event: false,
+    });
   });
 
   it("saved, updates ON: shows the on state and toggles them off (favorite kept)", async () => {
