@@ -810,7 +810,8 @@ field comes before the button: ordering, sign-in, password reset, a delivery wai
 account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
 (a screen reader hears its full name). It drops under a value too long for the line.
 A locked box with a button under it reads as two fields.
-`design-system/no-readonly-or-disabled-inputs` stops the locked box.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box,
+and `design-system/no-value-in-field-box` a value drawn inside a field-like box.
 
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
