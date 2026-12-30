@@ -1,8 +1,9 @@
 /**
  * MEH-2850 (Sapir 08/11: shrink the home page under the 1.30MB Lighthouse
  * budget, nothing visible may change).
- *  A) The hero photo: on /he below 640px every phone gets the w1200 R2 copy
- *     (MEH-4519: 2x and 3x phones downloaded w1920, twice the bytes); 640px and
+ *  A) The hero photo: on /he below 640px every phone gets one file, the w1200
+ *     R2 copy resized to 1080 (MEH-4519: 2x and 3x phones downloaded w1920, more
+ *     than three times the bytes); 640px and
  *     up, and /en everywhere (taller band), keep the w1920 url.
  *  B) Heebo-latin is no longer preloaded; every other face keeps next/font's
  *     default preload.
@@ -29,6 +30,8 @@ vi.mock("framer-motion", () => {
 });
 vi.mock("@/components/HeroSearch", () => ({ default: () => <div data-testid="hero-search" /> }));
 
+import { imageConfigDefault } from "next/dist/shared/lib/image-config";
+import { HERO_PHONE_SOURCE } from "@/lib/home-hero-image";
 import { HomeHero, HERO_IMAGE, HERO_PHONE_IMAGE } from "@/app/[locale]/home/HomeHero";
 
 const TRANSFORM = "f_auto,q_auto,c_fill,g_auto,ar_16:9";
@@ -43,8 +46,16 @@ describe("MEH-2850 A — hero photo sized to the phone, unchanged from 640px", (
     expect(HERO_IMAGE).toBe(`${R2_HERO}1920${HERO_PATH}`);
   });
 
-  it("phones get the w1200 copy of the same image, whatever their pixel density", () => {
-    expect(HERO_PHONE_IMAGE).toBe(`${R2_HERO}1200${HERO_PATH}`);
+  // 1080 must stay one of Next's own widths: for any other the optimizer
+  // answers 400 and the phone's hero is blank.
+  it("phones get the w1200 copy of the same image at 1080, whatever their pixel density", () => {
+    expect(HERO_PHONE_SOURCE).toBe(`${R2_HERO}1200${HERO_PATH}`);
+    const asked = new URL(HERO_PHONE_IMAGE, "https://site.test");
+    expect(asked.pathname).toBe("/_next/image");
+    expect(asked.searchParams.get("url")).toBe(HERO_PHONE_SOURCE);
+    expect(asked.searchParams.get("w")).toBe("1080");
+    expect(imageConfigDefault.deviceSizes).toContain(1080);
+    expect(imageConfigDefault.qualities).toContain(Number(asked.searchParams.get("q")));
   });
 
   it("the layer reads both through CSS variables; the class picks the phone copy below 640px, /he only", () => {
