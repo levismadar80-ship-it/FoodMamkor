@@ -104,6 +104,22 @@ describe("the save row of a long form", () => {
     expect(row().dataset.bottomBar).toBeUndefined();
     expect(button("ביטול").className).not.toMatch(/\bhidden\b/);
   });
+
+  it("changed, the phone's keyboard opens: it steps out of its way, and comes back", () => {
+    const screenArea = Object.assign(new EventTarget(), { scale: 1, height: window.innerHeight });
+    vi.stubGlobal("visualViewport", screenArea);
+    const resize = (height, scale = 1) => act(() => { Object.assign(screenArea, { height, scale }); screenArea.dispatchEvent(new Event("resize")); });
+    draw(true);
+    at(false, 3000);
+    resize(window.innerHeight - 330);
+    expect(row().className).not.toContain("sticky");
+    expect(row().dataset.bottomBar).toBeUndefined();
+    resize(window.innerHeight);
+    expect(row().className).toContain("sticky");
+    // A pinch-zoomed page shows less too, and has no keyboard.
+    resize(window.innerHeight / 2, 2);
+    expect(row().className).toContain("sticky");
+  });
 });
 
 it("a form is changed only while it differs from how it opened", () => {
