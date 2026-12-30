@@ -22,37 +22,72 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), i
 const codes = (name, description = "", extra = {}) => dietOffers({ id: 1, name, description, ...extra }).map((o) => o.code);
 
 describe("dietOffers", () => {
+  // Made-up products, in the shapes the live texts have.
   it.each([
-    ["עוגיות שקדים ללא גלוטן", "מארז של 10–12 עוגיות", ["gluten_free"]],
-    ["מעמולים ללא גלוטן", "מארז מעמולים טבעוניים. מיוצר בסביבה שאינה סטרילית מגלוטן", ["vegan"]],
-    ["פרלינים עם פירות יער", "ללא סוכר וללא גלוטן מרכיבים: עיסת קקאו, מייפל", ["gluten_free"]],
-    ["מארז רייאן, מארז פיקניק טבעוני וללא לקטוז", "קישים עם גבינה טבעונית וירקות", ["vegan", "lactose_free"]],
-    ["גאודה קשיו מעושנת טבעונית", "", ["vegan"]],
-    ["לחם מחמצת כוסמין", "בלי סוכר, שמן ושמרים", []],
-    ["דבש טבעי, 250 גרם עד קילו", "בלי תוספת סוכר.", []],
-  ])("live text: %s", (name, description, want) => {
+    ["עוגיות אגוזים ללא גלוטן", "מארז של שמונה", ["gluten_free"]],
+    ["סלסלת פיקניק טבעונית וללא לקטוז", "כריכים עם גבינה טבעונית וירקות", ["vegan", "lactose_free"]],
+    ["כדורי תמרים", "ללא גלוטן וללא תוספת סוכר", ["gluten_free", "no_added_sugar"]],
+    ["ריבת תותים", "בלי סוכר, שמן ושמרים", []],
+    ["סירופ תמרים", "בלי תוספת סוכר, עם דבש", []],
+    ["Brownies", "Gluten-free and vegan.", ["gluten_free", "vegan"]],
+  ])("says it about the product: %s", (name, description, want) => {
     expect(codes(name, description)).toEqual(want);
   });
 
   it.each([
     ["עוגת שוקולד", "לא טבעוני"],
-    ["עוגת שוקולד", "אפשר גם ללא גלוטן"],
-    ["קיש ירקות", "עם גבינה טבעונית"],
-    ["לחם", "מיוצר בסביבה שאינה סטרילית מגלוטן"],
-    ["שוקולד", "דל פחמימות, אורגני"],
     ["עוגה לא טבעונית", ""],
+    ["עוגת שוקולד", "לא לגמרי טבעונית"],
     ["Chocolate cake", "Not vegan"],
-  ])("not about the product: %s, %s", (name, description) => {
+    ["Chocolate cake", "This one isn't gluten free"],
+    ["עוגת שוקולד", "אפשר גם ללא גלוטן"],
+    ["פיצה, אפשר ללא גלוטן", ""],
+    ["פיצה", "ללא גלוטן לפי בקשה"],
+    ["Pizza", "Gluten-free option available"],
+    ["Pizza (vegan option)", ""],
+    ["Pizza", "Can be made vegan"],
+    ["Pizza", "Gluten free and vegan versions"],
+    ["קיש ירקות", "עם גבינה טבעונית"],
+    ["קיש עם גבינה טבעונית", ""],
+    ["Quiche", "Made with vegan cheese"],
+  ])("denied, an option or one part: %s, %s", (name, description) => {
     expect(codes(name, description)).toEqual([]);
   });
 
+  it("does not read a tag from the ingredients", () => {
+    expect(codes("עוגה", "", { ingredients: "שוקולד טבעוני, קמח ללא גלוטן, vegan butter" })).toEqual([]);
+  });
+
   it.each([
+    ["מיוצר בסביבה שאינה סטרילית מגלוטן", ""],
     ["", "עלול להכיל עקבות גלוטן"],
-    ["מיוצר במטבח שעובד גם עם קמח חיטה", ""],
-    ["May contain traces of wheat", ""],
-  ])("a warning about traces keeps the allergy tags out, not the others: %s%s", (description, ingredients) => {
+    ["מיוצר במטבח שעובד גם עם קמח רגיל", ""],
+    ["Made in a shared kitchen", ""],
+    ["May contain traces of nuts", ""],
+  ])("a warning of traces keeps the allergy tags out, not the others: %s%s", (description, ingredients) => {
     expect(codes("עוגה טבעונית ללא גלוטן וללא לקטוז", description, { ingredients })).toEqual(["vegan"]);
-    expect(codes("עוגה טבעונית ללא גלוטן וללא לקטוז", "מיוצר במטבח ללא גלוטן")).toEqual(["gluten_free", "vegan", "lactose_free"]);
+  });
+
+  it.each([
+    ["עוגה ללא גלוטן", "הציפוי מכיל גלוטן", ""],
+    ["עוגה ללא גלוטן", "", "קמח חיטה, ביצים"],
+    ["לחם ללא גלוטן", "אפשר גם גרסה שאינה ללא גלוטן", ""],
+    ["Cake, gluten free", "Regular and gluten free options", ""],
+    ["עוגה ללא לקטוז", "הקרם מכיל לקטוז", ""],
+    ["עוגיות ללא תוספת סוכר", "", "קמח, סילאן"],
+  ])("a doubt elsewhere in the text keeps a medical tag out: %s, %s%s", (name, description, ingredients) => {
+    expect(codes(name, description, { ingredients })).toEqual([]);
+  });
+
+  it("a kitchen with no gluten is not a warning", () => {
+    expect(codes("עוגה ללא גלוטן", "מיוצר במטבח ללא גלוטן")).toEqual(["gluten_free"]);
+  });
+
+  it("shows the whole description beside a medical tag, so its context is read", () => {
+    const words = (name, description) => dietOffers({ id: 1, name, description })[0].words;
+    expect(words("סלסלה ללא גלוטן", "לחמניות, שני מאפים ללא גלוטן")).toBe("ללא גלוטן … לחמניות, שני מאפים ללא גלוטן");
+    expect(words("סלסלה", "ללא גלוטן. נשמר שבוע.")).toBe("ללא גלוטן. נשמר שבוע.");
+    expect(words("סלסלה", "טבעונית. נשמרת שבוע.")).toBe("טבעונית");
   });
 
   it("offers nothing that is ticked, and no «vegetarian» beside «vegan»", () => {

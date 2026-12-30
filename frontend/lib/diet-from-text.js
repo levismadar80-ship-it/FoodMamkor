@@ -32,33 +32,54 @@ const TAGS = [
 const SWEETENED = /מייפל|סילאן|דבש|סירופ|אגבה|maple|honey|syrup/i;
 
 /**
- * The product's own warning about traces or a shared kitchen. People with
- * coeliac disease or an allergy filter by these two tags and may never open
- * the description, so with a warning they are not offered; the business can
- * still tick them in the product form.
+ * People with coeliac disease, an allergy or diabetes filter by these and may
+ * never open the description. So any doubt in the full text keeps the offer
+ * out (the business can still tick it in the product form), and what is
+ * offered shows the full description, not only the words that matched.
  */
-const FOR_ALLERGIES = new Set(["gluten_free", "lactose_free"]);
+const MEDICAL = new Set(["gluten_free", "lactose_free", "no_added_sugar"]);
+/** A warning of traces or a shared kitchen, about any allergen. */
 const WARNED =
-  /סטרילי|עקבות|שאריות|(?:עלול|עשוי)(?:ה|ים|ות)? להכיל|(?:בסביבה|במטבח|במפעל|בקו ייצור) (?:עם|שיש|שעובד|שמכיל|המכיל|שמעבד|שמייצר)|may contain|traces of/i;
+  /סטרילי|עקבות|שאריות|(?:עלול|עשוי)(?:ה|ים|ות)? להכיל|(?:בסביבה|במטבח|במפעל|בקו ייצור) (?:עם|שיש|שעובד|שמכיל|המכיל|שמעבד|שמייצר)|may contain|traces of|shared (?:kitchen|facility|equipment)|cross[ -]conta/i;
+/** Text that contradicts the tag. @type {Record<string, RegExp>} */
+const CONTRADICTED = {
+  gluten_free: /מכיל(?:ה|ים|ות)?[^.\n]{0,30}גלוטן|חיטה|שעורה|שיפון|כוסמין|סולת|בורגול|contains[^.\n]{0,30}gluten|\b(?:wheat|barley|rye|spelt|semolina)\b/i,
+  lactose_free: /מכיל(?:ה|ים|ות)?[^.\n]{0,30}לקטוז|contains[^.\n]{0,30}lactose/i,
+  no_added_sugar: SWEETENED,
+};
 
-const DENIED = /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s+$|\b(?:not|non)[ -]$/i;
-/** Words before the tag that make it a denial, an option or a part of the product. */
-const NOT_THE_PRODUCT =
-  /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן|אפשר|אפשרות|אופציה|אופציות|ניתן|גרסה|גם|כולל|עם|ו?(?:גבינה|גבינות|חמאה|חמאת [א-ת]+|שמנת|קרם|שוקולד|מיונז|חלב|רוטב|קציצות|ממרח))[^.,;!?\n]{0,12}$/;
+/** The words before or after the tag deny it, or make it an option. */
+const DENIED =
+  /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s+(?:[א-ת]+\s+)?$|(?:\b(?:not|non|never|cannot)|n[’']t)[ -](?:[a-z]+ )?$/i;
+const OPTION_BEFORE =
+  /(?<![א-ת])(?:אפשר|אפשרות|אופציה|אופציות|ניתן|גרסה|גם)[^.,;!?\n]{0,12}$|\b(?:can be|ask for|also|option|options|available)\b[^.,;!?\n]{0,12}$/i;
+const OPTION_AFTER =
+  /^[^.,;!?\n]{0,15}(?:אופציה|אופציונלי|אפשרי|בהזמנה|לפי בקשה|\b(?:options?|optional|available|versions?|alternatives?|on request|upon request)\b)/i;
+
+/** The words speak of one part of the product. A name with «עם» may too. */
+const PART_BEFORE =
+  /(?<![א-ת])(?:כולל|עם|ו?(?:גבינה|גבינות|חמאה|חמאת [א-ת]+|שמנת|קרם|שוקולד|מיונז|חלב|רוטב|קציצות|ממרח))[^.,;!?\n]{0,12}$|\bwith\b[^.,;!?\n]{0,12}$/i;
+const PART_IN_NAME =
+  /(?<![א-ת])(?:כולל|עם) (?:גבינה|גבינות|חמאה|חמאת [א-ת]+|שמנת|קרם|שוקולד|מיונז|חלב|רוטב|קציצות|ממרח) $|\bwith $/i;
+const PART_AFTER = /^[ -](?:cheese|butter|cream|chocolate|chips|mayo|sauce|milk|spread)\b/i;
 
 /**
- * The words of `text` that say the tag about the product itself, or null.
- * A name is always about the product; a description may speak of one part.
+ * What `text` says about the tag: the words that say it about the product
+ * itself, and whether somewhere it is denied or only an option.
  * @param {RegExp} says @param {string} text @param {boolean} isName
  */
-function wordsOf(says, text, isName) {
+function readTag(says, text, isName) {
+  let words = null;
+  let doubted = false;
   for (const found of text.matchAll(says)) {
     const before = text.slice(0, found.index);
-    if (DENIED.test(before)) continue;
-    if (!isName && NOT_THE_PRODUCT.test(before)) continue;
-    return found[0].replace(/^ו(?=ללא|בלי|נטול|טבעוני|צמחוני)/, "");
+    const after = text.slice(found.index + found[0].length);
+    if (DENIED.test(before) || OPTION_BEFORE.test(before) || OPTION_AFTER.test(after)) doubted = true;
+    else if (!(isName ? PART_IN_NAME : PART_BEFORE).test(before) && !PART_AFTER.test(after)) {
+      words ??= found[0].replace(/^ו(?=ללא|בלי|נטול|טבעוני|צמחוני)/, "");
+    }
   }
-  return null;
+  return { words, doubted };
 }
 
 /**
@@ -67,14 +88,18 @@ function wordsOf(says, text, isName) {
  */
 export function dietOffers(product) {
   const name = product?.name || "";
-  const description = product?.description || "";
-  const warned = WARNED.test(`${name} ${description} ${product?.ingredients || ""}`);
+  const description = (product?.description || "").trim();
+  const everything = `${name}\n${description}\n${product?.ingredients || ""}`;
   const found = TAGS.flatMap(({ code, says }) => {
     if (product?.[`is_${code}`]) return [];
-    if (warned && FOR_ALLERGIES.has(code)) return [];
-    if (code === "no_added_sugar" && SWEETENED.test(`${name} ${description}`)) return [];
-    const words = wordsOf(says, name, true) ?? wordsOf(says, description, false);
-    return words ? [{ code, words }] : [];
+    const inName = readTag(says, name, true);
+    const inText = readTag(says, description, false);
+    const words = inName.words ?? inText.words;
+    if (!words) return [];
+    if (!MEDICAL.has(code)) return [{ code, words }];
+    if (inName.doubted || inText.doubted || WARNED.test(everything) || CONTRADICTED[code].test(everything)) return [];
+    if (!description) return [{ code, words }];
+    return [{ code, words: inName.words ? `${words} … ${description}` : description }];
   });
   // Vegan is vegetarian too (MEH-1438): one offer, not two.
   const vegan = product?.is_vegan || found.some((o) => o.code === "vegan");
