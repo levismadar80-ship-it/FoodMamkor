@@ -924,19 +924,17 @@ export default function ProducerSections({
           <DirectoryDisclaimer />
         </div>
         <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 text-xs text-fg-muted"
           data-testid="producer-fine-print-meta"
         >
           {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
               edit has stamped producer.updated_at (nullable, no backfill), so
               untouched producers show nothing. Month-year granularity. */}
           {producer.updated_at && (
-            <span>
+            <span className="max-sm:basis-full">
               {t("producer.detail.last_updated", {
                 date: formatDate(producer.updated_at, locale, "monthYear"),
               })}
-              {/* the dot rides with its item, so a wrap never strands it */}
-              <span aria-hidden="true" className="ms-2">·</span>
             </span>
           )}
           {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
@@ -950,8 +948,8 @@ export default function ProducerSections({
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>
-          {/* Nothing for a guest on a preview, so it carries its own leading
-              separator. */}
+          {/* No dots between the items: on a phone the last one opened a line
+              with a dot alone (Sapir 29/12/2026). */}
           <ReportButton producerId={producer.id} quiet />
         </div>
       </div>
