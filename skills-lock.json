@@ -109,7 +109,7 @@
     "directory-submissions": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "8b1b081cb30e73ad5a9d5cfaaf2d500144ef59a974c50ae64be7c64cef15a1da"
+      "computedHash": "866853e16855dcce5077ae92d5b4d1f6eb45b92a7825295cf2e60e205e8f515b"
     },
     "distill": {
       "source": "pbakaus/impeccable",
@@ -445,6 +445,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "3ef343d7bc5734fabba29192b25a4a8db22a8e1518749c75ac287550a0ca915a"
+    },
+    "mehamakor-whatsapp-messages": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "29f465f349551396973ae5ab22e5181bdf2835741d80b7c813db001cb0943620"
     }
   }
 }

@@ -1,6 +1,6 @@
 """Random sequences on the orders of one business: send, confirm, propose a
-change, accept it, cancel, ready, hand over, «לא הגיע» and its undo, pay, sold
-out, no answer in time, delete the account. How it plays:
+change, accept it, run late, edit, cancel, ready, hand over, «לא הגיע» and its
+undo, pay, sold out, no answer in time, delete the account. How it plays:
 tests/_sequences_common.py. The single moves and their refusals are in
 tests/test_meh3218_product_orders.py. Refs MEH-4467.
 
@@ -40,11 +40,12 @@ from app.models.product_orders import (
 )
 from app.models.product_order_payments import ProductOrderPayment
 from app.services.product_daily_stock import israel_day
+from app.services.product_order_late import LATE_NOTE
 from app.services.product_order_payments import to_pay_agorot
 from app.services.product_order_state import TRANSITIONS
 from app.services.product_order_sweeper import expire_due
 from app.services.user_deletion import delete_user_and_data
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests._sequences_common import (  # noqa: F401
     RUNS,
     buyers,
@@ -84,6 +85,11 @@ def owed_by(event):
     """The message `event` owes, or None: undoing a «לא הגיע» owes none."""
     if event.from_status is None:
         return "new_order"
+    if event.from_status == event.to_status:
+        # No move: a later hour, or an edit, which tells nobody yet (a gap in
+        # tests/order_message_register.py). Deleting her account erases the note.
+        late = (event.note or "").startswith(LATE_NOTE)
+        return "late_email" if late else None
     if event.from_status == "no_show":
         return None
     if event.to_status == "cancelled":
@@ -98,6 +104,7 @@ def owed_by(event):
 # and the next, and a move reached once in thirty sequences was reached in none.
 STARTS = {
     "busy": {"ordered", "confirm", "refused"},
+    "late and edited": {"late", "lines"},
     "change": {"propose-change"},
     "day fills up": {"propose-change", "ordered"},
     "change accepted, handed, paid": {
@@ -145,6 +152,10 @@ def machine_for(start, client, db, sent, mails):
                     self._business(f"/{first.id}/confirm")
                     self._order(1, 2, 0)
                     self._order(2, 1, 0)  # a fifth bread, on a day of four
+                case "late and edited":
+                    self._business(f"/{first.id}/confirm")
+                    self._late(self._orders()[0], 1)
+                    self._edit(self._orders()[0], 1)
                 case "change":
                     self._business(f"/{first.id}/propose-change", offer)
                 case "day fills up":
@@ -196,9 +207,12 @@ def machine_for(start, client, db, sent, mails):
             """An order the move fits, or any order: a refusal is a step too."""
             return data.draw(st.sampled_from(self._orders(*statuses) or self._orders()))
 
-        def _business(self, path, body=None):
-            r = client.post(
-                f"{BUSINESS}{path}", json=body or {}, headers=self.shop.headers
+        def _business(self, path, body=None, verb="POST"):
+            r = client.request(
+                verb,
+                f"{BUSINESS}{path}",
+                json=body or {},
+                headers=self.shop.headers,
             )
             assert r.status_code < 500, r.text
             assert r.status_code != 422, r.text  # the test sent a wrong form
@@ -240,6 +254,20 @@ def machine_for(start, client, db, sent, mails):
         def _pay(self, order, amount):
             body = {"amount_agorot": amount, "method": "cash"}
             self._business(f"/{order.id}/payments", body)
+
+        def _late(self, order, quarters):
+            """A quarter of an hour later, or more, on the same day."""
+            starts = order.handover_start or order.slot_start
+            if starts < utc_now():
+                return  # «לא הגיע» and its undo put it in the past
+            later = starts.astimezone(ISRAEL_TZ) + timedelta(minutes=15 * quarters)
+            self._business(f"/{order.id}/late", {"starts": f"{later:%H:%M}"})
+
+        def _edit(self, order, qty):
+            seen = [{"line_id": str(i.id), "qty": i.qty} for i in order.items]
+            keep = [{**line, "qty": qty} for line in seen]
+            body = {"seen": seen, "keep": keep}
+            self._business(f"/{order.id}/lines", body, verb="PUT")
 
         def _sold_out(self, day):
             body = {"product_id": str(self.shop.bread.id), "day": self.slots[day][:10]}
@@ -323,6 +351,16 @@ def machine_for(start, client, db, sent, mails):
             order = self._pick(data, "pending" if move == "decline" else "confirmed")
             self._business(f"/{order.id}/{move}", {"note": "נגמר הקמח"})
 
+        @precondition(lambda self: self._orders("confirmed"))
+        @rule(data=st.data(), quarters=st.integers(1, 4))
+        def runs_late(self, data, quarters):
+            self._late(self._pick(data, "confirmed"), quarters)
+
+        @precondition(lambda self: self._orders("confirmed", "ready"))
+        @rule(data=st.data(), qty=st.integers(1, 3))
+        def edits_an_order(self, data, qty):
+            self._edit(self._pick(data, "confirmed", "ready"), qty)
+
         @precondition(lambda self: self._orders("confirmed", "ready"))
         @rule(data=st.data())
         def hand_over(self, data):
@@ -361,7 +399,7 @@ def machine_for(start, client, db, sent, mails):
                     assert event.from_status == at, (
                         f"a move from {event.from_status} while it was {at}"
                     )
-                    if at not in (None, "no_show"):
+                    if at not in (None, "no_show", event.to_status):
                         assert event.to_status in TRANSITIONS[at]
                     at = event.to_status
                 assert order.status == at, f"{order.status}, but the log says {at}"
