@@ -24,7 +24,7 @@
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
 # `Visual review answer: <why>` line in the body; the next run weighs it
-# (re-add the `merge-queue` label to start one without a push). A missing or
+# (`bash scripts/ci/reread-shots.sh <pr>` starts one without a push). A missing or
 # unreadable answer fails, never passes.
 #
 # The visual review is a paid API request (about $0.14), so it runs once a PR
@@ -546,7 +546,7 @@ jobs:
             -f state="$state" -f context="Visual review" -f description="${desc:0:140}" -f target_url="$RUN_URL" >/dev/null
           [ -n "$comment" ] || exit 0
           marker='<!-- visual-review (MEH-3816 follow-up) -->'
-          body=$(printf '%s\n**קריאת צילומי המסך על ידי Claude שלא כתב את הקוד** (`%s`). סטטוס: %s\n\n%s\n\nממצא שהוא חלק מהעיצוב: שורה `Visual review answer: <למה>` בגוף ה-PR, ואז להסיר ולהוסיף את התווית `merge-queue` כדי שהקורא ישקול אותה. אחרי שני סבבי תיקון על אותו מסך עוצרים ומדווחים מה נשאר.\n' \
+          body=$(printf '%s\n**קריאת צילומי המסך על ידי Claude שלא כתב את הקוד** (`%s`). סטטוס: %s\n\n%s\n\nממצא שהוא חלק מהעיצוב: שורה `Visual review answer: <למה>` בגוף ה-PR, ואז `bash scripts/ci/reread-shots.sh <מספר ה-PR>` כדי שהקורא ישקול אותה, בלי לגעת בתווית `merge-queue`. אחרי שני סבבי תיקון על אותו מסך עוצרים ומדווחים מה נשאר.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$comment")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")

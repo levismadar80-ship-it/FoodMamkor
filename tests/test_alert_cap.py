@@ -1,8 +1,8 @@
 """MEH-1338 — fire_alerts frequency cap.
 
-At most one message per (user, producer, channel) in a rolling 24h window,
-backed by the AlertLog ledger. Blocked alerts are dropped (no digest in v1).
-Channels are capped independently; the cap is isolated per (user, producer).
+At most one message per (user, producer) in a rolling 24h window, on whatever
+channel (MEH-4467), backed by the AlertLog ledger. Blocked alerts are dropped
+(no digest in v1). The cap is isolated per (user, producer).
 """
 
 from datetime import timedelta
@@ -60,16 +60,16 @@ def _count(db, channel=None):
 def _patch(monkeypatch):
     push, wa = [], []
     monkeypatch.setattr(
-        "app.services.push.send_push_notification", lambda *a, **k: push.append(1)
+        "app.services.push.send_push_notification", lambda *a, **k: push.append(1) or "sent"
     )
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda *a, **k: wa.append(1)
+        "app.routers.alerts.send_template", lambda *a, **k: wa.append(1) or True
     )
     return push, wa
 
 
 class TestFrequencyCap:
-    def test_second_same_channel_send_within_24h_is_capped(self, db, monkeypatch):
+    def test_one_message_per_person_and_the_second_is_capped(self, db, monkeypatch):
         push, wa = _patch(monkeypatch)
         producer = make_producer(db, name="Cap Farm")
         user = make_user(db, email="cap@example.com")
@@ -88,12 +88,13 @@ class TestFrequencyCap:
         fire_alerts(db, producer.id, "new_product", _content())
         fire_alerts(db, producer.id, "new_product", _content())
 
-        assert push == [1]  # push delivered once, 2nd capped
-        assert wa == [1]  # whatsapp delivered once, 2nd capped
-        assert _count(db, "push") == 1
+        # MEH-4467: both channels on, one message: WhatsApp, not the browser too
+        assert push == []
+        assert wa == [1]  # delivered once, 2nd capped
+        assert _count(db, "push") == 0
         assert _count(db, "whatsapp") == 1
 
-    def test_cap_is_per_channel(self, db, monkeypatch):
+    def test_a_message_on_one_channel_caps_the_other(self, db, monkeypatch):
         push, wa = _patch(monkeypatch)
         producer = make_producer(db, name="Chan Farm")
         user = make_user(db, email="chan@example.com")
@@ -105,8 +106,8 @@ class TestFrequencyCap:
 
         fire_alerts(db, producer.id, "new_product", _content())
 
-        assert push == []  # push capped
-        assert wa == [1]  # whatsapp independent → still fires
+        assert push == []
+        assert wa == []  # already heard in the browser today
 
     def test_allowed_after_24h(self, db, monkeypatch):
         push, wa = _patch(monkeypatch)

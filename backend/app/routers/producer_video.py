@@ -40,6 +40,7 @@ from app.services.content_notifications import (
     notify_video_approved,
     notify_video_rejected,
 )
+from app.services.producer_listing import is_live_owner_row
 from app.services.producer_video import ParsedVideo, parse_video_url, video_dict
 from app.utils.clock import utc_now
 
@@ -257,7 +258,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
             notify_video_approved,
             email,
             str(p.name),
-            _page_path(p),
+            _page_path(p) if is_live_owner_row(p) else None,
             test_cause=bool(p.is_test),
         )
     return owner_video_view(p)

@@ -1,6 +1,6 @@
 ---
 name: directory-submissions
-description: "Submit a product to startup, SaaS, AI, MCP and review directories for backlinks and discovery (Product Hunt, G2, AlternativeTo…). Use for \"submit to directories\", \"list my product\", \"backlinks\". For the launch itself, see launch-strategy."
+description: "Submit a product to startup, SaaS, AI, MCP and review directories for backlinks and discovery. Use for \"submit to directories\", \"list my product\", \"backlinks\"."
 metadata:
   version: 1.0.0
 ---
