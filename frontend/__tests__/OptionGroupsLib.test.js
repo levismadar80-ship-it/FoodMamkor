@@ -67,12 +67,26 @@ describe("problemOf", () => {
     [draft(["א", "ב"], { rule: "custom", min: "3", max: "2" }), "range_invalid"],
     [draft(["א"], { rule: "custom", min: "2", max: "2" }), "range_invalid"],
     [draft(["א", "ב"], { rule: "one_optional", rows: [{ ...blankRow(0), name: "א", is_default: true }, { ...blankRow(1), name: "ב", is_default: true }] }), "too_many_defaults"],
+    [draft(["א"], { rule: "any", rows: [{ ...blankRow(0), name: "א", price: "5", is_default: true }] }), "paid_default"],
+    [draft(["א"], { rule: "any", rows: [{ ...blankRow(0), name: "א", sizes: { גדולה: "5" }, is_default: true }] }), "paid_default"],
+    [draft(["א"], { rule: "one_required", rows: [{ ...blankRow(0), name: "א", price: "5", is_default: true }] }), "paid_default"],
+    [draft(["א"], { rule: "one_required", rows: [{ ...blankRow(0), name: "א", is_default: true }, { ...blankRow(1), name: "ב", price: "5" }] }), ""],
   ])("%#: %s", (d, key) => {
     expect(problemOf(d)).toBe(key);
   });
 
   it("a blank trailing row is not a problem", () => {
     expect(problemOf(draft(["א", ""]))).toBe("");
+  });
+});
+
+describe("problemOf: a paid add-on ticked in advance", () => {
+  const row = (/** @type {number} */ n, more = {}) => ({ ...blankRow(n), name: `ת${n}`, is_default: true, ...more });
+
+  it("a price for a size no linked dish has is not sent, so it does not count", () => {
+    const d = draft([], { rule: "any", rows: [row(0, { sizes: { גדולה: "5" } })] });
+    expect(problemOf(d, ["קטנה"])).toBe("");
+    expect(problemOf(d, ["גדולה"])).toBe("paid_default");
   });
 });
 

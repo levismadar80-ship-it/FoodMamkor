@@ -20,7 +20,7 @@ import useGalleryUpload from "@/components/admin/useGalleryUpload";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
-import { ProducerAdminCreatedSchema } from "@/lib/api-responses";
+import { ProducerAdminCreatedSchema } from "@/lib/api-responses-admin";
 import useIsraelToday from "@/lib/use-israel-today";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
@@ -441,7 +441,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-3915: one photo at a time, each kept as soon as it is up; a failure
   // stays under the picker (useGalleryUpload) instead of a passing toast.
   const gallery = useGalleryUpload((url) =>
-    setForm((f) => ({ ...f, images: [...(f.images || []), url] })),
+    // The same file gets the same address back (MEH-4225): shown once.
+    setForm((f) => (f.images?.includes(url) ? f : { ...f, images: [...(f.images || []), url] })),
   );
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files || []);

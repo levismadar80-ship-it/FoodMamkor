@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-37 workflows · 35 פעילים · 2 כבויים ב-GitHub · 17 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
+38 workflows · 36 פעילים · 2 כבויים ב-GitHub · 18 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -69,6 +69,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `release-check.yml` | Release check | כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה. | תזמון `37 * * * *` UTC<br>ידני | 1 | לא | לא | ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת | פעיל |
+| `release-pictures.yml` | Home page before a release | ב-PR של גרסה ל-main: מצלם את דף הבית המלא באתר מול staging, בטלפון ובמחשב, זה ליד זה, ומקשר בתגובה עם מה שהמדידה מצאה רק בחדש. | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 1 | כן | לא | ה-thread שפתח את ה-PR לשחרור | פעיל |
 | `sync-generated-conflicts.yml` | Sync generated-file conflicts | אחרי כל מיזוג ל-staging: PR בתור שמתנגש רק בקבצים שנוצרים אוטומטית מקבל מיזוג של staging ובנייה מחדש של הקבצים (scripts/merge-staging.sh), ונדחף בטוקן של GitHub App (MEH_SYNC_APP_* או בוט ה-VRT). התנגשות בקוד אמיתי: Claude מציע פתרון לפי resolve-conflicts בלי לדחוף. ה-PR יוצא מהתור ומקבל תגובה עם הפתרון, ואדם בודק ודוחף (תווית conflict-proposal, או auto-resolve-failed). עד 2 PRs בכל מיזוג. | push → staging<br>ידני | 3 | לא | לא | ה-thread שפתח את ה-PR (ההתנגשות שנשארה מופיעה בסיכום הריצה) | פעיל |
 
 ### ניטור מתוזמן
@@ -286,6 +287,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`text-map-guard.sh`](../scripts/checks/text-map-guard.sh) | FAIL a pull request that changes code a user-facing text describes (the privacy policy, the terms, the cookie notice, the owner guides, the outreach facts sheet) and whose body does not say, for each such text, whether it was updated. | Repo guards |
 | [`text-wrap-guard.sh`](../scripts/checks/text-wrap-guard.sh) | Fail when frontend code uses `break-all`, which splits an email or a web address after any letter, or when a new page sends people to our mailbox instead of /contact (MEH-2109). | Repo guards |
 | [`three-screens-guard.sh`](../scripts/checks/three-screens-guard.sh) | FAIL a pull request that changes how a screen looks and whose body has no `Screens:` line saying what happens on a phone, on a tablet and on a computer. | Repo guards |
+| [`time-words-guard.sh`](../scripts/checks/time-words-guard.sh) | A NEW text in he.json with «השנה», «בקרוב», «לאחרונה» and the like and no date: it turns false by itself. | Repo guards |
 | [`tool-copy-sync-guard.sh`](../scripts/checks/tool-copy-sync-guard.sh) | A PR that adds a file to an existing tool's `codeRef` in frontend/lib/business-features.js must change that tool's copy too (business_features.items.<id> in frontend/messages/he.json) — the /join list and the site assistant both read it — or say why not in… | Repo guards |
 | [`train-members-guard.sh`](../scripts/checks/train-members-guard.sh) | BLOCKING. A merge train's PR body lists every PR it carries with the commit it took, so close-train-members.yml can close the members when the train lands (MEH-4440, Sapir 26/12/2026: «אז איך תדע לשים את החוק הזה פעם הבאה»). | Repo guards |
 | [`typed-new-modules.sh`](../scripts/checks/typed-new-modules.sh) | New code is type-checked from its first commit, so an AI agent gets a red on a wrong type instead of a runtime bug. | Repo guards |

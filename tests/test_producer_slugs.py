@@ -94,7 +94,7 @@ def _admin_create_payload(**overrides):
         "name": "סנדרה פירות איכותיים",
         "description": "פירות אורגניים ישירות מהחקלאי",
         "city": "פרדס חנה-כרכור",
-        "phone": "0522518862",
+        "phone": "0501234563",
         "by_arrangement": True,
     }
     payload.update(overrides)

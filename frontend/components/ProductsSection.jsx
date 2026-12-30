@@ -40,10 +40,13 @@ import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; /
 import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { costErrors, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 import { seasonBackwards, seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { EMPTY_PRODUCT, productCopyValues, productFormValues } from "@/lib/product-form";
+import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useProductCopy } from "@/lib/use-product-copy";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -196,6 +199,7 @@ export default function ProductsSection({
   const tCommon = useTranslations("a11y");
   const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
   const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
+  const tEvents = useTranslations("dashboard.producer.manage_events"); // «שכפול»
   const tPrice = useTranslations("product_price"); // MEH-2924
   const locale = useLocale();
   const today = useIsraelToday();
@@ -215,7 +219,8 @@ export default function ProductsSection({
   const [importOpen, setImportOpen] = useState(false);
   const manyProducts = (products?.length ?? 0) > STRIP_UNTIL;
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
-  const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
+  const [form, setForm] = useState(EMPTY_PRODUCT);
+  const copy = useProductCopy({ products, form, setForm }); // «שכפול»
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // Where the error is written: beside what failed. Above the list it moved an
@@ -356,13 +361,13 @@ export default function ProductsSection({
     // The form was left meanwhile: a toast, so the line of another product's form stays clean.
     onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? fail(at, m ?? "") : showToast.error(m)),
   });
-  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding });
+  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding && copy.uploadForm });
   const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions("edit photo"), form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
   // creates it. Closing the form discards the whole draft, image included.
-  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
+  const handleImageUpload = (e) => pick(e, (image_url) => copy.setAddForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -428,11 +433,10 @@ export default function ProductsSection({
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body);
+      const r = await api.post("/producers/me/products", body, ...copy.request);
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
-      setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
-      setAdding(false);
+      closeAdd(EMPTY_PRODUCT);
       showToast.success(t("toast_added")); // MEH-1446
     } catch (err) {
       // MEH-3022: the per-business cap answers 409 with the approved Hebrew
@@ -444,36 +448,28 @@ export default function ProductsSection({
     }
   };
 
+  const closeAdd = (left = form) => {
+    copy.close(left);
+    setAdding(false);
+    setError("");
+    setFormErrors({});
+  };
+
+  const startCopy = (product) => {
+    cancelEdit();
+    copy.start(product, productCopyValues(product, today));
+    setFormErrors({});
+    setAdding(true);
+  };
+
+  // One the admin hid is not a way back onto the page.
+  const copyItem = (product) => (product.hidden_by_admin_at ? []
+    : [{ key: "duplicate", label: tEvents("action_duplicate"), disabled: saving, onSelect: () => startCopy(product) }]);
+
   const startEdit = (product) => {
     seen.open(product);
     setEditingId(product.id);
-    setEditForm({
-      id: product.id, // whose values these are
-      name: product.name,
-      description: product.description || "",
-      image_url: product.image_url || "",
-      price_min: product.price_min != null ? String(Number(product.price_min)) : "",
-      price_max: product.price_max != null ? String(Number(product.price_max)) : "",
-      price_unit: product.price_unit || "unit",  // MEH-2936
-      is_gluten_free: !!product.is_gluten_free,
-      is_vegan: !!product.is_vegan,
-      is_vegetarian: !!product.is_vegetarian,
-      is_lactose_free: !!product.is_lactose_free,
-      is_no_added_sugar: !!product.is_no_added_sugar,  // MEH-1934
-      ingredients: product.ingredients || "",  // MEH-2662
-      allergens: product.allergens || [],
-      may_contain: product.may_contain || [], // MEH-3439
-      storage_info: product.storage_info || "", // MEH-3444
-      packaging_supervisor: product.packaging_supervisor || "", // MEH-4254
-      packaging_stamp_url: product.packaging_stamp_url || "",
-      packaging_stamp_status: product.packaging_stamp_status ?? null,
-      gluten_detail: product.gluten_detail || "", // MEH-3442
-      nuts_detail: product.nuts_detail || "",
-      no_allergens: !!product.no_allergens, // MEH-3445
-      available_weekdays: product.available_weekdays ?? null, // MEH-3618
-      ...seasonPayload(product),
-      ...costFormFields(product), // MEH-3962
-    });
+    setEditForm({ id: product.id, ...productFormValues(product) }); // id: whose values these are
     setError("");
     setEditFormErrors({});
   };
@@ -754,7 +750,7 @@ export default function ProductsSection({
               <RequiredNote />
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
-                <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")}>
+                <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
                   <X size={16} className="text-fg-muted" aria-hidden="true" />
                 </Pressable>
               </div>
@@ -972,7 +968,8 @@ export default function ProductsSection({
                 ariaLabel={tQ("menu_aria", { item: product.name })}
                 items={[
                   { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
-                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                  ...copyItem(product),
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", disabled: copy.id === product.id, onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
                 ]}
               />
             </div>
@@ -988,14 +985,15 @@ export default function ProductsSection({
       {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (
-        <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
+        <form key={copy.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
           <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
-            <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
+            <Pressable type="button" onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
           </div>
+          <ProductCopyNote product={copy.source} nameId="new-product-name" sameUnit={copy.sameUnit} />
           <AlertReachLine />
           {/* MEH-4007: the photo first — it is what the owner has in hand. */}
           <div>
@@ -1075,7 +1073,7 @@ export default function ProductsSection({
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
-          <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} tErr={tErr} />
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={copy.setAddForm} tForm={tForm} tErr={tErr} variants={copy.sameUnit ? copy.source?.variants : undefined} />
           {errorLine("new")}
           <div className="flex gap-2">
             <Button
@@ -1224,7 +1222,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
             disabled={uploading}
           />
         </label>
-        <Pressable type="button" onClick={onRemove} className="min-h-touch md:min-h-0 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        <Pressable type="button" onClick={onRemove} className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
           {tForm("image_remove")}
         </Pressable>
       </div>

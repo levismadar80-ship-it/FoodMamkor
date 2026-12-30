@@ -49,12 +49,8 @@ import api from "@/lib/api";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 import { parseSavedItems, splitByTime } from "@/app/[locale]/favorites/savedItems";
 import { contractRow, fieldObject } from "./helpers/contract-row";
-import {
-  FavoriteWithProducerSchema,
-  SavedEventSchema,
-  SavedExperienceSchema,
-  SavedRecipeSchema,
-} from "@/lib/api-responses";
+import { FavoriteWithProducerSchema } from "@/lib/api-responses";
+import { SavedEventSchema, SavedExperienceSchema, SavedRecipeSchema } from "@/lib/api-responses-saved";
 
 const day = (n) => {
   const d = new Date(`${israelToday()}T00:00:00Z`);
