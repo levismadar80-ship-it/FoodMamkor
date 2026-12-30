@@ -3,6 +3,7 @@
 """
 
 import json
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -45,7 +46,7 @@ def ai(monkeypatch):
     return state
 
 
-def _source(db, names, **producer_fields):
+def _source(db, names, read=None, **producer_fields):
     producer = make_producer(db, **producer_fields)
     conn = CatalogConnection(
         producer_id=producer.id,
@@ -58,12 +59,13 @@ def _source(db, names, **producer_fields):
     )
     db.add(conn)
     db.commit()
-    _read(db, conn, names)
+    _read(db, conn, names, **(read or {}))
     return producer, conn
 
 
-def _read(db, conn, names):
-    items = [SourceItem(external_id=n, name=n, price="30") for n in names]
+def _read(db, conn, names, **fields):
+    fields.setdefault("price", "30")
+    items = [SourceItem(external_id=n, name=n, **fields) for n in names]
     ingest_snapshot(db, conn, items, utc_now(), allow_shrink=True)
 
 
@@ -211,3 +213,112 @@ def test_a_test_business_gets_its_products_and_no_line(db, ai):
     db.commit()
     assert publish_approved_drafts(db, conn.id) == 1
     assert _lines(db) == []
+
+
+def test_a_text_the_ai_refused_is_not_asked_again_until_it_changes(db, ai):
+    ai.bad = ["פלא"]
+    producer, conn = _source(db, ["תה פלא"])
+    assert publish_approved_drafts(db, conn.id) == 0
+    ai.bad, ai.calls = [], 0  # the AI would now say yes to the same words
+    _read(db, conn, ["תה פלא"])
+    assert (publish_approved_drafts(db, conn.id), ai.calls) == (0, 0)
+    _read(db, conn, ["תה פלא"], description="עלי נענע")
+    assert publish_approved_drafts(db, conn.id) == 1
+
+
+def test_a_doubt_in_the_description_holds_the_product(db, ai):
+    ai.bad = ["מרפא"]
+    producer, conn = _source(db, ["תה"], read={"description": "מרפא הכול"})
+    assert publish_approved_drafts(db, conn.id) == 0
+
+
+def test_a_unit_we_could_not_read_waits_until_the_sheet_fixes_it(db, ai):
+    producer, conn = _source(db, ["זיתים"], read={"unit": "שליש צנצנת"})
+    assert publish_approved_drafts(db, conn.id) == 0
+    _read(db, conn, ["זיתים"], unit='ק"ג')
+    assert publish_approved_drafts(db, conn.id) == 1
+
+
+def test_a_price_we_could_not_read_waits_until_the_sheet_fixes_it(db, ai):
+    producer, conn = _source(db, ["זיתים"], read={"price": "לפי משקל"})
+    assert publish_approved_drafts(db, conn.id) == 0
+    _read(db, conn, ["זיתים"], price="32")
+    assert publish_approved_drafts(db, conn.id) == 1
+
+
+def test_a_product_with_an_empty_price_cell_is_not_held(db, ai):
+    producer, conn = _source(db, ["זיתים"], read={"price": None})
+    assert publish_approved_drafts(db, conn.id) == 1
+
+
+def test_a_drink_with_alcohol_waits_for_the_admin(db, ai):
+    names = [
+        "יין אדום",
+        "ארגז בירות",
+        "ג'ין ביתי",
+        "Red Wine",
+        "עניין של טעם",
+        "ginger",
+    ]
+    producer, conn = _source(db, names)
+    publish_approved_drafts(db, conn.id)
+    assert _live(db, producer) == ["ginger", "עניין של טעם"]
+
+
+def test_a_certificate_that_ended_while_the_ai_read_holds_the_claim(db, ai):
+    from app.database import SessionLocal
+
+    now = utc_now()
+    producer, conn = _source(db, ["חלה כשרה למהדרין"])
+    producer.kashrut_verified_at = now
+    producer.kashrut_expires_at = now + timedelta(days=30)
+    db.commit()
+    business = producer.id
+
+    def revoke():
+        with SessionLocal() as other:
+            other.get(Producer, business).kashrut_verified_at = None
+            other.commit()
+
+    ai.during = revoke
+    assert publish_approved_drafts(db, conn.id) == 0
+    assert ai.calls == 1
+
+
+def test_new_text_never_lands_on_a_product_that_went_live_meanwhile(db, ai):
+    """The run read the draft, the publish of the run before put it live, and
+    only then did the run write the new name."""
+    from app.database import SessionLocal
+
+    producer, conn = _source(db, ["לחם"])
+    product = db.query(Product).filter_by(producer_id=producer.id).one()
+    assert product.is_draft  # in this session's memory it stays a draft
+    with SessionLocal() as other:
+        assert publish_approved_drafts(other, conn.id) == 1
+    item = SourceItem(external_id="לחם", name="משהו שאיש לא קרא", price="30")
+    ingest_snapshot(db, conn, [item], utc_now())
+    assert _live(db, producer) == ["לחם"]
+
+
+def test_two_lists_in_one_day_are_one_line_with_the_sum(db, ai):
+    producer, conn = _source(db, ["א1 לחם", "ב1 לחם"], name="מאפיית הכפר")
+    publish_approved_drafts(db, conn.id)
+    _read(db, conn, ["א1 לחם", "ב1 לחם", "ג1 לחם", "ד1 לחם"])
+    publish_approved_drafts(db, conn.id)
+    [(_, line)] = _lines(db)
+    assert line.startswith("מוצרים חדשים מגיליון: 4 של מאפיית הכפר. להסתרה: ")
+
+
+def test_a_paused_page_gets_its_products_and_a_line(db, ai):
+    producer, conn = _source(db, ["לחם"], status="inactive")
+    assert publish_approved_drafts(db, conn.id) == 1
+    assert len(_lines(db)) == 1
+
+
+@pytest.mark.parametrize("field", [{"is_primary": False}, {"status": "revoked"}])
+def test_a_source_that_is_not_the_live_one_publishes_nothing(db, ai, field):
+    producer, conn = _source(db, ["לחם"])
+    for key, value in field.items():
+        setattr(conn, key, value)
+    db.commit()
+    assert (publish_approved_drafts(db, conn.id), ai.calls) == (0, 0)

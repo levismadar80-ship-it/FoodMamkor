@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1479 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -114,7 +114,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 11 | products |
-| `products` | 60 | catalog_connections, producers |
+| `products` | 61 | catalog_connections, producers |
 | `registrations` | 19 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2728,6 +2728,7 @@
 | `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |
 | `external_id` | `VARCHAR(200)` | yes |  |  | business |
 | `source_hash` | `VARCHAR(64)` | yes |  |  | business |
+| `publish_hold` | `VARCHAR(80)` | yes |  |  | business |
 | `owner_edited_fields` | `TEXT[]` | yes |  |  | business |
 | `source_seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | business |

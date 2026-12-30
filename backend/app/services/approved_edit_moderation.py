@@ -269,19 +269,24 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         return None
 
 
-# One call per half when a list is not approved whole: enough to find a few bad
-# rows in a full catalog (MAX_PRODUCTS), and a bad list never runs for minutes.
+# A list is read this many entries at a time, and a part that is not approved
+# whole is halved: enough calls to find a few bad rows in a full catalog
+# (MAX_PRODUCTS), and a bad list never runs for minutes.
+_LIST_PART = 25
 _MAX_LIST_CALLS = 24
 
 
-def approved_entries(texts: dict[str, str], surface: str) -> set[str]:
-    """The keys of `texts` the AI really answered APPROVED for (Sapir
-    30/12/2026: products from a sheet go live after the check). One call reads
-    the whole list; a list with a doubt in it is split in half and read again,
-    so one bad row does not hold the others. No answer at all (no key, a
-    timeout) ends the reading: DO NOT treat the fail-open None as a yes."""
+def approved_entries(texts: dict[str, str], surface: str) -> tuple[set[str], set[str]]:
+    """(yes, no): the keys of `texts` the AI really answered APPROVED for, and
+    the ones it read alone and did not approve (Sapir 30/12/2026: products from
+    a sheet go live after the check). A part with a doubt in it is split in
+    half and read again, so one bad row does not hold the others. No answer at
+    all (no key, a timeout) ends the reading, and a key in neither set was not
+    decided: DO NOT treat the fail-open None as a yes."""
     yes: set[str] = set()
-    waiting = [list(texts)] if texts else []
+    no: set[str] = set()
+    every = list(texts)
+    waiting = [every[i : i + _LIST_PART] for i in range(0, len(every), _LIST_PART)]
     for _ in range(_MAX_LIST_CALLS):
         if not waiting:
             break
@@ -299,7 +304,9 @@ def approved_entries(texts: dict[str, str], surface: str) -> set[str]:
         elif len(keys) > 1:
             half = len(keys) // 2
             waiting += [keys[:half], keys[half:]]
-    return yes
+        else:
+            no.update(keys)
+    return yes, no
 
 
 def check_or_reject(texts: dict[str, str], surface: str) -> str | None:

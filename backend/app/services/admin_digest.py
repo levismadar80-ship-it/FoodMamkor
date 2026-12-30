@@ -101,6 +101,31 @@ def defer_in(db: Session, section: str, line: str) -> None:
     )
 
 
+def defer_count_in(db: Session, section: str, count: int, line: str) -> None:
+    """`defer_in` for a line that counts: `line` holds "{n}" once. News of the
+    same kind that still waits is added to, so 2 and then 3 say 5; two equal
+    counts would otherwise read as one piece of news and be dropped."""
+    before, after = (" ".join(part.split()) for part in line.split("{n}"))
+    waiting = (
+        db.query(EmailOutbox)
+        .filter(
+            EmailOutbox.kind == DIGEST_KIND,
+            EmailOutbox.outcome == "pending",
+            EmailOutbox.subject == section,
+            EmailOutbox.body.startswith(before, autoescape=True),
+            EmailOutbox.body.endswith(after, autoescape=True),
+        )
+        .with_for_update()
+        .all()
+    )
+    for row in waiting:
+        said = str(row.body)[len(before) : -len(after)].strip()
+        if said.isdigit():
+            row.body = f"{before} {int(said) + count} {after}"  # type: ignore[assignment]
+            return
+    defer_in(db, section, f"{before} {count} {after}")
+
+
 def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
     from app.services.admin_pending_reminder import find_overdue
 

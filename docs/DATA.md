@@ -1412,7 +1412,7 @@ catalog_sync_runs      (id uuid PK, connection_id uuid FK→catalog_connections 
                         outcome varchar(20) NULL|ok|aborted|error, items_seen/created/updated/skipped int,
                         truncated bool, snapshot_hash varchar(64), error text;
                         INDEX (connection_id, started_at), UNIQUE (connection_id) WHERE finished_at IS NULL)  -- MEH-4422
-                        products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64),
+                        products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64), publish_hold varchar(80) NULL|unit|price|text:<sha256>,
                         owner_edited_fields text[], source_seen_at; UNIQUE (connection_id, external_id) WHERE both set.
                         product_variants gains external_id varchar(200); UNIQUE (product_id, external_id) WHERE set.
 social_posts           (id uuid PK, producer_id uuid FK→producers SET NULL nullable (a published post stays findable),
