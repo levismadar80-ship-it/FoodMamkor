@@ -6,25 +6,30 @@ Each case sends the real email through the outbox and reads what went out.
 """
 
 import re
+from datetime import timedelta
 
 import pytest
 
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.email_layout import text_to_html
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import Wire, due_order, owe_now
 
+PAY_LINK = "https://www.bitpay.co.il/app/me/ABCDEF"
 PLACE = "דרום, הגפן 2, חדרה"
 STATUS = {"received": "pending", "confirmed": "confirmed", "ready_email": "ready"}
 
 
-def _send(db, monkeypatch, kind, *, items=True, **over):
+def _send(db, monkeypatch, kind, *, items=True, payment_info=None, **over):
     wire = Wire(monkeypatch)
     buyer = make_user(db, email="facts@example.com")
-    order = due_order(db, Shop(db), STATUS[kind], user_id=buyer.id, **over)
+    shop = Shop(db)
+    shop.producer.payment_info = payment_info
+    db.commit()
+    order = due_order(db, shop, STATUS[kind], user_id=buyer.id, **over)
     if items:
         db.add(
             ProductOrderItem(
@@ -121,3 +126,40 @@ def test_the_facts_are_one_card_with_the_sum_as_its_total(db, monkeypatch, kind,
         assert f">{label}</td>" in card, label
     assert re.search(r"font-weight:bold;[^>]*>[\d.,]+\u00a0₪</td>", card)
     assert "\n\n\n" not in body and ": \n" not in body
+
+
+def test_the_received_email_says_until_when_to_wait(db, monkeypatch):
+    until = utc_now() + timedelta(hours=20)
+    _, body = _send(db, monkeypatch, "received", expires_at=until)
+    said = re.search(r"אם לא תגיע תשובה עד (.+), ההזמנה תתבטל\.\n", body)
+    assert said and said[1].endswith(until.astimezone(ISRAEL_TZ).strftime("%H:%M"))
+
+
+def test_a_custom_request_says_until_when_too(db, monkeypatch):
+    _, body = _send(
+        db,
+        monkeypatch,
+        "received",
+        items=False,
+        is_custom=True,
+        guests=30,
+        expires_at=utc_now() + timedelta(hours=20),
+    )
+    assert re.search(r"אם לא תגיע תשובה עד .+, הבקשה תתבטל\.\n", body)
+
+
+@pytest.mark.parametrize(
+    ("timing", "over", "asked"),
+    [
+        ("advance", {}, True),
+        ("advance", {"paid_at": utc_now()}, False),
+        ("deposit", {}, False),  # part of the sum: this text asks for all of it
+        ("on_pickup", {}, False),
+    ],
+)
+def test_only_the_whole_sum_ahead_is_asked_for(db, monkeypatch, timing, over, asked):
+    info = {"methods": ["bit"], "timing": timing, "note": None, "link": PAY_LINK}
+    _, body = _send(db, monkeypatch, "confirmed", payment_info=info, **over)
+    assert ("\nבית העסק מבקש לשלם מראש, ישירות אליו.\n" in body) is asked
+    label = "לתשלום ולפרטי ההזמנה" if asked else "לפרטי ההזמנה"
+    assert f"\n{label}: http" in body
