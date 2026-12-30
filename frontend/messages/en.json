@@ -11165,6 +11165,7 @@
       "email_oauth_provider_fallback": "external",
       "email_change": {
         "open": "Change email address",
+        "open_short": "Change",
         "new_label": "New email address",
         "save": "Save address",
         "sent": "From now on our emails will go to {email}. To get emails about your own orders too, click the link we sent there."
@@ -14012,6 +14013,7 @@
   "phone_verify": {
     "sends_to": "WhatsApp number to verify:",
     "change_number": "Change number",
+    "change_short": "Change",
     "title": "Verify your business phone",
     "reverify_title": "Your business WhatsApp number isn't verified yet",
     "description": "Tap «Send verification code» for a 6-digit code on the business number's WhatsApp. The number has to be verified before sending for review.",

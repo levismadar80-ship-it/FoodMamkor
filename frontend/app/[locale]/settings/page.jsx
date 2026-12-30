@@ -283,6 +283,7 @@ export function ProfileTab() {
       setTimeout(() => setPhotoNote((now) => (now === done ? null : now)), 3000);
     });
 
+  const emailNow = <p data-testid="profile-email" className="min-w-0 break-words text-text"><bdi dir="ltr">{user.email}</bdi></p>;
   return (
     // MEH-2565: card from md up only. On a phone the profile form uses the full
     // width; the security tab keeps its cards (three separate sections).
@@ -359,15 +360,17 @@ export function ProfileTab() {
           {/* Text, not a locked field: a box with a button under it read as two
               fields (Sapir 30/12/2026). The number in PhoneVerifyCard is shown the same way. */}
           <p className="text-sm font-medium text-text">{t("field_email_label")}</p>
-          <p data-testid="profile-email" className="mt-1 break-words text-text"><bdi dir="ltr">{user.email}</bdi></p>
           {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
               «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
           {isOAuth ? (
-            <p className="text-xs text-fg-muted mt-1 text-start">
-              {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
-            </p>
+            <>
+              {emailNow}
+              <p className="text-xs text-fg-muted mt-1 text-start">
+                {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
+              </p>
+            </>
           ) : (
-            <EmailChangeForm />
+            <EmailChangeForm>{emailNow}</EmailChangeForm>
           )}
         </div>
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix

@@ -821,8 +821,9 @@ and the presence check. Not where a second field, a tick box, or an error under 
 field comes before the button: ordering, sign-in, password reset, a delivery waiting list.
 
 **A value changed elsewhere is text, not a locked field (Sapir, 30/12/2026).** The
-account email, the number a code goes to: the value as text, and right under it the
-link that changes it. A locked box with a button under it reads as two fields.
+account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
+(a screen reader hears its full name). It drops under a value too long for the line.
+A locked box with a button under it reads as two fields.
 `design-system/no-readonly-or-disabled-inputs` stops the locked box.
 
 **Near means together (27/12/2026).** The gap between two groups is at least one

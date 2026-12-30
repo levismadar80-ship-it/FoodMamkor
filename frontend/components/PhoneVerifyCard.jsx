@@ -126,13 +126,14 @@ function BusinessNumber({ phone, codeSent, sentHere }) {
           </>
         )}
       </span>
-      <br />
+      {" "}
       <Link
         href={CHANGE_NUMBER_HREF}
         data-testid="phone-verify-change"
-        className="tap-area inline-block mt-1"
+        aria-label={t("change_number")}
+        className="tap-area inline-block ms-1"
       >
-        {t("change_number")}
+        {t("change_short")}
       </Link>
     </p>
   );

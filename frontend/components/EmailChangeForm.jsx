@@ -38,7 +38,9 @@ import RequiredNote from "@/components/ui/RequiredNote";
 // the fields and the button name it with the HTML `form` attribute.
 const FORM_ID = "email-change-form";
 
-export default function EmailChangeForm() {
+/** @param {{ children?: import("react").ReactNode }} props `children`: the
+ *  address as it is now. «שינוי» stands on its line, and goes under a long one. */
+export default function EmailChangeForm({ children }) {
   const t = useTranslations("settings.profile.email_change");
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
@@ -132,25 +134,30 @@ export default function EmailChangeForm() {
         <div aria-live="polite">
           {sentTo && <InlineMessage tone="success" className="mt-2">{t("sent", { email: sentTo })}</InlineMessage>}
         </div>
-        <Button
-          variant="text"
-          size="sm"
-          className="-ms-3 underline underline-offset-4"
-          aria-expanded={false}
-          onClick={() => {
-            setError(null);
-            setOpen(true);
-            pendingFocus.current = "email";
-          }}
-        >
-          {t("open")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-3">
+          {children}
+          <Button
+            variant="text"
+            size="sm"
+            className="-ms-3 underline underline-offset-4"
+            aria-expanded={false}
+            aria-label={t("open")}
+            onClick={() => {
+              setError(null);
+              setOpen(true);
+              pendingFocus.current = "email";
+            }}
+          >
+            {t("open_short")}
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div id="email-change" className="mt-3 space-y-3" data-testid="email-change">
+    <div id="email-change" className="space-y-3" data-testid="email-change">
+      {children}
       {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
       <RequiredNote />
       <Input
