@@ -120,14 +120,18 @@ def machine_for(client, db, shop, mails, bags):
         @precondition(lambda self: self._orders())
         @rule(data=st.data())
         def cancel(self, data):
-            order = data.draw(st.sampled_from(self._orders()))
+            self._cancel(data.draw(st.sampled_from(self._orders())))
+
+        def _cancel(self, order):
             self._post(order.user, f"/orders/{order.id}/cancel")
             self._after()
 
         @precondition(lambda self: self._orders())
         @rule(data=st.data())
         def delete_account(self, data):
-            order = data.draw(st.sampled_from(self._orders()))
+            self._delete_account(data.draw(st.sampled_from(self._orders())))
+
+        def _delete_account(self, order):
             self.gone += sum(
                 o.qty
                 for o in self._orders("handed", "no_show")
@@ -145,9 +149,12 @@ def machine_for(client, db, shop, mails, bags):
         @precondition(lambda self: self._orders())
         @rule(data=st.data(), mark=st.sampled_from(["handed", "no-show"]))
         def mark(self, data, mark):
-            order = data.draw(
-                st.sampled_from(self._orders("reserved") or self._orders())
+            self._mark(
+                data.draw(st.sampled_from(self._orders("reserved") or self._orders())),
+                mark,
             )
+
+        def _mark(self, order, mark):
             if mark == "no-show" and self.offer.pickup_end > utc_now():
                 # Known only once the pickup is over.
                 self._move_times(cancel_until=-3, pickup_start=-2, pickup_end=-1)
@@ -236,7 +243,7 @@ def machine_for(client, db, shop, mails, bags):
     return OneBag
 
 
-# What the sequences must get to. Without this a run in which every request was
+# What the steps must be able to do. Without this a run in which every request was
 # refused would keep every promise and prove nothing.
 MUST_REACH = {
     "rescue_reserved",
@@ -248,6 +255,29 @@ MUST_REACH = {
 }
 
 
+def test_every_step_of_the_sequences_works(client, db, rescue_on, shop, mails):
+    """One fixed walk through every step. The random sequences below were asked for
+    the same list, and 20 of them now and then hold no «no-show» (30/12/2026)."""
+    reached.clear()
+    walk = machine_for(client, db, shop, mails, 4)()
+
+    def then(step, *args, **kwargs):
+        step(*args, **kwargs)
+        for promise in walk.invariants:
+            promise.function(walk)
+
+    for who in range(PEOPLE):
+        then(walk.reserve, who=who, qty=1)
+    then(walk.change_the_allergens)
+    first, second, third = walk._orders("reserved")
+    then(walk._cancel, first)
+    then(walk._mark, second, "handed")
+    then(walk._mark, third, "no-show")
+    then(walk._delete_account, second)
+    missing = MUST_REACH - set(reached)
+    assert not missing, f"never reached: {sorted(missing)}"
+
+
 # Three short tests and not one long one: 60 sequences took 50 seconds here and 72
 # on a busy runner, past pytest's 60 (30/12/2026). Two bags are all one buyer may
 # take, four are enough for everyone to hold some.
@@ -256,5 +286,4 @@ def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails, ba
     reached.clear()
     machine = machine_for(client, db, shop, mails, bags)
     run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=20))
-    missing = MUST_REACH - set(reached)
-    assert not missing, f"no sequence reached: {sorted(missing)}"
+    assert reached["rescue_reserved"], "no sequence reserved a bag"
