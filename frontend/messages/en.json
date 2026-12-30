@@ -14133,6 +14133,13 @@
     "handed": "Handed over. Enjoy.",
     "parcel_left": "The parcel is on its way",
     "tracking": "Tracking number: {number}",
+    "tracking_copy": {
+      "copy": "Copy number",
+      "copied": "Copied",
+      "failed": "Could not copy. You can select the number and copy it by hand."
+    },
+    "placed": "Ordered: {day}",
+    "line_price": "₪{price}",
     "no_show": "The business marked the order as not handed over",
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {

@@ -837,3 +837,33 @@ describe("the sum after hand-over", () => {
     expect(screen.getByText(/^סה״כ:/)).toBeTruthy();
   });
 });
+
+describe("when she ordered, and what each product cost", () => {
+  const line = (over = {}) => ({ name: "חלה", qty: 2, unit_price_agorot: 1500, discount_agorot: 0, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, ...over });
+  const cake = line({ name: "עוגה", qty: 1, unit_price_agorot: 5000, discount_agorot: 1000 });
+  const prices = () => screen.queryAllByTestId("order-line-price").map((el) => el.textContent);
+  const sums = { status: "confirmed", delivery_fee_agorot: 0, final_total_agorot: null };
+
+  it("many: a line's price is its quantity after the discount", () => {
+    show(order({ ...sums, items: [line(), cake], estimated_total_agorot: 7000 }));
+    expect(prices()).toEqual(["30 ₪", "40 ₪"]);
+  });
+
+  it.each([
+    ["one line: the sum under it says it", { items: [line()], estimated_total_agorot: 3000 }],
+    ["a sum the business changed", { items: [line(), cake], estimated_total_agorot: 7000, final_total_agorot: 6500 }],
+    ["a weighed line", { items: [line({ price_is_estimate: true }), cake], estimated_total_agorot: 7000 }],
+    ["cancelled: nothing to pay", { items: [line(), cake], estimated_total_agorot: 7000, status: "cancelled" }],
+  ])("no price beside a line, %s", (_, over) => {
+    show(order({ ...sums, ...over }));
+    expect(prices()).toEqual([]);
+  });
+
+  it("the date she ordered, once the business answered", () => {
+    const { unmount } = show(order({ status: "confirmed", created_at: "2026-11-18T10:00:00Z" }));
+    expect(screen.getByTestId("order-placed").textContent).toMatch(/^הוזמן: .*18/);
+    unmount();
+    show(order({ status: "pending" }));
+    expect(screen.queryByTestId("order-placed")).toBeNull();
+  });
+});

@@ -89,6 +89,8 @@ import OrderSentTo from "./OrderSentTo";  // MEH-4859
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
 const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
+import CopyButton from "@/components/ui/CopyButton";
+import { PARCEL_LEFT, statusWord } from "@/lib/parcel";
 import PageTitle from "@/components/ui/PageTitle";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
@@ -129,8 +131,34 @@ function LateNote({ order }) {
   );
 }
 
-/** @param {{ order: any }} props */
-function Lines({ order }) {
+const lineAgorot = (/** @type {any} */ line) => line.unit_price_agorot * line.qty - (line.discount_agorot ?? 0);
+
+/**
+ * Whether each line says its own price: two lines or more (one line's price is
+ * the sum under it), and only when they add up to what she pays. A weighed
+ * line, or a sum the business changed, would show prices that don't.
+ * @param {any} order
+ */
+function linesAddUp(order) {
+  if (order.is_custom || order.items.length < 2 || estimateKind(order.items)) return false;
+  const sum = order.items.reduce((/** @type {number} */ total, /** @type {any} */ line) => total + lineAgorot(line), 0);
+  return sum === toPayAgorot(order) - (order.delivery_fee_agorot ?? 0);
+}
+
+/** The number of a parcel that left, to copy into the carrier's site. @param {{ number: string }} props */
+function TrackingCard({ number }) {
+  const t = useTranslations("order_status");
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3" data-testid="order-parcel">
+      <p id="order-tracking" className="min-w-0 break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(number) })}</p>
+      <CopyButton value={number} testId="order-tracking" describedBy="order-tracking"
+        labels={{ copy: t("tracking_copy.copy"), copied: t("tracking_copy.copied"), copyFailed: t("tracking_copy.failed") }} />
+    </Card>
+  );
+}
+
+/** @param {{ order: any, priced: boolean }} props */
+function Lines({ order, priced }) {
   const t = useTranslations("order_status");
   const weighed = useWeighedLine();
   const { data: business } = useOrderBusiness(order.producer_id);
@@ -175,6 +203,7 @@ function Lines({ order }) {
             {/* MEH-4866: once handed, how to keep it, in the business's own words. */}
             {line.storage_info && <span className="block text-xs text-fg-muted whitespace-pre-line break-words" data-testid="order-line-storage">{t("line_storage", { text: isolate(line.storage_info) })}</span>}
           </span>
+          {priced && <span className="ms-auto shrink-0" data-testid="order-line-price">{t("line_price", { price: shekelsText(lineAgorot(line)) })}</span>}
         </li>
       ))}
     </ul>
@@ -358,6 +387,9 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   const router = useRouter();
   const view = statusView(order);
   const canReview = order.status === "handed" && Boolean(order.review_url);
+  // A parcel is on its way until the server sends its review link (in_hand):
+  // until then ordering again waits under this order (docs/page-skeletons/order.md).
+  const onItsWay = statusWord(order) === PARCEL_LEFT && !canReview;
   const reviewButton = canReview ? (
     <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
       {t("write_review")}
@@ -433,6 +465,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   // Under the buttons that were pressed: at the foot of the page nobody saw it.
   const refused = state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>;
   const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
+  const nextSteps = ((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
+    <ActionRow data-testid="order-next">
+      {!order.can_thank && reviewButton}
+      {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview && !onItsWay} />}
+    </ActionRow>
+  );
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
@@ -446,7 +484,6 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           <SectionHeading size="content" data-testid="order-headline">
             {t(view.headline)}
           </SectionHeading>
-          {view.tracking && <p className="break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(view.tracking) })}</p>}
           {order.producer_name && (
             <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
           )}
@@ -472,12 +509,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
       <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
-      {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
-        <ActionRow data-testid="order-next">
-          {!order.can_thank && reviewButton}
-          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
-        </ActionRow>
-      )}
+      {!onItsWay && nextSteps}
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
@@ -537,13 +569,19 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           <OrderPickupDay order={order} />
         </Card>
       )}
+      {view.tracking && <TrackingCard number={view.tracking} />}
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
       {view.proposal && refused}
       <Card className="space-y-3" data-testid="order-summary">
-        <SectionHeading size="tool">{t("your_items")}</SectionHeading>
-        <Lines order={order} />
+        <div>
+          <SectionHeading size="tool">{t("your_items")}</SectionHeading>
+          {order.status !== "pending" && order.created_at && (
+            <p className="text-sm text-fg-muted" data-testid="order-placed">{t("placed", { day: dayLabel(order.created_at, locale) })}</p>
+          )}
+        </div>
+        <Lines order={order} priced={view.toPay && linesAddUp(order)} />
         {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
         <OrderRemovedItems items={order.removed_items} />
         {view.toPay && <PriceParts order={order} />}
@@ -591,6 +629,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           </SellerDetails>
         )}
       </OrderBusinessLinks>
+      {onItsWay && nextSteps}
       {/* MEH-4871: next week's order, so after everything about this one: its
           lines, its sum and its business. */}
       <OrderShabbatReminder order={order} />
