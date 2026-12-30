@@ -239,7 +239,7 @@ describe("coords disclosure (MEH-1563)", () => {
     await openAddForm();
     expect(detailsOf().open).toBe(false);
     // The site's caret, not the browser's black triangle.
-    expect(screen.getByTestId("location-coords-toggle").querySelector("svg")).toBeTruthy();
+    expect(screen.getByTestId("location-coords-toggle").innerHTML).toContain("<svg");
   });
 
   it("starts open when the edited location already has coordinates", async () => {

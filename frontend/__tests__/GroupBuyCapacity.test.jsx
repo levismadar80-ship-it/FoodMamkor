@@ -211,7 +211,7 @@ describe("owner settings", () => {
     render(<GroupBuyOwnerSettings gb={gb} onSaved={onSaved} />);
     expect(screen.queryByTestId("group-buy-settings-save")).toBeNull();
     const toggle = screen.getByTestId("group-buy-settings-toggle");
-    expect(toggle.querySelector("svg"), "a caret says that the row opens").not.toBeNull();
+    expect(toggle.innerHTML, "a caret says that the row opens").toContain("<svg");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
