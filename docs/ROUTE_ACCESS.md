@@ -24,8 +24,6 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-620 routes. admin: 182 · verified business owner: 22 · business owner: 129 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
-
 | method | path | who may call | rate limit |
 |---|---|---|---|
 | GET | `/` | anyone | — |
