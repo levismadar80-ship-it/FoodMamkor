@@ -11,7 +11,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 
-vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
+vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} onError={p.onError} /> }));
 // next/dynamic → the MiniMap marker.
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="minimap" /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
@@ -183,6 +183,44 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(row.dataset.cartFly).toBe(asks);
     expect(within(row).getByTestId("order-add")).toBeTruthy();
     expect(within(row).getByTestId("product-thumb")).toBeTruthy();
+  });
+
+  // Sapir 29/12: «+» lies on the photo; without one the button keeps the row's end.
+  it("the add control sits on the photo when the product has one, and beside the text when not", () => {
+    render(<Page />);
+    const rows = screen.getAllByTestId("product-order-row");
+    const add = (row) => within(row).getByTestId("order-add");
+    expect(add(rows[0]).textContent).toBe("");
+    expect(within(rows[0]).getByTestId("product-row").className).not.toContain("pe-32");
+    // Never inside the row's own button: a nested control cannot be reached.
+    expect(within(rows[0]).getByTestId("product-row").contains(add(rows[0]))).toBe(false);
+    expect(within(rows[2]).queryByTestId("product-thumb")).toBeNull();
+    expect(add(rows[2]).textContent).toContain("add");
+    expect(within(rows[2]).getByTestId("product-row").className).toContain("pe-32");
+    // Picked: the same corner holds − n +.
+    fireEvent.click(add(rows[0]));
+    expect(within(rows[0]).getByTestId("order-qty").textContent).toBe("1");
+  });
+
+  it("a photo that does not load leaves a row like the ones without a photo", () => {
+    render(<Page />);
+    const row = screen.getAllByTestId("product-order-row")[0];
+    fireEvent.error(within(row).getByTestId("product-thumb").querySelector("img"));
+    expect(within(row).queryByTestId("product-thumb")).toBeNull();
+    expect(within(row).getByTestId("order-add").textContent).toContain("add");
+    expect(within(row).getByTestId("product-row").className).toContain("pe-32");
+  });
+
+  // The page always hands over a cart, empty where no orders are taken.
+  it("the photo is wider only where products are ordered", () => {
+    const noOrders = { byId: new Map(), picks: {}, change: () => {} };
+    const { unmount } = render(
+      <ProducerSections producer={producer} events={[]} reviewsContainerRef={{ current: null }} reviewsVisible={false} orderCart={noOrders} />,
+    );
+    expect(screen.getByTestId("product-thumb").className).toContain("size-[96px]");
+    unmount();
+    render(<Page />);
+    expect(screen.getByTestId("product-thumb").className).toContain("size-[120px]");
   });
 
   // Sapir 22/12: «אפשר להזמין באתר» repeated what «להזמנה», «הוספה» and the

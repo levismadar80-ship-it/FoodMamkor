@@ -206,7 +206,7 @@ def test_sensitive_fields_are_all_writable(client, db):
         "vegetarian_scope": "all",
         "gluten_free_facility": "dedicated",
         "whatsapp_group": "https://whatsapp.com/channel/0029VaPing",  # MEH-2626
-        "secondary_phone": "0522723011",  # MEH-3339
+        "secondary_phone": "0501234562",  # MEH-3339
         "partner_stores": ["פארמרים"],  # MEH-3977
         "producer_license_number": "12345",  # MEH-4467
     }

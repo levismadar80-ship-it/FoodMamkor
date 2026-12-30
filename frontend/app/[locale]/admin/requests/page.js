@@ -20,7 +20,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { AdminRequestsSchema } from "@/lib/api-responses";
+import { AdminRequestsSchema } from "@/lib/api-responses-admin";
 import { formatDate } from "@/lib/format-date";
 import { offerUndo } from "@/lib/offer-undo";
 import { showToast } from "@/lib/toast";

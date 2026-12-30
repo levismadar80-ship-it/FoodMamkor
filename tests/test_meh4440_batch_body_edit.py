@@ -103,3 +103,34 @@ def test_a_body_edit_never_replaces_a_waiting_label_run():
     assert lane("labeled", "mergify[bot]", BATCH) == lane("opened", "mergify[bot]", BATCH)
     assert lane("edited", "mergify[bot]", BATCH) != lane("labeled", "mergify[bot]", BATCH)
     assert lane("edited", "someone", FEATURE) == lane("labeled", "someone", FEATURE)
+
+
+def test_a_red_leg_ends_the_batch_and_nothing_else_does():
+    """MEH-4467: the queue reads each leg's own red instead of waiting for CI
+    gate, and only of legs that CI gate would fail on anyway."""
+    rules = yaml.safe_load((ROOT / ".mergify.yml").read_text(encoding="utf-8"))["queue_rules"]
+    ((red, cancelled),) = [
+        c["or"] for r in rules for c in r["merge_conditions"] if isinstance(c, dict) and "check-failure" in str(c)
+    ]
+    assert red.startswith("-check-failure~=^")
+    # Mergify lists a cancelled check as failed too: with one, CI gate decides.
+    assert cancelled == red.replace("-check-failure", "check-cancelled", 1)
+    matcher = re.compile(red.split("~=", 1)[1])
+    needed = set(JOBS["ci-gate"]["needs"])
+    shards = {"pytest-shard", "frontend-vitest-shard"}  # needed through `pytest` and `frontend-vitest`
+    hit = {k for k, j in JOBS.items() if matcher.search(j["name"])}
+    assert hit <= needed | shards
+    assert hit >= shards | {"frontend-knip", "frontend-tsc-strict", "backend-mypy", "lint-backend", "build", "pytest", "frontend-vitest"}
+
+
+def test_nothing_merges_while_the_nightly_suites_read_staging():
+    """The quiet hours open before the nightly's own cron and close after it."""
+    rules = yaml.safe_load((ROOT / ".mergify.yml").read_text("utf-8"))["queue_rules"]
+    e2e = yaml.safe_load((ROOT / ".github/workflows/e2e.yml").read_text("utf-8"))
+    # PyYAML reads the key `on` as True.
+    daily = [c["cron"].split() for c in e2e[True]["schedule"] if c["cron"].endswith("* * *")]
+    for rule in rules:
+        [quiet] = [c for c in rule["merge_conditions"] if str(c).startswith("schedule")]
+        start, end = re.fullmatch(r"schedule!=(\d\d:\d\d)-(\d\d:\d\d)\[UTC\]", quiet).groups()
+        for minute, hour, *_ in daily:
+            assert start < f"{int(hour):02}:{int(minute):02}" < end

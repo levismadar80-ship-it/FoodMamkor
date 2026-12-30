@@ -176,6 +176,9 @@ NOTICES: dict[str, str | No] = {
     "job_staleness._alert": _REPORTS_ITSELF,
     "page_freshness_digest.send_stale_digest": _REPORTS_ITSELF,
     "product_source_scan._scan": _REPORTS_ITSELF,
+    "whatsapp_template_alerts.on_change": No(
+        "Meta tells about a message template; no person asked"
+    ),
 }
 
 # Every sentence of the site that promises an answer from us (he.json), and the

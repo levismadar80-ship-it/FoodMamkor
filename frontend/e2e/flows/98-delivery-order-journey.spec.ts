@@ -23,7 +23,8 @@ import { CAKE_BUYERS, FARM_BUYERS, buyerFor } from "./_persona-shared";
  *           spent (5 sends an hour per IP).
  * Does NOT: run against staging or a preview (no such business there), or
  *           read what the WhatsApp and email messages say (backend/tests do).
- *           Runs in the Chromium phone project only: one owner login.
+ *           Runs on a phone only: one owner login. Chromium in every run,
+ *           Safari's engine in the nightly job (e2e.yml every-form).
  * History:  MEH-4467 (creation, 27/12/2026).
  */
 
@@ -43,8 +44,8 @@ const STREET = "הנביאים 3";
 test.describe("a delivery order, buyer to driver (MEH-4467)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
   test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: one owner login per run
-  test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (the device), not the page: one owner login per run
+  test.skip(({ isMobile }) => !isMobile, "the phone projects only");
 
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (one link a day, 20 orders an hour per IP), not on the page
   test.beforeEach(() => test.skip(test.info().repeatEachIndex >= REPEATS, "a day of its own for two repeats only"));
