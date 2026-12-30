@@ -202,7 +202,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 127 | POST | `/producer-claim/preview` | `producer_claim.preview_claim` | anonymous (token in request) | `tests/test_meh3865_draft_twin_merge.py:662` | n/a | — | 7 |
 | 128 | POST | `/producer-claim/phone-code` | `producer_claim.send_claim_phone_code` | registered user · verified email | `tests/test_meh4370_preview_code_claims.py:81` | `tests/test_meh4370_preview_code_claims.py:307` | — | 7 |
 | 129 | POST | `/producer-claim/new-link-request` | `producer_claim.request_new_claim_link` | anonymous (token in request) | `tests/test_meh3122_claim_new_link.py:85` | n/a | — | 9 |
-| 130 | POST | `/producer-claim` | `producer_claim.claim_producer` | registered user · verified email | `tests/test_meh3258_review_conflicts.py:198` | `tests/test_meh4106_claim_verified_and_revoked.py:59` | — | 9 |
+| 130 | POST | `/producer-claim` | `producer_claim.claim_producer` | registered user · verified email | `tests/test_meh3258_review_conflicts.py:201` | `tests/test_meh4106_claim_verified_and_revoked.py:59` | — | 9 |
 | 131 | POST | `/admin/producers/{producer_id}/products` | `producer_claim.admin_create_draft_product` | admin | `tests/test_admin_draft_products.py:72` | `tests/test_admin_draft_products.py:168` | — | 5 |
 | 132 | DELETE | `/admin/producers/{producer_id}/products/{product_id}` | `producer_claim.admin_delete_draft_product` | admin | `tests/test_admin_draft_products.py:235` | `tests/test_admin_draft_products.py:266` | — | 6 |
 | 133 | PATCH | `/admin/producers/{producer_id}/products/{product_id}` | `producer_claim.admin_rename_product` | admin | `tests/test_admin_draft_products.py:332` | `tests/test_admin_draft_products.py:443` | — | 5 |
@@ -341,7 +341,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 266 | POST | `/newsletter/confirm` | `marketing.confirm_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:46` | n/a | — | 6 |
 | 267 | POST | `/newsletter/unsubscribe` | `marketing.unsubscribe_newsletter` | anonymous (token in request) | `tests/test_meh2611_newsletter_resend_sync.py:61` | n/a | — | 6 |
 | 268 | POST | `/weekly-summary/unsubscribe` | `marketing.unsubscribe_weekly_summary` | anonymous (token in request) | `tests/test_meh3079_weekly_owner_summary.py:420` | n/a | — | 4 |
-| 269 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:631` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:188` | 6 |
+| 269 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:631` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:197` | 6 |
 | 270 | GET | `/events` | `events.list_events` | anonymous (optional auth) | `tests/_test_experiences__p02.py:525` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:35` | 1 |
 | 271 | GET | `/events/upcoming` | `events.upcoming_events` | anonymous | `tests/test_meh1161_event_producer_gate.py:119` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:35` | 1 |
 | 272 | GET,HEAD | `/events/calendar.ics` | `events.events_calendar` | anonymous | `tests/test_event_feed.py:40` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:35` | 1 |
@@ -413,7 +413,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 338 | POST | `/admin/producers/{producer_id}/product-drafts/approve` | `admin_product_import.admin_approve_product_drafts` | admin | `tests/test_admin_product_import.py:204` | `tests/test_admin_product_import.py:76` (table row) | — | 7 |
 | 339 | DELETE | `/admin/producers/{producer_id}/product-drafts/{product_id}` | `admin_product_import.admin_delete_product_draft` | admin | `tests/test_admin_product_import.py:273` | `tests/test_admin_product_import.py:88` | — | 6 |
 | 340 | GET | `/producers/{producer_id}/reviews` | `reviews.list_reviews_nested` | anonymous (optional auth) | `tests/_test_api__p04.py:100` | n/a | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:108` | 1 |
-| 341 | GET | `/reviews` | `reviews.list_reviews` | anonymous (optional auth) | `tests/test_meh3258_review_conflicts.py:91` | n/a | — | 1 |
+| 341 | GET | `/reviews` | `reviews.list_reviews` | anonymous (optional auth) | `tests/test_meh3258_review_conflicts.py:94` | n/a | — | 1 |
 | 342 | POST | `/producers/{producer_id}/reviews` | `reviews.create_review_nested` | registered user | `tests/_test_api__p04.py:125` | `tests/_test_api__p04.py:117` | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:108` | 8 |
 | 343 | DELETE | `/reviews/{review_id}` | `reviews.delete_review` | registered user | `tests/test_bugs_other_shops_had.py:286` | GAP | — | 9 |
 | 344 | PUT | `/reviews/{review_id}/reply` | `reviews.set_review_reply` | registered user | `tests/_test_meh2952_send_layer__p01.py:271` | GAP | — | 10 |
@@ -670,7 +670,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 605 | DELETE | `/producers/me/staff/{staff_id}` | `producer_staff.remove_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:107` | `tests/test_producer_staff.py:380` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 8 |
 | 606 | POST | `/staff-invites/preview` | `producer_staff.preview_staff_invite` | anonymous | `tests/test_meh4137_staff_invite_preview.py:50` | n/a | — | 4 |
 | 607 | POST | `/staff-invites/accept` | `producer_staff.accept_staff_invite` | registered user · verified email | `tests/test_meh4137_staff_invite_preview.py:70` | `tests/test_meh4137_staff_invite_preview.py:128` | — | 4 |
-| 608 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_meh3258_review_conflicts.py:396` | GAP | — | 7 |
+| 608 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_meh3258_review_conflicts.py:399` | GAP | — | 7 |
 | 609 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:142` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | 11 |
 | 610 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user · verified email | `tests/test_meh3592_group_buy_capacity.py:193` | `tests/test_meh3691_no_self_buying.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | 6 |
 | 611 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:235` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | 9 |

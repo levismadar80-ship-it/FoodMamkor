@@ -248,7 +248,9 @@ def test_the_pickup_address_and_a_street_named_after_a_town(db, mail, monkeypatc
 @pytest.mark.parametrize("kind", list(BUSINESS))
 def test_the_business_reads_hebrew_about_an_english_order(db, mail, kind):
     """The same email, to the letter, as for an order from the Hebrew site."""
-    order = _order(db, BUSINESS[kind])
+    # MEH-4467: this email goes only while she still can't come.
+    cant = {"arrival_cant_at": utc_now()} if kind == "buyer_cant_come" else {}
+    order = _order(db, BUSINESS[kind], **cant)
     english_order = _email(db, mail, order, kind)
     order.buyer_locale = None
     db.query(outbox.ProductOrderNotification).delete()
