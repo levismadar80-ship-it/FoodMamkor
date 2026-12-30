@@ -63869,6 +63869,25 @@
       },
       "post": {
         "operationId": "create_my_product_producers_me_products_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "copy_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Copy Of"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
