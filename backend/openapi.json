@@ -885,6 +885,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -974,6 +989,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_recurring": {
             "default": false,
@@ -1152,6 +1178,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "anyOf": [
               {
@@ -1272,6 +1313,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "anyOf": [
@@ -9133,6 +9185,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -9222,6 +9289,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_recurring": {
             "default": false,
@@ -9406,6 +9484,20 @@
             ],
             "title": "Admin Feedback"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -9503,6 +9595,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "default": true,
@@ -9735,6 +9838,17 @@
       },
       "ExperienceHostOut": {
         "properties": {
+          "avg_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Rating"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -9788,6 +9902,11 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "reviews_count": {
+            "default": 0,
+            "title": "Reviews Count",
+            "type": "integer"
           }
         },
         "required": [
@@ -10154,6 +10273,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "anyOf": [
               {
@@ -10274,6 +10408,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "anyOf": [

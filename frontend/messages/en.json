@@ -3820,6 +3820,7 @@
       "free": "Free",
       "price_per_person": "₪{price} / person",
       "requirements_label": "Requirements:",
+      "included_label": "What's included:",
       "claude_preview": "Claude Haiku pre-moderation"
     },
     "outreach": {
@@ -5427,6 +5428,13 @@
       "team_notes": "Notes from the Mehamakor team:",
       "reason": "Reason:",
       "requirements_title": "What to bring",
+      "included_title": "What's included",
+      "more_from": "More workshops and experiences from {name}",
+      "cancel_title": "Cancelling",
+      "cancel_on_site": "You can cancel with the link in the confirmation email.",
+      "cancel_with_host": "To cancel, contact the business.",
+      "cancel_law": "Under the Consumer Protection Law you can cancel within 14 days of signing up, if at least seven days (two for some workshops) are left before the date, not counting Shabbat and holidays. The business may keep a cancellation fee of up to 5% of the price or ₪100, whichever is lower. Refunds are between you and the business.",
+      "cancel_terms_link": "All cancellation terms",
       "whatsapp_cta": "Contact host on WhatsApp",
       "whatsapp_message": "Hi! I'd like to register for \"{title}\"",
       "host_label": "Host:",
@@ -5489,6 +5497,10 @@
       "field_min_participants_hint": "This number appears on the site",
       "field_requirements": "What to bring / prerequisites",
       "field_requirements_placeholder": "Apron, closed shoes, ability to stand for two hours…",
+      "field_included": "What the price includes",
+      "field_included_placeholder": "Ingredients, tastings, a recipe to take home…",
+      "allergens_title": "Allergens",
+      "allergens_help": "Mark what is in the workshop's food and the page will show it. If you mark nothing, it will say that no allergens were listed.",
       "is_recurring": "It repeats (weekly / monthly)",
       "when_label": "When does it happen?",
       "when_single": "One date",
@@ -5539,7 +5551,7 @@
         "what": "About the experience"
       },
       "field_address_hint": "Not written on the experience page. People who sign up get it by email",
-      "more_toggle": "What to bring and minimum sign-ups (optional)"
+      "more_toggle": "What's included, allergens, what to bring and minimum sign-ups (optional)"
     }
   },
   "errors": {
@@ -12462,6 +12474,7 @@
       "cancelled": "Your reservation is cancelled, and the bag is back on the list.",
       "allergens_declared": "Contains: {list} · as declared by the business",
       "allergens_undeclared": "The business didn't list allergens. Ask before pickup.",
+      "allergens_undeclared_signup": "The business didn't list allergens. Ask before you sign up.",
       "missed": "You didn't come to collect it, so your reservation is closed.",
       "business_cancelled": "The business cancelled today's bag, so your reservation was cancelled too. No need to come.",
       "business_cancelled_tomorrow": "The business cancelled tomorrow's bag, so your reservation was cancelled too. No need to come.",

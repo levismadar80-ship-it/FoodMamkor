@@ -219,6 +219,11 @@ class Experience(Base):
 
     # Prep
     requirements = Column(Text, nullable=True)
+    # MEH-4467: what the price covers, one item per line; NULL = not said.
+    included = Column(Text, nullable=True)
+    # MEH-4467: allergen codes in the food, as on a group buy (MEH-3610).
+    # NULL = not declared; [] never persists.
+    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
 
     # MEH-2763: how a visitor signs up — the host picks it per experience (one
     # of REGISTRATION_METHODS). registration_url is used by "external_url" only.

@@ -14,6 +14,8 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
+from app.allergens import normalize_allergens
+from app.limits import MAX_TAG_LIST
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
@@ -260,6 +262,8 @@ class ExperienceCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
     price_on_request: bool = False
     requirements: str | None = None
+    included: str | None = None  # MEH-4467: what the price covers
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool = False
     recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
@@ -293,10 +297,15 @@ class ExperienceCreate(BaseModel):
     def _sanitize_description(cls, v: str) -> str | str | None:
         return sanitize_text(v, max_length=5000)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=1000)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -376,6 +385,8 @@ class ExperienceUpdate(SeenMixin):
     price_per_person: Decimal | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
+    included: str | None = None  # MEH-4467
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
     recurring_schedule: str | None = Field(None, max_length=1000)
@@ -411,10 +422,15 @@ class ExperienceUpdate(SeenMixin):
     def _sanitize_description(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=5000)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=1000)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -473,6 +489,9 @@ class ExperienceHostOut(BaseModel):
     producer_slug: str | None = None
     producer_name: str | None = None
     producer_phone: str | None = None
+    # MEH-4467: the business's own rating, as on its card (null = no reviews).
+    avg_rating: float | None = None
+    reviews_count: int = 0
 
     model_config = {"from_attributes": True}
 
@@ -540,6 +559,8 @@ class ExperienceDetailOut(ExperienceListOut):
 
     address: str | None = None
     requirements: str | None = None
+    included: str | None = None
+    allergens: list[str] | None = None  # null = nothing declared
     lat: float | None = None
     lng: float | None = None
     is_active: bool = True  # MEH-1419: reversible cancel — mirrors EventOut.is_active

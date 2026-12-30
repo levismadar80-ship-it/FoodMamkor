@@ -347,6 +347,11 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                     : t("experiences.price_per_person", { price: ex.price_per_person })}
                 </p>
               )}
+              {ex.included && (
+                <p>
+                  <span className="font-medium">{t("experiences.included_label")}</span> {ex.included}
+                </p>
+              )}
               {ex.requirements && (
                 <p>
                   <span className="font-medium">{t("experiences.requirements_label")}</span> {ex.requirements}

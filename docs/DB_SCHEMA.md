@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -53,7 +53,7 @@
 | `email_outbox` | 14 | — |
 | `ended_sessions` | 4 | — |
 | `events` | 22 | producers |
-| `experiences` | 36 | users |
+| `experiences` | 38 | users |
 | `favorite_alerts` | 14 | producers, users |
 | `favorite_share_links` | 4 | users |
 | `favorites` | 4 | producers, users |
@@ -948,6 +948,8 @@
 | `price_per_person` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `requirements` | `TEXT` | yes |  |  | business |
+| `included` | `TEXT` | yes |  |  | business |
+| `allergens` | `TEXT[]` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(30)` | yes | app: `'pending'` |  | business |

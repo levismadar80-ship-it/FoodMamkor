@@ -472,20 +472,22 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /experiences": (
         d(
             "ai_text",
-            "title description address requirements recurring_schedule",
+            "title description address requirements included recurring_schedule",
             "a workshop's public text",
             EXPERIENCE_CHECK,
         ),
         d("not_content", "category city image_url registration_url", CITY_ETC),
+        d("not_content", "allergens", PRODUCT_FIXED),
     ),
     "PUT /experiences/{experience_id}": (
         d(
             "ai_text",
-            "title description address requirements recurring_schedule",
+            "title description address requirements included recurring_schedule",
             "a workshop's public text",
             EXPERIENCE_CHECK,
         ),
         d("not_content", "category city image_url registration_url", CITY_ETC),
+        d("not_content", "allergens", PRODUCT_FIXED),
     ),
     "POST /producers/me/recipes": (
         d(

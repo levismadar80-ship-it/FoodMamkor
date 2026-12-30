@@ -934,6 +934,8 @@ erDiagram
         string registration_method "MEH-2763; legacy rows backfilled whatsapp"
         string registration_url "MEH-2763 external_url only"
         int min_participants "nullable; minimum to run (MEH-2665)"
+        text included "MEH-4467: what the price covers; NULL = not said"
+        text_array allergens "MEH-4467: codes from app/allergens.py; NULL = not declared"
         jsonb sessions "MEH-3440 recurring dates [{date,time,participants_count}]; NULL = one pool"
         jsonb course_meetings "MEH-3898 course meetings [{date,time}], one sign-up; NULL = not a course"
         boolean by_arrangement "MEH-4019 «בתיאום מראש»: no fixed date, event_date a placeholder"

@@ -12,7 +12,6 @@ import {
   CalendarBlank,
   CalendarPlus,
   CaretLeft,
-  Check,
   Clock,
   CurrencyCircleDollar,
   MapPin,
@@ -33,7 +32,6 @@ import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
-import ReportButton from "@/components/ReportButton"; // MEH-4182
 import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { FEW_SPOTS } from "@/lib/event-entry";
@@ -43,22 +41,16 @@ import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
-import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
 import PageTitle from "@/components/ui/PageTitle";
 
-// MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
-// experiences with coords. ssr:false — leaflet touches window at module eval.
-// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
-// map's late arrival moves nothing below it.
-import MiniMap from "@/components/MiniMapLazy";
+import ExperienceBody from "./ExperienceBody";
+import BusinessRating from "@/components/ui/BusinessRating";
 import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -246,7 +238,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // forms to the registry entry, so the chip and its icon read in Hebrew.
   const cat = findExperienceCategory(ex.category);
   const CatIcon = CATEGORY_ICON[cat?.key ?? ex.category] ?? CalendarBlank;
-  const bringItems = splitBringList(ex.requirements);
+  const paid = Boolean(ex.price_on_request || ex.price_per_person > 0);
   // A recurring experience's date is its first occasion — no «מחר» chip, and
   // no single-date calendar entry that would read as the only one.
   const when = ex.is_recurring || ex.by_arrangement ? null : eventWhen(ex.event_date, today);
@@ -399,6 +391,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
+                <BusinessRating business={hostBiz} testId="experience-host" />
                 <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
@@ -555,7 +548,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
                     interest={interest}
-                    paid={Boolean(ex.price_on_request || ex.price_per_person > 0)}
+                    paid={paid}
                     barNote={interest ? t("by_arrangement") : [
                       formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
                       shownTime ? formatTime(shownTime) : null,
@@ -592,44 +585,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           </div>
         </aside>
 
-        <div className="lg:col-start-1 mt-8 space-y-6">
-          {/* «מה להביא» as a short checklist above the description, the way
-              experience sites list it: the host's free text, one item per line
-              (or per comma when she wrote one line). White like the
-              description — the old green box read as a warning. */}
-          {bringItems.length > 0 && (
-            <Card padding="xl" data-testid="experience-bring">
-              <SectionHeading size="content" className="mb-3">
-                {t("requirements_title")}
-              </SectionHeading>
-              <ul className="space-y-2">
-                {bringItems.map((item, i) => (
-                  <li key={`${i}-${item}`} className="flex items-start gap-2 text-text/90">
-                    <Check size={18} weight="bold" className="shrink-0 mt-0.5 text-primary" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {ex.description && (
-            <div className="max-w-read text-lg leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
-            </div>
-          )}
-
-          {/* MEH-2989: «about» and «מה להביא» before the map (Luma / Eventbrite). */}
-          {/* MEH-1404 / MEH-1417: the map only when the backend sends coords —
-              it nulls them for a home experience, so no residential pin leaks. */}
-          {hasCoords && <MiniMap lat={ex.lat} lng={ex.lng} name={ex.title} />}
-
-          {/* MEH-2989: no host card and no «כל החוויות» link at the end — both
-              repeated the byline under the title and the bottom tab. */}
-
-          {/* MEH-4182: last, small and grey (Airbnb «Report this listing»). */}
-          <div><ReportButton kind="experience" itemId={ex.id} /></div>
-        </div>
+        <ExperienceBody ex={ex} hostBiz={hostBiz} today={today} canSignUp={showCta} interest={interest} paid={paid} />
       </div>
     </div>
     </PreviewModeProvider>

@@ -195,6 +195,8 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
         price_per_person=data.price_per_person,
         price_on_request=data.price_on_request,  # MEH-4423
         requirements=data.requirements,
+        included=data.included,
+        allergens=data.allergens,
         is_recurring=data.is_recurring,
         by_arrangement=data.by_arrangement,  # MEH-4019
         recurring_schedule=data.recurring_schedule,
@@ -286,6 +288,7 @@ _REVIEWED_FIELDS = (
     "title",
     "description",
     "requirements",
+    "included",
     "recurring_schedule",
     "address",
     "registration_url",
@@ -506,6 +509,7 @@ def _moderate_again(ex: Experience) -> bool:
             # MEH-4150: free text the page shows, now that a verdict
             # can publish without the admin reading it.
             "requirements": ex.requirements,
+            "included": ex.included,
             "recurring_schedule": ex.recurring_schedule,
             "address": ex.address,
         }

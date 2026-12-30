@@ -27,6 +27,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.allergens import ALLERGEN_CODES
 from app.models import Experience
 from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
@@ -69,6 +70,8 @@ _EDITABLE = (
     "price_per_person",
     "price_on_request",
     "requirements",
+    "included",
+    "allergens",
     "recurring_schedule",
     "sessions",
     "registration_method",
@@ -84,6 +87,8 @@ _EMPTYABLE = (
     "min_participants",
     "price_per_person",
     "requirements",
+    "included",
+    "allergens",
     "recurring_schedule",
     "registration_url",
 )
@@ -106,6 +111,8 @@ _SHOWN = (
     "price_per_person",
     "price_on_request",
     "requirements",
+    "included",
+    "allergens",
     "is_recurring",
     "recurring_schedule",
     "registration_method",
@@ -384,6 +391,12 @@ _FIELD_SCHEMAS: dict[str, Any] = {
     "price_per_person": {"type": "number", "minimum": 0, "maximum": 100000},
     "price_on_request": {"type": "boolean"},
     "requirements": {"type": "string", "maxLength": 1000},
+    "included": {"type": "string", "maxLength": 1000},
+    "allergens": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {"type": "string", "enum": list(ALLERGEN_CODES)},
+    },
     "recurring_schedule": {"type": "string", "maxLength": 300},
     "sessions": {
         "type": "array",
