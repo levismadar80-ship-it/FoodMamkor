@@ -603,7 +603,7 @@ def _text_hold(text: str) -> str:
     return "text:" + hashlib.sha256(text.encode()).hexdigest()
 
 
-def _claim(text: str, now: datetime) -> str:
+def _reading_mark(text: str, now: datetime) -> str:
     """This text is being read now, by the task that wrote this."""
     digest = hashlib.sha256(text.encode()).hexdigest()[:60]
     return f"reading:{int(now.timestamp())}:{digest}"
@@ -615,7 +615,7 @@ def _being_read(product: Product, text: str, now: datetime) -> bool:
         return False
     since, _, digest = rest.partition(":")
     fresh = now.timestamp() - int(since) < _READING_S
-    return fresh and digest == _claim(text, now).rpartition(":")[2]
+    return fresh and digest == _reading_mark(text, now).rpartition(":")[2]
 
 
 def _source_of_a_live_page(
@@ -647,7 +647,7 @@ def _claim_for_reading(
             and not _admin_reads_first(text, gated)
         ):
             texts[str(product.id)] = text
-            product.publish_hold = _claim(text, now)  # type: ignore[assignment]
+            product.publish_hold = _reading_mark(text, now)  # type: ignore[assignment]
     db.commit()
     return texts
 
@@ -680,7 +680,7 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
     live = []
     for product in _locked(claimed):
         key, text = str(product.id), _public_text(product)
-        if product.publish_hold != _claim(texts[key], now):
+        if product.publish_hold != _reading_mark(texts[key], now):
             continue  # its unit or price changed, or it is another task's by now
         product.publish_hold = None  # type: ignore[assignment]
         removed = OWNER_REMOVED in (product.owner_edited_fields or [])
