@@ -17,6 +17,7 @@ exactly as the public card does, so it carried the identical defect.
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 # _normalize_instagram is private by convention; importing it here is a
 # deliberate coupling — the unit matrix tests the helper directly, and the
@@ -102,6 +103,17 @@ def test_what_is_not_an_instagram_name_is_refused(raw):
         ValueError, match="שם המשתמש באינסטגרם לא תקין. לדוגמה: your_business"
     ):
         _normalize_instagram(raw)
+
+
+def test_the_refusal_carries_the_code_of_the_sites_sentence():
+    """MEH-4467: a visitor on /en/recommend reads it in English, by its code
+    (`error.api.invalid_instagram`), as the buyers' order form does."""
+    with pytest.raises(ValidationError) as refused:
+        ProducerUpdate(instagram="הדף שלנו")
+    (error,) = refused.value.errors()
+    assert error["type"] == "invalid_instagram"
+    assert error["ctx"]["code"] == "invalid_instagram"
+    assert error["ctx"]["params"] == {"example": "your_business"}
 
 
 @pytest.mark.parametrize(
