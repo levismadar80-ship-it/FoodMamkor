@@ -18,7 +18,7 @@ export default function TermsMailLink({ email }) {
   return (
     <ExternalLink
       href={`mailto:${email}`}
-      className="inline-block max-w-full [overflow-wrap:anywhere] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+      className="tap-area inline-block max-w-full [overflow-wrap:anywhere] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
       dir="ltr"
     >
       {email}
