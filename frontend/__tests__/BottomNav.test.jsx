@@ -12,8 +12,17 @@ const pathnameRef = { current: "/" };
 // `next/navigation` under the vitest ESM resolver).
 vi.mock("@/i18n/navigation", () => ({
   // MEH-2578: the chrome now takes Link from here, not next/link.
-  Link: ({ children, href, ...props }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>
+  // As Next's Link: `onNavigate` runs at the tap, before the page is loaded.
+  Link: ({ children, href, onNavigate, onClick, ...props }) => (
+    <a
+      href={typeof href === "string" ? href : "#"}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        onNavigate?.();
+      }}
+      {...props}
+    >
       {children}
     </a>
   ),
@@ -350,6 +359,59 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("button"));
     expect(indicator).toHaveAttribute("data-selected-index", "0");
+  });
+
+  describe("the mark answers the tap, not the page's load (Sapir 29/12)", () => {
+    const bar = () => screen.getByTestId("bottom-nav");
+    const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
+    const tab = (name) => within(bar()).getByRole("link", { name });
+    const cartFill = () => bar().querySelector("[data-nav-cart-fill]");
+
+    it("moves at the tap and stays there when the page opens; the open page is announced only then", () => {
+      const { rerender } = render(<BottomNav />);
+      const element = fill();
+      fireEvent.click(tab("מפה"));
+      expect(fill()).toHaveAttribute("data-selected-index", "1");
+      expect(tab("גלו")).toHaveAttribute("aria-current", "page");
+      expect(tab("מפה")).not.toHaveAttribute("aria-current");
+      pathnameRef.current = "/map";
+      rerender(<BottomNav />);
+      expect(fill()).toBe(element);
+      expect(fill()).toHaveAttribute("data-selected-index", "1");
+      expect(tab("מפה")).toHaveAttribute("aria-current", "page");
+      // Back to the first page: nothing is left of the tap.
+      pathnameRef.current = "/";
+      rerender(<BottomNav />);
+      expect(fill()).toHaveAttribute("data-selected-index", "0");
+    });
+
+    it("the last tap wins, and a tap on the open tab or Back takes the mark home", () => {
+      render(<BottomNav />);
+      fireEvent.click(tab("מפה"));
+      fireEvent.click(tab("גלו"));
+      expect(fill()).toHaveAttribute("data-selected-index", "0");
+      fireEvent.click(tab("מפה"));
+      expect(fill()).toHaveAttribute("data-selected-index", "1");
+      fireEvent.popState(window);
+      expect(fill()).toHaveAttribute("data-selected-index", "0");
+    });
+
+    it("the cart: the tab's fill fades out in place and the cart's fades in, at the tap", () => {
+      const { rerender } = render(<BottomNav />);
+      expect(cartFill()).toHaveClass("opacity-0");
+      fireEvent.click(screen.getByTestId("bottom-nav-cart"));
+      expect(cartFill()).not.toHaveClass("opacity-0");
+      expect(fill()).toHaveClass("opacity-0");
+      expect(fill()).not.toHaveAttribute("data-selected-index");
+      pathnameRef.current = "/cart";
+      rerender(<BottomNav />);
+      const old = fill();
+      fireEvent.click(tab("מפה"));
+      expect(cartFill()).toHaveClass("opacity-0");
+      expect(fill()).toHaveAttribute("data-selected-index", "1");
+      // A new element, so it does not glide over from «גלו».
+      expect(fill()).not.toBe(old);
+    });
   });
 
   it("does not point at a route when none is current", () => {
