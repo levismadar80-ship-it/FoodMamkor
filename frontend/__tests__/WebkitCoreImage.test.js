@@ -58,13 +58,25 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
 
   // MEH-4467: several PRs reading the one staging server emptied it, and this
   // blocking job went red on a PR that changed nothing on the pages it opened.
-  it("gives a pull request a backend of its own, never staging", () => {
+  it("gives a pull request and a push a backend of their own, never staging", () => {
     const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
     const staging = job.split("\n").filter((l) => !/^\s*#/.test(l) && l.includes("up.railway.app"));
     expect(staging).toEqual([
-      expect.stringContaining("github.event_name == 'pull_request' && 'http://localhost:8080' ||"),
+      expect.stringContaining("(github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' ||"),
     ]);
     expect(job.indexOf("scripts/e2e/start-local-backend.sh")).toBeGreaterThan(-1);
+  });
+
+  // MEH-4467: which events bring their own backend is written three times in
+  // this job (the queue, the address, the database). One that lags sends the
+  // tests to a backend with no database, or puts them in staging's queue.
+  it("the queue, the address and the database name the same events", () => {
+    const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
+    const events = (line) => [...(job.match(line)?.[0] ?? "").matchAll(/event_name == '(\w+)'/g)].map((m) => m[1]);
+    const address = events(/^ +E2E_API_URL: .*$/m);
+    expect(address).toEqual(["pull_request", "push"]);
+    expect(events(/^ +group: .*$/m)).toEqual(address);
+    expect(events(/^ +image: .*postgres.*$/m)).toEqual(address);
   });
 
   it("reads the tag of the named job only (self-test)", () => {
