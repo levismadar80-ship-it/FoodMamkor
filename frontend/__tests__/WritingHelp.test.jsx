@@ -13,7 +13,7 @@ import { FaqCard } from "@/app/[locale]/producer/dashboard/edit/cards/FaqCard";
 import { OwnerStoryCard } from "@/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink }));
 
 const W = {
   ...he.settings.products.describe,
