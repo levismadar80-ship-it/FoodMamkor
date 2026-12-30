@@ -841,6 +841,14 @@ replaces a newer one. By hand, the same is Railway → the service → Ctrl+K �
 have **their own environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN`
 and `RAILWAY_STAGING_TOKEN`). This workflow does **not** touch Vercel.
 
+**The machine it lands on.** Railway picks a machine for every deployment and has
+no setting for it (30/12/2026). When it is far from Postgres, every query waits
+on the way: that day staging answered in 1.8 seconds instead of 0.03 and nothing
+could merge. The next step of the same job, `scripts/ci/railway_server_near_db.py`,
+measures the way to the database and deploys the same build again on staging, twice
+at most, only when two measurements half a minute apart are both far. Any other
+deployment that shows up meanwhile ends it. On production it only warns; a restart there is Sapir's decision.
+
 > **Why CLI instead of Deploy Hooks?** Railway's Deploy Hooks feature
 > isn't available on our plan. The CLI works on every plan.
 >
@@ -2033,7 +2041,7 @@ disappear without manual intervention.
 
 ### C. Manual backup (any time, locally)
 
-Smadar runs this from her own Git Bash on Windows when she wants a
+Sapir runs this from her own Git Bash on Windows when she wants a
 backup outside the cron schedule (e.g., before a risky deploy).
 
 ```bash
@@ -2139,7 +2147,7 @@ Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 - **Two `DATABASE_URL` forms.** The Railway-internal host
   (`postgres.railway.internal`) only resolves inside Railway's private
   network — it is the value the cron service uses. The public proxy host
-  is the value Smadar uses for local `docker run` tests. Both point at
+  is the value Sapir uses for local `docker run` tests. Both point at
   the same DB; do not mix them up. MEH-408 Phase 3 introduced the
   `DATABASE_URL_PRODUCTION` / `DATABASE_URL_STAGING` env var names to make
   this distinction explicit; see §2.3 "Migration order" for the transition

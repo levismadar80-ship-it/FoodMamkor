@@ -583,6 +583,7 @@
       }
     },
     "api": {
+      "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
@@ -4987,10 +4988,10 @@
           ]
         },
         "videos": {
-          "q": "How do I approve a business's video?",
+          "q": "How do I remove a business's video?",
           "steps": [
-            "Each row shows the new video beside the one on the page now. A YouTube video plays here; Instagram and Facebook open in a new tab.",
-            "«Approve» puts it on the page at once. «Reject» needs a reason, which is emailed to the owner. The previous video stays on the page."
+            "In the morning email, open the link to the business's edit page, and there, under the photos, press «Remove the video». The edit page also opens from «Businesses». A video a business adds is on its page at once.",
+            "A video sent before 30.12.2026 and not approved yet is not on the page. It is under «Videos»: «Approve» puts it on the page, and «Reject» needs a reason, which is emailed to the business."
           ]
         }
       }
@@ -6489,7 +6490,7 @@
   },
   "share_page": {
     "h1": "Share Mehamakor",
-    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover local food businesses.",
+    "intro": "Every share helps another reader discover local food businesses.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -7576,13 +7577,13 @@
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
         "title": "Five varieties, one olive press",
-        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. This year the oil comes from five varieties.",
+        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. In the 2026 harvest the oil came from five varieties.",
         "cover_alt": "Crates full of olives beside the trees, Gindi Farm",
         "producer_name": "Gindi Farm",
         "body": {
-          "b0": "It is olive harvest season. At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
+          "b0": "At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
           "h1": "From the tree to the press",
-          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
+          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. In the 2026 harvest there was oil from five varieties:",
           "varieties": {
             "i0": "Arbequina",
             "i1": "Souri-Barnea",
@@ -9754,6 +9755,12 @@
           }
         }
       },
+      "writing_help": {
+        "cta": "Suggest wording",
+        "hint": "Write a few words and we'll suggest wording, with Anthropic's AI.",
+        "choose": "Choose one of the two to go on.",
+        "no_name": "Write a few words first."
+      },
       "owner_story": {
         "heading": "Behind the business",
         "intro": "A photo and a few personal words, shown on the \"Behind the business\" card in your shop. People buy from people.",
@@ -9965,6 +9972,7 @@
         "last_7d": "7 days",
         "last_30d": "30 days",
         "total": "All time",
+        "counted_since": "Views and clicks here are counted from {date}",
         "compare": {
           "up": "<num>+{percent, number}%</num> vs {span}",
           "down": "<num>−{percent, number}%</num> vs {span}",
@@ -10899,7 +10907,7 @@
         "input_label": "Video link",
         "replace_label": "Link to a different video",
         "hint": "From YouTube, Instagram or Facebook. Up to a minute and a half is best.",
-        "submit": "Send for approval",
+        "submit": "Save video",
         "remove": "Remove the video",
         "live_label": "In your shop now",
         "pending_label": "Waiting for approval",
@@ -10908,11 +10916,11 @@
         "rejected": "Your last video wasn't approved: {reason}",
         "broken": "The video is no longer available at its source (deleted or hidden), so it isn't shown in your shop. You can send a new link.",
         "rights": "Send only your own video that you're allowed to show. A video with children or customers in it needs their consent.",
-        "sent": "The link was sent for approval.",
+        "sent": "The video was added to your shop.",
         "removed": "The video was removed from your shop.",
         "save_error": "Saving failed. Try again.",
         "load_error": "We couldn't load your video details.",
-        "remove_confirm_live": "The video will come off the shop, and a new one will need approval again.",
+        "remove_confirm_live": "The video will come off your shop. You can add another one at any time.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel",
@@ -11526,6 +11534,9 @@
         "suggest_undo": "Restore the previous order",
         "suggest_failed": "We couldn't suggest groups this time. You can create groups above."
       },
+      "copied_from": "We copied the details from “{name}”. The new product is not in your shop yet. Update whatever is different, including ingredients and allergens, and press “Add product”.",
+      "copied_options": "The options and add-ons of “{name}” are copied with their prices, and you can change them in edit after adding.",
+      "copied_other_unit": "“{name}” is priced by another unit, so its options and add-ons are not copied. You can add them in edit after adding.",
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
         "confirm": "Add anyway",
@@ -14395,6 +14406,7 @@
     "guide_title": "How to open or update a Google profile",
     "step_1": "Go to Google Business Profile, and open a profile for your business or verify one that already exists.",
     "step_2": "In the «Website» field, paste the link to your shop on Mehamakor.",
+    "step_order_link": "Taking orders on Mehamakor? Add the same link under «Food ordering» too, if the option appears.",
     "step_3": "Check that the name, phone and opening hours match your shop here.",
     "open_google": "Open Google Business Profile",
     "copy_link": "Copy the link to your shop",
@@ -14586,7 +14598,7 @@
         "delete_faq": "Delete a question and answer",
         "publish_update": "Post a new update on the shop page",
         "delete_update": "Delete an update from the shop page",
-        "set_page_video": "Send a video for Mehamakor to check before it is on the shop page",
+        "set_page_video": "Add a video to the shop page",
         "set_page_video_remove": "Remove the video from the shop page",
         "save_sections": "Update the product sections (names, order and hours)",
         "save_sections_remove": "Delete a product section (its products stay in the shop)",

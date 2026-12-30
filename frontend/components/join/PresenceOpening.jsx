@@ -145,7 +145,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
       )}
       {error && <InlineMessage size="sm" id="presence-owner-error" data-testid="presence-link-error">{error}</InlineMessage>}
       <div className="sm:text-center">
-        <Button type="submit" size="lg" variant={quiet ? "outlined" : "primary"} loading={busy} loadingText={t("link.scanning")} disabled={busy} data-testid="presence-start">
+        <Button type="submit" size="lg" variant={quiet ? "outlined" : "primary"} loading={busy} loadingText={t("link.scanning")} disabled={busy} className="w-full sm:w-auto" data-testid="presence-start">
           {t("start")}
         </Button>
         {busy && <LongWaitNote className="mt-2" />}

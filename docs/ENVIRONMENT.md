@@ -157,7 +157,7 @@
 | `CI` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `lib/site-server-headers.js`, `middleware.js` |
 | `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
-| `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
+| `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` and more |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | `lib/env.client.js`, `lib/env.server.js` |
@@ -166,21 +166,21 @@
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `lib/places.js` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `lib/analytics.js` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | `lib/analytics.js` |
-| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/tool-guides.js` +2 |
-| `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
+| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/tool-guides.js` and more |
+| `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` and more |
 | `NEXT_PUBLIC_SENTRY_ENV` | `lib/sentry-browser.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +11 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` and more |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ORG` | `next.config.js` |
 | `SENTRY_PROJECT` | `next.config.js` |
 | `SKIP_ENV_VALIDATION` | `lib/env.client.js`, `lib/env.server.js` |
-| `VERCEL_ENV` | `app/[locale]/dev/viewport-home/page.jsx`, `app/[locale]/dev/viewport/page.jsx`, `lib/env.client.js` +3 |
+| `VERCEL_ENV` | `app/[locale]/dev/viewport-home/page.jsx`, `app/[locale]/dev/viewport/page.jsx`, `lib/env.client.js` and more |
 | `VERCEL_GIT_COMMIT_REF` | `sentry.edge.config.js`, `sentry.server.config.js` |
 
 ### אתר: `process.env` בבדיקות ובכלים (`e2e/`, `__tests__/`, `scripts/`, `qa-*`, קובצי config)
@@ -188,11 +188,11 @@
 | משתנה | קבצים (`frontend/`) |
 |---|---|
 | `CALENDAR_TZ_CHILD` | `__tests__/CalendarView.test.jsx` |
-| `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` +5 |
-| `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
+| `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` and more |
+| `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` and more |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/12-axe-a11y.spec.ts`, `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts` +4 |
-| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/12-axe-a11y.spec.ts`, `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts` and more |
+| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` and more |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
@@ -206,21 +206,21 @@
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `PATH` | `__tests__/ThirdPartyLicenses.test.js` |
-| `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
+| `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` and more |
 | `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `PW_WEBKIT` | `e2e/webkit-tls.ts`, `playwright.config.ts` |
 | `QA_BASE_URL` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `REVALIDATE_SECRET` | `__tests__/RevalidateRoute.test.js` |
 | `SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx` |
-| `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
-| `SMOKE_ADMIN_PASSWORD` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
+| `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` and more |
+| `SMOKE_ADMIN_PASSWORD` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` and more |
 | `STATE_CHECKS` | `e2e/flows/_cloudinary-stub.ts` |
-| `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +7 |
+| `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` and more |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
-| `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +1 |
-| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` +1 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` and more |
+| `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` and more |
+| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` and more |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatFaqSync.test.js`, `__tests__/ChatKnowledgeSync.test.js` |
 
@@ -239,8 +239,8 @@
 | `DATABASE_URL` | `scripts/audit_orphans.py`, `scripts/backup_production_db.py`, `scripts/normalize_delivery_days.py` |
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` +5 |
+| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` and more |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` and more |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GH_REPO` | `scripts/ci/railway_ensure_deployed.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
@@ -268,7 +268,7 @@
 | `R2_BUCKET_NAME` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_ENDPOINT` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
-| `RAILWAY_ENVIRONMENT` | `backend/scripts/copy_live_businesses.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +3 |
+| `RAILWAY_ENVIRONMENT` | `backend/scripts/copy_live_businesses.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` and more |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
@@ -276,7 +276,7 @@
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
 | `STAGING_URL` | `.github/scripts/staging_smoke.py` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/ai_golden/run.py`, `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` +1 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/ai_golden/run.py`, `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` and more |
 
 ### GitHub Actions: `secrets.*` ו-`vars.*` (`.github/workflows/`)
 
@@ -288,7 +288,7 @@
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml`, `sync-generated-conflicts.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `post-deploy-checks.yml` +2 |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `post-deploy-checks.yml` and more |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
@@ -302,12 +302,12 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +5 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` and more |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |
+| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
 | `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +22 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` and more |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

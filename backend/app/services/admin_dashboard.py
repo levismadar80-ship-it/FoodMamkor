@@ -58,6 +58,7 @@ from app.services.producer_listing import (  # MEH-2459
     not_test_producer,
 )
 from app.services.whatsapp import undelivered_predicate
+from app.services.count_start import counted  # MEH-4467
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 
@@ -580,7 +581,7 @@ def _top_cities(db: Session) -> list[dict[str, Any]]:
             ProducerPageView.city,
             admin_city_views.label("count"),
         )
-        .filter(ProducerPageView.city.isnot(None))
+        .filter(ProducerPageView.city.isnot(None), counted(ProducerPageView.created_at))
         .group_by(ProducerPageView.city)
         .all()
     )
