@@ -3832,7 +3832,10 @@ products. Neither is ever dropped by a fallback below, the meaning-based and AI 
 included (`search_service._must_hold`). The text side (MEH-4467, `services/free_from_claim.py`):
 «טבעוני» and «צמחוני» count wherever the word is; for the others one field has to say
 «ללא / בלי / נטול X» together. «בלי מלח» on one product and «בוטנים» on another is not
-«בלי בוטנים», and a denied claim («המטבח אינו נטול גלוטן») does not count. «ללא X» for
+«בלי בוטנים», and a denied claim («המטבח אינו נטול גלוטן», «not gluten free»), a question
+or a claim beside its opposite («ללא בוטנים. עלול להכיל בוטנים») does not count. A product
+whose owner declared X never counts by its text. Several things avoided at once need one
+product free of all of them, or a business that says so about itself. «ללא X» for
 an X with no mark («ללא חיטה») is found only by such a claim, and «בלי גלוטן וחלב»
 avoids both.
 

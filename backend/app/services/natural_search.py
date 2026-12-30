@@ -87,7 +87,13 @@ from app.data.english_places import MAX_WORDS as MAX_PLACE_WORDS
 from app.data.english_places import places_named
 from app.data.regions import region_cities
 from app.models import Producer, Product
-from app.services.free_from_claim import NEGATIONS, business_says_free_of
+from app.services.free_from_claim import (
+    NEGATIONS,
+    FreeOf,
+    business_says_free_of,
+    not_declared,
+    product_says_free_of,
+)
 from app.utils.hebrew_search import MAX_TOKENS, layout_alternative, normalise
 
 MAX_FALLBACKS = 4
@@ -233,14 +239,16 @@ ALLERGEN_PHRASES.update(
         for word in words
     }
 )
-# MEH-4467 — what a text must be free of to count for a code: (Hebrew, English).
+# MEH-4467 — what a text must be free of to count for a code.
 # «vegan» and «vegetarian» are not here: they are said by the word itself.
-_FREE_OF: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "gluten_free": (("גלוטן",), ("gluten",)),
-    "lactose_free": (("לקטוז",), ("lactose",)),
-    "no_added_sugar": (("סוכר", "תוספת סוכר", "סוכרים"), ("sugar",)),
+_FREE_OF: dict[str, FreeOf] = {
+    "gluten_free": FreeOf(("גלוטן",), ("gluten",), allergen="gluten"),
+    "lactose_free": FreeOf(("לקטוז",), ("lactose",)),
+    "no_added_sugar": FreeOf(
+        ("סוכר", "תוספת סוכר", "סוכרים"), ("sugar",), contradicted=False
+    ),
     **{
-        code: (words, _ALLERGEN_ENGLISH.get(code, ()))
+        code: FreeOf(words, _ALLERGEN_ENGLISH.get(code, ()), allergen=code)
         for code, words in _ALLERGEN_WORDS.items()
     },
 }
@@ -577,14 +585,10 @@ def _group_condition(
     from app.services import listing_delivery_filters as delivery
     from app.services import producer_listing as pl
 
-    free_of = free_of_words(group)
-    if free_of is not None:
-        text = business_says_free_of(*free_of)
-    else:
-        text = and_(*[pl._token_search_filter(db, w) for w in group.words])
-        if group.alt:
-            alt = and_(*[pl._token_search_filter(db, w) for w in group.alt])
-            text = or_(text, alt)
+    text = and_(*[pl._token_search_filter(db, w) for w in group.words])
+    if group.alt:
+        alt = and_(*[pl._token_search_filter(db, w) for w in group.alt])
+        text = or_(text, alt)
     if group.kind == "city" and group.city:
         return or_(delivery._near_city_condition(group.city), text)
     if group.kind == "region":
@@ -599,22 +603,48 @@ def _group_condition(
     return text
 
 
-def free_of_words(group: Group) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
-    """MEH-4467 — what a text must say it is free of to count for this group
-    (Hebrew, English); None for a group that is matched by its own words."""
+def free_of_words(group: Group) -> FreeOf | None:
+    """MEH-4467 — what a text must say it is free of to count for this group;
+    None for a group that is matched by its own words."""
     if group.kind == "without" and group.code:
-        return (group.code,), ()
+        return FreeOf((group.code,))
     return _FREE_OF.get(group.code or "") if group.kind in TAG_KINDS else None
 
 
+def product_free_of(group: Group) -> ColumnElement[bool]:
+    """The product is free of what the group names: by the owner's mark, or by
+    its own text. Only for a group free_of_words() knows."""
+    free_of = free_of_words(group)
+    assert free_of is not None  # noqa: S101 — the caller's filter
+    text = product_says_free_of(free_of)
+    tag = product_tag_condition(group)
+    return text if tag is None else or_(tag, text)
+
+
+def _free_of_all(groups: list[Group]) -> ColumnElement[bool]:
+    """The business says it about everything it makes, or ONE product is free
+    of all of them, as allergen_free_condition asks: a gluten-free cookie and a
+    milk-free soup are nothing to eat for someone who avoids both. What the
+    business says never covers a product declared to contain it."""
+    by_business, by_product = [], []
+    for group in groups:
+        free_of = free_of_words(group)
+        assert free_of is not None  # noqa: S101 — the caller's filter
+        said = business_says_free_of(free_of)
+        by_business.append(said)
+        if free_of.allergen:
+            said = and_(said, not_declared(free_of.allergen))
+        by_product.append(or_(product_free_of(group), said))
+    return or_(and_(*by_business), Producer.products.any(and_(*by_product)))
+
+
 def _business_tag_condition(group: Group) -> ColumnElement[bool] | None:
-    """MEH-4342 — the business carries a diet / allergen-free group's tag."""
+    """MEH-4342 — the business carries a diet group's tag («טבעוני»). What must
+    be left out («ללא X») is asked of one product, in _free_of_all."""
     from app.services import producer_listing as pl
 
     if group.kind == "diet" and group.code:
         return pl.diet_axis_condition(group.code)
-    if group.kind == "allergen" and group.code:
-        return Producer.products.any(allergen_free_product(group.code))
     return None
 
 
@@ -624,13 +654,12 @@ def allergen_free_product(code: str) -> ColumnElement[bool]:
 
     NULL `allergens` alone means «לא ציין», never «אין» (allergens.py), so a
     product counts only with a list or the explicit «אין אלרגנים מהרשימה»
-    (MEH-3445). `= ANY(NULL)` is NULL, hence the explicit IS NULL branches.
+    (MEH-3445).
     """
     return and_(
         Product.on_public_page(),  # MEH-3926
         or_(Product.no_allergens.is_(True), Product.allergens.is_not(None)),
-        or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
-        or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),
+        not_declared(code),
     )
 
 
@@ -661,7 +690,9 @@ def search_condition(db: Session, query: str) -> ColumnElement[bool] | None:
     if not parsed.groups:
         return None
     place = parsed.place_cities
-    return and_(*[_group_condition(db, g, place) for g in parsed.groups])
+    avoided = [g for g in parsed.groups if free_of_words(g) is not None]
+    rest = [_group_condition(db, g, place) for g in parsed.groups if g not in avoided]
+    return and_(*rest, *([_free_of_all(avoided)] if avoided else []))
 
 
 def filter_condition(db: Session, parsed: ParsedQuery) -> ColumnElement[bool] | None:

@@ -18,7 +18,11 @@ What counts, in one field: a negation («ללא», «בלי», «נטול…») 
 word, or «gluten free» in English. What does not, always on the safe side:
 
 * a claim after a denial in the same clause: «אין לנו מוצרים ללא גלוטן»,
-  «המטבח אינו נטול גלוטן»;
+  «המטבח אינו נטול גלוטן», «not peanut-free»;
+* a question: «ללא גלוטן?», «peanut-free?»;
+* a claim beside its opposite, in the same product or in the business's own
+  texts: «ללא בוטנים. עלול להכיל בוטנים», «may contain peanuts»;
+* the text of a product whose owner declared «מכיל» or «עלול להכיל» it;
 * the word alone or a warning: «לא מתאים לחולי צליאק», «מכיל בוטנים»;
 * a longer word («ללא חלבון» is not «ללא חלב»), or one kind of it only
   («ללא חלב פרה» may be goat milk);
@@ -33,60 +37,105 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, func, or_
+from sqlalchemy import ColumnElement, and_, func, not_, or_
 
 from app.models import Category, Producer, Product
 
 NEGATIONS = ("ללא", "בלי", "נטול", "נטולת", "נטולי", "נטולות")
 
-_START = r"(^|[^א-ת])"
-_END = r"($|[^א-ת])"
+
+class FreeOf(NamedTuple):
+    """What a text must say it is free of."""
+
+    words: tuple[str, ...]  # any of these spellings
+    english: tuple[str, ...] = ()  # «<word> free»
+    allergen: str | None = None  # its code in app/allergens.py
+    # False for sugar: «ללא תוספת סוכר, מכיל סוכרים באופן טבעי» is one honest label.
+    contradicted: bool = True
+
+
+_LETTER = "א-תa-z"
+_START = rf"(^|[^{_LETTER}])"
+_END = rf"($|[^{_LETTER}])"
 _GAP = r"[\s־–-]+"
 # «פרה» / «בקר» after the word: only one kind of milk is missing.
 _ONE_KIND = r"(?!\s+(פרה|בקר)($|[^א-ת]))"
+_NOT_ASKED = r"(?![^.!?,;\n]*\?)"
 _DENIAL = r"(אין|לא|אינ[א-ת]*)"
+_DENIAL_ENGLISH = r"(not?|non|never|cannot|without|[a-z]+n['’]t)"
 # Up to three words between the denial and the claim; punctuation ends it.
 _UP_TO_THREE_WORDS = r"(\s+[א-ת\"'׳״]+){0,3}\s+"
+_UP_TO_THREE_ENGLISH = r"(\s+[a-z'’-]+){0,3}[\s-]+"
+_CONTAINS = r"(מכיל(ה|ים|ות)?|contain(s|ing)?)"
+_CONTAINS_NOT = rf"{_START}[וש]?((לא|אינ[א-ת]*|not|[a-z]+n['’]t)\s+{_CONTAINS}|contains?\s+no{_END})"
+_WARNING = rf"{_START}[והש]?({_CONTAINS}|להכיל|עקבות|traces)"
 
 
-def _claim_pattern(words: Sequence[str], english: Sequence[str]) -> str:
-    named = "|".join(_GAP.join(re.escape(p) for p in w.split()) for w in words)
-    claim = rf"[והש]?({'|'.join(NEGATIONS)}){_GAP}({named}){_ONE_KIND}"
-    in_english = "|".join(rf"{re.escape(w)}[\s-]*free" for w in english)
+def _named(free_of: FreeOf) -> str:
+    return "|".join(_GAP.join(re.escape(p) for p in w.split()) for w in free_of.words)
+
+
+def _claim_pattern(free_of: FreeOf) -> str:
+    claim = rf"[והש]?({'|'.join(NEGATIONS)}){_GAP}({_named(free_of)}){_ONE_KIND}"
+    in_english = "|".join(rf"{re.escape(w)}[\s-]*free" for w in free_of.english)
     return f"({claim}|{in_english})" if in_english else f"({claim})"
 
 
-def says_free_of(
-    columns: Sequence[Any], words: Sequence[str], english: Sequence[str] = ()
-) -> ColumnElement[bool]:
-    """One of `columns` claims to be free of one of `words` (any spelling)."""
-    claim = _claim_pattern(words, english)
-    denied = f"{_START}{_DENIAL}{_UP_TO_THREE_WORDS}{claim}{_END}"
-    return or_(
-        *[
-            func.regexp_replace(column, denied, " ", "gi").op("~*")(
-                f"{_START}{claim}{_END}"
-            )
-            for column in columns
-        ]
+def _claims(column: Any, free_of: FreeOf) -> ColumnElement[bool]:
+    claim = _claim_pattern(free_of)
+    denied = (
+        f"{_START}({_DENIAL}{_UP_TO_THREE_WORDS}"
+        f"|{_DENIAL_ENGLISH}{_UP_TO_THREE_ENGLISH}){claim}{_END}"
+    )
+    return func.regexp_replace(column, denied, " ", "gi").op("~*")(
+        f"{_START}{claim}{_NOT_ASKED}{_END}"
     )
 
 
-def business_says_free_of(
-    words: Sequence[str], english: Sequence[str] = ()
-) -> ColumnElement[bool]:
-    """The business's name, texts, a category or a public product claims it."""
+def _warns(column: Any, free_of: FreeOf) -> ColumnElement[bool]:
+    """«מכיל: חלב, בוטנים», read after «לא מכיל» and the claims are taken out."""
+    text: ColumnElement[str] = func.coalesce(column, "")
+    for harmless in (_claim_pattern(free_of), _CONTAINS_NOT):
+        text = func.regexp_replace(text, harmless, ".", "gi")
+    names = "|".join([_named(free_of), *(f"{re.escape(w)}s?" for w in free_of.english)])
+    return text.op("~*")(
+        rf"{_WARNING}[^.!?;\n]{{0,80}}[^{_LETTER}][והב]?({names}){_END}"
+    )
+
+
+def says_free_of(columns: Sequence[Any], free_of: FreeOf) -> ColumnElement[bool]:
+    """One of `columns` claims to be free of it, and none says it is there."""
+    claimed = or_(*[_claims(c, free_of) for c in columns])
+    if not free_of.contradicted:
+        return claimed
+    return and_(claimed, not_(or_(*[_warns(c, free_of) for c in columns])))
+
+
+def not_declared(code: str) -> ColumnElement[bool]:
+    """The owner did not declare «מכיל» or «עלול להכיל» `code` on the product.
+    `= ANY(NULL)` is NULL, hence the explicit IS NULL branches."""
+    return and_(
+        or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
+        or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),
+    )
+
+
+def product_says_free_of(free_of: FreeOf) -> ColumnElement[bool]:
+    """A public product's own text claims it; the owner's «מכיל» wins over it."""
+    text = and_(
+        Product.on_public_page(),
+        says_free_of([Product.name, Product.description], free_of),
+    )
+    return and_(text, not_declared(free_of.allergen)) if free_of.allergen else text
+
+
+def business_says_free_of(free_of: FreeOf) -> ColumnElement[bool]:
+    """The business's name, texts or a category claims it, not one product."""
     return or_(
         says_free_of(
-            [Producer.name, Producer.description, Producer.short_description],
-            words,
-            english,
+            [Producer.name, Producer.description, Producer.short_description], free_of
         ),
-        Producer.categories.any(says_free_of([Category.name], words, english)),
-        Producer.products.any(
-            Product.on_public_page()
-            & says_free_of([Product.name, Product.description], words, english)
-        ),
+        Producer.categories.any(says_free_of([Category.name], free_of)),
     )

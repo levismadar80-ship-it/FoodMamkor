@@ -71,6 +71,20 @@ def _products(client, q):
         ("ללא חלב", "ללא חלבון מן החי", []),
         ("ללא חלב", "גבינות ללא חלב פרה", []),
         ("בלי ביצים", "ללא סוכר וביצי חופש", []),
+        # the same in English (review of PR 8551), and a question
+        ("ללא גלוטן", "Our kitchen is not gluten free", []),
+        ("ללא גלוטן", "not a certified gluten-free bakery", []),
+        ("בלי בוטנים", "", ["Cookies, not peanut-free"]),
+        ("בלי בוטנים", "", ["Cake, isn't peanut free"]),
+        ("בלי בוטנים", "", ["non-peanut-free granola"]),
+        ("בלי בוטנים", "Peanut-free? Please ask us", []),
+        ("ללא גלוטן", "לחם ללא גלוטן? לא אצלנו", []),
+        # a claim beside its opposite: the warning wins
+        ("בלי בוטנים", "", [("עוגה ללא בוטנים", "עלול להכיל בוטנים")]),
+        ("בלי בוטנים", "", [("עוגה ללא בוטנים", "מכיל: חלב, ביצים, בוטנים")]),
+        ("בלי בוטנים", "", [("Peanut-free bar", "May contain traces of peanuts")]),
+        ("בלי ביצים", "", [("טארט ללא ביצים", "עקבות של ביצים")]),
+        ("ללא גלוטן", "אפייה ללא גלוטן. המוצרים מכילים גלוטן", []),
     ],
 )
 def test_the_words_apart_are_not_a_claim(client, db, q, description, products):
@@ -103,6 +117,10 @@ def test_the_words_apart_are_not_a_claim(client, db, q, description, products):
         "ללא סוכר וללא גלוטן",
         "Gluten-Free cake",
         "לא מתוק, ללא גלוטן",
+        "ללא גלוטן, מכיל חלב וביצים",
+        "לא מכיל גלוטן. ללא גלוטן",
+        "Gluten free, does not contain gluten",
+        "Not too sweet, gluten free",
     ],
 )
 def test_a_claim_is_found_however_it_is_typed(client, db, q, text):
@@ -120,6 +138,64 @@ def test_a_claim_without_a_mark_is_found(client, db):
     _shop(db, "מאפייה", "לחם ללא שמרים", [])
     _shop(db, "אחרת", "ללא סוכר, עם שמרים", [])
     assert _found(client, "בלי שמרים") == {"מאפייה"}
+
+
+def test_added_sugar_beside_natural_sugars_is_still_a_claim(client, db):
+    _shop(db, "ריבות", "", [("ריבה ללא תוספת סוכר", "מכיל סוכרים באופן טבעי")])
+    assert _found(client, "ללא סוכר") == {"ריבות"}
+
+
+@pytest.mark.parametrize("column", ["allergens", "may_contain"])
+def test_the_owners_declaration_wins_over_the_text(client, db, column):
+    shop = _shop(db, "חנות אחת", "", ["עוגה ללא בוטנים"])
+    assert _found(client, "בלי בוטנים") == {"חנות אחת"}
+    setattr(shop.products[0], column, ["peanuts"])
+    db.commit()
+    assert _found(client, "בלי בוטנים") == set()
+    assert _products(client, "בלי בוטנים") == set()
+
+
+# ── one product for everything avoided ──────────────────────────────────────
+
+
+def test_two_avoided_things_need_one_product(client, db):
+    _shop(db, "מפוצלת", "", ["עוגייה ללא גלוטן", "מרק ללא חלב"])
+    _shop(db, "מתאימה", "", ["עוגייה ללא גלוטן וללא חלב"])
+    _shop(db, "כל החנות", "הכול ללא גלוטן", ["מרק ללא חלב"])
+    both = "ללא גלוטן וללא חלב"
+    assert _found(client, both) == {"מתאימה", "כל החנות"}
+    assert _products(client, both) == {"עוגייה ללא גלוטן וללא חלב"}
+
+
+def test_marks_and_texts_join_on_one_product_only(client, db):
+    split = _shop(db, "מפוצלת", "", ["עוגייה", "מרק ללא חלב"])
+    one = _shop(db, "מתאימה", "", ["עוגה ללא חלב"])
+    next(p for p in split.products if p.name == "עוגייה").is_gluten_free = True
+    one.products[0].is_gluten_free = True
+    db.commit()
+    assert _found(client, "ללא גלוטן וללא חלב") == {"מתאימה"}
+
+
+def test_the_shops_claim_does_not_cover_a_product_declared_to_contain_it(client, db):
+    shop = _shop(db, "חנות אחת", "עוגיות ללא גלוטן", ["מרק ללא חלב"])
+    both = "ללא גלוטן וללא חלב"
+    assert _found(client, both) == {"חנות אחת"}
+    shop.products[0].allergens = ["gluten"]
+    db.commit()
+    assert _found(client, both) == set()
+
+
+def test_the_looser_answer_also_needs_one_product(db, monkeypatch):
+    split = _shop(db, "מפוצלת", "", ["עוגייה ללא גלוטן", "מרק ללא חלב"])
+    one = _shop(db, "מתאימה", "", ["טארט ללא גלוטן וללא חלב"])
+    asked = SearchFilters(search_q="פבלובה ללא גלוטן וללא חלב")
+    monkeypatch.setattr(
+        semantic_search, "rank", lambda db, text: [(split.id, 0.9), (one.id, 0.5)]
+    )
+    assert [r.name for r in search(db, asked)[0]] == ["מתאימה"]
+    monkeypatch.setattr(semantic_search, "rank", lambda db, text: [])
+    monkeypatch.setattr(llm_query_fallback, "phrases_for", lambda q: ("עוגייה", "טארט"))
+    assert [r.name for r in search(db, asked)[0]] == ["מתאימה"]
 
 
 # ── reading the query ───────────────────────────────────────────────────────
