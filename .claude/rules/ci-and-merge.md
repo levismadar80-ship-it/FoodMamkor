@@ -152,7 +152,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
        - `Visual review` (`scripts/ci/visual-review.py`): a Claude that did not
          write the code reads every shot. It runs only with the
          `merge-queue` label or by hand with `pr`; until then it is pending. An
-         open finding fails it, except one it marks older than the PR. A finding
+         open finding fails it, except one it marks older than the PR, or a
+         floating button over a row another shot shows whole. A finding
          that is the design gets a `Visual review answer: <why>` body line, then
          `bash scripts/ci/reread-shots.sh <pr>`. Leave the label on: toggling it
          runs all of `PR Checks` again.
