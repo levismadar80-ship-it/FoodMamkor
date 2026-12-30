@@ -52,6 +52,7 @@
 
 import { recordContact } from "@/lib/contact-history";
 import { trackEvent } from "@/lib/analytics";
+import { isCountedVisit } from "@/lib/counted-visit"; // MEH-4467
 import { externalSourceTag } from "@/lib/traffic-source";
 import { ifVisitor } from "@/lib/viewer"; // MEH-4467
 
@@ -96,6 +97,7 @@ function withSearchTerm() {
 }
 
 function postContactClick(producerId, method) {
+  if (!isCountedVisit()) return;
   // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
   const headers = { "Content-Type": "application/json" };
@@ -113,7 +115,7 @@ function postContactClick(producerId, method) {
 }
 
 export function pingWhatsAppBeacon(producerId, city = null) {
-  if (!producerId) return;
+  if (!producerId || !isCountedVisit()) return;
   // MEH-1677: `city` is sent ONLY by CoverageRequestCta. When present the call
   // must carry a JSON body, and navigator.sendBeacon cannot set
   // Content-Type: application/json (it sends text/plain, which FastAPI rejects
@@ -260,7 +262,7 @@ export function trackPrimaryCtaClick(producerId, method) {
 }
 
 export function trackProducerView(producerId, referrer) {
-  if (!producerId) return;
+  if (!producerId || !isCountedVisit()) return;
   // MEH-4094: the same one-per-load view, to PostHog (consent-gated). Only the
   // `?from=` tag and where the visit came from, never a URL or the business.
   // MEH-4467: an owner on her own page, or an admin, is not counted; with a

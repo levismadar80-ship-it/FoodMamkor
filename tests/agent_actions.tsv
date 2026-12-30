@@ -274,6 +274,7 @@ POST /producers/me/submit-for-review	owner	todo: send the business for approval 
 POST /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
 POST /producers/me/verify-phone	owner	no: gives or removes access to the account or business; a security step the person does herself
 POST /producers/me/verify-phone/confirm	owner	no: gives or removes access to the account or business; a security step the person does herself
+POST /producers/me/writing-help	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/search-impressions	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
 POST /producers/{producer_id}/contact-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
 POST /producers/{producer_id}/delivery-waitlist	customer	todo: tell me when they deliver to my city

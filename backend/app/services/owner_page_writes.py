@@ -26,6 +26,7 @@ History:  moved verbatim from routers/producer_me.py for the owner MCP page
 
 from datetime import datetime, timezone
 from typing import Any
+from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
@@ -69,21 +70,30 @@ from app.services.packaging_stamp import (
 )
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
+from app.services.product_copy import copy_source, copy_the_rest
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
 
 
 def create_owner_product(
-    db: Session, user: User, data: ProductCreate, background_tasks: BackgroundTasks
+    db: Session,
+    user: User,
+    data: ProductCreate,
+    background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,
 ) -> Product:
-    """POST /producers/me/products, end to end (commits)."""
+    """POST /producers/me/products, end to end (commits). `copy_of`: her
+    product this one starts from (services/product_copy.py)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
         product_count(db, user.producer_id),
         "products",
     )
-    assert_own_new_images(user, data.image_url)  # MEH-3247
+    source = copy_source(db, user, copy_of) if copy_of else None
+    # The photo of the first product is already hers to show, also when the
+    # admin uploaded it.
+    assert_own_new_images(user, data.image_url, source and source.image_url)  # MEH-3247
     assert_own_upload(user, data.packaging_stamp_url)  # MEH-4254: strict, ours only
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     approved_edit.check_product(  # MEH-3261
@@ -97,6 +107,8 @@ def create_owner_product(
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
     sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
+    if source:
+        copy_the_rest(db, source, product, data.model_fields_set)
     db.commit()
     db.refresh(product)
     _queue_stamp_review(background_tasks, product, stamp_snapshot(None))
