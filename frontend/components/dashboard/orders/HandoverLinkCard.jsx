@@ -101,7 +101,7 @@ export default function HandoverLinkCard({ list }) {
   };
   const make = () => settle(createHandoverLink(list).then((made) => { setUrl(made.url); setUntil(made.expires_at); }));
   const stop = () => settle(deleteHandoverLink(list).then(() => { setUrl(null); setUntil(null); }));
-  const first = known ? <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button> : <SkeletonBlock className="block h-11 w-36 rounded-full" data-testid="handover-link-wait" />;
+  const first = known ? <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button> : <SkeletonBlock watch className="block h-11 w-36 rounded-full" data-testid="handover-link-wait" />;
 
   return (
     <Card as="section" ref={card} tabIndex={-1} className="focus-ring space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
