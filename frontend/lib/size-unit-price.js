@@ -46,7 +46,7 @@ function heldIn(text) {
 }
 
 /** One space between words, no direction marks. @param {unknown} name */
-function plain(name) {
+function cleanName(name) {
   return String(name ?? "").replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
 }
 
@@ -67,7 +67,7 @@ function numberIn(text) {
  * @returns {{ kind: "g" | "ml" | "piece", amount: number } | null}
  */
 export function sizeAmount(name) {
-  const text = plain(name);
+  const text = cleanName(name);
   const { times: multiple, match } = heldIn(text);
   if (!match) return null;
   const [, amount, word] = match;
@@ -136,7 +136,7 @@ function changesAmount(word) {
  */
 export function nameUnitPrice(name, shekels) {
   if (!shekels || !(shekels > 0)) return null;
-  const [, before, closing] = CLOSING.exec(plain(name)) ?? [];
+  const [, before, closing] = CLOSING.exec(cleanName(name)) ?? [];
   if (!closing || !PLAIN_NAME.test(before)) return null;
   // «ק״ג» keeps its mark inside the word; the marks around a word are dropped.
   const words = before.toLowerCase().split(/[\s.,:;()-]+/).filter(Boolean);

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   NameUnitPrice
- * Purpose:  «9 ₪ ל-100 גרם» under the price of a product without sizes, when
+ * Purpose:  The price per 100 grams under the price of a product without sizes, when
  *           its own name says how much it holds. During a sale, of the sale price.
  * Does NOT: show for a product priced by weight, by the pack or per person,
  *           one with sizes (ProductVariantsBlock does it per size), or a price range.
@@ -19,7 +19,7 @@ import { formatPrice } from "@/lib/utils";
 const ONE_ITEM = ["unit", "bottle", "jar"];
 
 /** @param {any} product @param {Date} now @returns {number | null} */
-function onePrice(product, now) {
+function fixedPriceOf(product, now) {
   const sale = runningSale(product, now);
   if (sale) return agorotToShekels(sale.price_agorot);
   const { price_min: low, price_max: high } = product;
@@ -34,7 +34,7 @@ export default function NameUnitPrice({ product }) {
   const t = useTranslations("product_variants");
   const now = useNow();
   if (variantsOf(product).length > 0 || !ONE_ITEM.includes(String(product.price_unit ?? "unit"))) return null;
-  const each = nameUnitPrice(product.name, onePrice(product, now));
+  const each = nameUnitPrice(product.name, fixedPriceOf(product, now));
   if (!each) return null;
   return (
     <span className="block text-xs font-normal text-fg-muted" data-testid="product-name-unit-price">
