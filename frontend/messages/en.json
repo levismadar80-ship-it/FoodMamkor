@@ -9896,7 +9896,7 @@
       "name_change": {
         "heading": "Change business name",
         "accordion_summary": "The name shown on the site",
-        "intro": "In most cases the new name appears on the site right away. Sometimes the Mehamakor team checks it first, and until then the current name stays.",
+        "intro": "The change usually appears right away. Sometimes we check it first, and the current name stays meanwhile.",
         "current_label": "Current name",
         "requested_label": "New name",
         "requested_where": "Will appear in the shop, lists and search",
