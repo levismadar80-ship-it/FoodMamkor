@@ -4171,7 +4171,7 @@
       "categories": {
         "name_placeholder": "שם קטגוריה",
         "slug_label": "כתובת באנגלית",
-        "slug_placeholder": "⁧כתובת באנגלית, למשל cakes-desserts⁩",
+        "slug_placeholder": "‏⁧כתובת באנגלית, למשל cakes-desserts⁩",
         "slug_invalid": "כתבו כתובת באנגלית: אותיות קטנות, מספרים ומקפים",
         "add": "+ הוסיפי",
         "empty": "אין נתונים עדיין",
@@ -14221,7 +14221,7 @@
     "name_label": "שם האפשרות",
     "name_placeholder": "למשל: גדולה",
     "price_label": "מחיר (לא חובה)",
-    "price_placeholder": "⁧למשל: 45⁩",
+    "price_placeholder": "למשל: 45",
     "in_stock": "במלאי",
     "add": "הוספת אפשרות",
     "remove": "הסרת {name}",

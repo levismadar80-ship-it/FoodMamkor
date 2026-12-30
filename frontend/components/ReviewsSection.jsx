@@ -833,7 +833,7 @@ export default function ReviewsSection({
                   />
                   <div className="min-w-0">
                     <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
-                      {formatName(review.user_name, anonymousFallback)}
+                      <bdi>{formatName(review.user_name, anonymousFallback)}</bdi>
                       {formatReviewDate(review.created_at, locale) && (
                         <span className="ms-2 text-sm font-normal text-fg-muted">
                           {/* dir="ltr" on the date alone: on this span it made ms-2 a
