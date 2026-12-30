@@ -108,6 +108,37 @@ def test_the_dashboard_counts_only_from_the_clean_day(client, db, shop):
     assert data["coverage_requests"] == [{"city": "עכו", "count": 1}]
 
 
+def test_the_screen_names_the_day_for_thirty_days(client, db, shop, monkeypatch):
+    old = utc_now() - timedelta(days=40)
+    db.add(ContactClick(producer_id=shop.id, clicked_at=old, method="phone"))
+    db.commit()
+    today = israel_today()
+    for days, shown in ((29, True), (30, False)):
+        since = today - timedelta(days=days)
+        monkeypatch.setattr(count_start, "COUNT_SINCE", since)
+        data = _analytics(client, db, shop)
+        assert data["counted_since"] == (since.isoformat() if shown else None)
+
+
+@pytest.mark.parametrize("model", [None, "view", "whatsapp", "contact"])
+def test_a_business_with_nothing_left_out_is_told_nothing(db, monkeypatch, model):
+    today = israel_today()
+    monkeypatch.setattr(count_start, "COUNT_SINCE", today - timedelta(days=5))
+    joined_later = make_producer(db, name="עסק חדש")
+    pid, now = joined_later.id, utc_now()
+    db.add(ProducerPageView(producer_id=pid, viewer_ip_hash="new", created_at=now))
+    before = now - timedelta(days=8)
+    if model == "view":
+        db.add(ProducerPageView(producer_id=pid, created_at=before))
+    elif model == "whatsapp":
+        db.add(ProducerWhatsAppClick(producer_id=pid, clicked_at=before))
+    elif model == "contact":
+        db.add(ContactClick(producer_id=pid, clicked_at=before, method="phone"))
+    db.commit()
+    shown = count_start.count_start_to_show(db, pid)
+    assert shown == (count_start.COUNT_SINCE if model else None)
+
+
 def test_opened_products_count_from_the_clean_day(db, shop):
     assert [p["clicks"] for p in item_interest(db, shop.id, [])["products"]] == [1]
 
@@ -222,6 +253,7 @@ def test_the_day_starts_at_midnight_in_israel(monkeypatch):
 
 # Not a number that anyone is shown.
 NOT_A_READER = {
+    "services/count_start.py": "the clean day itself; asks if anything is before it",
     "services/analytics.py": "writes the rows",
     "services/retention_purge.py": "deletes old rows",
     "services/draft_merge_policy.py": "moves a draft's rows",

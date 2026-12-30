@@ -6,7 +6,8 @@ Purpose:  The first day that views and clicks are counted from. Until 30/12/2026
           driven by a program, our own tests among them, so Sapir chose a clean
           start: earlier rows stay in the database and no screen or email counts
           them.
-Touches:  Nothing by itself; readers add its condition to their queries.
+Touches:  Readers add its condition to their queries. count_start_to_show()
+          asks the three raw tables whether this business has earlier rows.
 Does NOT: delete or change a row, or touch what the nightly roll-up writes
           (analytics_rollup.py): moving COUNT_SINCE back shows the old numbers.
           Orders, sign-ups, followers and reviews are not affected.
@@ -18,13 +19,16 @@ History:  MEH-4467 (creation, Sapir 30/12/2026 on a decision card).
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import ColumnElement
+from sqlalchemy.orm import Session
 
+from app.models import ContactClick, ProducerPageView, ProducerWhatsAppClick
 from app.models.utc_datetime import as_utc
-from app.utils.clock import israel_day_start
+from app.utils.clock import israel_day_start, israel_today
 
 # An Israel day. If the fix that stops counting our tests (PR 8553) goes live
 # later than this, move it to that day.
@@ -46,6 +50,28 @@ def counted_day(day_col: Any) -> ColumnElement[bool]:
     """The same for an Israel-day column."""
     condition: ColumnElement[bool] = day_col >= COUNT_SINCE
     return condition
+
+
+def count_start_to_show(db: Session, producer_id: UUID) -> date | None:
+    """The day the owner's insights screen names, so that numbers that dropped
+    at once are explained. None when nothing of hers is left out (a business
+    that joined later, or was never opened before), and once the longest
+    window the screen shows (30 days) holds clean days only."""
+    if israel_today() - COUNT_SINCE >= timedelta(days=30):
+        return None
+    left_out = any(
+        db.query(
+            db.query(model.id)
+            .filter(model.producer_id == producer_id, time_col < count_start())
+            .exists()
+        ).scalar()
+        for model, time_col in (
+            (ProducerPageView, ProducerPageView.created_at),
+            (ProducerWhatsAppClick, ProducerWhatsAppClick.clicked_at),
+            (ContactClick, ContactClick.clicked_at),
+        )
+    )
+    return COUNT_SINCE if left_out else None
 
 
 def comparable(start: datetime) -> bool:

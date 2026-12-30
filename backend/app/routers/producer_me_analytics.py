@@ -27,7 +27,7 @@ from app.models import (
 )
 import logging
 from app.services.analytics import count_by_town, israel_day_of, unique_views_count
-from app.services.count_start import counted  # MEH-4467
+from app.services.count_start import count_start_to_show, counted  # MEH-4467
 from app.services.search_terms import search_terms_summary  # MEH-4613
 from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.page_payoffs import page_payoffs  # MEH-4617
@@ -243,6 +243,8 @@ def producer_analytics(
       - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:
         [{url, clicks}]} the most-opened products and gallery photos on the
         business page, last 30 days, top 5 each
+      - counted_since (MEH-4467): the day views and clicks are counted from;
+        null 30 days after it, and for a business with none before it
       - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
         headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
@@ -327,6 +329,7 @@ def producer_analytics(
     )
 
     return {
+        "counted_since": count_start_to_show(db, pid),  # MEH-4467
         "profile_views": profile_views,
         "search_appearances": search_appearances,
         "whatsapp_clicks": whatsapp_clicks,
