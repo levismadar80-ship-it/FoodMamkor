@@ -1,4 +1,4 @@
-"""Refs MEH-4069: «למועד הקרוב אפשר להזמין עד …» in the cart reminder.
+"""Refs MEH-4069: «כדי לקבל במועד הקרוב, שלחו את ההזמנה עד …» in the cart reminder.
 
 The line appears only when the business states a closing time (a cutoff of its
 place, notice in hours, or a product's days ahead), names the first of them to
@@ -117,8 +117,11 @@ def test_every_product_of_the_cart_counts(db):
 @pytest.mark.parametrize(
     ("language", "line"),
     [
-        ("he", "למועד הקרוב אפשר להזמין עד יום שישי, 08.01, ב-23:59."),
-        ("en", "For the nearest date, you can order until Friday, 08.01, at 23:59."),
+        ("he", "כדי לקבל במועד הקרוב, שלחו את ההזמנה עד יום שישי, 08.01, ב-23:59."),
+        (
+            "en",
+            "To get it on the nearest date, send the order by Friday, 08.01, at 23:59.",
+        ),
     ],
 )
 def test_the_email_says_it(db, sent, monkeypatch, language, line):  # noqa: F811
@@ -134,4 +137,4 @@ def test_the_email_leaves_it_out(db, sent):  # noqa: F811
     producer, products = _shop(db)
     _cart(db, _buyer(db), producer, products)
     assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
-    assert "למועד הקרוב" not in sent[0][2]
+    assert "במועד הקרוב" not in sent[0][2]

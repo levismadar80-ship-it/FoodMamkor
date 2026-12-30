@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot join [tool.mypy].files here (Refs MEH-4069)
 """
 Module:   cart_order_by
-Purpose:  «למועד הקרוב אפשר להזמין עד יום רביעי, 06.01, ב-18:00» in the cart
+Purpose:  «שלחו את ההזמנה עד יום רביעי, 06.01, ב-18:00» in the cart
           reminder: the last moment to order this cart for the nearest day
           the business can still give it.
 Touches:  DB read only.

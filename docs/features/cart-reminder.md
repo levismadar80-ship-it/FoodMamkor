@@ -9,7 +9,7 @@
 **קבצים מרכזיים**
 * `backend/app/models/saved_carts.py` — הטבלאות `saved_carts`, ‏`cart_reminder_consents` ו-`cart_reminder_past_consents`, ומפתחות הנוסחים.
 * `backend/app/services/cart_reminder.py` — שמירת העגלה, ההסכמה, מי זכאית, המייל.
-* `backend/app/services/cart_order_by.py` — «למועד הקרוב אפשר להזמין עד…» במייל.
+* `backend/app/services/cart_order_by.py` — «כדי לקבל במועד הקרוב, שלחו את ההזמנה עד…» במייל.
 * `backend/app/services/cart_reminder_job.py` — המשימה השעתית (20 אחרי כל שעה, 09:20–19:20).
 * `frontend/lib/saved-cart-server.js` — העתקת העגלה לשרת, מ-`frontend/lib/order-cart-saved.js`.
 * `frontend/components/public/OrderSheetCartReminder.jsx` — תיבת הסימון, בגיליון ההזמנה ובעמוד העגלה (`frontend/app/[locale]/cart/CartClient.jsx`).
