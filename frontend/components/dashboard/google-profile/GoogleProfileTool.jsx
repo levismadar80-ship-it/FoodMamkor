@@ -8,7 +8,8 @@
  *           then shows the link half, the check half (linked only) and the
  *           guide.
  * Touches:  GET /producers/me/google-profile · GET /producers/me (slug and
- *           status, for the page link in the guide).
+ *           status, for the page link in the guide) · GET
+ *           /producers/me/order-settings (is ordering on: the guide's order step).
  * Does NOT: call Google itself — every Google call is the server's.
  * History:  MEH-3641 (creation)
  */
@@ -18,6 +19,7 @@ import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
 import { SITE_URL } from "@/lib/env";
+import { loadSettings } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -39,6 +41,7 @@ export default function GoogleProfileTool() {
   // undefined = not known (the read failed): the guide then says nothing
   // about the link rather than «after approval» to an approved business.
   const [pageUrl, setPageUrl] = useState(/** @type {string | null | undefined} */ (undefined));
+  const [takesOrders, setTakesOrders] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -52,12 +55,16 @@ export default function GoogleProfileTool() {
       .get("/producers/me")
       .then(({ data }) => alive && setPageUrl(pageUrlOf(data)))
       .catch(() => alive && setPageUrl(undefined));
+    // Unknown counts as off: the order step is an extra, not worth an error.
+    loadSettings()
+      .then((settings) => alive && setTakesOrders(Boolean(settings?.enabled)))
+      .catch(() => alive && setTakesOrders(false));
     return () => {
       alive = false;
     };
   }, [attempt]);
 
-  const guide = <GoogleProfileGuide pageUrl={pageUrl} />;
+  const guide = <GoogleProfileGuide pageUrl={pageUrl} takesOrders={takesOrders} />;
   if (failed) {
     return (
       <div className="space-y-6">

@@ -465,10 +465,10 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_faqs` | `business:read` | her questions and answers, which are old enough to go over, and the topics customers asked the chat that her page does not answer |
 | `save_faq` | `business:write` | add a pair, change one, or (faq_id alone) say an old answer is still right. The dashboard's own AI check and cap; the check runs before the lock |
 | `delete_faq` | `business:write` | delete a pair for good |
-| `list_my_updates` | `business:read` | the updates on her page now, and the page video with its check |
+| `list_my_updates` | `business:read` | the updates on her page now, and the page video |
 | `publish_update` | `business:write` | post an update for 7, 30 or 90 days, through the dashboard's save: AI check, cap, and the alert to people who saved the business (the preview says so). No photo |
 | `delete_update` | `business:write` | take an update down for good |
-| `set_page_video` | `business:write` | send a video link, which waits for the admin's check, or take the video off |
+| `set_page_video` | `business:write` | put a video on the page by its link, at once, or take it off |
 | `list_my_sections` | `business:read` | the sections her products are arranged in, each with its products in the page's order, and the products in no section |
 | `save_sections` | `business:write` | the whole ordered list of sections: add, rename, reorder, hours, delete. A section left out without being named in `remove` is refused, so none vanishes by mistake. New names pass the dashboard's AI check |
 | `arrange_products` | `business:write` | move products to a section or out of one, or put them first on the page |

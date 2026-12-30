@@ -19,16 +19,34 @@ GH_BIN="${GH_BIN:-gh}"
 REPO="${GITHUB_REPOSITORY:-}"
 MAX_PAGES=30   # 30 x 100 = GitHub's documented maximum of 3,000 files
 
+# One GitHub read. Asked once more only when the connection broke or GitHub
+# answered 5xx; any other failure (404, 401, a bad query) is final at once.
+ask() {
+  local out err rc=0
+  out=$(mktemp); err=$(mktemp)
+  "$GH_BIN" api "$@" >"$out" 2>"$err" || rc=$?
+  if [ "$rc" -ne 0 ] && grep -qiE 'other side closed|connection (reset|refused)|unexpected EOF|timeout|timed out|TLS handshake|HTTP 5[0-9][0-9]' "$err"; then
+    echo "::warning::GitHub read broke off, asking once more: $(head -1 "$err")" >&2
+    sleep "${RETRY_WAIT:-3}"
+    rc=0; "$GH_BIN" api "$@" >"$out" 2>"$err" || rc=$?
+  fi
+  cat "$err" >&2
+  # Nothing of a failed read goes on, so half a page is never taken for a page.
+  if [ "$rc" -eq 0 ]; then cat "$out"; fi
+  rm -f "$out" "$err"
+  return "$rc"
+}
+
 list_files() {
   local number="$1" want_sha="${2:-}" total head got page chunk out
-  read -r total head < <("$GH_BIN" api "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
+  read -r total head < <(ask "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
   if [ -n "$want_sha" ] && [ "$head" != "$want_sha" ]; then
     echo "::error::PR #${number} head is ${head:0:7}, not ${want_sha:0:7}; refusing to judge another commit" >&2
     return 1
   fi
   out=$(mktemp)
   for page in $(seq 1 "$MAX_PAGES"); do
-    chunk=$("$GH_BIN" api "repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
+    chunk=$(ask "repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
     [ -z "$chunk" ] && break
     printf '%s\n' "$chunk" >> "$out"
   done
@@ -41,7 +59,7 @@ list_files() {
     rm -f "$out"; return 1
   fi
   local total2
-  read -r total2 head < <("$GH_BIN" api "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
+  read -r total2 head < <(ask "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
   if { [ -n "$want_sha" ] && [ "$head" != "$want_sha" ]; } || [ "$total2" != "$total" ]; then
     echo "::error::PR #${number} changed while listing (head ${head:0:7}, ${total2} files); refusing" >&2
     rm -f "$out"; return 1
@@ -68,6 +86,10 @@ self_test() {
   cat > "$dir/gh" <<'STUB'
 #!/usr/bin/env bash
 url="$2"
+if [ -n "${STUB_BREAKS:-}" ]; then
+  n=$(cat "$STUB_DIR/breaks" 2>/dev/null || echo 0)
+  if [ "$n" -lt "$STUB_BREAKS" ]; then echo $((n + 1)) > "$STUB_DIR/breaks"; echo "half/a/page"; echo "${STUB_ERROR:-other side closed}" >&2; exit 1; fi
+fi
 case "$url" in
   */files\?*)
     page=${url##*page=}
@@ -106,8 +128,16 @@ STUB
     echo "ok   a «no UI» green is not reused, a real one is"
   else echo "FAIL cached green"; fails=$((fails+1)); fi
 
+  # 7. A dropped connection is asked once more; twice in a row, or a 404, is final.
+  echo "frontend/app/page.jsx" > "$dir/files"
+  if [ "$(RETRY_WAIT=0 STUB_BREAKS=1 list_files 1 abc1234 2>/dev/null)" = "frontend/app/page.jsx" ]; then echo "ok   one dropped connection is asked again"; else echo "FAIL one dropped connection"; fails=$((fails+1)); fi
+  echo 0 > "$dir/breaks"
+  if RETRY_WAIT=0 STUB_BREAKS=2 list_files 1 abc1234 >/dev/null 2>&1; then echo "FAIL two dropped connections judged"; fails=$((fails+1)); else echo "ok   two dropped connections fail closed"; fi
+  echo 0 > "$dir/breaks"
+  if RETRY_WAIT=0 STUB_BREAKS=1 STUB_ERROR="HTTP 404: Not Found" list_files 1 abc1234 >/dev/null 2>&1; then echo "FAIL a 404 was asked again"; fails=$((fails+1)); else echo "ok   a 404 is not asked again"; fi
+
   rm -rf "$dir"
-  [ "$fails" -eq 0 ] && echo "pr-changed-files self-test: 6 cases OK" || { echo "pr-changed-files self-test: $fails failed"; return 1; }
+  [ "$fails" -eq 0 ] && echo "pr-changed-files self-test: 9 cases OK" || { echo "pr-changed-files self-test: $fails failed"; return 1; }
 }
 
 if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
