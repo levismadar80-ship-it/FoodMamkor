@@ -8,8 +8,8 @@
  * Touches:  localStorage `meh_diet_no` (which offers were turned down).
  * Does NOT: tick anything: only the business declares a tag (MEH-4237), and
  *           three of the five are read by people with a medical condition.
- *           Does not read the ingredients field: «שוקולד טבעוני» there is
- *           about the chocolate, not the product.
+ *           Finds no tag in the ingredients field: «שוקולד טבעוני» there is
+ *           about the chocolate, not the product. Only a warning counts there.
  * Related:  components/dashboard/ProductDietPanel.jsx · backend/app/diet_tags.py
  *           (the closed list) · services/menu_reader.py (the same offer when a
  *           menu is imported).
@@ -30,6 +30,16 @@ const TAGS = [
   { code: "no_added_sugar", says: /(?<![א-ת])ו?(?:ללא|בלי|נטול(?:ת|י|ות)?)[ -]+(?:סוכר מוסף|תוספת(?: של)? סוכר)(?![א-ת])|no added sugar/gi },
 ];
 const SWEETENED = /מייפל|סילאן|דבש|סירופ|אגבה|maple|honey|syrup/i;
+
+/**
+ * The product's own warning about traces or a shared kitchen. People with
+ * coeliac disease or an allergy filter by these two tags and may never open
+ * the description, so with a warning they are not offered; the business can
+ * still tick them in the product form.
+ */
+const FOR_ALLERGIES = new Set(["gluten_free", "lactose_free"]);
+const WARNED =
+  /סטרילי|עקבות|שאריות|(?:עלול|עשוי)(?:ה|ים|ות)? להכיל|(?:בסביבה|במטבח|במפעל|בקו ייצור) (?:עם|שיש|שעובד|שמכיל|המכיל|שמעבד|שמייצר)|may contain|traces of/i;
 
 const DENIED = /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s+$|\b(?:not|non)[ -]$/i;
 /** Words before the tag that make it a denial, an option or a part of the product. */
@@ -58,8 +68,10 @@ function wordsOf(says, text, isName) {
 export function dietOffers(product) {
   const name = product?.name || "";
   const description = product?.description || "";
+  const warned = WARNED.test(`${name} ${description} ${product?.ingredients || ""}`);
   const found = TAGS.flatMap(({ code, says }) => {
     if (product?.[`is_${code}`]) return [];
+    if (warned && FOR_ALLERGIES.has(code)) return [];
     if (code === "no_added_sugar" && SWEETENED.test(`${name} ${description}`)) return [];
     const words = wordsOf(says, name, true) ?? wordsOf(says, description, false);
     return words ? [{ code, words }] : [];

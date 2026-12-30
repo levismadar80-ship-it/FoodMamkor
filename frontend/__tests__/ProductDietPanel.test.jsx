@@ -24,7 +24,7 @@ const codes = (name, description = "", extra = {}) => dietOffers({ id: 1, name, 
 describe("dietOffers", () => {
   it.each([
     ["עוגיות שקדים ללא גלוטן", "מארז של 10–12 עוגיות", ["gluten_free"]],
-    ["מעמולים ללא גלוטן", "מארז מעמולים טבעוניים. מיוצר בסביבה שאינה סטרילית מגלוטן", ["gluten_free", "vegan"]],
+    ["מעמולים ללא גלוטן", "מארז מעמולים טבעוניים. מיוצר בסביבה שאינה סטרילית מגלוטן", ["vegan"]],
     ["פרלינים עם פירות יער", "ללא סוכר וללא גלוטן מרכיבים: עיסת קקאו, מייפל", ["gluten_free"]],
     ["מארז רייאן, מארז פיקניק טבעוני וללא לקטוז", "קישים עם גבינה טבעונית וירקות", ["vegan", "lactose_free"]],
     ["גאודה קשיו מעושנת טבעונית", "", ["vegan"]],
@@ -44,6 +44,15 @@ describe("dietOffers", () => {
     ["Chocolate cake", "Not vegan"],
   ])("not about the product: %s, %s", (name, description) => {
     expect(codes(name, description)).toEqual([]);
+  });
+
+  it.each([
+    ["", "עלול להכיל עקבות גלוטן"],
+    ["מיוצר במטבח שעובד גם עם קמח חיטה", ""],
+    ["May contain traces of wheat", ""],
+  ])("a warning about traces keeps the allergy tags out, not the others: %s%s", (description, ingredients) => {
+    expect(codes("עוגה טבעונית ללא גלוטן וללא לקטוז", description, { ingredients })).toEqual(["vegan"]);
+    expect(codes("עוגה טבעונית ללא גלוטן וללא לקטוז", "מיוצר במטבח ללא גלוטן")).toEqual(["gluten_free", "vegan", "lactose_free"]);
   });
 
   it("offers nothing that is ticked, and no «vegetarian» beside «vegan»", () => {
