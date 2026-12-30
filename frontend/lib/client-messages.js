@@ -159,6 +159,7 @@ export const ROUTE_NAMESPACES = {
   "[slug]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "events",
@@ -214,8 +215,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
   "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer", "product_variants", "product_weekdays"],
-  "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
-  "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "claim": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
@@ -254,6 +255,7 @@ export const ROUTE_NAMESPACES = {
   "draft-preview/[token]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "draft_preview",
@@ -293,7 +295,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
   "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
+  "favorites": ["badges", "choice_disclosure", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
@@ -304,19 +306,20 @@ export const ROUTE_NAMESPACES = {
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
+  "map": ["badges", "choice_disclosure", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
-  "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
+  "my-orders": ["choice_disclosure", "common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "common", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "events",
@@ -365,7 +368,7 @@ export const ROUTE_NAMESPACES = {
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
-  "settings": ["auth", "common", "forms", "settings"],
+  "settings": ["auth", "choice_disclosure", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
   "stories/[slug]": [
     "badges",
@@ -389,6 +392,7 @@ export const ROUTE_NAMESPACES = {
   "v/[token]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "draft_preview",

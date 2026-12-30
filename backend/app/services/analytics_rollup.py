@@ -73,6 +73,7 @@ from app.models.models import (
     ProducerWhatsAppClick,
 )
 from app.services.analytics import israel_day_of, unique_views_count
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
@@ -132,8 +133,10 @@ def rollup_snapshot(
     snapshot returned, so it covers exactly the days this sum does not.
 
     Every aggregate row is at or below the watermark by construction, so the
-    sum needs no day filter — adding one would let a reader disagree with the
-    job about who owns a day. `test_a_roll_up_landing_mid_request_cannot_
+    sum needs no filter at the watermark — adding one would let a reader
+    disagree with the job about who owns a day. The clean start (MEH-4467,
+    count_start.py) is another matter: the reader leaves the same early days
+    out of the raw half. `test_a_roll_up_landing_mid_request_cannot_
     double_count` injects the commit between the reader's statements.
     """
     # Deliberately UNFILTERED — the watermark is global (max over every
@@ -143,7 +146,8 @@ def rollup_snapshot(
     watermark_sq = select(func.max(ProducerAnalyticsDaily.day)).scalar_subquery()
     watermark, total = db.execute(
         select(watermark_sq, func.coalesce(func.sum(column), 0)).where(
-            ProducerAnalyticsDaily.producer_id == producer_id
+            ProducerAnalyticsDaily.producer_id == producer_id,
+            counted_day(ProducerAnalyticsDaily.day),
         )
     ).one()
     return watermark, int(total)  # COALESCE(…, 0) in SQL — never None

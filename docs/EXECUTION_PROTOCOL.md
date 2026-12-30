@@ -1,5 +1,9 @@
 # 🤖 EXECUTION_PROTOCOL.md — Autonomous Claude Code Workflow
 
+> **History, not a rule (30/12/2026).** This plan is from May 2026. How work is
+> approved and merged today: [ADR-032](./decisions/ADR-032-autonomous-remediation-mode.md),
+> `.claude/rules/workflow.md` and `.claude/rules/ci-and-merge.md`. «Smadar» here is Sapir.
+
 > **Companion to** `docs/EXECUTION_PLAN.md`  
 > **Purpose:** Define exactly *how* Claude Code executes tasks at each autonomy level.  
 > **Audience:** Claude Code (operator), Smadar (orchestrator), future Claude instances.

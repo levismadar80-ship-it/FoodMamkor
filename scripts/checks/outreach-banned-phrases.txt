@@ -10,9 +10,9 @@
 launch-period	בתקופת ההשקה
 nothing-to-do	לא צריך לעשות כלום
 not-binding	לא מחייב
-advert	פרסומת
 opt-out-line	אם לא מתאים
 stays-free	וכך יישאר
 delete-promise	מחקתי|מחקנו|אמחק|אמחוק|נמחוק
 fee-he	בלי עמלות|ללא עמלות|אין עמלות
 fee-en	no commissions?\b|no transaction fees?\b|zero fees?\b|commission-free
+fee-mixed	אין transaction fees?\b|אין commissions?\b

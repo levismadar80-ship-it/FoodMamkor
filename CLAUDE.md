@@ -40,13 +40,13 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 | open or close a PR, read CI, merge or create a recurring check | `ci-and-merge.md`; merge: skill `merge-train` |
 | work the queue, open or edit a Linear card; put a decision to Sapir | `linear.md`, `workflow.md` (rules 22, 27, 34); `decisions.md` |
 | start a subagent or change the model; write a prompt or a spec | `model-routing.md`; `prompting.md` |
-| correct a document; act on a claim from another chat; add a pattern | `file-preservation.md`; `meta-patterns.md` |
+| change a rule; correct a document; act on a claim from another chat; add a pattern | `docs/decisions/README.md`; `file-preservation.md`; `meta-patterns.md` |
 | touch Chrome (`mcp__claude-in-chrome__*`): only the keeper thread drives it | `browser.md` |
 | edit backend or workflows; the schema; code that sends messages or email; logs and Sentry | `security-code.md`, `backend.md`; `db.md`; `notifications.md`; `observability.md` |
 | edit frontend (middleware or config: also `security-code.md`); RTL; badges and filters | `frontend.md`; `rtl.md`; `labels.md` |
 | add or change a skill; a feature doc; a service or status; a deploy | `skills.md`; `feature-docs.md`; `system-map.md`; `deployment.md` |
 
-`always-loaded-rules-cap-guard.sh` caps what loads in every session and fails a rules file this table does not name. MCPs registered only on Sapir's PC (Resend, Postgres) need a standalone Claude Code there.
+`always-loaded-rules-cap-guard.sh` caps what loads in every session and fails a rules file this table does not name. MCPs registered only on Sapir's PC (Resend, Postgres) need Claude Code there.
 
 ## Conditional-UI states (5-state rule)
 כל רינדור מותנה (רשימות, filter, reveal, disclosure) מגדיר ב-`acceptance_criteria` את המצבים **0 פריטים / פריט 1 / רבים**, ו**פתוח/סגור** לכל reveal (MEH-1551).
@@ -54,13 +54,13 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 - baseline של טסט VRT חדש הוא מועמד, לא אמת: פותחים את ה-PNG ובודקים אותו לפני merge (MEH-1552).
 
 ## Documentation map
-Every doc: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Standing rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before dashboard UI: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).
+Every doc: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4. Standing rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before dashboard UI: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).
 
 Who calls a function (cloud, 5-minute timeout): `python3 scripts/code_map.py callers <name>`. It can miss uses: `rg` too before a delete or rename.
 
 ## Known Bug Patterns / Gotchas
 
-**What the cloud sandbox reaches depends on its environment's allowed hosts** (MEH-2090, MEH-4767): on 21/12 one environment reached `mehamakor.co.il` and staging (with the bypass headers in testing.md), another got proxy 403 for both; `*.up.railway.app` and Vercel URLs are blocked. Measure with one `curl` before relying on it. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
+**What the cloud sandbox reaches depends on its environment's allowed hosts** (MEH-2090, MEH-4767): on 21/12 one environment reached `mehamakor.co.il` and staging (with the bypass headers in testing.md), another got proxy 403 for both; `*.up.railway.app` and Vercel URLs are blocked. Measure with one `curl` first. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
 
 **A paginated listing proves presence, not absence** (MEH-293, MEH-1797). Before acting on "X doesn't exist", fetch the full set in one window or say it is unverified; for branches, `git ls-remote origin | grep <branch>`.
 
