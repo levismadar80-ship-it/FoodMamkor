@@ -584,8 +584,9 @@ band, the closing CTA band) keep their own h2.
   (48px) from `md`, leading 1.05, tight tracking. The hub head (`/rescue`,
   `/events`, `/group-buys`) is `kind="page"` on the page's own cream, no photo band.
 
-`tone` picks the ink: `default` (`text-text`), `primary` (`text-primary-dark`,
-the about / guides / contact family) or `onDark` (the hub band). A business,
+`tone` picks the ink: `default` (`text-text`, every page; the join, help and
+guide titles were green until 29/12/2026, and «כל בית עסק כאן» was half gold) or
+`onDark` (the hub band). Section headings on a cream page are `text-text` too. A business,
 event, experience, group buy or recipe page is `kind="page"`: its title is 32px
 at every width (Airbnb, Etsy and Eventbrite keep listing titles at 26–40px).
 
@@ -1873,7 +1874,7 @@ md:min-h-8` (height only), not `.tap-area`, whose 44px-wide `::before` would
 overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
 every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
-(`globals.css`, `.leaflet-touch .leaflet-bar a`; 32px from md up, was 30). A compact
+circles (`globals.css`, `.leaflet-control-zoom`; 32px from md up, was 30). A compact
 admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a

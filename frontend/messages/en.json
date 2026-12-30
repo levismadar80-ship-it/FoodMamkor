@@ -191,7 +191,7 @@
       "passkey_last": "Last time",
       "or": "or",
       "no_account": "Don't have an account?",
-      "register_cta": "Sign up →",
+      "register_cta": "Sign up",
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
@@ -445,9 +445,9 @@
           "farmer_declaration": "The produce I will offer through Mehamakor is produce that I grew on my own plot only."
         },
         "actions": {
-          "next": "Next →",
+          "next": "Next",
           "back": "Previous step",
-          "submit": "Join →",
+          "submit": "Join",
           "submitting": "Submitting…",
           "write_later": "I'll write this later",
           "edit_description": "Edit description",

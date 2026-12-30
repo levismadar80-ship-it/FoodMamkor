@@ -124,9 +124,7 @@ export default function AboutProcessClient() {
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
-              em: (chunks) => (
-                <em className="font-english italic font-semibold text-accent ms-[0.14em]">{chunks}</em>
-              ),
+              em: (chunks) => <>{chunks}</>,
             })}
           </PageTitle>
           <p className="mt-5 font-body-md text-lg md:text-xl text-text/90 leading-relaxed max-w-[44ch]">
@@ -227,11 +225,7 @@ export default function AboutProcessClient() {
             <div>
               <p className="font-headline-md font-bold text-text text-[clamp(23px,5vw,28px)] leading-snug max-w-[24ch] tracking-tight">
                 {t.rich("badge.oneliner", {
-                  em: (chunks) => (
-                    <em className="font-english italic font-semibold text-accent ms-[0.14em]">
-                      {chunks}
-                    </em>
-                  ),
+                  em: (chunks) => <>{chunks}</>,
                 })}
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-6">
