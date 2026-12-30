@@ -27,6 +27,7 @@ from app.models import (
 )
 import logging
 from app.services.analytics import count_by_town, israel_day_of, unique_views_count
+from app.services.count_start import counted  # MEH-4467
 from app.services.search_terms import search_terms_summary  # MEH-4613
 from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.page_payoffs import page_payoffs  # MEH-4617
@@ -93,6 +94,7 @@ def _views_by_day(db: Session, pid: UUID) -> list[dict[str, Any]]:
         .filter(
             ProducerPageView.producer_id == pid,
             ProducerPageView.created_at >= window_start,
+            counted(ProducerPageView.created_at),
         )
         .group_by(israel_day)
         .all()
@@ -123,6 +125,7 @@ def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
         .filter(
             ProducerPageView.producer_id == pid,
             ProducerPageView.city.isnot(None),
+            counted(ProducerPageView.created_at),
         )
         .group_by(ProducerPageView.city)
         .all()
@@ -155,6 +158,7 @@ def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
             ProducerWhatsAppClick.producer_id == pid,
             ProducerWhatsAppClick.city.isnot(None),
             ProducerWhatsAppClick.clicked_at >= utc_now() - timedelta(days=30),
+            counted(ProducerWhatsAppClick.clicked_at),
         )
         .group_by(city_key)
         .all()
@@ -355,6 +359,8 @@ def producer_analytics(
         # dashboard's own, MEH-1002) were computed here and read by no screen.
         "conversion_rate": conversion_rate,
         "weekly_trend": _weekly_trend(
-            profile_views["last_7d"], previous["profile_views"]["last_7d"]
+            profile_views["last_7d"],
+            # MEH-4467: no week before the clean count: "stable", not "up".
+            previous["profile_views"].get("last_7d", profile_views["last_7d"]),
         ),
     }
