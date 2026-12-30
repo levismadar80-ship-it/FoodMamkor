@@ -1159,6 +1159,9 @@ business_push_subscriptions (
 -- views_by_day, top_cities) and the admin dashboard top_cities panel.
 -- IP is HASHED (SHA-256 with a fixed salt from SECRET_KEY), never
 -- stored raw — privacy minimization per חוק הגנת הפרטיות תיקון 13.
+-- MEH-4467 (Sapir 30/12/2026): owners, their emails and the admin screens see
+-- views and clicks from COUNT_SINCE on (services/count_start.py), because most
+-- rows before it came from browsers driven by a program. The rows stay.
 producer_page_views (
   id uuid PK,
   producer_id FK producers.id ON DELETE CASCADE (indexed),
