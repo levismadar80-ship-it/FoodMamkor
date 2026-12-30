@@ -61,6 +61,7 @@
 * `frontend/__tests__/ClaimLinkPreviewMetadata.test.js`
 * `frontend/__tests__/OwnerInviteAcceptSignsIn.test.jsx` · `frontend/__tests__/OwnerInviteExistingAccount.test.jsx` · `frontend/__tests__/ClaimPage.test.jsx`
 * `tests/test_meh3409_admin_draft_missing.py` · `frontend/__tests__/AdminDraftMissing.test.jsx`
+* מי שומעת, ובאיזה ערוץ, על כל אירוע בכל מצב של בית עסק (הצטרפות, תיקונים, סירוב, השהיה, מחיקה, הזמנות, וגם 60 ימים שבהם אף אחת לא עונה), עם רשימת מה שעדיין חסר (MEH-4467): `tests/test_joining_message_register.py` · `tests/joining_message_register.py`
 * `tests/test_expansion_registration.py` · `tests/test_organizer_registration.py`
 * `tests/test_meh3884_business_identity.py` · `tests/test_meh4096_request_access.py` · `frontend/__tests__/RegisterIdentityCheck.test.jsx`
 * «בתיאום מראש» כתשובה של בית העסק (MEH-2447, השדה `by_arrangement`): `tests/test_meh2447_by_arrangement.py` · `frontend/__tests__/Meh2447ByArrangement.test.jsx`

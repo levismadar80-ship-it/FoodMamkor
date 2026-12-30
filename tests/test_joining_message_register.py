@@ -1,0 +1,330 @@
+"""
+Module:   test_joining_message_register
+Purpose:  Plays joining_message_register.py against the app: every state of a
+          business with every event, sixty days in which nobody answers, every
+          route and job step. A new one, or a message that appeared or went
+          missing, fails until the list says so (Refs MEH-4467).
+Related:  test_admin_approval_transitions.py (one move in depth: the gates, the
+          overrides) · test_order_message_register.py (the same for orders)
+History:  MEH-4467 (creation)
+"""
+
+import ast
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.routing import APIRoute
+
+import app.services.auth_notifications as auth_notifications
+import app.services.email as email_module
+import conftest
+from app.config import settings
+from app.constants import MAX_PRODUCER_RESUBMISSIONS
+from app.main import app
+from app.models.models import Producer
+from app.rate_limit import limiter
+from app.services import admin_digest, email_outbox
+from app.services.email_log import EMAIL_KINDS
+from app.services.onboarding_followup import send_due_followups
+from app.services.pending_nudge import send_pending_nudges
+from app.utils.clock import utc_now
+from conftest import auth_header, make_submit_ready_producer, make_user
+from tests import joining_message_register as register
+from tests.joining_message_register import (
+    ACCOUNT_ROUTES,
+    APPROVED,
+    ELSEWHERE,
+    EVENTS,
+    JOB_STEPS,
+    ROUTES,
+    SILENCE,
+    STATES,
+    WORDS,
+    Gap,
+    No,
+    Played,
+    Says,
+)
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend/app"
+WRITES = {"POST", "PUT", "PATCH", "DELETE"}
+ADMIN_MAIL, ADMIN_PHONE, OWNER_PHONE = (
+    "boss@seq.example.com",
+    "0521111111",
+    "+972501234567",
+)
+REASON = "חסרה תמונה ברורה"
+# The modules a business joins through; `admin` holds other things as well.
+MODULES = {
+    "auth_register_producer",
+    "producer_me_review",
+    "producer_owner_invite",
+    "producer_owner_invite_existing",
+    "producer_claim",
+    "producer_draft_preview",
+    "producer_owner_detach",
+    "producer_access_request",
+    "producer_staff",
+    "admin_draft_merge",
+    "admin_owned_merge",
+    "admin_decisions",
+}
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Everything that leaves the app: [(address or phone, kind, words)]."""
+    out: list[tuple[str, str, str]] = []
+
+    def deliver(
+        to, subject, body, html=None, reply_to=None, headers=None, kind=None, **_
+    ):
+        out.append((to, kind, f"{subject}\n{body}"))
+        return "sent"
+
+    def whatsapp(to, template, **_):
+        out.append((to, template.name, ""))
+        return True
+
+    monkeypatch.setattr(email_module, "_deliver", deliver)
+    monkeypatch.setattr(auth_notifications, "send_template", whatsapp)
+    monkeypatch.setattr(limiter, "enabled", False)
+    # Nobody signs in here, and hashing a password for every admin is slow.
+    monkeypatch.setattr(conftest, "hash_password", lambda _: "x")
+    for name, value in {
+        "admin_email": ADMIN_MAIL,
+        "admin_whatsapp_to": ADMIN_PHONE,
+        "whatsapp_phone_number_id": "x",
+        "whatsapp_access_token": "x",
+    }.items():
+        monkeypatch.setattr(settings, name, value)
+    return out
+
+
+def _business(db, state):
+    status = "pending" if state == "changes" else state
+    producer, owner = make_submit_ready_producer(
+        db, status=status, name=f"Farm {state}"
+    )
+    producer.phone = OWNER_PHONE
+    if state != "draft":
+        producer.submitted_for_review_at = utc_now()
+    if state == "changes":
+        producer.requested_changes = "יש להעלות לפחות תמונה אחת"
+    if state == "rejected":
+        producer.rejection_reason = REASON
+    db.commit()
+    return producer, owner
+
+
+def _state(db, producer_id):
+    db.expire_all()
+    p = db.get(Producer, producer_id)
+    if p is None:
+        return "gone"
+    return "changes" if p.status == "pending" and p.requested_changes else p.status
+
+
+def _call(client, db, route, producer, owner):
+    """The route as the screen calls it, by whoever may."""
+    verb, path = route.split(" ")
+    ids = {"producer_id": producer.id, "user_id": owner.id}
+    extra = {
+        "approve": {"params": {"slug": "the-farm"}},
+        "reject": {"json": {"reason": REASON}},
+        "request-changes": {"json": {"feedback": "חסרה תמונה של המוצרים"}},
+        "detach-owner": {
+            "json": {
+                "expected_owner_user_id": str(owner.id),
+                "confirm_name": producer.name,
+            }
+        },
+    }.get(path.rsplit("/", 1)[-1], {})
+    who = make_user(db, role="admin") if path.startswith("/admin") else owner
+    return client.request(verb, path.format(**ids), headers=auth_header(who), **extra)
+
+
+ROUTE_OF = {
+    row.event: route
+    for route, row in {**ROUTES, **ACCOUNT_ROUTES}.items()
+    if isinstance(row, Played)
+}
+
+
+def test_every_event_has_a_route_that_is_played():
+    assert set(ROUTE_OF) == set(EVENTS)
+    assert all(tuple(sorted(row)) == tuple(sorted(STATES)) for row in EVENTS.values())
+
+
+@pytest.mark.parametrize("state", STATES)
+@pytest.mark.parametrize("event", EVENTS)
+def test_every_state_with_every_event(event, state, client, db, sent):
+    producer, owner = _business(db, state)
+    producer_id, address = producer.id, owner.email
+    response = _call(client, db, ROUTE_OF[event], producer, owner)
+    email_outbox.dispatch_due(db)
+    to_owner = sorted(kind for to, kind, _ in sent if to in (address, OWNER_PHONE))
+    to_admin = sorted(kind for to, kind, _ in sent if to in (ADMIN_MAIL, ADMIN_PHONE))
+    assert len(to_owner) + len(to_admin) == len(sent), sent
+
+    expected = EVENTS[event][state]
+    if expected is None:
+        assert response.status_code == 409, response.text
+        assert (_state(db, producer_id), sent) == (state, [])
+        return
+    assert response.status_code < 300, response.text
+    assert _state(db, producer_id) == expected.to
+    assert to_owner == sorted(expected.owner), "the owner"
+    assert to_admin == sorted(expected.admin), "the admin"
+
+
+def _a_day_passes(db, producer_id):
+    db.expire_all()
+    p = db.get(Producer, producer_id)
+    for column in Producer.__table__.columns:
+        value = getattr(p, column.key, None)
+        if isinstance(value, datetime):
+            setattr(p, column.key, value - timedelta(days=1))
+    db.commit()
+
+
+@pytest.mark.parametrize("state", STATES)
+def test_sixty_days_in_which_nobody_answers(state, db, sent):
+    producer, owner = _business(db, state)
+    if state == "draft":  # a draft that is ready gets «send it», not «complete it»
+        assert SILENCE[state].owner[1] == "submit_nudge"
+    if state in ("pending", "changes"):
+        producer.images = []  # something is missing, so there is what to remind of
+        db.commit()
+    producer_id, address = producer.id, owner.email
+    heard: dict[int, str] = {}
+    admin_asked = False
+    for day in range(61):
+        sent.clear()
+        send_due_followups(db)
+        send_pending_nudges(db)
+        admin_digest.send_morning_digest(db)
+        for to, kind, _ in sent:
+            if to == address:
+                heard[day] = kind
+        admin_asked = any(to == ADMIN_MAIL and "Farm" in w for to, _, w in sent)
+        _a_day_passes(db, producer_id)
+    assert heard == SILENCE[state].owner
+    assert admin_asked == SILENCE[state].admin_asked, "the admin on the last morning"
+
+
+def _walk(routes):
+    # The app holds each router whole; its routes are one level down.
+    for route in routes:
+        if hasattr(route, "original_router"):
+            yield from _walk(route.original_router.routes)
+        elif isinstance(route, APIRoute):
+            yield route
+
+
+def _routes():
+    for route in _walk(app.routes):
+        module = route.endpoint.__module__.rsplit(".", 1)[-1]
+        business = module == "admin" and route.path.startswith("/admin/producers")
+        if module in MODULES or business:
+            yield from (f"{verb} {route.path}" for verb in route.methods & WRITES)
+
+
+def test_every_route_a_business_joins_through_says_who_hears():
+    assert sorted(ROUTES) == sorted(_routes())
+    every = {f"{v} {r.path}" for r in _walk(app.routes) for v in r.methods}
+    named = {k for k in ELSEWHERE if k.split(" ")[0] in WRITES | {"GET"}}
+    assert named | set(ACCOUNT_ROUTES) <= every
+
+
+def _imported_by(path, function):
+    tree = ast.parse((BACKEND / path).read_text(encoding="utf-8"))
+    body = next(
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function
+    )
+    return {
+        alias.name
+        for node in ast.walk(body)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+
+
+def test_every_daily_step_is_on_the_list():
+    steps = _imported_by("startup.py", "_run_followup_job") - {"SessionLocal"}
+    lines = _imported_by("services/admin_digest.py", "send_morning_digest")
+    assert steps | (lines - {"send_email_result"}) | {"overdue_lines"} == set(JOB_STEPS)
+
+
+def test_every_message_on_the_list_exists():
+    whatsapp = (BACKEND / "services/whatsapp_templates.py").read_text(encoding="utf-8")
+    templates = set(re.findall(r'"([a-z_]+_v\d+)"', whatsapp))
+    answers = [*ROUTES.values(), *ELSEWHERE.values()]
+    named = {k for row in answers if isinstance(row, Says) for k in row.kinds}
+    assert named <= set(EMAIL_KINDS) | templates
+
+
+@pytest.mark.parametrize("kind", sorted(WORDS))
+def test_the_message_says_what_happened_what_now_and_where(kind, client, db, sent):
+    event, state = next(
+        (event, state)
+        for event, row in EVENTS.items()
+        for state, move in row.items()
+        if move and kind in move.owner and event != "the admin deletes the business"
+    )
+    producer, owner = _business(db, state)
+    _call(client, db, ROUTE_OF[event], producer, owner)
+    email_outbox.dispatch_due(db)
+    text = next(words for _, sent_kind, words in sent if sent_kind == kind)
+    assert [w for w in WORDS[kind] if w not in text] == []
+
+
+def test_a_refusal_after_the_last_repeat_does_not_offer_one(client, db, sent):
+    """What the email offers is what the dashboard then allows."""
+    for used in (MAX_PRODUCER_RESUBMISSIONS - 1, MAX_PRODUCER_RESUBMISSIONS):
+        sent.clear()
+        producer, owner = _business(db, "pending")
+        producer.resubmission_count = used
+        db.commit()
+        _call(client, db, ROUTE_OF["the admin rejects"], producer, owner)
+        email_outbox.dispatch_due(db)
+        again = client.post("/producers/me/request-review", headers=auth_header(owner))
+        offered = "לשלוח שוב" in sent[0][2]
+        assert (
+            offered == (again.status_code == 200) == (used < MAX_PRODUCER_RESUBMISSIONS)
+        )
+        assert ("/contact" in sent[0][2]) != offered
+
+
+def test_a_page_that_is_live_is_approved_again_in_silence(client, db, sent):
+    producer, owner = _business(db, "pending")
+    for _ in range(2):
+        assert _call(
+            client, db, ROUTE_OF["the admin approves"], producer, owner
+        ).is_success
+    email_outbox.dispatch_due(db)
+    assert sorted(kind for _, kind, _ in sent) == list(APPROVED.owner)
+
+
+def rows():
+    """(where, answer) of everything the list has an answer for."""
+    for event, states in EVENTS.items():
+        for state, move in states.items():
+            yield f"{event}: {state}", move and (move.gap or move)
+    for state, silence in SILENCE.items():
+        yield f"nobody answers: {state}", silence.gap or silence
+    for name in ("ROUTES", "ELSEWHERE", "LINKS", "JOB_STEPS"):
+        for where, row in getattr(register, name).items():
+            yield where, getattr(row, "gap", None) or row
+
+
+def test_a_gap_and_a_no_say_why():
+    everything = list(rows())
+    assert all(a.why.strip() for _, a in everything if isinstance(a, (Gap, No)))
+    # `pytest -s -k say_why` prints the line to report: how many of how many.
+    gaps = [(where, a) for where, a in everything if isinstance(a, Gap)]
+    print(f"\n{len(everything) - len(gaps)} of {len(everything)} answered; missing:")
+    for where, gap in gaps:
+        print(f"  {where} -> {gap.who}: {gap.why}")
