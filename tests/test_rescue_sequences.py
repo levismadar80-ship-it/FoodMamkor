@@ -17,7 +17,9 @@ What was promised, whatever the order of the steps:
 
 from datetime import timedelta
 
+import pytest
 from fastapi import BackgroundTasks
+from hypothesis import seed, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -247,8 +249,13 @@ MUST_REACH = {
 }
 
 
-def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails):
+# Sixty sequences in four tests of 15, so no test nears the minute CI gives it: as
+# one test it passed the minute on a loaded runner (30/12). The round is the seed,
+# so each round plays its own sequences, the same ones every time.
+@pytest.mark.parametrize("number", range(4))
+def test_any_sequence_keeps_every_promise(number, client, db, rescue_on, shop, mails):
     reached.clear()
-    run_state_machine_as_test(machine_for(client, db, shop, mails), settings=RUNS)
+    machine = seed(number)(machine_for(client, db, shop, mails))
+    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=15))
     missing = MUST_REACH - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"
