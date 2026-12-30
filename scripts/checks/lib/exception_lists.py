@@ -127,6 +127,12 @@ def copy_tree(files: list[str], to: Path) -> None:
         "user.email=probe@localhost",
         "-c",
         "commit.gpgsign=false",
+        # A commit this big starts git's clean-up in the background, which then
+        # writes into the folder while it is being deleted.
+        "-c",
+        "gc.auto=0",
+        "-c",
+        "maintenance.auto=false",
     ]
     for args in (["init", "-q"], ["add", "-A", "-f"], ["commit", "-qm", "probe"]):
         subprocess.run([*git, *args], cwd=to, check=True, capture_output=True)

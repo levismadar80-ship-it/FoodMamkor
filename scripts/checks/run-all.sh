@@ -146,7 +146,9 @@ fi
 # list, so the report is the same whichever guard ended first. Output is
 # captured and echoed for failures and for warnings, so a genuinely clean run
 # stays quiet while anything that has something to say shows the reason inline.
-# See WARN SURFACING above. GUARD_JOBS=1 runs them one by one.
+# See WARN SURFACING above. GUARD_JOBS=1 runs them one by one. A guard that
+# writes to files of the repo while it checks has a line «# run-alone: <why>»
+# and runs after the others, with nothing beside it.
 # ---------------------------------------------------------------------------
 RUN_ALL_OUT="$(mktemp -d)"
 trap 'rm -rf "$RUN_ALL_OUT"' EXIT
@@ -177,8 +179,16 @@ run_guard() {
 }
 export -f run_guard
 
-printf '%s\0' "${guards[@]}" |
-  xargs -0 -n 1 -P "${GUARD_JOBS:-$(nproc 2>/dev/null || echo 2)}" bash -c 'run_guard "$1"' run-guard
+together=()
+alone=()
+for path in "${guards[@]}"; do
+  if grep -q '^# run-alone: ' "$path"; then alone+=("$path"); else together+=("$path"); fi
+done
+if [ ${#together[@]} -gt 0 ]; then
+  printf '%s\0' "${together[@]}" |
+    xargs -0 -n 1 -P "${GUARD_JOBS:-$(nproc 2>/dev/null || echo 2)}" bash -c 'run_guard "$1"' run-guard
+fi
+for path in ${alone[@]+"${alone[@]}"}; do bash -c 'run_guard "$1"' run-guard "$path"; done
 echo
 
 # Whole-word, case-sensitive. Deliberately does NOT match `WARN-ONLY`, which

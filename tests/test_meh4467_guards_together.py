@@ -60,6 +60,17 @@ def test_two_guards_run_at_the_same_time(run_all, tmp_path):
     assert run_all(guards).returncode == 0
 
 
+def test_a_guard_that_asks_to_be_alone_runs_after_the_others(run_all, tmp_path):
+    running = tmp_path / "running"
+    done = run_all(
+        {
+            "a": f"# run-alone: it rewrites a file\n[ ! -e {running} ] && [ -e {running}.done ]",
+            "b": f"touch {running}; sleep 0.5; mv {running} {running}.done",
+        }
+    )
+    assert done.returncode == 0, done.stdout
+
+
 def test_a_guard_that_never_ended_is_a_failure(run_all):
     done = run_all({"a": "kill -9 $PPID", "b": "exit 0"})
     assert done.returncode == 1

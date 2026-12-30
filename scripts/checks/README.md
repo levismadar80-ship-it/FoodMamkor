@@ -99,7 +99,8 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 
 **Several at a time.** The guards run together, one per core, and report in the
 order of the list. A guard writes only to a temporary folder of its own, never to
-a fixed `/tmp` name or to a file of the repo. `GUARD_JOBS=1` runs them one by one.
+a fixed `/tmp` name. One that must write to files of the repo says so in a line
+`# run-alone: <why>` and runs after the others. `GUARD_JOBS=1` runs them one by one.
 
 **History on a PR runner.** `run-all.sh` fetches the base, the PR head and
 staging once. A guard that needs more deepens only when
