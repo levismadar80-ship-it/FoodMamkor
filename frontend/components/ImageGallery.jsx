@@ -51,7 +51,7 @@ function SmallPhoto({ src, label, on, more, onClick }) {
       onClick={onClick}
       aria-label={label}
       aria-current={on ? "true" : undefined}
-      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
+      className={`relative h-[min(2.75rem,15vw)] w-[min(2.75rem,15vw)] overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
       data-testid="gallery-thumb"
     >
       <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
@@ -311,7 +311,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge. 28/12 (Sapir): from md one photo as wide as the
       // screen, with the name on it; the rest are behind «כל התמונות».
-      className="relative h-[min(60vw,340px)] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
+      // 13rem at least: the small photos sit 3.5rem up and are 2.75rem high,
+      // and at 200% text (or 320px) they covered the middle of the photo,
+      // where a tap opens it (71-big-text spec, 30/12).
+      className="relative h-[max(13rem,min(60vw,340px))] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
       style={landing.src && current === 0 ? photoBackground(landing.src) : previewBackground(images[current])}
       data-testid="gallery-carousel"
       {...swipe}
