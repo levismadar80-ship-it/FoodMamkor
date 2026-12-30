@@ -53,14 +53,31 @@ def _labels(body):
 def test_a_pickup_names_day_hour_place_and_sum_on_their_own_lines(
     db, monkeypatch, kind
 ):
-    _, body = _send(db, monkeypatch, kind, place_label=PLACE)
-    day, hour, how, place, heading, item, total = _facts(body)
+    _, body = _send(db, monkeypatch, kind, place_label=PLACE, pickup_code="0427")
+    code, day, hour, how, place, heading, item, total = _facts(body)
+    assert code == "המספר שאומרים באיסוף: 0427"
     assert re.fullmatch(r"תאריך: יום \S+ \d{1,2}\.\d{1,2}", day)
     assert re.fullmatch(r"שעה: \d\d:\d\d–\d\d:\d\d", hour)
     assert how == "אופן קבלה: איסוף"
     assert place == f"כתובת לאיסוף: {PLACE}"
     assert heading == "מה הזמנתם:" and item.startswith("2 × חלה · ")
     assert total == "לתשלום: 56 ₪"
+
+
+@pytest.mark.parametrize(
+    ("kind", "over"),
+    [
+        (
+            "received",
+            {"pickup_code": "0427"},
+        ),  # not approved yet: the order page hides it too
+        ("confirmed", {"fulfilment": "delivery", "pickup_code": "0427"}),
+        ("confirmed", {"pickup_code": None}),
+    ],
+)
+def test_no_number_where_nobody_asks_for_it(db, monkeypatch, kind, over):
+    _, body = _send(db, monkeypatch, kind, **over)
+    assert "המספר שאומרים" not in body
 
 
 def test_the_received_email_does_not_name_the_address_yet(db, monkeypatch):

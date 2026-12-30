@@ -98,15 +98,36 @@ def only_unpaid(query: "Query[ProductOrder]") -> "Query[ProductOrder]":
 
 
 def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> set[Any]:
-    """The cancelled orders among `orders` with a payment the business logged:
-    one query for a whole list."""
-    ids = [o.id for o in orders if o.status == "cancelled"]
+    """The orders among `orders` with a payment the business logged, of those
+    whose buyer is told about money by it: cancelled (a refund) and taken on
+    (due_at_pickup). One query for a whole list."""
+    told = ("cancelled", *OPEN_OWED_STATUSES)
+    ids = [o.id for o in orders if o.status in told]
     if not ids:
         return set()
     rows = db.query(ProductOrderPayment.order_id).filter(
         ProductOrderPayment.order_id.in_(ids)
     )
     return {order_id for (order_id,) in rows}
+
+
+def due_at_pickup(order: ProductOrder, info: Any, logged: bool) -> int | None:
+    """MEH-4467: what whoever collects the order pays at the counter, in
+    agorot, for the message the buyer sends to a friend. None when we cannot
+    say it for sure: marked paid, part of it logged, asked for ahead, or a
+    price not final yet."""
+    if order.status not in OPEN_OWED_STATUSES or not is_owed(order) or logged:
+        return None
+    if refund_timing(order.prepay_timing, info) is not None:  # type: ignore[arg-type]
+        return None
+    if order.final_total_agorot is None and (
+        order.is_custom or any(line.price_is_estimate for line in order.items)
+    ):
+        return None
+    goods = order.final_total_agorot
+    if goods is None:
+        goods = order.estimated_total_agorot
+    return int(goods or 0) or None
 
 
 # MEH-4467: an admin blocked the buyer and chose to cancel her open orders. The
