@@ -337,9 +337,9 @@ function ZoneMoney({ t, zone, index, onChange }) {
   ];
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-x-8 gap-y-3 md:gap-x-5">
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:gap-x-5 md:gap-y-3">
         {fields.map(([field, label, min]) => (
-          <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
+          <label key={field} className="flex max-w-full items-center justify-between gap-3 text-xs text-muted md:flex-col md:items-start md:justify-start md:gap-0.5">
             {label}
             <Input
               inline
