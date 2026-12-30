@@ -60,7 +60,7 @@ describe("a row taken off an unsaved list", () => {
     for (const id of ["a", "b"]) {
       button(`הסרה ${id}`).focus();
       fireEvent.click(button(`הסרה ${id}`));
-      expect(document.activeElement).toBe(button(he.common.undo));
+      expect(button(he.common.undo)).toHaveFocus();
     }
   });
 

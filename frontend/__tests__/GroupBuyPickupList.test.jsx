@@ -69,11 +69,12 @@ describe("GroupBuyPickupList", () => {
   it("the closed row says that it opens: a caret, which turns when the list is open", async () => {
     apiMock.get.mockResolvedValue(payload([row(1)]));
     render(<GroupBuyPickupList gb={GB} />);
-    const caret = () => screen.getByTestId("group-buy-pickups-toggle").querySelector("svg[aria-hidden]");
-    expect(caret()?.getAttribute("class")).not.toContain("rotate-180");
+    const caret = () => screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg[^>]*aria-hidden[^>]*>/)?.[0] ?? "no caret";
+    expect(caret()).toContain("<svg");
+    expect(caret()).not.toContain("rotate-180");
     openList();
     await screen.findByText("0001");
-    expect(caret()?.getAttribute("class")).toContain("rotate-180");
+    expect(caret()).toContain("rotate-180");
   });
 
   it("open with many: one row per code with its quantity, and a pair of buttons on each", async () => {
