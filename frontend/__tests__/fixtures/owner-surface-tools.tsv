@@ -230,6 +230,7 @@ POST /producers/me/testimonials	testimonial_screenshots
 DELETE /producers/me/testimonials/{testimonial_id}	testimonial_screenshots
 POST /producers/me/verify-phone	none: account or page state, not a tool: proves the phone number
 POST /producers/me/verify-phone/confirm	none: account or page state, not a tool: proves the phone number
+POST /producers/me/writing-help	ai_writer
 DELETE /producers/me/video	video
 GET /producers/me/video	video
 PUT /producers/me/video	video

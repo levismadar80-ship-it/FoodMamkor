@@ -400,6 +400,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-description/suggest": (
         d("ai_read", "description group name price_unit", SUGGEST, PRODUCT_CHECK),
     ),
+    "POST /producers/me/writing-help": (
+        d("ai_read", "question text", SUGGEST, f"{_APPROVED_EDIT}.check_or_reject"),
+    ),
     "POST /producers/me/page-fill/read": (
         d("ai_read", "text", SUGGEST, PRODUCER_CHECK),
     ),
