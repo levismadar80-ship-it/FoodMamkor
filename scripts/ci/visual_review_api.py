@@ -40,13 +40,14 @@ SCHEMA = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["shot", "kind", "caused_by_pr", "why_old", "text", "answered"],
+                "required": ["shot", "kind", "caused_by_pr", "why_old", "clear_in", "text", "answered"],
                 "properties": {
                     "shot": {"type": "string"},
                     "kind": {"type": "string", "enum": ["bug", "not-captured"]},
                     # visual-review.py lets a finding pass as «old» only on "no" plus a reason
                     "caused_by_pr": {"type": "string", "enum": ["yes", "no", "unsure"]},
                     "why_old": {"type": "string"},  # empty unless caused_by_pr is "no"
+                    "clear_in": {"type": "string"},  # item 19: another shot, or empty
                     "text": {"type": "string"},
                     "answered": {"type": "boolean"},
                 },
@@ -210,7 +211,7 @@ def self_test():
         asked = f.read()
     check("the schema asks for every field the verdict reads", set(fields["required"]) == set(fields["properties"])
           and all(f'"{k}": ' in asked for k in fields["properties"])
-          and {"caused_by_pr", "why_old"} <= set(fields["properties"]))
+          and {"caused_by_pr", "why_old", "clear_in"} <= set(fields["properties"]))
 
     for note in ("page_read", "one_screen"):
         keys = SCHEMA["properties"][note]["items"]["properties"]

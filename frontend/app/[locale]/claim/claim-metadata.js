@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { ogImage } from "@/lib/seo";
+import { isStoredPhoto } from "@/lib/cloudinary";
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { languageOf } from "@/i18n/languages";
@@ -23,17 +24,12 @@ import { languageOf } from "@/i18n/languages";
 
 const PREVIEW_TIMEOUT_MS = 3000;
 
-/** Only a Cloudinary photo becomes the card: the crawler fetches whatever
+/** Only a photo we store becomes the card: the crawler fetches whatever
  * host is named here, and the photo of a draft is ours, never a third party's.
  * Also used by the draft-preview link card (MEH-4376).
  * @param {unknown} url */
 export function cloudinaryOnly(url) {
-  if (typeof url !== "string") return null;
-  try {
-    return new URL(url).hostname === "res.cloudinary.com" ? ogImage(url) : null;
-  } catch {
-    return null;
-  }
+  return typeof url === "string" && isStoredPhoto(url) ? ogImage(url) : null;
 }
 
 /** @param {string | undefined} token */
