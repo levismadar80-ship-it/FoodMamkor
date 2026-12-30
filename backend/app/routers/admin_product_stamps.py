@@ -30,7 +30,7 @@ from app.schemas.packaging_stamp import (
     AdminPackagingStampRow,
 )
 from app.services.image_ownership import fixed_upload_pid
-from app.services.owner_notices import stamp_approved, stamp_rejected, tell_owner
+from app.services.owner_notices import stamp_approved, stamp_rejected, mail_owner_after
 from app.services.producer_listing import is_live_owner_row
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
@@ -136,7 +136,7 @@ def approve_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
     )
     path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
     shown = on_page is not None and is_live_owner_row(producer)
-    tell_owner(
+    mail_owner_after(
         db,
         background_tasks,
         producer,
@@ -162,7 +162,7 @@ def reject_product_stamp(
     admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()
     db.refresh(product)
-    tell_owner(
+    mail_owner_after(
         db, background_tasks, product.producer, stamp_rejected(str(product.name))
     )
     return _row(product)

@@ -101,7 +101,7 @@
 | `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
 | `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
-| `services/owner_notices.py` | `tell_owner` | מייל | בעלת העסק |
+| `services/owner_notices.py` | `mail_owner_after` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |

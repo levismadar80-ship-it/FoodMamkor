@@ -5,7 +5,7 @@ Purpose:  The emails that tell a business owner what the team changed on her
           page and nobody told her about (MEH-4467): a video, a kashrut badge
           or an update taken down, an organic or olive-oil certificate, a
           stamp on a package, the «מאומת» badge, and order copies that stopped.
-Touches:  sends through services/email.py (tell_owner, after the route's
+Touches:  sends through services/email.py (mail_owner_after, after the route's
           commit) or owes a row in the email outbox (owe_owner, inside the
           caller's transaction).
 Does NOT: decide when a change happened: each caller compares before and after
@@ -56,7 +56,7 @@ class OwnerMail(NamedTuple):
     body: str
 
 
-def _mail(kind: str, subject: str, *parts: str | None) -> OwnerMail:
+def _letter(kind: str, subject: str, *parts: str | None) -> OwnerMail:
     text = "\n\n".join(p for p in ("שלום,", *parts, "בברכה,\nצוות מהמקור") if p)
     return OwnerMail(kind, f"מהמקור: {subject}", text)
 
@@ -66,14 +66,14 @@ def _notes(notes: str | None) -> str | None:
     return f"הערות מהצוות: {line}" if line else None
 
 
-def _snippet(text: str) -> str:
+def _post_start(text: str) -> str:
     line = " ".join(text.split())
     if len(line) <= _SNIPPET:
         return line
     return line[:_SNIPPET].rsplit(" ", 1)[0] + "…"
 
 
-def tell_owner(
+def mail_owner_after(
     db: Session, background_tasks: BackgroundTasks, producer: Any, mail: OwnerMail
 ) -> None:
     """Send it once the response left. Call after the commit."""
@@ -107,7 +107,7 @@ def owe_owner(db: Session, producer: Any, mail: OwnerMail) -> None:
 
 
 def video_removed(name: str) -> OwnerMail:
-    return _mail(
+    return _letter(
         "video_removed",
         "עדכון לגבי הסרטון",
         f'הסרטון של "{_one_line(name)}" כבר לא מופיע בחנות שלכם.',
@@ -120,7 +120,7 @@ def kashrut_removed(
     name: str, badge_code: str, any_left: bool, notes: str | None
 ) -> OwnerMail:
     badge = f"התג «{BADGE_LABELS[badge_code]}»" if any_left else "תג הכשרות"
-    return _mail(
+    return _letter(
         "kashrut_removed",
         "עדכון לגבי תעודת הכשרות",
         f'{badge} של "{_one_line(name)}" כבר לא מופיע בחנות שלכם.',
@@ -136,7 +136,7 @@ def certificate_approved(
     public, or the olive board's badge beside a valid lab test."""
     label = BADGE_LABELS[badge_code]
     showing = f", והתג «{label}» מופיע עכשיו בחנות שלכם" if path else ""
-    return _mail(
+    return _letter(
         "certificate_approved",
         "התעודה אושרה",
         f'התעודה של "{_one_line(name)}" אושרה{showing}.\n'
@@ -150,7 +150,7 @@ _UPLOAD_CERTIFICATE = "אפשר להעלות תעודה מעודכנת מלוח 
 
 
 def certificate_rejected(name: str, badge_code: str, notes: str | None) -> OwnerMail:
-    return _mail(
+    return _letter(
         "certificate_rejected",
         "עדכון לגבי התעודה",
         f'לא יכולנו לאשר את התעודה שהועלתה עבור "{_one_line(name)}" '
@@ -161,7 +161,7 @@ def certificate_rejected(name: str, badge_code: str, notes: str | None) -> Owner
 
 
 def certificate_removed(name: str, badge_code: str, notes: str | None) -> OwnerMail:
-    return _mail(
+    return _letter(
         "certificate_removed",
         "עדכון לגבי התעודה",
         f'התג «{BADGE_LABELS[badge_code]}» של "{_one_line(name)}" '
@@ -175,7 +175,7 @@ def stamp_approved(product: str, supervisor: str, path: str | None) -> OwnerMail
     """`path` is None while customers cannot see the product."""
     line = f"על האריזה: בהשגחת {_one_line(supervisor)}"
     showing = f", והשורה «{line}» מופיעה עכשיו במוצר" if path else ""
-    return _mail(
+    return _letter(
         "stamp_approved",
         "החותמת אושרה",
         f'החותמת על המוצר "{_one_line(product)}" אושרה{showing}.',
@@ -184,7 +184,7 @@ def stamp_approved(product: str, supervisor: str, path: str | None) -> OwnerMail
 
 
 def stamp_rejected(product: str) -> OwnerMail:
-    return _mail(
+    return _letter(
         "stamp_rejected",
         "עדכון לגבי החותמת",
         f'לא יכולנו לאשר את החותמת על המוצר "{_one_line(product)}".',
@@ -194,11 +194,11 @@ def stamp_rejected(product: str) -> OwnerMail:
 
 
 def post_removed(body: str, published: datetime) -> OwnerMail:
-    return _mail(
+    return _letter(
         "post_removed",
         "עדכון שפרסמתם הוסר",
         f"הסרנו מהחנות שלכם את העדכון שפרסמתם ב-{israel_date(published):%d.%m.%Y}: "
-        f"«{_snippet(body)}».",
+        f"«{_post_start(body)}».",
         f"אפשר לפרסם עדכון חדש מלוח הבקרה: {_link('/producer/dashboard/offer')}",
         _REPLY,
     )
@@ -206,7 +206,7 @@ def post_removed(body: str, published: datetime) -> OwnerMail:
 
 def verified_given(name: str, path: str | None) -> OwnerMail:
     showing = ", והוא מופיע עכשיו בחנות שלכם" if path else ""
-    return _mail(
+    return _letter(
         "verified_given",
         "קיבלתם את התג «מאומת»",
         f'התג «מאומת» ניתן ל"{_one_line(name)}"{showing}.',
@@ -215,7 +215,7 @@ def verified_given(name: str, path: str | None) -> OwnerMail:
 
 
 def verified_removed(name: str) -> OwnerMail:
-    return _mail(
+    return _letter(
         "verified_removed",
         "עדכון לגבי התג «מאומת»",
         f'התג «מאומת» של "{_one_line(name)}" כבר לא מופיע בחנות שלכם.',
@@ -251,4 +251,4 @@ def order_copies_stopped(
             f"בדקו שהמספר או המייל נכונים. כדי לחדש, מסירים את {who} בהגדרות "
             f"ההזמנות ומוסיפים שוב, ואז צריך לאשר שם שוב: {settings_link}",
         )
-    return _mail("order_copies_stopped", "עותקי ההזמנות הפסיקו להישלח", *lines)
+    return _letter("order_copies_stopped", "עותקי ההזמנות הפסיקו להישלח", *lines)

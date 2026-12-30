@@ -40,7 +40,7 @@ from app.services.content_notifications import (
     notify_video_approved,
     notify_video_rejected,
 )
-from app.services.owner_notices import tell_owner, video_removed
+from app.services.owner_notices import mail_owner_after, video_removed
 from app.services.producer_listing import is_live_owner_row
 from app.services.producer_video import ParsedVideo, parse_video_url, video_dict
 from app.utils.clock import utc_now
@@ -313,5 +313,5 @@ def admin_remove_video(
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
     if was_live:
-        tell_owner(db, background_tasks, p, video_removed(str(p.name)))
+        mail_owner_after(db, background_tasks, p, video_removed(str(p.name)))
     return owner_video_view(p)

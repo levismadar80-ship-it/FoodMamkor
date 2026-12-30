@@ -56,7 +56,11 @@ from app.services.producer_approval import (
     _persist_approval,
     assert_slug_decided,
 )
-from app.services.owner_notices import tell_owner, verified_given, verified_removed
+from app.services.owner_notices import (
+    mail_owner_after,
+    verified_given,
+    verified_removed,
+)
 from app.services.producer_listing import is_live_owner_row
 from app.services.producer_queries import attach_badge_fields, get_producer_or_404
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -511,7 +515,7 @@ def grant_verified(
     if first_time:
         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
         shown = is_live_owner_row(producer) and _verified_shows(producer)
-        tell_owner(
+        mail_owner_after(
             db,
             background_tasks,
             producer,
@@ -542,7 +546,9 @@ def revoke_verified(
     producer.verification_doc_type = None  # type: ignore[assignment]
     db.commit()
     if had_badge:
-        tell_owner(db, background_tasks, producer, verified_removed(str(producer.name)))
+        mail_owner_after(
+            db, background_tasks, producer, verified_removed(str(producer.name))
+        )
     return {"detail": "תג מאומת הוסר"}
 
 

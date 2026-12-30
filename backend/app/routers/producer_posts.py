@@ -33,7 +33,7 @@ from app.rate_limit import limiter
 from app.schemas.producer_posts import OwnerPostOut, ProducerPostCreate, ProducerPostOut
 import app.services.approved_edit_moderation as moderation
 from app.services.image_ownership import assert_own_upload
-from app.services.owner_notices import post_removed, tell_owner
+from app.services.owner_notices import post_removed, mail_owner_after
 from app.services.producer_posts import (
     fire_new_post_alert,
     live_post_count,
@@ -221,5 +221,5 @@ def admin_delete_post(
     db.commit()
     if was_live:
         producer = get_producer_or_404(db, producer_id)
-        tell_owner(db, background_tasks, producer, mail)
+        mail_owner_after(db, background_tasks, producer, mail)
     return {"detail": "deleted"}

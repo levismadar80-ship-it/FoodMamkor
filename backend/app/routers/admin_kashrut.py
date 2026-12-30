@@ -49,7 +49,7 @@ from app.services.owner_notices import (
     certificate_rejected,
     certificate_removed,
     kashrut_removed,
-    tell_owner,
+    mail_owner_after,
 )
 from app.services.producer_listing import is_live_owner_row
 from app.services.trust_tier import (
@@ -216,7 +216,7 @@ def _tell_owner_approved(
             req.expires_on,  # type: ignore[arg-type]
             path if shown else None,
         )
-        tell_owner(db, background_tasks, producer, mail)
+        mail_owner_after(db, background_tasks, producer, mail)
         return
     # «מי משגיח» has no wording of its own yet, and the kashrut one is untrue.
     email = None if code in STANDALONE_CODES else owner_email(db, producer.id)
@@ -377,7 +377,7 @@ def reject_kashrut_request(
     code = str(req.badge_code)
     if code in CERT_BADGE_CODES:
         mail = certificate_rejected(str(producer.name), code, body.notes)
-        tell_owner(db, background_tasks, producer, mail)
+        mail_owner_after(db, background_tasks, producer, mail)
     # MEH-4159: «מי משגיח» has no rejection mail of its own yet; the kashrut
     # one would tell the owner her kashrut certificate was refused.
     elif owner and owner.email and code not in STANDALONE_CODES:
@@ -478,7 +478,7 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
                 name, code, bool(set(shown_after) & VALID_BADGE_CODES), body.notes
             )
         )
-        tell_owner(db, background_tasks, producer, mail)
+        mail_owner_after(db, background_tasks, producer, mail)
     return {"detail": "התג בוטל"}
 
 
