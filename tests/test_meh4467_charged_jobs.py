@@ -128,9 +128,9 @@ def _leave(db, who, monkeypatch):
 
 
 def _bills(db, who, monkeypatch):
-    return billing_bills._each(db, [uuid4()], fails) or billing_bills._each(
-        db, ["not an id"], fails
-    )
+    return billing_bills._for_each_bill(
+        db, [uuid4()], fails
+    ) or billing_bills._for_each_bill(db, ["not an id"], fails)
 
 
 def _open(db, who, monkeypatch):
@@ -239,7 +239,7 @@ def test_a_bill_or_a_link_that_fails_is_reported_by_its_name(
     reported,
     monkeypatch,
 ):
-    assert billing_bills._each(db, [bill.id], fails) == 0
+    assert billing_bills._for_each_bill(db, [bill.id], fails) == 0
     bill.status, bill.provider = "cancelled", "fake"
     bill.pay_url, bill.provider_ref = "https://a", "L-1"
     db.commit()
