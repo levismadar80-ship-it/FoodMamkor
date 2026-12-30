@@ -229,13 +229,15 @@ class TestDestroyImage:
     def test_every_picture_the_site_names_is_protected(self):
         """Reads the source: a picture's address is data, nothing runs it."""
         frontend = Path(__file__).resolve().parent.parent / "frontend"
-        named = {
-            m.group(1)
+        sources = [
+            path.read_text(encoding="utf-8")
             for folder in ("app", "components", "lib", "messages")
             for path in (frontend / folder).rglob("*")
             if path.is_file() and path.suffix in {".js", ".jsx", ".ts", ".tsx", ".json"}
-            for m in _SITE_PICTURE.finditer(path.read_text(encoding="utf-8"))
-        }
+        ]
+        named = {m.group(1) for s in sources for m in _SITE_PICTURE.finditer(s)}
+        # An uploaded photo only the code shows is taken down after 30 days (MEH-4225).
+        assert not [s for s in sources if re.search(r"/photos/[0-9a-f]{8,}/", s)]
         assert "home/hero-produce" in named  # control: the search finds pictures
         assert [
             p for p in sorted(named) if not p.startswith(cloudinary_utils.SITE_PICTURES)
