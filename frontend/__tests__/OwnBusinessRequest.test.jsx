@@ -191,7 +191,7 @@ describe("OwnBusinessRequestClient", () => {
     fill();
     fireEvent.click(screen.getByTestId("own-request-submit"));
     expect(await screen.findByText("the server's sentence")).toBeInTheDocument();
-    const field = document.querySelector('[data-channel="instagram"]');
+    const field = screen.getByRole("textbox", { name: /field_instagram/ });
     expect(field).toBeInvalid();
     expect(field).toHaveFocus();
     expect(screen.queryByTestId("own-request-error")).toBeNull();
