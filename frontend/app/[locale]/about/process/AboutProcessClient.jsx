@@ -27,6 +27,8 @@ import { useTranslations } from "next-intl";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
+import { catInk } from "@/lib/category-ink";
+import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
@@ -42,31 +44,47 @@ const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand").slice(0, S
 const EXAMPLE_DATE = "5.6.2026";
 
 const EVERYONE = [1, 2, 3];
+// `slug`: the category's own icon and colour (lib/category-registry.js).
 const CATS_A = [
   // MEH-927: "meat_fish" split into "meat" + "fish" (both license-required).
-  "meat",
-  "fish",
-  "dairy",
-  "bread",
-  "prepared",
-  "fermented",
-  "drinks",
-  "chocolate",
-  "honey",
+  { key: "meat", slug: "meat" },
+  { key: "fish", slug: "fish" },
+  { key: "dairy", slug: "dairy" },
+  { key: "bread", slug: "bread" },
+  { key: "prepared", slug: "prepared" },
+  { key: "fermented", slug: "ferments" },
+  { key: "drinks", slug: "drinks" },
+  { key: "chocolate", slug: "chocolate" },
+  { key: "honey", slug: "honey" },
 ];
 // declared-only categories have no מאומת path; declare-line categories show the
 // extra "מוצהר: …" sub-line under the doc cell.
 const CATS_B = [
-  { key: "vegetables", declare: true },
-  { key: "fruits", declare: true },
-  { key: "oils" },
-  { key: "spices" },
-  { key: "soaps" },
-  { key: "creams" },
+  { key: "vegetables", slug: "veg", declare: true },
+  { key: "fruits", slug: "fruit", declare: true },
+  { key: "oils", slug: "oil" },
+  { key: "spices", slug: "spices" },
+  { key: "soaps", slug: "care" },
+  { key: "creams", slug: "cosmetics" },
   // MEH-927: "herbal" (תכשירי צמחים) category merged into צמחי מרפא ותוספים;
   // its license-matrix row removed in lockstep.
-  { key: "candles", declaredOnly: true },
+  { key: "candles", slug: "candles", declaredOnly: true },
 ];
+
+/** A category's name with its icon, as on /categories. @param {{ slug: string, children: import("react").ReactNode }} props */
+function CategoryWithIcon({ slug, children }) {
+  const { glyph: Glyph } = resolveCategoryGlyph(slug);
+  const style = CATEGORY_STYLES[slug];
+  return (
+    <span className="flex items-center gap-2">
+      {/* The colour on a wrapper: some glyphs take no style of their own. */}
+      <span className="cat-ink shrink-0" style={catInk(style?.textColor ?? style?.color)}>
+        <Glyph className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
 
 export default function AboutProcessClient() {
   const t = useTranslations("process");
@@ -80,7 +98,7 @@ export default function AboutProcessClient() {
   // usage-level fix already applied twice (MEH-2025/#2825, MEH-2032/#2909):
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
   // background since the chip is now fully opaque.
-  const VerifiedTag = () => (
+  const verifiedTag = (
     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
@@ -268,27 +286,19 @@ export default function AboutProcessClient() {
                 })}
               </p>
             </div>
-            {/* MEH-3114: below md, name + tag share one line and the document
-                line spans under them (was three stacked lines per row). */}
-            <div className="border-t border-border">
-              {CATS_A.map((key) => (
-                <div
-                  key={key}
-                  data-testid="process-matrix-row"
-                  className="grid grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
-                >
-                  <div className="font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
-                    {t(`matrix.catA.${key}`)}
-                  </div>
-                  <div>
-                    <VerifiedTag />
-                  </div>
-                  <div className="col-span-2 md:col-span-1 font-body-md text-sm leading-snug text-fg-muted">
-                    {t("matrix.groupA_doc")}
-                  </div>
-                </div>
-              ))}
+            {/* The tag and the document are the same for all of these, so they
+                are said once, above the names (Sapir 29/12, COPY_STYLE.md §7). */}
+            <div data-testid="process-matrix-a-rule" className="flex flex-wrap items-center gap-3 border-y border-border py-3">
+              {verifiedTag}
+              <span className="font-body-md text-sm leading-snug text-fg-muted">{t("matrix.groupA_doc")}</span>
             </div>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-3 py-4 md:grid-cols-3">
+              {CATS_A.map(({ key, slug }) => (
+                <li key={key} data-testid="process-matrix-row" className="font-headline-md font-bold text-lg leading-tight text-text">
+                  <CategoryWithIcon slug={slug}>{t(`matrix.catA.${key}`)}</CategoryWithIcon>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* GROUP B — exempt */}
@@ -305,14 +315,14 @@ export default function AboutProcessClient() {
               </p>
             </div>
             <div className="border-t border-border">
-              {CATS_B.map(({ key, declare, declaredOnly }) => (
+              {CATS_B.map(({ key, slug, declare, declaredOnly }) => (
                 <div
                   key={key}
                   data-testid="process-matrix-row"
-                  className="grid grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
+                  className="flex flex-wrap items-center md:grid md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
                 >
-                  <div className="font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
-                    {t(`matrix.catB.${key}.label`)}
+                  <div className="grow basis-0 min-w-min font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
+                    <CategoryWithIcon slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryWithIcon>
                   </div>
                   <div className="flex items-center flex-wrap gap-2">
                     <DeclaredTag />
@@ -325,7 +335,7 @@ export default function AboutProcessClient() {
                       </>
                     )}
                   </div>
-                  <div className="col-span-2 md:col-span-1 font-body-md text-sm leading-snug text-fg-muted">
+                  <div className="basis-full font-body-md text-sm leading-snug text-fg-muted">
                     {declaredOnly ? (
                       t(`matrix.catB.${key}.note`)
                     ) : (
