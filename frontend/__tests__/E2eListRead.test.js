@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const info = { timeout: 45_000, annotations: [], setTimeout: vi.fn((ms) => void (info.timeout = ms)) };
 vi.mock("@playwright/test", () => ({ test: { info: () => info } }));
 
-const { readList } = await import("../e2e/flows/_list-read");
+const { readList, waitOutRefusals } = await import("../e2e/flows/_list-read");
 
 const res = (status, headers = {}) => ({ status: () => status, headers: () => headers });
 
@@ -56,5 +56,36 @@ describe("readList", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect((await read).status()).toBe(200);
     expect(info.timeout).toBe(0);
+  });
+});
+
+describe("waitOutRefusals", () => {
+  it("makes a plain get wait and ask again, with its options", async () => {
+    const request = requestOf(res(429, { "retry-after": "10" }), res(200));
+    const { get } = request;
+    waitOutRefusals(request);
+    const read = request.get("/api/events", { maxRedirects: 0 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await read).status()).toBe(200);
+    expect(get.mock.calls).toEqual([["/api/events", { maxRedirects: 0 }], ["/api/events", { maxRedirects: 0 }]]);
+    expect(info.timeout).toBe(55_000);
+  });
+
+  it("returns any other answer on the first try", async () => {
+    const request = requestOf(res(500), res(200));
+    waitOutRefusals(request);
+    expect((await request.get("/api/events")).status()).toBe(500);
+  });
+
+  it("does not wait twice over: called again, or read through readList", async () => {
+    const refused = Array.from({ length: 20 }, () => res(429, { "retry-after": "1" }));
+    const request = requestOf(...refused);
+    const { get } = request;
+    waitOutRefusals(request);
+    waitOutRefusals(request);
+    const read = readList(request, "/api/producers");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect((await read).status()).toBe(429);
+    expect(get).toHaveBeenCalledTimes(4);
   });
 });
