@@ -105,11 +105,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
 | Icon button on a photo (heart, share) | `ui/overlay-icon-button.js` | — |
-| Icon + word in equal columns on a plain card, not a photo (the /map picked card's Waze, Google, WhatsApp / call, heart) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
+| Icon + word in equal columns on a plain card, not a photo (the /map picked card) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
 | «להמשיך עם Google», our own Google button, every Google sign-in | `ui/GoogleButton.jsx` | — |
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
+| «שיתוף פרטי האיסוף» | `ui/ShareCodeButton.jsx` | — |
 | «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it), a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
-| Cancelled, and the buyer may already have paid: whom to ask about the money, an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
+| Cancelled, and the buyer may already have paid: whom to ask about the money | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
 | A clock time on a 24-hour clock (hour + minute selects), every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
 | A calendar date («YYYY-MM-DD»), every owner/admin date field: a button that opens a month calendar (React DayPicker) in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | Type the six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
