@@ -369,6 +369,13 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
   on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
   skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
   green.
+- **After the fix merged.** Staging's own run takes about 35 minutes. Since
+  30/12/2026 (Sapir's card «כן, לבדוק מראש») PRs are tested in that time:
+  `Staging health` is `pending` while a newer staging run is going with no failed
+  job, and the queue takes such a PR. A batch reads `pending`, never `failure`, on
+  a red staging, so it waits and is not thrown out. Only `success` merges
+  (`merge_conditions`). On a red staging with no such run, PRs stay outside: a
+  batch would fail on staging's own fault.
 - **The queue itself is down** (Mergify outage). The owner sets the ruleset to
   Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
   the ruleset goes back to Active the same hour.
@@ -1078,10 +1085,10 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 |---|---|---|
 | Runner | `ubuntu-latest` | `self-hosted` (the runner on Sapir's PC) |
 | E2E on a PR | by paths or `run-e2e`, 4 shards | only with `run-e2e`, 2 shards |
-| E2E on push to staging | yes, 2 shards | none |
+| E2E on push to staging | the main paths, 1 shard; the whole suite, 3 shards, while staging is not green (MEH-4467) | none |
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
-| WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| WebKit core, blocking (MEH-3153) | nightly + every `run-e2e` PR; after a push to staging only the main paths (MEH-4467) | every `run-e2e` PR only |
 | Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 pytest shards, 4 vitest shards | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
