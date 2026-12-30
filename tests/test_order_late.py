@@ -5,7 +5,7 @@ length and the first hour; a second delay keeps the first and tells the buyer
 again; an earlier hour, the same hour, another day, a waiting, ready or closed
 order, a parcel and a day order with no hour are refused; «מוכנה» still goes
 out after the old window ended; no-show waits for the new hour; staff can,
-another business cannot; a guest is owed no email.
+another business cannot; a guest is told by WhatsApp (MEH-4467).
 """
 
 from datetime import datetime, time, timedelta
@@ -32,6 +32,7 @@ from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     stored_order,
 )
 from tests.conftest import auth_header, make_user
+from tests.test_meh3296_order_notifications import Wire
 from tests.test_producer_staff import _staff, mails  # noqa: F401 — fixture
 
 
@@ -66,7 +67,7 @@ def _notices(db, order):
         db.query(ProductOrderNotification)
         .filter(
             ProductOrderNotification.order_id == order.id,
-            ProductOrderNotification.kind == "late_email",
+            ProductOrderNotification.kind == "late",
         )
         .all()
     )
@@ -95,7 +96,7 @@ def test_a_later_hour_moves_the_hand_over_and_keeps_the_slot(client, db, flag_on
         "השעה החדשה: 10:30–11:30, במקום 10:00–11:00"
     )
     assert order_history(db, order.id)[-1]["late"] is True
-    assert [n.channel for n in _notices(db, order)] == ["email"]
+    assert [n.channel for n in _notices(db, order)] == ["whatsapp"]
 
 
 def test_a_second_delay_keeps_the_first_hour_and_tells_the_buyer_again(client, db, flag_on):
@@ -224,11 +225,19 @@ def test_staff_can_and_another_business_cannot(client, db, flag_on, mails):  # n
     assert _late(client, order, "10:30", auth_header(member)).status_code == 200
 
 
-def test_a_guest_is_owed_no_email(client, db, flag_on):
+def test_a_guest_reads_both_hours_by_whatsapp(client, db, flag_on, monkeypatch):
+    wire = Wire(monkeypatch)
     shop = Shop(db)
-    order = _order(db, shop, user_id=None)
+    order = _order(db, shop, user_id=None, idempotency_key="late-guest")
     assert _late(client, order, "10:30", shop.headers).status_code == 200
-    assert _notices(db, order) == []
+    db.expire_all()
+    outbox.dispatch_due(db)
+    ((_, template, _),) = wire.wa
+    assert template.name == "product_order_updated_v1"
+    assert template.update == (
+        "השעה החדשה היא 10:30 עד 11:30, במקום 10:00 עד 11:00"
+    )
+    assert wire.mail == []
 
 
 def test_the_email_names_both_hours(client, db, flag_on):

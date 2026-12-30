@@ -370,6 +370,8 @@ class Registration(UpdatedAt, Base):
     waitlist_offered_at = Column(UtcDateTime, nullable=True)
     # MEH-3312: when the last evening-before reminder went out. NULL = never.
     reminder_sent_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: when she was asked for a review after it took place (once).
+    review_requested_at = Column(UtcDateTime, nullable=True)
     # MEH-4019: this interested visitor was emailed that a date opened (once).
     interest_notified_at = Column(UtcDateTime, nullable=True)
     # MEH-3315: places this sign-up takes (capacity sums it), and whether the

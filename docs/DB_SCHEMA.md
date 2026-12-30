@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -110,12 +110,12 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 62 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 63 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 11 | products |
 | `products` | 60 | catalog_connections, producers |
-| `registrations` | 19 | events, experiences |
+| `registrations` | 20 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
@@ -1944,7 +1944,7 @@
 - `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
 - `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
-- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
+- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order', 'signup')`
 
 **UNIQUE**
 
@@ -2381,7 +2381,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed', 'shipped', 'late', 'edited', 'edited_email')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2549,6 +2549,7 @@
 | `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `guests` | `SMALLINT` | yes |  |  | orders |
 | `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
+| `tracking_number` | `VARCHAR(60)` | yes |  |  | orders |
 | `removed_items` | `JSONB` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
@@ -2778,6 +2779,7 @@
 | `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `waitlist_offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `review_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `interest_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |

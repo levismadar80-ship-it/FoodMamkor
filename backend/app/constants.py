@@ -22,6 +22,11 @@ History:  MEH-530 (creation, 2026-05-15) — producer license-required
 PICKUP_CODE_DIGITS = 4
 PICKUP_CODE_PATTERN = rf"^[0-9]{{{PICKUP_CODE_DIGITS}}}$"
 
+# MEH-4467: a parcel's tracking number, as carriers print it. No dot and no
+# colon, so no link can be written in it. The dashboard's field reads the same
+# (frontend/lib/parcel.js; tests/fixtures/tracking_number_cases.json).
+TRACKING_NUMBER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9 /-]{3,59}$"
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning

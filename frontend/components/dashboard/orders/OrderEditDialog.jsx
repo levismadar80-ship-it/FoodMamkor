@@ -174,7 +174,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
             {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft, products)) })}
           </p>
         )}
-        <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t("no_message")}</p>
+        <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t(order.source === "owner" ? "no_message" : "will_tell")}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>

@@ -33,6 +33,7 @@ from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.models.utc_datetime import as_utc
 from app.services.product_order_actions import lock_order
 from app.services.product_order_handover import agreed_end
+from app.services.product_order_parcel import in_hand
 from app.utils.clock import utc_now
 
 # Said on an order marked «לא הגיע», each of these contests the mark.
@@ -55,7 +56,7 @@ def answer_options(
     if state == "no_show":
         return ("received", "came")
     if state == "handed":
-        return _AFTER_THE_TIME
+        return _AFTER_THE_TIME if in_hand(order, now) else ()
     if state in ("confirmed", "ready"):
         # The business has not marked it, and its time has passed.
         return _AFTER_THE_TIME if now >= as_utc(agreed_end(order)) else ()

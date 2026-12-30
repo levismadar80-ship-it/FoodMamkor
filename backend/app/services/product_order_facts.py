@@ -228,6 +228,7 @@ def order_facts(
     place: str | None = None,
     note: str | None = None,
     words: ModuleType = hebrew,
+    total_line: str | None = None,
 ) -> str:
     """The order as one fact per line: day, hour, pickup or delivery, the
     pickup address when `place` is given, the items, the sum. A fact the order
@@ -245,7 +246,7 @@ def order_facts(
     # No sum once the business marked the order paid (MEH-3962 lets it from
     # «אושרה» on): «לתשלום» would ask for money already taken.
     total = (
-        words.TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        (total_line or words.TOTAL_LINE).format(total=shekels_text(_to_pay(order)))
         if order.paid_at is None
         else ""
     )

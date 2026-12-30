@@ -65,6 +65,17 @@ def test_each_mark_moves_the_order(client, db, flag_on, start, action, end, over
     assert PHONE_STORED not in str(done)
 
 
+def test_a_parcel_leaves_with_its_number_and_gets_another(client, db, flag_on):  # noqa: F811
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop, "confirmed", fulfilment="shipping")
+    preview, _ = _mark(client, token, order, "handed", tracking_number="RR12345IL")
+    assert "on its way" in preview["next_step"]
+    assert _fresh(db, order).tracking_number == "RR12345IL"
+    preview, _ = _mark(client, token, order, "tracking", tracking_number="RR99999IL")
+    assert "No message is sent" in preview["next_step"]
+    assert _fresh(db, order).tracking_number == "RR99999IL"
+
+
 def test_a_no_show_can_be_taken_back(client, db, flag_on):  # noqa: F811
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop, "confirmed", **PAST)
@@ -94,7 +105,7 @@ def test_the_preview_says_who_is_told(client, db, flag_on):  # noqa: F811
         return _ok(_call(client, token, "update_order_status", args))["next_step"]
 
     assert "The customer is told" in step("cancel")
-    assert "review by email" in step("handed")
+    assert "asked for a review a day later" in step("handed")
     order.source = "owner"
     db.commit()
     assert "does not write to the customer" in step("cancel")
@@ -219,7 +230,6 @@ def test_sold_out_previews_each_order_then_does_exactly_that(client, db, flag_on
     )
     assert done["counts"] == {"closed": 1, "asked": 0, "skipped": 1, "changed": 1}
     assert [o["id"] for o in done["orders"]] == [str(only.id), str(mixed.id)]
-    assert "suggest that she writes" in done["note"]
     assert _fresh(db, only).status == "cancelled"
     assert len(_fresh(db, mixed).items) == 1
     assert db.get(Product, bread.id).in_stock is False

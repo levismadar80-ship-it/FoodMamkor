@@ -1,0 +1,18 @@
+{
+  "comment": "MEH-4467: a parcel's tracking number as the business types it. Read by tests/test_order_after_hand_over.py (app/schemas/product_order_buy.py). kept: what is stored, null for none; ok false: refused.",
+  "cases": [
+    { "typed": "RR123456789IL", "ok": true, "kept": "RR123456789IL" },
+    { "typed": "  1Z 999 AA1  0123 ", "ok": true, "kept": "1Z 999 AA1 0123" },
+    { "typed": "12/345-678", "ok": true, "kept": "12/345-678" },
+    { "typed": "1234", "ok": true, "kept": "1234" },
+    { "typed": "", "ok": true, "kept": null },
+    { "typed": "   ", "ok": true, "kept": null },
+    { "typed": "123", "ok": false },
+    { "typed": "-1234", "ok": false },
+    { "typed": "מספר 1234", "ok": false },
+    { "typed": "https://example.com/t", "ok": false },
+    { "typed": "example.com", "ok": false },
+    { "typed": "1234<b>", "ok": false },
+    { "typed": "1234567890123456789012345678901234567890123456789012345678901", "ok": false }
+  ]
+}

@@ -10,8 +10,8 @@ Does NOT: take a line off because it was left out: the caller names only what
           changes, and qty 0 takes a line off. (The dashboard's route takes
           the whole list; an AI app that forgot a line would delete it.)
           Does NOT add a product with add-ons picked: the dashboard does.
-          Does NOT message the customer: neither does the dashboard's edit,
-          and next_step tells the app to say so.
+          Does NOT write the customer's message: edit_order owes it, as for
+          the dashboard's edit.
 Related:  services/mcp_owner_orders.py `_run` (preview, then confirm) ·
           docs/MCP.md «The owner server»
 History:  Created 26/12/2026 (Sapir 26/12: can the AI agents reach everything)
@@ -40,8 +40,12 @@ from app.services.mcp_owner_orders import (
     _CONFIRM,
     _ORDER_ID,
     _WRITE,
+    CUSTOMER_TOLD,
     NOT_TOLD,
+    _access,
     _only,
+    _order_id,
+    _owned_order,
     _run,
     _validated,
     _whole,
@@ -136,6 +140,10 @@ def tool_edit_order_items(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         raise ToolInputError("change_lines names the same line twice")
     # One product and size twice is refused here, before anything is read.
     _validated(OrderEditIn, {"seen": [], "items": _menu_lines(args)})
+    # MEH-4467: the site messages only a customer who ordered on it.
+    access = _access(ctx, "business:write")
+    order = _owned_order(ctx.db, access, _order_id(arguments))
+    own = str(order.source) == "owner"
     return _run(
         ctx,
         arguments,
@@ -144,7 +152,7 @@ def tool_edit_order_items(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         "Change the products in the order",
         _edit_with(args),
         try_first=True,
-        effect=NOT_TOLD,
+        effect=NOT_TOLD if own else CUSTOMER_TOLD,
     )
 
 
@@ -175,8 +183,8 @@ ORDER_EDIT_TOOLS: list[dict[str, Any]] = [
             "another quantity, a line off (qty 0), a product added. Lines you "
             "do not name stay as they are, at the price the customer was "
             "quoted. Read get_order first for the line ids. The preview's "
-            "order_after shows the new lines and total. The customer is not "
-            "messaged. Preview first, then confirm with the token. For a "
+            "order_after shows the new lines and total. The customer of a "
+            "site order is told on WhatsApp. Preview first, then confirm with the token. For a "
             "pending order use propose_order_change."
         ),
         "inputSchema": {

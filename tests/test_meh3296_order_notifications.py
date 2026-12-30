@@ -168,6 +168,7 @@ def test_a_new_order_owes_the_business_a_message_and_a_reminder(
         ("business_reminder", "whatsapp"),
         ("new_order", "email"),
         ("new_order", "whatsapp"),
+        ("received", "whatsapp"),  # MEH-4467: a guest hears it went out
     ]
     reminder = (
         db.query(ProductOrderNotification).filter_by(kind="business_reminder").first()

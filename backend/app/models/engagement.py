@@ -503,9 +503,9 @@ class ProducerReview(UpdatedAt, Base):
         ),
         # MEH-1428: DB-level twin of the Pydantic Literal on `source` — added
         # by revision 3f9a7c2e5d18 alongside the column. MEH-4242 added
-        # 'order' (revision e4b7d2a9c1f3).
+        # 'order' (revision e4b7d2a9c1f3), MEH-4467 'signup' (d6e1a4c8b3f7).
         CheckConstraint(
-            "source IN ('click', 'invite_link', 'order')",
+            "source IN ('click', 'invite_link', 'order', 'signup')",
             name="ck_producer_reviews_source",
         ),
         # MEH-2349: REJECTED is never stored (it is a 422), so only these two.
@@ -559,7 +559,8 @@ class ProducerReview(UpdatedAt, Base):
     # "click" (a WhatsApp/contact click row, the pre-MEH-1428 path) or
     # "invite_link" (a signed "request a review" token, reviews.py guard 3)
     # or, MEH-4242, "order" (an order this business handed over: a product
-    # order or a rescue bag).
+    # order or a rescue bag), or "signup" (a sign-up to its event or workshop
+    # that took place).
     # NOT NULL with a server_default so every pre-existing row reads "click"
     # without a backfill — Expand-only (ADR-007). Alembic revision
     # 3f9a7c2e5d18 (down_revision f5b8d2c7a3e9 — re-pointed 05/09 when the

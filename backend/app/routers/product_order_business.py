@@ -513,7 +513,9 @@ def hand_order_over(  # noqa: PLR0913
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    order = actions.business_hand_over(db, own, _actor(access), body.pickup_code)
+    order = actions.business_hand_over(
+        db, own, _actor(access), body.pickup_code, body.tracking_number
+    )
     return _done(db, response, order, access)
 
 

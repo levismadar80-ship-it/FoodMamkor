@@ -36,6 +36,8 @@ BUYER = {
     "no_show_email": "no_show",
     "late_email": "confirmed",
     "items_removed": "confirmed",
+    "edited_email": "confirmed",
+    "shipped": "handed",
 }
 BUSINESS = {
     "new_order": "pending",
@@ -80,6 +82,10 @@ def _send(db, monkeypatch, kind, **over):
     if kind == "buyer_cant_come":
         over["arrival_cant_at"] = utc_now()  # taken back: not sent (MEH-4467)
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "פיתה", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
         order.handover_start = order.slot_start + timedelta(hours=1)
@@ -155,6 +161,9 @@ def test_the_basket_reminder_keeps_a_quantity_with_its_product():
 
 
 def test_the_owner_page_that_shows_the_email_reads_the_hours_in_order(db):
-    first = customer_messages(db, Shop(db).producer)[0]
-    assert first["kind"] == "received"
+    [first] = [
+        row
+        for row in customer_messages(db, Shop(db).producer)
+        if (row["kind"], row["channel"]) == ("received", "email")
+    ]
     assert "10:00\u200e–\u200e12:00" in first["text"]

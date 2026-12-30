@@ -58,6 +58,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "ready": ("ready",),
     "ready_email": ("ready",),
     # MEH-4035: packed (or closed) before it went out: «מוכנה» is the news.
+    "late": ("confirmed",),
     "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
     # MEH-4467: cancelled before it went out, and that news goes instead.
@@ -65,9 +66,15 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "buyer_thanks": ("handed",),  # MEH-4867
     # MEH-4467: cancelled before it went out, and that news goes instead.
     "items_removed": ("confirmed", "ready"),
+    "edited": ("confirmed", "ready"),
+    "edited_email": ("confirmed", "ready"),
+    # MEH-4467: the hand-over was undone before it went out.
+    "shipped": ("handed",),
 }
+# MEH-4467: what is in the order or what it costs changed.
+_CONTENTS = ("items_removed", "edited", "edited_email")
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
-_SLOT_BOUND = ("ready", "ready_email", "late_email")
+_SLOT_BOUND = ("ready", "ready_email", "late", "late_email")
 # MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
 _ANSWER_BOUND = ("change_proposed", "change_email")
 
@@ -100,6 +107,14 @@ def _reminder_still_due(kind: str, order: ProductOrder, now: datetime) -> bool:
     return str(order.status) == "confirmed" and bool(order.slot_start > now)
 
 
+def _change_is_news(kind: str, order: ProductOrder, open_: bool) -> bool:
+    # A parcel or a delivery on its way: she did not see the change yet.
+    on_its_way = str(order.status) == "handed" and str(order.fulfilment) != "pickup"
+    # Nothing came off any more: the business put it back before the send.
+    put_back = kind == "items_removed" and not order.removed_items
+    return (open_ or on_its_way) and not put_back
+
+
 def still_relevant(
     row: ProductOrderNotification, order: ProductOrder, now: datetime
 ) -> bool:
@@ -113,6 +128,8 @@ def still_relevant(
         return str(order.status) not in ("cancelled", "declined", "expired")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        if row.kind in _CONTENTS:
+            in_state = _change_is_news(str(row.kind), order, in_state)
         if row.kind == "buyer_thanks":
             # MEH-4867: erased with her account before it went out
             in_state = in_state and order.thanked_at is not None

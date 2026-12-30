@@ -33,6 +33,7 @@ def test_the_owner_sees_every_message_in_order(client, db, flag_on):
     assert res.headers["cache-control"] == "no-store"
     rows = res.json()["messages"]
     assert [(r["kind"], r["channel"]) for r in rows] == [
+        ("received", "whatsapp"),  # MEH-4467: a buyer with no email on file
         ("received", "email"),  # MEH-4066
         ("confirmed", "whatsapp"),
         ("confirmed_email", "email"),  # MEH-4467
@@ -40,10 +41,20 @@ def test_the_owner_sees_every_message_in_order(client, db, flag_on):
         ("day_of", "whatsapp"),  # MEH-4772
         ("ready", "whatsapp"),  # MEH-4113
         ("change_proposed", "whatsapp"),
+        ("late", "whatsapp"),  # MEH-4467, and the next two
+        ("items_removed", "whatsapp"),
+        ("edited", "whatsapp"),
         ("closed", "whatsapp"),
         # MEH-4345: ready_email / closed_email are a WhatsApp fallback, not listed
+        ("review_request", "whatsapp"),  # MEH-4467: a buyer with no email on file
         ("review_request", "email"),
     ]
+
+
+def test_a_business_that_ships_sees_the_parcel_message_too(client, db, flag_on):
+    shop = Shop(db, shipping_enabled=True, shipping_fee_agorot=0)
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert "יצאה לדרך" in rows["shipped"]
 
 
 def test_every_message_is_filled_in_with_this_business(client, db, flag_on):

@@ -4,13 +4,15 @@
 /**
  * Module:   OrderLate
  * Purpose:  «מתעכבים?» beside the hour of a confirmed order: pick how late,
- *           read the new hour, save it; then a ready WhatsApp text to send.
+ *           read the new hour, save it. The site tells the customer; for an
+ *           order the business added itself, a ready WhatsApp text to send.
  * Touches:  lib/order-late.js (the save).
- * Does NOT: send anything itself. The server emails a buyer with an account;
- *           the business sends the WhatsApp from its own phone.
+ * Does NOT: send anything itself: the server does, and the business sends its
+ *           own WhatsApp from its own phone.
  * Related:  OrderCard.jsx (draws it), OrderEditDialog.jsx and
  *           OrderEditResult.jsx (the same shape for the products)
- * History:  MEH-4035 (creation; Sapir 27/12/2026: beside the hour)
+ * History:  MEH-4035 (creation; Sapir 27/12/2026: beside the hour); MEH-4467
+ *           (the site tells a customer who ordered on it, 29/12/2026)
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -86,10 +88,12 @@ function LateDialog({ order: live, onClose, onDone }) {
   );
 }
 
-/** The new hour, and the text to send. @param {{ before: any, order: any, onClose: () => void }} props */
+/** The new hour, and who tells the customer. @param {{ before: any, order: any, onClose: () => void }} props */
 function LateResult({ before, order, onClose }) {
   const t = useTranslations("dashboard.producer.orders.late");
   const tDash = useTranslations("dashboard.producer");
+  const tOrders = useTranslations("dashboard.producer.orders");
+  const own = order.source === "owner";
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => box.current?.focus(), []);
   // As the order page and the email say it: the first hour, not the last one.
@@ -98,7 +102,8 @@ function LateResult({ before, order, onClose }) {
   return (
     <div ref={box} tabIndex={-1} className="w-full space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="order-late-result">
       <p className="font-semibold">{t("new_hour", { now, was })}</p>
-      {order.customer_phone && (
+      {!own && order.customer_phone && <p>{tOrders("site_tells")}</p>}
+      {own && order.customer_phone && (
         <ShareMessageActions text={t("message", { name: replyName(order.customer_name), now, was })} phone={order.customer_phone} testIdPrefix="order-late-tell" />
       )}
       <Button type="button" variant="text" size="sm" className="-mx-2 -mb-2 !px-2" onClick={onClose} data-testid="order-late-result-close">{tDash("whats_new.card_close")}</Button>

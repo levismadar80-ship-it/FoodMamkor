@@ -18,6 +18,7 @@
 
 import { parseNaiveUtc } from "@/lib/dates";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
+import { statusWord } from "@/lib/parcel"; // MEH-4467
 
 /** An order in one of these is over: nothing more will happen to it. */
 export const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
@@ -69,7 +70,7 @@ function orderRow(o) {
   return {
     kind: "order", id: o.id, href: `/order/${o.id}`, business: o.producer_name,
     what: orderWhat(o.items), image: o.producer_image_url ?? null,
-    status: o.status, when: at, sortAt: at.getTime(), active,
+    status: statusWord(o), when: at, sortAt: at.getTime(), active,
   };
 }
 

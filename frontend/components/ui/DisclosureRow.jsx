@@ -15,7 +15,7 @@
  *           components/producer/WhatsNewUpdates.jsx (months).
  * History:  survey 23/12/2026 topic 8 (creation: the second screen with the
  *           same row, MEH-3612, rule of two); Refs MEH-2827 (the shorter
- *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`).
+ *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`, `row`).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
 
@@ -38,6 +38,13 @@ const LOOK = {
     summary: "w-fit gap-1.5 text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
     body: "read-lines pt-1 text-base leading-relaxed text-text/90",
   },
+  /** A row of a card's list with an icon, like the plain rows beside it
+      (quiet-row-button.js); the card draws the lines. */
+  row: {
+    box: "",
+    summary: "gap-3 py-2 text-base font-medium text-text hover:text-primary transition focus-ring",
+    body: "space-y-1 pb-3 ps-8",
+  },
   /** One small centred line across the page (PolicyNotice). */
   strip: {
     box: "text-sm text-center",
@@ -50,14 +57,15 @@ const LOOK = {
  * `className` places the row in its list (which borders it drops).
  * `defaultOpen` is the first state only; the tap decides from there.
  *
- * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "strip", testId?: string, className?: string, defaultOpen?: boolean }} props
+ * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "row" | "strip", icon?: import("react").ReactNode, testId?: string, className?: string, defaultOpen?: boolean }} props
  */
-export default function DisclosureRow({ label, sub, children, look = "list", testId, className = "", defaultOpen = false }) {
+export default function DisclosureRow({ label, sub, children, look = "list", icon = null, testId, className = "", defaultOpen = false }) {
   const cls = LOOK[look];
   return (
     <details open={defaultOpen} data-testid={testId} className={`group ${cls.box} ${className}`}>
-      <summary className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
-        <span className="min-w-0">
+      <summary className={`flex items-center cursor-pointer list-none [&::-webkit-details-marker]:hidden ${look === "row" ? "min-h-12" : "min-h-touch font-semibold"} ${cls.summary}`}>
+        {icon}
+        <span className={look === "row" ? "min-w-0 flex-1" : "min-w-0"}>
           <span className="block">{label}</span>
           {sub ? <span className="block text-sm font-normal text-fg-muted">{sub}</span> : null}
         </span>
