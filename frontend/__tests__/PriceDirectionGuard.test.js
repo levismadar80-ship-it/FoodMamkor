@@ -30,6 +30,8 @@ export function forcedLtrPrices(src) {
   // Every hit needs one of these in the text. Parsing only such files keeps the
   // whole-tree check far from the 5 s limit on a busy machine.
   if (!/["']ltr["']|<bdi|2068|\u2068/.test(src)) return [];
+  // And one of these, or there is no price to find (`price` also covers t("…price…")).
+  if (!/price|formatAgorot|shekels|currencySymbol|worth|amount/i.test(src)) return [];
   const ast = parse(src, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true });
   const hits = [];
   traverse(ast, {
@@ -69,10 +71,12 @@ export function forcedLtrPrices(src) {
           if (n.callee.name === "t" && a0?.type === "StringLiteral" && /price/.test(a0.value)) price = true;
         };
         look(x);
-        child.traverse({ CallExpression: (c) => look(c.node) });
+        child.traverse({ CallExpression: (c) => look(c.node), noScope: true });
       }
       if (price) hits.push(op.loc?.start.line);
     },
+    // Names are matched as written, so the scope tables (most of the time) are not built.
+    noScope: true,
   });
   return hits;
 }
