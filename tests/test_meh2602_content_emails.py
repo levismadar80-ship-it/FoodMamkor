@@ -153,6 +153,83 @@ def test_kashrut_approval_mails_the_owner_with_the_expiry(client, db, sent):
     assert expires.strftime("%d.%m.%Y") in sent[0][2]
 
 
+GRANT = {
+    "badge_code": "rabanut",
+    "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+}
+
+
+def _grant(db, client, producer, **over):
+    admin = auth_header(make_user(db, role="admin"))
+    soon = (israel_today() + timedelta(days=60)).isoformat()
+    return client.post(
+        f"/admin/producers/{producer.id}/kashrut",
+        json={**GRANT, "expires_on": soon, **over},
+        headers=admin,
+    )
+
+
+def test_a_certificate_the_team_attached_mails_the_owner(client, db, sent):
+    """MEH-4467: the same badge through the other door told nobody."""
+    producer, owner = _owned_producer(db)
+    r = _grant(db, client, producer)
+    assert r.status_code == 201, r.text
+    assert [(s[0], s[1]) for s in sent] == [(owner.email, "מהמקור: תעודת הכשרות אושרה")]
+
+
+@pytest.mark.parametrize("case", ["no owner account", "certificate badge"])
+def test_an_attached_certificate_that_mails_nobody(client, db, sent, case):
+    if case == "no owner account":
+        r = _grant(db, client, make_producer(db, name="עסק בלי חשבון"))
+    else:  # MEH-4159: its own mail waits for wording; this one says «כשרות»
+        r = _grant(db, client, _owned_producer(db)[0], badge_code="organic-certified")
+    assert r.status_code == 201, r.text
+    assert sent == []
+
+
+def _approve_recipe(db, client, producer):
+    admin = auth_header(make_user(db, role="admin"))
+    recipe = _recipe(db, producer)
+    return client.post(f"/admin/recipes/{recipe.id}/approve", headers=admin)
+
+
+def _approve_kashrut(db, client, producer):
+    admin = auth_header(make_user(db, role="admin"))
+    soon = (israel_today() + timedelta(days=60)).isoformat()
+    url = f"/admin/kashrut/{_kashrut_request(db, producer).id}/approve"
+    return client.post(url, json={"expires_on": soon}, headers=admin)
+
+
+def _approve_video(db, client, producer):
+    admin = auth_header(make_user(db, role="admin"))
+    producer.video_pending_provider = "youtube"
+    producer.video_pending_id = "dQw4w9WgXcQ"
+    db.commit()
+    seen = {"provider": "youtube", "id": "dQw4w9WgXcQ"}
+    url = f"/admin/producers/{producer.id}/video/approve"
+    return client.post(url, json=seen, headers=admin)
+
+
+@pytest.mark.parametrize("approve", [_approve_recipe, _approve_kashrut, _approve_video])
+@pytest.mark.parametrize("status", ["approved", "pending", "inactive"])
+def test_an_approval_says_showing_only_when_customers_can_see_it(
+    client, db, sent, approve, status
+):
+    """MEH-4467: a business still waiting, or paused, was told that its recipe
+    is showing now, with a link to a page that does not open."""
+    producer, _ = _owned_producer(db)
+    producer.status = status
+    db.commit()
+    r = approve(db, client, producer)
+    assert r.status_code == 200, r.text
+    ((_, subject, body),) = sent
+    assert "אושר" in subject
+    public = status == "approved"
+    assert ("מופיע עכשיו" in body, "maafiyat-hasade" in body) == (public, public)
+    assert ("פורסם" in subject) == (public and approve is _approve_recipe)
+    assert ("/producer/dashboard" in body) == (not public)
+
+
 def test_kashrut_rejection_mails_the_notes(client, db, sent):
     producer, owner = _owned_producer(db)
     req = _kashrut_request(db, producer)
@@ -239,7 +316,9 @@ def test_owner_written_names_never_break_the_subject_line(monkeypatch):
     monkeypatch.setattr(
         cn,
         "send_email",
-        lambda to, subject, body, test_cause=False, kind=None, headers=None: sent.append(subject),
+        lambda to, subject, body, test_cause=False, kind=None, headers=None: (
+            sent.append(subject)
+        ),
     )
     cn.notify_recipe_approved("o@sample.co.il", "עוגה\r\nBcc: x@evil.test", "/x")
     cn.notify_owner_new_review("o@sample.co.il", "מאפייה\nשנייה", 5, "/p/x")
