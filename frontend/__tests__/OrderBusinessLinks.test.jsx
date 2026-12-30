@@ -1,8 +1,9 @@
 /**
  * MEH-3755 — the order page's business block: the name links to the business
  * page, the contact button uses the business's own channel, and a pickup
- * order gets Waze / Google Maps for its address. A business whose page cannot
- * be read shows no block (the nav links stay, they come from the order).
+ * order gets Waze / Google Maps beside its address (the hand-over card). A
+ * business whose page cannot be read shows no block (the nav links stay, they
+ * come from the order).
  * Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -90,31 +91,11 @@ describe("OrderBusinessLinks", () => {
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 
-  it("a pickup address gets Waze and Google Maps links to that address", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
-    show({ pickupAddress: "הנשיא 5, זכרון יעקב" });
-    const nav = await screen.findByTestId("order-nav");
-    const hrefs = [...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    const q = encodeURIComponent("הנשיא 5, זכרון יעקב");
-    expect(hrefs).toEqual([
-      `https://waze.com/ul?q=${q}&navigate=yes`,
-      `https://www.google.com/maps/search/?api=1&query=${q}`,
-    ]);
-  });
-
-  it("no pickup address (delivery, or not confirmed yet) → no nav links", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
-    show({ pickupAddress: null });
-    await screen.findByTestId("order-business-link");
-    expect(screen.queryByTestId("order-nav")).toBeNull();
-  });
-
-  it("the business page cannot be read (404) → no business block, the nav links stay", async () => {
+  it("the business page cannot be read (404) → no business block", async () => {
     vi.mocked(api.get).mockImplementation(async () => { throw Object.assign(new Error("404"), { response: { status: 404 } }); });
-    show({ pickupAddress: "הנשיא 5, זכרון יעקב" });
+    show({});
     await settled();
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
-    expect(screen.getByTestId("order-nav")).toBeTruthy();
     expect(screen.queryByTestId("order-business")).toBeNull();
   });
 
@@ -137,8 +118,8 @@ describe("the order page offers navigation only for an agreed pickup at a verifi
     producer_name: "המאפייה של רותי", pickup_address: "הנשיא 5, זכרון יעקב", phone_masked: "••••67",
     pickup_code: null, can_cancel: true,
   };
-  const page = (over) => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
+  const page = (over, read = async () => ({ data: business() })) => {
+    vi.mocked(api.get).mockImplementation(read);
     return render(
       <SWRConfig value={{ provider: () => new Map() }}>
         <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -147,6 +128,25 @@ describe("the order page offers navigation only for an agreed pickup at a verifi
       </SWRConfig>,
     );
   };
+
+  it("Waze and Google Maps open that address, in the card that names it", async () => {
+    page({ pickup_navigation_address: "הנשיא 5, זכרון יעקב" });
+    await screen.findByTestId("order-business");
+    const nav = screen.getByTestId("order-nav");
+    expect(screen.getByTestId("order-handover").contains(nav)).toBe(true);
+    const q = encodeURIComponent("הנשיא 5, זכרון יעקב");
+    expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      `https://waze.com/ul?q=${q}&navigate=yes`,
+      `https://www.google.com/maps/search/?api=1&query=${q}`,
+    ]);
+  });
+
+  it("the business page cannot be read (404): the navigation stays", async () => {
+    page({ pickup_navigation_address: "הנשיא 5, זכרון יעקב" }, async () => { throw Object.assign(new Error("404"), { response: { status: 404 } }); });
+    await settled();
+    expect(screen.getByTestId("order-nav")).toBeTruthy();
+    expect(screen.queryByTestId("order-business-link")).toBeNull();
+  });
 
   it("ready pickup: the business block and navigation to the verified street", async () => {
     page({ status: "ready", pickup_navigation_address: "הנשיא 5, זכרון יעקב" });
