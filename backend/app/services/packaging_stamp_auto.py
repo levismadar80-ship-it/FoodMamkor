@@ -148,12 +148,15 @@ def auto_review_stamp(
             )
             if updated:
                 product = db.query(Product).filter(Product.id == product_id).first()
-                name = getattr(product, "name", "") if product else ""
-                admin_digest.defer_in(
-                    db,
-                    admin_digest.AUTO,
-                    f"חותמת כשרות על אריזה: {name} ({supervisor})",
-                )
+                business = getattr(product, "producer", None)
+                # A test business stays out of the admin's email, as with every
+                # other item that goes up on its own (content_publish.py).
+                if product and business and not business.is_test:
+                    admin_digest.defer_in(
+                        db,
+                        admin_digest.AUTO,
+                        f"חותמת כשרות על אריזה: {product.name} ({supervisor})",
+                    )
             db.commit()
             return bool(updated)
         finally:
