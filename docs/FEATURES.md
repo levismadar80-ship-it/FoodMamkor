@@ -196,7 +196,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name changes the AI did not approve, or of a business with a checked document |
 | `/admin/testimonials` | Customer-praise screenshots waiting for approval (MEH-4271) |
-| `/admin/videos` | Business video review queue (MEH-339) |
+| `/admin/videos` | Videos sent before 30/12/2026 that wait for approval; new ones show at once (MEH-339) |
 | `/admin/category-requests` | New category requests |
 | `/admin/kashrut` | Kashrut certificate review |
 | `/admin/reviews` | Review moderation |
