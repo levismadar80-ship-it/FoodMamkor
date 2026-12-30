@@ -35,7 +35,7 @@ def send_owner_detached_email(
     ]
     body = f"{greeting}\n\n" + "\n\n".join(lines) + "\n\nצוות מהמקור"
     paragraphs = "".join(
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">'
         f"{html_escape(line)}</p>"
         for line in lines
     )

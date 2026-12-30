@@ -237,7 +237,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         else ""
     )
     community = (
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         f'margin:0 0 24px;direction:rtl;">'
         f"{_html_escape(_APPROVED_COMMUNITY_BLOCK)}<br>"
         f'<a href="{_html_escape(invite_url)}" '
@@ -257,7 +257,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         f"{button}\n"
         '<p style="margin:0 0 24px;direction:rtl;">'
         f'<a href="{_html_escape(dashboard_url)}" style="color:{BRAND};'
-        'font-size:15px;text-decoration:underline;direction:rtl;">'
+        'font-size:16px;text-decoration:underline;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_DASHBOARD_LABEL)}</a></p>\n"
         f"{community}\n",
         preheader="החנות שלכם כבר באוויר.",
@@ -347,7 +347,7 @@ def _producer_rejected_html(
     link = _rejected_dashboard_link(dashboard_link)
     reason_block = (
         (
-            f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+            f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
             'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
@@ -358,11 +358,11 @@ def _producer_rejected_html(
     return frame(
         f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
-        + f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        + f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         'margin:0 0 12px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור.</p>\n"
         f"{reason_block}"
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         'margin:0;direction:rtl;">'
         "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
         button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',

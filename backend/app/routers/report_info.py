@@ -99,11 +99,11 @@ def report_producer_info(
     html_body = frame(
         "דיווח על פרטים שגויים",
         f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 8px;">בית עסק: <strong>{name_html}</strong></p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 8px;">בית עסק: <strong>{name_html}</strong></p>
             <p style="color:{MUTED};font-size:13px;line-height:1.7;margin:0 0 4px;">מזהה: {slug_html}</p>
             <p style="color:{MUTED};font-size:13px;line-height:1.7;margin:0 0 20px;">{reply_html}</p>
             <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0;">{message_html}</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0;">{message_html}</p>
         """,
     )
 

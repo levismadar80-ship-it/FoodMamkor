@@ -223,7 +223,7 @@ def _restock_body(product: str, business: str, link: str, words: ModuleType) -> 
 def _restock_html(product: str, business: str, link: str, locale: str) -> str:
     words = notice_words(locale)
     p, b = html_escape(product), html_escape(business)
-    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;"'
     small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         words.RESTOCK_TITLE.format(product=p, business=b),

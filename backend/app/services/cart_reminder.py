@@ -435,7 +435,7 @@ def render_reminder(
         f"{intro}\n\n[{words.CART_BUTTON}]\n{link}\n\n{words.CART_WHY}\n"
         f"{words.CART_STOP}: {stop_url}\n\n{words.SENDER_LINE}\n\n{words.SIGN_OFF}"
     )
-    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;"'
     small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
         f'<a href="{html_escape(stop_url)}" style="color:{MUTED};'
