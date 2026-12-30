@@ -109,7 +109,7 @@ def _email_admin(subject: str, text: str) -> None:
     send_email(settings.admin_email, subject, text, kind="admin_ops_alert")
 
 
-def _send_alert(people: int) -> None:
+def _warn_near_threshold(people: int) -> None:
     report_ops_alert(
         "people-count",
         "threshold",
@@ -155,7 +155,7 @@ def check_people_count() -> int | None:
         return None
     log.info("[PEOPLE-COUNT] %d people", people)
     if people >= WARN_FROM:
-        _send_alert(people)
+        _warn_near_threshold(people)
     return people
 
 
