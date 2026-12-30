@@ -23,7 +23,7 @@ import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import { useTranslations } from "next-intl";
 import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { KashrutGrantSchema } from "@/lib/api-responses";
+import { KashrutGrantSchema } from "@/lib/api-responses-admin";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
