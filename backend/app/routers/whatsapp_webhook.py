@@ -399,10 +399,15 @@ def _process_messages(
 _OPTOUT_KEYWORDS = frozenset({"הסר", "הסרה", "עצור", "stop", "unsubscribe"})
 # MEH-3640: «הסר» now stops every template except a requested code (the send
 # layer checks it), so the reply says exactly that. Sapir approved, 21/11.
+# MEH-4467: it names the orders, because a person who wanted to stop one
+# business's updates did not expect to lose those. Any later message lifts the
+# block for orders only (is_opted_out reads the LATEST one, updates stay off);
+# «הזמנות» is just the word we offer.
 _OPTOUT_CONFIRMATION = (
-    "הפסקנו לשלוח לכם הודעות בוואטסאפ, חוץ מקודי אימות שתבקשו. "
-    "כדי לקבל שוב הודעות, שלחו לנו כאן כל הודעה. "
-    "את העדכונים מבתי עסק ששמרתם מפעילים מחדש בעמוד המועדפים."
+    "הפסקנו לשלוח לכם הודעות בוואטסאפ, גם על הזמנות. "
+    "מעכשיו נשלח רק קודי אימות שתבקשו. "
+    "כדי לקבל שוב הודעות על הזמנות, השיבו «הזמנות». "
+    "עדכונים מבתי עסק אפשר להפעיל שוב באתר, בעמוד «המועדפים שלי»."
 )
 
 
