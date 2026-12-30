@@ -23,9 +23,10 @@ from sqlalchemy.orm import Session
 
 from app.models.engagement import AlertLog
 from app.models.producer_posts import ProducerPost
-from app.models.product_orders import NOT_A_SALE, ProductOrder
+from app.models.product_orders import NOT_A_SALE, ProductOrder, ProductOrderEvent
 from app.schemas.producer_posts import OwnerPostOut, ProducerPostOut
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
+from app.services.search_terms import RARE_BELOW
 from app.utils.clock import utc_now
 
 
@@ -56,9 +57,6 @@ def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
 
 
 _ORDERED_WITHIN = timedelta(days=7)
-# Under five people «how many ordered» points at a person who follows the
-# business (REUSES: the «פחות מ-5» rule of services/search_terms.py).
-MIN_ALERTED_SHOWN = 5
 
 
 def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
@@ -93,6 +91,15 @@ def _orders_of(
         ProductOrder.user_id.in_(user_ids),
         ProductOrder.source == "site",
         ProductOrder.status.notin_(NOT_A_SALE),
+        # The weekly job made it (product_order_create._creator): she did not
+        # order after the alert. `repeat_id` can't tell, her first order has it.
+        ~db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.from_status.is_(None),
+            ProductOrderEvent.actor == "system",
+        )
+        .exists(),
     )
     return [(user_id, created_at) for user_id, created_at in rows]
 
@@ -104,15 +111,16 @@ def _with_results(
     if not sent_to:
         return out
     out.alerted = len(sent_to)
-    if out.alerted >= MIN_ALERTED_SHOWN:
-        out.ordered_after = len(
-            {
-                user_id
-                for user_id, ordered_at in orders
-                if user_id in sent_to
-                and sent_to[user_id] <= ordered_at < sent_to[user_id] + _ORDERED_WITHIN
-            }
-        )
+    ordered = {
+        user_id
+        for user_id, ordered_at in orders
+        if user_id in sent_to
+        and sent_to[user_id] <= ordered_at < sent_to[user_id] + _ORDERED_WITHIN
+    }
+    # The owner sees who orders: a count that moves by one with an order names
+    # the follower, so a small one is not shown, zero included.
+    if len(ordered) >= RARE_BELOW:
+        out.ordered_after = len(ordered)
     return out
 
 

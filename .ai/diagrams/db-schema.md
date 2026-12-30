@@ -1333,11 +1333,11 @@ erDiagram
 ```
 
 > **MEH-1338 — `alert_log` frequency cap:** append-only ledger backing the
-> `fire_alerts` cap (≤1 message per `(user, producer, channel)` per rolling 24h;
-> `alert_type` recorded but not part of the cap key). Composite index
+> `fire_alerts` cap (≤1 message per `(user, producer)` per rolling 24h over every
+> type, and ≤1 a week of `new_rescue` and of `new_post`, MEH-4467). Composite index
 > `ix_alert_log_cap_lookup(user_id, producer_id, channel, sent_at)` serves the
 > EXISTS check. Adds one table → **`EXPECTED_TABLES` 36 → 37** (`pr-checks.yml`).
-> No retention/purge job yet (rows CASCADE-delete with their user/producer).
+> Rows older than 30 days are purged daily (MEH-2303).
 
 > **MEH-2644 — rescue bags, chunk 1 (03/11/2026):** four dormant tables plus
 > `users.rescue_no_show_count` (int NOT NULL DEFAULT 0). Nothing reads them

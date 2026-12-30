@@ -11234,8 +11234,8 @@
       "edit_legacy_price_note": "Existing price: {range} (not in the new format; enter a numeric price to update)",
       "add_heading": "New product",
       "alert_reach": {
-        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day per channel).",
-        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day per channel)."
+        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day).",
+        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day)."
       },
       "cancel_aria": "Cancel",
       "form": {
@@ -13449,7 +13449,7 @@
       },
       "posts": {
         "label": "Short updates in your shop",
-        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get an update."
+        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get a notification about it, at most one a week."
       },
       "group_buys": {
         "label": "Group buys",
@@ -15196,7 +15196,7 @@
         "reviews": "Reviews in your shop, and a review-request link you send to customers",
         "replies": "You reply to every review in your Mehamakor shop, with a ready reply you can edit",
         "mentions": "A Mehamakor shop is one more place that mentions you, with a short link to share in groups",
-        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications"
+        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications, at most once a week"
       },
       "strengths_heading": "What already works for you",
       "works": {

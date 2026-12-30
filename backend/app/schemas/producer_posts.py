@@ -73,5 +73,5 @@ class OwnerPostOut(ProducerPostOut):
     # People the alert went to; null when nothing is known (none sent, or the
     # ledger row is past its 30 days).
     alerted: int | None = None
-    # How many of them ordered in the week after; null under MIN_ALERTED_SHOWN.
+    # How many of them ordered in the week after; null under RARE_BELOW.
     ordered_after: int | None = None

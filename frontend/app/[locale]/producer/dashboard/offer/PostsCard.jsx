@@ -94,6 +94,14 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
     return () => reportDirty("posts", false);
   }, [dirty, reportDirty]);
 
+  // MEH-4467: the alerts go out after the answer, so a count read right away is
+  // the one from before them. The line leaves with the published text and is
+  // read again when the next update is started.
+  const reachShown = !published || dirty;
+  useEffect(() => {
+    if (published) invalidateApi("/producers/me/alert-reach");
+  }, [published]);
+
   const full = (posts?.length ?? 0) >= MAX_LIVE_POSTS;
   const length = body.trim().length;
   const tooLong = length > POST_MAX_CHARS;
@@ -117,8 +125,6 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       setImageUrl("");
       setDays(DEFAULT_DAYS);
       setPublished(true);
-      // MEH-4467: whoever just got this one is now capped for the week.
-      invalidateApi("/producers/me/alert-reach");
     } catch (error_) {
       setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("publish_error"));
     } finally {
@@ -249,7 +255,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           )}
 
           {/* Before approval nobody is alerted, and the note above says so. */}
-          {approved && <AlertReachLine kind="post" />}
+          {approved && reachShown && <AlertReachLine kind="post" />}
 
           <div className="flex items-center gap-3">
             <Button

@@ -14,7 +14,8 @@ from fastapi import BackgroundTasks
 
 from app.models import AlertLog, FavoriteAlert
 from app.models.producer_posts import ProducerPost
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.routers import alerts as alerts_router
 from app.routers.alerts import alert_reach, fire_alerts
 from app.schemas.schemas import AlertContent
 from app.services.producer_posts import fire_new_post_alert
@@ -141,7 +142,7 @@ def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
     _heard(  # an older product message caps nothing
         db, _follower(db, producer), producer, alert_type="new_product", ago=3 * day
     )
-    both = _follower(db, producer, whatsapp=True)  # push capped, WhatsApp free
+    both = _follower(db, producer, whatsapp=True)  # heard in the browser: WhatsApp waits too
     _heard(db, both, producer, ago=3 * day)
     _heard(db, _follower(db, producer), other, ago=3 * day)  # another business's
 
@@ -151,7 +152,7 @@ def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
     went_to = {r.user_id for r in db.query(AlertLog) if r.id not in before}
 
     assert total == 7
-    assert now == len(went_to) == 5
+    assert now == len(went_to) == 4
     assert _reach(client, headers) == (7, 0)
 
 
@@ -172,7 +173,7 @@ def _post(db, producer, ago=timedelta(days=2)):
     return post
 
 
-def _order(db, producer, user, *, ago=timedelta(days=1), **over):
+def _order(db, producer, user, *, ago=timedelta(days=1), made_by="customer", **over):
     slot = datetime.now(timezone.utc) + timedelta(days=5)
     fields = {
         "customer_name": "דנה",
@@ -186,7 +187,14 @@ def _order(db, producer, user, *, ago=timedelta(days=1), **over):
         "slot_end": slot + timedelta(hours=1),
         "created_at": utc_now() - ago,
     } | over
-    db.add(ProductOrder(producer_id=producer.id, user_id=user.id, **fields))
+    order = ProductOrder(producer_id=producer.id, user_id=user.id, **fields)
+    db.add(order)
+    db.flush()
+    db.add(
+        ProductOrderEvent(
+            order_id=order.id, from_status=None, to_status="pending", actor=made_by
+        )
+    )
     db.commit()
 
 
@@ -201,14 +209,18 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
     assert _listed(client, shop[1]) == [(None, None)]
 
 
-def test_under_five_people_only_the_first_number_shows(client, db, shop):
+def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
+    """She sees who orders, so a small count names a follower."""
     producer, headers = shop
     post = _post(db, producer)
-    for _ in range(4):
-        user = _follower(db, producer)
+    people = [_follower(db, producer) for _ in range(6)]
+    for user in people:
         _heard(db, user, producer, ago=timedelta(days=2), post=post)
+    for user in people[:4]:
         _order(db, producer, user)
-    assert _listed(client, headers) == [(4, None)]
+    assert _listed(client, headers) == [(6, None)]
+    _order(db, producer, people[4])
+    assert _listed(client, headers) == [(6, 5)]
 
 
 def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
@@ -216,19 +228,21 @@ def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
     other = make_producer(db, name="עסק שכן", status="approved")
     sent_ago = timedelta(days=9) - timedelta(minutes=1)
     post = _post(db, producer, ago=timedelta(days=9))
-    people = [_follower(db, producer) for _ in range(6)]
+    people = [_follower(db, producer) for _ in range(11)]
     for user in people:
         _heard(db, user, producer, ago=sent_ago, post=post)
     _heard(db, people[0], producer, channel="whatsapp", ago=sent_ago, post=post)
     in_week = timedelta(days=5)
-    _order(db, producer, people[0], ago=in_week)
+    for user in people[:5]:
+        _order(db, producer, user, ago=in_week)
     _order(db, producer, people[0], ago=in_week)  # the same person again
-    _order(db, producer, people[1], ago=timedelta(days=1))  # after the week
-    _order(db, producer, people[2], ago=timedelta(days=12))  # before it
-    _order(db, producer, people[3], ago=in_week, status="cancelled")
-    _order(db, other, people[4], ago=in_week)
-    _order(db, producer, people[5], ago=in_week, source="owner")
-    assert _listed(client, headers) == [(6, 1)]
+    _order(db, producer, people[5], ago=timedelta(days=1))  # after the week
+    _order(db, producer, people[6], ago=timedelta(days=12))  # before it
+    _order(db, producer, people[7], ago=in_week, status="cancelled")
+    _order(db, other, people[8], ago=in_week)
+    _order(db, producer, people[9], ago=in_week, source="owner")
+    _order(db, producer, people[10], ago=in_week, made_by="system")  # weekly job
+    assert _listed(client, headers) == [(11, 5)]
 
 
 def test_two_updates_minutes_apart_keep_their_own_numbers(client, db, shop, sent):
@@ -261,8 +275,8 @@ def test_the_week_starts_at_the_first_message(client, db, shop, first, second):
     for user in people:
         _heard(db, user, producer, channel=second, ago=timedelta(hours=40), post=post)
         _heard(db, user, producer, channel=first, ago=timedelta(hours=42), post=post)
-    _order(db, producer, people[0], ago=timedelta(hours=41))
-    assert _listed(client, headers) == [(5, 1)]
+        _order(db, producer, user, ago=timedelta(hours=41))
+    assert _listed(client, headers) == [(5, 5)]
 
 
 def test_the_public_page_never_carries_the_numbers(client, db, shop):
@@ -316,6 +330,32 @@ def test_a_whatsapp_meta_did_not_take_is_not_recorded(db, shop, monkeypatch):
     assert db.query(AlertLog).count() == 0
 
 
+def _refused(*a, **k):
+    return False
+
+
+def _down(*a, **k):
+    raise RuntimeError("down")
+
+
+@pytest.mark.parametrize(
+    "whatsapp, channel",
+    [(lambda *a, **k: True, "whatsapp"), (_refused, "push"), (_down, "push")],
+    ids=["whatsapp took it", "whatsapp refused", "whatsapp is down"],
+)
+def test_a_person_with_both_channels_gets_one_message(
+    db, shop, sent, monkeypatch, whatsapp, channel
+):
+    producer, _ = shop
+    monkeypatch.setattr("app.routers.alerts._send_whatsapp_alert", whatsapp)
+    _follower(db, producer, whatsapp=True)
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    assert [row.channel for row in db.query(AlertLog)] == [channel]
+    assert sent == (["push"] if channel == "push" else [])
+
+
 @pytest.mark.parametrize("alert_type, waits", [("new_post", True), ("new_rescue", False)])
 def test_only_a_rescue_alert_is_never_delivered_late(
     db, shop, monkeypatch, alert_type, waits
@@ -331,3 +371,24 @@ def test_only_a_rescue_alert_is_never_delivered_late(
     fire_alerts(db, producer.id, alert_type, CONTENT)
 
     assert [ttl > 0 for ttl in ttls] == [waits]
+
+
+def test_a_failed_write_does_not_silence_the_people_after_it(db, shop, sent, monkeypatch):
+    producer, _ = shop
+    for _ in range(3):
+        _follower(db, producer)
+    record, tries = alerts_router._record_alert_send, []
+
+    def first_fails(*args):
+        tries.append(args)
+        if len(tries) == 1:
+            db.add(AlertLog())  # no user: the database refuses the row
+            db.commit()
+        record(*args)
+
+    monkeypatch.setattr(alerts_router, "_record_alert_send", first_fails)
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    assert len(sent) == 3
+    assert db.query(AlertLog).count() == 2
