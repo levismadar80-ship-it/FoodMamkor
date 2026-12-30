@@ -230,9 +230,7 @@ _HE: dict[str, str] = {
     # drop «פרסומת» from the start: a WhatsApp message without it was ruled a
     # breach (docs/features/business-updates.md, «פרסומת»). Meta refuses two
     # variables with no word between them. Approved by Sapir 30/12/2026.
-    "favorite_alert_he_v2": (
-        "פרסומת · אצל {{1}} יש עדכון חדש:\n\n{{2}}\n\nכל הפרטים ויצירת קשר בעמוד בית העסק במהמקור."
-    ),
+    "favorite_alert_he_v2": "פרסומת · אצל {{1}} השבוע:\n\n{{2}}\n\nלכל הפרטים:",
     "vacation_response_he_v3": (
         "שלום,\n\nההודעה שלכם ל{{1}} התקבלה. אנחנו בהפסקה כרגע, ונענה לכם כשנחזור."
     ),
