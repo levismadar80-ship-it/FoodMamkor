@@ -109,6 +109,10 @@ async function shoot(browser, base, path, width, file, checks) {
     if (secret && new URL(base).hostname.startsWith("staging.")) {
       await scopeBypassToOrigin(context, base, { "x-vercel-protection-bypass": secret });
     }
+    // A visitor who answered the cookie banner: open, it hides a row of cards.
+    await context.addInitScript(() => {
+      try { localStorage.setItem("cookieConsent", "essential"); } catch { /* a frame with no storage */ }
+    });
     const page = await context.newPage();
     const answer = await page.goto(new URL(path, base).href, { waitUntil: "load", timeout: 45_000 });
     if (!answer?.ok()) throw new Error(`${base}${path} answered ${answer?.status()}`);
