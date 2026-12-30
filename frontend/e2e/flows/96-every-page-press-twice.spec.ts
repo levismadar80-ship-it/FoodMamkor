@@ -75,7 +75,8 @@ const NO_BUTTONS = new Set([
 
 const BREAD = "לחם מחמצת";
 // Words a page's buttons must hold; a page with no row asks for nothing more than NO_BUTTONS does.
-const MUST_PRESS: Record<string, string> = { "/cart": BREAD };
+const DAY_SHEET = "/producer/dashboard/orders/day";
+const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order-day-print" };
 
 /**
  * /cart and /favorites are empty for the test visitor, and then show links
@@ -83,8 +84,18 @@ const MUST_PRESS: Record<string, string> = { "/cart": BREAD };
  * with a real business of the site, saved, and with a menu for it in the cart
  * (staging has no business of its own that takes orders). All of it stays in
  * this browser. Returns the reads to answer with.
+ * The day sheet has buttons only while the demo business has something to hand
+ * over, which changes from night to night (30/12/2026: nothing was pressed), so
+ * it is answered with rescue bags on two days.
  */
 async function fillPage(page: Page, route: string): Promise<Record<string, string>> {
+  if (route === DAY_SHEET) {
+    const day = (ahead: number) => {
+      const at = (hours: number) => new Date(Date.now() + ahead * 86_400_000 + hours * 3_600_000).toISOString();
+      return { day: at(0).slice(0, 10), lines: [], bags: [{ id: `a1b2c3d4-0000-4000-8000-0000000000c${ahead}`, item_name: BREAD, qty_total: 5, reserved: 2, pickup_start: at(0), pickup_end: at(2) }] };
+    };
+    return { "/api/producers/me/orders/prep": JSON.stringify({ days: [day(2), day(3)] }) };
+  }
   if (route !== "/cart" && route !== "/favorites") return {};
   const rows = stableCatalog((await (await page.request.get("/api/producers?limit=20")).json()) as Array<{ id: string }>).slice(0, 2);
   expect(rows, "two businesses to fill the page with").toHaveLength(2);
@@ -178,7 +189,7 @@ test.describe("a double press sends once, as a guest", () => {
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
       await note(report);
       expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
-      expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
+      expect(report.pressed.join("\n"), "control: the page shows what it was given, not its load error").toContain(MUST_PRESS[entry.route] ?? "");
       expect(report.doubled, "a write left twice").toEqual([]);
       expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
       expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
@@ -201,7 +212,7 @@ for (const role of SIGNED_IN_ROLES) {
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
         await note(report);
         expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
-        expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
+        expect(report.pressed.join("\n"), "control: the page shows what it was given, not its load error").toContain(MUST_PRESS[entry.route] ?? "");
         expect(report.doubled, "a write left twice").toEqual([]);
         expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
         await keepRefreshedSession(page, role);
