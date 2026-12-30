@@ -228,7 +228,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
 
 
 def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff:
-    """The business's own live row; anything else is the same 404 (IDOR)."""
+    """The business's own live row, locked, so that two presses change it once;
+    anything else is the same 404 (IDOR)."""
     row = (
         db.query(ProducerStaff)
         .filter(
@@ -236,6 +237,8 @@ def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff
             ProducerStaff.producer_id == producer_id,
             ProducerStaff.status.in_(_LIVE),
         )
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
@@ -250,7 +253,6 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     response: Response,
     staff_id: UUID,
     body: OrdersScopeChange,
-    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> StaffMemberOut:
@@ -258,12 +260,10 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     producer_id = _owner_producer_id(user)
     row = _live_member(db, producer_id, staff_id)
     changed = set_scope(db, producer_id, row, body)
+    if changed and row.status == "active":
+        change_notices.staff_access_changed(db, producer_id, row.user_id, removed=False)
     db.commit()
     db.refresh(row)
-    if changed and row.status == "active":
-        change_notices.staff_access_changed(
-            db, background_tasks, producer_id, row.user_id, removed=False
-        )
     response.headers["Cache-Control"] = "no-store"
     return _member_out(row, _staff_now())
 
@@ -273,7 +273,6 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
 def remove_staff(
     request: Request,
     staff_id: UUID,
-    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -288,13 +287,11 @@ def remove_staff(
     else:
         left = row.user_id
         _revoke(row)
+        change_notices.staff_access_changed(db, producer_id, left, removed=True)
     db.commit()
     logger.info("producer_staff.removed", producer_id=str(producer_id))
     if left:
         recompute_after_owner_linked(db, left)  # MEH-4900
-        change_notices.staff_access_changed(
-            db, background_tasks, producer_id, left, removed=True
-        )
     return Response(status_code=204)
 
 
@@ -355,7 +352,6 @@ def preview_staff_invite(
 def accept_staff_invite(
     request: Request,
     body: StaffAcceptIn,
-    background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> StaffOfOut:
@@ -395,6 +391,7 @@ def accept_staff_invite(
         if won != 1:
             db.rollback()
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        change_notices.staff_changed(db, producer_id, invited, joined=True)
         db.commit()
     except IntegrityError as exc:  # an active row for this account appeared meanwhile
         db.rollback()
@@ -403,9 +400,6 @@ def accept_staff_invite(
     name = db.query(Producer.name).filter(Producer.id == producer_id).scalar()
     logger.info("producer_staff.accepted", producer_id=str(producer_id))
     recompute_after_owner_linked(db, user_id)  # MEH-4900
-    change_notices.staff_changed(
-        db, background_tasks, producer_id, invited, joined=True
-    )
     return StaffOfOut(producer_id=producer_id, name=name or "")
 
 
@@ -413,7 +407,6 @@ def accept_staff_invite(
 @limiter.limit("10/hour")
 def leave_staff(
     request: Request,
-    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -421,15 +414,15 @@ def leave_staff(
     row = (
         db.query(ProducerStaff)
         .filter(ProducerStaff.user_id == user.id, ProducerStaff.status == "active")
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_STAFF)
     left, producer_id, invited = user.id, row.producer_id, str(row.invited_email)
     _revoke(row)
+    change_notices.staff_changed(db, producer_id, invited, joined=False)
     db.commit()
     recompute_after_owner_linked(db, left)  # MEH-4900
-    change_notices.staff_changed(
-        db, background_tasks, producer_id, invited, joined=False
-    )
     return Response(status_code=204)

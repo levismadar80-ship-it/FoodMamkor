@@ -3,16 +3,22 @@
 are about, once, and only when something changed (services/change_notices.py,
 services/staff_invite_expiry.py)."""
 
+import threading
 import uuid
+from contextlib import nullcontext
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import sessionmaker
 
 from app.models import Producer
 from app.models.email_outbox import EmailOutbox
 from app.models.models import CategoryRequest, ProducerReview
 from app.models.producer_staff import ProducerStaff
+from app.routers import admin
 from app.services import change_notices, staff_invite_expiry
 from app.utils.clock import ISRAEL_TZ
 from tests._test_meh3263_order_route__common import Shop, flag_on  # noqa: F401
@@ -22,16 +28,20 @@ from tests.test_producer_staff import mails  # noqa: F401 — the invite's fixtu
 
 
 @pytest.fixture
-def sent(monkeypatch):
-    """(to, kind, subject, body) of every notice that would leave."""
-    box = []
+def sent(db):
+    """Call it for (to, kind, subject, body) of every notice owed since the last
+    call. They are read from the queue, where the change's own commit left them:
+    nothing that runs after the answer is needed for one to exist."""
 
-    def keep(to, subject, body, *, test_cause, kind):
-        if not test_cause:
-            box.append((to, kind, subject, body))
+    def read():
+        db.expire_all()
+        rows = db.query(EmailOutbox).filter(EmailOutbox.kind.in_(change_notices.KINDS))
+        owed = [(r.to_email, r.kind, r.subject, r.body) for r in rows]
+        rows.delete()
+        db.commit()
+        return owed
 
-    monkeypatch.setattr(change_notices, "send_email", keep)
-    return box
+    return read
 
 
 def _admin(db):
@@ -49,7 +59,23 @@ def _owned(db, **fields):
 
 
 def _told(sent):
-    return [(to, kind) for to, kind, *_ in sent]
+    return [(to, kind) for to, kind, *_ in sent()]
+
+
+class _NoDb:
+    """A session for a notice's words alone."""
+
+    begin_nested = staticmethod(nullcontext)
+
+    def __init__(self, producer, person):
+        self.rows = {Producer: producer}
+        self.person = person
+
+    def flush(self):
+        pass
+
+    def get(self, model, _id):
+        return self.rows.get(model, self.person)
 
 
 # --- what each email says -------------------------------------------------------
@@ -67,23 +93,24 @@ def _said(monkeypatch, notice, *args, products=("לחם",), **kwargs):
         products=products,
     )
     person = SimpleNamespace(email="p@example.com", is_test=False, is_blocked=False)
-    tasks = SimpleNamespace(out=[])
-    tasks.add_task = lambda _fn, *a, **k: tasks.out.append((*a, k["kind"]))
-    db = SimpleNamespace(
-        get=lambda model, _id: producer if model is Producer else person
+    out = []
+    monkeypatch.setattr(
+        change_notices,
+        "enqueue_email",
+        lambda _db, kind, to, subject, body, **_k: out.append((to, subject, body)),
     )
     monkeypatch.setattr(change_notices, "verified_owner", lambda _db, _id: person)
     if args and args[0] == "producer":
         args = (producer, *args[1:])
-    notice(db, tasks, *args, **kwargs)
-    assert len(tasks.out) == 1
-    return tasks.out[0]
+    notice(_NoDb(producer, person), *args, **kwargs)
+    assert len(out) == 1
+    return out[0]
 
 
 def test_each_notice_names_the_business_and_a_place_to_go(monkeypatch):
-    _, subject, text, _ = _said(monkeypatch, change_notices.page_back, "producer")
+    _, subject, text = _said(monkeypatch, change_notices.page_back, "producer")
     assert subject == "החנות של מאפייה טובה שוב באתר מהמקור"
-    assert text.endswith("/p/tova")
+    assert "/p/tova\n" in text
     texts = [text]
     for before, after, word in (
         ("pending", "approved", "אושר"),
@@ -120,11 +147,91 @@ def test_a_paused_page_is_not_linked(monkeypatch):
     assert "/p/tova" not in text and "לקוחות רואים" not in text
 
 
-def test_a_failed_lookup_does_not_fail_the_change(monkeypatch):
-    rolled = []
-    db = SimpleNamespace(get=lambda *_: 1 / 0, rollback=lambda: rolled.append(1))
-    change_notices.reply_removed(db, None, SimpleNamespace(producer_id=1))
-    assert rolled == [1]
+def _replied(db):
+    producer, owner = _owned(db)
+    author = make_user(db, email="author@example.com")
+    review = ProducerReview(
+        producer_id=producer.id,
+        user_id=author.id,
+        stars=4,
+        body="לחם מצוין",
+        reply="תודה",
+    )
+    db.add(review)
+    db.commit()
+    return owner, f"/admin/reviews/{review.id}/clear-reply", review
+
+
+def test_a_notice_that_fails_does_not_undo_the_change(client, db, sent, monkeypatch):
+    _, url, review = _replied(db)
+
+    def broken(session, *_a, **_k):
+        session.execute(text("SELECT 1 / 0"))
+
+    monkeypatch.setattr(change_notices, "enqueue_email", broken)
+    assert client.put(url, headers=_admin(db)).status_code == 200
+    assert sent() == []
+    assert review.reply is None
+
+
+def test_a_change_that_was_not_saved_tells_nobody(db, sent):
+    producer, _ = _owned(db)
+    change_notices.page_back(db, producer)
+    db.rollback()
+    assert sent() == []
+
+
+def _hold(db, key):
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": key}
+    )
+
+
+def _both_at_once(db, first, second):
+    """`first` runs in `db`, which holds the lock `second` waits for in a
+    session of its own. Returns both answers."""
+    answers = []
+
+    def late():
+        with sessionmaker(bind=db.get_bind(), autoflush=False)() as other:
+            answers.append(second(other))
+
+    run = threading.Thread(target=late)
+    run.start()
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+        " AND datname = current_database()"
+    )
+    with db.get_bind().connect() as watch:
+        while run.is_alive() and not watch.execute(waiting).scalar():
+            watch.rollback()
+    assert run.is_alive(), "the second one did not wait"
+    answers.append(first(db))
+    run.join(timeout=20)
+    return answers
+
+
+def test_two_presses_at_once_bring_the_page_back_once(db, sent, monkeypatch):
+    monkeypatch.setattr(admin, "_assert_approvable", lambda *_a: None)
+    producer, owner = _owned(db, status="inactive")
+    producer_id, by = producer.id, SimpleNamespace(id=owner.id)
+
+    def press(session):
+        try:
+            admin.toggle_producer_status(
+                producer_id,
+                BackgroundTasks(),
+                expected_status="inactive",
+                user=by,
+                db=session,
+            )
+        except HTTPException as refused:
+            return refused.status_code
+        return 200
+
+    _hold(db, f"toggle:{producer_id}")
+    assert sorted(_both_at_once(db, press, press)) == [200, 409]
+    assert len(sent()) == 1
 
 
 # --- through the routes ---------------------------------------------------------
@@ -168,8 +275,9 @@ def test_a_category_answer_reaches_the_business_that_asked(client, db, sent, ans
             headers=admin,
         )
         assert r.status_code == 200, r.text
-    assert _told(sent) == [(owner.email, "category_request_answered")]
-    assert "תבלינים" in sent[0][3] and "הערה פנימית" not in sent[0][3]
+    [(to, kind, _, body)] = sent()
+    assert (to, kind) == (owner.email, "category_request_answered")
+    assert "תבלינים" in body and "הערה פנימית" not in body
 
 
 def test_the_author_hears_when_a_review_is_hidden_and_when_it_is_back(client, db, sent):
@@ -186,18 +294,19 @@ def test_the_author_hears_when_a_review_is_hidden_and_when_it_is_back(client, db
     admin = _admin(db)
 
     def press(door):
-        sent.clear()
         r = client.put(f"/admin/reviews/{review.id}/{door}", headers=admin)
         assert r.status_code == 200, r.text
-        return [subject for _to, _kind, subject, _body in sent]
+        return [(subject, body) for _to, _kind, subject, body in sent()]
 
-    assert press("hide") == ["הביקורת שלכם על מאפיית השדה לא מוצגת באתר"]
+    [(subject, _)] = press("hide")
+    assert subject == "הביקורת שלכם על מאפיית השדה לא מוצגת באתר"
     assert press("hide") == []
     review.edited_after_hidden_at = datetime.now(timezone.utc)
     db.commit()
-    press("hide")
-    assert "אחרי העריכה שלכם" in sent[0][3]
-    assert press("unhide") == ["הביקורת שלכם על מאפיית השדה שוב באתר"]
+    [(_, body)] = press("hide")
+    assert "אחרי העריכה שלכם" in body
+    [(subject, _)] = press("unhide")
+    assert subject == "הביקורת שלכם על מאפיית השדה שוב באתר"
     assert press("unhide") == []
     press("hide")
     producer.status = "inactive"
@@ -228,20 +337,10 @@ def test_the_author_hears_when_the_admin_deletes_a_review(client, db, sent, hidd
 
 
 def test_the_business_hears_that_its_reply_was_removed(client, db, sent):
-    producer, owner = _owned(db)
-    author = make_user(db, email="author@example.com")
-    review = ProducerReview(
-        producer_id=producer.id,
-        user_id=author.id,
-        stars=4,
-        body="לחם מצוין",
-        reply="תודה",
-    )
-    db.add(review)
-    db.commit()
+    owner, url, _ = _replied(db)
     admin = _admin(db)
     for _ in range(2):
-        r = client.put(f"/admin/reviews/{review.id}/clear-reply", headers=admin)
+        r = client.put(url, headers=admin)
         assert r.status_code == 200, r.text
     assert _told(sent) == [(owner.email, "reply_removed")]
 
@@ -255,7 +354,7 @@ def test_the_team_hears_who_joined_what_changed_and_who_left(
     assert _told(sent) == [(owner, "staff_news")]
     row = db.query(ProducerStaff).filter_by(user_id=person.id).one()
 
-    sent.clear()
+    sent()
     for scope in ("deliveries", "deliveries"):
         r = client.patch(
             f"{INVITES}/{row.id}", json={"orders_scope": scope}, headers=shop.headers
@@ -263,14 +362,14 @@ def test_the_team_hears_who_joined_what_changed_and_who_left(
         assert r.status_code == 200, r.text
     assert _told(sent) == [(person.email, "staff_access")]
 
-    sent.clear()
+    sent()
     assert client.delete(LEAVE, headers=auth_header(person)).status_code == 204
     assert _told(sent) == [(owner, "staff_news")]
 
-    sent.clear()
+    sent()
     again = _staff(client, db, shop, mails, email="other@example.com")
     row = db.query(ProducerStaff).filter_by(user_id=again.id).one()
-    sent.clear()
+    sent()
     assert client.delete(f"{INVITES}/{row.id}", headers=shop.headers).status_code == 204
     assert _told(sent) == [(again.email, "staff_access")]
 
@@ -287,7 +386,7 @@ def test_a_withdrawn_or_rescoped_invite_tells_nobody(client, db, flag_on, mails,
         == 200
     )
     assert client.delete(url, headers=shop.headers).status_code == 204
-    assert sent == []
+    assert sent() == []
 
 
 def test_a_test_business_tells_nobody(client, db, flag_on, mails, sent):
@@ -298,7 +397,7 @@ def test_a_test_business_tells_nobody(client, db, flag_on, mails, sent):
     _invite(client, shop, person.email)
     r = client.post(ACCEPT, json={"token": _token(mails)}, headers=auth_header(person))
     assert r.status_code == 200, r.text
-    assert sent == []
+    assert sent() == []
 
 
 # --- the invite nobody answered ---------------------------------------------------
@@ -339,6 +438,20 @@ def test_the_owner_hears_once_about_invites_that_lapsed(db):
     assert row.to_email == owner.email
     assert "a@example.com" in row.body and "b@example.com" in row.body
     assert "today@example.com" not in row.body
+
+
+def test_two_servers_at_the_same_minute_write_one_email(db):
+    """A real second session: the first run holds the day's lock until it
+    commits, and the second then reads that the day is done."""
+    producer, owner = _owned(db)
+    _lapses(db, producer, owner, "a@example.com", _at(MONDAY - timedelta(days=1), 11))
+
+    def run(session):
+        return staff_invite_expiry.send_expired_invites(session, now=_at(MONDAY, 9))
+
+    _hold(db, staff_invite_expiry.KIND)
+    assert sorted(_both_at_once(db, run, run)) == [0, 1]
+    assert db.query(EmailOutbox).filter_by(kind=staff_invite_expiry.KIND).count() == 1
 
 
 def test_an_invite_that_lapsed_on_shabbat_waits_for_sunday(db):

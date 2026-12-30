@@ -212,6 +212,13 @@ def toggle_producer_status(
     Refuses any other source status with 409 — use the approve/reject flow.
     """
     producer = get_producer_or_404(db, producer_id)
+    # A second press waits for the first, and sees what it decided. Not the row
+    # lock: the owner's own save must not wait (refuse_if_decided_since).
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"toggle:{producer_id}"},
+    )
+    db.refresh(producer)
     refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-769: block the rejected/pending → approved force-flip. Final user-
     # facing Hebrew lives in the frontend message key
@@ -270,6 +277,7 @@ def toggle_producer_status(
         hide_business(db, producer, background_tasks)
     else:
         producer.status = "approved"  # type: ignore[assignment]
+        change_notices.page_back(db, producer)
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
@@ -277,7 +285,6 @@ def toggle_producer_status(
     if not was_approved:
         # MEH-3327: back on the site — a post the pause cancelled is queued again.
         queue_social_post_after_commit(db, producer_id)
-        change_notices.page_back(db, background_tasks, producer)
     return {"detail": "Status toggled", "status": new_status}
 
 

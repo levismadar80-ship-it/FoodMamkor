@@ -132,7 +132,6 @@ def review_category_request(
     request: Request,
     request_id: UUID,
     body: CategoryRequestUpdate,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> CategoryRequestOut | CategoryRequest:
@@ -146,7 +145,7 @@ def review_category_request(
     if body.admin_notes is not None:
         row.admin_notes = body.admin_notes  # type: ignore[assignment]
     row.reviewed_at = utc_now()  # type: ignore[assignment]
+    change_notices.category_answered(db, row, before)
     db.commit()
     db.refresh(row)
-    change_notices.category_answered(db, background_tasks, row, before)
     return row

@@ -903,11 +903,16 @@ def review_from_rescue_bag(
 def delete_review(
     request: Request,  # required by slowapi (MEH-3022)
     review_id: UUID,
-    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    review = db.query(ProducerReview).filter(ProducerReview.id == review_id).first()
+    # Locked: of two presses at once, one deletes and the other finds nothing.
+    review = (
+        db.query(ProducerReview)
+        .filter(ProducerReview.id == review_id)
+        .with_for_update()
+        .first()
+    )
     if not review:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     is_owner = review.user_id == user.id
@@ -931,12 +936,12 @@ def delete_review(
     # A hidden one was told when it was hidden.
     author_id = None if is_owner or review.is_hidden else review.user_id
     db.delete(review)
+    if author_id is not None:
+        change_notices.review_deleted(db, author_id, producer_id)
     db.commit()
     for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
         destroy_image(url, context="reviews.delete_review photo", db=db)
     _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
-    if author_id is not None:
-        change_notices.review_deleted(db, background_tasks, author_id, producer_id)
     return {"detail": "Review deleted"}
 
 
@@ -1087,7 +1092,6 @@ def _iso_or_none(value: datetime | None) -> str | None:
 @router.put("/admin/reviews/{review_id}/hide", response_model=None)
 def hide_review(
     review_id: UUID,
-    background_tasks: BackgroundTasks,
     seen: str | None = Query(None, max_length=40),
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -1115,16 +1119,15 @@ def hide_review(
     # MEH-2381: hiding (or re-hiding, "keep hidden") means the admin has seen
     # the current text.
     review.edited_after_hidden_at = None  # type: ignore[assignment]
+    change_notices.review_visibility(db, review, *was)
     db.commit()
     _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
-    change_notices.review_visibility(db, background_tasks, review, *was)
     return {"detail": "Review hidden", "id": str(review_id)}
 
 
 @router.put("/admin/reviews/{review_id}/unhide", response_model=None)
 def unhide_review(
     review_id: UUID,
-    background_tasks: BackgroundTasks,
     seen: str | None = Query(None, max_length=40),
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -1152,16 +1155,15 @@ def unhide_review(
     was = bool(review.is_hidden), review.edited_after_hidden_at is not None
     review.is_hidden = False  # type: ignore[assignment]
     review.edited_after_hidden_at = None  # type: ignore[assignment]  # MEH-2381: public again
+    change_notices.review_visibility(db, review, *was)
     db.commit()
     _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
-    change_notices.review_visibility(db, background_tasks, review, *was)
     return {"detail": "Review unhidden", "id": str(review_id)}
 
 
 @router.put("/admin/reviews/{review_id}/clear-reply", response_model=None)
 def clear_review_reply(
     review_id: UUID,
-    background_tasks: BackgroundTasks,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -1179,9 +1181,9 @@ def clear_review_reply(
     had_reply = bool(review.reply)
     review.reply = None  # type: ignore[assignment]
     review.reply_ai_moderation_status = None  # type: ignore[assignment]
-    db.commit()
     if had_reply:
-        change_notices.reply_removed(db, background_tasks, review)
+        change_notices.reply_removed(db, review)
+    db.commit()
     return {"detail": "Reply removed", "id": str(review_id)}
 
 

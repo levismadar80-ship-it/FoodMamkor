@@ -7,11 +7,14 @@ Purpose:  One short email to the person a decision or a change is about, for
           joined or left her order staff, a staff member's orders or access
           changed, a customer's review was hidden, shown again or deleted by
           the admin, her reply to a review was removed.
-Touches:  Resend, through services/email.send_email in a background task.
-Does NOT: decide or write anything. A route calls it after its commit, and only
-          when something really changed. A failure here is reported and never
-          fails the request. The invite that nobody answered is a daily job:
-          services/staff_invite_expiry.py.
+Touches:  a row of email_outbox, in the caller's transaction: the change and
+          its email are saved together, so a restart cannot leave one without
+          the other. The queue sends it, with retries.
+Does NOT: commit, or decide anything. A route calls it BEFORE its commit, with
+          a lock on what it changes, and only when something really changed:
+          that lock is what makes two presses one email. A notice that fails is
+          undone alone and reported; the change is still saved. The invite that
+          nobody answered is a daily job: services/staff_invite_expiry.py.
 Related:  services/content_notifications.py (recipes, kashrut, video, name, a
           new review), services/staff_emails.py (the invite itself),
           services/booking_cancellations.py `send_owner_delisted` (the page is
@@ -26,14 +29,13 @@ from collections.abc import Callable
 from functools import wraps
 from typing import Any
 
-from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.models import Producer, ProducerReview, User
-from app.sentry import capture_background_exception
+from app.sentry import one_row
 from app.services.business_owner import verified_owner
-from app.services.email import send_email
+from app.services.email_outbox import enqueue_email
 from app.services.product_order_facts import one_line
 from app.services.review_conflicts import conflict_free
 from app.services.submission_gate import is_host_page
@@ -79,29 +81,27 @@ def _business_page(producer: Any) -> str:
     return f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
 
 
-def send_notice(
-    to: str, subject: str, text: str, *, test_cause: bool, kind: str
+def _queue_notice(  # noqa: PLR0913 — one email, field by field
+    db: Session, to: str, subject: str, text: str, *, test_cause: bool, kind: str
 ) -> None:
-    send_email(to, subject, letter(text), test_cause=test_cause, kind=kind)
+    enqueue_email(db, kind, to, subject, letter(text), test_cause=test_cause)
 
 
 def _quiet(notice: Callable[..., None]) -> Callable[..., None]:
-    """The change is already committed: a failed lookup must not answer 500."""
+    """A notice that fails must not undo the change: it has a savepoint of its
+    own. The change is flushed first, so its own error still reaches the route."""
 
     @wraps(notice)
     def run(db: Session, *args: Any, **kwargs: Any) -> None:
-        try:
+        db.flush()
+        with one_row(db, "change_notices", notice.__name__):
             notice(db, *args, **kwargs)
-        except Exception as exc:  # noqa: BLE001 — the notice is lost, the change stays
-            db.rollback()
-            capture_background_exception(exc, task=f"change_notices.{notice.__name__}")
 
     return run
 
 
 def _mail_owner(  # noqa: PLR0913 — one email, field by field
     db: Session,
-    tasks: BackgroundTasks,
     producer: Any,
     subject: str,
     text: str,
@@ -110,8 +110,8 @@ def _mail_owner(  # noqa: PLR0913 — one email, field by field
     owner = verified_owner(db, producer.id)
     if owner is None:
         return
-    tasks.add_task(
-        send_notice,
+    _queue_notice(
+        db,
         str(owner.email),
         subject,
         text,
@@ -121,12 +121,11 @@ def _mail_owner(  # noqa: PLR0913 — one email, field by field
 
 
 @_quiet
-def page_back(db: Session, tasks: BackgroundTasks, producer: Any) -> None:
+def page_back(db: Session, producer: Any) -> None:
     page = "העמוד" if is_host_page(producer) else "החנות"
     name = one_line(producer.name)
     _mail_owner(
         db,
-        tasks,
         producer,
         f"{page} של {name} שוב באתר מהמקור",
         f"{page} של {name} שוב באתר, ולקוחות יכולים להיכנס.\n\n"
@@ -136,9 +135,7 @@ def page_back(db: Session, tasks: BackgroundTasks, producer: Any) -> None:
 
 
 @_quiet
-def testimonial_decided(
-    db: Session, tasks: BackgroundTasks, producer: Any, before: str, after: str
-) -> None:
+def testimonial_decided(db: Session, producer: Any, before: str, after: str) -> None:
     if before == after:
         return
     where = site_link("/producer/dashboard/reviews")
@@ -163,7 +160,7 @@ def testimonial_decided(
             f"אפשר להעלות צילום אחר: {where}\n"
             f"לשאלות אפשר לכתוב לנו: {site_link('/contact')}"
         )
-    _mail_owner(db, tasks, producer, subject, text, TESTIMONIAL_DECIDED)
+    _mail_owner(db, producer, subject, text, TESTIMONIAL_DECIDED)
 
 
 _CATEGORY_TEXT = {
@@ -184,9 +181,7 @@ _CATEGORY_TEXT = {
 
 
 @_quiet
-def category_answered(
-    db: Session, tasks: BackgroundTasks, request: Any, before: str
-) -> None:
+def category_answered(db: Session, request: Any, before: str) -> None:
     """`request` is the CategoryRequest row. One sent by a visitor who has no
     business names nobody to tell. The admin's notes are internal."""
     words = _CATEGORY_TEXT.get(str(request.status))
@@ -199,7 +194,6 @@ def category_answered(
     text = words[1].format(name=one_line(request.requested_name))
     _mail_owner(
         db,
-        tasks,
         producer,
         words[0],
         f"{text}\n\nלבחירת הקטגוריות שלכם: {edit}",
@@ -208,9 +202,7 @@ def category_answered(
 
 
 @_quiet
-def staff_changed(
-    db: Session, tasks: BackgroundTasks, producer_id: Any, email: str, *, joined: bool
-) -> None:
+def staff_changed(db: Session, producer_id: Any, email: str, *, joined: bool) -> None:
     """To the owner: the invited person accepted, or a member left."""
     producer = db.get(Producer, producer_id)
     if producer is None:
@@ -222,15 +214,12 @@ def staff_changed(
     else:
         subject = "שינוי בצוות שלכם"
         text = f"{who} כבר לא בצוות שלכם, ואין יותר לחשבון הזה גישה להזמנות."
-    _mail_owner(
-        db, tasks, producer, subject, f"{text}\n\nלצוות שלכם: {team}", STAFF_NEWS
-    )
+    _mail_owner(db, producer, subject, f"{text}\n\nלצוות שלכם: {team}", STAFF_NEWS)
 
 
 @_quiet
 def staff_access_changed(
     db: Session,
-    tasks: BackgroundTasks,
     producer_id: Any,
     user_id: Any,
     *,
@@ -254,8 +243,8 @@ def staff_access_changed(
             f"בית העסק {name} שינה באילו הזמנות אתם מטפלים.\n\n"
             f"להזמנות: {site_link('/producer/dashboard/orders')}"
         )
-    tasks.add_task(
-        send_notice,
+    _queue_notice(
+        db,
         str(person.email),
         subject,
         text,
@@ -265,9 +254,7 @@ def staff_access_changed(
 
 
 @_quiet
-def review_visibility(
-    db: Session, tasks: BackgroundTasks, review: Any, was_hidden: bool, edited: bool
-) -> None:
+def review_visibility(db: Session, review: Any, was_hidden: bool, edited: bool) -> None:
     """To the author. `edited`: a hidden review was edited and waited for an
     answer, so keeping it hidden is news too."""
     hidden = bool(review.is_hidden)
@@ -296,8 +283,8 @@ def review_visibility(
             else f"הביקורת שכתבתם על {name} לא מוצגת באתר."
         )
         text = f"{first}\n\nלשאלות אפשר לכתוב לנו: {site_link('/contact')}"
-    tasks.add_task(
-        send_notice,
+    _queue_notice(
+        db,
         str(author.email),
         subject,
         text,
@@ -307,16 +294,14 @@ def review_visibility(
 
 
 @_quiet
-def review_deleted(
-    db: Session, tasks: BackgroundTasks, author_id: Any, producer_id: Any
-) -> None:
+def review_deleted(db: Session, author_id: Any, producer_id: Any) -> None:
     """To the author: the admin deleted a review that was on the page."""
     author, producer = db.get(User, author_id), db.get(Producer, producer_id)
     if author is None or producer is None or not author.email or author.is_blocked:
         return
     name = one_line(str(producer.name))
-    tasks.add_task(
-        send_notice,
+    _queue_notice(
+        db,
         str(author.email),
         f"הביקורת שלכם על {name} הוסרה מהאתר",
         f"הסרנו מהאתר את הביקורת שכתבתם על {name}.\n\n"
@@ -327,14 +312,13 @@ def review_deleted(
 
 
 @_quiet
-def reply_removed(db: Session, tasks: BackgroundTasks, review: Any) -> None:
+def reply_removed(db: Session, review: Any) -> None:
     producer = db.get(Producer, review.producer_id)
     if producer is None:
         return
     day = f"{review.created_at.astimezone(ISRAEL_TZ):%d.%m.%Y}"
     _mail_owner(
         db,
-        tasks,
         producer,
         "התשובה שלכם לביקורת הוסרה",
         f"הסרנו מהאתר את התשובה שכתבתם לביקורת מ-{day}. הביקורת עצמה נשארה.\n\n"
