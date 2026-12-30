@@ -10,17 +10,21 @@ Related:  backend/app/services/product_order_whatsapp_buttons.py,
 History:  MEH-4467 (creation)
 """
 
+import inspect
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import quote
 
 import pytest
 
 from app.config import settings
+from app.models.catalog import ProducerLocation
 from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderItem,
     ProductOrderNotification,
 )
+from app.services import order_destination_outbox as copies
 from app.services import product_order_customer_messages as preview
 from app.services import product_order_outbox as outbox
 from app.services import product_order_whatsapp_buttons as buttons
@@ -32,6 +36,8 @@ from app.services.product_order_facts import buyer_link
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop, buyer_module, flag_on  # noqa: F401
 from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, owe_now
+from tests.test_meh4424_order_destinations import STAFF_PHONE, add_destination
+from tests.test_meh4424_order_destinations import owe_now as owe_copy
 
 ADVANCE = {"link": "https://www.bitpay.co.il/app/me/abc", "timing": "advance"}
 
@@ -40,6 +46,14 @@ ADVANCE = {"link": "https://www.bitpay.co.il/app/me/abc", "timing": "advance"}
 def on(monkeypatch):
     monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", True)
     monkeypatch.setattr(buttons, "REMINDER_BUTTONS_LIVE", True)
+    _environment(monkeypatch, production=True)
+
+
+def _environment(monkeypatch, production):
+    """For the choice of text only: the send itself stays guarded."""
+    monkeypatch.setattr(
+        buttons, "outbound_guard", SimpleNamespace(is_production=lambda: production)
+    )
 
 
 def _shop(db):
@@ -212,6 +226,52 @@ def test_switched_off_todays_text_goes_out(db, monkeypatch, kind):
     assert not isinstance(template, bt.OrderButtonTemplate)
 
 
+def test_outside_production_no_button_opens_the_live_site(db, monkeypatch):
+    _environment(monkeypatch, production=False)
+    order = _order(db, "confirmed")
+    template = _sent(db, monkeypatch, order, "confirmed")
+    assert not isinstance(template, bt.OrderButtonTemplate)
+    assert buttons.cancelled_channels() == ("email",)
+
+
+def test_a_fault_in_the_new_text_still_sends_todays(db, monkeypatch):
+    def broken(_ask):
+        raise RuntimeError("no such fact")
+
+    monkeypatch.setitem(buttons._WITH_BUTTONS, wt.ProductOrderConfirmedV1, broken)
+    order = _order(db, "confirmed")
+    template = _sent(db, monkeypatch, order, "confirmed")
+    assert isinstance(template, wt.ProductOrderConfirmedV1)
+
+
+def test_a_custom_request_is_not_offered_approve_or_decline(db, monkeypatch):
+    order = due_order(
+        db,
+        _shop(db),
+        "pending",
+        is_custom=True,
+        guests=12,
+        expires_at=utc_now() + timedelta(hours=30),
+    )
+    template = _sent(db, monkeypatch, order, "business_reminder")
+    assert isinstance(template, wt.ProductOrderWaitingV1)
+
+
+def test_another_phone_of_the_business_gets_the_button_to_the_dashboard(
+    db, monkeypatch
+):
+    wire = Wire(monkeypatch)
+    order = _order(db, "new_order")
+    phone = add_destination(
+        db, SimpleNamespace(producer=order.producer), "whatsapp", STAFF_PHONE
+    )
+    owe_copy(db, order, phone)
+    copies.dispatch_copies_due(db)
+    ((_, template, _),) = wire.wa
+    assert type(template) is bt.ProductOrderNewV2
+    assert template.page == "he/producer/dashboard/orders"
+
+
 def test_the_reminders_wait_for_their_own_switch(db, monkeypatch):
     monkeypatch.setattr(buttons, "REMINDER_BUTTONS_LIVE", False)
     order = due_order(db, Shop(db), "confirmed")
@@ -244,12 +304,12 @@ def test_only_the_whole_sum_ahead_is_asked_for_ahead(db, monkeypatch, timing, ex
 
 
 def test_a_pickup_with_a_known_street_gets_navigation_and_the_number(db, monkeypatch):
-    from app.services import product_order_views
-
-    monkeypatch.setattr(
-        product_order_views, "pickup_route", lambda *_: "הרצל 12, רעננה"
-    )
-    order = due_order(db, Shop(db), "ready", pickup_code="0427")
+    shop = Shop(db)
+    db.query(ProducerLocation).filter_by(
+        producer_id=shop.producer.id, is_primary=True
+    ).update({"address": "הרצל 12", "city": "רעננה", "location_precision": "exact"})
+    db.commit()
+    order = due_order(db, shop, "ready", pickup_code="0427")
     template = _sent(db, monkeypatch, order, "ready")
     assert type(template) is bt.ProductOrderReadyPickupV1
     assert template.pickup_code == "0427"
@@ -293,6 +353,13 @@ def test_a_closed_order_says_why(db, monkeypatch, status, actor, came_from, reas
     assert (template.reason, template.payment) == (reason, buttons.NOT_CHARGED)
 
 
+def test_a_custom_request_closed_unanswered_names_the_price(db, monkeypatch):
+    order = due_order(db, Shop(db), "expired", is_custom=True, guests=12)
+    _closed(db, order, "system", "change_proposed")
+    template = _sent(db, monkeypatch, order, "closed")
+    assert template.reason == "לא התקבלה תשובה על המחיר שבית העסק הציע"
+
+
 def test_the_business_own_words_are_added(db, monkeypatch):
     order = due_order(db, Shop(db), "declined")
     _closed(db, order, "business", note="נגמר הקמח")
@@ -327,6 +394,16 @@ def test_the_dashboard_shows_the_text_that_is_sent(db):
     assert "מה הזמנתם: 2 × חלה" in texts["confirmed"]
     assert texts["confirmed"].endswith("[לפרטי ההזמנה]")
     assert "[לא מסתדר לי]\n[לפרטי ההזמנה]" in texts["day_before"]
+    assert preview.SAMPLE_PICKUP_CODE in texts["day_of"]
+    assert "בית העסק לא יכול למלא את ההזמנה" in texts["closed"]
+
+
+def test_the_dashboard_shows_the_text_for_a_business_paid_ahead(db):
+    shop = Shop(db)
+    shop.producer.payment_info = ADVANCE
+    db.commit()
+    texts = {m["kind"]: m["text"] for m in preview.customer_messages(db, shop.producer)}
+    assert texts["confirmed"].endswith("[לתשלום ולפרטי ההזמנה]")
 
 
 @pytest.mark.parametrize(
@@ -340,6 +417,11 @@ def test_each_of_todays_texts_has_every_fact_its_new_one_needs(db, usual):
     newer, *rest = buttons.with_buttons(db, order, order.producer, (first,))
     assert isinstance(newer, bt.OrderButtonTemplate) and rest == [first]
     assert newer.page == "link"
+    # The same message, not a neighbour's: only the version in the name moves.
+    old, new = (t.name.rsplit("_v", 1)[0] for t in (first, newer))
+    assert new == {"product_order_tomorrow": "product_order_tomorrow_pickup"}.get(
+        old if usual is wt.ProductOrderTomorrowV4 else "", old
+    )
 
 
 def test_every_new_text_is_reachable():
@@ -350,3 +432,11 @@ def test_every_new_text_is_reachable():
         c.name for c in vars(bt).values() if isinstance(c, type) and hasattr(c, "name")
     }
     assert classes == names
+    # …and each class is named by the code that chooses.
+    source = inspect.getsource(buttons)
+    unused = [
+        k
+        for k, c in vars(bt).items()
+        if isinstance(c, type) and hasattr(c, "name") and f"bt.{k}" not in source
+    ]
+    assert unused == []

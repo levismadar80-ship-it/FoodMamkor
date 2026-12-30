@@ -41,6 +41,7 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
 SAMPLE_TOTAL_AGOROT = 12000
 SAMPLE_ITEMS = "2 × חלה"
+SAMPLE_PICKUP_CODE = "1234"
 _SAMPLE_START = time(10, 0)
 _SAMPLE_HOURS = 2
 
@@ -72,6 +73,7 @@ def _sample_order(producer_id: object = None) -> ProductOrder:
         # No status: only product_order_state assigns one (the MEH-3263 probe).
         producer_id=producer_id,
         fulfilment="pickup",
+        pickup_code=SAMPLE_PICKUP_CODE,
         slot_start=start,
         slot_end=start + timedelta(hours=_SAMPLE_HOURS),
         estimated_total_agorot=SAMPLE_TOTAL_AGOROT,
@@ -119,7 +121,7 @@ def _first_choice_text(
     db: Session, order: ProductOrder, producer: Producer, usual: wt.WhatsAppTemplate
 ) -> str:
     """The text a buyer gets first, buttons included once they are on."""
-    first = with_buttons(db, order, producer, (usual,))[0]
+    first = with_buttons(db, order, producer, (usual,), sample=True)[0]
     if "items" in type(first).model_fields:  # the sample order has no items
         first = first.model_copy(update={"items": SAMPLE_ITEMS})
     return _render(first)

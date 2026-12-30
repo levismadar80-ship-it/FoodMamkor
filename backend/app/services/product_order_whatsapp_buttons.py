@@ -12,6 +12,7 @@ History:  MEH-4467 (creation; Sapir approved the texts 29-30/12/2026)
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote
@@ -22,6 +23,8 @@ from app.config import settings
 from app.market import MARKET
 from app.models import Producer
 from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.schemas.payment_link import prepay_link
+from app.services import outbound_guard
 from app.services import whatsapp_button_templates as bt
 from app.services import whatsapp_templates as wt
 from app.services.prepay_copy import buyer_refund_line
@@ -38,6 +41,8 @@ from app.services.product_order_paid import (
     with_logged_payment,
 )
 
+logger = logging.getLogger(__name__)
+
 # Off until one real message was opened on a phone and on a computer: the link
 # carries the order's key after a «#», and only a real send shows that Meta
 # keeps it (Sapir 30/12/2026).
@@ -53,6 +58,13 @@ _REASONS = {
     "expired": "בית העסק לא ענה בזמן",
 }
 _CHANGE_UNANSWERED = "לא התקבלה תשובה לשינוי שבית העסק הציע"
+_PRICE_UNANSWERED = "לא התקבלה תשובה על המחיר שבית העסק הציע"
+
+
+def _live() -> bool:
+    # A button always opens the live site: Meta keeps its address in the
+    # template. From staging it would lead to an order that is not there.
+    return ORDER_BUTTONS_LIVE and outbound_guard.is_production()
 
 
 @dataclass(frozen=True)
@@ -61,6 +73,8 @@ class _Ask:
     order: ProductOrder
     producer: Producer
     values: dict[str, str]  # the fields of the message already composed
+    # The owner's preview: an order with no status, items or history.
+    sample: bool = False
 
 
 def _page(link: str) -> str:
@@ -118,7 +132,7 @@ def buyer_cancelled(order: ProductOrder, customer: str) -> bt.OrderButtonTemplat
 
 def cancelled_channels() -> tuple[str, ...]:
     """How the business hears that the customer cancelled."""
-    return ("whatsapp", "email") if ORDER_BUTTONS_LIVE else ("email",)
+    return ("whatsapp", "email") if _live() else ("email",)
 
 
 def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
@@ -129,7 +143,12 @@ def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
     # A deposit is part of the sum, and this text asks for all of it.
     ahead = (
         prepay_timing(ask.producer.payment_info) == "advance"
-        and order_prepay_link(ask.producer, ask.order) is not None
+        and (
+            prepay_link(ask.producer.payment_info)
+            if ask.sample
+            else order_prepay_link(ask.producer, ask.order)
+        )
+        is not None
     )
     of = bt.ProductOrderConfirmedPrepayV2 if ahead else bt.ProductOrderConfirmedV2
     return _fill(of, ask, items=_items(ask.order))
@@ -150,6 +169,11 @@ def _ready(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
         bt.ProductOrderReadyPickupV1, ask, pickup_code=str(code), map_query=route
     )
     return (pickup, plain)
+
+
+def _waiting(ask: _Ask) -> bt.OrderButtonTemplate | None:
+    # «לאישור או לדחייה» is wrong for a custom request: it waits for a price.
+    return None if ask.order.is_custom else _fill(bt.ProductOrderWaitingV2, ask)
 
 
 def _tomorrow_pickup(ask: _Ask) -> bt.OrderButtonTemplate | None:
@@ -180,7 +204,7 @@ def closed_reason(db: Session, order: ProductOrder) -> str | None:
     if event is None:
         return None
     if status == "expired" and event.from_status == "change_proposed":
-        return _CHANGE_UNANSWERED
+        return _PRICE_UNANSWERED if order.is_custom else _CHANGE_UNANSWERED
     if status == "cancelled" and event.actor not in ("business", "admin"):
         return None
     reason = _REASONS.get(status)
@@ -190,7 +214,7 @@ def closed_reason(db: Session, order: ProductOrder) -> str | None:
 
 def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
     order = ask.order
-    reason = closed_reason(ask.db, order)
+    reason = _REASONS["declined"] if ask.sample else closed_reason(ask.db, order)
     if reason is None:
         return None
     logged = order.id in with_logged_payment(ask.db, [order])
@@ -224,7 +248,7 @@ _WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
     wt.ProductOrderNewParcelV1: _with_items(bt.ProductOrderNewParcelV2),
     wt.ProductOrderAutoParcelV1: _with_items(bt.ProductOrderAutoParcelV2),
     wt.ProductOrderCustomV1: _same(bt.ProductOrderCustomV2),
-    wt.ProductOrderWaitingV1: _same(bt.ProductOrderWaitingV2),
+    wt.ProductOrderWaitingV1: _waiting,
 }
 
 
@@ -233,19 +257,21 @@ def with_buttons(
     order: ProductOrder,
     producer: Producer,
     templates: tuple[wt.WhatsAppTemplate, ...],
+    *,
+    sample: bool = False,
 ) -> tuple[wt.WhatsAppTemplate, ...]:
     """`templates` as they are sent, first choice first, with the text that
     has buttons before them when there is one. Hebrew only: Meta holds no
     English version of these."""
     first = templates[0]
     make = _WITH_BUTTONS.get(type(first))
-    if (
-        not ORDER_BUTTONS_LIVE
-        or make is None
-        or first.send_language != MARKET.whatsapp_language
-    ):
+    if not _live() or make is None or first.send_language != MARKET.whatsapp_language:
         return templates
-    newer = make(_Ask(db, order, producer, first.model_dump()))
+    try:
+        newer = make(_Ask(db, order, producer, first.model_dump(), sample))
+    except Exception:  # noqa: BLE001 — the message matters more than its buttons
+        logger.exception("no buttons for %s, sending the usual text", first.name)
+        return templates
     if newer is None:
         return templates
     return (*(newer if isinstance(newer, tuple) else (newer,)), *templates)
