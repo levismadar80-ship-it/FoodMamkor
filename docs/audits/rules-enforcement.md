@@ -46,6 +46,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | No secret in the repo | `secret-scan-guard.sh`, `secrets-scan-guard.sh` | Blocks |
 | New environment variable is listed | `Env drift` job | Blocks |
 | New account, token or service has a row in ACCESS.md | `access-register-guard.sh` | Blocks |
+| No legal paper or account detail in the repo | `private-docs-guard.sh` | Blocks |
 | Personal data is declared | privacy tests, `text-map-guard.sh` | Blocks |
 | Destructive commands: delete, drop, force push, production database | `check-bash-safety.sh`, deny-list | **Hook only**, cannot move to a PR check |
 | Messages to businesses only after Sapir's yes; opt-outs; volume | `agent_guardrails.py` gate | **Hook only**, cannot move to a PR check |
