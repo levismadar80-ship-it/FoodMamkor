@@ -29,7 +29,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { formatDate } from "@/lib/format-date";
-import { useIsraelToday } from "@/lib/use-israel-today";
+import useIsraelToday from "@/lib/use-israel-today";
 import { addDays } from "@/lib/order-date";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
