@@ -72,6 +72,11 @@ export default function SubmitCancelRow({
   );
 }
 
+// All that is above the bottom edge is one zone. An observer reports crossings
+// alone: from past the form's end, a jump up to a field with an error went from
+// «not seen» to «not seen», and the row kept the look of the form's end.
+const UP_TO_THE_BOTTOM_EDGE = { rootMargin: "1000000px 0px 0px 0px" };
+
 /** Whether a spot is still under the bottom of the screen; false where the browser cannot say.
  * @returns {[import("react").RefObject<HTMLSpanElement | null>, boolean]} */
 function useIsBelow() {
@@ -82,7 +87,7 @@ function useIsBelow() {
     const io = new IntersectionObserver((entries) => {
       const entry = entries[entries.length - 1];
       setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0);
-    });
+    }, UP_TO_THE_BOTTOM_EDGE);
     io.observe(ref.current);
     return () => io.disconnect();
   }, []);

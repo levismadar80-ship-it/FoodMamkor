@@ -74,9 +74,10 @@ describe("a row taken off an unsaved list", () => {
 describe("the save row of a long form", () => {
   /** @type {(entries: object[]) => void} */
   let see;
+  let watched;
   const at = (isIntersecting, top) => act(() => see([{ isIntersecting, boundingClientRect: { top } }]));
   const draw = (changed) => {
-    vi.stubGlobal("IntersectionObserver", class { constructor(cb) { see = cb; } observe() {} disconnect() {} });
+    vi.stubGlobal("IntersectionObserver", class { constructor(cb, options) { see = cb; watched = options; } observe() {} disconnect() {} });
     withIntl(<SubmitCancelRow submitLabel="שמירה" cancelLabel="ביטול" onCancel={() => {}} changed={changed} />);
   };
   const row = () => screen.getByTestId("submit-row");
@@ -103,6 +104,12 @@ describe("the save row of a long form", () => {
     at(true, 600);
     expect(row().dataset.bottomBar).toBeUndefined();
     expect(button("ביטול").className).not.toMatch(/\bhidden\b/);
+  });
+
+  it("a jump from past the form's end to its top is a crossing too", () => {
+    draw(true);
+    // Above the screen counts as on it: else a jump over the screen is silent.
+    expect(parseInt(watched.rootMargin, 10)).toBeGreaterThan(100000);
   });
 
   it("changed, the phone's keyboard opens: it steps out of its way, and comes back", () => {
