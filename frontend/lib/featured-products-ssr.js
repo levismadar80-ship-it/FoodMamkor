@@ -11,7 +11,7 @@
  *           had no product with a photo, and everything below the band moved up
  *           207px on a phone.
  */
-import { FeaturedBusinessSchema } from "@/lib/api-responses";
+import { FeaturedBusinessSchema } from "@/lib/api-responses-business";
 import { pickFeaturedProducts } from "@/lib/featured-products";
 import { HOME_CACHE } from "@/lib/producer-cache";
 import { serverFirstJson } from "@/lib/server-first-json";
