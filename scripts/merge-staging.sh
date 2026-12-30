@@ -9,7 +9,7 @@
 #               different keys merge cleanly.
 #             - backend/openapi.json and the generated docs (DB_SCHEMA,
 #               ENVIRONMENT, JOBS, NOTIFICATIONS, ROUTE_ACCESS, MCP
-#               fingerprints, action map, server constants): kept from this
+#               fingerprints, server constants): kept from this
 #               branch during the merge, then regenerated from the merged code.
 #             - append-only registers (patch register, retention, columns):
 #               git's union driver keeps both sides. (lib/generated/ and
@@ -57,6 +57,21 @@ before="$(git rev-parse HEAD)"
 git -c core.attributesFile="$staging_attrs" merge --no-edit origin/staging
 merge_rc=$?
 
+# A generated file that staging stopped committing (now in .gitignore) and this
+# branch still changed: git calls it a conflict, and the answer is always to drop it.
+retired=(docs/release/action-map.md)
+if [ "$merge_rc" -ne 0 ]; then
+  for f in "${retired[@]}"; do
+    if [ -n "$(git ls-files -u -- "$f")" ] && ! git cat-file -e "origin/staging:$f" 2>/dev/null; then
+      git rm -q -f -- "$f" && echo "merge-staging: $f is not committed any more; dropped."
+    fi
+  done
+  if git rev-parse -q --verify MERGE_HEAD >/dev/null && [ -z "$(git ls-files -u)" ]; then
+    git commit -q --no-edit
+    merge_rc=$?
+  fi
+fi
+
 if [ "$merge_rc" -ne 0 ]; then
   echo
   echo "merge-staging: conflicts left for you (the mechanical ones were settled):"
@@ -88,14 +103,14 @@ if UPDATE_DB_SCHEMA_DOC=1 UPDATE_ENV_MAP=1 UPDATE_JOBS_MAP=1 UPDATE_MCP_FINGERPR
 else
   regen_failed+=("generated docs: the UPDATE_* pytest run (log /tmp/merge-staging-docs.log)")
 fi
-if ! { PYTHONPATH=backend:. "$PY" scripts/release/action_map.py --write && PYTHONPATH=backend:. "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
-  regen_failed+=("action map / shared constants (log /tmp/merge-staging-maps.log)")
+if ! PYTHONPATH=backend:. "$PY" scripts/shared_constants.py >/tmp/merge-staging-maps.log 2>&1; then
+  regen_failed+=("shared constants (log /tmp/merge-staging-maps.log)")
 fi
 python3 scripts/ci/ci_catalog.py >/tmp/merge-staging-catalog.log 2>&1 \
   || regen_failed+=("checks catalog: python scripts/ci/ci_catalog.py (log /tmp/merge-staging-catalog.log)")
 regen_files=(docs/CI_CATALOG.md backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
   docs/NOTIFICATIONS.md docs/ROUTE_ACCESS.md docs/mcp-tool-fingerprints.json
-  docs/release/action-map.md frontend/lib/server-constants.json)
+  frontend/lib/server-constants.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then
   git add -- "${regen_files[@]}"
   # Folded into the merge commit this run just made (local, not yet pushed),
