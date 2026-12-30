@@ -142,7 +142,9 @@ def publish_recipe(
             notify_recipe_approved,
             email,
             recipe.title,  # type: ignore[arg-type]
-            _recipe_path(producer, recipe),
+            _recipe_path(producer, recipe)
+            if indexnow.is_public_business(producer)
+            else None,
             test_cause=bool(producer and producer.is_test),  # MEH-2952
         )
     # MEH-2852: queued last — background tasks run in order, so a slow ping
