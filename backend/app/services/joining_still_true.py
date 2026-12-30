@@ -24,6 +24,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import Producer
+from app.models.email_outbox import EmailOutbox
 from app.services.booking_still_true import Check, _cause
 from app.services.changes_reminder import owner_owes_changes
 
@@ -35,9 +36,23 @@ def _about_page(
         if not row.about:
             return True
         page = _cause(db, row, "producer", Producer)
-        return when_deleted if page is None else holds(page, row)
+        if page is None:
+            return when_deleted
+        return holds(page, row) and not _said_again(db, row)
 
     return check
+
+
+def _said_again(db: Session, row: Any) -> bool:
+    """The same decision came twice while this one waited (approved, refused,
+    approved): the newer email says it, once."""
+    newer = db.query(EmailOutbox.id).filter(
+        EmailOutbox.kind == row.kind,
+        EmailOutbox.about == row.about,
+        EmailOutbox.to_email == row.to_email,
+        EmailOutbox.created_at > row.created_at,
+    )
+    return newer.first() is not None
 
 
 def _says(row: Any, text: Any) -> bool:

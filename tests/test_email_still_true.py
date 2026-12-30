@@ -465,6 +465,9 @@ AGAIN = "/producers/me/request-review"
         ([REFUSE, AGAIN], ["submission_received"]),
         ([REFUSE, AGAIN, ASK], ["producer_changes_requested"]),
         ([REFUSE, AGAIN, APPROVE], ["producer_approved"]),
+        # Decided the same way twice while the mail was down: one email.
+        ([APPROVE, REFUSE, APPROVE], ["producer_approved"]),
+        ([REFUSE, AGAIN, REFUSE], ["producer_rejected"]),
         ([APPROVE, PAUSE], ["page_hidden"]),
         # Paused by mistake and brought back: she hears only the approval.
         ([APPROVE, PAUSE, PAUSE], ["producer_approved"]),
