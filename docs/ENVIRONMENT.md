@@ -269,7 +269,7 @@
 | `R2_BUCKET_NAME` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_ENDPOINT` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
-| `RAILWAY_ENVIRONMENT` | `backend/scripts/copy_live_businesses.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +3 |
+| `RAILWAY_ENVIRONMENT` | `backend/scripts/copy_live_businesses.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +4 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
