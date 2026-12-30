@@ -133,6 +133,7 @@ export function startHumanCheck(form) {
   const box = document.createElement("div");
   box.style.position = "fixed";
   box.style.bottom = "0";
+  box.style.width = "300px"; // the least a flexible widget takes
   document.body.appendChild(box);
   const token = loadTurnstile()
     .then((turnstile) => tokenFrom(turnstile, box, form, true))

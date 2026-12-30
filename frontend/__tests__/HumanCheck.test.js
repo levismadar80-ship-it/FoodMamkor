@@ -272,8 +272,17 @@ it("every form with fields to type in starts its check while she types", () => {
     encoding: "utf-8",
   });
   const early = new Set([...out.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
-  // No typing before these: a picked file, a link read at once, or a phone
-  // that is itself what starts the check.
-  const atSend = ["request_photo", "signup_import", "identity_check", "access_request", "business_signup"];
+  // No typing before these: a picked photo, or a phone that is itself what
+  // starts the check.
+  const atSend = ["request_photo", "identity_check", "access_request"];
   expect([...early, ...atSend].sort()).toEqual([...SHARED.human_check_forms].sort());
+
+  // By file too: three dialogs share the name "report", so one of them could
+  // lose its early start unseen above.
+  const pairs = (/** @type {string} */ call) =>
+    execFileSync("git", ["grep", "-oE", `\\b${call}\\("[a-z_]+"`, "--", "app", "components"], { encoding: "utf-8" })
+      .trim().split("\n").map((line) => line.replace(`${call}(`, ""));
+  const missing = pairs("humanCheck").filter((p) =>
+    !atSend.some((name) => p.endsWith(`"${name}"`)) && !pairs("startHumanCheck").includes(p));
+  expect(missing).toEqual([]);
 });
