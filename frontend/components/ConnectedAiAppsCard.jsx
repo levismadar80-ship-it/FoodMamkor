@@ -26,14 +26,13 @@ import { useUserApi } from "@/lib/use-api";
 import { OAuthConnectionsSchema } from "@/lib/api-responses";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonBlock } from "@/components/Skeleton";
-import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
+import ConfirmInCard from "@/components/ConfirmInCard";
 import ListLoadError from "@/components/ui/ListLoadError";
-import Notice from "@/components/ui/Notice";
 import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
 const NOT_FOUND = 404;
@@ -157,22 +156,15 @@ function ConnectionRow({ row, onGone, onChanged, onEnded }) {
         <CustomerDetailsSwitch row={row} onChanged={onChanged} onEnded={onEnded} />
       )}
       {confirming && (
-        <Notice tone="warning" className="mt-3">
-          <div className="space-y-3">
-          <p className="text-sm text-text font-medium">
-            {t("confirm_prompt", { app: row.app_name })}
-          </p>
-          <ActionRow>
-            <Button variant="danger" size="sm" onClick={disconnect} loading={loading}>
-              {t("confirm_submit")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
-          {error && <InlineMessage size="xs">{error}</InlineMessage>}
-          </div>
-        </Notice>
+        <ConfirmInCard
+          className="mt-3"
+          prompt={t("confirm_prompt", { app: row.app_name })}
+          confirmLabel={t("confirm_submit")}
+          loading={loading}
+          error={error}
+          onConfirm={disconnect}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </li>
   );

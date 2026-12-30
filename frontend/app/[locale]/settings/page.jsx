@@ -19,6 +19,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import ConfirmInCard from "@/components/ConfirmInCard";
 import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
@@ -51,7 +52,6 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
-import Notice from "@/components/ui/Notice";
 
 const WRONG_PASSWORD = 403;
 
@@ -710,20 +710,16 @@ function LogoutAllDevicesCard() {
       </div>
 
       {confirming && (
-        <Notice tone="warning" className="mt-4">
-          <div className="space-y-3">
-          <p className="text-sm text-text font-medium">{t("confirm_prompt")}</p>
-          <ActionRow>
-            <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
-              {t("confirm_submit")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
-          {error && <InlineMessage size="xs">{error}</InlineMessage>}
-          </div>
-        </Notice>
+        <ConfirmInCard
+          className="mt-4"
+          prompt={t("confirm_prompt")}
+          confirmLabel={t("confirm_submit")}
+          loadingText={t("confirm_submitting")}
+          loading={loading}
+          error={error}
+          onConfirm={handleLogout}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </Card>
   );
