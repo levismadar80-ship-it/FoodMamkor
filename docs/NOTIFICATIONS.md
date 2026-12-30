@@ -63,6 +63,7 @@
 | `services/cart_reminder.py` | `_send` | מייל | לקוחה |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/cloudinary_usage_alert.py` | `_send_jump_alert` | מייל | בלי שורת עסק |
+| `services/people_count_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_admin_brand_post_failed` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |

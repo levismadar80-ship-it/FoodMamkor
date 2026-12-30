@@ -1055,6 +1055,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "ops alert to the admin; no business or user row behind it",
     ),
+    # MEH-4467: the number of people in the database, to the admin; no business or user row.
+    ("services/people_count_alert.py", "_send_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
     ("services/onboarding_followup.py", "send_due_followups", "send_email"): (
         1,
         OWN,

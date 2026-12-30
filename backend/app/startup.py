@@ -1282,6 +1282,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
+        people_count_alert,
         registration_reminders,
     )
 
@@ -1297,6 +1298,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    people_count_alert.register_people_count_check(followup_scheduler)  # MEH-4467
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge
 

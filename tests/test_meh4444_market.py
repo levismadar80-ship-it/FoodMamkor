@@ -23,6 +23,7 @@ from app.market import MARKET, MARKETS
 from app.services import job_heartbeat, mcp_directory
 from app.services import holiday_campaigns_job, product_order_repeat_job
 from app.services import image_mirror, cloudinary_usage_alert, weekly_owner_summary
+from app.services import people_count_alert
 from app.utils import clock
 
 SITE_REGION = Path(__file__).resolve().parents[1] / "frontend/lib/site-region.js"
@@ -36,6 +37,7 @@ def test_every_market_clock_constant_is_the_market_zone() -> None:
         "repeat REPEAT_TZ": product_order_repeat_job.REPEAT_TZ,
         "image SWEEP_TZ": image_mirror.SWEEP_TZ,
         "cloudinary ALERT_TZ": cloudinary_usage_alert.ALERT_TZ,
+        "people COUNT_TZ": people_count_alert.COUNT_TZ,
         "weekly FIRE_TZ": weekly_owner_summary.FIRE_TZ.key,
         "heartbeat ADMIN_PENDING": job_heartbeat.ADMIN_PENDING_REMINDER_TZ,
         "heartbeat WEEKLY": job_heartbeat.WEEKLY_OWNER_SUMMARY_TZ,
