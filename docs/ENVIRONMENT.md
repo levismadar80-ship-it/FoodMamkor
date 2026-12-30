@@ -157,7 +157,7 @@
 | `CI` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `lib/site-server-headers.js`, `middleware.js` |
 | `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
-| `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
+| `NEXT_PUBLIC_API_URL` | `.storybook/main.mjs`, `lib/env.client.js`, `lib/env.server.js` +2 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | `lib/env.client.js`, `lib/env.server.js` |
@@ -173,7 +173,7 @@
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +11 |
+| `NODE_ENV` | `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js`, `app/global-error.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |

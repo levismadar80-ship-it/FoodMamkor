@@ -157,7 +157,8 @@ FEATURES.md; other files → code index) · `frontend/components/`,
 `docs/COPY_BANK.md`) · `frontend/i18n/` (locale routing) · `frontend/data/`
 (static data files) · `frontend/types/` (JSDoc types) · `frontend/public/`
 (static assets) · `frontend/scripts/` (build helpers) · `frontend/__tests__/`,
-`frontend/e2e/` (tests, `docs/TESTING.md`) · `frontend/eslint-rules/` (house lint
+`frontend/e2e/` (tests, `docs/TESTING.md`) · `frontend/.storybook/`, `frontend/stories/`
+(Storybook of the shared parts, `docs/DESIGN.md`) · `frontend/eslint-rules/` (house lint
 rules, `frontend/components/CLAUDE.md`) · `frontend/qa-artifacts/` (QA text
 evidence, never images) · `frontend/.ds-sync-css/` (Tailwind input for the
 design-system sync).
