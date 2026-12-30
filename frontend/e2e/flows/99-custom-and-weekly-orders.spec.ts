@@ -17,7 +17,8 @@ import { pickDate } from "./_pick-date";
  *           their owners and the persona buyers (seed_persona_demos.py).
  * Does NOT: make the next week's order: an hourly job does, on the clock
  *           (tests/test_meh3933_order_repeats.py). Nor log a deposit
- *           (flows/76). Runs in the Chromium phone project only.
+ *           (flows/76). Runs on a phone only: Chromium in
+ *           every run, Safari's engine in the nightly job (e2e.yml every-form).
  * History:  MEH-4467 (creation, 27/12/2026).
  */
 
@@ -31,8 +32,8 @@ const TEXT = "עוגת יום הולדת בשתי קומות, בלי אגוזי�
 test.describe("custom and weekly orders, end to end (MEH-4467)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
   test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: one owner login per run
-  test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (the device), not the page: one owner login per run
+  test.skip(({ isMobile }) => !isMobile, "the phone projects only");
 
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (a buyer of its own for each), not on the page
   test.beforeEach(() => test.skip(test.info().repeatEachIndex >= REPEATS, "a buyer of its own for four repeats only"));

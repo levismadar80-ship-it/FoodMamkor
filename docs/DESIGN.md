@@ -856,7 +856,8 @@ wrapper; never plain `focus:`), **solid** `primary` on cream/white — the old 4
 ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
-a destructive action. `.focus-ring` is the same look as a class. In Windows
+a destructive action. `.focus-ring` is the same look as a class; inside a row that
+scrolls it is `.focus-ring-inset`, since the row cuts a ring drawn outside. In Windows
 high contrast the system drops the ring (a shadow), so `globals.css`
 `@media (forced-colors: active)` draws an outline instead. Files other
 open PRs own on 13/11 (ProductSheet, ProducerSections) are
@@ -1445,8 +1446,13 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
    `Screen order: 1 <part>: <question>; 2 …; said twice: <what, or none>; removed: <what, or none>`.
    A change that adds and moves nothing: `Screen order: n/a — <reason>`.
 
+A page with a skeleton keeps this list in its file, `docs/page-skeletons/`:
+change the skeleton first, then build (Sapir 30/12/2026). A page that gets a new
+part and has none gets its file in the same PR.
+
 `scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
-without that line (warns until 04/01/2027).
+without that line, or a page's order without its skeleton (warns until
+04/01/2027).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a

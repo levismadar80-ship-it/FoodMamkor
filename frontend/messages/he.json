@@ -11177,12 +11177,11 @@
     },
     "products": {
       "diet_offers": {
-        "found": "לפי מה שכתבתם, ייתכן שחסר סימון {count, plural, one {במוצר אחד} two {בשני מוצרים} other {ב-# מוצרים}}.",
+        "found": "אולי חסר סימון {count, plural, one {במוצר אחד} two {בשני מוצרים} other {ב-# מוצרים}}.",
         "open": "הצגת ההצעות",
-        "note": "הסימון מופיע ליד המוצר, והעסק נכלל בסינון המתאים בחיפוש. סמנו רק מה שנכון למוצר.",
-        "you_wrote": "כתבתם: «{words}»",
-        "means": "הסימון אומר: {meaning}",
-        "tick": "סימון «{tag}»",
+        "note": "לפי מה שכתבתם. סמנו רק מה שנכון.",
+        "quote": "«{words}»",
+        "tick": "סימון",
         "tick_aria": "סימון «{tag}»: {name}",
         "not_right": "לא מתאים",
         "not_right_aria": "הסימון «{tag}» לא מתאים: {name}",
@@ -12827,7 +12826,7 @@
       "bad_qty": "כמות הסלים: מספר שלם בין 1 ל-{max}."
     },
     "share": {
-      "button": "לשלוח לחבר שיאסוף",
+      "button": "שיתוף פרטי האיסוף",
       "line_code_at": "הקוד לאיסוף הסל ב{business}: {code}",
       "line_code": "הקוד לאיסוף הסל: {code}",
       "line_say": "אומרים את הקוד באיסוף ומקבלים את הסל",
@@ -14025,6 +14024,9 @@
     "error_rate_limited": "יותר מדי ניסיונות. נסו שוב עוד מעט."
   },
   "order_status": {
+    "share": {
+      "line_code_at": "הקוד לאיסוף ההזמנה ב{business}: {code}"
+    },
     "gift": {
       "for": "מתנה עבור {name}",
       "deliver_to": "מתנה · למסירה: {name}, {phone}",
@@ -14063,7 +14065,6 @@
     "sent_to_business": "הבקשה הגיעה ישירות לבית העסק",
     "waiting": "נעדכן אתכם בהודעה ברגע שתהיה תשובה. אם לא תגיע תשובה עד {deadline}, הבקשה תתבטל.",
     "confirmed": "ההזמנה אושרה",
-    "when_pickup": "איסוף ב{day}, {from}–{until} · {address}",
     "when_pickup_no_address": "איסוף ב{day}, {from}–{until}",
     "pickup_note": "הוראות איסוף: {note}",
     "when_delivery": "משלוח ב{day}, {from}–{until}",
@@ -14178,7 +14179,7 @@
     "proposal_pending": "ההצעה של בית העסק עדיין לא אושרה. אם היא מתאימה לכם, לחצו «מתאים לי».",
     "proposed_pickup": "איסוף מוצע: {day}, {from}–{until}",
     "proposed_delivery": "משלוח מוצע: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "אפשר להגיע במועד הזה, גם בלי הודעה נוספת מבית העסק.",
+    "your_items": "מה הזמנתם",
     "cancel_until": "אפשר לבטל עד {cutoff}.",
     "cancel_until_after_confirm": "אפשר לבטל גם אחרי שההזמנה תאושר, עד {cutoff}.",
     "was_for": "ההזמנה הייתה ל{day}.",

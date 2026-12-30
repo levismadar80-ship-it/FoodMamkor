@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { detailToMessage } from "@/lib/errors";
-import { ProducerClaimLinkSchema } from "@/lib/api-responses";
+import { ProducerClaimLinkSchema } from "@/lib/api-responses-admin";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";

@@ -34,7 +34,7 @@ const profile = (extra = {}) => ({
   id: "b5c1f6f0-0000-4000-8000-000000000001",
   name: "אריאל פאוור",
   status: "approved",
-  phone: "0533032350",
+  phone: "0501234568",
   instagram: "ariel_power",
   primary_contact_method: "instagram",
   ...extra,
