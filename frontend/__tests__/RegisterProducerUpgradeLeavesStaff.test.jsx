@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import { iconPaths } from "./helpers/icon-paths";
 import { UserCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 
@@ -317,9 +318,8 @@ describe("MEH-4138 upgrade banner: registering leaves the team", () => {
   it("the account line has the account icon", async () => {
     authState.user = { email: "dana@example.com", staff_of: null };
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
-    const line = await screen.findByText(/upgrade_banner\.attached_to_account/);
-    const { container } = render(<UserCircle />);
-    expect(line.closest("div").querySelector("svg").innerHTML).toBe(container.querySelector("svg").innerHTML);
+    const notice = await screen.findByTestId("register-account-notice");
+    expect(notice.innerHTML).toContain(iconPaths(UserCircle));
   });
 });
 
@@ -354,19 +354,20 @@ describe("a personal link that filled in the business (MEH-4467)", () => {
     api.get.mockImplementation((url) => (url.includes("/prefill/") ? answer() : Promise.resolve({ data: [] })));
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
   };
-  const box = (node) => node.closest(".bg-green-50");
 
   it("signed in: the account and the filled form are one box", async () => {
     authState.user = { email: "dana@example.com", staff_of: null };
     link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
-    const filled = await screen.findByText(FILLED);
-    expect(box(filled)).toBe(box(screen.getByText(/upgrade_banner\.attached_to_account/)));
+    await screen.findByText(FILLED);
+    const notice = within(screen.getByTestId("register-account-notice"));
+    expect(notice.getByText(/upgrade_banner\.attached_to_account/)).toBeInTheDocument();
+    expect(notice.getByText(FILLED)).toBeInTheDocument();
     expect(screen.getAllByText(FILLED)).toHaveLength(1);
   });
 
   it("a guest gets the filled notice in a box of its own", async () => {
     link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
-    expect(box(await screen.findByText(FILLED))).not.toBeNull();
+    expect(await screen.findByTestId("register-prefill-notice")).toHaveTextContent(FILLED);
     expect(screen.queryByText(/upgrade_banner/)).toBeNull();
   });
 
