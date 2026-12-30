@@ -252,6 +252,10 @@ SIGNUP_DELISTED = (
     "The business {host} is no longer listed on Mehamakor, so your sign-up for "
     "“{title}”{on_day} was cancelled."
 )
+WORKSHOP_TAKEN_DOWN = (
+    "The workshop “{title}”{on_day} is no longer listed on Mehamakor, so your "
+    "sign-up was cancelled."
+)
 ITEM_CANCELLED_SUBJECT = "“{title}” was cancelled"
 ITEM_CANCELLED = (
     "{host} cancelled “{title}”{planned_for}, so your sign-up was cancelled. "
