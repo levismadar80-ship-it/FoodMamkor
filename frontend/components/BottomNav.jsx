@@ -105,6 +105,31 @@ function NavGlyph({ Icon, selected, route = false }) {
   );
 }
 
+/**
+ * One moving background, not one fading background per icon. The absolute track
+ * shares the links' padding. Logical start follows RTL automatically.
+ * @param {{ fill: { index: number, shown: boolean, run: number }, width: string }} props
+ */
+function BarFill({ fill, width }) {
+  if (fill.index < 0) return null;
+  return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <span
+        data-bottom-nav-indicator=""
+        data-selected-index={fill.shown ? fill.index : undefined}
+        // By transform, not inset: each inset frame was a layout shift (spec 74).
+        className={`absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition motion-safe:duration-300 motion-safe:ease-quart ${fill.shown ? "" : "opacity-0"}`}
+        style={{
+          inlineSize: width,
+          transform: `translateX(calc(var(--bottom-nav-dir) * ${fill.index} * 100%))`,
+        }}
+      >
+        <span className={`absolute inset-0 nav-open-fill rounded-full ${fill.run ? "motion-safe:animate-[enter-late_300ms_ease-out]" : ""}`} />
+      </span>
+    </span>
+  );
+}
+
 export default function BottomNav() {
   const nameId = useId();
   const pathname = usePathname();
@@ -355,25 +380,7 @@ export default function BottomNav() {
           {/* The tabs are one group; the cart stands apart after them. */}
           <FloatingShape data-bottom-nav-pill="" className="group/pill pointer-events-auto min-w-0 flex-1 p-[5px]">
           <div className="relative flex h-full items-stretch justify-between">
-          {/* One moving background, not one fading background per icon. The
-              absolute track shares the links' padding. Logical start follows
-              RTL automatically. */}
-          {fill.index >= 0 && (
-            <span key={`${slotCount}-${fill.run}`} className="pointer-events-none absolute inset-0" aria-hidden="true">
-              <span
-                data-bottom-nav-indicator=""
-                data-selected-index={fill.shown ? fill.index : undefined}
-                // By transform, not inset: each inset frame was a layout shift (spec 74).
-                className={`absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition motion-safe:duration-300 motion-safe:ease-quart ${fill.shown ? "" : "opacity-0"}`}
-                style={{
-                  inlineSize: slotWidth,
-                  transform: `translateX(calc(var(--bottom-nav-dir) * ${fill.index} * 100%))`,
-                }}
-              >
-                <span className={`absolute inset-0 nav-open-fill rounded-full ${fill.run ? "motion-safe:animate-[enter-late_300ms_ease-out]" : ""}`} />
-              </span>
-            </span>
-          )}
+          <BarFill key={`${slotCount}-${fill.run}`} fill={fill} width={slotWidth} />
           {destinations.map((tab) => {
             const active = isActive(tab);
             const Icon = tab.Icon;
