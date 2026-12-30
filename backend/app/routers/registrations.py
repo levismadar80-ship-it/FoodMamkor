@@ -59,6 +59,7 @@ from app.services.registration_emails import (
     OwnerNewEmail,
     VisitorEmail,
     send_owner_cancellation,
+    send_own_cancel_confirmation,
     compose_owner_new_registration,
     compose_visitor_confirmation,
     compose_waitlist_confirmation,
@@ -88,6 +89,7 @@ from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_still_true import cause_ref
 from app.services.booking_cancellations import experience_place  # MEH-4361
+from app.services.signup_price import price_each  # MEH-4467
 from app.services.buyer_language import (  # MEH-4467
     SiteLocale,
     booking_words,
@@ -436,6 +438,7 @@ def sign_up_for_event(
             item_url=f"{site}/events/{event.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, event, producer, language),
+            price=price_each(event, language),
             locale=language,
             about=cause_ref("registration", reg.id),
         ),
@@ -533,6 +536,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             item_url=f"{site}/experiences/{ex.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, ex, business, locale),
+            price=price_each(ex, locale),
             locale=locale,
             about=cause_ref("registration", reg.id),
         ),
@@ -799,6 +803,11 @@ def cancel_registration(
         owner, cancelled, test_cause = mails.owner
         background_tasks.add_task(
             send_owner_cancellation, owner, cancelled, test_cause=test_cause
+        )
+    if mails.hers is not None:  # MEH-4467
+        to, own, test_cause = mails.hers
+        background_tasks.add_task(
+            send_own_cancel_confirmation, to, own, test_cause=test_cause
         )
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",

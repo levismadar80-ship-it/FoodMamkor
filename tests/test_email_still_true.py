@@ -17,6 +17,7 @@ from app.models.models import (
     GroupBuyWaitlist,
     Registration,
     RescueOrder,
+    User,
 )
 from app.services import (
     delivery_waitlist,
@@ -52,7 +53,9 @@ NO_CHECK = {
         brand_post_live brand_post_failed access_request blocked_orders_customer
         blocked_orders_business order_repeat_skipped_business
         order_repeat_skipped_buyer order_repeat_stopped_business
-        order_repeat_stopped_buyer""",
+        order_repeat_stopped_buyer rescue_released signup_cancel_confirmed
+        group_buy_left group_buy_waitlist_closed
+        group_buy_final_price_business""",
     "says what changed in a pickup, half an hour late at most": "pickup_updated",
     "a secret or an account notice; never waits in the queue": """
         verify_email password_reset password_changed passkey_changed email_changed
@@ -160,11 +163,34 @@ def test_a_check_that_breaks_never_costs_the_email(db, resend, out, monkeypatch)
     def broken(db, _row, _now):
         db.execute(email_outbox.EmailOutbox.__table__.select().where("nonsense"))
 
-    monkeypatch.setitem(email_still_true.CHECKS, "visitor_confirmation", broken)
+    safety = "group_buy_allergens_changed"
+    for kind in ("visitor_confirmation", safety):
+        monkeypatch.setitem(email_still_true.CHECKS, kind, broken)
+        email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף")
+    db.commit()
+    _later(db)
+    # The check gets a second chance to answer; what is about her safety does
+    # not wait for it.
+    assert _kinds(out) == [safety]
+    _later(db, minutes=6)
+    assert _kinds(out) == [safety, "visitor_confirmation"]
+
+
+def test_a_check_that_answers_the_second_time_is_obeyed(db, resend, out, monkeypatch):  # noqa: F811
+    answers = [ValueError("a blip"), False]
+
+    def check(_db, _row, _now):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setitem(email_still_true.CHECKS, "visitor_confirmation", check)
     email_outbox.enqueue_email(db, "visitor_confirmation", HER, "נושא", "גוף")
     db.commit()
     _later(db)
-    assert _kinds(out) == ["visitor_confirmation"]
+    assert _later(db, minutes=6) == [("visitor_confirmation", "not_relevant")]
+    assert _kinds(out) == []
 
 
 @pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
@@ -198,7 +224,7 @@ def test_she_cancelled_before_her_confirmation_left(client, db, resend, out):  #
     token = db.query(Registration).one().cancel_token
     assert client.post(f"/registrations/{token}/cancel").status_code == 200
     dropped = _later(db, hours=2)
-    assert _kinds(out) == ["registration_cancelled"]
+    assert _kinds(out) == ["registration_cancelled", "signup_cancel_confirmed"]
     assert sorted(dropped) == [
         ("owner_new_registration", "not_relevant"),
         ("visitor_confirmation", "not_relevant"),
@@ -219,11 +245,12 @@ def test_nothing_happened_and_both_leave(client, db, resend, out):  # noqa: F811
         {"event_date": (israel_today() + timedelta(days=20)).isoformat()},
         {"event_time": "21:45"},
         {"location": "הברוש 9"},
+        {"location": "הרצל 1"},
     ],
-    ids=["date", "hour", "place"],
+    ids=["date", "hour", "place", "place, the start of the old one"],
 )
 def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, edit):  # noqa: F811
-    event, owner = _site_event(db)
+    event, owner = _site_event(db, location="הרצל 12")
     _sign_up(client, event)
     _quota_day(db, resend)
     r = client.put(f"/events/{event.id}", json=edit, headers=auth_header(owner))
@@ -231,8 +258,72 @@ def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, e
     told = _kinds(out)
     assert told in (["registration_moved"], ["registration_updated"])
     _later(db, hours=2)
-    # The news of the change stands; the old date never follows it.
-    assert _kinds(out) == [*told, "owner_new_registration"]
+    # Her confirmation follows with what is true now; the old fact never does.
+    [text] = [text for kind, text in out if kind == "visitor_confirmation"]
+    new = str(next(iter(edit.values())))
+    new = f"{israel_today() + timedelta(days=20):%d.%m.%Y}" if "event_date" in edit else new
+    assert f"{new}\n" in text or f"{new}, " in text
+    assert "הרצל 12" not in text or "location" not in edit
+
+
+def _edit(client, event, owner, **edit):
+    r = client.put(f"/events/{event.id}", json=edit, headers=auth_header(owner))
+    assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("why", [DOWN, QUOTA], ids=["outage", "quota"])
+def test_a_second_change_does_not_cost_her_the_first(client, db, resend, out, why):  # noqa: F811
+    """The second email names only what the second edit changed."""
+    event, owner = _site_event(db, location="הרצל 12")
+    _signup(db, event, HER)
+    day = israel_today() + timedelta(days=20)
+    resend["answers"] = [why]
+    _edit(client, event, owner, event_date=day.isoformat())
+    _edit(client, event, owner, location="הברוש 9")
+    _later(db, hours=2)
+    texts = dict(out)
+    assert set(texts) == {"registration_moved", "registration_updated"}
+    assert f"{day:%d.%m.%Y}" in texts["registration_moved"]
+    assert "הברוש 9" in texts["registration_moved"]
+    assert "הרצל 12" not in texts["registration_moved"]
+
+
+def test_both_parts_of_the_email_are_put_right(client, db, resend, out):  # noqa: F811
+    event, owner = _site_event(db, location="הרצל 12")
+    _sign_up(client, event)
+    _edit(client, event, owner, location='בית "הברוש" 9')
+    db.expire_all()
+    row = db.query(EmailOutbox).filter_by(kind="visitor_confirmation").one()
+    assert email_still_true.still_true(db, row, utc_now())
+    for part, place in ((row.body, 'בית "הברוש" 9'), (row.html, "בית &quot;הברוש&quot; 9")):
+        assert place in part and "הרצל 12" not in part
+
+
+def test_she_changed_her_language_meanwhile(client, db, resend, out):  # noqa: F811
+    event, owner = _site_event(db, location="הרצל 12")
+    _sign_up(client, event)
+    db.query(Registration).one().buyer_locale = "en"
+    _edit(client, event, owner, location="הברוש 9")
+    _later(db)
+    [text] = [text for kind, text in out if kind == "visitor_confirmation"]
+    assert "הברוש 9" in text and "הרצל 12" not in text
+
+
+@pytest.mark.parametrize("edit", ["date", "place"])
+def test_tomorrow_is_said_only_of_tomorrow(client, db, resend, out, edit):  # noqa: F811
+    producer, owner = _business(db)
+    event = _event(db, producer, days=1)
+    _signup(db, event, HER)
+    resend["answers"] = [DOWN]
+    assert registration_reminders.send_registration_reminders(db) == 1
+    if edit == "date":
+        event.event_date += timedelta(days=9)
+    else:
+        event.location = "הברוש 9"
+    db.commit()
+    _later(db)
+    assert _kinds(out) == ([] if edit == "date" else ["registration_reminder"])
+    assert edit == "date" or "הברוש 9" in out[0][1]
 
 
 def test_the_reminder_after_she_cancelled(db, resend, out):  # noqa: F811
@@ -374,7 +465,24 @@ def test_the_group_reached_its_goal(db, group, resend, out, happened):  # noqa: 
         happened(db, group)
     db.commit()
     _later(db, hours=2)
-    assert _kinds(out) == ([] if happened else ["group_buy_goal_reached"])
+    # A pickup that moved is corrected: that the group goes ahead is still news.
+    goes = happened in (None, _move_pickup)
+    assert _kinds(out) == (["group_buy_goal_reached"] if goes else [])
+    if goes:
+        gb = db.get(GroupBuy, group.id)
+        now = pickup_lines(gb.pickup_starts_at, gb.pickup_ends_at, None, None)
+        # Up to the hours, which are marked left to right as they leave.
+        assert str(now).splitlines()[0].rpartition(", ")[0] in out[0][1]
+
+
+def test_changed_allergens_reach_a_new_address(db, group, resend, out):  # noqa: F811
+    about = f"group_buy:{group.id}"
+    kind = "group_buy_allergens_changed"
+    email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף", about=about)
+    db.query(User).filter_by(email=HER).one().email = "her.new@gmail.com"
+    db.commit()
+    _later(db)
+    assert _kinds(out) == [kind]
 
 
 @pytest.mark.parametrize("full", [True, False])
@@ -410,3 +518,9 @@ def test_the_business_delivers_to_her_town(db, resend, out, happened):  # noqa: 
     db.commit()
     _later(db)
     assert _kinds(out) == (["delivery_city_opened"] if happened == "nothing" else [])
+    if happened == "town closed":
+        # She is told once: the once is still hers when the town is back.
+        db.add(DeliveryArea(producer_id=producer.id, city="חיפה"))
+        db.commit()
+        delivery_waitlist.notify_reached(db)
+        assert _kinds(out) == ["delivery_city_opened"]

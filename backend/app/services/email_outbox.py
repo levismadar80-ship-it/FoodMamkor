@@ -184,7 +184,11 @@ def _handle(db: Session, row: EmailOutbox, now: datetime) -> str:
     # MEH-4467. Lazy: its checks import modules that import this one.
     from app.services.email_still_true import still_true
 
-    if not still_true(db, row, now):
+    true = still_true(db, row, now)
+    if true is None:
+        _retry_later(row, "check", now)
+        return "unchecked"
+    if not true:
         _finish(row, "not_relevant", now)
         return "not_relevant"
     # A retry of a send that timed out but left is not a second email.

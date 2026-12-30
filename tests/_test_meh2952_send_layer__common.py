@@ -1284,6 +1284,21 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3610)"),
     (
+        "services/group_buy_notifications.py",
+        "send_group_list_closed",
+        "_tell_participant",
+    ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-4467)"),
+    (
+        "services/group_buy_notifications.py",
+        "send_group_left",
+        "_tell_participant",
+    ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-4467)"),
+    (
+        "services/rescue_business_emails.py",
+        "send_business_release_email",
+        "send_email",
+    ): (1, OWN, "wrapper param ← producer.is_test (MEH-4467)"),
+    (
         "services/rescue_business_emails.py",
         "send_business_reservation_email",
         "send_email",
