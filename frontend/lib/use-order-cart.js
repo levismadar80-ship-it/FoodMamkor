@@ -101,6 +101,15 @@ function takeCartFill(producerId) {
   return stash ? { lines: stash.lines, reason: stash.reason, toast: orderAgainToast } : null;
 }
 
+/** The menu read, only when it answers for this business. @param {OrderMenu | null | undefined} read @param {string} producerId */
+const menuOf = (read, producerId) => (read && read.producer_id === producerId ? read : null);
+
+/** What of these picks this menu can take; nothing without a menu. @param {OrderMenu | null} menu @param {Record<string, number>} picks @returns {Record<string, number>} */
+const orderableIn = (menu, picks) => (menu ? keepOrderable(picks, menu.products) : {});
+
+/** The saved cart, empty when there is none. @param {string} producerId @returns {Record<string, number>} */
+const savedPicks = (producerId) => readSavedCart(producerId) ?? {};
+
 /** @type {Record<string, number>} */
 const NO_PICKS = Object.freeze({});
 /** @type {import("@/lib/manual-free-lines").FreeLine[]} */
@@ -207,7 +216,7 @@ export function useOrderCart(producer) {
       setFailed(broke);
       // The owner route answers for HER business; a page of another business
       // never shows her menu.
-      const loaded = read && read.producer_id === producerId ? read : null;
+      const loaded = menuOf(read, producerId);
       setMenu(loaded);
       products.current = loaded?.products ?? [];
       setReadFor(producerId);
@@ -229,16 +238,16 @@ export function useOrderCart(producer) {
       // So does an arrival from /cart: this page may be the one kept behind it
       // (MEH-3987), still holding the picks from before she changed them there.
       const first = Boolean(loaded) && !preview && (fromCart || restoredFor.current !== producerId);
-      const saved = first ? readSavedCart(producerId) : null;
+      const saved = first ? savedPicks(producerId) : null;
       if (first) restoredFor.current = producerId;
-      const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
+      const kept = (/** @type {Record<string, number>} */ current) => orderableIn(loaded, current);
       // Restoring writes nothing back: a product sold out for today stays in
       // storage and returns when it is back (only her own changes save).
-      const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
+      const restore = (/** @type {Record<string, number>} */ current) => kept(saved ?? current);
       // What this read found gone, for the header's number. A failed read
       // says nothing; no menu without a failure is a business that stopped.
-      const saysWhatIsLeft = !preview && (loaded || !broke);
-      const gone = saysWhatIsLeft ? noteGone(producerId, kept(readSavedCart(producerId) ?? {}), tCart) : null;
+      const known = !preview && (Boolean(loaded) || !broke);
+      const gone = known ? noteGone(producerId, orderableIn(loaded, savedPicks(producerId)), tCart) : null;
       // Not beside «להזמין שוב» or a link: that cart is a new one.
       const moved = loaded && !stash && saved ? noteRepriced(producerId, saved, loaded.products) : [];
       if (!stash || !loaded) {

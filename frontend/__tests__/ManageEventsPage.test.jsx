@@ -12,6 +12,9 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { confirmAsked } from "./helpers/ask-first";
+// Imported here, not inside the first test: on a busy machine the first load
+// took over the 5 s one test has, and its late render landed in the next test.
+import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -46,9 +49,6 @@ const EVENTS = [
 const L = he.dashboard.producer.manage_events;
 
 async function renderPage() {
-  const { default: ManageEventsPage } = await import(
-    "@/app/[locale]/producer/dashboard/events/page"
-  );
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       <ManageEventsPage />

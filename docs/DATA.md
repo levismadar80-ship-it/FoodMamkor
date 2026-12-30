@@ -729,7 +729,7 @@ billable_events (
   fee_agorot bigint,              -- the NON-subscriber fee of that price list; a subscriber's reduced fee is computed at summary time. Nothing is charged in the launch phase
   price_list_version int,         -- app/pricing.py
   status: counted|voided, voided_at,
-  item_date date NULL,            -- the event's date when counted, MEH-3180 migration b7e3d9c1a5f2; no writer yet
+  item_date date NULL,            -- the day the sign-up is for (follows the item while it is moved ahead of time); once it has passed, no cancel or delete voids the row
   created_at,
   UNIQUE (kind, source_id)        -- a booking is counted once
 )
@@ -780,14 +780,18 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
   businesses excluded) with a counted booking that month, highest value first:
   `{month, threshold_agorot, businesses_over_threshold, businesses_over_two_months,
-  start_billing_businesses, start_billing_months, would_pay_total_agorot, phase,
-  year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
+  start_billing_businesses, start_billing_months,
+  start_billing_min_commission_agorot, expected_commission_agorot, start_ready,
+  would_pay_total_agorot, phase, year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
-  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
-  notice button and what already happened). `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot}], notices_open, notice_days}`.
+  `start_ready` is the one answer to «is it time to charge» (MEH-3180): enough
+  businesses, and an expected commission of at least
+  `START_BILLING_MIN_COMMISSION_AGOROT` (300 shekels; None = not asked).
+  `expected_commission_agorot` is at the rate each business would really pay, so
+  a launch joiner's is the reduced one. `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
   `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
@@ -873,7 +877,7 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
   the counted bookings: item, date and time, value, commission and the report on it. No
   personal data. Another business's id answers 404.
-- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
+- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason, refunded_agorot? }`
   (60/hour, verified email). Once per booking, while the summary is `sent` and
   until `report_until`, included; 409 otherwise. The admin gets a line in the
   morning email.
@@ -885,6 +889,23 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
   seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/accounts` (60/minute) → `[{ producer_ref, business,
+  balance_agorot, due_on, payments[{ id, amount_agorot, paid_on, way, reference,
+  reversed }] }]`: every business that was ever charged, the one that owes most
+  first; a negative balance is in its favour. MEH-3180.
+- 🔒 `POST /admin/billing/accounts/{producer_ref}/payments` `{ amount_agorot,
+  paid_on, way, reference }` → 204: a payment that arrived. The same `way` and
+  `reference` again is refused with 409 and writes nothing; 409 too while
+  `pricing.payments_are_open()` is False.
+- 🔒 `POST /admin/billing/payments/{id}/reverse` → 204: takes back a payment
+  written by mistake; its row stays. 409 while the same switch is False.
+- 🔒 `GET /admin/billing/notices` (60/minute) → `{ rows[{ producer_id, name,
+  billing_state, notice_ends_on, undelivered, no_owner }] }`: every live
+  business, with or without a booking, for the notice button
+  (`services/billing_notice_reach.py`). `no_owner` = nobody to send it to, by the
+  send's own rule; `undelivered` = the newest notice bounced, was suppressed or
+  failed at Resend. Such a notice is taken back (`notice_ends_on` is null again),
+  so it can be sent once more.
 - 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
   the last 90 days, orders it cancelled after accepting, those it entered again
   itself for the same phone, orders whose delivery fee is higher than the goods,
@@ -953,7 +974,9 @@ details.
 billing_notices (       -- a written notice business terms §4 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
-  sent_at NULL, ends_on date NULL,   -- both or neither
+  sent_at NULL, ends_on date NULL,   -- both or neither; NULL again once its email came back
+  resend_email_id NULL,  -- finds the email in email_events
+  undelivered_at NULL,   -- copied from there when it is reported: that table is kept 30 days
   price_list_version
 )
 billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
@@ -969,7 +992,19 @@ billing_statements (    -- UNIQUE (producer_id, month); month is a 1st (CHECK)
 )
 billing_adjustments (   -- FK billing_statements and billable_events, both RESTRICT
   kind: dispute|objection|refund|manual, status: open|accepted|rejected,
-  billable_event_id NULL, amount_agorot, reason, answer, answered_at
+  billable_event_id NULL, amount_agorot, refunded_agorot NULL, reason, answer, answered_at
+)
+billing_account_entries (   -- the running account; what is owed = SUM(amount_agorot); rows are only added
+  kind: charge|payment|credit|reversal, source,   -- UNIQUE (kind, source): nothing is written twice
+  amount_agorot,        -- CHECK: charge and reversal > 0, payment and credit < 0
+  happened_on date, request_id NULL FK billing_payment_requests, way: card|bit|transfer|other NULL
+)
+billing_payment_requests (  -- one bill for all that is owed; one open per producer_ref
+  statement_id FK, status: open|paid|cancelled, amount_agorot, charged_through_agorot,
+  sent_at, due_on, reminded_on, provider, provider_ref, pay_url   -- the link; NULL until a company is chosen
+)
+billing_last_letters (  -- the address the last summary of a deleted page goes to; the row goes after 90 days or sooner
+  statement_id PK FK billing_statements CASCADE, email varchar(255), business varchar(255), created_at, updated_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
 billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another

@@ -82,7 +82,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
       if (!confirmed && !point.skipped && response?.status === HTTP_CONFLICT) {
         setAsking((ids) => [...ids, point.id]); // someone reserved tomorrow's bag: ask first
       } else {
-        setError(detailToMessage(response?.data?.detail) || t("failed"));
+        setError(detailToMessage(response?.data?.detail) || t("save_failed"));
       }
     } finally {
       setBusy(false);
@@ -103,7 +103,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
     results.forEach((res, i) => {
       if (res.status === "fulfilled") return;
       if (res.reason?.response?.status === HTTP_CONFLICT) ask.push(skippable[i].id);
-      else other = detailToMessage(res.reason?.response?.data?.detail) || t("failed");
+      else other = detailToMessage(res.reason?.response?.data?.detail) || t("save_failed");
     });
     setAsking(ask);
     if (ask.length > 0) setOpen(true);

@@ -191,7 +191,7 @@ export default function AccountDeleteCard() {
               </p>
               {provider === "google" && <GoogleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-google" />}
               {provider === "apple" && (
-                <AppleReauth onToken={(id_token) => submit({ id_token })} testId="delete-reauth-apple" />
+                <AppleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-apple" />
               )}
             </div>
           )}

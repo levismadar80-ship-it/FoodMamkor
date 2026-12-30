@@ -98,6 +98,7 @@ from app.services.claim_phone_code import (  # MEH-4370
     spend_claim_code,
 )
 from app.services.email import send_email
+from app.services import billing_track  # MEH-3180
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.owner_products import clear_featured, product_count
 from app.services.producer_images import first_image  # MEH-3894
@@ -616,6 +617,7 @@ def claim_producer(
     producer.declaration_version = DECLARATION_VERSION  # type: ignore[assignment]
     for field, value in farmer_stamp.items():
         setattr(producer, field, value)
+    billing_track.owner_linked(producer)  # MEH-3180
     user.producer_id = producer.id
     user.role = "producer"  # type: ignore[assignment]
     user.is_producer = True  # type: ignore[assignment]

@@ -53,6 +53,7 @@ describe("StaffLeave (MEH-4242)", () => {
     open();
     fireEvent.click(screen.getByTestId("staff-leave-confirm"));
     await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(1));
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     expect(apiMock.delete).toHaveBeenCalledWith("/users/me/staff-membership");
     expect(replace).toHaveBeenCalledWith("/");
     // home before the refresh, or the dashboard flashes «no access»

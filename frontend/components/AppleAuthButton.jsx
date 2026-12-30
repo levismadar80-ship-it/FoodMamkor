@@ -4,6 +4,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { leftAppleWindow, openAppleWindow } from "@/lib/apple-sign-in-error";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { env } from "@/lib/env";
@@ -60,7 +61,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
     };
 
     const handleAppleError = (event) => {
-      if (event.detail?.error !== "popup_closed_by_user") {
+      if (!leftAppleWindow(event.detail)) {
         onError?.(t("apple_error"));
       }
     };
@@ -80,7 +81,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
   return (
     <Pressable
       type="button"
-      onClick={() => window.AppleID?.auth.signIn()}
+      onClick={() => openAppleWindow(() => onError?.(t("apple_error")))}
       className="w-full bg-black text-white py-3 rounded-sm hover:bg-gray-900 transition font-medium flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-black/40"
       aria-label={t("apple_continue")}
     >

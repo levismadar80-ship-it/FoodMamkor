@@ -151,12 +151,6 @@ def end_deal(product: Product) -> None:
     product.multi_buy_price_agorot = None  # type: ignore[assignment]
 
 
-def saving_agorot(deal: tuple[int, int], unit: int, total_qty: int) -> int:
-    """What N-for-X takes off `total_qty` units at `unit` each."""
-    qty, price = deal
-    return (total_qty // qty) * (qty * unit - price)
-
-
 def _sold_at(line: Any, today: int) -> int:
     """One unit's price before its add-ons: today's, or the lower one the line
     was sold at. An edited order keeps its price, so a line bought in a sale

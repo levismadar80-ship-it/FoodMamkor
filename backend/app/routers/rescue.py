@@ -66,7 +66,7 @@ from app.auth import (
     require_verified_email,
     require_verified_producer,
 )
-from app.database import get_db
+from app.database import get_db, rollback_or_log
 from app.models.models import (
     Producer,
     RescueOffer,
@@ -432,6 +432,7 @@ def cancel_offer_for(
         )
     except Exception as exc:  # the cancel is committed; a mail never undoes it
         capture_background_exception(exc, task="rescue_business_cancel_email")
+        rollback_or_log(db, "rescue_business_cancel_email")
     _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
     return offer
 
@@ -521,12 +522,21 @@ def mail_reservation(
             order,
             RescueClock(israel_today(), utc_now()),
         )
+    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
+        capture_background_exception(exc, task="rescue_reservation_email")
+        rollback_or_log(db, "rescue_reservation_email")
+        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+    # Apart from the buyer's: one that failed must not cost the business its own.
+    try:
         queue_business_reservation_email(  # MEH-3313
             background_tasks, db, offer, order, today=israel_today()
         )
     except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+        capture_background_exception(exc, task="rescue_business_reservation_email")
+        rollback_or_log(db, "rescue_business_reservation_email")
+        logger.error(
+            "rescue business reservation email not queued: %s", type(exc).__name__
+        )
 
 
 @router.post(
@@ -632,6 +642,7 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
         )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
+        rollback_or_log(db, "rescue_no_show_email")
     return order
 
 
@@ -658,6 +669,7 @@ def cancel_order(
         queue_cancel_email(background_tasks, current_user, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, as the reservation email
         capture_background_exception(exc, task="rescue_cancel_email")
+        rollback_or_log(db, "rescue_cancel_email")
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
@@ -666,6 +678,7 @@ def cancel_order(
         )
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
+        rollback_or_log(db, "rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)
     return order
 
@@ -1062,6 +1075,7 @@ def skip_my_day(  # noqa: PLR0913 — FastAPI-injected; the cancel needs backgro
             )
         except Exception as exc:  # the cancel is committed; a mail never undoes it
             capture_background_exception(exc, task="rescue_business_cancel_email")
+            rollback_or_log(db, "rescue_business_cancel_email")
         _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
     db.refresh(location)
     return schedule_row(db, location, call)

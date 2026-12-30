@@ -504,7 +504,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(screen.getByText(`${K}.success.body`)).toBeInTheDocument();
     expect(screen.queryByText(`${K}.success.inbox_title`)).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).toBe("tok-123");
-    expect(refreshUser).toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     // MEH-4467: a signed-in person is not asked to prove she is not a robot.
     expect(humanCheck).not.toHaveBeenCalled();
   });

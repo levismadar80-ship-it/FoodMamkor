@@ -72,6 +72,8 @@ export function AuthProvider({ children }) {
   const signOutSeen = useRef(/** @type {string | null} */ (null));
   const held = useRef({ id: /** @type {string | null} */ (null), user: /** @type {any} */ (null), someone: false, loading: true });
   const lastAsk = useRef(0);
+  // refreshUser may run twice at once. Answers count in the order they were asked.
+  const refreshes = useRef({ asked: 0, applied: 0 });
   // MEH-4467: her session ended while she was filling something in. `user` stays,
   // so no gate takes the page away, and components/auth/SignInAgain.jsx covers
   // it until the same account signs in. The ref holds who that is.
@@ -512,14 +514,38 @@ export function AuthProvider({ children }) {
 
   // MEH-143 — after a role upgrade the stored token changes; re-read
   // /auth/me so context reflects the new role immediately.
-  const refreshUser = async () => {
+  // `roleChanged`: the server has just changed what she may open, so the user in
+  // memory is known to be wrong. When the read fails, keeping that user told a new
+  // owner «no access» on her own dashboard until a reload. Better not to know,
+  // as at the first load: the page then offers «try again» (AuthUnreachableState).
+  // Without it (a photo, a verified phone) the user in memory is still good.
+  const refreshUser = async ({ roleChanged = false } = {}) => {
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
     const token = localStorage.getItem("token");
     if (!token) return;
+    refreshes.current.asked += 1;
+    const mine = refreshes.current.asked;
+    const signOutBefore = lastSignOut();
+    /** @param {any} me @param {boolean} unreachable */
+    const apply = (me, unreachable) => {
+      // She signed out meanwhile, or a later read has already answered.
+      if (lastSignOut() !== signOutBefore || mine < refreshes.current.applied) return;
+      refreshes.current.applied = mine;
+      setUser(me);
+      setAuthUnreachable(unreachable);
+    };
     try {
       const res = await api.get("/auth/me");
-      setUser(res.data);
-    } catch {}
+      apply(res.data, false);
+    } catch (/** @type {any} */ error) {
+      // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
+      if (!localStorage.getItem("token")) return; // the session ended meanwhile, and lib/api.js has said so
+      const verdict = isSessionVerdict(error);
+      if (verdict && error.response.status === 401) return; // lib/api.js has announced it
+      // Blocked (403), which nothing else announces, is as true as a new role:
+      // «try again» then reads the verdict and signs her out, as a page load does.
+      if (roleChanged || verdict) apply(null, true);
+    }
   };
 
   // MEH-206 — invalidate all other sessions; backend increments

@@ -128,7 +128,7 @@ export default function AdminHome() {
               <li key={p.id}>
                 <div className="relative -mx-2 flex items-center justify-between gap-3 rounded-md px-2 text-sm py-2.5 transition-colors duration-fast hover:bg-background">
                   <div className="min-w-0">
-                    <p className="font-medium truncate own-direction">{p.name}</p>
+                    <p className="font-medium break-words own-direction">{p.name}</p>
                     <p className="text-xs text-muted">{p.city || "—"}</p>
                   </div>
                   <Link

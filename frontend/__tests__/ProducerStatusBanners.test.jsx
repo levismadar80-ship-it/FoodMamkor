@@ -15,6 +15,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
+// The support number is a setting; without it the sheet has no WhatsApp row (MEH-4467).
+vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_SUPPORT_PHONE: "972501112233" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const { userRef, producerRef } = vi.hoisted(() => ({

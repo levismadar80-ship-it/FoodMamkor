@@ -2,7 +2,7 @@ import { test, expect } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
-import { readList } from "./_list-read";
+import { readAllBusinesses } from "./_list-read";
 
 /**
  * MEH-1536 — "מגיעים אלייך?" delivery checker on the producer detail page.
@@ -14,11 +14,9 @@ import { readList } from "./_list-read";
  * own delivery_areas / delivery_excluded_cities.
  *
  * The five answer states are additionally covered deterministically (and in the
- * REQUIRED CI gate) by `frontend/__tests__/DeliveryChecker.test.jsx` — staging
- * data cannot be relied on to contain a producer in every state, in particular
- * the MEH-1255 nationwide-with-exclusions mode, which is rare. Where no such
- * producer exists the test skips with an explicit reason instead of asserting
- * on absent data; the unit suite is what guarantees the logic.
+ * REQUIRED CI gate) by `frontend/__tests__/DeliveryChecker.test.jsx`. The seed holds
+ * a producer in each state used here, so a backend without one fails the test
+ * (MEH-4467): it used to skip, and a refused list read the same as «none».
  */
 
 type Area = { city?: string; delivery_day?: string | null; min_order?: number | null };
@@ -31,12 +29,8 @@ type Producer = {
 };
 
 async function fetchProducers(page: import("@playwright/test").Page): Promise<Producer[]> {
-  const res = await readList(page.request, "/api/producers");
-  expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
-  const body = await res.json();
-  expect(Array.isArray(body), "GET /producers must return an array").toBe(true);
   // MEH-3845: never another run's temporary business (_stable-catalog.ts).
-  return stableCatalog(body as Producer[]);
+  return stableCatalog(await readAllBusinesses<Producer>(page.request));
 }
 
 const namedAreas = (p: Producer) => (p.delivery_areas || []).filter((a) => !!a?.city);
@@ -95,7 +89,7 @@ test.describe("MEH-1536 delivery checker", () => {
   test("a served city answers YES and echoes the producer's own day/minimum", async ({ page }) => {
     const producers = await fetchProducers(page);
     const producer = withAreas(producers);
-    test.skip(!producer, "no producer with explicit delivery_areas in this environment");
+    expect(producer, "no producer with explicit delivery_areas on this backend").toBeTruthy();
 
     const area = namedAreas(producer!)[0];
     await openProducer(page, producer!.id);
@@ -111,16 +105,13 @@ test.describe("MEH-1536 delivery checker", () => {
     page,
   }) => {
     const producers = await fetchProducers(page);
-    const producer = withAreas(producers);
-    test.skip(!producer, "no producer with explicit delivery_areas in this environment");
-
-    const served = new Set(namedAreas(producer!).map((a) => a.city));
-    const missing = ["אילת", "מטולה", "דימונה", "קריית שמונה"].find((c) => !served.has(c));
-    test.skip(!missing, "this producer serves every candidate control city");
+    const missing = "אילת";
+    const producer = withAreas(producers.filter((p) => !namedAreas(p).some((a) => a.city === missing)));
+    expect(producer, `no producer with delivery_areas that leave ${missing} out`).toBeTruthy();
     await openProducer(page, producer!.id);
 
     await expect(await settledField(page, "delivery-checker")).toBeVisible();
-    await check(page, missing!);
+    await check(page, missing);
     await expect(verdict(page)).toHaveAttribute("data-result", "no");
 
     // The checker is ADDITIVE — a negative answer must not hide the list below.
@@ -132,7 +123,7 @@ test.describe("MEH-1536 delivery checker", () => {
   }) => {
     const producers = await fetchProducers(page);
     const producer = withExclusions(producers);
-    test.skip(!producer, "no nationwide-with-exclusions producer in this environment");
+    expect(producer, "no nationwide-with-exclusions producer on this backend").toBeTruthy();
 
     const excludedCity = producer!.delivery_excluded_cities![0];
     await openProducer(page, producer!.id);
@@ -151,7 +142,7 @@ test.describe("MEH-1536 delivery checker", () => {
   test("nationwide with no exclusions: the checker is not rendered at all", async ({ page }) => {
     const producers = await fetchProducers(page);
     const producer = nationwidePlain(producers);
-    test.skip(!producer, "no plain-nationwide producer in this environment");
+    expect(producer, "no plain-nationwide producer on this backend").toBeTruthy();
 
     await openProducer(page, producer!.id);
     // The delivery section itself must still be there — only the checker is gone.

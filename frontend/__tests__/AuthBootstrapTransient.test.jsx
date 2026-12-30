@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
 import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
+import Pressable from "@/components/ui/Pressable";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import { ORDER_AGAIN_HINT_KEY } from "../lib/order-again-hint.js";
 import { getGuestFavoriteIds } from "../lib/guest-favorites.js";
@@ -308,5 +309,98 @@ describe("AuthProvider — logoutAllDevices (MEH-4467)", () => {
       await waitFor(() => expect(button).toHaveTextContent("out done"));
       expect(apiPost).toHaveBeenCalledWith("/auth/logout-all-devices", undefined);
     });
+  });
+});
+
+// MEH-4467: a claim, an invite or an upgrade changed her role on the server, and
+// the read that follows failed. The old user in memory said «no access» on her
+// own dashboard until a reload.
+describe("refreshUser when the read fails", () => {
+  function RoleProbe() {
+    const { user, authUnreachable, refreshUser, retrySession, logout, loading } = useAuth();
+    return (
+      <>
+        <Pressable onClick={logout}>sign out</Pressable>
+        <p data-testid="role">{loading ? "loading" : `${user?.role ?? "none"} ${authUnreachable}`}</p>
+        <Pressable onClick={() => refreshUser({ roleChanged: true })}>role changed</Pressable>
+        <Pressable onClick={() => refreshUser()}>photo changed</Pressable>
+        <Pressable onClick={retrySession}>retry</Pressable>
+      </>
+    );
+  }
+  const expectRole = (text) => waitFor(() => expect(screen.getByTestId("role").textContent).toBe(text));
+  async function signedInAsConsumer() {
+    apiGet.mockReset(); // answers an earlier test queued and never used
+    localStorage.setItem("token", "jwt");
+    apiGet.mockResolvedValueOnce({ data: { id: "u1", role: "consumer" } });
+    render(<AuthProvider><RoleProbe /></AuthProvider>);
+    await expectRole("consumer false");
+  }
+  const press = async (name) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await act(async () => { await Promise.resolve(); });
+  };
+
+  it("after a role change: not known, with a way to ask again, and still signed in", async () => {
+    await signedInAsConsumer();
+    apiGet.mockRejectedValueOnce(axiosError(503));
+    await press("role changed");
+    await expectRole("none true");
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
+    expect(localStorage.getItem("token")).toBe("jwt");
+    apiGet.mockResolvedValueOnce({ data: { id: "u1", role: "producer" } });
+    await press("retry");
+    await expectRole("producer false");
+  });
+
+  it("after anything else: the page she is on stays as it is", async () => {
+    await signedInAsConsumer();
+    apiGet.mockRejectedValueOnce(axiosError(null));
+    await press("photo changed");
+    await expectRole("consumer false");
+  });
+
+  it("she signed out while the read was on its way: neither answer brings anything back", async () => {
+    for (const answer of [() => Promise.resolve({ data: { id: "u1", role: "producer" } }), () => Promise.reject(axiosError(503))]) {
+      await signedInAsConsumer();
+      let land;
+      apiGet.mockReturnValueOnce(new Promise((resolve) => { land = () => resolve(answer()); }));
+      await press("role changed");
+      await press("sign out");
+      await act(async () => land());
+      await expectRole("none false");
+      cleanup();
+    }
+  });
+
+  it("two reads at once: the earlier answer, arriving last, does not bring the old role back", async () => {
+    await signedInAsConsumer();
+    let early;
+    apiGet.mockReturnValueOnce(new Promise((resolve) => { early = resolve; }));
+    await press("photo changed");
+    apiGet.mockResolvedValueOnce({ data: { id: "u1", role: "producer" } });
+    await press("role changed");
+    await expectRole("producer false");
+    await act(async () => early({ data: { id: "u1", role: "consumer" } }));
+    await expectRole("producer false");
+  });
+
+  it("the account was blocked: the old user does not stay on screen", async () => {
+    await signedInAsConsumer();
+    apiGet.mockRejectedValueOnce(axiosError(403, { detail: "חשבון חסום" }));
+    await press("photo changed");
+    await expectRole("none true");
+    apiGet.mockRejectedValueOnce(axiosError(403, { detail: "חשבון חסום" }));
+    await press("retry");
+    await expectRole("none false");
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("the session ended while asking: no «try again» with nothing to try with", async () => {
+    await signedInAsConsumer();
+    apiGet.mockImplementationOnce(() => { localStorage.removeItem("token"); return Promise.reject(axiosError(503)); });
+    await press("role changed");
+    await expectRole("consumer false"); // lib/api.js, mocked here, is who announces it
   });
 });

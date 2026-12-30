@@ -43,7 +43,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
-import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
+import { Warning, Lightbulb, X, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
@@ -77,6 +77,8 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -591,6 +593,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <Input
             id="experience-title"
+            {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.title)}
             label={t("field_title")}
             type="text"
             value={form.title}
@@ -602,7 +605,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           {/* MEH-2708: id ties the <label> to the control — without it axe
               reported select-name (critical) and a screen reader read no name. */}
           <Field id="experience-category" label={t("field_category")}>
-            <Select inline size="sm"
+            <Select inline size="md"
               id="experience-category"
               value={form.category}
               onChange={setField("category")}
@@ -618,10 +621,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Field>
         </div>
         <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
           <Textarea
             id="experience-description"
             aria-required={true}
+            {...serverTextLimit(SHARED.experience_description_max)}
             value={form.description}
             onChange={setField("description")}
             rows={5}
@@ -630,6 +633,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             required
             aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
+          <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.description.length}/{SHARED.experience_description_max}</span></p>
         </Field>
         <OrganicHint texts={[form.title, form.description]} />
 
@@ -709,7 +713,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 data-testid="experience-image-remove"
                 className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
               >
-                <XCircle size={14} weight="bold" aria-hidden="true" />
+                <X size={14} weight="bold" aria-hidden="true" />
                 {t("field_image_remove")}
               </Pressable>
             </div>
@@ -814,6 +818,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="text"
                 aria-label={t("is_recurring")}
                 value={form.recurring_schedule}
+                {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.recurring_schedule)}
                 onChange={setField("recurring_schedule")}
                 placeholder={t("recurring_placeholder")}
                 className="text-sm"
@@ -834,8 +839,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             id="experience-duration"
             label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
-            min={SHARED.field_range.ExperienceCreate.duration_minutes.min}
-            max={SHARED.field_range.ExperienceCreate.duration_minutes.max}
+            min={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.min}
+            max={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.max}
             value={form.duration_minutes}
             onChange={setField("duration_minutes")}
             placeholder={t("field_duration_placeholder")}
@@ -939,7 +944,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </FormSection>
 
       <FormSection title={tEventForm("sections.price_signup")}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-4 items-start">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 md:gap-4 items-start">
           <div>
             <Input
               id="experience-price"

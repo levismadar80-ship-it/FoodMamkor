@@ -31,7 +31,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
@@ -309,8 +309,12 @@ export default function AdminSocialPostsPage() {
                           {row.status !== "queued" && row.error && (
                             <p className="text-xs text-fg-muted">{row.error}</p>
                           )}
-                          {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
-                          {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
+                          {row.status === "queued" && (
+                            <div className="flex flex-col gap-2">
+                              <ApproveButton row={row} onApproved={onApproved} />
+                              <OutcomeForm row={row} onDone={onDone} />
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}
