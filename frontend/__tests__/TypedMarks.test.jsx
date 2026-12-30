@@ -5,7 +5,7 @@
  * The words live in the messages; ui/MarkedText draws the symbol.
  */
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import MarkedText from "@/components/ui/MarkedText";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
@@ -76,9 +76,7 @@ describe("typed symbols", () => {
 
   it.each([["next", "להרשמה\u00a0"], ["back", "\u00a0להרשמה"], ["done", "\u00a0להרשמה"]])("%s draws one hidden symbol beside the words", (mark, text) => {
     const { container } = render(<MarkedText mark={mark}>להרשמה</MarkedText>);
-    const icons = container.querySelectorAll("svg");
-    expect(icons).toHaveLength(1);
-    expect(icons[0]).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId(`mark-${mark}`)).toHaveAttribute("aria-hidden", "true");
     expect(container.textContent).toBe(text);
   });
 });

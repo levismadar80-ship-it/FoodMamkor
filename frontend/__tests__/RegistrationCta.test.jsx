@@ -62,7 +62,7 @@ describe("RegistrationCta — by method", () => {
     const { unmount } = cta({ method: "external_url", url: "https://example.com/t" });
     const a = screen.getByTestId("registration-external");
     expect(a.textContent.trim()).toBe(C.external);
-    expect(a.querySelector('[data-mark="next"]')).not.toBeNull();
+    expect(within(a).getByTestId("mark-next")).toBeInTheDocument();
     expect(a.getAttribute("href")).toBe("https://example.com/t");
     unmount();
     cta({ method: "external_url", url: null });

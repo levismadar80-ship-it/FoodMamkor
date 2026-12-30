@@ -21,10 +21,10 @@ const NBSP = "\u00a0"; // the symbol never starts a line of its own
 /** @param {{ mark: "next" | "back" | "done", children: import("react").ReactNode }} props */
 export default function MarkedText({ mark, children }) {
   if (mark === "next") {
-    return <>{children}{NBSP}<ArrowLeft size={14} weight="bold" aria-hidden="true" data-mark="next" className={`${MARK} ltr:rotate-180`} /></>;
+    return <>{children}{NBSP}<ArrowLeft size={14} weight="bold" aria-hidden="true" data-testid="mark-next" className={`${MARK} ltr:rotate-180`} /></>;
   }
   if (mark === "back") {
-    return <><ArrowRight size={14} weight="bold" aria-hidden="true" data-mark="back" className={`${MARK} ltr:rotate-180`} />{NBSP}{children}</>;
+    return <><ArrowRight size={14} weight="bold" aria-hidden="true" data-testid="mark-back" className={`${MARK} ltr:rotate-180`} />{NBSP}{children}</>;
   }
-  return <><Check size={14} weight="bold" aria-hidden="true" data-mark="done" className={MARK} />{NBSP}{children}</>;
+  return <><Check size={14} weight="bold" aria-hidden="true" data-testid="mark-done" className={MARK} />{NBSP}{children}</>;
 }
