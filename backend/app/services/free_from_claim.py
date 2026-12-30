@@ -51,7 +51,7 @@ _DENIAL = r"(אין|לא|אינ[א-ת]*)"
 _UP_TO_THREE_WORDS = r"(\s+[א-ת\"'׳״]+){0,3}\s+"
 
 
-def _claim(words: Sequence[str], english: Sequence[str]) -> str:
+def _claim_pattern(words: Sequence[str], english: Sequence[str]) -> str:
     named = "|".join(_GAP.join(re.escape(p) for p in w.split()) for w in words)
     claim = rf"[והש]?({'|'.join(NEGATIONS)}){_GAP}({named}){_ONE_KIND}"
     in_english = "|".join(rf"{re.escape(w)}[\s-]*free" for w in english)
@@ -62,7 +62,7 @@ def says_free_of(
     columns: Sequence[Any], words: Sequence[str], english: Sequence[str] = ()
 ) -> ColumnElement[bool]:
     """One of `columns` claims to be free of one of `words` (any spelling)."""
-    claim = _claim(words, english)
+    claim = _claim_pattern(words, english)
     denied = f"{_START}{_DENIAL}{_UP_TO_THREE_WORDS}{claim}{_END}"
     return or_(
         *[
