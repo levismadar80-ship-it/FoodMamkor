@@ -120,15 +120,19 @@ def test_an_update_goes_to_a_person_once_a_week(db, shop, sent, days, goes_out):
     assert bool(sent) is goes_out
 
 
-def test_last_weeks_morning_alert_does_not_hold_this_weeks_back(db, shop, sent):
+@pytest.mark.parametrize("clock_moved", [timedelta(0), timedelta(hours=1)])
+def test_last_weeks_morning_alert_does_not_hold_this_weeks_back(
+    db, shop, sent, clock_moved
+):
     """Last Monday's alert went out some seconds after 08:00, and this Monday's
-    is sent at 08:00 sharp: less than seven days apart."""
+    is sent at 08:00 sharp: less than seven days apart, and an hour less when
+    summer time began in between."""
     producer, _ = shop
     _heard(
         db,
         _follower(db, producer),
         producer,
-        ago=timedelta(days=7) - timedelta(seconds=40),
+        ago=timedelta(days=7) - timedelta(seconds=40) - clock_moved,
     )
     _fire(db, producer)
     assert sent == ["push"]
@@ -162,7 +166,11 @@ def test_nobody_signed_up(client, shop):
     assert _reach(client, shop[1]) == (0, 0)
 
 
-def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
+def test_the_number_now_is_who_the_fan_out_sends_to(
+    client, db, shop, sent, monkeypatch
+):
+    # As by day: at night the number is for the morning, and the send is now.
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
     producer, headers = shop
     other = make_producer(db, name="עסק אחר", status="approved")
     day, week = timedelta(days=1), timedelta(days=7)
@@ -246,41 +254,83 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
     assert _listed(client, shop[1]) == [(None, None)]
 
 
+def _refuse_push(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification", lambda *a, **k: "failed"
+    )
+
+
+def _break_the_read(monkeypatch):
+    def down(*a, **k):
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr(alerts_router, "_opted_in_alerts", down)
+
+
 @pytest.mark.parametrize(
-    ("handled", "alerted"),
+    ("follows", "breaks", "alerted"),
     [
-        (None, None),  # held back by the admin's look, or from before the stamp
-        (timedelta(minutes=1), None),  # messages may still be going out
-        (timedelta(hours=1), 0),
-        (timedelta(days=29), 0),
-        (timedelta(days=31), None),  # the ledger rows of that day are purged
+        (False, None, 0),  # nobody to tell: certain
+        (True, None, 1),
+        (True, _refuse_push, None),  # tried, and maybe it arrived
+        (True, _break_the_read, None),  # who follows was never read
     ],
 )
-def test_nobody_was_told_is_said_only_when_known(client, db, shop, handled, alerted):
-    post = _post(db, shop[0])
-    post.alert_sent_at = utc_now() - handled if handled else None
+@pytest.mark.parametrize("held", [False, True])
+def test_nobody_was_told_is_said_only_when_certain(  # noqa: PLR0913
+    client, db, shop, sent, monkeypatch, held, follows, breaks, alerted
+):
+    producer, headers = shop
+    if follows:
+        _follower(db, producer)
+    post = _post(db, producer)
+    if held:
+        post.alert_due_at = utc_now()
+        db.commit()
+    with monkeypatch.context() as broken:
+        if breaks:
+            breaks(broken)
+        if held:
+            assert send_held_alerts(db) == 1
+        else:
+            _publish_alert(db, producer, post)
+    assert _listed(client, headers) == [(alerted, None)]
+
+
+def test_a_morning_send_that_was_cut_short_is_not_called_nobody(
+    client, db, shop, sent, monkeypatch
+):
+    """The server stops after the update was taken. It is not sent again, since
+    some may have it, and the owner is not told that nobody got it."""
+    producer, headers = shop
+    _follower(db, producer)
+    post = _post(db, producer)
+    post.alert_due_at = utc_now()
     db.commit()
-    assert _listed(client, shop[1]) == [(alerted, None)]
+
+    def stop(*a, **k):
+        raise RuntimeError("server stopped")
+
+    with monkeypatch.context() as broken:
+        broken.setattr("app.routers.alerts.fire_alerts", stop)
+        with pytest.raises(RuntimeError):
+            send_held_alerts(db)
+
+    assert send_held_alerts(db) == 0
+    assert sent == []
+    assert _listed(client, headers) == [(None, None)]
 
 
-def test_an_update_told_at_once_is_stamped_after_the_send(db, shop, sent, monkeypatch):
+def test_an_update_past_its_end_is_not_announced(db, shop, sent):
+    """A server that was down for days must not announce what left the page."""
     producer, _ = shop
     _follower(db, producer)
     post = _post(db, producer)
-    _publish_alert(db, producer, post)
-    db.refresh(post)
-    assert sent == ["push"]
-    assert post.alert_sent_at is not None
-
-    def crash(*a, **k):
-        raise RuntimeError("server stopped")
-
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", crash)
-    cut_short = _post(db, producer)
-    with pytest.raises(RuntimeError):
-        _publish_alert(db, producer, cut_short)
-    db.refresh(cut_short)
-    assert cut_short.alert_sent_at is None
+    post.alert_due_at = utc_now() - timedelta(days=8)
+    post.expires_at = utc_now() - timedelta(minutes=1)
+    db.commit()
+    assert send_held_alerts(db) == 0
+    assert sent == []
 
 
 def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
@@ -627,6 +677,22 @@ def test_no_morning_is_promised_when_nobody_would_hear(client, db, shop, night):
     assert _publish(client, headers)["alert_at"] is None
     reach = client.get("/producers/me/alert-reach", headers=headers).json()
     assert (reach["new_post_now"], reach["new_post_waiting"]) == (0, False)
+
+
+def test_an_overdue_alert_does_not_silence_an_update_by_day(
+    client, db, shop, night, monkeypatch
+):
+    """The morning runs were missed: an update posted now tells at once, and
+    the one that still waits promises no hour that has passed."""
+    producer, headers = shop
+    _follower(db, producer)
+    waits = _post(db, producer)
+    waits.alert_due_at = utc_now() - timedelta(hours=5)
+    db.commit()
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
+    reach = client.get("/producers/me/alert-reach", headers=headers).json()
+    assert (reach["new_post_now"], reach["new_post_waiting"]) == (1, False)
+    assert _alert_ats(client, headers) == [False]
 
 
 def test_the_number_at_night_is_for_the_morning(client, db, shop, night):

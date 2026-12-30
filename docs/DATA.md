@@ -1100,7 +1100,8 @@ producer_posts (
   image_url text,                    -- Cloudinary, her own upload
   expires_at timestamp NOT NULL,     -- naive UTC; created_at + 7, 30 or 90 days
   alert_due_at timestamptz,          -- the 08:00 a held alert waits for; NULL = told at once, or nobody to tell (MEH-4467)
-  alert_sent_at timestamptz,         -- when its alert was handled (told at once, or taken by the morning job); NULL = not yet, never, or older than 30/12/2026
+  alert_taken_at timestamptz,        -- when the morning job took a held alert, before its messages; NULL = still waiting, or never held
+  alert_told_nobody boolean,         -- true only when it is certain that nobody got its alert; NULL = somebody did, or not known
   created_at, updated_at
   -- Indexes: (producer_id, expires_at) for the page read and the cap;
   -- expires_at for the retention purge (90 days after expiry).
