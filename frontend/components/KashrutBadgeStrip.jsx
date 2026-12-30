@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
-import { CODE_TO_KEY } from "@/lib/kashrut-codes";
+import { CODE_TO_KEY } from "@/lib/badges";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;

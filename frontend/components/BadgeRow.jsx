@@ -5,10 +5,9 @@ import { cloneElement } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Info, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
+import { CODE_TO_KEY, allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
 import { useNow } from "@/lib/use-israel-today";
 import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
-import { CODE_TO_KEY } from "@/lib/kashrut-codes";
 import Popover from "@/components/ui/Popover";
 import SourceLink from "@/components/ui/SourceLink";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/outside-sources";
@@ -52,7 +51,7 @@ import Pressable from "@/components/ui/Pressable";
  * without requiring hover.
  */
 // MEH-1711: the card badge names the CERTIFICATION, not a word we invented.
-// `CODE_TO_KEY` is imported from its owner, lib/kashrut-codes.js, which the
+// `CODE_TO_KEY` is imported from its owner, lib/badges.js, which the
 // detail page reads too, rather than copied, so the two surfaces cannot drift apart. That
 // import is also what preserves the map's WHITELIST role
 // (KashrutBadgeStrip.jsx:144 filters unknown codes through it); deriving the
