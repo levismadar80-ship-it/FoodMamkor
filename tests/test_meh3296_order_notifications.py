@@ -157,7 +157,7 @@ def owed(db, order_id=None):
     return sorted((n.kind, n.channel) for n in q)
 
 
-def test_a_new_order_owes_the_business_a_message_and_a_reminder(
+def test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word(
     client, db, flag_on, sent
 ):
     shop = Shop(db)
@@ -168,6 +168,7 @@ def test_a_new_order_owes_the_business_a_message_and_a_reminder(
         ("business_reminder", "whatsapp"),
         ("new_order", "email"),
         ("new_order", "whatsapp"),
+        ("received", "whatsapp"),  # MEH-4467: a guest hears it went out
     ]
     reminder = (
         db.query(ProductOrderNotification).filter_by(kind="business_reminder").first()
