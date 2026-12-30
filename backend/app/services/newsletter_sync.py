@@ -62,10 +62,10 @@ def _get_segment_id(resend: Any) -> str:
         listed = resend.Segments.list() or {}
         for seg in listed.get("data") or []:
             if seg.get("name") == NEWSLETTER_SEGMENT_NAME:
-                _segment_id = seg["id"]
+                _segment_id = str(seg["id"])
                 return _segment_id
         created = resend.Segments.create({"name": NEWSLETTER_SEGMENT_NAME})
-        _segment_id = created["id"]
+        _segment_id = str(created["id"])
         return _segment_id
 
 

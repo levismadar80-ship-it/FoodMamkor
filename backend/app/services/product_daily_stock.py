@@ -238,8 +238,9 @@ def _most_a_day(
     every size has one. `size_limits` are the ones about to be saved."""
     sizes = [size_limits.get(v.id, v.daily_limit) for v in product.variants]
     tops = [] if daily_limit is None else [int(daily_limit)]
-    if sizes and None not in sizes:
-        tops.append(sum(int(limit) for limit in sizes))
+    limits = [int(limit) for limit in sizes if limit is not None]
+    if limits and len(limits) == len(sizes):
+        tops.append(sum(limits))
     return min(tops, default=None)
 
 

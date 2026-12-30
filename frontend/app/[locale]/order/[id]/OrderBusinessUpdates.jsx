@@ -45,7 +45,7 @@ export default function OrderBusinessUpdates({ producer }) {
     <div data-testid="order-business-updates">
       <ProducerUpdatesButton
         producerId={producer.id}
-        variant="row"
+        variant="quiet"
         onOpenAlerts={() => setAlertsOpen(true)}
         onChanged={() => setPanelKey((k) => k + 1)}
         refreshSignal={alertsOpen}

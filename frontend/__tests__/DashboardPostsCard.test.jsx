@@ -6,6 +6,8 @@
  * cap note) · publish (sends body, image, days; clears the form) · delete
  * (asks once, then removes) · too long (publish disabled) · pending business
  * (a line says it shows after approval) · failed load (retry).
+ * MEH-4467: who the alert reaches (approved · not yet) · what an update's
+ * alert did (nothing known · alerted only · alerted and ordered).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -17,6 +19,10 @@ vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
+
+const useApi = vi.hoisted(() => ({ useUserApi: vi.fn(), invalidateApi: vi.fn() }));
+vi.mock("@/lib/use-api", () => useApi);
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { id: "u1" } }) }));
 
 import { PostsCard } from "@/app/[locale]/producer/dashboard/offer/PostsCard";
 
@@ -39,6 +45,8 @@ beforeEach(() => {
   api.get.mockReset();
   api.post.mockReset();
   api.delete.mockReset();
+  useApi.invalidateApi.mockReset();
+  useApi.useUserApi.mockReturnValue({ data: { new_product: 0, new_post: 3, new_post_now: 3 } });
 });
 
 describe("PostsCard (MEH-4569)", () => {
@@ -123,5 +131,41 @@ describe("PostsCard (MEH-4569)", () => {
     const box = await screen.findByTestId("posts-load-error");
     fireEvent.click(box.querySelector("button"));
     expect(await screen.findAllByTestId("posts-item")).toHaveLength(1);
+  });
+
+  it("an approved business sees who the alert reaches; one not approved does not", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    const { unmount } = renderCard();
+    expect((await screen.findByTestId("alert-reach-line")).textContent).toContain("3 לקוחות");
+    unmount();
+    renderCard({ approved: false });
+    await screen.findByTestId("posts-empty");
+    expect(screen.queryByTestId("alert-reach-line")).toBeNull();
+  });
+
+  it("after publishing, the count from before it leaves, and is read again for the next update", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    api.post.mockResolvedValue({ data: post(9) });
+    renderCard();
+    fireEvent.change(await screen.findByTestId("posts-body"), { target: { value: "לחם חדש" } });
+    expect(useApi.invalidateApi).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("posts-publish"));
+    await screen.findByTestId("posts-published");
+    expect(useApi.invalidateApi).toHaveBeenCalledWith("/producers/me/alert-reach");
+    expect(screen.queryByTestId("alert-reach-line")).toBeNull();
+    fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "עוד לחם" } });
+    expect(screen.getByTestId("alert-reach-line")).toBeTruthy();
+  });
+
+  it.each([
+    ["nothing known", { alerted: null, ordered_after: null }, null],
+    ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],
+    ["many, under five ordered", { alerted: 8, ordered_after: null }, "נשלחה התראה ל-8 לקוחות."],
+    ["many, five ordered", { alerted: 8, ordered_after: 5 }, "נשלחה התראה ל-8 לקוחות. 5 מהם הזמינו מכם בשבוע שאחריה."],
+  ])("what the alert did: %s", async (_name, results, said) => {
+    api.get.mockResolvedValue({ data: [{ ...post(1), ...results }] });
+    renderCard();
+    await screen.findByTestId("posts-item");
+    expect(screen.queryByTestId("posts-item-alerted")?.textContent ?? null).toBe(said);
   });
 });
