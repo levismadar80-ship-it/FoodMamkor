@@ -34,8 +34,12 @@ from app.database import end_transaction, get_db
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
-from app.services.whatsapp import send_template
-from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
+from app.services.whatsapp import send_template, send_text
+from app.services.whatsapp_templates import (
+    FavoriteAlertHeV1,
+    FavoriteAlertHeV2,
+    flatten_wa_param,
+)
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
 # AlertContent is re-exported here so existing
@@ -44,6 +48,7 @@ from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
 from app.schemas.schemas import AlertContent as AlertContent
 from app.schemas.schemas import AlertPrefsIn, AlertPrefsOut
 from app.utils.clock import utc_now
+from app.utils.phone import canonical_il_msisdn
 
 log = logging.getLogger(__name__)
 
@@ -523,6 +528,7 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
                     alert.user.is_test
                     or (alert.producer is not None and alert.producer.is_test)
                 ),
+                alert_id=cast(UUID, alert.id),
             ):
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
@@ -586,8 +592,56 @@ def _sanitize_wa_param(text: str) -> str:
     return flatten_wa_param(_LEADING_EMOJI.sub("", text))
 
 
+# MEH-4467: on only after Meta approved favorite_alert_he_v2 and Sapir got one
+# real message from it. Until then v1 goes out; a tap is handled either way.
+FAVORITE_STOP_LIVE = False
+_STOP_PREFIX = "stop-updates:"
+
+
+def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
+    """A tap on «הפסקת עדכונים מבית העסק»: this business sends that person
+    nothing more, on WhatsApp or in the browser. Other businesses and order
+    messages go on. Returns what happened, for logs and tests."""
+    payload = str((message.get("button") or {}).get("payload") or "")
+    if not payload.startswith(_STOP_PREFIX):
+        return "not_ours"
+    try:
+        alert_id = UUID(payload[len(_STOP_PREFIX) :])
+    except ValueError:
+        return "not_ours"
+    alert = db.get(FavoriteAlert, alert_id)
+    if alert is None:  # the business is no longer in the person's favourites
+        return "unknown"
+    # DO NOT drop the phone check: the payload is only a row id, and a tap
+    # must come from the phone the update went to.
+    sender = canonical_il_msisdn(message.get("from"))
+    if sender is None or sender != canonical_il_msisdn(alert.user.phone):
+        return "wrong_phone"
+    name = _sanitize_wa_param(str(alert.producer.name or ""))
+    # Both, or the browser would take over from WhatsApp (`_send_once`). What
+    # the person chose to hear about stays, for the day it is switched on again.
+    alert.whatsapp_opt_in = False  # type: ignore[assignment]
+    alert.push_subscription = null()  # type: ignore[assignment]
+    db.commit()
+    send_text(
+        str(message.get("from")),
+        _STOPPED_ONE.format(name=name),
+        test_cause=bool(alert.user.is_test or alert.producer.is_test),
+    )
+    return "stopped"
+
+
+_STOPPED_ONE = (
+    "הפסקנו את העדכונים מ{name}. אפשר להפעיל אותם שוב באתר, בעמוד «המועדפים שלי»."
+)
+
+
 def _send_whatsapp_alert(
-    to: str, producer_name: str, content: AlertContent, test_cause: bool = False
+    to: str,
+    producer_name: str,
+    content: AlertContent,
+    test_cause: bool = False,
+    alert_id: UUID | None = None,
 ) -> bool:
     """True only when Meta took the message (MEH-4467)."""
     # MEH-1329: business-initiated, so send the approved utility template
@@ -605,7 +659,7 @@ def _send_whatsapp_alert(
     # an empty Meta param is itself a 131008. Skip loudly rather than fire a
     # doomed template (which would only be generically logged by the transport).
     name = _sanitize_wa_param(producer_name)
-    update_line = _sanitize_wa_param(content.title)
+    update_line = _sanitize_wa_param(content.whatsapp_line or content.title)
     if not name or not update_line:
         log.warning(
             "whatsapp alert skipped — empty template param after sanitize "
@@ -614,12 +668,11 @@ def _send_whatsapp_alert(
             content.title,
         )
         return False
-    return send_template(
-        to,
-        FavoriteAlertHeV1(
-            producer_name=name,
-            update_line=update_line,
-            url_path=content.url,
-        ),
-        test_cause=test_cause,
+    template = FavoriteAlertHeV1(
+        producer_name=name, update_line=update_line, url_path=content.url
     )
+    if FAVORITE_STOP_LIVE and alert_id is not None:
+        template = FavoriteAlertHeV2(
+            **template.model_dump(), payload=f"{_STOP_PREFIX}{alert_id}"
+        )
+    return send_template(to, template, test_cause=test_cause)

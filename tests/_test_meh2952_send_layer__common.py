@@ -600,6 +600,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param ← fire_alerts: alert.user.is_test or producer.is_test",
     ),
+    ("routers/alerts.py", "stop_from_tap", "send_text"): (
+        1,
+        CON,
+        "alert.user.is_test or producer.is_test",
+    ),
     ("routers/marketing.py", "_send_newsletter_welcome", "send_email"): (
         1,
         NONE,

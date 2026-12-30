@@ -47,6 +47,7 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
+from app.routers.alerts import stop_from_tap
 from app.services import order_destination_verify
 from app.services import product_order_arrival
 from app.utils.db_worker import run_db_worker_anyio
@@ -387,6 +388,7 @@ def _process_messages(
             _maybe_process_optout(db, message)
             _maybe_verify_order_destination(db, message)
             _maybe_confirm_arrival(db, message)
+            _maybe_stop_one_business(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -499,6 +501,25 @@ def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] arrival tap failed: %s", exc)
+
+
+def _maybe_stop_one_business(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: a tap on the stop button of an update (favorite_alert_he_v2)
+    arrives as a `button` message. Fail-open like the opt-out."""
+    try:
+        if (message.get("type") or "") != "button":
+            return
+        outcome = stop_from_tap(db, message)
+        if outcome == "not_ours":
+            return
+        # REUSES: product_order_arrival.quiet_watchdog — a tap is not a
+        # question, so the after-hours auto-reply must not answer it.
+        product_order_arrival.quiet_watchdog(db, str(message.get("id") or ""))
+        db.commit()
+        logger.info("[WEBHOOK] stop-updates tap: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] stop-updates tap failed: %s", exc)
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:

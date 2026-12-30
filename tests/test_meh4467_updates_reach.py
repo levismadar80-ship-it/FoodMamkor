@@ -11,14 +11,17 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from conftest import auth_header, make_producer, make_user, verify_phone
 
-from app.models import AlertLog, FavoriteAlert
+from app.models import AlertLog, FavoriteAlert, InboundMessage
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
-from app.routers.alerts import alert_reach, fire_alerts
+from app.routers.alerts import alert_reach, fire_alerts, stop_from_tap
 from app.schemas.schemas import AlertContent
 from app.services import producer_posts as posts_svc
 from app.services.producer_posts import alert_hold_until, send_held_alerts
 from app.utils.clock import ISRAEL_TZ, utc_now
+
+from tests import test_meh_509_pr2c_webhook as hook
+from tests.test_pickup_arrival_confirm import _post
 
 PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
 CONTENT = AlertContent(title="t", body="b", url="/x")
@@ -455,3 +458,108 @@ def test_the_morning_run_itself_keeps_shabbat(monkeypatch, resting, runs):
     monkeypatch.setattr(posts_svc, "send_held_alerts", lambda db: ran.append(1) or 0)
     posts_svc.run_held_post_alerts()
     assert len(ran) == runs
+
+
+# ---------- the button that stops one business ----------
+
+
+@pytest.fixture
+def replies(monkeypatch):
+    out = []
+    monkeypatch.setattr(
+        "app.routers.alerts.send_text",
+        lambda to, body, test_cause=False: out.append((to, body)) or True,
+    )
+    return out
+
+
+def _row(db, user, producer):
+    return db.query(FavoriteAlert).filter_by(user_id=user.id, producer_id=producer.id)
+
+
+def _stop_tap(user, payload, *, phone=None, message_id="wamid.stop01"):
+    return {
+        "from": phone or f"972{user.phone[1:]}",
+        "id": message_id,
+        "timestamp": "1716381000",
+        "type": "button",
+        "button": {"payload": payload, "text": "הפסקת עדכונים מבית העסק"},
+    }
+
+
+def test_a_tap_stops_that_business_and_no_other(db, shop, sent, replies):
+    producer, _ = shop
+    other = make_producer(db, name="עסק אחר", status="approved")
+    user = _follower(db, producer, whatsapp=True)
+    db.add(FavoriteAlert(user_id=user.id, producer_id=other.id, whatsapp_opt_in=True))
+    db.commit()
+    alert = _row(db, user, producer).one()
+
+    assert stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}")) == "stopped"
+    ((_, body),) = replies
+    assert "מאפיית השבוע" in body
+
+    _fire(db, producer)
+    assert sent == []  # neither WhatsApp nor the browser in its place
+    _fire(db, other)
+    assert sent == ["wa"]
+
+
+def test_a_tap_from_another_phone_or_a_foreign_payload_stops_nothing(
+    db, shop, sent, replies
+):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    tap = _stop_tap(user, payload, phone="972509999999")
+    assert stop_from_tap(db, tap) == "wrong_phone"
+    assert stop_from_tap(db, _stop_tap(user, "arrive:x")) == "not_ours"
+    assert stop_from_tap(db, _stop_tap(user, "stop-updates:x")) == "not_ours"
+    gone = "stop-updates:00000000-0000-0000-0000-000000000000"
+    assert stop_from_tap(db, _stop_tap(user, gone)) == "unknown"
+    assert replies == []
+    _fire(db, producer)
+    assert sent == ["wa"]
+
+
+def test_a_signed_tap_through_the_webhook_stops_it(
+    client, db, shop, replies, monkeypatch
+):
+    from app.routers import whatsapp_webhook
+
+    monkeypatch.setattr(
+        whatsapp_webhook.settings, "whatsapp_app_secret", hook.FAKE_APP_SECRET
+    )
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    assert _post(client, _stop_tap(user, payload)).status_code == 200
+    db.expire_all()
+    alert = _row(db, user, producer).one()
+    assert (alert.whatsapp_opt_in, alert.push_subscription) == (False, None)
+    inbound = db.query(InboundMessage).filter_by(meta_message_id="wamid.stop01").one()
+    assert inbound.bot_replied is True  # the after-hours reply skips a tap
+    assert len(replies) == 1
+
+
+@pytest.mark.parametrize(
+    ("live", "name"), [(False, "favorite_alert_he_v1"), (True, "favorite_alert_he_v2")]
+)
+def test_the_button_goes_out_only_once_it_is_live(db, shop, monkeypatch, live, name):
+    """The WhatsApp also carries the update's own words, not only that there is one."""
+    producer, _ = shop
+    out = []
+    monkeypatch.setattr("app.routers.alerts.FAVORITE_STOP_LIVE", live)
+    monkeypatch.setattr(
+        "app.routers.alerts.send_template",
+        lambda to, template, test_cause=False: out.append(template) or True,
+    )
+    user = _follower(db, producer, push=False, whatsapp=True)
+    post = ProducerPost(producer_id=producer.id, body="לחם שיפון חדש")
+    fire_alerts(db, producer.id, "new_post", posts_svc._alert_content(producer, post))
+    (template,) = out
+    assert template.name == name
+    assert template.update_line == "לחם שיפון חדש"
+    if live:
+        alert_id = _row(db, user, producer).one().id
+        assert template.payload == f"stop-updates:{alert_id}"

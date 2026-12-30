@@ -167,9 +167,11 @@ def _alert_content(producer: Any, post: ProducerPost) -> Any:
 
     name = str(producer.name or "")
     slug = getattr(producer, "slug", None)
+    preview = _first_line_preview(str(post.body))
     return AlertContent(
         title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
-        body=_first_line_preview(str(post.body)),
+        body=preview,
+        whatsapp_line=preview,
         url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
     )
 

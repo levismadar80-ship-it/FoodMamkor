@@ -226,6 +226,12 @@ _HE: dict[str, str] = {
         "אחרי שנאשר אותה, תג הכשרות ימשיך להופיע.\n" + SIGNATURE
     ),
     "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
+    # MEH-4467: v1 for a person who asked for updates, with a second button
+    # that stops this one business (META_BUTTONS). The link button is first.
+    "favorite_alert_he_v2": (
+        "ביקשתם לקבל עדכונים מבית העסק {{1}}. העדכון החדש:\n\n{{2}}\n\n"
+        "לא רוצים עוד עדכונים מבית העסק הזה? אפשר להפסיק אותם בכפתור למטה."
+    ),
     "vacation_response_he_v3": (
         "שלום,\n\nההודעה שלכם ל{{1}} התקבלה. אנחנו בהפסקה כרגע, ונענה לכם כשנחזור."
     ),
@@ -320,6 +326,7 @@ META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
 # submitted with it (Meta caps a button at 25 characters). Only templates that
 # carry quick-reply buttons.
 META_BUTTONS: dict[str, tuple[str, ...]] = {
+    "favorite_alert_he_v2": ("הפסקת עדכונים מבית העסק",),
     "product_order_tomorrow_v3": ("אני מגיע/ה לאסוף",),
     "product_order_tomorrow_v4": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
     "product_order_today_v1": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
