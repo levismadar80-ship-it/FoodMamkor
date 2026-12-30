@@ -223,6 +223,32 @@ describe("startHumanCheck, while the person types", () => {
     expect(parents).toEqual([document.body, form]);
   });
 
+  it("a form closed while its early check still runs is told at once", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile(() => {}); // Cloudflare never answers
+    startHumanCheck("category_request");
+    await vi.advanceTimersByTimeAsync(1000);
+    const answer = humanCheck("category_request", form).catch((err) => err);
+    let told = false;
+    answer.then(() => { told = true; });
+    form.remove();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(told).toBe(true);
+    expect((await answer).message).toMatch(/form closed/);
+  });
+
+  it("an early check with no answer does not make the send wait twice over", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile(() => {});
+    startHumanCheck("contact");
+    let answer;
+    humanCheck("contact", form).then((a) => { answer = a; });
+    await vi.advanceTimersByTimeAsync(39000);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(14000);
+    expect(answer).toEqual([]);
+  });
+
   it("loads nothing without a site key", () => {
     env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = undefined;
     startHumanCheck("contact");

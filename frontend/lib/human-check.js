@@ -30,6 +30,8 @@ const SCRIPT_WAIT_MS = 12000;
 const QUIET_WAIT_MS = 40000;
 const PERSON_WAIT_MS = 120000;
 const LEFT_POLL_MS = 500;
+// The least a second check gets when the one the typing started used up the wait.
+const LAST_WAIT_MS = 12000;
 // Cloudflare refuses a token older than 5 minutes; this leaves a minute to send.
 const TOKEN_FRESH_MS = 240000;
 
@@ -72,9 +74,10 @@ function loadTurnstile() {
  * Cloudflare shows one, is in front of the person and not behind a sheet.
  * @param {any} turnstile @param {HTMLElement} box @param {HumanForm} form
  * @param {boolean} [early] she is still typing: a check that needs her is dropped, and the send asks again
+ * @param {number} [quietMs] how long to wait for an answer while Cloudflare asks nothing of her
  * @returns {Promise<string | null>}
  */
-function tokenFrom(turnstile, box, form, early = false) {
+function tokenFrom(turnstile, box, form, early = false, quietMs = QUIET_WAIT_MS) {
   return new Promise((resolve) => {
     /** @type {ReturnType<typeof setTimeout>} */
     let timer;
@@ -92,7 +95,7 @@ function tokenFrom(turnstile, box, form, early = false) {
       clearTimeout(timer);
       timer = setTimeout(() => done(null), ms);
     };
-    wait(QUIET_WAIT_MS);
+    wait(quietMs);
     id = turnstile.render(box, {
       sitekey: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
       action: form,
@@ -139,13 +142,24 @@ export function startHumanCheck(form) {
 }
 
 /**
- * The token the typing started, once: a token is good for one send.
- * @param {HumanForm} form @returns {Promise<string | null>}
+ * The token the typing started, once: a token is good for one send. That check
+ * runs outside the form, so this one watches the form: null once it is gone.
+ * @param {HumanForm} form @param {HTMLElement} box @returns {Promise<string | null>}
  */
-async function startedToken(form) {
+async function startedToken(form, box) {
   const early = started.get(form);
   started.delete(form);
-  return early && Date.now() - early.at < TOKEN_FRESH_MS ? early.token : null;
+  if (!early || Date.now() - early.at >= TOKEN_FRESH_MS) return null;
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  let left;
+  const gone = new Promise((/** @type {(token: null) => void} */ resolve) => {
+    left = setInterval(() => box.isConnected || resolve(null), LEFT_POLL_MS);
+  });
+  try {
+    return await Promise.race([early.token, gone]);
+  } finally {
+    clearInterval(left);
+  }
 }
 
 /**
@@ -164,9 +178,14 @@ export async function humanCheck(form, host) {
   box.style.margin = "0"; // a form's own row spacing must not move while we wait
   host?.appendChild(box);
   try {
-    const token = (await startedToken(form)) ?? (await loadTurnstile()
-      .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form) : null))
-      .catch(() => null));
+    const sentAt = Date.now();
+    let token = await startedToken(form, box);
+    if (!token && box.isConnected) {
+      const leftMs = Math.max(QUIET_WAIT_MS - (Date.now() - sentAt), LAST_WAIT_MS);
+      token = await loadTurnstile()
+        .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form, false, leftMs) : null))
+        .catch(() => null);
+    }
     if (!box.isConnected) throw new Error("the form closed before the robot check ended");
     return token ? [{ headers: { [HEADER]: token } }] : [];
   } finally {
