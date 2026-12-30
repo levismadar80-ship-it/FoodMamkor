@@ -22,6 +22,24 @@ failures that no one PR had alone.
 3. Which releases and holds are open? `do-not-merge` is Sapir's to clear, and
    staging → main waits for her word.
 
+## What holds the queue: look before Sapir asks
+On 30/12/2026 Sapir asked three times what holds the PRs, and each answer was there to
+be read hours before. So at the start, and at every wait, read these three and fix the
+cause, not the case:
+
+1. **One file in many `CONFLICT PAIR` lines.** Do not settle it pair by pair: ask why
+   every PR changes it. A generated report built from the whole code should not be
+   committed at all (`action-map.md`: 17 of 28 pairs). That fix goes in first.
+2. **Checks that wait for a machine.** Count the runs: `gh api
+   "repos/<owner>/<repo>/actions/runs?status=queued&per_page=1" --jq .total_count`, and
+   `in_progress`. Many waiting: ask the threads to push once, at the end, and hold
+   what is not next in the order. An update of ten branches at once makes it worse.
+3. **A PR that starts its checks over.** Write the whole body, the `Visual review
+   answer` lines and the labels before it is marked ready. A later edit replaces a run
+   that still waits, and the PR goes to the end of the line.
+
+A new kind of delay gets its line here on the day it is found.
+
 ## 1. One snapshot, every PR in one bucket
 `gh api "repos/<owner>/<repo>/pulls?state=open&per_page=100&page=N"`, until a page
 is empty (page 2 was missed once). Then each PR goes into exactly one bucket
