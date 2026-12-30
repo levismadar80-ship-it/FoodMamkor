@@ -165,7 +165,7 @@ The reviewer is rule 5a.
    still import and render.
 3. **One PR = one change.** Never bundle refactor + feature or docs + code.
 4. **Mobile evidence before merging UI changes.** CC designs, captures,
-   reads phone, tablet, desktop (390/768/1440; rules 23, 38).
+   reads phone, tablet, desktop (sizes: rule 38; rule 23).
    PR line `Screens:` (`three-screens-guard.sh`).
 5. **RTL logical properties.** See [rtl.md](./rtl.md).
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
@@ -255,7 +255,7 @@ PR type (this table is its one home):
 | PR type | Check |
 |---|---|
 | docs-only / infra-only | Read the diff |
-| UI change | phone + desktop evidence (rule 23) |
+| UI change | phone, tablet, desktop evidence (rule 23) |
 | Backend change | Affected endpoint |
 | Hotfix | Only the broken thing |
 
@@ -332,7 +332,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     ### Amendment 2026-10-22 (MEH-2302) — there is no human mobile-QA pass. CC owns UI QA end to end
 
     Never wait for or report "waiting on Sapir's mobile check". Before merging
-    UI: both gates green on the head · phone + desktop screenshots (rule 38
+    UI: both gates green on the head · phone, tablet, desktop screenshots (rule 38
     sizes), compressed, **read** by CC, linked with a `Screenshots:` line (the
     `PR screenshots` artifact link counts) and never committed (testing.md «QA
     screenshots live outside the repo») · VRT clean (`run-e2e` label to get the

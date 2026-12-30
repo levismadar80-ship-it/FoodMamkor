@@ -42,7 +42,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
 | «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
 | Brand rules | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
-| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
+| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone, tablet and computer itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
 | The site | mehamakor.online | mehamakor.co.il |
 | The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
 

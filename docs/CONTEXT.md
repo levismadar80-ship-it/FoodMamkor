@@ -182,9 +182,9 @@ If the session ends mid-task, `/session-save` writes a local `session-state.md` 
 
 `HANDOFF.md` · `DEPLOYMENT.md` · `CHANGELOG.md` · `RELEASE_CHECKLIST.md` · `SECURITY.md` · `ROADMAP.md` · `MIGRATIONS.md` · `BRAND.md` · `DESIGN.md` · `decisions/ADR-NNN-*.md`
 
-### Strategy & Inspiration (Drive — canonical, edit there)
-- Competitive landscape → Drive 01-Strategy/04-competitive-landscape.md
-- Design swipe file → Drive 03-Brand-Hub/06-inspiration-swipe-file.md
+### Strategy & inspiration
+- Competitive landscape → [research/2026-05-competitive-discovery-research.md](./research/2026-05-competitive-discovery-research.md) (dated May 2026; the Drive file is retired)
+- Design swipe file → Drive 03-Brand-Hub/06-inspiration-swipe-file.md (the one live Drive file, ADR-035)
 
 ## 18 · Workflow integrity (lessons learned)
 

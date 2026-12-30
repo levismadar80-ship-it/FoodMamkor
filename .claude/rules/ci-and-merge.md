@@ -133,8 +133,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     All five before the merge:
     1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
        green covers only the light legs («Required status checks» below).
-    2. Screenshots, phone 390×844 WebKit + desktop 1280 Chromium (375 / 1440
-       equally accepted; this is the one home of the sizes), read by CC.
+    2. Screenshots, phone 390×844 WebKit, tablet 768 and desktop 1280 Chromium
+       (375 / 1440 equally accepted; this is the one home of the sizes), read by CC.
        `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
        the PR's own build; its artifact link goes on the `Screenshots:` line.
        If it can't, one `[preview]` commit and the Vercel preview (bypass
