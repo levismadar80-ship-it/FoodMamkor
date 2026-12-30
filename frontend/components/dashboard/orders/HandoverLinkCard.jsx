@@ -115,7 +115,7 @@ export default function HandoverLinkCard({ list }) {
           {!url && <p className="text-xs text-fg-muted">{t("replace_note")}</p>}
         </div>
       ) : (
-        <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button>
+        <Button size="sm" onClick={make} busy={busy} className="w-full sm:w-auto" data-testid="handover-link-make">{t("make")}</Button>
       )}
       {question}
     </Card>
