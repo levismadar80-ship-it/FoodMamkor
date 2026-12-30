@@ -328,7 +328,8 @@ schedules: `.github/workflows/e2e.yml`.
 
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
-(public mode) and on every `run-e2e` PR (both modes). It is a leg of `E2E gate`
+(public mode) and on every `run-e2e` PR (both modes, there on a backend of its
+own). It is a leg of `E2E gate`
 and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
 non-voting. Add a spec to the list only after it was green on recent nights. The
 nightly skips when the newest nightly or manual run on the same staging commit
