@@ -27,6 +27,7 @@ import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import BackToTop from "@/components/BackToTop";
 import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
+import { useAnsweredSearch } from "@/lib/use-answered-search";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
 import {
@@ -406,6 +407,7 @@ export default function ProducersClient({
   }, [shouldFocus]);
 
   const filterReqRef = useRef(0);
+  const metaQ = useRef(searchQ);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
     const params = listParamsOf(chipState, city, q, category);
     setListParams({ ...params });
@@ -427,7 +429,9 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true); setFilterFailed(false);
-    setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
+    // MEH-4562: never the previous query's note. The same words keep theirs until the answer, so nothing jumps.
+    if (metaQ.current !== q) setSearchMeta({ corrected: null, related: false });
+    metaQ.current = q;
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
@@ -1021,6 +1025,7 @@ export default function ProducersClient({
   const hydrated = useHydrated();
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);
+  const rowsStay = useAnsweredSearch(searchQ, listLoading, products.pending, offers.pending);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1074,8 +1079,9 @@ export default function ProducersClient({
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
-  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter));
-  const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0);
+  const onlySearched = activeRefinements <= (cityFilter ? 2 : 1);
+  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter)) : [];
+  const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0;
 
   return (
     <>
@@ -1157,7 +1163,7 @@ export default function ProducersClient({
       <EnSearchNotice className="mb-3 text-muted" />
 
           {showFilterSummary && (
-            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" note={<AppliedFiltersNote applied={activeChipDefs} />}>
+            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" placeOnly={emptyNamesFilters} note={<AppliedFiltersNote applied={activeChipDefs} />}>
               {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
                   mirrored as a removable tag on /producers — its exit affordance is
                   the "הכל" chip or re-tapping the coloured category chip. Only
@@ -1326,10 +1332,12 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow found={products} />}
+      {/* Matching products from several businesses, above them; nothing if none match.
+          Both rows are settled by the tap, never by the list's answer: a row that
+          left while the list loaded pushed «מפה» from under the finger (issue 8593). */}
+      {rowsStay && onlySearched && <SearchProductRow found={products} />}
       {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
-      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
+      {rowsStay && <SearchOfferRow offers={shownOffers} />}
 
       {/* One mount of each action, below the pinned rows and, on a search, below
           the product and offer rows, so the count sits on the businesses it counts. MEH-3080
