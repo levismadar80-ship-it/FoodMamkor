@@ -90,7 +90,6 @@ duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
-duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה לא נמצאה
@@ -140,7 +139,6 @@ duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
 duplicate	2	הקלידו שם עיר…
-duplicate	2	הרשמה
 duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
@@ -442,6 +440,7 @@ duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
+duplicate	3	הרשמה
 duplicate	3	הרשמה למהמקור
 duplicate	3	חובה
 duplicate	3	חפשו עיר…
