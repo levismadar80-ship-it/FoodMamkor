@@ -64,7 +64,7 @@ describe("FocusedFieldInView", () => {
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
-  it.each([["while it is held down", [], 0], ["once the finger is up", ["pointerup"], 1]])("a press on that box: %s", (_name, then, times) => {
+  it.each([["while it is held down", [], 0], ["once the finger is up", ["pointerup"], 1], ["once the page took the finger to scroll", ["pointercancel"], 1]])("a press on that box: %s", (_name, then, times) => {
     render(<><FocusedFieldInView /><Textarea data-testid="target" aria-label="a" /></>);
     const box = screen.getByTestId("target");
     box.getBoundingClientRect = () => ({ top: window.innerHeight - 30, bottom: window.innerHeight + 14, height: 44 });

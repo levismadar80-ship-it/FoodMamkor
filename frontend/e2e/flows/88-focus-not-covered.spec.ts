@@ -93,6 +93,26 @@ for (const route of ROUTES) {
   });
 }
 
+// Safari scrolls a focused text box only until its typing line shows (nightly run
+// 52655393831, /admin/producers/new). In e2e/webkit-core.txt, so Safari tries it before a merge.
+test("Tab onto a text box cut by the foot of the screen brings all of it up", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); // the night's own: an iPhone 13
+  await page.goto("/contact");
+  const box = page.getByRole("main").locator("textarea").first();
+  await hydrated(box, "the message box");
+  const foot = () => box.evaluate((el) => {
+    const bar = [...document.querySelectorAll('[data-testid="bottom-nav"]')].find((n) => n.checkVisibility());
+    return Math.round(el.getBoundingClientRect().bottom - (bar ? bar.getBoundingClientRect().top : innerHeight));
+  });
+  await box.focus();
+  await page.keyboard.press("Shift+Tab");
+  await box.evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight + 49, behavior: "instant" }));
+  await expect.poll(foot, "control: the box is cut now").toBeGreaterThan(0);
+  await page.keyboard.press("Tab");
+  await expect(box).toBeFocused();
+  await expect.poll(foot, "the whole box stands above the foot of the screen").toBeLessThanOrEqual(0);
+});
+
 const WALK = 60;
 
 /** Pages that may hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */

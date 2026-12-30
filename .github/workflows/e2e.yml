@@ -2039,7 +2039,7 @@ jobs:
 
       # MEH-3153: a red night must reach someone. The job stays non-voting;
       # this step only keeps ONE open issue (label webkit-nightly) in step with
-      # the nightly result: opened or commented when failed > 0, executed = 0 or it was cut short,
+      # the nightly result: opened or commented when the test step did not pass or nothing was executed,
       # closed when a night is clean. Schedule only, so a manual dispatch on a
       # branch never opens or closes it. Same shape as uptime.yml.
       - name: Alert on a red WebKit night
@@ -2049,16 +2049,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # One issue per part, or a green part would close the red one's issue.
           PART: ${{ matrix.shard }}/3
+          # The step's own word: a run cut short by the time limit or a crash can
+          # leave a report with no failed test in it, or half a report.
+          OUTCOME: ${{ steps.e2e-webkit-run.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           REPORT=playwright-report/results.json
-          if [ -f "$REPORT" ]; then
+          if jq -e .stats "$REPORT" >/dev/null 2>&1; then
             FAILED=$(jq '.stats.unexpected // 0' "$REPORT")
             EXECUTED=$(jq '(.stats.expected // 0) + (.stats.unexpected // 0) + (.stats.flaky // 0)' "$REPORT")
-            # Errors that belong to no test: the time limit, which leaves tests that never ran.
-            CUT=$(jq '.errors // [] | length' "$REPORT")
           else
-            FAILED=0; EXECUTED=0; CUT=0
+            FAILED=0; EXECUTED=0
           fi
           gh label create webkit-nightly --color d73a4a --description "MEH-3153 nightly WebKit/iPhone run" 2>/dev/null || true
           title="webkit-nightly: iPhone (WebKit) run, part $PART, is red"
@@ -2066,8 +2067,8 @@ jobs:
             echo "::error::gh issue list failed; issue state left untouched."
             exit 1
           fi
-          summary="executed=$EXECUTED failed=$FAILED cut_short=$CUT — $RUN_URL"
-          if [ "$FAILED" -gt 0 ] || [ "$EXECUTED" -eq 0 ] || [ "$CUT" -gt 0 ]; then
+          summary="executed=$EXECUTED failed=$FAILED step=$OUTCOME — $RUN_URL"
+          if [ "$OUTCOME" != "success" ] || [ "$EXECUTED" -eq 0 ]; then
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
