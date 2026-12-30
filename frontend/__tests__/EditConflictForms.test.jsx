@@ -35,7 +35,7 @@ beforeEach(() => {
 
 describe("admin business form", () => {
   const FORM = he.admin.producers.form;
-  const INITIAL = { name: "סנדרה", phone: "0522518862", description: "כמו שנפתח", categories: [{ id: "c1" }] };
+  const INITIAL = { name: "סנדרה", phone: "0501234563", description: "כמו שנפתח", categories: [{ id: "c1" }] };
   const open = async () => {
     wrap(<ProducerForm producerId="p-9" initial={INITIAL} />);
     await screen.findByText(FORM.sections.basic);
@@ -49,7 +49,7 @@ describe("admin business form", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const [, body] = api.put.mock.calls[0];
     expect(body.contact_name).toBe("דנה");
-    expect(body.seen).toMatchObject({ name: "סנדרה", phone: "0522518862", description: "כמו שנפתח", category_ids: ["c1"] });
+    expect(body.seen).toMatchObject({ name: "סנדרה", phone: "0501234563", description: "כמו שנפתח", category_ids: ["c1"] });
   });
 
   it("a conflict shows its own sentence", async () => {

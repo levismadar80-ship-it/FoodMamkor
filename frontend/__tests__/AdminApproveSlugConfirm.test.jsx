@@ -30,7 +30,7 @@ vi.mock("next/link", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const I = (p) => <span {...p} />;
   return {
-    CaretDown: I, CaretRight: I, Check: I, Circle: I, ClipboardText: I, Cow: I,
+    CaretDown: I, CaretRight: I, Check: I, CheckCircle: I, WarningCircle: I, ClipboardText: I, Cow: I,
     DotsThreeVertical: I, DownloadSimple: I, Leaf: I, Star: I, Package: I, Seal: I, StarOfDavid: I, Truck: I, Warning: I,
   };
 });

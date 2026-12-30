@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 
 from app.models.product_orders import ProductOrderItem
+from app.models.product_order_payments import ProductOrderPayment
 from app.services import product_order_paid as paid_module
 from app.services.product_order_views import buyer_view
 from app.utils.clock import utc_now
@@ -91,3 +92,66 @@ def test_an_estimate_shows_the_link_only_once_the_total_is_final(db, flag_on):
 def test_a_handed_unpaid_order_still_shows_it(db, flag_on):
     order = stored_order(db, _shop(db), "handed", handed_at=utc_now())
     assert buyer_view(db, order)["prepay_link"] == LINK
+
+
+# MEH-4467: the sum in the message a buyer sends to a friend who collects.
+
+
+def test_a_friend_is_told_the_sum_when_it_is_paid_at_the_counter(db, flag_on):
+    shop = _shop(db, timing="on_pickup")
+    order = stored_order(db, shop, "confirmed")
+    order.estimated_total_agorot = 9200
+    db.commit()
+    assert buyer_view(db, order)["due_at_pickup_agorot"] == 9200
+    order.final_total_agorot = 8800
+    db.commit()
+    assert buyer_view(db, order)["due_at_pickup_agorot"] == 8800
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "paid",
+        "logged",
+        "ahead",
+        "agreed ahead",
+        "estimate",
+        "custom",
+        "handed",
+        "delivery",
+    ],
+)
+def test_a_friend_is_told_no_sum_we_are_not_sure_of(db, flag_on, case):
+    shop = _shop(db, timing="advance" if case == "ahead" else "on_pickup")
+    order = stored_order(db, shop, "confirmed")
+    order.estimated_total_agorot = 9200
+    db.commit()
+    assert (buyer_view(db, order)["due_at_pickup_agorot"] is None) == (case == "ahead")
+    if case == "paid":
+        order.paid_at = utc_now()
+    elif case == "agreed ahead":
+        order.prepay_timing = "advance"
+    elif case == "custom":
+        order.is_custom = True
+        order.guests = 20
+    elif case == "handed":
+        order.status = "handed"
+        order.handed_at = utc_now()
+    elif case == "logged":
+        order.status = "ready"
+        db.add(
+            ProductOrderPayment(
+                order_id=order.id,
+                amount_agorot=2000,
+                method="bit",
+                paid_on=utc_now().date(),
+            )
+        )
+    elif case == "estimate":
+        _line(db, order, estimate=True)
+    elif case == "delivery":
+        order.fulfilment = "delivery"
+        order.delivery_city = "רעננה"
+        order.delivery_street = "הרצל 12"
+    db.commit()
+    assert buyer_view(db, order)["due_at_pickup_agorot"] is None

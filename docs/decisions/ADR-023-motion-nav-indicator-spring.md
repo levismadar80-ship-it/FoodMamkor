@@ -29,3 +29,6 @@ Everywhere else stays no-spring: reveals (FadeInSection), buttons, cards, page/r
 - Spring allowed globally: unbounded bounce risk; contradicts the editorial-calm DNA.
 - True iOS Liquid Glass motion: native-only, not web-reproducible.
 - SVG gooey/metaball stretch (true IG / iOS-26 Liquid-Glass look): rejected for web — animating an SVG filter on a moving element is GPU-heavy on mid-range Android and double-costs with the pill's existing backdrop-filter glass. The native effect is Apple-only (glassEffectID/GlassEffectContainer).
+
+## Amendment — 29/12/2026: a glide at the tap, no spring
+The bar was rebuilt on 28/12/2026 without framer-motion, so no spring is left on the site. The fill now moves by a plain CSS transition (`transform`, 300ms, `ease-quart`) and starts at the tap: `lib/use-bar-mark.js` marks the tapped place until its page opens. Before that it waited for the page, came back to the old tab under a slow network, and jumped. Between the tabs and the cart, which is a shape of its own, one fill fades out and the other in. Framework7 9.4 and Konsta UI 5.6 (MIT) move their highlight at the tap in the same way; no code was copied. The spring exception above is no longer used.

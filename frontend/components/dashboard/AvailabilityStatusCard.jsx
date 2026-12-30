@@ -72,23 +72,20 @@ export default function AvailabilityStatusCard(props) {
       hashes={HASHES}
       data-testid="availability-card"
       summary={
-        <span className="flex items-center gap-3">
-          <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${away || soon ? "bg-fg-muted" : "bg-primary"}`} />
-          <span className="min-w-0">
-            <span className="block text-sm text-fg-muted" id="availability-heading">{t("availability.heading")}</span>
-            <span className="block font-semibold text-text" data-testid="availability-status" role="status">
-              {soon
-                ? tStatus("opening_soon", { date: formatDate(openingDate, locale) })
-                : t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
-              {away && savedUntil && (
-                <span className="font-normal text-fg-muted">
-                  {" "}· {t.rich("availability.returning", { date: () => <bdi>{formatDate(savedUntil, locale)}</bdi> })}
-                </span>
-              )}
-              {away && !savedUntil && (
-                <span className="font-normal text-fg-muted">{" "}· {t("availability.no_return_date")}</span>
-              )}
-            </span>
+        <span className="min-w-0">
+          <span className="block text-sm text-fg-muted" id="availability-heading">{t("availability.heading")}</span>
+          <span className="block font-semibold text-text" data-testid="availability-status" role="status">
+            {soon
+              ? tStatus("opening_soon", { date: formatDate(openingDate, locale) })
+              : t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
+            {away && savedUntil && (
+              <span className="font-normal text-fg-muted">
+                {" "}· {t.rich("availability.returning", { date: () => <bdi>{formatDate(savedUntil, locale)}</bdi> })}
+              </span>
+            )}
+            {away && !savedUntil && (
+              <span className="font-normal text-fg-muted">{" "}· {t("availability.no_return_date")}</span>
+            )}
           </span>
         </span>
       }

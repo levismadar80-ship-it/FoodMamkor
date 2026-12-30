@@ -56,6 +56,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
 
 ## Before you propose a new WhatsApp template
 
+Wording, buttons and the check to run: skill `mehamakor-whatsapp-messages`.
+
 1. **Check the map first.** The list of every send site with its channels is
    `docs/NOTIFICATIONS.md` (MEH-3594, generated from code). An existing template or the email may already cover it.
 2. **State its Meta category and why it qualifies.** UTILITY is for a
