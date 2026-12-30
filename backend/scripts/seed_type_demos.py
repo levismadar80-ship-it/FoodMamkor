@@ -24,15 +24,13 @@ Idempotent: a business whose slug exists is left as it is.
 """
 
 import os
-import secrets
 import sys
 from datetime import date, time, timedelta
 from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.auth import hash_password  # noqa: E402  # after the sys.path shim
-from app.config import settings  # noqa: E402
+from app.config import settings  # noqa: E402  # after the sys.path shim
 from app.database import SessionLocal  # noqa: E402
 from app.models import Category, Producer, ProducerCategory, Product, User  # noqa: E402
 from app.models.catalog import ProducerLocation  # noqa: E402
@@ -44,6 +42,7 @@ from app.models.product_orders import (  # noqa: E402
 from app.services.producer_queries import create_primary_branch_location  # noqa: E402
 from app.utils.clock import israel_today, utc_now  # noqa: E402
 from scripts._seed_type_demos_data import PRODUCT_PHOTOS, TYPE_BUSINESSES  # noqa: E402
+from scripts._unused_password import unused_password_hash  # noqa: E402
 from scripts.seed_demo_producers import _assert_not_production  # noqa: E402
 
 # check_no_demo_data.py finds a row by «DEMO» in admin_notes.
@@ -168,7 +167,7 @@ def _workshop_host(db, producer: Producer, spec: dict[str, Any]) -> User:
             name=spec["contact_name"],
             role="producer",
             email_verified=True,
-            password_hash=hash_password(secrets.token_urlsafe(24)),
+            password_hash=unused_password_hash(),
         )
         db.add(host)
     host.producer_id = producer.id
