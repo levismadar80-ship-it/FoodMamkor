@@ -114,8 +114,9 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
     clear an earlier failure».
 
     A short run is let start only while the last verdict is green, so its red is
-    a red, and its green speaks for the whole suite, with one gap: a whole run
-    that was going when the short one started. If that one ended red, it decides.
+    a red, and its green speaks for the whole suite, with one gap: the whole runs
+    that were going when the short one started (a nightly and a manual one can
+    overlap). If any of them ended red, it decides, whatever the others say.
     """
     short_green: tuple[dict, Verdict] | None = None
     for run in runs:
@@ -137,7 +138,7 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
             return Verdict("red", f"staging {sha}: {names}", url)
         green = Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
         if short_green:
-            return short_green[1]
+            continue
         if not any(_is_short(j) for j in ran):
             return green
         short_green = run, green
@@ -684,6 +685,26 @@ def _short_run_self_test() -> int:
         got = decide([newer, older], lambda r, by_id=by_id: by_id[r["id"]]).state
         status |= got != want
         print(f"  [{'ok' if got == want else 'XX'}] after a landing: {name} → {got}")
+    # A nightly and a manual run overlap, and a short run starts beside both.
+    beside = run(3, created="01:40", updated="01:50")
+    manual = run(2, "workflow_dispatch", "01:35", "02:20")
+    cut = [{"name": f"{PLAYWRIGHT_PREFIX} 1/3", "conclusion": "success"},
+           {"name": f"{PLAYWRIGHT_PREFIX} 2/3", "conclusion": "cancelled"}]
+    for name, manual_jobs, night_jobs, want, whole_next in [
+        ("the manual run green, the night red later", jobs("success", False), jobs("failure", False), "red", True),
+        ("the manual run red, the night green later", jobs("failure", False), jobs("success", False), "red", True),
+        ("both green", jobs("success", False), jobs("success", False), "green", False),
+        ("the manual run cut, the night red later", cut, jobs("failure", False), "red", True),
+        ("the manual run cut, the night green", cut, jobs("success", False), "green", True),
+    ]:
+        by_id = {3: jobs("success", True), 2: manual_jobs, 1: night_jobs}
+        runs, read = [beside, manual, night], lambda r, by_id=by_id: by_id[r["id"]]
+        verdict = decide(runs, read)
+        next_push = after_landing(verdict, "a.spec.ts", unfinished=last_whole_run_unfinished(runs, read))
+        ok = verdict.state == want and (next_push == "mode=full") == whole_next
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] a short green beside two whole runs: {name} → {verdict.state}, "
+              f"next push {next_push.splitlines()[0]}")
     asked: list[int] = []
     decide([run(9), *(run(i) for i in range(8, 0, -1))], lambda r: asked.append(r["id"]) or jobs("success", True))
     ok = asked == [9]
