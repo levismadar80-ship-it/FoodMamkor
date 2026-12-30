@@ -290,6 +290,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: python3 scripts/ci/railway_ensure_deployed.py "$GITHUB_SHA" "$SERVICE_NAME" outbox-worker-az6J backup-cron
 
+      # Railway picks the machine, sometimes far from the database (30/12/2026:
+      # staging answered in 1.8 seconds, not 0.03). Here it only warns.
+      - name: The server is near its database
+        if: env.RAILWAY_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/ci/railway_server_near_db.py "$GITHUB_SHA" "$SERVICE_NAME" https://mehamakor.co.il --only-warn
+
   # ──────────────────────────────────────────────────────────────────
   # STAGING — runs on push to staging
   # ──────────────────────────────────────────────────────────────────
@@ -297,7 +306,7 @@ jobs:
     name: Trigger Railway staging redeploy
     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     # MEH-485: same data-integrity rule as production deploy.
     concurrency:
       group: ${{ github.workflow }}-staging-${{ github.ref }}
@@ -343,6 +352,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 scripts/ci/railway_ensure_deployed.py "$GITHUB_SHA" "$SERVICE_NAME" outbox-worker
+
+      # Railway picks the machine, sometimes far from the database (30/12/2026:
+      # staging answered in 1.8 seconds, not 0.03). The same build is deployed again.
+      - name: The server is near its database
+        if: env.RAILWAY_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: python3 scripts/ci/railway_server_near_db.py "$GITHUB_SHA" "$SERVICE_NAME" https://staging.mehamakor.co.il
 
   # ──────────────────────────────────────────────────────────────────
   # API CONTRACT (PROBE) — runs after the staging redeploy finishes.
