@@ -31,9 +31,10 @@ import CopyLabel from "@/components/ui/CopyLabel";
  *   variant?: string,
  *   className?: string,
  *   iconOnly?: boolean,
+ *   onCopied?: () => void,
  * }} props
  */
-export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "", iconOnly = false }) {
+export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "", iconOnly = false, onCopied }) {
   const { copy, copied, failed } = useCopied();
 
   return (
@@ -42,7 +43,7 @@ export default function CopyButton({ value, testId, labels, describedBy, variant
         type="button"
         variant={variant}
         size="sm"
-        onClick={() => copy(value)}
+        onClick={() => { copy(value).then((ok) => { if (ok) onCopied?.(); }); }}
         aria-describedby={describedBy}
         data-testid={`${testId}-copy`}
         className={className}
