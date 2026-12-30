@@ -43,6 +43,7 @@ test.describe("an order from the hidden test business (MEH-4467)", () => {
       const add = shop.getByTestId("order-add").first();
       await expect(add).toBeVisible({ timeout: 20_000 });
       await add.click();
+      await expect(shop.getByTestId("order-bar-open")).toBeInViewport();
       await shop.getByTestId("order-bar-open").click();
 
       const sheet = shop.getByTestId("order-sheet");
