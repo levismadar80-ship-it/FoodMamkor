@@ -6,6 +6,7 @@
         "primary-dark": "#2e4a2e",
         "background": "#fbf8f2",
         "background-alt": "#ede4d2",
+        "button-quiet": "#dbceb4",
         "surface": "#ffffff",
         "text": "#1c1a17",
         "muted": "#545048",

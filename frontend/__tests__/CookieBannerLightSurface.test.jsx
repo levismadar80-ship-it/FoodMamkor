@@ -43,9 +43,9 @@ describe("cookie banner surface", () => {
     render(<CookieBanner />);
     const all = screen.getByTestId("cookie-accept-all");
     const essential = screen.getByTestId("cookie-essential-only");
-    // The shared <Button> (ButtonPrimitiveGuard): primary fill and outlined brand border.
+    // The shared <Button> (ButtonPrimitiveGuard): primary fill, and beige with dark words.
     expect(has(all, "bg-action-primary") && has(all, "text-white")).toBe(true);
-    expect(has(essential, "text-action-primary") && has(essential, "border-action-primary")).toBe(true);
+    expect(has(essential, "text-text") && has(essential, "quiet-fill")).toBe(true);
     // equal weight (MEH-3196): same size and tap height, both with a visible focus ring
     for (const cls of ["!text-xs", "min-h-touch", "focus-ring"]) {
       expect(has(all, cls) && has(essential, cls)).toBe(true);

@@ -597,7 +597,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
     expect(cta.className).toContain("w-full");
     // MEH-2827 PR 8: share is the generic outlined button, not WhatsApp-green.
-    expect(share.className).toContain("border-action-primary");
+    expect(share.className).toContain("quiet-fill");
     expect(share.className).not.toContain("bg-action-primary");
     expect(share.className).toContain("w-full");
     // MEH-2827 PR 8: the phone's share sheet, not a wa.me link.

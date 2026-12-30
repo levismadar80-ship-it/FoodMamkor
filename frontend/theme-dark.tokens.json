@@ -3,6 +3,7 @@
     "primary": "#337259",
     "background": "#1a1815",
     "background-alt": "#221f1b",
+    "button-quiet": "#3d3831",
     "surface": "#26231f",
     "text": "#3a352e",
     "muted": "#bcb6aa",
