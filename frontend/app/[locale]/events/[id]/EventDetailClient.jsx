@@ -251,7 +251,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               (?category= deep link, EventsClient.jsx); a legacy value outside
               EVENT_CATEGORIES would filter to nothing, so it stays plain. */}
           {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          <CategoryLine category={event.category} Icon={CatIcon} />
+          <EventKind category={event.category} Icon={CatIcon} />
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
             {event.title}
           </PageTitle>
@@ -400,7 +400,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
 /** The event's category, as a way to more of its kind.
  * @param {{ category?: string | null, Icon: any }} props */
-function CategoryLine({ category, Icon }) {
+function EventKind({ category, Icon }) {
   const tEvents = useTranslations("events");
   const locale = useLocale();
   if (!category || category === OTHER_CATEGORY) return null;

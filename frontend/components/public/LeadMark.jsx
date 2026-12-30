@@ -4,7 +4,7 @@
  * Purpose:  «המוצר המוביל» under the name of the product a business features,
  *           in the look of «הכי מוזמן»: the light green label (Sapir 30/12).
  * Does NOT: pick the product (lib/signature-product.js).
- * Related:  MostOrderedMark.jsx · ProductRow.jsx (rows) · ProductPhotoGrid.jsx (photos)
+ * Related:  MostOrderedMark.jsx · ProductListRow.jsx (rows) · ProductPhotoGrid.jsx (photos)
  * History:  30/12 (creation, MEH-4467)
  */
 

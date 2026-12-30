@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 /**
- * Module:   ProductRow
+ * Module:   ProductListRow
  * Purpose:  One product in a business page's list: name, price and the facts a
  *           shopper needs, a photo at the row's end when there is one, and the
  *           order control beside it when the product can be ordered. The
@@ -81,7 +81,7 @@ function ProductDietPills({ product, t }) {
 }
 
 /** What only an orderable row says: an estimated price, alcohol. */
-function OrderFacts({ orderable, sharedEstimates }) {
+function RowOrderFacts({ orderable, sharedEstimates }) {
   const t = useTranslations();
   const estimate = rowEstimateAgorot(orderable);
   return (
@@ -119,7 +119,7 @@ function OrderFacts({ orderable, sharedEstimates }) {
  *   sharedEstimates: string[],
  * }} props
  */
-export default function ProductRow({
+export default function ProductListRow({
   product, lead = false, marked = false, fallbackPrice = null, desktopOnly = false, canOrder, anyPhoto,
   photoFailed, onPhotoFail, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates,
 }) {
@@ -164,7 +164,7 @@ export default function ProductRow({
             : fallbackPrice || priceLabelText(product.price_range) || t("product_price.varies")}
         </p>
         <ProductDietPills product={product} t={t} />
-        {orderable && <OrderFacts orderable={orderable} sharedEstimates={sharedEstimates} />}
+        {orderable && <RowOrderFacts orderable={orderable} sharedEstimates={sharedEstimates} />}
       </div>
       {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative onFail={onPhotoFail} />}
       {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86). Only in a

@@ -106,7 +106,7 @@ const RAW_ALLOWED = {
   "app/[locale]/producer/[id]/components/ProducerSections.jsx": {
     Info: 1, // the legal disclaimer in the fine print (MEH-2999)
   },
-  "app/[locale]/producer/[id]/components/ProductRow.jsx": {
+  "app/[locale]/producer/[id]/components/ProductListRow.jsx": {
     CaretLeft: 1, // the chevron on a tappable product row
   },
   "app/[locale]/producer/[id]/components/OrderWindowStrip.jsx": {

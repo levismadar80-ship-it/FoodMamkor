@@ -8,7 +8,7 @@ import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
 import { Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import LeadMark from "@/components/public/LeadMark";
-import ProductRow from "./ProductRow";
+import ProductListRow from "./ProductListRow";
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
@@ -463,7 +463,7 @@ export default function ProducerSections({
           {listRows.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
               {(productsCollapsed ? listRows.slice(0, PRODUCTS_PREVIEW_DESKTOP) : listRows).map((product, idx) => (
-                <ProductRow
+                <ProductListRow
                   key={product.id}
                   {...photoCard}
                   product={product}
