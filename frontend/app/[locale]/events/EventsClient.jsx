@@ -578,7 +578,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
-          <OfferSearchNoMatch query={searchQuery} onShowAll={resetFilters} kind={tab} testId="events-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} onShowAll={resetFilters} kind={/** @type {"events" | "experiences"} */ (tab)} testId="events-search-empty" />
         ) : filteredToZero ? (
           <>
             <NoResults
