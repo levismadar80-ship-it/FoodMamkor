@@ -11,6 +11,9 @@ Hardening (decision (e), 14/11):
   * 3 sends per user per day and 3 per phone per day (across accounts, so
     nobody can spam a number by typing it into several accounts);
   * no code to a number whose latest WhatsApp message to us was «הסר».
+One number, one account (Sapir's card, 30/12/2026): the last account that proved
+a number with a code holds it, and any other account loses its mark, since a
+number can pass to another person (_take_from_others).
 «הסר» itself is handled in whatsapp_webhook._maybe_process_optout.
 Does NOT: send alerts (routers/alerts.py fire_alerts reads `can_get_whatsapp`).
 """
@@ -22,6 +25,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -203,6 +207,7 @@ def confirm(db: Session, user: User, code: str) -> bool:
     if not claimed:
         db.rollback()
         return False
+    _take_from_others(db, user, canonical)
     stamp = datetime.now(timezone.utc)
     # Verifying is the explicit «yes, send me WhatsApp» (string 13 says so).
     kept = _write_proof(
@@ -229,6 +234,42 @@ def _write_proof(db: Session, user: User, values: dict[Any, Any]) -> bool:
     return bool(written)
 
 
+# The national number of a mobile: every way of writing it ends with these.
+_NATIONAL_DIGITS = 9
+
+
+def _take_from_others(db: Session, user: User, proved: str) -> None:
+    """The account that just typed the code holds `proved` (canonical) now: the
+    mark of any other account with the same number ends, and its next order
+    or claim asks for a code (Sapir's card, 30/12/2026). Its number, its
+    WhatsApp yes and its business's own mark are not touched.
+
+    Call it BEFORE `_write_proof`: the lock makes two accounts that prove one
+    number together take turns, so the second one is the one left verified.
+    Caller commits."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"user-phone-proof:{proved}"},
+    )
+    digits = func.regexp_replace(User.phone, "[^0-9]", "", "g")
+    rows = (
+        db.query(User.id, User.phone)
+        .filter(
+            User.id != user.id,
+            User.phone_verified_at.isnot(None),
+            func.right(digits, _NATIONAL_DIGITS) == proved[-_NATIONAL_DIGITS:],
+        )
+        .all()
+    )
+    # `phone` has no one stored form, so the exact comparison is in Python.
+    for other_id, phone in rows:
+        if canonical_il_msisdn(str(phone)) != proved:
+            continue
+        db.query(User).filter(User.id == other_id, User.phone == phone).update(
+            {User.phone_verified_at: None}, synchronize_session="fetch"
+        )
+
+
 def keep_proved_phone(db: Session, user: User, proved: str | None) -> None:
     """A signed-in person proved `proved` (canonical) with a WhatsApp code of
     another flow: an order, her business's number in the dashboard, or claiming
@@ -243,10 +284,14 @@ def keep_proved_phone(db: Session, user: User, proved: str | None) -> None:
     if proved is None:
         return
     values: dict[Any, Any] = {User.phone_verified_at: datetime.now(timezone.utc)}
-    if user.phone:
-        if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
-            return
-    else:
+    if user.phone and canonical_il_msisdn(str(user.phone)) != proved:
+        return
+    _take_from_others(db, user, proved)
+    # Read again under the lock: another account may have taken the number.
+    db.expire(user, ["phone_verified_at"])
+    if is_verified(user):
+        return
+    if not user.phone:
         # The local form the profile field shows (972501234567 → 0501234567).
         cc = MARKET.phone_country_code
         local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
