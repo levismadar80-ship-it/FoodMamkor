@@ -17,11 +17,10 @@
 import { forwardRef } from "react";
 
 /**
- * @param {{ as?: any, icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }} props
- *   className  layout only: the outer spacing
- * @param {any} ref
+ * className: layout only, the outer spacing.
+ * @type {import("react").ForwardRefExoticComponent<{ as?: any, icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }>}
  */
-const Notice = forwardRef(function Notice({ as: Tag = "div", icon: Icon, className = "", children, ...rest }, ref) {
+const Notice = forwardRef(/** @param {any} props @param {any} ref */ function Notice({ as: Tag = "div", icon: Icon, className = "", children, ...rest }, ref) {
   return (
     <Tag
       {...rest}
