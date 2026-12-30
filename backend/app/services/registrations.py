@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models import Registration
 from app.schemas.schemas import RegistrationCreate
+from app.services.producer_duplicates import phone_key
 from app.utils.clock import israel_today
 from app.utils.phone import canonical_il_msisdn
 
@@ -162,5 +163,5 @@ def add_missing_note(row: Registration, data: RegistrationCreate) -> None:
 
     A row with no note takes it. A written one never changes, and the phone has
     to match: the form needs no sign-in, so an address alone proves nothing."""
-    if data.note and not row.note and row.phone == data.phone:
+    if data.note and not row.note and phone_key(str(row.phone)) == phone_key(data.phone):
         row.note = data.note  # type: ignore[assignment]

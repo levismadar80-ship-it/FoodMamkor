@@ -118,7 +118,7 @@ describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
     fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
-    fireEvent.change(screen.getByLabelText(S.note), { target: { value: typed } });
+    fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][1].note).toBe(sent);

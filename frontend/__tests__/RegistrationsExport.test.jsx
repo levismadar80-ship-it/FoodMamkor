@@ -110,7 +110,7 @@ describe("registrations CSV", () => {
     expect(await screen.findAllByTestId("registration-note")).toHaveLength(1);
     expect(screen.getByTestId("registration-note")).toHaveTextContent("אלרגיה לאגוזים");
     const { lines } = await exportFile();
-    expect(lines[0]).toBe(`${HEAD},"הערה"`);
+    expect(lines[0]).toBe(`${HEAD},"${he.registration.list.csv.note}"`);
     expect(lines.slice(1).map((l) => l.split(",").at(-1))).toEqual(['"אלרגיה לאגוזים"', '""']);
   });
 

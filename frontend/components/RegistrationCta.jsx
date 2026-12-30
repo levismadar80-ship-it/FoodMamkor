@@ -97,6 +97,7 @@ function fieldsFrom(detail) {
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
+  const tShared = useTranslations("common");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
@@ -254,7 +255,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           </option>
         ))}
       </Select>
-      <Textarea id="signup-note" label={t("note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={form.note} onChange={set("note")} data-testid="registration-note" />
+      <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={form.note} onChange={set("note")} data-testid="registration-note" />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">

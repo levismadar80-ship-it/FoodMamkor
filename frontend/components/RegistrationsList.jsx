@@ -230,6 +230,7 @@ const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-o
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
   const tContact = useTranslations("contact"); // MEH-4020: one «וואטסאפ»
+  const tStatus = useTranslations("order_status"); // one «הערה: …» with the orders
   const List = ordered ? "ol" : "ul";
   return (
     <List className={`divide-y divide-border ${ordered ? "list-decimal list-inside" : ""}`}>
@@ -274,7 +275,7 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
             {/* MEH-4467: what the visitor wrote to the business. */}
             {r.note && (
               <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="registration-note">
-                {t("note", { note: isolate(r.note) })}
+                {tStatus("line_note", { note: isolate(r.note) })}
               </p>
             )}
             {onMarked && r.status === "registered" && <Attendance row={r} onMarked={onMarked} />}

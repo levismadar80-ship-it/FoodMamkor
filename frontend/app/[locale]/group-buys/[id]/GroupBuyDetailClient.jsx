@@ -140,7 +140,7 @@ function clearDrafts(gbId) {
 }
 
 /** @param {any} gb No pickup at all, so no pickup code either. */
-const isDeliveryOnly = (gb) => Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+const broughtOnly = (gb) => Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
 
 /**
  * MEH-4847: where and when to collect, out of the component so it stays
@@ -168,7 +168,7 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
       : [];
   // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
   // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = isDeliveryOnly(gb);
+  const deliveryOnly = broughtOnly(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
@@ -197,6 +197,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const cityLabel = useCityLabel();
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
+  const tCommon = useTranslations("common");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
@@ -618,9 +619,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {/* MEH-4467: the business reads the note beside the pickup code. A
                 delivery-only group has no code, so a note there had no reader. */}
-            {!isDeliveryOnly(gb) && (
+            {!broughtOnly(gb) && (
               <>
-                <Textarea label={t("note_label")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
+                <Textarea label={tCommon("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
                 <CollectionNotice message={t("note_privacy")} linkLabel={tPrivacyLink("privacy_link")} testId="group-buy-note-notice" />
               </>
             )}

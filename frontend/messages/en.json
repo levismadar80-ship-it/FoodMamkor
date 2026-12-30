@@ -1235,6 +1235,7 @@
     "add_to_iphone_calendar": "Add to iPhone calendar",
     "required_note": "Required field",
     "optional_suffix": "(optional)",
+    "signup_note": "Note to the business (optional)",
     "undo": "Undo",
     "back": "Back",
     "date_field": {
@@ -2421,7 +2422,6 @@
       "calendar_title": "Pickup: {title}",
       "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
       "member_off": "Your join was cancelled.",
-      "note_label": "Note to the business (optional)",
       "note_help": "For example an allergy, or a time when you cannot collect. Only the business sees it.",
       "note_privacy": "The note is deleted 30 days after the group buy ended, or earlier if it was cancelled."
     },
@@ -7277,7 +7277,7 @@
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
-            "value": "Name, phone, email, and a note to the business if you wrote one. The details go to the business only for that sign-up, and are deleted 30 days after the date. For a workshop by arrangement, they are deleted 180 days after you leave them. The email already sent to the business about the sign-up stays with it."
+            "value": "Name, phone, email, and a note if you wrote one. The details go to the business only for that sign-up, and are deleted 30 days after the date. For a workshop by arrangement, they are deleted 180 days after you leave them. The email already sent to the business about the sign-up stays with it."
           },
           "orders": {
             "label": "Orders and surprise bags:",
@@ -13090,9 +13090,8 @@
           "waitlisted": "On the waitlist",
           "interested": "Interested, no date yet"
         },
-        "note": "Note"
-      },
-      "note": "Note: {note}"
+        "note": "The person's note"
+      }
     },
     "cta": {
       "signup_experience": "Sign up for the workshop",
@@ -13142,7 +13141,6 @@
       "interest_success_bare": "We sent them to the business to arrange a date.",
       "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law.",
       "preview_submit": "Preview only",
-      "note": "Note to the business (optional)",
       "note_help": "For example an allergy, or that you are bringing children. Only the business sees it."
     },
     "cancel": {
