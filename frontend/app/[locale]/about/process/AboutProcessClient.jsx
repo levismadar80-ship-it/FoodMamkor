@@ -325,9 +325,9 @@ export default function AboutProcessClient() {
                 <div
                   key={key}
                   data-testid="process-matrix-row"
-                  className="grid grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
+                  className="flex flex-wrap items-center md:grid md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
                 >
-                  <div className="font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
+                  <div className="grow basis-0 min-w-min font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
                     <CategoryWithIcon slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryWithIcon>
                   </div>
                   <div className="flex items-center flex-wrap gap-2">
@@ -341,7 +341,7 @@ export default function AboutProcessClient() {
                       </>
                     )}
                   </div>
-                  <div className="col-span-2 md:col-span-1 font-body-md text-sm leading-snug text-fg-muted">
+                  <div className="basis-full font-body-md text-sm leading-snug text-fg-muted">
                     {declaredOnly ? (
                       t(`matrix.catB.${key}.note`)
                     ) : (

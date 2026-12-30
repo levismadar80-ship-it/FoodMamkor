@@ -28,7 +28,7 @@ describe("/about/process: what is checked, by category", () => {
     render(<AboutProcessClient />);
     const rows = screen.getAllByTestId("process-matrix-row");
     expect(rows).toHaveLength(16);
-    for (const row of rows) expect(row.querySelector(".cat-ink[style*=color] > svg")).toHaveAttribute("aria-hidden", "true");
+    for (const row of rows) expect(row.innerHTML).toMatch(/cat-ink[^>]*style="[^"]*color[^>]*><svg[^>]*aria-hidden="true"/);
     const drawn = vi.mocked(resolveCategoryGlyph).mock.results.map((call) => call.value);
     expect(drawn.length).toBeGreaterThanOrEqual(rows.length);
     expect(drawn.filter((glyph) => glyph.isFallback)).toEqual([]);
