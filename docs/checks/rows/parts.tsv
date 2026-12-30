@@ -26,6 +26,7 @@ part	ui/DoneMessage	look	2	unchecked
 part	ui/EmailAddress	look	2	unchecked					
 part	ui/EmptyState	look	2	unchecked					
 part	ui/ExternalLink	look	2	unchecked					
+part	ui/DotFacts	look	2	unchecked					
 part	ui/FactLine	look	2	unchecked					
 part	ui/FieldAction	look	2	unchecked					
 part	ui/FoldCard	look	2	unchecked					

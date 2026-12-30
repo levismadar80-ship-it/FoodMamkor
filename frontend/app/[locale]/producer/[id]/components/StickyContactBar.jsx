@@ -11,6 +11,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { SIDE_COLUMN_BAR } from "@/components/ui/side-card";
 import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
@@ -44,6 +45,7 @@ export default function StickyContactBar({
   isVacation,
   isBarVisible,
   cardButtonGone = isBarVisible,
+  sideColumn = false,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations();
@@ -90,7 +92,7 @@ export default function StickyContactBar({
       // (Sapir, 13/11). A pill's ends follow the screen corner instead.
       // pointer-events-none on the shell + auto on the pill: the transparent
       // gutter band passes taps through to the page (MEH-1253's BottomNav fix).
-      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${fromMd(cardButtonGone)}`}
+      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${sideColumn ? SIDE_COLUMN_BAR : ""} ${fromMd(cardButtonGone)}`}
       data-testid="sticky-contact-bar"
       style={{
         // MEH-2148: with the bar flush, its own height is the whole distance it

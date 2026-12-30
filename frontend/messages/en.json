@@ -1080,6 +1080,7 @@
       "days_chip_more": "{day} +{count}",
       "day_in": "on {day}",
       "day_or": "or",
+      "more_heading": "More businesses",
       "day_empty_suggestion": "No delivery to {city} {day} right now",
       "day_empty_clear_cta": "Show all days",
       "clear_location_filter": "Remove location filter",

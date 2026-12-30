@@ -18,6 +18,7 @@ import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import DotFacts from "@/components/ui/DotFacts";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -134,9 +135,7 @@ function FeaturedHandover({ handover }) {
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="text-sm text-background" data-testid="home-featured-handover">
-      {parts.join(" · ")}
-    </p>
+    <DotFacts className="text-sm text-background" data-testid="home-featured-handover" facts={parts} />
   );
 }
 

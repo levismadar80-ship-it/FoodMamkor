@@ -23,6 +23,7 @@ import { orderByDeadline } from "@/lib/order-sheet";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+import DotFacts from "@/components/ui/DotFacts";
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
@@ -103,7 +104,7 @@ export function OrderRecap({ slot, way, dayOnly, place }) {
   const day = dayLabel(slot.start, locale);
   const when = dayOnly || way === "shipping" ? day : `${day}, ${from}–\u2060${until}`;
   const parts = [t(way), when, place && isolate(place)].filter(Boolean);
-  return <p className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap">{parts.join(" · ")}</p>;
+  return <DotFacts className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap" facts={parts} />;
 }
 
 /**

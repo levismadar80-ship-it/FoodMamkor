@@ -1080,6 +1080,7 @@
       "days_chip_more": "{day} +{count}",
       "day_in": "ב{day}",
       "day_or": "או",
+      "more_heading": "עוד בתי עסק",
       "day_empty_suggestion": "אין כרגע משלוח ל{city} {day}",
       "day_empty_clear_cta": "הצגת כל הימים",
       "clear_location_filter": "הסרת סינון מיקום",

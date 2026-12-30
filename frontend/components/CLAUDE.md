@@ -88,6 +88,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | The state of one thing in a word (approved, waiting, failed), as a coloured pill: pass a `tone`, never a colour | `ui/StatePill.jsx` (colours: `lib/dashboard-status-classes.js`) | ESLint `design-system/no-html-status-pill` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
+| Facts in one line with « · » that may wrap | `ui/DotFacts.jsx` | `DotFacts.test.jsx` |
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |

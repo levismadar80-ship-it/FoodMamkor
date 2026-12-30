@@ -438,6 +438,13 @@ export function HomeProducersGrid({
       </FollowsCardView.Provider>
     )
     : null;
+  // Without a heading the cards after the row read as «in season» too.
+  const seasonSlot = (/** @type {boolean} */ cardsFollow) => seasonRow && (
+    <>
+      {seasonRow}
+      {cardsFollow && <SectionHeading className="mt-10 -mb-2" data-testid="home-more-heading">{t("home.producers.more_heading")}</SectionHeading>}
+    </>
+  );
   const seasonInSkeleton = showSkeleton && unfiltered;
   const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
@@ -600,7 +607,7 @@ export function HomeProducersGrid({
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
+          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonSlot(true) : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -645,7 +652,7 @@ export function HomeProducersGrid({
                 {/* By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
                 {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
-                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
+                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonSlot(visibleProducers.length > SEASON_ROW_AFTER)}</div>
                 )}
               </Fragment>
             ))}

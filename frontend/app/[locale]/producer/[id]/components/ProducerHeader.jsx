@@ -43,6 +43,7 @@ import { catInk } from "@/lib/category-ink";
 import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 import BusinessTagline from "./BusinessTagline";
+import DotFacts from "@/components/ui/DotFacts";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -499,16 +500,7 @@ export default function ProducerHeader({
             {/* The two halves wrap whole, so an hour is not left alone on a
                 second row; the dot is clipped at a row's start, as in the
                 facts line above. */}
-            <span className="overflow-x-clip">
-              <span className="-ms-3 flex flex-wrap">
-                {statusLabel?.split(" · ").map((half, i) => (
-                  <span key={half} className="relative ps-3 text-balance">
-                    {i > 0 && <span className="absolute start-0 w-3 text-center">{" · "}</span>}
-                    {half}
-                  </span>
-                ))}
-              </span>
-            </span>
+            <DotFacts as="span" className="text-balance" facts={statusLabel?.split(" · ") ?? []} />
           </span>
         </p>
       )}

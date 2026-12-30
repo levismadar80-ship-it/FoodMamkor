@@ -66,6 +66,7 @@ import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import DotFacts from "@/components/ui/DotFacts";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -488,9 +489,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               <div className="border-t border-border">
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
-                  <p className="text-text" data-testid="experience-place">
-                    {[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
-                  </p>
+                  <DotFacts className="text-text" data-testid="experience-place" facts={[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel]} />
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}
               </div>

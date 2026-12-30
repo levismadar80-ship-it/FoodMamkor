@@ -713,7 +713,8 @@ except the second line of cards that all keep one height. A line that appears
 on leaving a field keeps its height while empty (`min-h-5 md:min-h-4`), so the
 button below does not move under the finger.
 Facts joined by « · » drop the dot where the line breaks (each fact draws the
-dot before it, inside a clipped box). Under 360px the owner's top bar and the
+dot before it, inside a clipped box): `ui/DotFacts.jsx`, not `join(" · ")`,
+where the line can wrap. Under 360px the owner's top bar and the
 names under the round contact buttons are `text-2xs`.
 Guard: `PhoneTextSize.test.js`.
 
@@ -1312,6 +1313,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the icon row below.
     On a phone «להזמנה» is the floating pill alone, on screen from the start.
+    From `lg` the floating button stands in the side column, under the assistant's
+    box, never over the text (`SIDE_COLUMN_BAR`, 30/12). No side column: the middle.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
   - Does not: the contact button, and the icon row under it.

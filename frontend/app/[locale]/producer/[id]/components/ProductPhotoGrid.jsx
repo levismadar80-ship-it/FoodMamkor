@@ -32,6 +32,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
 import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
+import DotFacts from "@/components/ui/DotFacts";
 
 // Three in a row from md, so nine fill a long list's preview.
 export const PHOTOS_PREVIEW_DESKTOP = 9;
@@ -126,11 +127,11 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           )}
           <ProductWeekdaysLine product={product} />
           <ProductStampLine product={product} variant="row" />
-          {diet.length > 0 && (
-            <p className="mt-0.5 text-xs text-fg-muted" data-testid="product-row-diet">
-              {diet.map((key) => t(`producer.detail.sections.products.diet.${key}`)).join(" · ")}
-            </p>
-          )}
+          <DotFacts
+            className="mt-0.5 text-xs text-fg-muted"
+            data-testid="product-row-diet"
+            facts={diet.map((key) => t(`producer.detail.sections.products.diet.${key}`))}
+          />
           {orderable?.contains_alcohol && (
             <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-alcohol">
               {t("producer.detail.order_cart.alcohol")}

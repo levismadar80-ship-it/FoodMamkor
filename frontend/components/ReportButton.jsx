@@ -2,7 +2,7 @@
 "use client";
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import dynamic from "next/dynamic";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
@@ -18,6 +18,7 @@ import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { usePreviewMode } from "@/lib/preview-mode";
 import SHARED from "@/lib/server-constants.json";
+import { DotFact } from "@/components/ui/DotFacts";
 
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
@@ -78,10 +79,12 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   const label = kind ? t(`trigger_${kind}`) : t("trigger");
   const isQuiet = quiet || Boolean(kind);
+  // One fact of the fine-print row; it is its own, as it may render nothing.
+  const Shell = quiet && !kind ? DotFact : Fragment;
 
   return (
     <>
-      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
+      <Shell>
       <Pressable
         type="button"
         onClick={() => setShowModal(true)}
@@ -94,6 +97,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       >
         {label}
       </Pressable>
+      </Shell>
 
       {showModal && !kind && producerId && (
         <BusinessReportDialog producerId={producerId} onClose={() => setShowModal(false)} />
