@@ -68,6 +68,23 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain("Image without alt");
   });
 
+  // 30/12 (MEH-4467): a shot 34px down the page had the header «overlapping» it by 34px.
+  for (const [what, position, y, found] of [
+    ["a sticky header at the top of the page is not an overlap", "sticky", 0, false],
+    ["nor is it after a small scroll", "sticky", 34, false],
+    ["a fixed header that hides the page's first lines is flagged", "fixed", 0, true],
+    ["and it is still flagged after a small scroll", "fixed", 34, true],
+  ] as const) {
+    test(what, async ({ page }) => {
+      const header = `<header style="position:${position};top:0;left:0;right:0;height:60px;background:#ffffff">מהמקור</header>`;
+      await load(page, doc(`${CLEAN}<div style="height:3000px"></div>`).replace("<main>", `${header}<main>`));
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+      const lines = (await screenChecks(page, "header")).problems.join("\n");
+      expect(lines.includes("Header/footer overlaps body")).toBe(found);
+    });
+  }
+
   test("text ending in a literal ... is flagged as truncation", async ({ page }) => {
     await load(page, doc(`${CLEAN}<p>ועוד הרבה דברים...</p>`));
     const r = await screenChecks(page, "ellipsis");
