@@ -3,9 +3,10 @@
 
 /**
  * Module:   GoogleProfileGuide
- * Purpose:  The three steps to open or fix a Google Business Profile, the
- *           business page's link to paste into it, and Google's rule on
- *           review incentives (MEH-3641).
+ * Purpose:  The steps to open or fix a Google Business Profile, the business
+ *           page's link to paste into it, and Google's rule on review
+ *           incentives (MEH-3641). A shop that takes orders here also gets
+ *           the step for Google's own order link (MEH-4467).
  * Does NOT: call Google — it is copy and two links. The link and check
  *           halves are GoogleProfileLink.jsx and GoogleProfileCheck.jsx.
  * History:  MEH-3641 (creation)
@@ -23,9 +24,13 @@ import ExternalLink from "@/components/ui/ExternalLink";
 
 const GOOGLE_BUSINESS_URL = "https://business.google.com/";
 const STEPS = /** @type {const} */ (["step_1", "step_2", "step_3"]);
+const STEPS_WITH_ORDERS = /** @type {const} */ (["step_1", "step_2", "step_order_link", "step_3"]);
 
-/** @param {{ pageUrl?: string | null }} props  null = not approved yet; undefined = unknown */
-export default function GoogleProfileGuide({ pageUrl }) {
+/**
+ * @param {{ pageUrl?: string | null, takesOrders?: boolean }} props  pageUrl: null = not
+ *   approved yet; undefined = unknown. The order step needs both: it pastes the same link.
+ */
+export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
   const t = useTranslations("google_profile");
   const { copy, copied, failed } = useCopied({ ms: null });
 
@@ -33,7 +38,7 @@ export default function GoogleProfileGuide({ pageUrl }) {
     <Card as="section" padding="lg" data-testid="google-profile-guide">
       <Heading level={2} size={3} className="mb-3">{t("guide_title")}</Heading>
       <ol className="list-decimal ps-5 space-y-2 text-sm text-text">
-        {STEPS.map((key) => (
+        {(pageUrl && takesOrders ? STEPS_WITH_ORDERS : STEPS).map((key) => (
           <li key={key}>{t(key)}</li>
         ))}
       </ol>

@@ -88,6 +88,38 @@ describe("a typed comma in a number field", () => {
   });
 });
 
+describe("Safari, which drops the comma before `beforeinput`", () => {
+  /** One key there, as recorded on a real Safari 30/12/2026: the event's data is already "". */
+  function press(field, char, init = {}) {
+    typedIn = field;
+    const key = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: char, ...init });
+    field.dispatchEvent(key);
+    if (!key.defaultPrevented) give(field, char.replace(",", ""));
+  }
+
+  it.each([["12,50", "12.50"], ["1,250", "1250"], ["1,234,567", "1234567"], ["0,5", "0.5"], ["45", "45"]])("%s is %s", (typed, value) => {
+    const field = typeInto("");
+    for (const char of typed) press(field, char);
+    expect(field.value).toBe(value);
+  });
+
+  it("a shortcut with a comma types nothing", () => {
+    const field = typeInto("12");
+    press(field, ",", { metaKey: true });
+    expect(field.value).toBe("12");
+  });
+
+  it.each([["12,50", "12.50"], ["1,250", "1250"]])("%s pasted is %s", (text, value) => {
+    const field = typeInto("");
+    typedIn = field;
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    paste.clipboardData = { getData: () => text };
+    field.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(field.value).toBe(value);
+  });
+});
+
 describe("a pasted number", () => {
   it.each([["12,50", "12.50"], ["1,250.50", "1250.50"], [" 1,234,567 ", "1234567"], ["0,250", "0.250"], ["1,2,3", null], ["a,b", null]])(
     "%s reads as %s",

@@ -296,8 +296,9 @@ def _cell(text: str) -> str:
 
 def _files(files: list[str]) -> str:
     shown = ", ".join(f"`{f}`" for f in files[:_MAX_FILES_SHOWN])
-    extra = len(files) - _MAX_FILES_SHOWN
-    return shown + (f" +{extra}" if extra > 0 else "")
+    # No number of the rest: two PRs that each add a reader write the same new
+    # number, git sees no conflict, and the merge-queue batch is red (30/12).
+    return shown + (" and more" if len(files) > _MAX_FILES_SHOWN else "")
 
 
 def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> list[str]:
