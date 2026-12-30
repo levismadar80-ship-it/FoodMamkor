@@ -29,7 +29,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { githubReader, verifySide, waitForBuild } from "./deployed_revision.mjs";
+import { deploymentIn, githubReader, verifySide, waitForBuild } from "./deployed_revision.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WIDTHS = [
@@ -117,7 +117,7 @@ async function shoot(browser, base, path, width, file, checks) {
     if (!(await checks.waitForLoadedState(page))) throw new Error(`${base}${path}: a loading message stayed on the page`);
     await page.screenshot({ path: file, fullPage: true });
     // The deployment of the page in the picture itself, not of a later request.
-    const deployment = await page.evaluate(() => document.querySelector("[data-dpl-id]")?.getAttribute("data-dpl-id") ?? null);
+    const deployment = deploymentIn(await answer.text());
     const backend = await page.evaluate(() =>
       fetch("/api/health", { cache: "no-store" }).then((r) => r.json()).then((d) => d.version?.git_sha ?? null).catch(() => null),
     );
