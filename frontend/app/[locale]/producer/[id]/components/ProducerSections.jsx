@@ -104,6 +104,18 @@ const CONTROL_NARROW = "[@container_order-row_(max-width:14rem)]:static [@contai
 const CONTROL_BESIDE = `absolute end-0 top-1/2 -translate-y-1/2 ${CONTROL_NARROW}`;
 const CONTROL_ON_PHOTO = `pointer-events-none ${CONTROL_BESIDE} size-[120px] [@container_order-row_(max-width:14rem)]:h-auto [@container_order-row_(max-width:14rem)]:px-0 p-1 flex items-end justify-end`;
 
+/** The photo box of a row, or null when it has no photo or the photo failed. */
+function rowPhoto(product, failedPhotos, canOrder) {
+  if (!product.image_url || failedPhotos.includes(product.image_url)) return null;
+  return canOrder ? ROW_PHOTO_ORDER : ROW_PHOTO;
+}
+
+/** How a row's button is laid out: with the order control beside its text, over its photo, or alone. */
+function rowLayoutClass({ orderable, photo, desktopOnly }) {
+  if (orderable) return photo ? "grow flex" : "grow flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0";
+  return desktopOnly ? "hidden md:flex" : "flex";
+}
+
 const SIGNATURE_SHELL_CLASS =
   "mb-5 flex flex-wrap items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
 
@@ -617,8 +629,7 @@ export default function ProducerSections({
                 // Sapir 29/12: the photo stands at the row's inline end and only
                 // where there is one, so the names share one line and no letter
                 // square fills the gap. «+» then lies on it, as in the photo grid.
-                const photo = product.image_url && !failedPhotos.includes(product.image_url) ? (producer.takes_site_orders || orderCart?.byId.size ? ROW_PHOTO_ORDER : ROW_PHOTO) : null;
-                const besideControl = orderable && !photo;
+                const photo = rowPhoto(product, failedPhotos, producer.takes_site_orders || orderCart?.byId.size);
                 const row = (
                   // MEH-1901: the row is the trigger for the product sheet, so
                   // it is a real <button> (keyboard + AT reachable), not a div
@@ -632,7 +643,7 @@ export default function ProducerSections({
                     type="button"
                     onClick={() => openSheetFor(product)}
                     data-testid="product-row"
-                    className={`${besideControl ? "grow flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0" : orderable ? "grow flex" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
+                    className={`${rowLayoutClass({ orderable, photo, desktopOnly })} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
