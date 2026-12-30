@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 import Button from "@/components/ui/Button";
+import Textarea from "@/components/ui/Textarea";
 import FocusedFieldInView from "@/components/FocusedFieldInView";
 
 /**
@@ -52,20 +53,20 @@ describe("FocusedFieldInView", () => {
 
   // jsdom's window is 768 px high.
   it("moves a text box whose foot is below the screen", () => {
-    focusAt(window.innerHeight - 30, <textarea data-testid="target" aria-label="a" />);
+    focusAt(window.innerHeight - 30, <Textarea data-testid="target" aria-label="a" />);
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
   it("moves a text box whose foot is under the bottom bar", () => {
     document.documentElement.style.scrollPaddingBottom = "80px";
-    focusAt(window.innerHeight - 100, <textarea data-testid="target" aria-label="a" />);
+    focusAt(window.innerHeight - 100, <Textarea data-testid="target" aria-label="a" />);
     document.documentElement.style.scrollPaddingBottom = "";
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
   it.each([["while it is held down", [], 0], ["once the finger is up", ["pointerup"], 1]])("a press on that box: %s", (_name, then, times) => {
-    render(<FocusedFieldInView />);
-    const box = render(<textarea data-testid="target" aria-label="a" />).getByTestId("target");
+    render(<><FocusedFieldInView /><Textarea data-testid="target" aria-label="a" /></>);
+    const box = screen.getByTestId("target");
     box.getBoundingClientRect = () => ({ top: window.innerHeight - 30, bottom: window.innerHeight + 14, height: 44 });
     for (const type of ["pointerdown", ...then]) box.dispatchEvent(new Event(type, { bubbles: true }));
     act(() => box.focus());
