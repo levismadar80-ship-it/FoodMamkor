@@ -28,6 +28,7 @@ import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
 import IconButton from "@/components/ui/IconButton";
 import CopyButton from "@/components/ui/CopyButton";
+import { LinkText } from "@/components/ui/CopyLine";
 import Button from "@/components/ui/Button";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
@@ -64,7 +65,7 @@ export default function VanityLinkCard({ slug }) {
         {t("hint")}
       </p>
       <div className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-green-50 ps-3">
-        <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary font-mono [overflow-wrap:anywhere]" dir="ltr">{url}</span>
+        <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary font-mono [overflow-wrap:anywhere]" dir="ltr"><LinkText url={url} /></span>
         <CopyButton
           value={url}
           testId="vanity"

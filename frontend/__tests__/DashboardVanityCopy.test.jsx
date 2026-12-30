@@ -105,4 +105,10 @@ describe("«שיתוף» — «הלינק שלי» copy feedback (MEH-3103)", ()
     expect((await screen.findByTestId("vanity-copy-failed")).textContent).toBe("share_error");
     expect(screen.getByTestId("vanity-copy").textContent).toBe("copy_cta");
   });
+
+  it("the link starts a new line only before a slash, and is read whole", async () => {
+    render(<SharePage />);
+    expect(await screen.findByTestId("vanity-copy")).toHaveAccessibleDescription(/\/p\/arugot-noam$/);
+    expect(screen.getByText("/arugot-noam")).toHaveClass("inline-block");
+  });
 });

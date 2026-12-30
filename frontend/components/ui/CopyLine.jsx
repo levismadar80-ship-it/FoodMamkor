@@ -18,6 +18,20 @@ import CopyButton from "@/components/ui/CopyButton";
 import { urlParts } from "@/components/mcp/ServerUrl";
 
 /**
+ * A link's text, in pieces: a new line starts before a "/", never inside a
+ * word (Safari split «ruach» after its «c»).
+ * @param {{ url: string }} props
+ */
+export function LinkText({ url }) {
+  return urlParts(url).map((part, i) => (
+    <Fragment key={`${i}-${part}`}>
+      {i > 0 && <wbr />}
+      <span className="inline-block max-w-full">{part}</span>
+    </Fragment>
+  ));
+}
+
+/**
  * @param {{
  *   value: string,
  *   testId: string,
@@ -32,13 +46,7 @@ export default function CopyLine({ value, testId, labels, className = "text-xs",
     <div className="flex flex-wrap items-center gap-1 rounded-md bg-background ps-2">
       {/* Such a link opens private details: Clarity records page text unless told not to. */}
       <p id={id} dir="ltr" data-clarity-mask="true" data-testid={id} className={`min-w-0 grow basis-0 py-2 text-text [overflow-wrap:anywhere] ${className}`}>
-        {/* A new line starts before a "/": Safari split «ruach» after its «c». */}
-        {urlParts(value).map((part, i) => (
-          <Fragment key={`${i}-${part}`}>
-            {i > 0 && <wbr />}
-            <span className="inline-block max-w-full">{part}</span>
-          </Fragment>
-        ))}
+        <LinkText url={value} />
       </p>
       <CopyButton value={value} testId={testId} labels={labels} describedBy={id} variant="ghost" iconOnly onCopied={onCopied} className="min-w-touch shrink-0" />
     </div>
