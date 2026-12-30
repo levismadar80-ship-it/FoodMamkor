@@ -183,6 +183,7 @@ export default async function RegionLandingPage({ params }) {
             key={producer.id}
             producer={producer}
             referrer="region-landing"
+            statedCategory={category.id}
             // MEH-2233: the LCP here is a first-row card photo.
             imagePriority={cardImagePriority(i)}
           />
