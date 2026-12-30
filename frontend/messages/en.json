@@ -1965,7 +1965,7 @@
         "site_terms": "Under the <terms>Terms of Use</terms>",
         "receipt_line": "The business gives you the receipt.",
         "name_short": "Write a name with at least two letters.",
-        "privacy_line": "Your details are needed for the order. They go to the business and whoever hands it over. We keep them too.",
+        "privacy_line": "The order needs your details. They go to the business and whoever hands it over. We keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
           "default": "If something runs out, it comes off the order and the total",
