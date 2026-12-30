@@ -33,13 +33,13 @@ export async function loneButtonPlaceChecks(page) {
     const MAIN_CONTRAST = 0.35;
     const PADDING = 24;
     const phone = innerWidth < PHONE_MAX;
-    const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const visible = (/** @type {Element} */ el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
     const root = [...document.querySelectorAll("main")].filter(visible).pop() || document.body;
     const OUT = "header,footer,nav,[role=dialog],[role=tablist],[role=radiogroup],[role=group],[aria-hidden=true],[data-show-more],[data-list-end],[aria-pressed],[aria-expanded]";
-    const painted = (el) => !/, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor);
+    const painted = (/** @type {Element} */ el) => !/, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor);
     const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     // 0 (black) to 1 (white), whatever way the colour is written.
-    const light = (el) => {
+    const light = (/** @type {Element} */ el) => {
       if (!canvas) return 1;
       canvas.fillStyle = "#fff";
       canvas.fillRect(0, 0, 1, 1);
@@ -49,13 +49,13 @@ export async function loneButtonPlaceChecks(page) {
       return (0.3 * red + 0.59 * green + 0.11 * blue) / 255;
     };
     // The main button stands out from what is behind it; a tinted one does not.
-    const isMain = (el) => {
+    const isMain = (/** @type {Element} */ el) => {
       if (!painted(el) || el.querySelector("[data-copy-icon]")) return false;
       let behind = el.parentElement;
       while (behind && !painted(behind)) behind = behind.parentElement;
       return Math.abs(light(el) - (behind ? light(behind) : 1)) > MAIN_CONTRAST;
     };
-    const buttons = [...root.querySelectorAll("a[href],button")].filter((el) => {
+    const buttons = /** @type {HTMLElement[]} */ ([...root.querySelectorAll("a[href],button")]).filter((el) => {
       const r = el.getBoundingClientRect();
       return visible(el) && el.innerText.trim() && r.width >= 60 && r.height >= MIN_HEIGHT && r.height <= MAX_HEIGHT && !el.closest(OUT);
     });
@@ -71,12 +71,12 @@ export async function loneButtonPlaceChecks(page) {
       const rects = [...range.getClientRects()].filter((r) => r.width > 2);
       if (rects.length) texts.push({ el, rects, centred: getComputedStyle(el).textAlign === "center" });
     }
-    const inner = (el) => {
+    const inner = (/** @type {Element} */ el) => {
       const s = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       return { l: r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth), r: r.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) };
     };
-    const twins = (el) => [...(el.parentElement?.children ?? [])].filter((x) => x.tagName === el.tagName && x.className === el.className).length > 1;
+    const twins = (/** @type {Element} */ el) => [...(el.parentElement?.children ?? [])].filter((x) => x.tagName === el.tagName && x.className === el.className).length > 1;
     const wide = [];
     const side = [];
     let measured = 0;
@@ -90,7 +90,7 @@ export async function loneButtonPlaceChecks(page) {
       while (up && up !== box && !twins(up)) up = up.parentElement;
       if (up !== box) continue;
       const within = texts.filter((t) => box?.contains(t.el));
-      const level = (q) => Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 6;
+      const level = (/** @type {DOMRect} */ q) => Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 6;
       if (within.some((t) => t.rects.some(level))) continue;
       if ([...box.querySelectorAll("a,button,input,select,textarea,img")].some((o) => !b.contains(o) && !o.contains(b) && visible(o) && level(o.getBoundingClientRect()))) continue;
       const above = within.filter((t) => t.rects[t.rects.length - 1].bottom <= r.top + 2).pop();
