@@ -23,11 +23,12 @@ describe("a window while the phone's keyboard is open", () => {
   it("fills what is left in sight, and goes back when the keyboard closes", () => {
     render(<Dialog open onClose={() => {}} label="x" mobileSheet><input /></Dialog>);
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop.style.height).toBe("");
+    const { style } = backdrop;
+    expect(style.paddingBottom).toBe("");
     set({ height: 352, offsetTop: 100 });
-    expect([backdrop.style.top, backdrop.style.height]).toEqual(["100px", "352px"]);
+    expect([style.paddingTop, style.paddingBottom]).toEqual(["100px", "193px"]);
     set({ height: 645, offsetTop: 0 });
-    expect(backdrop.style.height).toBe("");
+    expect([style.paddingTop, style.paddingBottom]).toEqual(["", ""]);
   });
 
   it("brings the field being typed in back into sight, and leaves the others", () => {
