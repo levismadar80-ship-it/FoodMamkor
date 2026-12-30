@@ -81,7 +81,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
 | A real step's number (1, 2, 3) in a green circle; form parts in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
-| Card rating «★ 4.8 (12)»; by a name: `ui/BusinessRating.jsx` | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
+| Card rating «★ 4.8 (12)»; by a name | `ui/RatingCompact.jsx`, `ui/BusinessRating.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
