@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
+import { AdminTestimonialQueueSchema } from "@/lib/api-responses-admin";
 import { SkeletonList } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ActionRow from "@/components/ui/ActionRow";
