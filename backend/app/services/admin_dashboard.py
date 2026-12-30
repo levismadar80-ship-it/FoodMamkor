@@ -32,21 +32,18 @@ from app.models import (
     ProducerLocation,
     ProducerPageView,
     Product,
-    Report,
     SearchQuery,
     User,
 )
 from app.models.models import (
-    CategoryRequest,
     GroupBuy,
-    KashrutBadgeRequest,
     OutboundMessage,
-    ProducerNameChangeRequest,
     ProducerRecipe,
 )
 
 from app.models.product_orders import NOT_A_SALE
 from app.services import agent_usage, product_multi_buy, product_sale
+from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
     israel_day_of,
@@ -372,15 +369,11 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
     # six queues (MEH-997 added recipes). Individual counts stay
     # available for the alert cards.
     pending_producers = _count_rows(db, Producer.id, Producer.status == "pending")
-    # MEH-1266: count OPEN reports only (status != resolved|dismissed) so the
-    # red dashboard alert + sidebar badge (pending_moderation_count) drop as
-    # admins close reports, instead of the all-time inflation they had before.
-    open_reports = _count_rows(db, Report.id, Report.status == "open")
+    # MEH-2359: one count per queue, each with the predicate of its screen; the
+    # morning digest reads the same list. MEH-1266: open reports only.
+    waiting = queue_counts(db)
     pending_experiences = _count_rows(
         db, Experience.id, Experience.status.in_(["pending", "changes_requested"])
-    )
-    pending_kashrut_requests = _count_rows(
-        db, KashrutBadgeRequest.id, KashrutBadgeRequest.status == "pending"
     )
     # MEH-997: recipes were the one moderation queue missing from the
     # sidebar badge (admin_recipes.py shipped in MEH-589 with no UI and
@@ -390,44 +383,14 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
         ProducerRecipe.id,
         ProducerRecipe.moderation_status.in_(["pending", "needs_revision"]),
     )
-    # MEH-2359: per-queue counts for the admin home + sidebar — a queue entry
-    # is shown only while its count is > 0, so each queue needs its own
-    # number, not the aggregate below. `pending_experiences` /
-    # `pending_recipes` above also count the OWNER's turn (changes_requested /
-    # needs_revision) because the aggregate badge was "work in the queue";
-    # the per-queue number must be the ADMIN's turn only, or a queue shows
-    # "2 items pending approval" while nothing needs a decision. Same predicate
-    # as the default «ממתינים» tab of each page (status == "pending").
-    experiences_awaiting_review = _count_rows(
-        db, Experience.id, Experience.status == "pending"
-    )
-    recipes_awaiting_review = _count_rows(
-        db, ProducerRecipe.id, ProducerRecipe.moderation_status == "pending"
-    )
-    # Same predicates as the pages they link to (category_requests.py /
-    # producer_name_requests.py list `pending`; admin_whatsapp.py lists the
-    # undelivered 7-day window).
-    pending_category_requests = _count_rows(
-        db, CategoryRequest.id, CategoryRequest.status == "pending"
-    )
-    pending_name_change_requests = _count_rows(
-        db, ProducerNameChangeRequest.id, ProducerNameChangeRequest.status == "pending"
-    )
-    # MEH-4271: businesses with a praise screenshot waiting — the same
-    # predicate as services/testimonials.py queue("pending") (the page it links to).
-    pending_testimonials = _count_rows(
-        db, Producer.id, Producer.testimonial_images.contains([{"status": "pending"}])
-    )
-    # MEH-339: same predicate as GET /admin/videos/pending.
-    pending_videos = _count_rows(db, Producer.id, Producer.video_pending_id.isnot(None))
     undelivered_whatsapp_7d = _count_rows(
         db, OutboundMessage.id, undelivered_predicate(OutboundMessage, now)
     )  # MEH-2122 Chunk E
     pending_moderation_count = int(
         pending_producers
-        + open_reports
+        + waiting["open_reports"]
         + pending_experiences
-        + pending_kashrut_requests
+        + waiting["pending_kashrut_requests"]
         + pending_recipes
     )
 
@@ -444,23 +407,16 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
         ),
         "total_users": _count_rows(db, User.id),
         "new_users_this_week": _count_rows(db, User.id, User.created_at >= week_ago),
-        "open_reports": open_reports,
         # MEH-1267: real group-buys count replaces the hardcoded "›" placeholder
         # on the admin dashboard card.
         "total_group_buys": _count_rows(db, GroupBuy.id),
         "total_events": _count_rows(db, Event.id),
         "total_experiences": _count_rows(db, Experience.id),
         "pending_experiences": pending_experiences,
-        "pending_kashrut_requests": pending_kashrut_requests,
         "pending_recipes": pending_recipes,
-        "pending_category_requests": pending_category_requests,
-        "pending_name_change_requests": pending_name_change_requests,
-        "pending_testimonials": pending_testimonials,
-        "pending_videos": pending_videos,
         "undelivered_whatsapp_7d": undelivered_whatsapp_7d,
-        "experiences_awaiting_review": experiences_awaiting_review,
-        "recipes_awaiting_review": recipes_awaiting_review,
         "pending_moderation_count": pending_moderation_count,
+        **waiting,
     }
 
 
