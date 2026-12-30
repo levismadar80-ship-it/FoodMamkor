@@ -9,15 +9,16 @@ for: ImageCacheWorker.test.js, cloudinary.test.js.
 
 import io
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from conftest import make_user
+from conftest import make_producer, make_user
 from fastapi import HTTPException
 from PIL import Image, ImageCms
 
 from app import cloudinary_utils
+from app.models.social_posts import SocialPost
 from app.routers import upload
 from app.services import (
     business_photos,
@@ -268,6 +269,8 @@ def _nights_later(bucket, days):
             for pid, at in notes.items()
         }
         bucket.objects[NOTES]["Body"] = json.dumps(then).encode()
+    for key in bucket.written:
+        bucket.written[key] -= timedelta(days=days)
     business_photos_nightly.nightly()
 
 
@@ -301,6 +304,46 @@ def test_a_photo_deleted_while_its_sizes_are_made_leaves_nothing(
     assert business_photos.take_down(pid)
     business_photos.render_sizes(pid, _bytes())
     assert list(bucket.objects) == [f"deleted/{pid}.jpg"]
+
+
+def test_the_night_removes_sizes_whose_photo_is_gone(bucket, cloudinary_calls):
+    pid = _pid(upload.store_in_own_folder(_bytes(), USER))
+    kept = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
+    bucket.objects.pop(f"{pid}.jpg")
+    business_photos_nightly.nightly()
+    assert not [key for key in bucket.objects if key.startswith(pid)]
+    assert f"{_pid(kept)}/post.jpg" in bucket.objects
+
+
+def test_a_photo_sent_again_today_waits_from_today(db, bucket, cloudinary_calls):
+    url = upload.store_in_own_folder(_bytes(), USER)
+    business_photos_nightly.nightly()
+    notes = json.loads(bucket.objects[NOTES]["Body"])
+    long_ago = (datetime.now(UTC) - timedelta(days=31)).isoformat()
+    bucket.objects[NOTES]["Body"] = json.dumps(dict.fromkeys(notes, long_ago)).encode()
+    assert upload.store_in_own_folder(_bytes(), USER) == url
+    business_photos_nightly.nightly()
+    assert url.removeprefix(HOST) in bucket.objects
+
+
+@pytest.mark.parametrize("status,stays", [("queued", True), ("cancelled", False)])
+def test_a_past_post_does_not_keep_a_deleted_photo(
+    db, bucket, cloudinary_calls, status, stays
+):
+    url = upload.store_in_own_folder(_bytes(), USER)
+    db.add(
+        SocialPost(
+            producer_id=make_producer(db).id,
+            image_url=url.replace(".jpg", "/post.jpg"),
+            caption="x",
+            scheduled_for=datetime(2027, 1, 5, 10, tzinfo=UTC),
+            consent_at=datetime.now(UTC),
+            status=status,
+        )
+    )
+    db.commit()
+    cloudinary_utils.destroy_image(url, context="removed from the gallery", db=db)
+    assert (url.removeprefix(HOST) in bucket.objects) is stays
 
 
 def test_a_page_photo_is_not_a_certificate(bucket, cloudinary_calls):
@@ -369,7 +412,7 @@ def test_a_photo_just_sent_again_outlives_a_delete_of_its_first_use(
     key = f"{pid}.jpg"
     upload.store_in_own_folder(_bytes(), USER)
     assert business_photos.take_down(pid) and key in bucket.objects
-    bucket.written[key] -= timedelta(hours=2)
+    bucket.written[key] -= timedelta(days=1, minutes=1)
     assert business_photos.take_down(pid) and key not in bucket.objects
 
 

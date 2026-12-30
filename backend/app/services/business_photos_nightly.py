@@ -24,6 +24,7 @@ import logging
 from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from app.cloudinary_utils import SITE_PICTURES, destroy_image, extract_public_id
@@ -85,11 +86,18 @@ def _remove_unused() -> None:
     from app.database import SessionLocal
 
     client = image_mirror._client()
-    keys = set(_listing(client, business_photos.PREFIX))
+    listed = _listing(client, business_photos.PREFIX)
+    keys = set(listed)
     photos = {pid: key for key in keys if (pid := business_photos.photo_of_key(key))}
     unused = set(photos) - used_photos("/photos/", business_photos.photo_shown_by)
     notes = f"{business_photos.PREFIX}unused.json"
-    ready = waited_long_enough(client, keys, unused, notes, UNUSED_FOR)
+    # The date of the file too: one sent again today may be in an unsaved form.
+    old = datetime.now(UTC) - UNUSED_FOR
+    ready = [
+        pid
+        for pid in waited_long_enough(client, keys, unused, notes, UNUSED_FOR)
+        if listed[photos[pid]]["LastModified"] <= old
+    ]
     if len(ready) > max(SUSPICIOUS, len(photos) // 2):
         # Reads as a database that lost rows, not as photos nobody wanted.
         image_mirror._report_sweep(
@@ -153,6 +161,11 @@ def _nightly() -> None:
     waiting = _listing(client, f"{business_photos.DELETED}{business_photos.PREFIX}")
     old = [key for key, item in waiting.items() if item["LastModified"] <= limit]
     rendered = _each(render, unfinished[:MAX_RENDERS])
+    folders = {key.rpartition("/")[0] for key in on_site} - set(photos)
+    leftovers = [
+        pid for pid in sorted(folders) if business_photos.photo_of_key(f"{pid}.jpg")
+    ]
+    _each(partial(business_photos.drop_leftover_sizes, client), leftovers)
     forgotten = _each(forget, old[:MAX_FORGOTTEN])
     log.info(
         "[BUSINESS-PHOTOS] %d photos; rendered %d of %d, forgotten %d of %d",

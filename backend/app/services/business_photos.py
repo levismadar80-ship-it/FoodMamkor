@@ -58,7 +58,7 @@ POST_SIZE = (1080, 1350)
 DONE = "done"
 # On a photo that was sent more than once, see take_down.
 AGAIN = "again"
-AGAIN_WAIT = timedelta(hours=1)
+AGAIN_WAIT = timedelta(days=1)
 # A deleted photo waits here 30 days (business_photos_nightly.py). The Worker
 # serves nothing under this folder, so it is off the site at once.
 DELETED = "deleted/"
@@ -282,7 +282,7 @@ def _post_jpeg(body: bytes, keep: Any) -> bytes:
     return out.getvalue()
 
 
-def _size_keys(pid: str) -> list[str]:
+def size_keys(pid: str) -> list[str]:
     return [f"{pid}/{name}" for name in copy_names()]
 
 
@@ -313,6 +313,11 @@ def _delete(client: Any, keys: list[str]) -> bool:
     return not errors
 
 
+def drop_leftover_sizes(client: Any, pid: str) -> None:
+    if not _sources(client, pid):
+        _delete(client, size_keys(pid))
+
+
 def render_sizes(pid: str, body: bytes) -> None:
     """Write every size of one photo. When nobody could say where the faces
     are, the sizes are centred and DONE is left out, so the night asks again."""
@@ -335,8 +340,7 @@ def render_sizes(pid: str, body: bytes) -> None:
     client = im._client()
     for name, data in copies.items():
         put(client, settings.r2_images_bucket, f"{pid}/{name}", data)
-    if not _sources(client, pid):  # deleted while its sizes were being made
-        _delete(client, _size_keys(pid))
+    drop_leftover_sizes(client, pid)  # deleted while its sizes were being made
 
 
 def _render_quietly(pid: str, body: bytes) -> None:
@@ -370,7 +374,7 @@ def take_down(pid: str, context: str = "") -> bool:
     """Take a photo off the site. The photo itself waits 30 days under DELETED.
     False on a real failure; nothing is deleted before that copy is there.
 
-    A photo sent again within the last hour stays: it may be in a form that is
+    A photo sent again within the last day stays: it may be in a form that is
     not saved yet, which no row shows. If nobody saves it, the night takes it."""
     from app.services import image_mirror
 
@@ -390,7 +394,7 @@ def take_down(pid: str, context: str = "") -> bool:
                 CopySource={"Bucket": bucket, "Key": key},
             )
         # Every size by name, not by listing: one written late is caught too.
-        return _delete(client, [*keys, *_size_keys(pid)])
+        return _delete(client, [*keys, *size_keys(pid)])
     except Exception as exc:
         log.error("[BUSINESS-PHOTOS] %s not deleted [%s]: %s", pid, context, exc)
         return False

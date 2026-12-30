@@ -36,6 +36,7 @@ from app.services.image_refs import (
     JSONB_URL_SOURCES,
     SCALAR_URL_SOURCES,
     jsonb_urls,
+    still_needed,
 )
 
 log = logging.getLogger("app.people_photos")
@@ -100,7 +101,9 @@ def used_photos(
     used: set[str | None] = set()
     with SessionLocal() as db:
         for column in (*SCALAR_URL_SOURCES, *ARRAY_URL_SOURCES, *JSONB_URL_SOURCES):
-            query = db.query(column).filter(cast(column, Text).contains(fragment))
+            query = db.query(column).filter(
+                cast(column, Text).contains(fragment), *still_needed(column)
+            )
             for (value,) in query:
                 urls = value if isinstance(value, list) else [value]
                 urls = [*urls, *jsonb_urls(value)]
