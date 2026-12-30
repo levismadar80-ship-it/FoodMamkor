@@ -18,8 +18,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretLeft, CheckCircle, Circle } from "@phosphor-icons/react";
+import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import StepMark from "@/components/dashboard/StepMark";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
@@ -102,12 +103,7 @@ export default function OrderSetupChecklist({
         data-testid="order-setup-done"
         className="flex items-center gap-2 text-text"
       >
-        <CheckCircle
-          size={20}
-          weight="fill"
-          aria-hidden="true"
-          className="shrink-0 text-primary"
-        />
+        <StepMark done />
         {t("done")}
       </Card>
     );
@@ -141,20 +137,7 @@ export default function OrderSetupChecklist({
                 }}
                 className="flex items-center gap-2 min-h-touch text-text focus-ring rounded-sm"
               >
-                {step.done ? (
-                  <CheckCircle
-                    size={20}
-                    weight="fill"
-                    aria-hidden="true"
-                    className="shrink-0 text-primary"
-                  />
-                ) : (
-                  <Circle
-                    size={20}
-                    aria-hidden="true"
-                    className="shrink-0 text-fg-muted"
-                  />
-                )}
+                <StepMark done={step.done} />
                 <span className={step.done ? "text-fg-muted" : "text-primary font-medium"}>
                   {t(step.key)}
                 </span>

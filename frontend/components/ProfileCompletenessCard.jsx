@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ArrowRight, CaretLeft } from "@phosphor-icons/react";
 import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-completeness";
+import StepMark from "@/components/dashboard/StepMark";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -316,19 +317,11 @@ const ROW_LINK =
 const PRIMARY_BTN =
   "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
-function RowMark({ done }) {
-  return (
-    <span className="inline-flex w-4 justify-center text-primary shrink-0" aria-hidden="true">
-      {done ? <Check size={14} weight="bold" /> : null}
-    </span>
-  );
-}
-
 /** Draft rows whose label lives under dashboard.producer.draft.missing. */
 const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
 
 /**
- * One list for both modes. Done rows: ✓ + label (still a link, so she can
+ * One list for both modes. Done rows: a full ✓ + label (still a link, so she can
  * edit). The FIRST row not done is the open one — tinted, with one button
  * (or, for the WhatsApp row, the OTP card itself). Every other row not done is
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
@@ -401,7 +394,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
             >
               <div className="flex items-start gap-2">
                 <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
-                  <RowMark done={false} />
+                  <StepMark done={false} />
                   <span>{text}{note}</span>
                   {status}
                 </p>
@@ -422,13 +415,13 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
           <li key={r.key} data-testid={`completeness-row-${r.key}`} data-done={r.done} className="flex items-center gap-1">
             {r.inline ? (
               <span className={ROW_LINK}>
-                <RowMark done={r.done} />
+                <StepMark done={r.done} />
                 <span className={r.done ? "text-text" : "text-fg-muted"}>{text}</span>
                 {status}
               </span>
             ) : (
               <Link href={r.href} className={ROW_LINK}>
-                <RowMark done={r.done} />
+                <StepMark done={r.done} />
                 <span className={r.done ? "text-text" : "text-primary font-medium"}>{text}{note}</span>
                 {status}
                 <RowCaret done={r.done} />
