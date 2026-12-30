@@ -17,7 +17,9 @@ What was promised, whatever the order of the steps:
 
 from datetime import timedelta
 
+import pytest
 from fastapi import BackgroundTasks
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -43,21 +45,20 @@ from tests.conftest import auth_header
 from tests.test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
 
 PEOPLE = 3
-BAGS = 4
 WHO = st.integers(0, PEOPLE - 1)
 # Which mail tells a buyer how her reservation stands now.
 SAYS = {"rescue_reserved": "reserved", "rescue_cancelled": "cancelled"}
 
 
-def machine_for(client, db, shop, mails):
+def machine_for(client, db, shop, mails, bags):
     class OneBag(RuleBasedStateMachine):
-        """Four bags, three buyers."""
+        """One offer of `bags`, three buyers."""
 
         def __init__(self):
             super().__init__()
             self.step = 0
             self.owner = shop["owner"]
-            self.offer = _seed_offer(db, shop["location"], qty_total=BAGS)
+            self.offer = _seed_offer(db, shop["location"], qty_total=bags)
             tag = f"bag{next(example)}"
             self.people = [(p.id, p.email) for p in buyers(db, PEOPLE, tag)]
             self.last_mail: dict[str, tuple[str, int]] = {}
@@ -247,8 +248,13 @@ MUST_REACH = {
 }
 
 
-def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails):
+# Three short tests and not one long one: 60 sequences took 50 seconds here and 72
+# on a busy runner, past pytest's 60 (30/12/2026). Two bags are all one buyer may
+# take, four are enough for everyone to hold some.
+@pytest.mark.parametrize("bags", [2, 3, 4])
+def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails, bags):
     reached.clear()
-    run_state_machine_as_test(machine_for(client, db, shop, mails), settings=RUNS)
+    machine = machine_for(client, db, shop, mails, bags)
+    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=20))
     missing = MUST_REACH - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"
