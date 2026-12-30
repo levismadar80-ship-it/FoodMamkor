@@ -64,8 +64,7 @@ export default defineConfig({
   // accounts (demo-owner=producer / demo-consumer / demo-admin), one file per
   // role. No-ops on a local baseURL WHEN no DEMO_*_PASSWORD is set; with the
   // passwords set (seeded local stack) it provisions locally too. Specs opt in
-  // via test.use({ storageState: "e2e/.auth/<role>.json" }). The older
-  // SMOKE_ADMIN_* fixture (flows/19,20) is a separate disposable-producer admin.
+  // via test.use({ storageState: "e2e/.auth/<role>.json" }).
   globalSetup: "./e2e/global-setup.ts",
   // MEH-3153: HTTPS proxy in front of `next start`, WebKit run only. Without
   // it WebKit drops every Secure cookie on http://localhost (e2e/webkit-tls.ts).

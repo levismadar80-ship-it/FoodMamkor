@@ -22,7 +22,7 @@ import Button from "@/components/ui/Button";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // MEH-4467: a check mark stood beside «not approved» too, and an approved stamp

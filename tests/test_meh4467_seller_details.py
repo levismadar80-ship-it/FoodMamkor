@@ -166,6 +166,10 @@ def test_a_business_that_cannot_take_paid_orders_names_no_seller(
     ]
     assert [client.get(path).status_code for path in paths] == [200, 200, 200]
     monkeypatch.setattr("app.services.capabilities.orders_stopped", lambda *_a: True)
+    # An event asks the same question for a whole page of them at once.
+    monkeypatch.setattr(
+        "app.services.capabilities.stopped_among", lambda _db, ids: set(ids)
+    )
     assert [client.get(path).status_code for path in paths] == [404, 404, 404]
 
 

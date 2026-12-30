@@ -32,7 +32,7 @@ from app.utils.phone import canonical_il_msisdn
 
 log = logging.getLogger(__name__)
 
-CODE_TTL = timedelta(minutes=10)
+CODE_TTL = one_time_secret.PHONE_CODE_TTL
 MAX_ATTEMPTS = 5
 SENDS_PER_USER_PER_DAY = 3
 SENDS_PER_PHONE_PER_DAY = 3

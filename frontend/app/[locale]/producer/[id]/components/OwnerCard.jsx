@@ -53,10 +53,6 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
   // every self-registered business, which never writes contact_name.
   if (!name && !bio && !photo) return null;
 
-  // Single-letter initials always — never two letters in Hebrew (revision-2 #12).
-  // Array.from: the first CODE POINT, so a name opening with an emoji or any
-  // astral character does not split its surrogate pair (CI review, MEH-2592).
-  const initial = name ? avatarInitial(name) : null;
   const avatarSize = nested ? 48 : bio ? 88 : 56;
 
   if (nested) {
@@ -65,29 +61,16 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
         <Heading level={3} size={4} className="text-gold-deep mb-3">{heading || t("heading")}</Heading>
         {(photo || name || producer.city) && (
           <div className="flex items-center gap-3">
-            {photo ? (
-              <ImageWithFallback
-                src={photo}
-                alt={name || producer.name || ""}
-                aspectRatio={IMAGE_RATIOS.square}
-                optimizeWidth={avatarSize * 2}
-                width={avatarSize}
-                height={avatarSize}
-                className="rounded-full object-cover shrink-0"
-                style={{ width: avatarSize, height: avatarSize }}
-              />
-            ) : initial ? (
-              // MEH-3461: the shared Avatar (was a hand-drawn circle).
-              <Avatar
-                name={name}
-                size={avatarSize}
-                tone="soft"
-                aria-hidden="true"
-                data-testid="owner-initial"
-                letterClassName="font-headline-md font-bold"
-                style={{ fontSize: avatarSize * 0.42 }}
-              />
-            ) : null}
+            {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
+            <OwnerPicture
+              producer={producer}
+              name={name}
+              photo={photo}
+              size={avatarSize}
+              tone="soft"
+              letterClassName="font-headline-md font-bold"
+              style={{ fontSize: avatarSize * 0.42 }}
+            />
             <div className="min-w-0">
               {name && <p className="font-headline-md text-lg font-bold text-text leading-tight">{name}</p>}
               {producer.city && <p className="text-sm text-muted mt-0.5"><CityName city={producer.city} /></p>}
@@ -108,29 +91,16 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             a bio-only card with no city would otherwise open with a blank gap. */}
         {(photo || name || producer.city) && (
         <div className="flex items-center gap-4">
-          {photo ? (
-            <ImageWithFallback
-              src={photo}
-              alt={name || producer.name || ""}
-              aspectRatio={IMAGE_RATIOS.square}
-              optimizeWidth={avatarSize * 2}
-              width={avatarSize}
-              height={avatarSize}
-              className="rounded-full object-cover shrink-0"
-              style={{ width: avatarSize, height: avatarSize }}
-            />
-          ) : initial ? (
-            <Avatar
-              name={name}
-              size={avatarSize}
-              tone="none"
-              aria-hidden="true"
-              data-testid="owner-initial"
-              className="bg-primary text-background"
-              letterClassName="font-headline-md font-bold"
-              style={{ fontSize: avatarSize * 0.4 }}
-            />
-          ) : null}
+          <OwnerPicture
+            producer={producer}
+            name={name}
+            photo={photo}
+            size={avatarSize}
+            tone="none"
+            className="bg-primary text-background"
+            letterClassName="font-headline-md font-bold"
+            style={{ fontSize: avatarSize * 0.4 }}
+          />
           <div className="min-w-0">
             {name && <Heading level={3} size={3}>{name}</Heading>}
             {producer.city && <p className="text-xs text-muted mt-0.5"><CityName city={producer.city} /></p>}
@@ -141,4 +111,30 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
       </Card>
     </section>
   );
+}
+
+/**
+ * The owner's photo, or the first letter of the name, or nothing.
+ * @param {any} props `avatar`: what the letter circle looks like in this card.
+ */
+function OwnerPicture({ producer, name, photo, size, ...avatar }) {
+  if (photo) {
+    return (
+      <ImageWithFallback
+        src={photo}
+        alt={name || producer.name || ""}
+        aspectRatio={IMAGE_RATIOS.square}
+        optimizeWidth={size * 2}
+        width={size}
+        height={size}
+        className="rounded-full object-cover shrink-0"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  // Single-letter initials always — never two letters in Hebrew (revision-2 #12).
+  // Array.from: the first CODE POINT, so a name opening with an emoji or any
+  // astral character does not split its surrogate pair (CI review, MEH-2592).
+  if (!name || !avatarInitial(name)) return null;
+  return <Avatar name={name} size={size} aria-hidden="true" data-testid="owner-initial" {...avatar} />;
 }

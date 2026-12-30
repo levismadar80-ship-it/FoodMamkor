@@ -18,7 +18,7 @@
  * read waits until then. The wait is added to the test's time: it is the
  * runner's, not the page's.
  */
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { withRateLimitRetry } from "../login-retry";
 import { noteListRead } from "./_list-budget";
@@ -39,4 +39,21 @@ export async function readList(request: APIRequestContext, url: string): Promise
   });
   noteListRead();
   return response;
+}
+
+/** The most rows one answer of `GET /producers` holds. */
+const ANSWER_ROWS = 100;
+
+/** Every business on the site, also past the first hundred. Fails when a read is refused or the site is empty. */
+export async function readAllBusinesses<T>(request: APIRequestContext): Promise<T[]> {
+  const all: T[] = [];
+  for (let total = 1; all.length < total; ) {
+    const response = await readList(request, `/api/producers?limit=${ANSWER_ROWS}&offset=${all.length}`);
+    expect(response.ok(), `GET /producers answered ${response.status()}`).toBe(true);
+    const rows = (await response.json()) as T[];
+    expect(rows.length, `GET /producers gave no rows after ${all.length} of ${total}`).toBeGreaterThan(0);
+    all.push(...rows);
+    total = Number(response.headers()["x-total-count"]);
+  }
+  return all;
 }

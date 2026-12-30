@@ -66,7 +66,7 @@ def report_fail_open(surface: str, reason: str) -> None:
     )
     try:
         import sentry_sdk
-    except Exception:  # pragma: no cover — SDK absent (sandbox / minimal install)
+    except ImportError:  # pragma: no cover — SDK absent (sandbox / minimal install)
         return
     try:
         scope_factory = getattr(sentry_sdk, "new_scope", None) or getattr(

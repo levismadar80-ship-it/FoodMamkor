@@ -52,7 +52,7 @@ export default function PreviewClient() {
 
   return (
     <div className="max-w-7xl mx-auto" data-testid="producer-page-preview">
-      <PreviewBanner data-testid="preview-banner" className="mb-4">
+      <PreviewBanner data-testid="preview-banner" className="mx-4 my-4">
         {t("banner")}
       </PreviewBanner>
 

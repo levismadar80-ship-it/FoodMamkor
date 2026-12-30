@@ -23,6 +23,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models import Producer
+from app.services.analytics import skip_insight
 
 # In the order the card lists them: what decides a visit first.
 GAP_KEYS: tuple[str, ...] = (
@@ -87,5 +88,6 @@ def agent_gaps(db: Session, producer_id: UUID) -> list[str]:
             business_card(db, producer),
             has_workshops=owner_experiences_count(producer) > 0,
         )
-    except Exception:  # noqa: BLE001 — an insights extra never breaks the page
+    except Exception as exc:  # noqa: BLE001 — an insights extra never breaks the page
+        skip_insight(db, exc, "agent_gaps")
         return []
