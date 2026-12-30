@@ -199,6 +199,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
                 mails.append(
                     (email, str(gb.title), name, str(gb.id), own, group, test_cause)
                 )
+            told: list[tuple[list[str], BusinessNews, bool]] = []
             if producer:
                 bulk = bulk_of(gb)
                 big = participant_unit_price(gb, units, bulk[0]) if bulk else price
@@ -216,9 +217,10 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
                     else None,
                     str(gb.id),
                 )
-                to_business.append((owner_emails(db, producer), own_price, test_cause))
-            db.flush()
+                told.append((owner_emails(db, producer), own_price, test_cause))
+            db.flush()  # a price that was not saved is told to nobody
             outbox += mails
+            to_business += told
             stamped += 1
     db.commit()
     for email, title, name, gb_id, final, group, test_cause in outbox:

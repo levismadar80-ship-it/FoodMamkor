@@ -266,6 +266,21 @@ def test_the_business_hears_the_final_price(db, group, resend, out, bulk, said):
     assert said.replace(" ₪", "₪") in text.replace(" ₪", "₪")
 
 
+def test_a_final_price_that_was_not_saved_is_told_to_nobody(
+    db, group, resend, out, monkeypatch
+):
+    def too_long(gb, _units):
+        gb.final_price_per_unit = Decimal(10) ** 12  # the column refuses it
+        return Decimal(40)
+
+    monkeypatch.setattr("app.services.group_buy_expiry.freeze_final_price", too_long)
+    group.price_tiers = [{"min_units": 5, "price": "40"}]
+    group.deadline = utc_now() - timedelta(hours=1)
+    db.commit()
+    assert freeze_tier_prices(db) == 0
+    assert not [kind for kind in _kinds(out) if "final_price" in kind]
+
+
 def _wait(db, gb, locale="he"):
     user = make_user(db, email=WAITS, email_verified=True)
     user.locale = locale

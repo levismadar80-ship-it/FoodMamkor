@@ -77,7 +77,7 @@ NO_CHECK = {
     "to the admin": """
         admin_report admin_new_business admin_business_ready
         admin_business_resubmitted admin_sensitive_edit admin_claim_link_request
-        admin_ops_alert admin_stale_pages admin_digest""",
+        admin_ops_alert admin_stale_pages admin_digest whatsapp_template_alert""",
     "not decided yet: a business's page, being built in its own PR": """
         submission_received producer_approved producer_changes_requested
         producer_rejected page_hidden""",
