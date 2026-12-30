@@ -5,7 +5,7 @@
  * attribute; the row's own behaviour (wheel, arrow keys, fade side) is here.
  * What only a real engine computes is in e2e/flows/39-en-locale-direction.spec.ts.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ESLint, Linter } from "eslint";
 import { NextIntlClientProvider } from "next-intl";
@@ -170,8 +170,12 @@ describe("page-direction/no-pinned-rtl", () => {
     expect(ids(code)).toEqual([]);
   });
 
+  // The first read of the config pulls in every plugin from disk (over 5 s on a
+  // machine that just started), so it runs before the test's own clock.
+  const eslint = new ESLint();
+  beforeAll(() => eslint.calculateConfigForFile("components/ChipScrollRow.jsx"), 60_000);
+
   it("is on for public components and off for Hebrew-only files", async () => {
-    const eslint = new ESLint();
     const on = async (file) => !!(await eslint.calculateConfigForFile(file)).rules["page-direction/no-pinned-rtl"]?.[0];
     expect(await on("components/ChipScrollRow.jsx")).toBe(true);
     expect(await on("app/[locale]/map/components/FilterChipsBar.jsx")).toBe(true);
