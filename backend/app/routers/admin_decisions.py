@@ -18,6 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Qu
 from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail, refuse_if_decided_since
+from app.constants import MAX_PRODUCER_RESUBMISSIONS
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -145,6 +146,10 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     _assert_approvable(db, producer, overrides, user.id)  # type: ignore[arg-type]
     # MEH-3914: after the content gates, so a missing photo is reported first.
     overrides = overrides._replace(slug=assert_slug_decided(db, producer, slug))
+    # MEH-4467: approving a page that is already on the site (a second press, a
+    # caller that sends no expected_status) tells the owner nothing again. Read
+    # after the gates, which re-read the row.
+    was_live = producer.status == "approved"
     # MEH-1817: the approval column writes live in _apply_approval_state so the
     # retry path below can re-apply exactly the same set after a rollback.
     _apply_approval_state(producer)
@@ -159,7 +164,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
         producer,
         overrides,
         user.id,  # type: ignore[arg-type]
-        before_commit=lambda p: _queue_approved_email(db, p),
+        before_commit=None if was_live else lambda p: _queue_approved_email(db, p),
     )
     # MEH-3258: a consumer who upgraded at registration (auth.py upgrade path)
     # may have reviewed competitors. The public list already drops those per
@@ -183,7 +188,8 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-509 PR1: fire producer_approved_v2 WhatsApp template to the
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
-    notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
+    if not was_live:
+        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
     # MEH-2852: the business page just appeared.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
 
@@ -339,16 +345,24 @@ def reject_producer(
         # MEH-2210: both parts carry the dashboard link — the resubmit CTA
         # lives there. Same link the changes-requested mail builds.
         dashboard_link = f"{settings.frontend_url}/producer/dashboard"
+        # MEH-4467: after the last repeat the dashboard refuses another one.
+        may_resend = bool(producer.resubmission_count < MAX_PRODUCER_RESUBMISSIONS)
         _send_notification_email(
             db,
             "producer_rejected",
             producer_user.email,  # type: ignore[arg-type]
             f'מהמקור - עדכון לגבי העסק "{producer.name}"',
-            _producer_rejected_body(producer.name, composed_reason, dashboard_link),  # type: ignore[arg-type]
+            _producer_rejected_body(
+                producer.name,  # type: ignore[arg-type]
+                composed_reason,
+                dashboard_link,
+                may_resend=may_resend,
+            ),
             html=_producer_rejected_html(
                 producer.name,  # type: ignore[arg-type]
                 composed_reason,
                 dashboard_link,
+                may_resend=may_resend,
             ),
             test_cause=p_test,
         )
