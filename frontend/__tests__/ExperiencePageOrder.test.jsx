@@ -79,16 +79,16 @@ describe("included and allergens", () => {
 
 describe("cancelling", () => {
   it.each([
-    ["site_form", 150, t.cancel_on_site, true],
-    ["site_form", null, t.cancel_on_site, false],
-    ["whatsapp", 150, t.cancel_with_host, false],
-    ["phone", null, t.cancel_with_host, false],
+    ["site_form", 150, t.cancel_on_site, "/terms"],
+    ["site_form", null, t.cancel_on_site, undefined],
+    ["whatsapp", 150, t.cancel_with_host, undefined],
+    ["phone", null, t.cancel_with_host, undefined],
   ])("%s, price %s", async (method, price, line, law) => {
     await open({ registration_method: method, price_per_person: price });
     const box = screen.getByTestId("experience-cancel");
     expect(box).toHaveTextContent(line);
-    expect(Boolean(within(box).queryByTestId("experience-cancel-law"))).toBe(law);
-    if (law) expect(within(box).getByRole("link")).toHaveAttribute("href", "/terms");
+    expect(Boolean(within(box).queryByTestId("experience-cancel-law"))).toBe(Boolean(law));
+    expect(within(box).queryByRole("link")?.getAttribute("href")).toBe(law);
   });
 
   it.each([

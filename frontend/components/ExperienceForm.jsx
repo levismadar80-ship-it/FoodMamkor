@@ -123,6 +123,12 @@ const EMPTY = {
   registration_url: "",
 };
 
+/** An empty field is sent as null: the page then says it was not declared. */
+const foodPayload = (form) => ({
+  included: form.included || null,
+  allergens: form.allergens.length ? form.allergens : null,
+});
+
 /** MEH-3898: a course sends its meetings and dates itself by the first one
  * (the server does the same); anything else sends its own date. */
 function whenPayload(form) {
@@ -517,8 +523,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       max_participants: form.max_participants ? Number(form.max_participants) : null,
       min_participants: form.min_participants ? Number(form.min_participants) : null,
       requirements: form.requirements || null,
-      included: form.included || null,
-      allergens: form.allergens.length ? form.allergens : null,
+      ...foodPayload(form),
       is_recurring: form.is_recurring,
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
