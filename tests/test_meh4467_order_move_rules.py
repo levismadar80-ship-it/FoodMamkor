@@ -232,9 +232,10 @@ def test_paid_and_then_cancelled_needs_all_three(db):
     assert not paid("confirmed", confirmed_at=then, paid_at=then)
 
 
-def test_a_payment_logged_on_a_cancelled_order_is_found(db):
+def test_a_logged_payment_is_found_where_the_buyer_is_told_of_it(db):
+    # A refund on a cancelled one, what is left to pay on one taken on. No one is told on the last.
     shop = Shop(db)
-    orders = [stored_order(db, shop, s) for s in ("cancelled", "cancelled", "ready")]
+    orders = [stored_order(db, shop, s) for s in ("cancelled", "cancelled", "ready", "declined")]
     for order in orders[1:]:
         db.add(
             ProductOrderPayment(
@@ -245,7 +246,7 @@ def test_a_payment_logged_on_a_cancelled_order_is_found(db):
             )
         )
     db.commit()
-    assert with_logged_payment(db, orders) == {orders[1].id}
+    assert with_logged_payment(db, orders) == {orders[1].id, orders[2].id}
 
 
 def test_the_count_before_hiding_a_business_is_of_its_waiting_orders(db):
