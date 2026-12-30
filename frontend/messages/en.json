@@ -12505,7 +12505,8 @@
     "review": {
       "title": "How was the bag?",
       "star": "{n} out of 5",
-      "public_note": "Your rating, words and photo will appear on the business page, with your first name and the initial of your last name. What you ticked as in the bag is shown only to the business, without your name.",
+      "public_note": "Your rating, words and photo will appear on the business page, with your first name and the initial of your last name.",
+      "contents_note": "The business sees what you ticked, without your name.",
       "private_note": "This rating won't appear on the business page. The business will see it without your name.",
       "comment": "A few words, optional",
       "photo_hint": "One photo, optional",

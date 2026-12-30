@@ -54,6 +54,7 @@ describe("a rating that goes on the business page", () => {
     const onDone = vi.fn();
     render(<RescueReview orderId="o1" goesPublic onDone={onDone} />);
     expect(screen.getByTestId("rescue-review-public-note").textContent).toBe(he.rescue.review.public_note);
+    expect(screen.getByTestId("rescue-review-contents-note").textContent).toBe(he.rescue.review.contents_note);
     fireEvent.click(screen.getByTestId("rescue-review-star-5"));
     words("  לחם טרי ועוגיות מעולות ");
     pickPhoto();
@@ -119,6 +120,7 @@ describe("a rating that goes on the business page", () => {
 it("a rating that stays with the bag asks for no text or photo, and says so", async () => {
   render(<RescueReview orderId="o1" goesPublic={false} />);
   expect(screen.getByTestId("rescue-review-public-note").textContent).toBe(he.rescue.review.private_note);
+  expect(screen.queryByTestId("rescue-review-contents-note")).toBeNull();
   expect(screen.queryByTestId("rescue-review-comment")).toBeNull();
   expect(screen.queryByTestId("review-photo-picker")).toBeNull();
   fireEvent.click(screen.getByTestId("rescue-review-star-4"));

@@ -96,7 +96,6 @@ from app.schemas.rescue import (
     RescueDonatedIn,
     RescueHandedOut,  # MEH-4461
     RescueOwnerHistoryOut,  # MEH-4461
-    RescueRatingsOut,  # MEH-4467
     RescueOwnerOfferOut,
     RescueOwnerOrderOut,
     RescuePaidIn,
@@ -174,7 +173,6 @@ from app.services.rescue_writes import (  # MEH-3554
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services.rescue_reads import (  # MEH-3541
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
-    business_bag_ratings,  # MEH-4467
     business_offer_history,  # MEH-4461
     business_offers_today,
     business_orders_today,
@@ -819,26 +817,6 @@ def list_my_offer_history(
     return business_offer_history(
         db, producer_id=current_user.producer_id, today=israel_today()
     )
-
-
-@me_router.get(
-    "/producers/me/rescue/ratings",
-    response_model=RescueRatingsOut,
-    dependencies=[Depends(require_rescue_enabled)],
-)
-@limiter.limit("60/minute")
-def list_my_bag_ratings(
-    request: Request,
-    current_user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> RescueRatingsOut | dict[str, Any]:
-    """MEH-4467: how buyers rated this business's bags. Sums only; no buyer."""
-    if not current_user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
-        )
-    return business_bag_ratings(db, producer_id=current_user.producer_id)
 
 
 @me_router.put(

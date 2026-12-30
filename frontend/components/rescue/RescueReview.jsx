@@ -111,6 +111,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       </p>
       <p id="rescue-review-contents" className="font-body-sm text-sm text-fg-muted mt-3 mb-1">
         {t("review.contents")}
+        {goesPublic && <span className="block text-xs" data-testid="rescue-review-contents-note">{t("review.contents_note")}</span>}
       </p>
       <ToggleChips
         labelledBy="rescue-review-contents"
