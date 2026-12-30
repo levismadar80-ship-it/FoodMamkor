@@ -13,7 +13,7 @@
  *                a reservation read back after reload
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import { israelToday } from "@/lib/israel-date";
 import heMessages from "../messages/he.json";
@@ -68,9 +68,12 @@ vi.mock("@/components/LoginPromptModal", () => ({
   default: ({ open, title }) => (open ? <div data-testid="login-prompt">{title}</div> : null),
 }));
 
+vi.mock("@/components/CardHeart", () => ({ default: () => null }));
+
 const fetchOffer = vi.fn();
 const reserveBag = vi.fn();
 const fetchMyOrders = vi.fn();
+const fetchBusinessOffers = vi.fn();
 let authUser = null;
 
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: authUser, loading: false }) }));
@@ -82,6 +85,7 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
     fetchOffer: (...a) => fetchOffer(...a),
     reserveBag: (...a) => reserveBag(...a),
     fetchMyOrders: (...a) => fetchMyOrders(...a),
+    fetchBusinessOffers: (...a) => fetchBusinessOffers(...a),
   };
 });
 
@@ -138,7 +142,37 @@ beforeEach(() => {
   authUser = null;
   inlineButtonInView = false;
   fetchMyOrders.mockResolvedValue([]);
+  fetchBusinessOffers.mockResolvedValue([]);
   readFirstReviewsPage.mockResolvedValue({ reviews: [] });
+});
+
+describe("RescueOfferPage — more of the same business (MEH-4467)", () => {
+  it("the only bag: no heading and no list", async () => {
+    fetchBusinessOffers.mockResolvedValue([offer()]);
+    await renderWith(offer());
+    await waitFor(() => expect(fetchBusinessOffers).toHaveBeenCalledWith("p1"));
+    expect(screen.queryByTestId("rescue-offer-more")).toBeNull();
+  });
+
+  it.each([[1, 1], [5, 3]])("%i others: %i rows, each to its own page", async (others, shown) => {
+    const rows = Array.from({ length: others }, (_, i) => offer({ id: `other-${i}` }));
+    fetchBusinessOffers.mockResolvedValue([offer(), ...rows]);
+    await renderWith(offer());
+    const more = await screen.findByTestId("rescue-offer-more");
+    const bags = within(more).getAllByTestId("rescue-bag-row");
+    expect(bags).toHaveLength(shown);
+    expect(bags[0].closest("li").innerHTML).toContain("/rescue/other-0");
+  });
+
+  it("each row says today or tomorrow: the list holds both days", async () => {
+    const today = israelToday();
+    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
+    fetchBusinessOffers.mockResolvedValue([offer({ id: "a", date: today }), offer({ id: "b", date: tomorrow })]);
+    await renderWith(offer());
+    const rails = within(await screen.findByTestId("rescue-offer-more")).getAllByTestId("rescue-row-pickup");
+    expect(rails[0].textContent).toContain(lookup("rescue.offer_page.pickup_title"));
+    expect(rails[1].textContent).toContain(lookup("rescue.offer_page.pickup_title_tomorrow"));
+  });
 });
 
 describe("RescueOfferPage — an available bag", () => {

@@ -48,6 +48,10 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import WhereSection from "@/components/offer-detail/WhereSection";
 import HowSteps from "@/components/offer-detail/HowSteps";
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
+import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
+import BusinessRating from "@/components/ui/BusinessRating";
+import useMoreFromBusiness from "@/lib/use-more-from-business";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
@@ -64,6 +68,9 @@ import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { pickupPointLine } from "@/lib/pickup-point-name";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
+
+/** The business's groups that can still be joined. @param {string} businessId */
+const readOpenGroups = (businessId) => api.get("/group-buys", { params: { producer_id: businessId } }).then((r) => r.data);
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
 // (backend/app/schemas/schemas.py:1602 — int, ge=1, le=100). Clamp the
@@ -279,6 +286,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   // business does not move while someone reads the page.
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
+  const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another
@@ -732,6 +740,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                 <div className="mt-4 max-w-md">
                   <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
                     {t("by_producer", { name: gb.producer_name })}
+                    {/* Beside the name, as on the bag, the event and the workshop. */}
+                    <span className="flex text-sm text-fg-muted empty:hidden">
+                      <BusinessRating business={producer} testId="group-buy" />
+                    </span>
                   </OwnerRow>
                 </div>
               )}
@@ -794,6 +806,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               {/* MEH-3949: the rest of the questions live on the hub page. */}
               <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
             </div>
+
+            <MoreFromBusiness
+              title={t("more_from", { name: gb.producer_name })}
+              items={gb.producer_name ? moreGroups : []}
+              renderRow={(other) => <GroupBuyListRow gb={other} headingLevel={3} />}
+              headingId="group-buy-more-heading"
+              testId="group-buy-more"
+              className="mt-8"
+            />
 
             {/* MEH-4182: last, small and grey. */}
             <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />

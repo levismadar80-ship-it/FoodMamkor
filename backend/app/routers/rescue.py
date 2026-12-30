@@ -316,11 +316,13 @@ def create_offer_for(
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("120/minute", key_func=public_read_key)
-def list_offers(
+def list_offers(  # noqa: PLR0913 — query params are the route's contract
     request: Request,
     city: str | None = Query(default=None),
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
+    # MEH-4467: the bag page lists the same business's other bags.
+    producer_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[RescueOfferPublicOut] | list[dict[str, Any]]:
     """Today's and tomorrow's bags that still have stock (MEH-3702). Public.
@@ -330,7 +332,13 @@ def list_offers(
     """
     pilot = rescue_cities()
     return public_offers(
-        db, today=israel_today(), pilot=pilot, city=city, lat=lat, lng=lng
+        db,
+        today=israel_today(),
+        pilot=pilot,
+        city=city,
+        lat=lat,
+        lng=lng,
+        producer_id=producer_id,
     )
 
 

@@ -8,6 +8,7 @@ import { fetchProducersForSSR } from "@/lib/map-ssr-producers";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { REGION_KEYS } from "@/lib/region-pages";
 import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -68,10 +69,12 @@ export default async function MapPage({ params }) {
     fetchProducersForSSR(),
     fetchChipGate(3600),
   ]);
+  const regionNames = Object.fromEntries(REGION_KEYS.map((key) => [key, t(`region_pages.regions.${key}`)]));
 
   return (
     <>
-      <MapClient initialChipGate={chipGate} />
+      {/* The region names live in a namespace only the server reads, so they come as a prop. */}
+      <MapClient initialChipGate={chipGate} regionNames={regionNames} />
 
       {/*
         MEH-151 — SSR producer index for Googlebot.

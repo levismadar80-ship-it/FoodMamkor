@@ -53,9 +53,9 @@ function startsSoon(iso, now) {
  *           · MEH-3586 (opens the bag page, was the business page)
  *           · MEH-3823 (contents on two lines; worth read aloud with the price)
  *
- * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" | "h4", lead?: boolean }} props
+ * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" | "h4", lead?: boolean, pickupLabel?: string }} props `pickupLabel` stands over the hour instead of «איסוף», for a list that is not split by day
  */
-export default function BagRow({ offer, headingTag = "h3", lead = false }) {
+export default function BagRow({ offer, headingTag = "h3", lead = false, pickupLabel }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
@@ -115,7 +115,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       )}
       // The events row's date rail, with the pickup hour as the numeral.
       rail={<>
-      <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
+      <span className="text-xs font-semibold text-fg-muted">{pickupLabel || t("row.pickup_label")}</span>
       {from && (
         <span dir="ltr" className="font-headline-display font-bold text-xl md:text-2xl leading-none text-text numeric" data-testid="rescue-row-from">
           {from}

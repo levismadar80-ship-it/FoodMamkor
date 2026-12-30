@@ -372,8 +372,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           {event.producer_name && (
             <MoreFromBusiness
               title={t("more_from", { name: event.producer_name })}
-              entries={moreList.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", t, today))}
-              freeLabel={t("free")}
+              items={moreList.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", t, today))}
+              renderRow={(entry) => <EventEntryRow entry={entry} freeLabel={t("free")} />}
               headingId="event-more-heading"
               testId="event-more"
             />

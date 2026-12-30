@@ -117,10 +117,10 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
  * docs/REFACTOR_PLAN.md §File 1 ("Implementation note").
  */
 /**
- * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null }} props
+ * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null, regionNames?: Record<string, string> }} props
  *   MEH-4109: the server's counts for the count-gated chips (lib/chip-gate-ssr.js).
  */
-export default function MapPage({ initialChipGate = null }) {
+export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
   const cityLabel = useCityLabel();
@@ -698,7 +698,7 @@ export default function MapPage({ initialChipGate = null }) {
     filters.setActiveCategoryNames(null);
     filters.setCommittedBounds(null);
     filters.setCityFilter("");
-    filters.updateDiscovery({ city: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
+    filters.updateDiscovery({ city: "", region: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
   };
 
   // MEH-2506 / MEH-2769: each shell passes its origin tag in, so it shares one row
@@ -717,7 +717,7 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = !hasMapOnlyAxis && !filters.committedBounds
+  const scopedList = !hasMapOnlyAxis && !filters.committedBounds && !discovery.region
     && (filters.urlCity || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   // A hand-drawn map area or map-only layer cannot be copied to the
   // directory. Keep the text anyway and label the link as a plain list.
@@ -742,12 +742,14 @@ export default function MapPage({ initialChipGate = null }) {
   );
   const matchingListLink = listHref && <DiscoveryMapLink
     href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
-  const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
+  const visibleScopePills = Boolean(filters.urlCity || discovery.region || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
       label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
+    {discovery.region && !filters.urlCity && <AppliedFilterPill label={regionNames[discovery.region] ?? ""}
+      testId="map-active-region" onRemove={() => filters.updateDiscovery({ region: "" })} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
     {discovery.text && <AppliedFilterPill label={discovery.text}
@@ -766,7 +768,7 @@ export default function MapPage({ initialChipGate = null }) {
       clearSheetFilters={filters.clearSheetFilters}
       resultCount={filters.visibleProducers.length}
       // MEH-4239: the server cannot count «this area» or the legend's switches, so a list cut by them has no numbers.
-      listParams={filters.committedBounds || filters.activeCategoryNames !== null ? null : filters.buildParams()}
+      listParams={filters.committedBounds || discovery.region || filters.activeCategoryNames !== null ? null : filters.buildParams()}
       activeFilterTags={filters.activeFilterTags}
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}

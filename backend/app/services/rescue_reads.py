@@ -238,6 +238,7 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     city: str | None,
     lat: float | None,
     lng: float | None,
+    producer_id: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Today's bags that still have stock. Public — no auth.
 
@@ -262,6 +263,9 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         if not town_in_pilot(canonical, pilot):
             return []
         q = q.filter(_city_matches(ProducerLocation.city, city))
+
+    if producer_id:
+        q = q.filter(ProducerLocation.producer_id == producer_id)
 
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 

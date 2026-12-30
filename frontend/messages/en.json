@@ -2329,6 +2329,7 @@
       "pickup_when": "Pickup: {when}"
     },
     "detail": {
+      "more_from": "More group buys from {name}",
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
@@ -12684,6 +12685,7 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: write to us."
     },
     "offer_page": {
+      "more_from": "More to pick up today and tomorrow from {name}",
       "regular_price": "Regular price ₪{min}",
       "item_title": "About the item",
       "item_bar_cta": "Reserve the item",

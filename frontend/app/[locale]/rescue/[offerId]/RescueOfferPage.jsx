@@ -13,13 +13,16 @@ import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import BusinessRating from "@/components/ui/BusinessRating";
+import BagRow from "@/components/rescue/BagRow";
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
+import { bagDay, fetchBusinessOffers, fetchOffer, pickupEnds } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
+import useMoreFromBusiness from "@/lib/use-more-from-business";
 import useRescueReservation from "@/lib/use-rescue-reservation";
 
 import RescueOfferAction from "./RescueOfferAction";
@@ -96,6 +99,8 @@ export default function RescueOfferPage({ offerId }) {
     onCancelled: () => load(true),
   });
 
+  const moreOffers = useMoreFromBusiness(offer?.producer?.id, offer?.id, fetchBusinessOffers);
+
   const retry = () => {
     setFailed(false);
     load();
@@ -127,6 +132,7 @@ export default function RescueOfferPage({ offerId }) {
   const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
+  const pickupLabel = (/** @type {string} */ date) => t(bagDay(date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
   return (
@@ -164,7 +170,7 @@ export default function RescueOfferPage({ offerId }) {
               first thing a buyer decides on, and on a phone the «where»
               section starts below the fold. */}
           <PickupLine
-            label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
+            label={pickupLabel(offer.date)}
             text={ends ? `${ends.from}–${ends.until}` : ""}
             testId="rescue-offer-pickup"
             className="mb-4"
@@ -201,6 +207,14 @@ export default function RescueOfferPage({ offerId }) {
           {/* A bag that can't be reserved has no cancel rule to read, except
               for the buyer who already holds one. */}
           <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
+          <MoreFromBusiness
+            title={t("offer_page.more_from", { name: producer.name })}
+            items={moreOffers}
+            renderRow={(other) => <BagRow offer={other} pickupLabel={pickupLabel(other.date)} />}
+            headingId="rescue-offer-more-heading"
+            testId="rescue-offer-more"
+            className="mt-8"
+          />
         </div>
       </div>
     </div>

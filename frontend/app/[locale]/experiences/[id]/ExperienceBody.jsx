@@ -16,7 +16,6 @@
  *           parts approved by Sapir 30/12)
  */
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -24,7 +23,9 @@ import { Link } from "@/i18n/navigation";
 import { splitBringList } from "@/lib/bring-list";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { toEventEntry } from "@/lib/event-entry";
+import useMoreFromBusiness from "@/lib/use-more-from-business";
 import AllergenSection from "@/components/offer-detail/AllergenSection";
+import EventEntryRow from "@/components/EventEntryRow";
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 // ssr:false inside; the box is reserved in the server HTML (MEH-4452).
 import MiniMap from "@/components/MiniMapLazy";
@@ -32,7 +33,8 @@ import ReportButton from "@/components/ReportButton"; // MEH-4182
 import Card from "@/components/ui/Card";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-const MORE_SHOWN = 3;
+/** @param {string} businessId */
+const readWorkshops = (businessId) => api.get("/experiences", { params: { producer_id: businessId } }).then((r) => r.data);
 
 /** The host's free text as a checklist: one item per line, or per comma. */
 function HostTextChecklist({ title, items, headingId, testId }) {
@@ -73,26 +75,13 @@ function CancelSection({ onSite, paid }) {
 function MoreFromHost({ ex, producerId, name, today }) {
   const t = useTranslations("experiences.detail");
   const tList = useTranslations("events.list");
-  const [found, setFound] = useState(/** @type {{ producerId?: string, list: any[] }} */ ({ list: [] }));
-  useEffect(() => {
-    let live = true;
-    api
-      .get("/experiences", { params: { producer_id: producerId } })
-      .then((r) => live && setFound({ producerId, list: Array.isArray(r.data) ? r.data : [] }))
-      .catch(() => live && setFound({ producerId, list: [] }));
-    return () => {
-      live = false;
-    };
-  }, [producerId]);
-  const list = (found.producerId === producerId ? found.list : [])
-    .filter((/** @type {any} */ other) => String(other.id) !== String(ex.id))
-    .slice(0, MORE_SHOWN);
+  const list = useMoreFromBusiness(producerId, ex.id, readWorkshops);
   // No host on the rows: they are all this business's own.
   return (
     <MoreFromBusiness
       title={t("more_from", { name })}
-      entries={list.map((other) => toEventEntry({ ...other, host: null }, "experiences", tList, today))}
-      freeLabel={t("free")}
+      items={list.map((other) => toEventEntry({ ...other, host: null }, "experiences", tList, today))}
+      renderRow={(entry) => <EventEntryRow entry={entry} freeLabel={t("free")} />}
       headingId="experience-more-heading"
       testId="experience-more"
     />

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { discoveryApiScope, discoveryListHref, producersToMapQuery, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
+import { regionCities } from "@/lib/region-pages";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 
 const get = vi.hoisted(() => vi.fn());
@@ -94,4 +95,41 @@ it("carries the selected pickup town from Home search to the list and map withou
   expect(discoveryApiScope(readDiscoveryScope(link.searchParams))).toEqual({ near_city: "חיפה", q: "לחם" });
   expect(mapScope(producersToMapQuery({ scope: home, chips: home.chips }))).toMatchObject({ city: "חיפה", intent: "nearby" });
   expect(readDiscoveryScope(new URLSearchParams("city=חיפה&delivery=1"))).toMatchObject({ intent: "delivery" });
+});
+
+// MEH-4467: a region page opens the map on its own region.
+describe("a region in the map's link", () => {
+  const north = regionCities("north");
+
+  it("is read on the map only, a known region only, and a city wins over it", () => {
+    expect(discoveryApiScope(mapScope("region=north&category=7"))).toEqual({ cities: north, category: ["7"] });
+    expect(discoveryApiScope(mapScope("region=nowhere"))).toEqual({});
+    expect(discoveryApiScope(mapScope("region=north&city=חיפה"))).toEqual({ near_city: "חיפה" });
+    expect(discoveryApiScope(readDiscoveryScope(new URLSearchParams("region=north")))).toEqual({});
+    expect(discoveryListHref(mapScope("region=north&category=7"))).toBe("/producers?category=7");
+  });
+
+  it("is kept in the address, survives a filter, and goes when a city is picked", () => {
+    window.history.replaceState(null, "", "/map?region=north");
+    const load = vi.fn();
+    const { result } = renderMap(load);
+    expect(result.current.hasActiveFilters).toBe(true);
+    expect(window.location.search).toBe("?region=north");
+    act(() => result.current.onToggleChipClick("site_orders"));
+    expect(load.mock.lastCall[0]).toEqual({ cities: north, site_orders: true });
+    act(() => result.current.handleCityFilter("חיפה"));
+    expect(load.mock.lastCall[0]).toEqual({ near_city: "חיפה", site_orders: true });
+    expect(new URLSearchParams(window.location.search).has("region")).toBe(false);
+    act(() => result.current.handleCityFilter(""));
+    expect(load.mock.lastCall[0]).toEqual({ site_orders: true });
+  });
+
+  it("is removed by its own chip", () => {
+    window.history.replaceState(null, "", "/map?region=north");
+    const load = vi.fn();
+    const { result } = renderMap(load);
+    act(() => result.current.updateDiscovery({ region: "" }));
+    expect(load.mock.lastCall[0]).toEqual({});
+    expect(window.location.search).toBe("");
+  });
 });
