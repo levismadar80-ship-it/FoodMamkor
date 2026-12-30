@@ -31,7 +31,7 @@ import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -123,7 +123,7 @@ export default function OwnBusinessRequestClient() {
           <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
-          <form onSubmit={handleSubmit} data-testid="own-request-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
             <RequiredNote className="mb-3" />
             <Input
               id="own-name"
