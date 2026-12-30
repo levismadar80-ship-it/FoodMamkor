@@ -25,7 +25,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("a window while the phone's keyboard is open", () => {
   it("fills what is left in sight, and goes back when the keyboard closes", () => {
     render(<Dialog open onClose={() => {}} label="x" mobileSheet><input /></Dialog>);
-    const backdrop = screen.getByRole("dialog").parentElement;
+    const backdrop = screen.getByRole("presentation");
     const { style } = backdrop;
     expect(style.paddingBottom).toBe("");
     set({ height: 352, offsetTop: 100 });
