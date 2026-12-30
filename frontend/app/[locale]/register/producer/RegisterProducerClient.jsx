@@ -61,6 +61,7 @@ import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
+import Notice, { NoticeLine } from "@/components/ui/Notice";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
 import Pressable from "@/components/ui/Pressable";
@@ -144,6 +145,8 @@ function RegisterProducerPageBody({ routeKind }) {
   };
   const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
+  // Only a link that was found filled anything in; an unknown one says nothing (MEH-4467).
+  const [prefillFilled, setPrefillFilled] = useState(false);
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row
   // once a read was applied.
@@ -534,6 +537,7 @@ function RegisterProducerPageBody({ routeKind }) {
           producer_name: d.name ?? prev.producer_name,
           phone: d.phone ?? prev.phone,
         }));
+        setPrefillFilled(true);
         setPrefillApplied(true);
       })
       .catch(() => setPrefillApplied(true));
@@ -977,6 +981,9 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-2565: below md the form sits on the page, not in a white card — the
   // card's padding plus the inner boxes cost ~60px of a 375px screen.
   // MEH-4467: the answer after sending sits on the page too, like every other one.
+  // MEH-3026 (F10): the notice is about the form; once it is sent there is no form.
+  const showPrefillNotice = prefillFilled && !submitted;
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className={step < STEP.CONFIRM ? "md:bg-surface md:rounded-md md:p-8" : ""}>
@@ -997,21 +1004,20 @@ function RegisterProducerPageBody({ routeKind }) {
           </>
         )}
 
-        {/* MEH-143: logged-in upgrade banner */}
+        {/* MEH-143: which account the business joins. A personal link's notice
+            joins this box, so the two never stand one under the other (MEH-4467). */}
         {isUpgrade && step < STEP.CONFIRM && (
-          <div className="bg-green-50 border border-primary/30 rounded-md px-4 py-3 mb-4 text-sm text-text flex items-start gap-2">
-            <UserCircle size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              <span className="block">{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</span>
-              <span className="block">{t("auth.register.producer.upgrade_banner.attached_to_account")}</span>
-              {/* MEH-4138: registering ends a staff membership; say so before submit. */}
-              {user.staff_of?.name && (
-                <span className="block mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
-                  {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
-                </span>
-              )}
-            </span>
-          </div>
+          <Notice icon={UserCircle} className="mb-4">
+            <NoticeLine>{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</NoticeLine>
+            <NoticeLine>{t("auth.register.producer.upgrade_banner.attached_to_account")}</NoticeLine>
+            {/* MEH-4138: registering ends a staff membership; say so before submit. */}
+            {user.staff_of?.name && (
+              <NoticeLine className="mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
+                {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
+              </NoticeLine>
+            )}
+            {showPrefillNotice && <NoticeLine className="mt-1">{t("auth.register.producer.prefill_notice")}</NoticeLine>}
+          </Notice>
         )}
 
         {showDraftBanner && step < STEP.CONFIRM && (
@@ -1091,11 +1097,8 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
 
         {/* MEH-3026 (F10): the notice is about the form; once it is sent there is no form. */}
-        {prefillToken && prefillApplied && !submitted && (
-          <div className="bg-green-50 border border-primary/30 rounded-md px-4 py-3 mb-4 text-sm text-text flex items-start gap-2">
-            <Info size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{t("auth.register.producer.prefill_notice")}</span>
-          </div>
+        {showPrefillNotice && !isUpgrade && (
+          <Notice icon={Info} className="mb-4">{t("auth.register.producer.prefill_notice")}</Notice>
         )}
 
         {/* MEH-297: the way into the import opener, on the first step she sees */}

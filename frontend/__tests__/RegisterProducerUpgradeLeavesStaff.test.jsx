@@ -45,10 +45,11 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+const search = vi.hoisted(() => ({ now: "" }));
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(search.now),
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -243,6 +244,7 @@ beforeEach(() => {
   api.get.mockResolvedValue({ data: [{ id: 1, name: "ביצים" }] });
   // Non-upgrade ack: no access_token in the response → CONFIRM (non-upgrade).
   api.post.mockResolvedValue({ data: {} });
+  search.now = "";
   authState.user = null; // MEH-994: upgrade-variant test mutates this
   // MEH-1814: clearAllMocks() clears call history but NOT implementations, so
   // the role-flipping refreshUser below would leak into every later test in
@@ -341,5 +343,37 @@ describe("MEH-4467 late sign-in jumps past the account step", () => {
     authState.user = { email: "dana@example.com", staff_of: null };
     rerender(<RegisterProducerClient />);
     expect(screen.getByTestId("city")).toBeInTheDocument();
+  });
+});
+
+// Sapir 30/12: «כדאי ש2 ההודעות האלו לא יהיו אחת אחרי השנייה».
+describe("a personal link that filled in the business (MEH-4467)", () => {
+  const FILLED = "auth.register.producer.prefill_notice";
+  const link = (answer) => {
+    search.now = "prefill=abc";
+    api.get.mockImplementation((url) => (url.includes("/prefill/") ? answer() : Promise.resolve({ data: [] })));
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+  };
+  const box = (node) => node.closest(".bg-green-50");
+
+  it("signed in: the account and the filled form are one box", async () => {
+    authState.user = { email: "dana@example.com", staff_of: null };
+    link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
+    const filled = await screen.findByText(FILLED);
+    expect(box(filled)).toBe(box(screen.getByText(/upgrade_banner\.attached_to_account/)));
+    expect(screen.getAllByText(FILLED)).toHaveLength(1);
+  });
+
+  it("a guest gets the filled notice in a box of its own", async () => {
+    link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
+    expect(box(await screen.findByText(FILLED))).not.toBeNull();
+    expect(screen.queryByText(/upgrade_banner/)).toBeNull();
+  });
+
+  it("an unknown link does not say the details were filled in", async () => {
+    link(() => Promise.reject(new Error("404")));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/register/producer/prefill/abc"));
+    await screen.findByTestId("register-hero-heading");
+    expect(screen.queryByText(FILLED)).toBeNull();
   });
 });

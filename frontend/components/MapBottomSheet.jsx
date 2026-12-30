@@ -13,6 +13,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { useCityLabel } from "@/lib/place-names-context";
 
 // S5 FINAL (MEH-763): split-view sheet — TWO snap points, peek + 45vh open.
@@ -432,12 +433,7 @@ export default function MapBottomSheet({
             line of the peek row — which on a phone is the only line visible
             before the visitor drags the sheet up. */}
         {!loading && nearMeEmpty && (
-          <div
-            data-testid="sheet-near-me-empty"
-            className="mb-3 rounded-md border border-primary/20 bg-green-50 px-4 py-3 text-sm text-text"
-          >
-            {t("near_me_empty")}
-          </div>
+          <Notice data-testid="sheet-near-me-empty" className="mb-3">{t("near_me_empty")}</Notice>
         )}
         {loading ? <SheetListSkeleton label={tSkeleton("loading_businesses")} /> : children}
       </div>
