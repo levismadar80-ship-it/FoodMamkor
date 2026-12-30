@@ -11568,6 +11568,18 @@
       },
       "GroupBuyCommitRequest": {
         "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quantity": {
             "default": 1,
             "maximum": 100.0,
@@ -12636,6 +12648,17 @@
               }
             ],
             "title": "No Show At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "pickup_code": {
             "anyOf": [
@@ -36534,6 +36557,18 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "party_size": {
             "default": 1,
             "maximum": 10.0,
@@ -36649,6 +36684,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "party_size": {
             "default": 1,

@@ -67,7 +67,7 @@ events	keep:part of the business's page, past events included; deleted with the 
 experiences	keep:part of the host's page, past dates included; deleted with her account (ON DELETE CASCADE)	backend/app/models/events.py
 favorite_alerts	keep:what she asked to hear about, while her account is active; deleted with it	backend/app/models/engagement.py
 favorites	keep:her own list, while her account is active; deleted with it	backend/app/models/engagement.py
-group_buy_commits	keep:who joined a group buy; deleted with the group buy or with her account	backend/app/models/events.py
+group_buy_commits	keep:who joined a group buy; deleted with the group buy or with her account. Her note to the business is cleared 30d after the pickup, or after the deadline with no pickup (retention_messages.py)	backend/app/models/events.py
 group_buy_waitlist	purge:30d after the group buy's deadline	backend/app/services/retention_messages.py
 group_buys	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/events.py
 holiday_campaigns	keep:the site's own mailings, no recipient details	backend/app/models/holiday_campaigns.py

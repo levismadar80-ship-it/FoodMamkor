@@ -297,6 +297,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         group_buy_id=group_buy_id,
         user_id=current_user.id,
         quantity=data.quantity,
+        note=data.note,  # MEH-4467
         # MEH-3735: unique within the group (UNIQUE + the row lock above).
         pickup_code=no_show.new_code(no_show.codes_in_use(db, group_buy_id)),
         # MEH-3897: the join keeps how it is paid as of now.

@@ -26,6 +26,8 @@ import { formatPrice } from "@/lib/utils";
 import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses-business";
 import { SkeletonDetail } from "@/components/Skeleton";
@@ -110,9 +112,29 @@ function peekDraftQuantity(gbId) {
   return null;
 }
 
-function clearDraftQuantity(gbId) {
+// MEH-4467: the note to the business takes the same trip as the quantity.
+const NOTE_MAX = SHARED.field_max.GroupBuyCommitRequest.note;
+const NOTE_DRAFT_KEY = (gbId) => `group_buy_draft_note_${gbId}`;
+
+function saveDraftNote(gbId, value) {
+  try {
+    sessionStorage.setItem(NOTE_DRAFT_KEY(gbId), value.slice(0, NOTE_MAX));
+  } catch {}
+}
+
+/** @returns {string} */
+function peekDraftNote(gbId) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
+    return sessionStorage.getItem(NOTE_DRAFT_KEY(gbId)) ?? "";
+  } catch {}
+  return "";
+}
+
+function clearDrafts(gbId) {
   try {
     sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
+    sessionStorage.removeItem(NOTE_DRAFT_KEY(gbId));
   } catch {}
 }
 
@@ -171,6 +193,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const cityLabel = useCityLabel();
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
+  const tSignup = useTranslations("registration.signup"); // MEH-4467: one «הערה לבית העסק»
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
   const tForm = useTranslations("group_buys.dashboard.form");
@@ -188,6 +211,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
+  const [note, setNote] = useState("");
   // MEH-3130: once signed in, the quantity typed as a guest comes back. Read
   // during render, once per (user, group) — the user only exists on the
   // client, so the server HTML never reads storage (MEH-4467: no setState in
@@ -199,9 +223,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     setDraftReadFor(draftKey);
     const kept = peekDraftQuantity(id);
     if (kept) setQuantity(kept);
+    const keptNote = peekDraftNote(id);
+    if (keptNote) setNote(keptNote);
   }
   useEffect(() => {
-    if (draftReadFor !== null) clearDraftQuantity(id);
+    if (draftReadFor !== null) clearDrafts(id);
   }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -333,6 +359,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     if (!user) {
       // MEH-2982: the quantity survives the trip to /login and back.
       saveDraftQuantity(id, quantity);
+      saveDraftNote(id, note);
       setShowLoginModal(true);
       return;
     }
@@ -347,7 +374,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-1651: no phone in the payload — the field is no longer collected.
       await api.post(`/group-buys/${id}/commit`, {
         quantity: clampQuantity(quantity),
+        ...(note.trim() ? { note: note.trim() } : {}),
       });
+      setNote("");
       clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
       setJustJoined(true);
       await load();
@@ -583,6 +612,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
+            <Textarea label={tSignup("note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
             <GroupBuyJoinError text={error} kind={errorKind} />
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}

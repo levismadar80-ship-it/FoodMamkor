@@ -105,6 +105,7 @@ class OwnerInterestEmail:
     email: str
     party_size: int
     manage_url: str
+    note: str = ""  # MEH-4467
 
 
 def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
@@ -115,6 +116,8 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
+    if m.note:
+        lines.append(("הערה", " ".join(m.note.split())))
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
@@ -151,6 +154,7 @@ def sign_up(
         cancel_token=secrets.token_urlsafe(32),
         status="interested",
         party_size=data.party_size,
+        note=data.note,
         buyer_locale=locale,
     )
     db.add(reg)
@@ -165,6 +169,7 @@ def sign_up(
                 email=str(reg.email),
                 party_size=int(reg.party_size or 1),
                 manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
+                note=str(reg.note or ""),
             )
         )
         # MEH-3535: queued in the sign-up's own transaction.

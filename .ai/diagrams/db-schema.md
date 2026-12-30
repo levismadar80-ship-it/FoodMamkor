@@ -328,6 +328,7 @@ erDiagram
         string status "pending|confirmed|change_proposed|ready|handed|declined|cancelled|expired|no_show"
         string payment_status "direct_to_business only"
         string pickup_code
+        string note "MEH-4467: what she wrote to the business (300); cleared 30 days after the end"
         boolean age_declared
         timestamp expires_at
         timestamp confirmed_at
@@ -890,6 +891,7 @@ erDiagram
         date session_date "MEH-3440 workshop date, NULL = none"
         time session_time "MEH-3440"
         string buyer_locale "MEH-4467: a language code (en), the site she signed up on; NULL reads as Hebrew"
+        string note "MEH-4467: what she wrote to the business (300); only the business reads it"
     }
 
     business_billing {

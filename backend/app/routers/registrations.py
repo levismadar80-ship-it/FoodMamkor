@@ -245,6 +245,7 @@ def _new_registration(
         cancel_token=secrets.token_urlsafe(32),
         status=status,
         party_size=data.party_size,  # MEH-3315
+        note=data.note,  # MEH-4467
         **item,
     )
 
@@ -256,6 +257,7 @@ def _take_details(row: Registration, data: RegistrationCreate) -> None:
     row.name = data.name  # type: ignore[assignment]
     row.phone = data.phone  # type: ignore[assignment]
     row.party_size = data.party_size  # type: ignore[assignment]
+    row.note = data.note  # type: ignore[assignment]
 
 
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
@@ -454,6 +456,7 @@ def sign_up_for_event(
                 email=reg.email,  # type: ignore[arg-type]
                 spots_left=spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
+                note=str(reg.note or ""),  # MEH-4467
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
                 manage_url=f"{settings.frontend_url}/producer/dashboard/events",
@@ -555,6 +558,7 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             email=reg.email,  # type: ignore[arg-type]
             spots_left=spots,  # type: ignore[arg-type]
             party_size=int(reg.party_size or 1),  # MEH-3315
+            note=str(reg.note or ""),  # MEH-4467
             session_text=(  # MEH-3441
                 sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
             ),

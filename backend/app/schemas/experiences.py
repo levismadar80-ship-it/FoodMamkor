@@ -15,7 +15,7 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
 from app.allergens import normalize_allergens
-from app.limits import MAX_TAG_LIST
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
@@ -88,6 +88,13 @@ class RegistrationCreate(BaseModel):
     # (422 «בחרו מועד.»), ignored everywhere else.
     session_date: date | None = None
     session_time: time | None = None
+    # MEH-4467: an allergy, a child who comes along. Only the business reads it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
     @field_validator("name")
     @classmethod
@@ -144,6 +151,7 @@ class RegistrationOwnerOut(BaseModel):
     attendance: Literal["attended", "no_show"] | None = None  # MEH-3315
     session_date: date | None = None  # MEH-3441: NULL = no date
     session_time: time | None = None
+    note: str | None = None  # MEH-4467: what the visitor wrote to the business
 
     model_config = {"from_attributes": True}
 

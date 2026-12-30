@@ -97,9 +97,11 @@ UPDATE registrations SET
     name = 'נרשם ' || left(id::text, 8),
     phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
     email = 'registration-' || id::text || '@example.com',
+    note = NULL,
     cancel_token = 'anon-' || id::text;
 
 UPDATE group_buy_commits SET
+    note = NULL,
     phone = CASE WHEN phone IS NULL THEN NULL ELSE '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0') END;
 
 UPDATE home_products SET

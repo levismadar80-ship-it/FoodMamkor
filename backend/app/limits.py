@@ -35,6 +35,7 @@ OPENING_HOURS_MAX = 2000
 ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
 SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
 TYPICAL_ITEM_MAX = 300
+SIGNUP_NOTE_MAX = 300  # «הערה לבית העסק» on the three sign-ups (MEH-4467)
 
 # --- A product's price, in shekels -------------------------------------------
 # Every form that sets a price reads these: the products, the menu and the

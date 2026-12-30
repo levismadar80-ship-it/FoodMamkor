@@ -48,6 +48,7 @@
 
 **טסטים**
 * `frontend/__tests__/FailedListIsNotEmpty.test.jsx` — רשימה שלא נטענה אינה רשימה ריקה.
+* `tests/test_meh4467_signup_note.py` — «הערה לבית העסק, לא חובה» בהרשמה: נראית לבית העסק ברשימת הנרשמים, בקובץ ובמייל, ולא לעוזר ה-AI (MEH-4467).
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_experiences.py` · `tests/test_experience_moderation_unit.py` · `tests/test_meh4150_auto_publish.py`
 * `tests/test_meh3441_session_signups.py` — **השומר** של המועדים: מועד מלא לצד מועד פנוי, אותה כתובת בשני מועדים, הסרת מועד מבטלת את ההרשמות שלו.

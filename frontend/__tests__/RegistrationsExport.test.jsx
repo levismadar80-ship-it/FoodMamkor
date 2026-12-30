@@ -105,6 +105,15 @@ describe("registrations CSV", () => {
     expect(file.lines).toEqual([HEAD, '"נועה 1","050-000-0001","r1@example.com","3","פעילה"']);
   });
 
+  it("a note shows in the list, and adds a column only when someone wrote one (MEH-4467)", async () => {
+    openList([row(1, { note: "אלרגיה לאגוזים" }), row(2)]);
+    expect(await screen.findAllByTestId("registration-note")).toHaveLength(1);
+    expect(screen.getByTestId("registration-note")).toHaveTextContent("אלרגיה לאגוזים");
+    const { lines } = await exportFile();
+    expect(lines[0]).toBe(`${HEAD},"הערה"`);
+    expect(lines.slice(1).map((l) => l.split(",").at(-1))).toEqual(['"אלרגיה לאגוזים"', '""']);
+  });
+
   it("open × many: every status the list holds, cancelled included", async () => {
     openList([row(1), row(2, { status: "cancelled" }), row(3, { status: "waitlisted" }), row(4, { status: "interested" })]);
     const { lines } = await exportFile();

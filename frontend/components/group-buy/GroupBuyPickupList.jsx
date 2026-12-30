@@ -7,7 +7,8 @@
  *           goal: each participant's pickup code and quantity, and after the
  *           pickup ended a «נמסר» / «לא הגיע» per code. A no-show mails her;
  *           two in 30 days block her from joining (server side).
- * Does NOT: show a name, email or phone — the business sees codes only
+ * Does NOT: show a name, email or phone — the business sees codes, and the
+ *           note a member chose to write (MEH-4467), only
  *           (MEH-1651), like the rescue dashboard. The rules live in
  *           backend/app/services/group_buy_no_show.py.
  * Related:  app/[locale]/producer/dashboard/rescue/ (the same marks for bags)
@@ -16,6 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
+import { isolate } from "@/lib/bidi";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -42,6 +44,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
   const tAsk = useTranslations("ask_first");
+  const tList = useTranslations("registration.list"); // one «הערה: …» for the three sign-ups
   const { ask, question } = useAskFirst();
   const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
@@ -139,6 +142,12 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                     <span className="text-sm text-fg-muted" data-testid="group-buy-pickup-unit-price">
                       {t("unit_price", { price: formatPrice(Number(p.unit_price)) })}
                     </span>
+                  )}
+                  {/* MEH-4467: what she wrote to the business, on a line of its own. */}
+                  {p.note && (
+                    <p className="order-last w-full whitespace-pre-line text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-pickup-note">
+                      {tList("note", { note: isolate(p.note) })}
+                    </p>
                   )}
                   <span className="ms-auto flex gap-2">
                     {p.handed_at && <span className="text-sm text-primary">{tStatus("handed")}</span>}

@@ -355,6 +355,7 @@ favorites.updated_at	cookies	a business a user saved
 group_buy_commits.created_at	orders	a user joining a group buy
 group_buy_commits.group_buy_id	orders	a user joining a group buy
 group_buy_commits.id	orders	a user joining a group buy
+group_buy_commits.note	orders	a user joining a group buy (what she wrote to the business)
 group_buy_commits.phone	orders	a user joining a group buy
 group_buy_commits.quantity	orders	a user joining a group buy
 group_buy_commits.user_id	orders	a user joining a group buy
@@ -1035,6 +1036,7 @@ registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
 registrations.interest_notified_at	registrations	a sign-up for an event or workshop
+registrations.note	registrations	a sign-up for an event or workshop (what the visitor wrote to the business)
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop

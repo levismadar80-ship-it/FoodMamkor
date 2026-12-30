@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1482 columns.
+113 tables, 1484 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -57,7 +57,7 @@
 | `favorite_alerts` | 14 | producers, users |
 | `favorite_share_links` | 4 | users |
 | `favorites` | 4 | producers, users |
-| `group_buy_commits` | 11 | group_buys, users |
+| `group_buy_commits` | 12 | group_buys, users |
 | `group_buy_waitlist` | 7 | group_buys, users |
 | `group_buys` | 34 | producer_locations, producers |
 | `holiday_campaigns` | 13 | users |
@@ -115,7 +115,7 @@
 | `product_tags` | 8 | products, users |
 | `product_variants` | 11 | products |
 | `products` | 60 | catalog_connections, producers |
-| `registrations` | 19 | events, experiences |
+| `registrations` | 20 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
@@ -1038,6 +1038,7 @@
 | `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `no_show_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
+| `note` | `VARCHAR(300)` | yes |  |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
@@ -2781,6 +2782,7 @@
 | `waitlist_offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `interest_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `note` | `VARCHAR(300)` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |

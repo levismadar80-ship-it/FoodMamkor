@@ -547,6 +547,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
+    "POST /group-buys/{group_buy_id}/commit": (
+        d("private", "note", "a member's note, read by the business at pickup"),
+    ),
     "PATCH /group-buys/{group_buy_id}/settings": (
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
@@ -644,10 +647,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "PATCH /users/me": (d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),),
     "POST /events/{event_id}/registrations": (
-        d("private", "name", "a sign-up, seen only by the organiser"),
+        d("private", "name note", "a sign-up, seen only by the organiser"),
     ),
     "POST /experiences/{experience_id}/registrations": (
-        d("private", "name", "a sign-up, seen only by the organiser"),
+        d("private", "name note", "a sign-up, seen only by the organiser"),
     ),
     # ── orders ──────────────────────────────────────────────────────────
     "POST /product-orders": (
@@ -878,7 +881,10 @@ _CHAT = {"messages.content": _NOT_KEPT, "section": _NOT_KEPT}
 _SEARCH = {
     "search_term": "frontend/app/[locale]/producer/dashboard/insights/page.js::search_terms"
 }
-_SIGN_UP = {"name": "frontend/components/RegistrationsList.jsx::r.name"}
+_SIGN_UP = {
+    "name": "frontend/components/RegistrationsList.jsx::r.name",
+    "note": "frontend/components/RegistrationsList.jsx::r.note",
+}
 _OWN_ORDERS = "/producers/me/product-orders"
 SEEN_AT: dict[str, dict[str, str]] = {
     "POST /producers/me/order-destinations": {
@@ -895,6 +901,9 @@ SEEN_AT: dict[str, dict[str, str]] = {
     },
     "POST /events/{event_id}/registrations": _SIGN_UP,
     "POST /experiences/{experience_id}/registrations": _SIGN_UP,
+    "POST /group-buys/{group_buy_id}/commit": {
+        "note": "frontend/components/group-buy/GroupBuyPickupList.jsx::p.note"
+    },
     "POST /product-orders": _ORDER_SEEN,
     "POST /product-orders/custom": _ORDER_SEEN,
     f"POST {_OWN_ORDERS}/manual": _ORDER_SEEN,
@@ -927,4 +936,45 @@ SEEN_AT: dict[str, dict[str, str]] = {
     "POST /upload/person-photo/orders": {
         "<file>": f"{_BUYER_PAGE}::order.inspiration_image_url"
     },
+}
+
+# MEH-4467 (Sapir 30/12/2026): the bag rating asked with ticks alone, and three
+# sign-ups had no line to write in. Every form a customer sends to a business
+# names the field she writes in, in her own words, or says why it needs none.
+# tests/test_meh4242_content_checks.py finds the forms: a request that takes a
+# choice (an amount, a tick, a date, contact details) and not only an id.
+_CLICK = "none: counts a tap, nobody fills it in"
+OWN_WORDS: dict[str, str] = {
+    "POST /product-orders": "note",
+    "POST /product-orders/custom": "text",
+    "POST /events/{event_id}/registrations": "note",
+    "POST /experiences/{experience_id}/registrations": "note",
+    "POST /group-buys/{group_buy_id}/commit": "note",
+    "PATCH /group-buys/{group_buy_id}/commit": "none: changes only the amount "
+    "of a join that already has its note",
+    "POST /group-buys/{group_buy_id}/waitlist": "none: holds no place; she "
+    "writes when she joins",
+    "POST /rescue/orders": "none: a bag is ready as it is and nothing in it "
+    "can be changed; its page shows how to reach the business",
+    "POST /rescue/orders/{order_id}/review": "contents_text",
+    "POST /rescue/orders/{order_id}/paid": "none: one tap, «שילמתי»",
+    "POST /producers/{producer_id}/reviews": "body",
+    "POST /producers/{producer_id}/report": "reason",
+    "POST /reports/{kind}/{item_id}": "reason",
+    "POST /reports/producer-info": "message",
+    "POST /reports/review": "details",
+    "POST /contact": "message",
+    "POST /business-suggestions": "reason",
+    "POST /category-requests": "examples",
+    "POST /producers/{producer_id}/delivery-waitlist": "none: asks only for "
+    "word when a town gets delivery; no order to talk about yet",
+    "PUT /producers/{producer_id}/slot-alert": "none: asks only for word when "
+    "an hour frees up",
+    "POST /product-orders/status/report": "none: answers one question, "
+    "whether the order arrived; the page has the business's WhatsApp",
+    "POST /product-orders/quote": "none: reads the price while she fills the "
+    "order itself",
+    "POST /producers/{producer_id}/item-click": _CLICK,
+    "POST /producers/{producer_id}/view": _CLICK,
+    "POST /producers/{producer_id}/contact-click": _CLICK,
 }

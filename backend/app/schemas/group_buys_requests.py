@@ -13,7 +13,7 @@ from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from app.allergens import normalize_allergens
-from app.limits import MAX_TAG_LIST
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
@@ -385,6 +385,13 @@ class GroupBuyCommitRequest(BaseModel):
     # MEH-1626's intent (no silently broken WhatsApp link) is served better by
     # not collecting the number than by validating one nobody dials. Amendment
     # 13 also bars collecting a field that serves no purpose.
+    # MEH-4467: an allergy, an hour she cannot come. Only the business reads it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
 
 class GroupBuyQuantityUpdate(BaseModel):

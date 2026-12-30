@@ -379,6 +379,9 @@ class Registration(UpdatedAt, Base):
     interest_notified_at = Column(UtcDateTime, nullable=True)
     # MEH-3315: places this sign-up takes (capacity sums it), and whether the
     # party came — the owner's note only, it blocks nothing.
+    # MEH-4467: what the visitor wants the business to know (an allergy, a child
+    # who comes along). Only the owner's list and her email show it.
+    note = Column(String(300), nullable=True)
     party_size = Column(
         SmallInteger, nullable=False, server_default=text("1"), default=1
     )
@@ -572,6 +575,9 @@ class GroupBuyCommit(UpdatedAt, Base):
     # MEH-3897: how this join is paid, as the business set it at join time
     # (models/rescue.RESERVATION_TIMINGS). NULL = before the column.
     prepay_timing = Column(String(10), nullable=True)
+    # MEH-4467: what she wants the business to know, shown beside her pickup
+    # code. Cleared 30 days after the group ended (services/retention_messages).
+    note = Column(String(300), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_user"),

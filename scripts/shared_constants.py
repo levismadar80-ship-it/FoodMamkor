@@ -428,6 +428,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "DraftConsentPublishIn": ("consent_note",),
     },
     "app.schemas.group_buys_requests": {
+        "GroupBuyCommitRequest": ("note",),
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
         "ProducerNameChangeRequestUpdate": ("reason_for_business",),
         "GroupBuyCreate": ("pickup_note", "delivery_note"),
@@ -459,7 +460,10 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
     "app.schemas.product_orders": {"ProducerOrderSettingsIn": ("business_id_number",)},
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
-    "app.schemas.experiences": {"ExperienceCreate": ("included",)},
+    "app.schemas.experiences": {
+        "ExperienceCreate": ("included",),
+        "RegistrationCreate": ("note",),
+    },
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
         "RescueReviewCreate": ("comment", "contents_text"),

@@ -193,6 +193,7 @@ class OwnerNewEmail:
     manage_url: str
     party_size: int = 1  # MEH-3315: a «כמה אנשים» line when above 1
     session_text: str = ""  # MEH-3441: «המועד: 04.12.2026, 10:00», when booked by date
+    note: str = ""  # MEH-4467: a «הערה» line, when she wrote one
 
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
@@ -203,6 +204,9 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         lines.append(("כמה אנשים", str(m.party_size)))
     if m.session_text:
         lines.append(("המועד", m.session_text))
+    if m.note:
+        # One line, so her words cannot pose as another line of this email.
+        lines.append(("הערה", _one_line(m.note)))
     spots = (
         ""
         if m.spots_left is None

@@ -53,6 +53,15 @@ describe("GroupBuyPickupList", () => {
     expect(screen.queryByTestId("group-buy-pickup-no-show")).toBeNull();
   });
 
+  it("the note a member wrote shows beside her code; none, no line (MEH-4467)", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1, { note: "אלרגיה לאגוזים" }), row(2)]));
+    render(<GroupBuyPickupList gb={GB} />);
+    openList();
+    const rows = await screen.findAllByTestId("group-buy-pickup-row");
+    expect(within(rows[0]).getByTestId("group-buy-pickup-note")).toHaveTextContent("אלרגיה לאגוזים");
+    expect(within(rows[1]).queryByTestId("group-buy-pickup-note")).toBeNull();
+  });
+
   it("opened: says it is loading, and a failed read can be tried again (MEH-4467)", async () => {
     let fail;
     apiMock.get.mockReturnValueOnce(new Promise((_, no) => { fail = no; }));
