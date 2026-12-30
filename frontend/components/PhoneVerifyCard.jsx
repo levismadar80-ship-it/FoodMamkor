@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChatCircleText } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -185,7 +185,7 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
     <>
       {!bare && (
         <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
-          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
+          <WhatsappLogo size={18} className="text-primary" aria-hidden="true" />
           {userFlow ? title : ownTitle}
         </p>
       )}

@@ -94,7 +94,7 @@
       "dismiss": "סגירת הודעת אימות",
       "resend": "לשלוח שוב את מייל האימות",
       "sending": "שולחים שוב…",
-      "sent": "✓ נשלח",
+      "sent": "נשלח",
       "rate_limited": "הגעתם למגבלה. נסו שוב בעוד שעה",
       "publish_gate": "יש לאמת את כתובת המייל תחילה כדי לפרסם."
     },
@@ -178,7 +178,7 @@
       "value_publish": "הוסיפו את בית העסק שלכם",
       "email_label": "מייל",
       "email_invalid": "המייל לא תקין",
-      "valid": "✓ תקין",
+      "valid": "תקין",
       "password_label": "סיסמה",
       "password_required": "הזינו סיסמה",
       "password_show": "הצגת סיסמה",
@@ -235,7 +235,7 @@
           "name_required": "שם מלא הוא שדה חובה",
           "email_invalid": "המייל לא תקין",
           "password_min": "הסיסמה חייבת להכיל לפחות {min} תווים",
-          "valid_hint": "✓ תקין"
+          "valid_hint": "תקין"
         },
         "terms": {
           "intro": "גיל 18 ומעלה, והסכמה",
@@ -422,7 +422,7 @@
           "producer_name_required": "יש למלא שם עסק",
           "phone_required": "יש למלא מספר טלפון תקין",
           "phone_invalid": "מספר טלפון לא תקין",
-          "phone_valid": "✓ מספר תקין",
+          "phone_valid": "מספר תקין",
           "city_required": "יש למלא יישוב",
           "city_pick_from_list": "יש לבחור יישוב מהרשימה",
           "category_required": "יש לבחור לפחות קטגוריה אחת",
@@ -445,7 +445,7 @@
           "farmer_declaration": "התוצרת שאציע דרך מהמקור היא תוצרת שגידלתי בחלקתי בלבד."
         },
         "actions": {
-          "next": "הבא ←",
+          "next": "הבא",
           "back": "שלב קודם",
           "submit": "הצטרפו ←",
           "submitting": "בשליחה…",
@@ -471,7 +471,7 @@
           "next_step1": "בדיקה אישית",
           "next_step2": "הודעה בוואטסאפ",
           "next_step3": "החנות שלכם עולה לאוויר",
-          "dashboard_cta": "ללוח הבקרה שלי ←",
+          "dashboard_cta": "ללוח הבקרה שלי",
           "share_msg": "היי, העסק שלי עכשיו במהמקור, אתר שבו מוצאים אוכל מבתי עסק מקומיים. רוצים להצטרף גם? https://mehamakor.co.il/register/producer",
           "share_cta": "הזמינו בתי עסק",
           "inbox_title": "קיבלנו את הפרטים. עכשיו בדקו את המייל",
@@ -1070,8 +1070,8 @@
       "clear_category_cta": "ניקוי הסינון",
       "explore_map": "גלו על המפה",
       "load_more": "{count, plural, one {עוד בית עסק אחד} two {עוד שני בתי עסק} other {עוד # בתי עסק}}",
-      "all_businesses": "לכל בתי העסק ←",
-      "all_businesses_count": "{count, plural, one {בית עסק אחד ←} two {שני בתי עסק ←} other {לכל # בתי העסק ←}}",
+      "all_businesses": "לכל בתי העסק",
+      "all_businesses_count": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {לכל # בתי העסק}}",
       "geo_chip": "בתי עסק בסביבה",
       "city_chip": "משלוח ל{city}",
       "city_chip_nearby": "בתי עסק באזור {city}",
@@ -1254,9 +1254,9 @@
       "aria_label": "עימוד",
       "per_page_label": "הצגה לעמוד",
       "per_page_aria": "פריטים לעמוד",
-      "prev": "→ הקודם",
+      "prev": "הקודם",
       "page_aria": "עמוד {page}",
-      "next": "הבא ←"
+      "next": "הבא"
     },
     "breadcrumb": {
       "aria": "נתיב ניווט",
@@ -2223,7 +2223,7 @@
       "instructions_heading": "הוראות הכנה",
       "related_products_heading": "המוצרים שלנו במתכון",
       "producer_cta_heading": "כל הפריטים מהמתכון אצל {name}",
-      "producer_cta_link": "לעמוד המלא של {name}",
+      "producer_cta_link": "לעמוד של {name}",
       "meta_title_not_found": "מתכון לא נמצא",
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
@@ -2332,11 +2332,10 @@
       "loading": "בטעינה…",
       "not_found_title": "קבוצת הרכישה לא נמצאה",
       "back_to_list": "חזרה לקבוצות הרכישה",
-      "back_to_list_arrow": "→ חזרה לקבוצות הרכישה",
       "funded_title": "הקבוצה הגיעה ליעד",
       "funded_subtitle": "לתיאום ההזמנה צרו קשר עם {name}",
       "cancelled": "קבוצת הרכישה בוטלה.",
-      "owner_page": "לדף של {name}",
+      "owner_page": "לעמוד של {name}",
       "fulfilled": "קבוצת הרכישה הושלמה",
       "by_producer": "מאת {name}",
       "unit_suffix": "/ {unit}",
@@ -4159,7 +4158,7 @@
         "add": "הוספת סעיף",
         "saving": "שומרת…",
         "save": "שמירת הרשימה",
-        "saved": "נשמר ✓",
+        "saved": "נשמר",
         "edit": "עריכה",
         "edit_item": "עריכה: «{label}»"
       }
@@ -5343,10 +5342,10 @@
     "detail": {
       "loading": "טעינת האירוע…",
       "not_found": "לא מצאנו את האירוע הזה",
-      "back_to_all": "→ חזרה לכל האירועים",
-      "register": "להרשמה ←",
+      "back_to_all": "חזרה לכל האירועים",
+      "register": "להרשמה",
       "contact_producer": "יצירת קשר עם בית העסק",
-      "all_events": "כל האירועים ←",
+      "all_events": "כל האירועים",
       "organized_by": "מאורגן על ידי",
       "participants_limit": "עד {n, plural, one {משתתף אחד} two {שני משתתפים} other {{n} משתתפים}}",
       "free": "כניסה חופשית",
@@ -5358,7 +5357,7 @@
       "when_tomorrow": "מחר",
       "when_this_week": "השבוע",
       "past_notice": "האירוע הזה כבר התקיים.",
-      "owner_page": "לדף של {name}",
+      "owner_page": "לעמוד של {name}",
       "past_next": "האירוע הבא של {name}:",
       "cancelled_notice": "האירוע בוטל."
     },
@@ -5417,8 +5416,8 @@
     "detail": {
       "loading": "טעינת החוויה…",
       "not_found": "לא מצאנו את החוויה הזו",
-      "back_to_all": "→ חזרה לכל החוויות",
-      "all_experiences": "כל החוויות ←",
+      "back_to_all": "חזרה לכל החוויות",
+      "all_experiences": "כל החוויות",
       "status_pending": "הסדנה או החוויה ממתינה לאישור צוות מהמקור",
       "status_changes_requested": "נדרשים שינויים לפני שנוכל לפרסם",
       "status_rejected": "הסדנה או החוויה לא אושרה לפרסום",
@@ -5958,7 +5957,7 @@
       "group_food": "מזון",
       "group_home": "בית וטיפוח",
       "no_results_prefix": "הקטגוריה לא ברשימה?",
-      "no_results_cta": "ספרו לנו ←",
+      "no_results_cta": "ספרו לנו",
       "dietary_hint": "טבעוני, צמחוני וללא גלוטן לא נבחרים כאן. מסמנים אותם לכל מוצר בנפרד, בחלק «מוצרים» שבלשונית «עריכה».",
       "dietary_terms": "טבעונ,צמחונ,גלוטן,vegan,vegetarian,gluten",
       "show_more": "{count, plural, one {הצגת קטגוריה נוספת} two {הצגת שתי קטגוריות נוספות} other {הצגת עוד {count} קטגוריות}}",
@@ -6031,8 +6030,8 @@
     },
     "pagination": {
       "aria": "עימוד",
-      "prev": "→ עמוד קודם",
-      "next": "עמוד הבא ←",
+      "prev": "עמוד קודם",
+      "next": "עמוד הבא",
       "page_of": "עמוד {page} מתוך {totalPages}"
     },
     "index_meta": {
@@ -6083,7 +6082,7 @@
     "product_results": {
       "heading": "מוצרים שמתאימים לחיפוש",
       "business_in_city": "{business} · {city}",
-      "to_cart": "לעמוד בית העסק",
+      "to_cart": "לעמוד של בית העסק",
       "cart_full": "אפשר להזמין עד {max} מוצרים שונים מ{business} בהזמנה אחת. כדי להוסיף מוצר, הסירו אחר בעמוד בית העסק."
     }
   },
@@ -6251,7 +6250,7 @@
     "field_message_label": "איך נוכל לעזור?",
     "submit": "שליחת הפנייה",
     "submit_loading": "בשליחה…",
-    "open_mail_fallback": "פתיחת מייל ישירות ←",
+    "open_mail_fallback": "פתיחת מייל ישירות",
     "error_default": "שליחת הטופס נכשלה. אפשר לשלוח לנו מייל ישירות.",
     "mailto_subject": "פנייה דרך האתר",
     "mailto_body_prefix": "שם:",
@@ -6329,7 +6328,7 @@
       "no_results_for": "אין תוצאות עבור",
       "search_failed": "לא הצלחנו לחפש כרגע",
       "no_results_hint": "אפשר לחפש אחרת, או לעבור לכל בתי העסק ולסנן שם.",
-      "no_results_cta": "לכל בתי העסק ←",
+      "no_results_cta": "לכל בתי העסק",
       "no_results_businesses": "בתי עסק במהמקור",
       "section_producers": "בתי עסק",
       "section_categories": "קטגוריות",
@@ -8594,12 +8593,12 @@
           "resubmit_toast": "נשלח לבדיקה חוזרת",
           "resubmit_error": "השליחה לא הצליחה. נסו שוב.",
           "capped": "הגעתם למספר המקסימלי של שליחות לבדיקה.",
-          "support_cta": "דברו איתנו ←"
+          "support_cta": "דברו איתנו"
         },
         "inactive": {
           "title": "החשבון אינו פעיל כרגע",
           "body": "העסק מוסתר מהאתר כרגע. צרו קשר איתנו כדי להחזיר אותו לפעילות.",
-          "support_cta": "דברו איתנו ←"
+          "support_cta": "דברו איתנו"
         },
         "support": {
           "section_aria": "צרו קשר עם התמיכה",
@@ -8614,8 +8613,8 @@
           "close_cta": "סגרו"
         }
       },
-      "holiday_catalog_cta": "עדכנו את הקטלוג ←",
-      "holiday_workshop_cta": "הוסיפו סדנה ←",
+      "holiday_catalog_cta": "עדכנו את הקטלוג",
+      "holiday_workshop_cta": "הוסיפו סדנה",
       "availability": {
         "heading": "מצב העסק כרגע",
         "intro": "יוצאים להפסקה? מסמנים כאן ובוחרים תאריך חזרה, או מסמנים שעוד אין תאריך. עד אז הלקוחות יראו בחנות שאתם בהפסקה.",
@@ -9073,7 +9072,7 @@
         "bio_present": "יש תיאור לעסק",
         "bio_missing": "עוד אין תיאור",
         "questions_summary": "{count, plural, =0 {עוד אין שאלות בחנות} one {שאלה אחת מוצגת בחנות} two {שתי שאלות מוצגות בחנות} other {# שאלות מוצגות בחנות}}",
-        "contact_phone_ok": "טלפון ✓",
+        "contact_phone_ok": "טלפון",
         "contact_primary": "ערוץ ראשי: {channel}",
         "channel_whatsapp": "וואטסאפ",
         "channel_phone": "טלפון",
@@ -9298,10 +9297,10 @@
         "summary_empty": "לא הוזן",
         "save_cta": "שמירה",
         "saving": "בשמירה…",
-        "saved": "נשמר ✓",
+        "saved": "נשמר",
         "save_success": "מספר הרישיון נשמר",
         "save_error": "השמירה נכשלה. נסו שוב.",
-        "summary_present": "רישיון ✓",
+        "summary_present": "רישיון",
         "how_to_get": "איך מקבלים רישיון ייצור (משרד הבריאות)"
       },
       "pricing": {
@@ -9912,7 +9911,7 @@
         "body": "שלחו את הקישור בוואטסאפ ללקוחות שקנו, והם יוכלו להשאיר ביקורת.",
         "hint": "שלחו לכולם, לא רק למי שבטוח יפרגנו. ככה הביקורות נשארות אמינות.",
         "cta": "העתקת קישור",
-        "cta_copied": "הועתק ✓",
+        "cta_copied": "הועתק",
         "guide_link": "איך ומתי לבקש"
       },
       "organizer_city": {
@@ -9943,7 +9942,7 @@
         "helper": "כשהאפשרות פעילה, בחנות שלכם מופיע כפתור למבקרים מאזור שעדיין אין אליו משלוח"
       },
       "week": {
-        "all_insights": "לכל הנתונים ←"
+        "all_insights": "לכל הנתונים"
       },
       "reviews_page": {
         "summary": "{unanswered} בלי תגובה · {total} בסך הכול"
@@ -12395,7 +12394,7 @@
       "title": "טוב שנשאר",
       "title_city": "טוב שנשאר ב{city}",
       "all": "לכל הסלים",
-      "all_count": "{count, plural, one {לסל ←} two {לשני הסלים ←} other {לכל {count} הסלים ←}}",
+      "all_count": "{count, plural, one {לסל} two {לשני הסלים} other {לכל {count} הסלים}}",
       "lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי."
     },
     "list": {
@@ -12541,15 +12540,15 @@
       "not_paid": "לא סומן כשולם",
       "not_paid_deposit": "המקדמה לא סומנה",
       "mark_paid": "סמנו כשולם",
-      "paid": "✓ שולם",
+      "paid": "שולם",
       "mark_deposit_paid": "סמנו שהמקדמה התקבלה",
-      "paid_deposit": "✓ המקדמה התקבלה",
-      "paid_deposit_rest": "✓ המקדמה התקבלה · את היתרה גובים באיסוף",
+      "paid_deposit": "המקדמה התקבלה",
+      "paid_deposit_rest": "המקדמה התקבלה · את היתרה גובים באיסוף",
       "unmark_paid": "ביטול הסימון",
       "hand_over": "אשר מסירה",
       "no_show": "לא הגיע",
       "qty": "{qty, plural, one {סל אחד} two {שני סלים} other {# סלים}}",
-      "handed_at": "✓ נמסר {time}",
+      "handed_at": "נמסר {time}",
       "status": {
         "cancelled": "בוטל",
         "no_show": "לא הגיע",
@@ -12617,7 +12616,7 @@
       "needs_address_cta": "לעריכת המיקום",
       "leftover_title": "{count, plural, one {לא נאסף היום: סל אחד} two {לא נאספו היום: שני סלים} other {לא נאספו היום: # סלים}}",
       "leftover_donated": "נמסרו בחינם",
-      "leftover_done": "{count, plural, one {✓ סל אחד נמסר בחינם} two {✓ שני סלים נמסרו בחינם} other {✓ # סלים נמסרו בחינם}}",
+      "leftover_done": "{count, plural, one {סל אחד נמסר בחינם} two {שני סלים נמסרו בחינם} other {# סלים נמסרו בחינם}}",
       "leftover_share_text": "{count, plural, one {נשאר לנו היום סל אחד} two {נשארו לנו היום שני סלים} other {נשארו לנו היום # סלים}} של {name} ב{city}, למסירה בחינם. מי שרוצה, כתבו לנו.",
       "leftover_qty_label": "כמה סלים נמסרו?",
       "allergens_title": "אלרגנים בסל",
@@ -12697,7 +12696,7 @@
       "cancel_body": "אפשר לבטל בחינם עד {time}. אחרי זה השריון נשאר בתוקף.",
       "cancel_passed": "אם תשריינו עכשיו, לא תוכלו לבטל באתר. זמן הביטול בחינם עבר.",
       "no_show": "לא מגיעים? בטלו מראש. אחרי פעמיים בתוך 30 יום בלי להגיע, השריון נחסם לכם עד 30 יום.",
-      "business_link": "לדף של {name}",
+      "business_link": "לעמוד של {name}",
       "state_sold_out": "הסל הזה אזל להיום.",
       "state_cancelled": "בית העסק ביטל את הסל של היום.",
       "state_ended": "השריונים לסל הזה נסגרו להיום.",
@@ -13062,7 +13061,7 @@
       "signup_event": "הרשמה לאירוע",
       "whatsapp": "הרשמה בוואטסאפ",
       "phone": "התקשרות להרשמה",
-      "external": "להרשמה ←",
+      "external": "להרשמה",
       "question": "שאלה למארחת",
       "whatsapp_message": "היי, אני רוצה להירשם ל-\"{title}\"",
       "question_message": "היי, יש לי שאלה על \"{title}\"",

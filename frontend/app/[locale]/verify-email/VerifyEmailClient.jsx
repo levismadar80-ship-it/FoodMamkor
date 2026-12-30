@@ -16,6 +16,7 @@ import { routing } from "@/i18n/routing";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -201,7 +202,7 @@ function VerifyError({ t, message, user, authLoading }) {
     >
       {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
       {canResend && resendSent && (
-        <p role="status" className="mt-2 text-fg-muted">{t("auth.verify.sent")}</p>
+        <p role="status" className="mt-2 text-fg-muted"><MarkedText mark="done">{t("auth.verify.sent")}</MarkedText></p>
       )}
       {canResend && resendError && (
         <InlineMessage size="inherit" className="mt-2">{resendError}</InlineMessage>

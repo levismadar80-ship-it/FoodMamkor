@@ -94,7 +94,7 @@
       "dismiss": "Dismiss verification notice",
       "resend": "Resend the verification email",
       "sending": "Sending again…",
-      "sent": "✓ Sent!",
+      "sent": "Sent!",
       "rate_limited": "Rate limited. Try again in an hour",
       "publish_gate": "Please verify your email address first to publish."
     },
@@ -178,7 +178,7 @@
       "value_publish": "Add your business",
       "email_label": "Email",
       "email_invalid": "Invalid email",
-      "valid": "✓ Valid",
+      "valid": "Valid",
       "password_label": "Password",
       "password_required": "Enter your password",
       "password_show": "Show password",
@@ -235,7 +235,7 @@
           "name_required": "Full name is required",
           "email_invalid": "Invalid email",
           "password_min": "Your password must be at least {min} characters",
-          "valid_hint": "✓ Valid"
+          "valid_hint": "Valid"
         },
         "terms": {
           "intro": "I am over 18 and agree to",
@@ -422,7 +422,7 @@
           "producer_name_required": "Please enter a business name",
           "phone_required": "Please enter a valid phone number",
           "phone_invalid": "Invalid phone number",
-          "phone_valid": "✓ Valid number",
+          "phone_valid": "Valid number",
           "city_required": "Please enter a city",
           "city_pick_from_list": "Please pick a town from the list",
           "category_required": "Please select at least one category",
@@ -445,7 +445,7 @@
           "farmer_declaration": "The produce I will offer through Mehamakor is produce that I grew on my own plot only."
         },
         "actions": {
-          "next": "Next →",
+          "next": "Next",
           "back": "Previous step",
           "submit": "Join →",
           "submitting": "Submitting…",
@@ -471,7 +471,7 @@
           "next_step1": "Personal review",
           "next_step2": "WhatsApp message",
           "next_step3": "Your shop goes live",
-          "dashboard_cta": "Go to my dashboard →",
+          "dashboard_cta": "Go to my dashboard",
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "We got your details. Now check your email",
@@ -1070,8 +1070,8 @@
       "clear_category_cta": "Clear the filter",
       "explore_map": "Explore on map",
       "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
-      "all_businesses": "All businesses →",
-      "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
+      "all_businesses": "All businesses",
+      "all_businesses_count": "{count, plural, one {One business} other {All # businesses}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Delivery to {city}",
       "city_chip_nearby": "Businesses in {city}",
@@ -1258,9 +1258,9 @@
       "aria_label": "Pagination",
       "per_page_label": "Per page",
       "per_page_aria": "Items per page",
-      "prev": "← Previous",
+      "prev": "Previous",
       "page_aria": "Page {page}",
-      "next": "Next →"
+      "next": "Next"
     },
     "breadcrumb": {
       "aria": "Breadcrumb navigation",
@@ -2223,7 +2223,7 @@
       "instructions_heading": "Instructions",
       "related_products_heading": "Our products in this recipe",
       "producer_cta_heading": "Everything in this recipe, from {name}",
-      "producer_cta_link": "Visit {name}'s page",
+      "producer_cta_link": "Go to {name}'s page",
       "meta_title_not_found": "Recipe not found",
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
@@ -2332,11 +2332,10 @@
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
-      "back_to_list_arrow": "← Back to group buys",
       "funded_title": "Price unlocked!",
       "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",
-      "owner_page": "See {name}",
+      "owner_page": "Go to {name}'s page",
       "fulfilled": "Group buy completed",
       "by_producer": "by {name}",
       "unit_suffix": "/ {unit}",
@@ -2779,7 +2778,7 @@
       "marker_plural": "businesses"
     },
     "producer_card": {
-      "verified": "✓ Verified",
+      "verified": "Verified",
       "distance_prefix": "·",
       "wa_message": "Hi {name}! I found you on Mehamakor",
       "full_profile": "Full profile",
@@ -4159,7 +4158,7 @@
         "add": "Add item",
         "saving": "Saving…",
         "save": "Save checklist",
-        "saved": "Saved ✓",
+        "saved": "Saved",
         "edit": "Edit",
         "edit_item": "Edit “{label}”"
       }
@@ -5343,10 +5342,10 @@
     "detail": {
       "loading": "Loading event…",
       "not_found": "We couldn't find this event",
-      "back_to_all": "← Back to all events",
-      "register": "Register →",
+      "back_to_all": "Back to all events",
+      "register": "Register",
       "contact_producer": "Contact the business",
-      "all_events": "All events →",
+      "all_events": "All events",
       "organized_by": "Organized by",
       "participants_limit": "Up to {n, plural, one {# participant} other {# participants}}",
       "free": "Free entry",
@@ -5358,7 +5357,7 @@
       "when_tomorrow": "Tomorrow",
       "when_this_week": "This week",
       "past_notice": "This event has already taken place.",
-      "owner_page": "See {name}",
+      "owner_page": "Go to {name}'s page",
       "past_next": "{name}'s next event:",
       "cancelled_notice": "This event was cancelled."
     },
@@ -5417,8 +5416,8 @@
     "detail": {
       "loading": "Loading experience…",
       "not_found": "We couldn't find this experience",
-      "back_to_all": "← Back to all experiences",
-      "all_experiences": "All experiences →",
+      "back_to_all": "Back to all experiences",
+      "all_experiences": "All experiences",
       "status_pending": "Your workshop or experience is waiting for review by the Mehamakor team",
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This workshop or experience was not approved for publication",
@@ -5960,7 +5959,7 @@
       "group_food": "Food",
       "group_home": "Home & care",
       "no_results_prefix": "Can't find your category?",
-      "no_results_cta": "Tell us →",
+      "no_results_cta": "Tell us",
       "dietary_hint": "Vegan, vegetarian and gluten-free aren't chosen here. You mark them on each product separately, in the «Products» section of the «Edit» tab.",
       "dietary_terms": "vegan,vegetarian,gluten",
       "show_more": "{count, plural, one {Show 1 more category} other {Show {count} more categories}}",
@@ -6033,8 +6032,8 @@
     },
     "pagination": {
       "aria": "Pagination",
-      "prev": "← Previous",
-      "next": "Next →",
+      "prev": "Previous",
+      "next": "Next",
       "page_of": "Page {page} of {totalPages}"
     },
     "index_meta": {
@@ -6253,7 +6252,7 @@
     "field_message_label": "How can we help?",
     "submit": "Send message",
     "submit_loading": "Sending…",
-    "open_mail_fallback": "Open email directly →",
+    "open_mail_fallback": "Open email directly",
     "error_default": "The form failed to send. You can email us directly.",
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
@@ -6331,7 +6330,7 @@
       "no_results_for": "No results for",
       "search_failed": "Search didn't work just now",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
-      "no_results_cta": "Browse all businesses →",
+      "no_results_cta": "Browse all businesses",
       "no_results_businesses": "Businesses on Mehamakor",
       "section_producers": "Businesses",
       "section_categories": "Categories",
@@ -8627,12 +8626,12 @@
           "resubmit_toast": "Sent for re-review",
           "resubmit_error": "Couldn't send. Please try again.",
           "capped": "You have reached the maximum number of submissions.",
-          "support_cta": "Talk to us →"
+          "support_cta": "Talk to us"
         },
         "inactive": {
           "title": "Your account is currently inactive",
           "body": "Your business is hidden from the site. Contact us to reactivate it.",
-          "support_cta": "Talk to us →"
+          "support_cta": "Talk to us"
         },
         "support": {
           "section_aria": "Contact support",
@@ -8647,8 +8646,8 @@
           "close_cta": "Close"
         }
       },
-      "holiday_catalog_cta": "Update the catalog →",
-      "holiday_workshop_cta": "Add a workshop →",
+      "holiday_catalog_cta": "Update the catalog",
+      "holiday_workshop_cta": "Add a workshop",
       "availability": {
         "heading": "Current status",
         "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
@@ -9106,7 +9105,7 @@
         "bio_present": "Description in place",
         "bio_missing": "No description yet",
         "questions_summary": "{count, plural, =0 {No questions in your shop yet} one {1 question in your shop} other {# questions in your shop}}",
-        "contact_phone_ok": "Phone ✓",
+        "contact_phone_ok": "Phone",
         "contact_primary": "{channel} primary",
         "channel_whatsapp": "WhatsApp",
         "channel_phone": "Phone",
@@ -9331,10 +9330,10 @@
         "summary_empty": "Not set",
         "save_cta": "Save",
         "saving": "Saving…",
-        "saved": "Saved ✓",
+        "saved": "Saved",
         "save_success": "License number saved",
         "save_error": "Save failed. Please try again.",
-        "summary_present": "License ✓",
+        "summary_present": "License",
         "how_to_get": "How to get a production license (Ministry of Health, Hebrew)"
       },
       "pricing": {
@@ -9945,7 +9944,7 @@
         "body": "Send the link on WhatsApp to customers who bought from you, and they can leave a review.",
         "hint": "Send it to everyone, not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
-        "cta_copied": "Copied ✓",
+        "cta_copied": "Copied",
         "guide_link": "How and when to ask"
       },
       "organizer_city": {
@@ -9976,7 +9975,7 @@
         "helper": "When on, your shop shows a button for people in areas you don't reach yet"
       },
       "week": {
-        "all_insights": "All your numbers →"
+        "all_insights": "All your numbers"
       },
       "reviews_page": {
         "summary": "{unanswered} without a reply · {total} in total"
@@ -11032,7 +11031,7 @@
       "empty_title": "No one has saved you yet, and that's okay",
       "empty_description": "Copy the link to your shop and share it with customers.",
       "share_cta": "Copy share link",
-      "share_cta_copied": "Copied! ✓",
+      "share_cta_copied": "Copied!",
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
       "share_locked": "Your share link will be available once your business is approved and published.",
@@ -12401,7 +12400,7 @@
       "title": "Freed up today",
       "title_city": "Freed up today in {city}",
       "all": "All bags",
-      "all_count": "{count, plural, one {See the bag →} other {All # bags →}}",
+      "all_count": "{count, plural, one {See the bag} other {All # bags}}",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
     },
     "list": {
@@ -12547,15 +12546,15 @@
       "not_paid": "Not marked as paid",
       "not_paid_deposit": "Deposit not marked",
       "mark_paid": "Mark as paid",
-      "paid": "✓ Paid",
+      "paid": "Paid",
       "mark_deposit_paid": "Mark deposit received",
-      "paid_deposit": "✓ Deposit received",
-      "paid_deposit_rest": "✓ Deposit received · collect the rest at pickup",
+      "paid_deposit": "Deposit received",
+      "paid_deposit_rest": "Deposit received · collect the rest at pickup",
       "unmark_paid": "Undo mark",
       "hand_over": "Confirm handover",
       "no_show": "Didn't show",
       "qty": "{qty, plural, one {one bag} other {# bags}}",
-      "handed_at": "✓ handed over {time}",
+      "handed_at": "handed over {time}",
       "status": {
         "cancelled": "Cancelled",
         "no_show": "No-show",
@@ -12623,7 +12622,7 @@
       "needs_address_cta": "Edit the location",
       "leftover_title": "{count, plural, one {Not collected today: one bag} other {Not collected today: # bags}}",
       "leftover_donated": "Given away free",
-      "leftover_done": "{count, plural, one {✓ One bag given away free} other {✓ # bags given away free}}",
+      "leftover_done": "{count, plural, one {One bag given away free} other {# bags given away free}}",
       "leftover_share_text": "{count, plural, one {We have one bag left today} other {We have # bags left today}} from {name} in {city}, free to give away. If you want it, message us.",
       "leftover_qty_label": "How many bags were given?",
       "allergens_title": "Allergens in the bag",
@@ -12703,7 +12702,7 @@
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
       "cancel_passed": "If you reserve now, you won't be able to cancel on the site. The free-cancellation time has passed.",
       "no_show": "Can't make it? Cancel in advance. If you miss two pickups within 30 days, you can't reserve bags for up to 30 days.",
-      "business_link": "Go to {name}",
+      "business_link": "Go to {name}'s page",
       "state_sold_out": "This bag is sold out for today.",
       "state_cancelled": "The business cancelled today's bag.",
       "state_ended": "Reservations for this bag have closed for today.",
@@ -13072,7 +13071,7 @@
       "signup_event": "Sign up for the event",
       "whatsapp": "Sign up on WhatsApp",
       "phone": "Call to sign up",
-      "external": "Sign up →",
+      "external": "Sign up",
       "question": "Ask the host",
       "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
       "question_message": "Hi! I have a question about \"{title}\"",
@@ -15382,7 +15381,7 @@
     "clear_confirm_no": "Cancel",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here.",
-    "to_business": "To the business’s page"
+    "to_business": "Go to the business page"
   },
   "shopper_faq": {
     "items": {

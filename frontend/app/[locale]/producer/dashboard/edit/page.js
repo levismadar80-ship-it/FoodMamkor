@@ -118,6 +118,7 @@ import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
 import { useLatestRef } from "@/lib/use-latest-ref";
 import ProfileNotReady from "./ProfileNotReady";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -548,7 +549,7 @@ function EditPageInner() {
   // on file; the number itself stays inside the open card only, so MEH-1258's
   // "never the full number in the collapsed header" still holds.
   const licenseRaw = (profile.producer_license_number || "").trim();
-  const licenseSummary = licenseRaw ? t("license.summary_present") : "";
+  const licenseSummary = licenseRaw ? <MarkedText mark="done">{t("license.summary_present")}</MarkedText> : null;
   // MEH-1173: the MEH-532 seed description is not a real description — no
   // preview for it, matching the summary + next-step marker.
   const realDescription =
@@ -593,7 +594,7 @@ function EditPageInner() {
     // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
-    // says "רישיון ✓" instead of a masked fragment.
+    // says «רישיון» with a check instead of a masked fragment.
     license: licenseSummary ? (
       <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
@@ -1180,16 +1181,14 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="contact-channels"
           title={t("contact_channels.heading")}
-          summary={[
-            profile.phone ? tAcc("contact_phone_ok") : null,
-            tAcc("contact_primary", {
+          summary={<>
+            {profile.phone && <><MarkedText mark="done">{tAcc("contact_phone_ok")}</MarkedText>{" · "}</>}
+            {tAcc("contact_primary", {
               channel: tAcc(
                 `channel_${profile.primary_contact_method || "whatsapp"}`
               ),
-            }),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+            })}
+          </>}
           // MEH-4467: no preview, the summary line already says the channel; the hub tile shows it.
           marker={nextStepKey === "contact" ? nextStepDot : undefined}
           open={openKey === "contact"}
@@ -1304,12 +1303,12 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="trust"
           title={tAcc("hub_trust_card")}
-          summary={[
-            licenseSummary || t("license.summary_empty"),
-            hasLiveKashrutBadge(profile)
+          summary={<>
+            {licenseSummary || t("license.summary_empty")}{" · "}
+            {hasLiveKashrutBadge(profile)
               ? tAcc("kashrut_has")
-              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
-          ].join(" · ")}
+              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none")}
+          </>}
           // MEH-4467: no preview, the summary line already says «רישיון ✓»; the hub tile shows it.
           recommended={licenseMissingForProfile(profile)}
           open={openKey === "trust"}

@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import HoursText from "@/components/HoursText";
-import { Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
+import { EnvelopeSimple, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
@@ -30,6 +30,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import MarkedText from "@/components/ui/MarkedText";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -185,7 +186,7 @@ export default function ContactClient() {
               <span className="text-fg-muted"><HoursText text={t("whatsapp_hours")} /></span>
             </p>
             <p className="flex items-center gap-2 flex-wrap">
-              <Envelope size={16} className="text-primary" aria-hidden="true" />
+              <EnvelopeSimple size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
@@ -287,9 +288,9 @@ export default function ContactClient() {
                 <p>{errorMsg}</p>
                 <ExternalLink
                   href={mailtoHref}
-                  className="tap-area text-primary underline inline-block mt-2"
+                  className="tap-area text-primary font-semibold hover:underline inline-block mt-2"
                 >
-                  {t("open_mail_fallback")}
+                  <MarkedText mark="next">{t("open_mail_fallback")}</MarkedText>
                 </ExternalLink>
               </InlineMessage>
             )}

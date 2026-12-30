@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Leaf } from "@phosphor-icons/react";
+import { Info } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
@@ -1000,7 +1000,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-143: logged-in upgrade banner */}
         {isUpgrade && step < STEP.CONFIRM && (
           <div className="bg-green-50 border border-primary/30 rounded-md px-4 py-3 mb-4 text-sm text-text flex items-start gap-2">
-            <Leaf size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <Info size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               <span className="block">{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</span>
               <span className="block">{t("auth.register.producer.upgrade_banner.attached_to_account")}</span>
@@ -1093,7 +1093,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-3026 (F10): the notice is about the form; once it is sent there is no form. */}
         {prefillToken && prefillApplied && !submitted && (
           <div className="bg-green-50 text-primary border border-primary/30 rounded-md p-3 mb-4 text-sm inline-flex items-center gap-2">
-            <Leaf size={16} aria-hidden="true" className="shrink-0" />
+            <Info size={16} aria-hidden="true" className="shrink-0" />
             {t("auth.register.producer.prefill_notice")}
           </div>
         )}

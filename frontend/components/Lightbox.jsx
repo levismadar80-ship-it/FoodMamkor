@@ -4,7 +4,7 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { X, ImageBroken } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ImageBroken, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
@@ -197,7 +197,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               data-testid="lightbox-prev"
               className={`absolute top-1/2 -translate-y-1/2 start-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
-              <span aria-hidden="true" className="inline-block ltr:rotate-180">→</span>
+              <ArrowRight size={20} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             </Pressable>
             {/* end-4 = visual left in RTL = "next" */}
             <Pressable
@@ -207,7 +207,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               data-testid="lightbox-next"
               className={`absolute top-1/2 -translate-y-1/2 end-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
-              <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
+              <ArrowLeft size={20} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             </Pressable>
 
             {/* Counter — horizontal center */}

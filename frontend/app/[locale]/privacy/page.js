@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimple } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
@@ -205,7 +205,7 @@ function renderBody(id, t) {
         <>
           {t("sections.contact.intro")}
           <br />
-          <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
+          <EnvelopeSimple size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
         </>
       );
     default:

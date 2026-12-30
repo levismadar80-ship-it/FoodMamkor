@@ -21,9 +21,9 @@ duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
 duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
-duplicate	14	נשמר
-duplicate	16	טלפון
+duplicate	16	נשמר
 duplicate	16	שמירה
+duplicate	17	טלפון
 duplicate	17	סגירה
 duplicate	19	מייל
 duplicate	2	(חובה)
@@ -83,14 +83,12 @@ duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות.
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
-duplicate	2	דברו איתנו ←
 duplicate	2	דיווח על בית עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
-duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה לא נמצאה
@@ -102,7 +100,6 @@ duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
 duplicate	2	הוסרתם מרשימת ההמתנה
-duplicate	2	הועתק ✓
 duplicate	2	הוראות איסוף: {note}
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
@@ -217,16 +214,16 @@ duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
 duplicate	2	להסיר
-duplicate	2	להרשמה ←
+duplicate	2	להרשמה
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
-duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
+duplicate	2	לעמוד של בית העסק
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
 duplicate	2	לקוחות חדשים
@@ -301,6 +298,7 @@ duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
 duplicate	2	נרות וארומה
+duplicate	2	נשלח
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	סבונים טבעיים
@@ -326,6 +324,8 @@ duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עזרה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
+duplicate	2	עמוד הבא
+duplicate	2	עמוד קודם
 duplicate	2	עסק של מילואימניקים
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
@@ -360,6 +360,7 @@ duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
+duplicate	2	רישיון
 duplicate	2	רק בית עסק מאושר יכול לפרסם סל הפתעה
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימה
@@ -369,6 +370,7 @@ duplicate	2	שבועות
 duplicate	2	שגיאה בשמירה, נסו שוב
 duplicate	2	שגיאה, נסו שוב
 duplicate	2	שולח…
+duplicate	2	שולם
 duplicate	2	שומשום
 duplicate	2	שיחזרו לקנות
 duplicate	2	שימוש אחרון ב-{date}
@@ -409,9 +411,9 @@ duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
+duplicate	2	תקין
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
-duplicate	2	✓ תקין
 duplicate	20	בשמירה…
 duplicate	21	בטעינה…
 duplicate	27	ביטול
@@ -425,6 +427,7 @@ duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
+duplicate	3	דברו איתנו
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -457,9 +460,7 @@ duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
-duplicate	3	לדף של {name}
 duplicate	3	לחמים ואפייה
-duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה
 duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
@@ -488,7 +489,6 @@ duplicate	3	מתי אפשר להגיע?
 duplicate	3	נדחו
 duplicate	3	ניקוי הכול
 duplicate	3	ניתוק
-duplicate	3	נשמר ✓
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
 duplicate	3	סל הפתעה
@@ -540,10 +540,11 @@ duplicate	4	כניסה
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
 duplicate	4	כתבו לנו
-duplicate	4	לכל בתי העסק
+duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	למשלוחים
+duplicate	4	לעמוד של {name}
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
@@ -585,6 +586,7 @@ duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
+duplicate	6	לכל בתי העסק
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סיסמה
 duplicate	6	קטגוריות
@@ -595,13 +597,13 @@ duplicate	7	מאומת
 duplicate	7	שם מלא
 duplicate	8	אירועים
 duplicate	8	בתיאום מראש
-duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	נסו שוב
 duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	8	שמרו
+duplicate	9	הועתק
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
@@ -637,7 +639,6 @@ unused	experiences.detail.whatsapp_cta
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders
-unused	group_buys.detail.back_to_list_arrow
 unused	group_buys.detail.share_wa
 unused	map.component.marker_plural
 unused	map.popup.whatsapp_greeting

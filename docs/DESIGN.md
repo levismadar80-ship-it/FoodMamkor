@@ -1806,12 +1806,25 @@ icons doing the same job look the same anywhere on the site.
   | A business's orders (dashboard) | `Basket` |
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
+  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble |
+  | A price on a detail page (never the coin with a dollar on it) | `Coins` |
+  | How many people take part | `Users` (three people are a group buy) |
+  | A favourite | `HeartStraight` |
+  | Email | `EnvelopeSimple` |
+  | Editing | `PencilSimple` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.
   `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
   this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
-  does for AI; a new use adds its file there. The other rows are read by the reviewer.
+  does for AI; a new use adds its file there. It also keeps the second shape of a
+  heart, an envelope and a pencil, and the dollar coin, out of every screen but
+  the admin's, and stops a symbol the site never drew before until its meaning is
+  looked up here. The other rows are read by the reviewer.
+- **A symbol is drawn, never typed (Sapir 30/12/2026).** No message starts or
+  ends with «←», «→» or «✓»: a typed one looks different from the drawn ones, is
+  read aloud and cannot flip on /en. `ui/MarkedText.jsx` draws it beside the words
+  (`next`, `back`, `done`); `frontend/__tests__/TypedMarks.test.jsx` holds the messages.
 - **The build keeps only these weights (MEH-4277).** A loader in
   `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
   others from every icon module, about half of each icon's bytes. A weight
@@ -1961,8 +1974,8 @@ hover-only underline (or none):
 - the facts row under a business's name (category, city, reviews; Sapir 28/12:
   «לא אהבתי את הקו»): each has its icon, and darker ink than the plain facts;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,
-  MapPin, Phone, ArrowSquareOut …), including an arrow that is part of the copy
-  («לכל האירועים ←»).
+  MapPin, Phone, ArrowSquareOut …), including the arrow of
+  `ui/MarkedText.jsx`.
 
 Colour alone (`text-primary`) is **not** a cue: on a page whose headings are
 already green it does not read as "tap me".

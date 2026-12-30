@@ -226,7 +226,7 @@ describe("handing a bag over", () => {
     mockOrders([order({ status: "handed", handed_at: "2026-11-04T16:42:00+00:00" })]);
     render(<RescueTab />);
     const handed = await screen.findByTestId("rescue-order-handed");
-    expect(handed.textContent).toContain("✓");
+    expect(handed.querySelector('[data-mark="done"]')).not.toBeNull();
     expect(screen.queryByTestId("rescue-order-hand")).toBeNull();
     expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });

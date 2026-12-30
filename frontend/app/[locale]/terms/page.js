@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimple } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
@@ -184,7 +184,7 @@ function renderBody(id, t) {
         <>
           {t("sections.contact.intro")}
           <br />
-          <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
+          <EnvelopeSimple size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
           {/* The last line of the page (Sapir 26/12 chose the place and the words, MEH-4467).
               A plain text file, so an <a>, not the localised Link. */}
           <span className="mt-6 block text-sm" data-testid="terms-open-source">

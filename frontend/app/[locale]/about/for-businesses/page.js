@@ -21,6 +21,7 @@ import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
+import MarkedText from "@/components/ui/MarkedText";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -248,10 +249,9 @@ export default async function FaqForBusinessesPage({ params }) {
         <p className="text-base">
           <Link
             href="/about/for-businesses/guides"
-            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
+            className="tap-area inline-block text-primary font-semibold hover:underline focus-ring rounded-sm"
           >
-            {t("guides_link")}
-            <span aria-hidden="true">←</span>
+            <MarkedText mark="next">{t("guides_link")}</MarkedText>
           </Link>
         </p>
 

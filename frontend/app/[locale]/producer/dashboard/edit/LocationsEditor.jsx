@@ -43,7 +43,7 @@ import {
   CaretDown,
   CheckCircle,
   MapPin,
-  Pencil,
+  PencilSimple,
   Plus,
   Star,
   Trash,
@@ -675,7 +675,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           label={t("edit_aria")}
           className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-primary"
         >
-          <Pencil size={18} />
+          <PencilSimple size={18} />
         </IconButton>
         <IconButton
           onClick={onDelete}

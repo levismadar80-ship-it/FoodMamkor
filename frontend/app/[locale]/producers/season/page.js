@@ -38,6 +38,7 @@ import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { holidaysByNextDate } from "@/lib/holiday-pages";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import MarkedText from "@/components/ui/MarkedText";
 
 export const instant = false;
 
@@ -104,11 +105,11 @@ function SeasonPager({ page, hasNext, t }) {
   if (page <= 1 && !hasNext) return null;
   /** @param {number} n */
   const href = (n) => (n <= 1 ? SEASON_PAGE_PATH : `${SEASON_PAGE_PATH}?page=${n}`);
-  const cls = "font-semibold text-primary underline underline-offset-4";
+  const cls = "font-semibold text-primary hover:underline underline-offset-4";
   return (
     <nav aria-label={t("aria_label")} className="mt-4 flex items-center justify-between gap-3" data-testid="season-pager">
-      {page > 1 ? <Link href={href(page - 1)} className={cls}>{t("prev")}</Link> : <span />}
-      {hasNext ? <Link href={href(page + 1)} className={cls}>{t("next")}</Link> : null}
+      {page > 1 ? <Link href={href(page - 1)} className={cls}><MarkedText mark="back">{t("prev")}</MarkedText></Link> : <span />}
+      {hasNext ? <Link href={href(page + 1)} className={cls}><MarkedText mark="next">{t("next")}</MarkedText></Link> : null}
     </nav>
   );
 }

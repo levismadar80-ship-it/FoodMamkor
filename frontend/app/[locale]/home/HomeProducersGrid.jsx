@@ -57,6 +57,7 @@ import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import MarkedText from "@/components/ui/MarkedText";
 
 // It opens only after a tap, so its code loads then (spec 60, first-load budget).
 const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
@@ -812,9 +813,11 @@ export function HomeProducersGrid({
                   data-testid="home-full-results-link"
                   className={SHOW_MORE_COMPACT_CLASSES}
                 >
-                  {unfiltered
-                    ? t("home.producers.all_businesses_count", { count: producersTotal })
-                    : t("home.producers.all_businesses")}
+                  <MarkedText mark="next">
+                    {unfiltered
+                      ? t("home.producers.all_businesses_count", { count: producersTotal })
+                      : t("home.producers.all_businesses")}
+                  </MarkedText>
                 </Link>
               ) : (
                 <ShowMore

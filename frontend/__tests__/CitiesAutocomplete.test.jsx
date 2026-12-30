@@ -205,7 +205,7 @@ describe("CitiesAutocomplete region quick-add (MEH-1256)", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} showRegionChips initial={[...SHARON.cities]} />);
 
-    const addedLabel = `${SHARON.name} · ✓ ${he.search.cities_autocomplete.region_added}`;
+    const addedLabel = `${SHARON.name} · ${he.search.cities_autocomplete.region_added}`;
     const chip = screen.getByRole("button", { name: addedLabel });
     expect(chip).not.toBeDisabled();
     expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -218,7 +218,7 @@ describe("CitiesAutocomplete region quick-add (MEH-1256)", () => {
       <Harness onChange={onChange} showRegionChips initial={[other, ...SHARON.cities]} />,
     );
 
-    const addedLabel = `${SHARON.name} · ✓ ${he.search.cities_autocomplete.region_added}`;
+    const addedLabel = `${SHARON.name} · ${he.search.cities_autocomplete.region_added}`;
     fireEvent.click(screen.getByRole("button", { name: addedLabel }));
 
     expect(onChange).toHaveBeenCalledWith([other]);
@@ -230,7 +230,7 @@ describe("CitiesAutocomplete region quick-add (MEH-1256)", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} showRegionChips initial={[...SHARON.cities]} />);
 
-    const addedLabel = `${SHARON.name} · ✓ ${he.search.cities_autocomplete.region_added}`;
+    const addedLabel = `${SHARON.name} · ${he.search.cities_autocomplete.region_added}`;
     fireEvent.click(screen.getByRole("button", { name: addedLabel }));
 
     expect(onChange).toHaveBeenCalledWith([]);

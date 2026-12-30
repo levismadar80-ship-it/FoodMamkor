@@ -14,7 +14,7 @@ import {
   CaretLeft,
   Check,
   Clock,
-  CurrencyCircleDollar,
+  Coins,
   MapPin,
   Users,
 } from "@phosphor-icons/react";
@@ -66,6 +66,7 @@ import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -196,7 +197,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
           <Link href="/experiences" className="text-primary hover:underline">
-            {t("back_to_all")}
+            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
           </Link>
         </div>
       </FailedOrGone>
@@ -496,7 +497,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               </div>
             )}
             <div className={`${infoRow} border-t border-border`}>
-              <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
+              <span className={infoIcon}><Coins size={18} aria-hidden="true" /></span>
               <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (

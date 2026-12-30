@@ -36,7 +36,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
     CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
-    Storefront: Stub, UsersThree: Stub,
+    Storefront: Stub, Users: Stub, UsersThree: Stub, ArrowLeft: Stub, ArrowRight: Stub, Check: Stub,
   };
 });
 vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="share-button" /> }));

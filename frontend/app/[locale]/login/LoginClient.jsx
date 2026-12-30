@@ -29,6 +29,7 @@ import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   LoginClient
@@ -425,7 +426,7 @@ function LoginPageBody() {
             )}
             {/* MEH-3816: no green tick next to a refused login — it read as «the password is right». */}
             {emailValid && !error && (
-              <p className="text-xs text-primary text-start">{t("valid")}</p>
+              <p className="text-xs text-primary text-start"><MarkedText mark="done">{t("valid")}</MarkedText></p>
             )}
             </div>
           </div>
@@ -497,7 +498,7 @@ function LoginPageBody() {
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
             )}
             {passwordValidLength && !error && (
-              <p className="text-xs text-primary text-start" data-testid="login-password-valid">{t("valid")}</p>
+              <p className="text-xs text-primary text-start" data-testid="login-password-valid"><MarkedText mark="done">{t("valid")}</MarkedText></p>
             )}
             </div>
           </div>

@@ -8,6 +8,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 import { errorMessage } from "@/lib/errors";
 import { useCitiesPaste } from "@/components/cities-paste";
 import { useCombobox } from "@/lib/use-combobox";
@@ -323,13 +324,14 @@ export default function CitiesAutocomplete({
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
                 // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
                 // «Interactive sizing minimums», which also sets the 14px text).
-                className={`inline-flex items-center min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
+                className={`inline-flex items-center whitespace-pre min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
                   done
                     ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
                     : "bg-surface border-border text-text hover:bg-background"
                 }`}
               >
-                {done ? `${cityLabel(region.name)} · ✓ ${t("region_added")}` : cityLabel(region.name)}
+                {cityLabel(region.name)}
+                {done && <>{" · "}<MarkedText mark="done">{t("region_added")}</MarkedText></>}
               </Pressable>
             );
           })}

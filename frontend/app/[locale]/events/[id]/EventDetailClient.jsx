@@ -13,7 +13,7 @@ import {
   CaretLeft,
   Coins,
   MapPin,
-  UsersThree,
+  Users,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
@@ -57,6 +57,7 @@ import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -151,7 +152,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
           <Link href="/events" className="text-primary hover:underline">
-            {t("back_to_all")}
+            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
           </Link>
         </div>
       </FailedOrGone>
@@ -316,7 +317,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             </div>
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
-                <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
+                <span className={infoIcon}><Users size={18} aria-hidden="true" /></span>
                 <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
                   {/* As on a workshop page: the free places are named only when few are left. */}
                   {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}

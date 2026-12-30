@@ -8,6 +8,7 @@ import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-comple
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 import Heading from "@/components/ui/Heading";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
@@ -285,7 +286,7 @@ function EmailResend({ t }) {
   if (resendSent) {
     return (
       <p className="text-sm text-primary font-medium" data-testid="completeness-email-sent" role="status">
-        {tVerify("sent")}
+        <MarkedText mark="done">{tVerify("sent")}</MarkedText>
       </p>
     );
   }

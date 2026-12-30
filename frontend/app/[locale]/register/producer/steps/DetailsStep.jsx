@@ -25,6 +25,7 @@ import { typedDir } from "@/lib/typed-dir";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import RequiredNote from "@/components/ui/RequiredNote";
+import MarkedText from "@/components/ui/MarkedText";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
 const WORDS = {
@@ -109,7 +110,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                 <p id="register-phone-error" className="text-xs text-error mt-1 inline-flex items-center gap-1"><X size={14} className="text-current" />{phoneErrorMessage}</p>
               )}
               {form.phone && validateIsraeliPhone(form.phone) && (
-                <p className="text-xs text-primary mt-1">{t("auth.register.producer.validation.phone_valid")}</p>
+                <p className="text-xs text-primary mt-1"><MarkedText mark="done">{t("auth.register.producer.validation.phone_valid")}</MarkedText></p>
               )}
               {/* A page with this phone already exists: the line takes the place
                   of the hint, which keeps its height, so nothing below it moves

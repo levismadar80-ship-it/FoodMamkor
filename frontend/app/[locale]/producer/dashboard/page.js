@@ -59,6 +59,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -794,7 +795,7 @@ export default function ProducerDashboardPage() {
           data-testid="status-inactive-banner"
           actions={
             <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
-              {t("status.inactive.support_cta")}
+              <MarkedText mark="next">{t("status.inactive.support_cta")}</MarkedText>
             </Button>
           }
         >
@@ -922,7 +923,7 @@ export default function ProducerDashboardPage() {
                 href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
                 className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
+                <MarkedText mark="next">{t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}</MarkedText>
               </LocaleLink>
             </div>
           </div>
@@ -1154,7 +1155,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             data-testid="week-all-insights"
             className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
           >
-            {tWeek("all_insights")}
+            <MarkedText mark="next">{tWeek("all_insights")}</MarkedText>
           </LocaleLink>
         )}
       </div>

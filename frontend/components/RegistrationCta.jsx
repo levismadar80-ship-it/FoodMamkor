@@ -66,6 +66,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
+import MarkedText from "@/components/ui/MarkedText";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -448,7 +449,7 @@ export default function RegistrationCta(props) {
 
   const label = {
     waitlist: waitlistLabel,
-    external: t("external"),
+    external: <MarkedText mark="next">{t("external")}</MarkedText>,
     // MEH-4020: one button, «אני רוצה להשתתף», whatever the channel.
     whatsapp: interest ? t("interest") : t("whatsapp"),
     phone: interest ? t("interest") : t("phone"),

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { ChatCircle } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
@@ -71,7 +71,7 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
         aria-describedby={describedBy}
         className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
+        <WhatsappLogo size={16} className="flex-shrink-0" aria-hidden="true" />
         {t("coverage_cta.known_city")}
       </ExternalLink>
     </p>
