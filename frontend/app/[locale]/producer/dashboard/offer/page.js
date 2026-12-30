@@ -38,6 +38,7 @@ import { PostsCard } from "./PostsCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { SkeletonRows } from "@/components/Skeleton";
+import { discountSharePage } from "@/lib/discount-share";
 
 /** The owner profile, with a retry. `null` while loading. */
 function useProfile() {
@@ -102,7 +103,12 @@ export default function ProducerDashboardOfferPage() {
       {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
       {profile && profile.kind !== "organizer" && (
         <Card padding="lg" className="mb-4">
-          <PostsCard approved={profile.status === "approved"} reportDirty={reportDirty} />
+          <PostsCard
+            approved={profile.status === "approved"}
+            reportDirty={reportDirty}
+            sharePage={discountSharePage(profile)}
+            takesOrders={Boolean(profile.takes_site_orders)}
+          />
         </Card>
       )}
       {profile && profile.kind !== "organizer" && (
