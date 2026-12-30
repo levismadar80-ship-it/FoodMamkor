@@ -2195,7 +2195,7 @@
         "rest": "Notifications about updates don't go out at night, on Shabbat or on holidays."
       },
       "alert_at": "The notification goes out on {day} at {time}.",
-      "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
+      "alerted": "{count, plural, =0 {No notification was sent.} one {One customer was notified.} other {# customers were notified.}}",
       "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered from you in the week after it."
     }
   },
