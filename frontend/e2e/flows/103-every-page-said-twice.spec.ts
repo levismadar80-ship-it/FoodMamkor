@@ -76,6 +76,7 @@ const turn = pageTurns();
 test.describe("said once on every public page", () => {
   for (const entry of GUEST_PAGES) {
     const tonight = turn();
+
     test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- the nightly turn, not the product
       test.skip(!tonight(), NOT_TONIGHT);
@@ -93,6 +94,7 @@ for (const role of ROLES) {
 
     for (const entry of pagesOf(role)) {
       const tonight = turn();
+
       test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- the nightly turn, not the product
         test.skip(!tonight(), NOT_TONIGHT);
