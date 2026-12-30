@@ -165,7 +165,8 @@ def _earliest_raw_day(db: Session) -> date | None:
     clicks = select(
         func.min(israel_day_of(ProducerWhatsAppClick.clicked_at))
     ).scalar_subquery()
-    return db.execute(select(func.least(views, clicks))).scalar()
+    first: date | None = db.execute(select(func.least(views, clicks))).scalar()
+    return first
 
 
 def pending_days(db: Session, *, today: date | None = None) -> list[date]:

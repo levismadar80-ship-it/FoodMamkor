@@ -26,9 +26,10 @@
 import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import { CART_BADGE_MAX } from "@/lib/cart-badge";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
 /** @param {{ className?: string }} props */
@@ -37,11 +38,15 @@ export default function HeaderCartLink({ className = "" }) {
   // compares the rendered label with the registry's full key).
   const t = useTranslations();
   const count = useSavedItemCount();
+  const current = usePathname() === "/cart";
+  const intent = useIntentPrefetch(); // MEH-3628, as on the bottom bar's cart
   return (
     <FloatingShape
       as={Link}
       prefetch={false}
       href="/cart"
+      {...(current ? {} : intent("/cart"))}
+      aria-current={current ? "page" : undefined}
       data-testid="header-cart-link"
       className={`group shrink-0 inline-flex items-center justify-center size-touch text-text max-md:text-fg-muted hover:text-primary md:transition-colors md:duration-fast md:ease-quart focus-ring ${className}`}
     >
