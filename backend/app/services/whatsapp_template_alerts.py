@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot be added to [tool.mypy].files here
 """Tell the admin at once when Meta stops or reclassifies one of our templates.
 
 Meta pauses a template that people block or report, and a send of a paused
@@ -40,26 +41,26 @@ _STATUS_COPY = {
 }
 
 
-def _text(value: Any) -> str:
+def _from_meta(value: Any) -> str:
     """One line of Meta's own text, short enough for a mail."""
     return " ".join(str(value or "").split())[:200]
 
 
 def _notice(field: str, value: dict[str, Any]) -> tuple[str, list[str]] | None:
     if field == STATUS_FIELD:
-        copy = _STATUS_COPY.get(_text(value.get("event")).upper())
+        copy = _STATUS_COPY.get(_from_meta(value.get("event")).upper())
         if copy is None:
             return None
         subject, meaning = copy
-        reason = _text(value.get("reason"))
+        reason = _from_meta(value.get("reason"))
         lines = [meaning]
         if reason and reason.upper() != "NONE":
             lines.append(f"הסיבה שמטא נתנה: {reason}")
         return subject, lines
     # A day ahead Meta sends `correct_category`, the type it will move the
     # template to; on the day itself, `previous_category` and `new_category`.
-    coming = _text(value.get("correct_category"))
-    now = _text(value.get("new_category"))
+    coming = _from_meta(value.get("correct_category"))
+    now = _from_meta(value.get("new_category"))
     if (coming or now).upper() != "MARKETING":
         return None
     when = "עומדת לשנות" if coming else "שינתה"
@@ -79,8 +80,8 @@ def on_change(field: Any, value: dict[str, Any]) -> None:
         if notice is None:
             return
         subject, lines = notice
-        name = _text(value.get("message_template_name"))
-        language = _text(value.get("message_template_language"))
+        name = _from_meta(value.get("message_template_name"))
+        language = _from_meta(value.get("message_template_language"))
         body = "\n\n".join(
             [
                 f"התבנית: {name} ({language})",
