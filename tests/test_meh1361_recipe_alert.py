@@ -8,7 +8,7 @@ transition.
 
 Monkeypatch boundaries:
   - app.routers.alerts.fire_alerts — for once-semantics tests. The
-    MEH-1338 per-(user, producer, channel) 24h cap would ALSO suppress a
+    MEH-1338 per-(user, producer) 24h cap would ALSO suppress a
     second delivery, so asserting at the channel level could green a
     broken transition guard; capturing fire_alerts invocations isolates
     the guard itself.
@@ -164,7 +164,7 @@ class TestNewRecipeFanOut:
         pushes = []
         monkeypatch.setattr(
             "app.services.push.send_push_notification",
-            lambda sub, **kw: pushes.append({"sub": sub, **kw}),
+            lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
         )
         monkeypatch.setattr(
             "app.routers.alerts.send_template", lambda to, tmpl, **kw: True

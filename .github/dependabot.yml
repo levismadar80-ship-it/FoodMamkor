@@ -73,6 +73,12 @@ updates:
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
+      # ruff 0.17 turns on new default rules (1,601 findings), so
+      # backend/pyproject.toml holds 0.16 out until that upgrade is done on its
+      # own. Without this row every grouped PR raised the hold and failed lint
+      # (#8352). Patches of the held minor still come.
+      - dependency-name: "ruff"
+        versions: [">=0.16"]
     labels:
       - "dependencies"
       - "meh-330"
