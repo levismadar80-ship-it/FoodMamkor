@@ -17,8 +17,10 @@ docs/CHANGELOG.md by `.gitattributes`, GitHub does not (#8119).
 Two PRs whose new migrations stand on the same revision, or one whose migration
 stands on a revision staging has already built on, are named at the end: each is
 green alone, and together they fail a whole batch (30/12/2026, #8438 with #8467).
+So are two PRs of the queue that conflict with each other: one goes in, and the
+other takes its label back after that landing (merge-train, «The order»).
 
-Reads only: it changes no label and merges nothing. GitHub works out
+Reads only: it changes no label and merges nothing; it fetches the heads it compares. GitHub works out
 `mergeable` on demand, so a PR it has not answered for says so; run it again.
 Needs gh (REST only). Exit 0, or 1 when GitHub could not be read.
 """
@@ -27,6 +29,7 @@ import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations
 
 REPO = "levismadar80-ship-it/FoodMamkor"
 GATE = "CI gate (required)"
@@ -34,6 +37,7 @@ HEALTH = "Staging health"
 # What the queue's first door reads on every PR (.mergify.yml, queue_conditions).
 # Missing or cancelled is not green. `Full checks` starts only with the label.
 DOOR = (GATE, "Deploy gate (required)", "Repo guards")
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 VERSIONS = "backend/alembic/versions/"
 GREEN = {"success", "skipped", "neutral"}
 ORDER = ["QUEUE NOW", "FIX CONFLICT", "FIX RED", "ASK GITHUB AGAIN", "CHECKS RUNNING",
@@ -136,8 +140,7 @@ def clashes(chains, merged):
             for p, who in on.items() if len(who) > 1 or p in taken]
 
 
-def new_migrations(number):
-    files = pages(f"pulls/{number}/files")
+def new_migrations(files):
     return [m for f in files if f["status"] == "added" and f["filename"].startswith(VERSIONS)
             if (m := migration(f.get("patch")))]
 
@@ -147,6 +150,21 @@ def merged_migrations():
     r = subprocess.run(["git", "grep", "-hE", "^(down_)?revision\\b.*=", "origin/staging", "--", VERSIONS],
                        capture_output=True, text=True)
     return [(None, re.findall(r'"([0-9a-z_]+)"', x)) for x in r.stdout.splitlines() if x.startswith("down_")]
+
+
+def pairs_sharing_a_file(files):
+    """{PR: its files} -> the pairs worth a trial merge."""
+    return [(a, b) for a, b in combinations(sorted(files), 2) if files[a] & files[b]]
+
+
+def fight(pair, heads):
+    """The files two PRs conflict in, as GitHub sees it: without .gitattributes, whose
+    merge drivers GitHub does not run (hence the empty tree as their source)."""
+    r = subprocess.run(["git", f"--attr-source={EMPTY_TREE}", "merge-tree", "--write-tree", "--name-only",
+                        "--no-messages", *(heads[n] for n in pair)], capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        raise RuntimeError(f"trial merge of #{pair[0]} and #{pair[1]}: {r.stderr.strip()[:200]}")
+    return sorted(set(r.stdout.split("\n")[1:]) - {""}) if r.returncode else []
 
 
 def look(number):
@@ -169,7 +187,18 @@ def main():
     waiting = [p["number"] for b, _, p in rows
                if b == "QUEUE NOW" or b != "HELD" and "merge-queue" in {x["name"] for x in p["labels"]}]
     with ThreadPoolExecutor(8) as pool:
-        chains = {n: c for n, c in zip(waiting, pool.map(new_migrations, waiting)) if c}
+        files = dict(zip(waiting, pool.map(lambda n: pages(f"pulls/{n}/files"), waiting)))
+    chains = {n: c for n, fs in files.items() if (c := new_migrations(fs))}
+    heads = {p["number"]: p["head"]["sha"] for _, _, p in rows if p["number"] in files}
+    if heads:
+        got = subprocess.run(["git", "fetch", "-q", "origin", "staging", *heads.values()], capture_output=True, text=True)
+        if got.returncode:
+            raise RuntimeError(f"git fetch of the waiting heads: {got.stderr.strip()[:200]}")
+    pairs = pairs_sharing_a_file({n: {f["filename"] for f in fs} for n, fs in files.items()})
+    with ThreadPoolExecutor(4) as pool:
+        for (a, b), where in zip(pairs, pool.map(lambda pair: fight(pair, heads), pairs)):
+            if where:
+                print(f"CONFLICT PAIR     #{a} and #{b}  | {', '.join(where)[:120]}")
     for line in clashes(chains, merged_migrations()):
         print(f"MIGRATION CLASH   {line}  | put them in one after the other, each on the last one's revision")
     print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train")
@@ -232,11 +261,12 @@ def self_test():
         ("two on one revision", clashes(chains, []), ["a0: #8, #9"]),
         ("staging built on it first", clashes({9: chains[9]}, [(None, ["a0"])]), ["a0: #9 and staging itself"]),
         ("one chain of its own", clashes({8: chains[8]}, []), []),
+        ("only pairs with a common file", pairs_sharing_a_file({1: {"a"}, 2: {"b"}, 3: {"a", "c"}}), [(1, 3)]),
         ("no migration at all", clashes({}, [(None, ["a0"])]), []),
     ]:
         if got != want:
             bad.append(f"{name}: {got}, expected {want}")
-    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 8} cases)")
+    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 9} cases)")
     return bool(bad)
 
 
