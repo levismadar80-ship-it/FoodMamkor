@@ -29,7 +29,7 @@ import { Link } from "@/i18n/navigation";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import Card from "@/components/ui/Card";
-import { OrderBusinessSchema } from "@/lib/api-responses";
+import { OrderBusinessSchema } from "@/lib/api-responses-business";
 import { addressNavLinks } from "@/lib/nav-links";
 import { producerPath } from "@/lib/producer-path";
 import { useApi } from "@/lib/use-api";

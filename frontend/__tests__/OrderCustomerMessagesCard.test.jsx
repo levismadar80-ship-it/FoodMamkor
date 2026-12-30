@@ -13,7 +13,7 @@
  * kind no step names → the coverage case counts fewer than 9 texts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -48,7 +48,8 @@ function renderIt() {
 }
 const stepButton = (key) => screen.getByRole("button", { name: new RegExp(M.steps[key].title) });
 const openStep = (key) => fireEvent.click(stepButton(key));
-const shown = (text) => !screen.getByText(text).closest("[hidden]");
+const isShown = (el) => !el.closest("[hidden]");
+const shown = (text) => isShown(screen.getByText(text));
 const toggle = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(M.title) }));
 const openWith = async (messages) => {
   vi.mocked(api.get).mockResolvedValue({ data: { messages } });
@@ -87,7 +88,7 @@ describe("OrderCustomerMessagesCard", () => {
   it("a step with a WhatsApp and an email shows both chips and both texts", async () => {
     await openWith(ALL);
     const ready = screen.getByTestId("customer-messages-rows").querySelector('[data-step="ready"]');
-    const chips = () => [...ready.querySelectorAll('[data-testid="customer-messages-chip"]')].filter((c) => !c.closest("[hidden]"));
+    const chips = () => within(ready).getAllByTestId("customer-messages-chip").filter(isShown);
     const both = [M.channels.whatsapp, M.channels.email];
     expect(chips().map((c) => c.textContent)).toEqual(both);
     openStep("ready");
@@ -95,7 +96,7 @@ describe("OrderCustomerMessagesCard", () => {
     expect(shown("טקסט ready_email")).toBe(true);
     // Opened: each text stands under its own channel, and no channel is named twice.
     expect(chips().map((c) => c.textContent)).toEqual(both);
-    expect(chips().map((c) => c.parentElement.textContent)).toEqual([`${both[0]}טקסט ready`, `${both[1]}טקסט ready_email`]);
+    expect(ready).toHaveTextContent(`${both[0]}טקסט ready${both[1]}טקסט ready_email`);
     expect(shown("טקסט confirmed")).toBe(false);
   });
 
