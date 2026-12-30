@@ -163,6 +163,14 @@ def test_each_new_video_is_one_digest_line_with_the_way_to_remove_it(
     assert line.endswith(f"/admin/producers/{p.id}/edit")
 
 
+def test_a_paused_page_gets_its_line_before_it_is_back(client, db, admin_mail):
+    p, u = _owner(db)
+    p.status = "inactive"
+    db.commit()
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert len(_digest_lines(db)) == 1
+
+
 @pytest.mark.parametrize("change", [{"status": "pending"}, {"is_test": True}])
 def test_a_page_that_is_not_public_adds_no_digest_line(client, db, admin_mail, change):
     p, u = _owner(db)

@@ -165,8 +165,9 @@ def send_video(db: Session, producer_id: object, parsed: ParsedVideo) -> OwnerVi
     if not same_as_live:
         _set_live(p, parsed)
         # A page that is not public yet is read whole, its video included,
-        # before it is approved.
-        if is_live_owner_row(p):
+        # before it is approved. A paused one is not: un-pausing shows the
+        # video with no more reading, so its line is due now.
+        if p.status in ("approved", "inactive") and not p.is_test:
             _defer_digest_line(db, p)
     db.commit()
     return owner_video_view(p)
