@@ -29,6 +29,14 @@ function remoteHeaders(): Record<string, string> {
   if (isLocalTarget) return {};
   return { "x-vercel-skip-toolbar": "1" };
 }
+// MEH-4467: the backend leaves "HeadlessChrome" out of the page views owners see
+// and out of the admin list of searches that found nothing
+// (backend services/analytics.py `_BOT_UA_NEEDLES`). The device profiles below
+// report an ordinary Chrome, so against a real site they were counted as people.
+function withTestMark(device: (typeof devices)[string]) {
+  if (isLocalTarget) return device;
+  return { ...device, userAgent: `${device.userAgent} HeadlessChrome` };
+}
 const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(BASE_URL);
 
 // MEH-2897 — the golden-path project (anchor plan §C.2) walks seeded personas
@@ -53,7 +61,7 @@ const goldenProject = defineGoldenProject(process.argv, typeof process.send === 
         // cleanup already ran; every spec cleans up in a finally instead.
         retries: 0,
         timeout: 120_000,
-        use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+        use: { ...withTestMark(devices["Desktop Chrome"]), viewport: { width: 1440, height: 900 } },
       },
     ]
   : [];
@@ -188,13 +196,13 @@ export default defineConfig({
     {
       name: "desktop",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      use: { ...withTestMark(devices["Desktop Chrome"]), viewport: { width: 1440, height: 900 } },
     },
     {
       name: "mobile",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
       use: {
-        ...devices["Pixel 5"],
+        ...withTestMark(devices["Pixel 5"]),
         // MEH-1788: this project is Chromium by design and stays that way.
         // Precise status of webkit, which this comment has now twice got wrong:
         //   sandbox — AVAILABLE, behind PW_WEBKIT=1 (see the projects below,
