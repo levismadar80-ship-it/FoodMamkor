@@ -197,12 +197,14 @@ CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 # MEH-4467: how to cancel, in the buyer's written document (Consumer Protection
-# Law s.14ג(ב)(3)). The same words as he.json order_status.return_terms. No
+# Law s.14ג(ב)(3); the later of two days and the four months are 14ג(ג)(1) and
+# 14ג1(ג)). The same words as he.json order_status.return_terms. No
 # colon: the email frame would draw the line as a table row.
 RETURN_TERMS = (
-    "מוצר ארוז שאינו מתקלקל אפשר לבטל עד 14 יום מהקבלה, בהודעה לבית העסק. "
-    "מזון טרי או מוצר בהכנה אישית אי אפשר להחזיר אחרי הקבלה, "
-    "אלא אם הגיע פגום או שונה ממה שהזמנתם.\n"
+    "מוצר ארוז שאינו מתקלקל אפשר לבטל, בהודעה לבית העסק, עד 14 יום מקבלת המוצר או "
+    "האישור בכתב, לפי המאוחר. לאדם עם מוגבלות, לאזרח ותיק ולעולה חדש יש ארבעה "
+    "חודשים, אם הייתה ביניכם שיחה, גם בהודעות. מזון טרי או מוצר בהכנה אישית אי"
+    " אפשר להחזיר אחרי הקבלה, אלא אם הגיע פגום או שונה ממה שהזמנתם.\n"
 )
 
 # Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
