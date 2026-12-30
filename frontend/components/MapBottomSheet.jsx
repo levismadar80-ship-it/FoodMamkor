@@ -426,7 +426,9 @@ export default function MapBottomSheet({
         onFocus={(e) => {
           if (snap === PEEK && e.target.matches(":focus-visible")) onSnapChange(HALF);
         }}
-        className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1"
+        // MEH-4467: scroll-p*: the picked row stops with its whole frame in sight,
+        // not flush with the edge, where its border was cut; pb-4: the last row too.
+        className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1 pb-4 scroll-pt-2 scroll-pb-4"
       >
         {/* MEH-2639: the near-me notice. Above the list, inside the scroller,
             so it travels with the results it explains rather than stealing a

@@ -245,12 +245,13 @@ test.describe("manual › map z-index token system + UI bugfixes", () => {
     // exact 1.0 and at 390×664 the row's box is fractional — measured 0.998
     // (0.2px) after the scroll, which no eye sees (MEH-3486). In view means
     // inside the list's own window: against the screen, a row that was half
-    // under the bottom navigation passed on every phone but the shortest.
+    // under the bottom navigation passed on every phone but the shortest. The
+    // picked row's frame is drawn 2px outside its box, so flush is still cut.
     await expect.poll(async () => {
       const r = await box(cardOf(shell, picked));
       const list = await box(shell.getByTestId("map-sheet-content"));
-      return r.y >= list.y - 1 && r.y + r.height <= list.y + list.height + 1;
-    }, "its row is brought fully into view").toBe(true);
+      return r.y >= list.y - 1 && r.y + r.height <= list.y + list.height - 4;
+    }, "its row is brought fully into view, with its frame").toBe(true);
     await expect(shell.getByTestId("map-legend-toggle")).toBeHidden();
     // MT:z:a2 — the attribution rides the HALF edge: its bottom sits at
     // `container bottom − sheet height − 6px` (the MEH-1365 rule), and it
