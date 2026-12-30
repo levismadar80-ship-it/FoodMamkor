@@ -2091,7 +2091,9 @@ every row marks nothing. On the owner's order card a tab that names a status
 list «מאושרת» and «נמסרה» are a dot and a word, «מוכנה לאיסוף» a pill. The same for a badge on a business card: when the list's
 own title says it, the cards leave it out (`statedBadges` on `ProducerCard`, with
 `SEASON_BADGES` under «עכשיו בעונה» and the diet on a diet page), and the business
-page keeps it. One thing on its own page (an order, a request) may show its state
+page keeps it. The same for the category: under a title that names it, a card of
+that category leaves it out, and a card of another one says its own
+(`statedCategory`, 29/12/2026). One thing on its own page (an order, a request) may show its state
 as a pill.
 
 ## Required-field marking (MEH-2015)
