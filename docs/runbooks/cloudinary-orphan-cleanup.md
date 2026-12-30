@@ -103,3 +103,6 @@ the old ones, their originals stay in Cloudinary with no database row pointing
 at them, so a dry run lists them as orphans and `--apply` **deletes them for
 good**. Deleting those originals waits for Sapir's decision; do not run
 `--apply` before it.
+
+New photos of businesses (MEH-4225) are not in Cloudinary either, under
+`photos/`, and this script does not see them.

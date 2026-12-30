@@ -45,6 +45,13 @@ class FakeBucket:
             "NextContinuationToken": str(at + 1),
         }
 
+    def copy_object(self, **kw):
+        source = self.objects[kw["CopySource"]["Key"]]
+        self.put_object(**{**source, "Key": kw["Key"]})
+
+    def delete_object(self, **kw):
+        self.delete_objects(Delete={"Objects": [kw]})
+
     def delete_objects(self, **kw):
         for key in [o["Key"] for o in kw["Delete"]["Objects"]]:
             self.objects.pop(key, None)

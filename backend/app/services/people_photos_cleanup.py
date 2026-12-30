@@ -22,6 +22,7 @@ History:  MEH-4837 (creation); MEH-4839 (the wait counts from the first night
 
 import json
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -63,42 +64,47 @@ def _keys_in_bucket(client: Any) -> set[str]:
         kwargs["ContinuationToken"] = page["NextContinuationToken"]
 
 
-def _first_nights(client: Any, keys: set[str]) -> dict[str, str]:
+def _first_nights(client: Any, keys: set[str], notes_key: str) -> dict[str, str]:
     """Photo -> the first night in a row that no row used it."""
-    if _notes_key() not in keys:
+    if notes_key not in keys:
         return {}
-    got = client.get_object(Bucket=settings.r2_images_bucket, Key=_notes_key())
+    got = client.get_object(Bucket=settings.r2_images_bucket, Key=notes_key)
     return dict(json.loads(got["Body"].read()))
 
 
-def _waited_long_enough(client: Any, keys: set[str], unused: set[str]) -> list[str]:
+def waited_long_enough(
+    client: Any, keys: set[str], unused: set[str], notes_key: str, grace: timedelta
+) -> list[str]:
     """The unused photos whose wait is over. Writes tonight's notes first: a
     photo that is in use again drops out and starts over next time."""
     now = datetime.now(UTC)
-    before = _first_nights(client, keys)
+    before = _first_nights(client, keys, notes_key)
     notes = {pid: before.get(pid, now.isoformat()) for pid in sorted(unused)}
     if notes != before:
         client.put_object(
             Bucket=settings.r2_images_bucket,
-            Key=_notes_key(),
+            Key=notes_key,
             Body=json.dumps(notes).encode(),
             ContentType="application/json",
         )
-    return [p for p, at in notes.items() if datetime.fromisoformat(at) <= now - GRACE]
+    return [p for p, at in notes.items() if datetime.fromisoformat(at) <= now - grace]
 
 
-def _used() -> set[str | None]:
-    """The photos any image column shows, also one that is not meant to."""
+def used_photos(
+    fragment: str, id_of: Callable[[object], str | None]
+) -> set[str | None]:
+    """The photos any image column shows, also one that is not meant to.
+    `fragment` is in every such address, `id_of` reads the photo's id from it."""
     from app.database import SessionLocal
 
     used: set[str | None] = set()
     with SessionLocal() as db:
         for column in (*SCALAR_URL_SOURCES, *ARRAY_URL_SOURCES, *JSONB_URL_SOURCES):
-            query = db.query(column).filter(cast(column, Text).contains("/people/"))
+            query = db.query(column).filter(cast(column, Text).contains(fragment))
             for (value,) in query:
                 urls = value if isinstance(value, list) else [value]
                 urls = [*urls, *jsonb_urls(value)]
-                used |= {people_photos.photo_id(url) for url in urls}
+                used |= {id_of(url) for url in urls}
     return used
 
 
@@ -119,7 +125,13 @@ def delete_unused_people_photos() -> int:
         client = image_mirror._client()
         keys = _keys_in_bucket(client)
         stored = {pid for key in keys if (pid := people_photos.id_of_key(key))}
-        unused = _waited_long_enough(client, keys, stored - _used())
+        unused = waited_long_enough(
+            client,
+            keys,
+            stored - used_photos("/people/", people_photos.photo_id),
+            _notes_key(),
+            GRACE,
+        )
     except Exception as exc:
         image_mirror._report_sweep(f"people photos cleanup: {type(exc).__name__}")
         return 0

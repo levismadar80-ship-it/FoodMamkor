@@ -163,6 +163,12 @@ def faces_in(path: str, size: tuple[int, int]) -> Box | None:
         # at the wrong place in the upright photo. The crop stays in the middle.
         log.warning("[R2-MIRROR] face boxes of %s are on their side", path)
         return None
+    return box_around(asset)
+
+
+def box_around(asset: dict[str, Any]) -> Box | None:
+    """One box that holds every face in Cloudinary's answer."""
+    w, h = asset["width"], asset["height"]
     boxes = [
         (x, y - fh * FACE_MARGIN, x + fw, y + fh)
         for x, y, fw, fh in asset.get("faces") or []
@@ -256,6 +262,10 @@ def r2_image_url(url: str | None, ratio: str = "o", width: int = 1200) -> str | 
     unchanged."""
     if ratio not in MIRROR_RATIOS or width not in MIRROR_WIDTHS:
         raise ValueError(f"no stored copy is {ratio} at w{width}")
+    from app.services import business_photos  # it imports this module
+
+    if url and business_photos.photo_id(url):  # MEH-4225
+        return business_photos.copy_url(url, f"{ratio}-w{width}.webp")
     path = mirror_path(url) if url else None
     if path is None:
         return url
@@ -281,10 +291,10 @@ def all_keys(path: str) -> list[str]:
     return [*keys, og_key(path), done_key(path), *legacy]
 
 
-def _source_url(url: str, path: str) -> str:
+def source_url(url: str) -> str:
     # HEIC/AVIF are not decoded by Pillow here, so Cloudinary hands those over
     # as JPEG: one transformation, once per image.
-    if path.lower().rsplit(".", 1)[-1] in {"heic", "heif", "avif"}:
+    if url.lower().rsplit(".", 1)[-1] in {"heic", "heif", "avif"}:
         return url.replace("/image/upload/", "/image/upload/f_jpg,q_95/", 1)
     return url
 
@@ -533,7 +543,7 @@ def _copy_one(
     When Cloudinary does not say where the faces are, the centred copies get
     the previous layout's marker: the photo shows today, and the nightly sweep
     asks again without downloading it again."""
-    resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
+    resp = httpx.get(source_url(url), timeout=DOWNLOAD_TIMEOUT_S)
     resp.raise_for_status()
     marker = DONE_PREFIX
     try:
@@ -875,12 +885,15 @@ def run_image_mirror_sweep() -> None:
     """Copy up to 400 missing images to R2, delete orphan copies, check size,
     and keep the site's Cloudinary transformations allowed (MEH-4190). First,
     move the photos of people that are still on Cloudinary, and delete the ones
-    no row uses any more (MEH-4837)."""
+    no row uses any more (MEH-4837). Then the new business photos get their
+    missing sizes (MEH-4225)."""
+    from app.services.business_photos_nightly import nightly
     from app.services.people_photos_cleanup import delete_unused_people_photos
     from app.services.people_photos_move import move_people_photos
 
     move_people_photos()
     delete_unused_people_photos()
+    nightly()
     sweep_missing()
     from app.services.cloudinary_strict import allow_site_transformations
 

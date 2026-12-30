@@ -36,6 +36,7 @@ from urllib.parse import urlsplit
 
 from app.config import settings
 from app.services import outbound_guard
+from app.services import business_photos  # MEH-4225
 from app.services import people_photos  # MEH-4837
 
 if TYPE_CHECKING:
@@ -211,10 +212,11 @@ def extract_public_id(url: str | None, bypass_reserved: bool = False) -> str | N
     MEH-4837: a photo of a person lives in our own R2 bucket, not Cloudinary.
     Its id is its path there (`people/…`), so the reference check and every
     "same photo?" comparison work on it as they do on a Cloudinary asset.
+    The same holds for a new business photo (`photos/…`, MEH-4225).
     """
-    person = people_photos.photo_id(url)
-    if person is not None:
-        return person
+    ours = people_photos.photo_id(url) or business_photos.photo_id(url)
+    if ours is not None:
+        return ours
     if not _looks_like_cloudinary_upload(url):
         return None
     public_id = _parse_public_id_from_upload_url(url)  # type: ignore[arg-type]
@@ -309,6 +311,8 @@ def destroy_image(
     if people_photos.photo_id(url) is not None:
         # Each environment has its own folder there, so staging may delete.
         return people_photos.destroy(public_id, context=context, db=db)
+    if business_photos.photo_id(url) is not None:
+        return business_photos.destroy(public_id, context=context)
     return _destroy_cloudinary(public_id, url, context)
 
 
