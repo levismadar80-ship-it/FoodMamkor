@@ -31,6 +31,7 @@ test.describe("a window above the phone's keyboard", () => {
     });
     await page.goto("/order-journey-demo");
     await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeInViewport();
     await page.getByTestId("order-bar-open").click();
     await expect(page.getByTestId("order-sheet-name")).toBeVisible();
   });
