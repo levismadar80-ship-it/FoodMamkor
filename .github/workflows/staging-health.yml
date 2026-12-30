@@ -21,8 +21,10 @@ on:
 
 permissions: {}
 
+# One per PR. The runs that post on every PR never cancel each other: one cut off
+# midway would leave half the PRs on an old answer (publish_all).
 concurrency:
-  group: staging-health-${{ github.event.pull_request.number || github.event.action }}
+  group: staging-health-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -30,7 +32,7 @@ jobs:
     # A read-only token cannot post the status (see the trigger note above).
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read

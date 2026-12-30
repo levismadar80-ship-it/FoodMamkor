@@ -362,6 +362,56 @@ def post(repo: str, sha: str, verdict: Verdict, labels: list[str], *, batch: boo
     print(f"{sha[:7]} → {state}: {desc}")
 
 
+def read_verdict(repo: str) -> Verdict:
+    try:
+        return live_verdict(repo)
+    except Exception as exc:  # noqa: BLE001 — any API failure must still post
+        # A failed read must not leave an older green standing on the PR.
+        return Verdict("unknown", f"could not read staging runs: {type(exc).__name__}")
+
+
+PUBLISH_ROUNDS = 4
+PUBLISH_WAIT_S = 15  # then 30 and 60: a refused write is usually GitHub's limit on writes
+
+
+def publish_all(verdict: Verdict, read, prs_of, write) -> int:
+    """Write the verdict on every open PR, until it is still the verdict when done.
+
+    Two runs of this overlap: «a staging run started» can still be writing
+    `pending` when «it finished» has written its green, and would leave the PRs
+    after it on an answer that is over. So each writer reads the verdict again
+    after its last write, and writes again if it moved: whoever writes last has
+    checked last. That holds only for a writer that is let finish, so the workflow
+    never cancels one. A refused write is tried again in the next round.
+    read() -> Verdict; prs_of() -> open PRs; write(pr, verdict) raises URLError.
+    """
+    left = prs = prs_of()
+    for attempt in range(1, PUBLISH_ROUNDS + 1):
+        failed = []
+        for pr in left:
+            # One refused write must not leave every later PR on its old status.
+            try:
+                write(pr, verdict)
+            except urllib.error.URLError as exc:
+                failed.append(pr)
+                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
+        print(f"posted on {len(left) - len(failed)} of {len(left)} open PR(s)")
+        now = read()
+        # An unreadable second look is no news: the first one was read and posted.
+        moved = now.state != "unknown" and now != verdict
+        if not moved and not failed:
+            return 0
+        if attempt < PUBLISH_ROUNDS:
+            _sleep(PUBLISH_WAIT_S * 2 ** (attempt - 1) if failed else 0)
+        if moved:
+            print(f"the verdict moved to {now.state} while posting, posting again")
+            verdict, left = now, prs
+        else:
+            left = failed
+    print("the last verdict is not on every PR: run this job again", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str]) -> int:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     cmd = argv[1] if len(argv) > 1 else "decide"
@@ -375,11 +425,7 @@ def main(argv: list[str]) -> int:
             print(f"staging runs unreadable: {type(exc).__name__}", file=sys.stderr)
             print()
         return 0
-    try:
-        verdict = live_verdict(repo)
-    except Exception as exc:  # noqa: BLE001 — any API failure must still post
-        # A failed read must not leave an older green standing on the PR.
-        verdict = Verdict("unknown", f"could not read staging runs: {type(exc).__name__}")
+    verdict = read_verdict(repo)
     print(f"staging health: {verdict.state} — {verdict.detail} {verdict.url}")
     if cmd == "decide":
         return 0 if verdict.state == "green" else 1
@@ -397,24 +443,19 @@ def main(argv: list[str]) -> int:
                 except Exception as exc:  # noqa: BLE001 — keep the event's copy
                     print(f"draft body unreadable ({type(exc).__name__}), using the event's")
             labels, batch = effective_labels(pr, lambda n: pr_labels(repo, n)), is_batch(pr)
-        post(repo, sha, verdict, labels, batch=batch)
-        return 0
+        pr_now = pr or {"number": 0}
+        return publish_all(verdict, lambda: verdict if verdict.state == "green" else read_verdict(repo),
+                           lambda: [pr_now], lambda _pr, v: post(repo, sha, v, labels, batch=batch))
     if cmd == "post-all":
         # A run of staging that only started changes nothing on a green staging.
-        if "--started" in argv and verdict.state == "green":
+        # Run again by hand it does write: that is how a broken-off post is mended.
+        if "--started" in argv and verdict.state == "green" and os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1":
             return 0
-        prs = open_prs(repo)
-        failed = []
-        for pr in prs:
-            # One refused write must not leave every later PR on its old status.
-            try:
-                labels = effective_labels(pr, lambda n: pr_labels(repo, n))
-                post(repo, pr["head"]["sha"], verdict, labels, batch=is_batch(pr))
-            except urllib.error.URLError as exc:
-                failed.append(pr["number"])
-                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
-        print(f"posted on {len(prs) - len(failed)} of {len(prs)} open PR(s)")
-        return 1 if failed else 0
+
+        def write(pr: dict, v: Verdict) -> None:
+            labels = effective_labels(pr, lambda n: pr_labels(repo, n))
+            post(repo, pr["head"]["sha"], v, labels, batch=is_batch(pr))
+        return publish_all(verdict, lambda: read_verdict(repo), lambda: open_prs(repo), write)
     print(f"unknown command {cmd}", file=sys.stderr)
     return 2
 
@@ -524,6 +565,7 @@ def self_test() -> int:
     status |= _pending_self_test()
     status |= _last_green_self_test()
     status |= _batch_self_test()
+    status |= _publish_self_test()
     status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,
     # or every run would look like «nothing executed» and the gate reads unknown.
@@ -571,6 +613,87 @@ def _pending_self_test() -> int:
         got = being_rechecked(runs, lambda r, jobs=jobs: jobs, Verdict("red", "x", "u1"))
         status |= got != want
         print(f"  [{'ok' if got == want else 'XX'}] being rechecked: {name} → {got}")
+    return status
+
+
+def _publish_self_test() -> int:
+    """Overlapping runs of `post-all`, with made-up events and writes."""
+    prs = [{"number": n} for n in range(1, 7)]
+    red = Verdict("red", "shard 2", "run/1", rechecking=True)
+    green = Verdict("green", "ok", "run/2")
+    status = 0
+
+    def case(name: str, scenario, want_rc: int = 0, want: str = "success") -> None:
+        nonlocal status
+        board: dict[int, str] = {}
+        rc = scenario(board)
+        ok = rc == want_rc and board == {pr["number"]: want for pr in prs}
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] publish: {name} → {sorted(set(board.values()))}")
+
+    def writer(board, first, live, at=None, then=None, refuse=()):
+        """One run: it read `first`; after its write number `at`, `then` happens."""
+        writes, refused = [0], list(refuse)
+
+        def write(pr, verdict):
+            writes[0] += 1
+            if pr["number"] in refused:
+                refused.remove(pr["number"])
+                raise urllib.error.URLError("refused")
+            board[pr["number"]] = status_for(verdict, [])[0]
+            if writes[0] == at:
+                then()
+        return publish_all(first, lambda: live[0], lambda: prs, write)
+
+    def finish_during_start(board):
+        live = [red]
+
+        def finished():
+            live[0] = green
+            writer(board, green, live)
+        return writer(board, red, live, at=2, then=finished)
+
+    def finish_then_late_start(board):
+        # Delivered in reverse: the start's run read red before, and writes after.
+        live = [green]
+        writer(board, green, live)
+        return writer(board, red, live)
+
+    def start_during_finish(board):
+        live = [green]
+        return writer(board, green, live, at=3, then=lambda: writer(board, red, live))
+
+    def partial_then_again(board):
+        board.update({1: "pending", 2: "pending"})  # a run that was killed midway
+        return writer(board, green, [green])
+
+    def never_settles(board):
+        flips = iter([green, red] * PUBLISH_ROUNDS)
+        return publish_all(red, lambda: next(flips), lambda: prs,
+                           lambda pr, v: board.__setitem__(pr["number"], status_for(v, [])[0]))
+
+    global _sleep
+    real, _sleep = _sleep, lambda _s: None
+    try:
+        case("it finished while the start was still writing", finish_during_start)
+        case("the start arrives after the finish, with an old answer", finish_then_late_start)
+        case("a late start writes in the middle of the finish", start_during_finish)
+        case("two refused writes are tried again", lambda b: writer(b, green, [green], refuse=(2, 5)))
+        case("run again after a post that broke off", partial_then_again)
+        case("still checking: pending stays", lambda b: writer(b, red, [red]), want="pending")
+        case("an unreadable second look keeps the first",
+             lambda b: writer(b, green, [Verdict("unknown", "read failed")]))
+        case("a write refused every time fails the job", lambda b: (
+            b.update({3: "success"}), writer(b, green, [green], refuse=(3,) * PUBLISH_ROUNDS))[1], want_rc=1)
+        case("a verdict that never settles fails the job", never_settles, want_rc=1)
+    finally:
+        _sleep = real
+    # The workflow half: a writer that is cancelled midway never looks again.
+    text = open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", "staging-health.yml"),
+                encoding="utf-8").read()
+    ok = ("group: staging-health-${{ github.event.pull_request.number || github.run_id }}" in text)
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] publish: no run of post-all cancels another")
     return status
 
 
@@ -699,7 +822,7 @@ def _paging_self_test() -> int:
             status |= not ok
             print(f"  [{'ok' if ok else 'XX'}] paging: {total} open PRs → {len(got)} read, waiting ones first")
 
-        # The whole command: 204 PRs, the second write refused → 203 posted, exit 1.
+        # The whole command: 204 PRs, the second write refused → tried again, all 204 posted.
         rows = [{"number": n, "labels": [], "head": {"sha": f"{n:040d}"}} for n in range(1, 205)]
         posted = []
 
@@ -749,9 +872,9 @@ def _paging_self_test() -> int:
         _urlopen = _site
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             code = main(["x", "post-all"])
-        ok = code == 1 and len(set(posted)) == 204
+        ok = code == 0 and len(set(posted)) == 204 and len(posted) == 205
         status |= not ok
-        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 tried after a refused write")
+        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 posted, the refused one on its second try")
     finally:
         _urlopen = saved
     return status

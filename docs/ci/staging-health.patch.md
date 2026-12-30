@@ -107,6 +107,10 @@ jobs:
   ([meh-4175-staging-health-pull-request.patch.md](./meh-4175-staging-health-pull-request.patch.md)). Do not add a step that checks out the PR head.
 - An API failure posts `failure` («could not read staging runs»), so an older
   green never stays on a PR.
+- Two runs that post on every PR can overlap (a staging run started, then
+  finished). Each reads the verdict again after its last write and posts again
+  if it moved, and none cancels another, so the PRs end on the newest answer
+  in any order of delivery (`publish_all`; 30/12/2026).
 - A staging run with a cancelled Playwright shard says nothing: half a suite
   is neither a green nor a red.
 - When it is applied, add the workflow and the `Staging health` status to
