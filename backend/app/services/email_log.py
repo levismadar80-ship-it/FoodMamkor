@@ -110,6 +110,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "reply_removed": True,
     "brand_post_live": True,
     "brand_post_failed": True,
+    "whatsapp_template_alert": True,
     # orders
     "order_new_order": True,
     "order_copy": False,
