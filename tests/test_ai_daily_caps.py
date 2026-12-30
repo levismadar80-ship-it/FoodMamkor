@@ -66,6 +66,7 @@ GENERATION = {
     # (chat_owner._heavy_allowed), spent by the reader after the site ceiling.
     "app.services.product_photo_reader",
     "app.services.reply_writer",
+    "app.services.writing_helper",
 }
 NOT_GENERATION = {
     "app.routers.health": "the key check: one output token, its answer never shown",
