@@ -81,7 +81,8 @@ describe("OptionGroupsPanel", () => {
     fireEvent.click(screen.getByTestId("option-groups-open"));
     fireEvent.click(await screen.findByTestId("option-group-new"));
     fireEvent.click(screen.getByTestId("option-group-save"));
-    expect(await screen.findByText("need_names")).toBeTruthy();
+    // In the bar that stays on screen, beside the button (MEH-4467).
+    expect(await within(screen.getByTestId("option-group-footer")).findByText("need_names")).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
 

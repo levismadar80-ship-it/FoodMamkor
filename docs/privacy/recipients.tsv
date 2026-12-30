@@ -6,8 +6,8 @@
 #                    pending rows only shrinks (PENDING_CEILING in the test).
 # A code marker (env var, dependency) that sends data out points at one of these ids
 # in docs/privacy/code-markers.tsv. A new service = a new row here and a line on /privacy.
-cloudinary	named	Cloudinary	uploaded photos: storage and resizing
-cloudflare	named	Cloudflare	photos of people: reviews, profiles, the owner photo, praise screenshots, custom orders, the consent screenshot (R2; one moved from Cloudinary keeps its original there until the originals are deleted), copies of the other uploaded photos and the map background (R2) served to the site; the browser asks for the map area on screen; the robot check when a public form, a photo or a chat message is sent, or a phone is typed in the business sign-up (Turnstile: the browser's IP address and technical details, MEH-4467)
+cloudinary	named	Cloudinary	uploaded photos: storage and resizing; from MEH-4225 a new business photo only passes through: one sent as a link or a HEIC, and a small private copy of a tall photo to find faces, each deleted at once
+cloudflare	named	Cloudflare	photos of people: reviews, profiles, the owner photo, praise screenshots, custom orders, the consent screenshot (R2; one moved from Cloudinary keeps its original there until the originals are deleted), new photos of businesses, copies of the older ones and the map background (R2) served to the site; the browser asks for the map area on screen; the robot check when a public form, a photo or a chat message is sent, or a phone is typed in the business sign-up (Turnstile: the browser's IP address and technical details, MEH-4467)
 google	named	Google|Gemini	sign-in (OAuth), address search (Places, Maps), the leads sheet, search-by-meaning queries (Gemini API)
 google_ai_visibility	named	Google|Gemini	AI-visibility test (admin, PR #6544): questions built only from a business's public page (business name, city, categories, product names) sent to Gemini with Google Search, to see whether it names the business; no customer or user data
 osm	named	OpenStreetMap	map tiles when ours do not load: the browser asks for the area on screen
