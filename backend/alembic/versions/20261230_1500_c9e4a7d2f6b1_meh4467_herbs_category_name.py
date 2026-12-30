@@ -13,6 +13,12 @@ from businesses are by category_id, so none is touched.
 
 Running it twice changes nothing the second time. Downgrade puts the old name
 back; seed_data.py goes back in the same revert.
+
+Rolling back only the image: the older seed inserts by name, does not find its
+own and adds an empty second row, `herbs-2`. Businesses stay on this row. So the
+rename steps aside when the target name is already taken, in both directions,
+instead of failing the boot on the unique name; the empty row is then removed
+from the admin or in a revision of its own.
 """
 
 # squawk-ok: updates-rows — one row, only while it holds the old name; way back: alembic downgrade writes the old name to the same row
@@ -34,7 +40,9 @@ NEW = "חליטות ותה צמחים"
 def _rename(old: str, new: str) -> None:
     # Two constants of this file, never outside input.
     op.execute(
-        f"UPDATE categories SET name = '{new}' WHERE slug = 'herbs' AND name = '{old}'"
+        f"UPDATE categories SET name = '{new}' "
+        f"WHERE slug = 'herbs' AND name = '{old}' "
+        f"AND NOT EXISTS (SELECT 1 FROM categories WHERE name = '{new}')"
     )
 
 
