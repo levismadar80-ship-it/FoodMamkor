@@ -38,7 +38,9 @@ def test_both_emails_carry_the_sender_line():
     mails = [
         holiday_campaigns.render(campaign, "https://x.test/u"),
         cart_reminder.render_reminder(
-            "מאפייה", [("k", "לחם", 1)], "https://x.test/p", "https://x.test/u"
+            cart_reminder.Reminder(
+                "מאפייה", [("k", "לחם", 1)], "https://x.test/p", "https://x.test/u"
+            )
         ),
     ]
     for plain, html in mails:

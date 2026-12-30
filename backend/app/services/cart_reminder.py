@@ -22,6 +22,7 @@ History:  Refs MEH-4069 (creation, 14/12/2026; 27/12: an order she sent
 
 import logging
 import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from html import escape as html_escape
 from typing import Any
@@ -53,6 +54,7 @@ from app.services.buyer_language import (
     user_language,
     words_in,
 )
+from app.services.cart_order_by import cart_order_by
 from app.services.email import idempotent_send, send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
@@ -358,6 +360,18 @@ def orderable_lines(
     return lines
 
 
+def _cart_products(
+    lines: list[tuple[str, str, int]],
+) -> list[tuple[UUID | None, UUID | None, int]]:
+    """(product id, variant id, quantity) of each line key."""
+    found = []
+    for key, _, qty in lines:
+        m = _LINK_KEY.match(key)
+        size = (m[2] or m[4]) if m is not None else None
+        found.append((_line_product_id(key), UUID(size) if size else None, qty))
+    return found
+
+
 def _line_text(
     key: str, product: Product, qty: int, locale: str = DEFAULT_LANGUAGE
 ) -> str:
@@ -421,30 +435,52 @@ def reminder_subject(business: str, locale: str = DEFAULT_LANGUAGE) -> str:
     return str(notice_words(locale).CART_SUBJECT.format(business=business))
 
 
-def render_reminder(
-    business: str,
-    lines: list[tuple[str, str, int]],
-    link: str,
-    stop_url: str,
-    locale: str = DEFAULT_LANGUAGE,
-) -> tuple[str, str]:
+@dataclass(frozen=True)
+class Reminder:
+    """What one email says."""
+
+    business: str
+    lines: list[tuple[str, str, int]]
+    link: str
+    stop_url: str
+    # On the Israel clock; None = no closing time to state (cart_order_by).
+    order_by: datetime | None = None
+
+
+def _order_by_text(order_by: datetime | None, locale: str) -> str:
+    """No year: the day is weeks away at most."""
+    if order_by is None:
+        return ""
+    words = notice_words(locale)
+    day = f"{words.DATED_DAYS[order_by.weekday()]}, {order_by:%d.%m}"
+    return str(words.CART_ORDER_BY.format(day=day, time=f"{order_by:%H:%M}"))
+
+
+def render_reminder(mail: Reminder, locale: str = DEFAULT_LANGUAGE) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
     words = notice_words(locale)
-    intro = words.CART_LEAD.format(business=business, items=_items_text(lines, locale))
+    intro = words.CART_LEAD.format(
+        business=mail.business, items=_items_text(mail.lines, locale)
+    )
+    paragraphs = [p for p in (intro, _order_by_text(mail.order_by, locale)) if p]
     plain = (
-        f"{intro}\n\n[{words.CART_BUTTON}]\n{link}\n\n{words.CART_WHY}\n"
-        f"{words.CART_STOP}: {stop_url}\n\n{words.SENDER_LINE}\n\n{words.SIGN_OFF}"
+        "\n\n".join(paragraphs)
+        + f"\n\n[{words.CART_BUTTON}]\n{mail.link}\n\n{words.CART_WHY}\n"
+        f"{words.CART_STOP}: {mail.stop_url}\n\n{words.SENDER_LINE}"
+        f"\n\n{words.SIGN_OFF}"
     )
     para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
-        f'<a href="{html_escape(stop_url)}" style="color:{MUTED};'
+        f'<a href="{html_escape(mail.stop_url)}" style="color:{MUTED};'
         f'text-decoration:underline;">{words.CART_STOP}</a>'
     )
     html = frame(
-        words.CART_TITLE.format(business=html_escape(business)),
-        f"<p {para}>{html_escape(keep_quantities(intro))}</p>",
-        button(link, words.CART_BUTTON)
+        words.CART_TITLE.format(business=html_escape(mail.business)),
+        "".join(
+            f"<p {para}>{html_escape(keep_quantities(text))}</p>" for text in paragraphs
+        ),
+        button(mail.link, words.CART_BUTTON)
         + note_row(
             f"<p {small}>{html_escape(words.CART_WHY)}</p><p {small}>{stop}</p>"
         ),
@@ -527,16 +563,22 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     lines = orderable_lines(db, producer, dict(cart.picks or {}), locale)
     if not lines:
         return "empty"
+    order_by = cart_order_by(db, producer, _cart_products(lines), now)
     before = _claim_cart(db, cart, now)
     if before is False:
         return "taken"
     token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
     plain, html = render_reminder(
-        business,
-        lines,
-        page_link(producer, lines, locale),
-        email_link_token.token_page(language_prefix(locale) + UNSUBSCRIBE_PATH, token),
+        Reminder(
+            business,
+            lines,
+            page_link(producer, lines, locale),
+            email_link_token.token_page(
+                language_prefix(locale) + UNSUBSCRIBE_PATH, token
+            ),
+            order_by,
+        ),
         locale,
     )
     # A failed send is released and tried again; one that timed out may have left.
