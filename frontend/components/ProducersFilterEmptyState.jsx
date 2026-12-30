@@ -4,12 +4,11 @@
  * Purpose: Render the escape paths for a search or filter with no producers.
  * Related: ProducersClient owns filter selection and result fetching.
  */
-import { ArrowLeft, MagnifyingGlass, Plant } from "@phosphor-icons/react";
+import { ArrowLeft, MagnifyingGlass, Plant, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { AssistantRow } from "@/components/AssistantButton";
 import { openSiteChat } from "@/lib/business-chat";
 import { popularSearchCategories } from "@/lib/home-categories";
 import { useChipCopy } from "@/lib/use-chip-copy";
@@ -86,20 +85,22 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           ))}
         </div>
       )}
-      <Button
-        type="button"
-        onClick={onClear}
-        data-testid="producers-empty-clear"
-        variant="primary" size="lg"
-      >
-        {t("filters.clear_all")}
-      </Button>
-      {/* The same way out as in the search box, with the words already asked. */}
-      {searchQ && (
-        <div className="mx-auto mt-2 max-w-sm">
-          <AssistantRow onClick={() => openSiteChat("no_results", searchQ)} />
-        </div>
-      )}
+      {/* Sapir 30/12: one centred row of buttons, one of them filled. After a
+          search it is the assistant, which gets the words already typed; the
+          filters state has only the clear button, so that one is filled. */}
+      <div className="mx-auto flex max-w-sm flex-col gap-2 sm:max-w-none sm:flex-row sm:justify-center">
+        {searchQ && (
+          <Button type="button" variant="primary" size="lg" aria-haspopup="dialog"
+            onClick={() => openSiteChat("no_results", searchQ)} data-testid="search-ask-assistant"
+            leadingIcon={<Sparkle size={20} aria-hidden="true" />}>
+            {tRoot("chat.launcher_open_label")}
+          </Button>
+        )}
+        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg"
+          variant={searchQ ? "outlined" : "primary"} className={searchQ ? "" : "self-center"}>
+          {t("filters.clear_all")}
+        </Button>
+      </div>
       {searchQ && (
         <div className="mt-4">
           <Link
