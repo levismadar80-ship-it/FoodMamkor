@@ -29,13 +29,14 @@ from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_posts import ProducerPost
 from app.rate_limit import limiter
-from app.schemas.producer_posts import ProducerPostCreate, ProducerPostOut
+from app.schemas.producer_posts import OwnerPostOut, ProducerPostCreate, ProducerPostOut
 import app.services.approved_edit_moderation as moderation
 from app.services.image_ownership import assert_own_upload
 from app.services.producer_posts import (
     fire_new_post_alert,
     live_post_count,
     live_posts_query,
+    owner_posts,
 )
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 from app.utils.clock import utc_now
@@ -81,15 +82,15 @@ def own_post(
     return post
 
 
-@router.get("/producers/me/posts", response_model=list[ProducerPostOut])
+@router.get("/producers/me/posts", response_model=list[OwnerPostOut])
 @limiter.limit("120/minute")
 def list_my_posts(
     request: Request,  # required by slowapi
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[ProducerPost]:
+) -> list[OwnerPostOut]:
     producer = posting_producer(db, user)
-    return list(live_posts_query(db, producer.id))
+    return owner_posts(db, producer.id)
 
 
 @router.post("/producers/me/posts", response_model=ProducerPostOut, status_code=201)

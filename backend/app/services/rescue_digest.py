@@ -52,8 +52,8 @@ from app.utils.pii import mask_phone
 
 logger = logging.getLogger(__name__)
 
-# The consumer alerts' cap (routers/alerts.py) is keyed on
-# (user_id, producer_id, channel, sent_at), not on `alert_type`. A digest
+# The consumer alerts' cap (routers/alerts.py `_in_cap_window`) counts any row
+# on channel "push" or "whatsapp", whatever its `alert_type`. A digest
 # logged on channel "whatsapp" would eat the owner's own favorite-alerts
 # about that business for 24h. Its own channel keeps them apart with no schema
 # change: `channel` is a free String(16) and this value is 15.

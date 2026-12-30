@@ -382,18 +382,21 @@ def my_alert_reach(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> AlertReachOut:
-    """MEH-4281: how many customers a new product would reach right now.
+    """MEH-4281: how many customers a new product would reach right now, and
+    (MEH-4467) an update of the business.
 
-    Shown in the add-product form, so the owner knows a new product is a
-    message to the people who asked for updates from her. Same predicate as
-    the send itself (`alert_reach` in routers/alerts.py).
+    Shown in the add-product form and above the publish button of an update,
+    so the owner knows each is a message to the people who asked for updates
+    from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
-    from app.routers.alerts import alert_reach
+    from app.routers.alerts import alert_reach, alert_reach_now
 
     if user.producer_id is None:
-        return AlertReachOut(new_product=0)
+        return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
+        new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_post_now=alert_reach_now(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
     )
 
 
