@@ -298,12 +298,25 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     document.getElementById("otp-code")?.focus();
   }, [codeSent, sending]);
 
+  const finish = (res) => {
+    forgetOtpSent(sentKey);
+    if (!userFlow) {
+      showToast.success(reverify && res?.data?.detail ? res.data.detail : t("success"));
+    }
+    onVerified?.();
+  };
+
   const handleSend = async () => {
     if (sending || cooldown > 0) return;
     setSending(true);
     setError("");
     try {
-      await api.post(base);
+      const res = await api.post(base);
+      // Already proved, on her account say: no code went out, so none is asked.
+      if (res?.data?.verified) {
+        finish(res);
+        return;
+      }
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
       setCode(""); // the old code is dead, and a full box would not take the new one
       focusCodeRef.current = true;
@@ -329,12 +342,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     setConfirming(true);
     setError("");
     try {
-      const res = await api.post(`${base}/confirm`, { code: value });
-      forgetOtpSent(sentKey);
-      if (!userFlow) {
-        showToast.success(reverify && res?.data?.detail ? res.data.detail : t("success"));
-      }
-      onVerified?.();
+      finish(await api.post(`${base}/confirm`, { code: value }));
     } catch (err) {
       const sc = err.response?.status;
       setError(failureLine(err, t, { 400: "error_invalid" }));

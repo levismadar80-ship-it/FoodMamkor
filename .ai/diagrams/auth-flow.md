@@ -224,4 +224,5 @@ the MEH-3104 email-change notice.
 **Reset link check.** `/reset-password` calls `POST /auth/reset-password/check`
 on arrival: 404 (unknown or used) and 410 (expired) show «ask for a new link»
 instead of the password form. It reads only; the token is consumed by
-`POST /auth/reset-password`.
+`POST /auth/reset-password`, which also marks the email verified (MEH-4467:
+only the inbox had the link).

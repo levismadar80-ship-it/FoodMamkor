@@ -51,6 +51,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { readUserCity } from "@/lib/use-user-city";
 import RequiredNote from "@/components/ui/RequiredNote";
 
@@ -100,6 +101,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const locale = useLocale();
   const auth = /** @type {any} */ (useOptionalAuth());
   const me = auth?.user ?? null;
+  useLatestPhoneProof(auth, true);
   const [form, setForm, forgetForm] = useKeptDraft(customRequestKey(producer.id), (kept) => blankForm(me, ways, kept));
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
