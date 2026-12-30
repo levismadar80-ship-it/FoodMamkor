@@ -29,7 +29,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { formatDate } from "@/lib/format-date";
-import { israelToday } from "@/lib/israel-date";
+import { useIsraelToday } from "@/lib/use-israel-today";
 import { addDays } from "@/lib/order-date";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
@@ -58,6 +58,49 @@ const DEFAULT_DAYS = 30;
 /**
  * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, publish_at?: string | null, alerted?: number | null, ordered_after?: number | null }} Post
  */
+
+/**
+ * «מתי לפרסם?»: now, or a day and an hour she chooses.
+ * @param {{ later: boolean, setLater: (later: boolean) => void, at: string, setAt: (at: string) => void, missing: boolean, onTouched: () => void }} props
+ */
+function WhenToPublish({ later, setLater, at, setAt, missing, onTouched }) {
+  const t = useTranslations("producer.posts");
+  const today = useIsraelToday();
+  return (
+    <>
+      <PillChoice
+        label={t("when_label")}
+        value={later ? "later" : "now"}
+        options={[{ value: "now", label: t("when_now") }, { value: "later", label: t("when_later") }]}
+        onChange={(v) => {
+          setLater(v === "later");
+          onTouched();
+        }}
+        testId="posts-when"
+      />
+      {later && (
+        <div className="sm:max-w-md">
+          <DateTimeField
+            label={t("publish_at_label")}
+            ariaLabel={t("publish_at_label")}
+            value={at}
+            onChange={(v) => {
+              setAt(v);
+              onTouched();
+            }}
+            required
+            min={today}
+            // The server counts to the minute, so its last day is only partly open.
+            max={addDays(today, SHARED.post_max_ahead_days - 1)}
+            helperText={t("publish_at_hint")}
+            error={missing ? t("publish_at_missing") : undefined}
+            testId="posts-publish-at"
+          />
+        </div>
+      )}
+    </>
+  );
+}
 
 /** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export function PostsCard({ approved, reportDirty = () => {} }) {
@@ -311,38 +354,11 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             testId="posts-days"
           />
 
-          <PillChoice
-            label={t("when_label")}
-            value={later ? "later" : "now"}
-            options={[{ value: "now", label: t("when_now") }, { value: "later", label: t("when_later") }]}
-            onChange={(v) => {
-              setLater(v === "later");
+          <WhenToPublish later={later} setLater={setLater} at={publishAt} setAt={setPublishAt} missing={timeMissing}
+            onTouched={() => {
               setTimeMissing(false);
               setError("");
-            }}
-            testId="posts-when"
-          />
-          {later && (
-            <div className="sm:max-w-md">
-              <DateTimeField
-                label={t("publish_at_label")}
-                ariaLabel={t("publish_at_label")}
-                value={publishAt}
-                onChange={(v) => {
-                  setPublishAt(v);
-                  setTimeMissing(false);
-                  setError("");
-                }}
-                required
-                min={israelToday()}
-                // The server counts to the minute, so its last day is only partly open.
-                max={addDays(israelToday(), SHARED.post_max_ahead_days - 1)}
-                helperText={t("publish_at_hint")}
-                error={timeMissing ? t("publish_at_missing") : undefined}
-                testId="posts-publish-at"
-              />
-            </div>
-          )}
+            }} />
 
           {/* The vacation switch shows on the dashboard only once the business is
               approved, so the hint waits for approval too. */}
