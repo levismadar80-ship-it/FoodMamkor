@@ -30,7 +30,7 @@ import HomeFeaturedProducts from "@/app/[locale]/home/HomeFeaturedProducts";
 import { pickFeaturedProducts } from "@/lib/featured-products";
 import { withFeaturedProducts } from "@/lib/featured-products-ssr";
 import { HomeFeaturedProducer } from "@/app/[locale]/home/HomeStaticBlocks";
-import { FeaturedBusinessSchema } from "@/lib/api-responses";
+import { FeaturedBusinessSchema } from "@/lib/api-responses-business";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 
 function productSchema() {
