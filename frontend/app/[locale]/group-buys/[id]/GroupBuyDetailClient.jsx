@@ -27,7 +27,7 @@ import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpots
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
-import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
+import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses-business";
 import { SkeletonDetail } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";

@@ -26,12 +26,12 @@ def render(am: ActionMap) -> str:
     L: list[str] = []
     a = L.append
     a(
-        "<!-- GENERATED — do not edit; run python scripts/release/action_map.py --write -->"
+        "<!-- GENERATED, not committed; run python scripts/release/action_map.py --write -->"
     )
     a("# Action map")
     a("")
     a(
-        "> **GENERATED — do not edit; run `python scripts/release/action_map.py --write`**"
+        "> **GENERATED, not committed; run `python scripts/release/action_map.py --write`**"
     )
     a("> (with `PYTHONPATH=backend:.`, `ENV=test` and a `SECRET_KEY` set). Guarded by")
     a(
@@ -42,10 +42,10 @@ def render(am: ActionMap) -> str:
         "> **A report, not a gate.** Each cell is `file:line` evidence or `GAP` — a static match, never a"
     )
     a(
-        "> claim that a test passes. Citations are information: nothing checks them, and they drift as"
+        "> claim that a test passes. Citations are information: nothing checks them, and they are as fresh"
     )
     a(
-        "> tests are edited until the next `--write`. Coverage = a test that calls the route and asserts"
+        "> as the last `--write`. Coverage = a test that calls the route and asserts"
     )
     a(
         "> its result; `weak` = named only, or no success asserted. `e2e-mock` (a Playwright `page.route`"
@@ -235,7 +235,7 @@ def summary_text(am: ActionMap) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument(
-        "--write", action="store_true", help="regenerate docs/release/action-map.md"
+        "--write", action="store_true", help="write docs/release/action-map.md (git ignores it)"
     )
     args = ap.parse_args(argv)
     am = generate()
