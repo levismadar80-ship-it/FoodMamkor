@@ -37,6 +37,7 @@ import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
+import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
@@ -611,6 +612,10 @@ export default function ProductsSection({
       tabIndex={-1}
       className={`focus:outline-none ${embedded ? "" : "bg-surface border border-border rounded-lg p-6"}`}
     >
+      {products && !loadError && (
+        <ProductDietPanel products={products} today={today} hidden={adding || editingId !== null}
+          onSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))} />
+      )}
       <div className={embedded ? "flex items-center justify-end mb-4" : "flex items-center justify-between mb-4"}>
         {!embedded && (
           <Heading level={3} size={3}>{t("section_heading")}</Heading>
