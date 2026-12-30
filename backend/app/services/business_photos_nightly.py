@@ -125,6 +125,11 @@ def _count_unused_old() -> None:
         len(unused),
         dict(folders.most_common(60)),
     )
+    names = sorted(unused)
+    for at in range(0, len(names), 50):  # by name: a copy and its twin look alike
+        log.info(
+            "[BUSINESS-PHOTOS] unused at Cloudinary: %s", " ".join(names[at : at + 50])
+        )
 
 
 def _nightly() -> None:

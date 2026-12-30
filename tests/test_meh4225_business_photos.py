@@ -273,7 +273,7 @@ def _nights_later(bucket, days):
 
 def test_a_photo_no_page_uses_goes_after_thirty_days(db, bucket, cloudinary_calls):
     used = upload.store_in_own_folder(_bytes(), USER)
-    unused = upload.store_in_own_folder(_bytes(), USER)
+    unused = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
     make_user(db).avatar_url = used  # any image column counts
     db.commit()
     _nights_later(bucket, 29)
@@ -316,8 +316,8 @@ def test_when_most_photos_look_unused_none_goes(
     told = []
     monkeypatch.setattr(image_mirror, "_report_sweep", told.append)
     monkeypatch.setattr(business_photos_nightly, "SUSPICIOUS", 1)
-    for _ in range(2):
-        upload.store_in_own_folder(_bytes(), USER)
+    for shade in (10, 200):
+        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
     _nights_later(bucket, 31)
     assert not [key for key in bucket.objects if key.startswith("deleted/")]
     assert told == ["2 of 2 business photos look unused, kept all"]
@@ -333,6 +333,7 @@ def test_old_photos_are_only_counted(db, bucket, cloudinary_calls, monkeypatch, 
     with caplog.at_level("INFO", logger="app.business_photos"):
         business_photos_nightly.nightly()
     assert "old photos at Cloudinary: 3, unused 1: {'drafts/shop': 1}" in caplog.text
+    assert "unused at Cloudinary: drafts/shop/a" in caplog.text
     assert cloudinary_calls["destroy"] == []
 
 
@@ -345,3 +346,36 @@ def test_the_places_that_read_a_photo_address_know_this_one(bucket, cloudinary_c
     assert social_post_queue.post_image_url(producer) == f"{host}{pid}/post.jpg"
     media, body = kashrut_cert_reader.fetch_cert_image(url)
     assert media == "image/jpeg" and body == bucket.objects[f"{pid}.jpg"]["Body"]
+
+
+def test_the_same_file_twice_is_one_photo_per_owner(bucket, cloudinary_calls):
+    body = _bytes()
+    first = upload.store_in_own_folder(body, USER)
+    before = set(bucket.objects)
+    assert upload.store_in_own_folder(body, USER) == first
+    assert set(bucket.objects) == before
+    other = SimpleNamespace(id=8, role="producer", email="b@example.com")
+    assert upload.store_in_own_folder(body, other) != first
+    assert upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER) != first
+
+
+def test_a_photo_just_sent_again_outlives_a_delete_of_its_first_use(
+    bucket, cloudinary_calls
+):
+    """She adds the photo to a second product and deletes the first before she
+    saves: no row shows the second use yet."""
+    url = upload.store_in_own_folder(_bytes(), USER)
+    pid = _pid(url)
+    key = f"{pid}.jpg"
+    upload.store_in_own_folder(_bytes(), USER)
+    assert business_photos.take_down(pid) and key in bucket.objects
+    bucket.written[key] -= timedelta(hours=2)
+    assert business_photos.take_down(pid) and key not in bucket.objects
+
+
+def test_a_deleted_photo_sent_again_is_back_with_its_sizes(bucket, cloudinary_calls):
+    url = upload.store_in_own_folder(_bytes(), USER)
+    pid = _pid(url)
+    assert business_photos.take_down(pid)
+    assert upload.store_in_own_folder(_bytes(), USER) == url
+    assert {f"{pid}.jpg", f"{pid}/{business_photos.DONE}"} <= set(bucket.objects)

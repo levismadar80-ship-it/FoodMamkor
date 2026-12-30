@@ -27,10 +27,12 @@ about 20 ms. Not used: it adds about 180 MB to the server. It is the one to take
 if we ever leave Cloudinary.
 """
 
+import hashlib
 import io
 import logging
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from PIL import Image, ImageCms, ImageOps
@@ -54,6 +56,9 @@ JPEG_QUALITY = 88
 POST_SIZE = (1080, 1350)
 # Written when every size is there. A photo without it is rendered again at night.
 DONE = "done"
+# On a photo that was sent more than once, see take_down.
+AGAIN = "again"
+AGAIN_WAIT = timedelta(hours=1)
 # A deleted photo waits here 30 days (business_photos_nightly.py). The Worker
 # serves nothing under this folder, so it is off the site at once.
 DELETED = "deleted/"
@@ -164,7 +169,9 @@ def _type_of_key(key: str) -> str:
     return kinds.get(key.rsplit(".", 1)[-1], "text/plain")
 
 
-def put(client: Any, bucket: str, key: str, body: bytes) -> None:
+def put(
+    client: Any, bucket: str, key: str, body: bytes, notes: dict[str, str] | None = None
+) -> None:
     from app.services.image_mirror import IMMUTABLE
 
     client.put_object(
@@ -173,6 +180,7 @@ def put(client: Any, bucket: str, key: str, body: bytes) -> None:
         Body=body,
         ContentType=_type_of_key(key),
         CacheControl=IMMUTABLE,
+        Metadata=notes or {},
     )
 
 
@@ -182,14 +190,22 @@ def put(client: Any, bucket: str, key: str, body: bytes) -> None:
 def keep_photo(contents: bytes, owner: str) -> str:
     """Clean one photo, write it to the images bucket and return its URL. Raises
     when that failed: the caller stores it at Cloudinary instead. The sizes are
-    rendered after the answer."""
+    rendered after the answer.
+
+    The name is a fingerprint of the file, so the same file sent twice by one
+    owner is one photo with one address, never a second copy (30/12/2026: 61 of
+    the photos at Cloudinary were there two or three times)."""
     from app.services import image_mirror
 
     body, ext = clean_business_photo(contents)
-    pid = f"{folder_of(owner)}{uuid.uuid4().hex}"
+    pid = f"{folder_of(owner)}{hashlib.sha256(contents).hexdigest()[:32]}"
     key = f"{pid}.{ext}"
-    put(image_mirror._client(), settings.r2_images_bucket, key, body)
-    image_mirror._executor.submit(_render_quietly, pid, body)
+    client, bucket = image_mirror._client(), settings.r2_images_bucket
+    again = key in _sources(client, pid)
+    # Written again too: its date is what take_down goes by.
+    put(client, bucket, key, body, {AGAIN: "1"} if again else None)
+    if not (again and _has(client, f"{pid}/{DONE}")):
+        image_mirror._executor.submit(_render_quietly, pid, body)
     return f"{_HOST}{key}"
 
 
@@ -275,6 +291,17 @@ def _sources(client: Any, pid: str) -> list[str]:
     return [item["Key"] for item in listed.get("Contents", [])]
 
 
+def _has(client: Any, key: str) -> bool:
+    listed = client.list_objects_v2(Bucket=settings.r2_images_bucket, Prefix=key)
+    return any(item["Key"] == key for item in listed.get("Contents", []))
+
+
+def _just_sent_again(client: Any, key: str) -> bool:
+    head = client.head_object(Bucket=settings.r2_images_bucket, Key=key)
+    recent = head["LastModified"] > datetime.now(UTC) - AGAIN_WAIT
+    return recent and AGAIN in (head.get("Metadata") or {})
+
+
 def _delete(client: Any, keys: list[str]) -> bool:
     gone = client.delete_objects(
         Bucket=settings.r2_images_bucket,
@@ -341,7 +368,10 @@ def read_photo(url: str) -> tuple[str, bytes] | None:
 
 def take_down(pid: str, context: str = "") -> bool:
     """Take a photo off the site. The photo itself waits 30 days under DELETED.
-    False on a real failure; nothing is deleted before that copy is there."""
+    False on a real failure; nothing is deleted before that copy is there.
+
+    A photo sent again within the last hour stays: it may be in a form that is
+    not saved yet, which no row shows. If nobody saves it, the night takes it."""
     from app.services import image_mirror
 
     if not image_mirror.r2_configured():
@@ -350,6 +380,9 @@ def take_down(pid: str, context: str = "") -> bool:
     client, bucket = image_mirror._client(), settings.r2_images_bucket
     try:
         keys = _sources(client, pid)
+        if any(_just_sent_again(client, key) for key in keys):
+            log.info("[BUSINESS-PHOTOS] %s stays, just sent again [%s]", pid, context)
+            return True
         for key in keys:
             client.copy_object(
                 Bucket=bucket,

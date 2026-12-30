@@ -26,7 +26,10 @@ class FakeBucket:
     def head_object(self, **kw):
         if kw["Key"] not in self.objects:
             raise _NotFound
-        return {"Metadata": self.objects[kw["Key"]]["Metadata"]}
+        return {
+            "Metadata": self.objects[kw["Key"]]["Metadata"],
+            "LastModified": self.written[kw["Key"]],
+        }
 
     def get_object(self, **kw):
         if kw["Key"] not in self.objects:
