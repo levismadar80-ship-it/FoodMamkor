@@ -49,7 +49,7 @@ export { waGreeting };
  * `askHandover`: the business page's own button (ContactCard) names the pickup
  * point or zone, or asks which one first. Off everywhere else (the order page,
  * a recipe), where a buyer is not starting an order (MEH-4157).
- * `quiet`: a row of a list, only its icon coloured, on a page that
+ * `quiet`: a white full-width button, only its icon coloured, on a page that
  * already has a filled main button (the order page, MEH-4467).
  */
 export default function PrimaryContactButton({ producer, onClick, waMessage, track = true, askHandover = false, quiet = false }) {

@@ -80,7 +80,7 @@ describe("«קבלת עדכונים» on the order page (MEH-2526)", () => {
     vi.mocked(api.get).mockResolvedValue({ data: contractRow(GetProducerProducersProducerIdGetResponse, { id: ID, name: NAME, slug: "honey-farm" }) });
     show({ updates: renderUpdates, children: <p>help</p> });
     const updates = await screen.findByTestId("producer-updates-button");
-    const help = screen.getByTestId("order-help");
+    const help = screen.getByText("help");
     expect(help.compareDocumentPosition(updates) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

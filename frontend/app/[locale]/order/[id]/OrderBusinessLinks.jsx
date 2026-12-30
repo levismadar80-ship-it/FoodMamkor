@@ -77,15 +77,19 @@ export default function OrderBusinessLinks({ producerId, customerName = null, da
     ? t("wa_text", { name: customerName || "", day })
     : t("wa_text_no_day", { name: customerName || "" });
   return (
-    <Card className="divide-y divide-border py-2" data-testid="order-business">
+    <Card data-testid="order-business">
       {/* This order first: write to them, a problem, who the seller is. The
-          business's news is about later, so it is last. One list of rows that
-          look alike (Sapir 30/12). MEH-3459: the contact button is the business page's own. */}
+          business's news is about later, so it is last. One button, and under
+          it one list of rows that look alike (Sapir 30/12). MEH-3459: the contact button is the business page's own. */}
       {producer && <PrimaryContactButton producer={producer} waMessage={waMessage} quiet />}
-      {children && <div className="divide-y divide-border" data-testid="order-help">{children}</div>}
       {/* MEH-2526: a slot, so this module (which the cart imports for
           useOrderBusiness) does not import the updates button. */}
-      {producer && updates && updates(producer)}
+      {(children || (producer && updates)) && (
+        <div className="divide-y divide-border [&:not(:first-child)]:mt-2 -mb-2" data-testid="order-business-rows">
+          {children}
+          {producer && updates && updates(producer)}
+        </div>
+      )}
     </Card>
   );
 }

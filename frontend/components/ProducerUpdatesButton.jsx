@@ -20,7 +20,7 @@ import {
   consumePendingAction,
   setPendingAction,
 } from "@/lib/pending-action";
-import { QUIET_ROW_CTA } from "@/components/quiet-row-button";
+import { LIST_ROW } from "@/components/quiet-row-button";
 import LoginPromptModal from "./LoginPromptModal";
 import {
   BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
@@ -83,7 +83,7 @@ const VARIANT_CLASS = {
     }`,
   // MEH-4467: a row of the order page's business card, like the rows above it.
   row: (on) =>
-    on ? `${QUIET_ROW_CTA} text-primary` : QUIET_ROW_CTA,
+    on ? `${LIST_ROW} text-primary` : LIST_ROW,
   // MEH-3115: the shared photo-button anatomy; the face is drawn inside.
   gallery: () => OVERLAY_ICON_BUTTON,
   quiet: (on) =>

@@ -83,7 +83,7 @@ describe("OrderBusinessLinks", () => {
   });
 
   // MEH-4467 (Sapir 25/12): the page has its own main button, so here the
-  // WhatsApp button is a row of the card's list; only its icon is green.
+  // WhatsApp button is white and full width; only its icon is green.
   it("the contact button is a full-width row, with the channel colour in the icon", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
