@@ -106,7 +106,8 @@ def judge(pr, runs):
         return "FIX RED", "not green on this head: " + ", ".join(shut)
     if pr["mergeable"] is None:
         return "ASK GITHUB AGAIN", "it has not worked out yet whether this conflicts"
-    if not health or health["conclusion"] != "success":
+    # Pending: staging's fix is being checked, and the queue already takes PRs (.mergify.yml).
+    if not health or health["conclusion"] not in ("success", "pending"):
         out = ", and it left the queue: find out why, and put it back when staging is green" if "dequeued" in labels else ""
         return "STAGING RED", f"«{HEALTH}» is not green on this head{out}"
     if "dequeued" in labels:
@@ -224,6 +225,7 @@ def self_test():
         ("green CI, staging red", pr(labels=queue), [*ci, *status(HEALTH, "failure")], "STAGING RED"),
         ("put out by a red staging (#8337)", pr(labels=[*queue, {"name": "dequeued"}]),
          [*ci, *status(HEALTH, "failure")], "STAGING RED"),
+        ("green CI, staging's fix being checked", pr(), [*ci, *status(HEALTH, "pending")], "QUEUE NOW"),
         ("no staging health on this head", pr(), ci, "STAGING RED"),
         ("a red status beside green CI", pr(), [*ok, *status("Visual review", "failure")], "FIX RED"),
         ("a status still pending", pr(), [*ok, *status("Visual review", "pending")], "CHECKS RUNNING"),
