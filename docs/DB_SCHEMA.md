@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1478 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -27,7 +27,7 @@
 | `agent_usage_daily` | 7 | — |
 | `ai_visibility_runs` | 12 | producers |
 | `alembic_lineage` | 4 | — |
-| `alert_log` | 8 | producers, users |
+| `alert_log` | 9 | producers, users |
 | `billable_events` | 15 | producers |
 | `billing_adjustments` | 13 | billable_events, billing_statements, producers |
 | `billing_notices` | 10 | producers |
@@ -271,6 +271,7 @@
 | `channel` | `VARCHAR(16)` | NOT NULL |  |  | technical |
 | `alert_type` | `VARCHAR(32)` | NOT NULL |  |  | technical |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `post_id` | `UUID` | yes |  |  | technical |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | technical |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
 
