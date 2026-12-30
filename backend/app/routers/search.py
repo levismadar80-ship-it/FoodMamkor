@@ -47,6 +47,7 @@ from app.services.offer_search import matching_offers
 from app.services.producer_catalog import check_price_limit
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
+    PriceChoice,
     ProductSort,
     is_in_stock,
     card_photo_products,
@@ -179,7 +180,7 @@ def search_products(  # noqa: PLR0913 — FastAPI-injected parameters
     q_clean = search_text(q)
     if not q_clean:
         return []
-    cards_for = partial(product_cards, sort=sort, up_to=price_up_to)
+    cards_for = partial(product_cards, by_price=PriceChoice(sort, price_up_to))
     cards = cards_for(db, parse_query(q_clean), q_clean, limit)
     if cards is not None or as_typed:
         return cards or []

@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 
 from app.models.catalog import Product, ProductVariant
-from app.services.product_sale import compare_agorot
+from app.services.product_price_order import compare_agorot_sql
+from app.services.product_sale import public_sale
 from app.utils.clock import utc_now
 from tests.conftest import make_producer
 
@@ -30,30 +31,100 @@ def _agorot(shekels):
     return None if shekels is None else round(shekels * 100)
 
 
+def _stored(db, *, sizes=(), sale=None, **fields):
+    """A product in the database; `sale` = (price in shekels, percent)."""
+    producer = make_producer(db, name=f"בית עסק {uuid.uuid4().hex[:6]}")
+    product = Product(id=uuid.uuid4(), producer_id=producer.id, name="מוצר", **fields)
+    db.add(product)
+    db.flush()
+    for i, (price, in_stock) in enumerate(sizes):
+        db.add(
+            ProductVariant(
+                product_id=product.id,
+                name=str(i),
+                price_agorot=_agorot(price),
+                in_stock=in_stock,
+            )
+        )
+    db.commit()
+    if sale is not None:
+        product.sale_price_agorot = _agorot(sale[0])
+        product.sale_percent = sale[1]
+        product.sale_started_at = utc_now() - timedelta(days=1)
+        product.sale_ends_at = utc_now() + timedelta(days=3)
+        db.commit()
+    db.refresh(product)
+    return product
+
+
+def _compared(db, product, now=None):
+    price = compare_agorot_sql(now or utc_now())
+    return db.query(price).filter(Product.id == product.id).scalar()
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_the_price_a_product_is_compared_by(case):
-    product = Product(
-        id=uuid.uuid4(),
-        name="מוצר",
+def test_the_price_a_product_is_compared_by(db, case):
+    product = _stored(
+        db,
+        sizes=[(size["price"], size["in_stock"]) for size in case.get("sizes", [])],
+        sale=(case["sale"], None) if "sale" in case else None,
         price_min=_decimal(case["price_min"]),
         price_max=_decimal(case.get("price_max")),
         price_unit=case.get("price_unit"),
-        in_stock=True,
     )
-    product.variants = [
-        ProductVariant(
-            id=uuid.uuid4(),
-            name=str(i),
-            price_agorot=_agorot(size["price"]),
-            in_stock=size["in_stock"],
-        )
-        for i, size in enumerate(case.get("sizes", []))
-    ]
-    if "sale" in case:
-        product.sale_price_agorot = _agorot(case["sale"])
-        product.sale_started_at = utc_now() - timedelta(days=1)
-        product.sale_ends_at = utc_now() + timedelta(days=3)
-    assert compare_agorot(product) == case["want"]
+    assert _compared(db, product) == case["want"]
+
+
+# (own price, its high end, sizes, sale): each one a rule of product_sale.py.
+SALES = {
+    "a percent off the sizes": (None, None, [(45.5, True), (90, True)], (None, 15)),
+    "a percent, the cheap size sold out": (
+        None,
+        None,
+        [(45, False), (90, True)],
+        (None, 10),
+    ),
+    "a percent, every size sold out": (
+        None,
+        None,
+        [(45, False), (90, False)],
+        (None, 10),
+    ),
+    "a percent, a size at the product's own price": (
+        33.3,
+        33.3,
+        [(None, True), (90, True)],
+        (None, 7),
+    ),
+    "a percent, no size priced": (50, None, [(None, True)], (None, 10)),
+    "a percent, a size with no exact price": (
+        50,
+        70,
+        [(None, True), (90, True)],
+        (None, 10),
+    ),
+    "a sale price that is not lower": (50, None, [], (50, None)),
+    "a sale price on a range": (50, 70, [], (40, None)),
+    "a sale price beside a priced size": (50, None, [(90, True)], (40, None)),
+    "a sale price beside a size with no price": (50, None, [(None, True)], (40, None)),
+}
+
+
+@pytest.mark.parametrize("name", SALES)
+@pytest.mark.parametrize("days", [0, -2, 4], ids=["running", "not yet", "over"])
+def test_the_sale_the_page_shows_is_the_price_compared(db, name, days):
+    low, high, sizes, sale = SALES[name]
+    product = _stored(
+        db, sizes=sizes, sale=sale, price_min=_decimal(low), price_max=_decimal(high)
+    )
+    now = utc_now() + timedelta(days=days)
+    shown = public_sale(product, now)
+    if shown is not None:
+        assert _compared(db, product, now) == shown["price_agorot"]
+        return
+    in_stock = [price for price, there in sizes if there] or [p for p, _ in sizes]
+    regular = min([low if p is None else p for p in in_stock] or [low])
+    assert _compared(db, product, now) == _agorot(regular)
 
 
 def _shop(db, name, prices):
@@ -85,6 +156,28 @@ def test_the_cheapest_is_found_past_the_first_cards(client, db):
     assert 35 not in _prices(client, limit=2)
     assert _prices(client, sort="price_asc") == [35, 200, 201]
     assert _prices(client, sort="price_desc") == [239, 238, 35]
+
+
+def test_the_extreme_price_is_found_past_any_number_of_matches(client, db):
+    # 520 matches stand before both by name; the sort once read only 500.
+    for n in range(4):
+        _shop(db, f"א{n}", [60 + i % 5 for i in range(130)])
+    _shop(db, "ת", [900, 20])
+    assert _prices(client, sort="price_asc", limit=3) == [20, 60, 60]
+    assert _prices(client, sort="price_desc", limit=3) == [900, 64, 64]
+    assert _prices(client, price_up_to=30) == [20]
+
+
+def test_equal_prices_stand_by_the_best_match(client, db):
+    _shop(db, "ב", [50, 50])
+    _shop(db, "א", [50])
+    for sort in ("price_asc", "price_desc"):
+        resp = client.get("/search/products", params={"q": "עוגה", "sort": sort})
+        assert [c["name"] for c in resp.json()] == [
+            "עוגה א 00",
+            "עוגה ב 00",
+            "עוגה ב 01",
+        ]
 
 
 def test_no_price_stands_last_both_ways(client, db):

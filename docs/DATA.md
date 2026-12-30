@@ -3795,9 +3795,9 @@ finds only offers is not «nothing found»: it runs no spelling correction and d
 all, and retries a miss the same way (other keyboard layout, spelling, one word less)
 unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
 then a match in the description only. `sort` and `price_up_to` (30/12/2026) are applied to every
-match (up to 500) before the 2-per-business and the 8: the price is the lowest one the page shows (a running
+match, in the database, before the 2-per-business and the 8: the price is the lowest one the page shows (a running
 sale, else the cheapest size in stock, else `price_min`), a price for 100 g counted for the kilo; no price goes last in
-both directions and never passes `price_up_to` (`compare_agorot`, twin of `frontend/lib/product-price-order.js`, one case file
+both directions and never passes `price_up_to` (`compare_agorot_sql` in `services/product_price_order.py`, twin of `frontend/lib/product-price-order.js`, one case file
 `tests/fixtures/product_compare_price_cases.json`). Another `price_up_to` is 422. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
 priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
