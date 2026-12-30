@@ -1113,7 +1113,13 @@ def _compose(
     name = wa_param(str(producer.name))
     from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
 
-    template, *fallbacks = buyer_templates(str(row.kind), order, name, link, place)
+    not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
+        "declined",
+        "expired",
+    )
+    template, *fallbacks = buyer_templates(
+        str(row.kind), order, name, link, place, not_approved=not_approved
+    )
     return _Message(
         _wa(
             f"+{order.customer_phone}",
