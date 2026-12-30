@@ -60,10 +60,10 @@ function order(over = {}) {
   };
 }
 
-const show = (o, onChange = () => {}) =>
+const show = (o, onChange = () => {}, props = {}) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderStatusView order={o} onChange={onChange} refOf={() => ({ token: TOKEN })} />
+      <OrderStatusView order={o} onChange={onChange} refOf={() => ({ token: TOKEN })} {...props} />
     </NextIntlClientProvider>,
   );
 
@@ -633,6 +633,18 @@ describe("the business photo", () => {
     show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
     expect(screen.getByTestId("order-headline").textContent).not.toContain("המאפייה של רותי");
     expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
+  });
+
+  // Sapir 30/12: the name stood twice; the one beside the headline is now the link.
+  it("the name opens the shop, and is plain text when its page cannot be opened", () => {
+    const read = { id: "0b000000-0000-4000-8000-00000000000b", name: "המאפייה של רותי", slug: "rutis-bakery" };
+    show(order({ status: "confirmed" }), undefined, { business: read });
+    expect(screen.getByTestId("order-business-link").getAttribute("href")).toBe("/rutis-bakery");
+    expect(screen.getAllByText("המאפייה של רותי")).toHaveLength(1);
+    cleanup();
+    show(order({ status: "confirmed" }));
+    expect(screen.queryByTestId("order-business-link")).toBeNull();
+    expect(screen.getByTestId("order-business-name").tagName).toBe("P");
   });
 
   it("a cancelled order she may have paid for says whom to ask about the money", () => {

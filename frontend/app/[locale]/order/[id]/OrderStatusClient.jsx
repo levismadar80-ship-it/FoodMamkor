@@ -34,6 +34,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Card from "@/components/ui/Card";
+import BusinessLink from "@/components/BusinessLink";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -143,6 +144,17 @@ function linesAddUp(order) {
   if (order.is_custom || order.items.length < 2 || estimateKind(order.items)) return false;
   const sum = order.items.reduce((/** @type {number} */ total, /** @type {any} */ line) => total + lineAgorot(line), 0);
   return sum === toPayAgorot(order) - (order.delivery_fee_agorot ?? 0);
+}
+
+/** Under the headline: a link to the shop when its page can be opened. @param {{ name?: string | null, href?: string | null }} props */
+function BusinessName({ name, href }) {
+  if (!name) return null;
+  if (!href) return <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{name}</p>;
+  return (
+    <BusinessLink href={href} className="tap-area flex w-fit max-w-full text-sm font-medium text-primary hover:underline focus-ring" data-testid="order-business-link">
+      <span className="truncate own-direction" data-testid="order-business-name">{name}</span>
+    </BusinessLink>
+  );
 }
 
 /** The number of a parcel that left, to copy into the carrier's site. @param {{ number: string }} props */
@@ -474,8 +486,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
-          headline, and the business's name under it unless the headline says
-          it already. Decorative: the name beside it is read. */}
+          headline. Decorative: the name beside it is read. The page names
+          the business once, here, so the name is the link (Sapir 30/12). */}
       <div className="flex items-center gap-3">
         <span data-testid="order-business-photo" className="shrink-0">
           <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
@@ -484,9 +496,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           <SectionHeading size="content" data-testid="order-headline">
             {t(view.headline)}
           </SectionHeading>
-          {order.producer_name && (
-            <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
-          )}
+          <BusinessName name={order.producer_name} href={business && producerPath(business)} />
         </div>
       </div>
       {/* MEH-4859: who got the request, while it waits. */}

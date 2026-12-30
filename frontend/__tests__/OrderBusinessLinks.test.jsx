@@ -55,12 +55,11 @@ describe("OrderBusinessLinks", () => {
     expect(GetProducerProducersProducerIdGetResponse.safeParse(business()).success).toBe(true);
   });
 
-  it("links the business name to its page and asks for that business", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
+  // Sapir 30/12: the page names the business once, beside the headline.
+  it("does not repeat the business name, and asks for that business", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
-    const link = await screen.findByTestId("order-business-link");
-    expect(link.getAttribute("href")).toBe("/rutis-bakery");
-    expect(link.textContent).toContain("המאפייה של רותי");
+    expect((await screen.findByTestId("order-business")).textContent).not.toContain("המאפייה של רותי");
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
   });
 
@@ -87,7 +86,7 @@ describe("OrderBusinessLinks", () => {
   it("a business with no contact detail gets no contact button", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: null }) });
     show({});
-    await screen.findByTestId("order-business-link");
+    await screen.findByTestId("order-business");
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 
