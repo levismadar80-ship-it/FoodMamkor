@@ -709,7 +709,7 @@ def leftover_bags(offer: RescueOffer, now: datetime) -> int:
     if offer.status != "active" or offer.pickup_end > now:
         return 0
     no_show = sum(o.qty for o in offer.orders if o.status == "no_show")
-    return offer.qty_left + no_show  # type: ignore[no-any-return]
+    return int(offer.qty_left) + int(no_show)
 
 
 def owner_offer_row(offer: RescueOffer, now: datetime) -> dict[str, Any]:

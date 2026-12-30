@@ -318,6 +318,29 @@ describe("SectionAnchorNav — active section (aria-current)", () => {
     expect(pill("s-b")).not.toHaveAttribute("aria-current");
   });
 
+  it("back at the top of the page the first tab is current again", () => {
+    mountWithSections();
+    const b = document.getElementById("s-b");
+    act(() => ioCallback([{ target: b, isIntersecting: true }]));
+    placeSections({ a: { top: 400, bottom: 900 }, b: { top: 900, bottom: 1600 } });
+    act(() => ioCallback([{ target: b, isIntersecting: false }]));
+    expect(pill("s-a")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("a jump to the top from content with no tab brings the first tab back", () => {
+    mountWithSections();
+    const b = document.getElementById("s-b");
+    placeSections({ a: { top: -1500, bottom: -900 }, b: { top: -900, bottom: -100 } });
+    act(() => ioCallback([{ target: b, isIntersecting: false }]));
+    expect(pill("s-a")).not.toHaveAttribute("aria-current");
+    // The newest observer now watches the first section alone.
+    expect(observed.at(-1).id).toBe("s-a");
+    act(() => ioCallback([{ target: observed.at(-1), isIntersecting: true }]));
+    expect(pill("s-a")).not.toHaveAttribute("aria-current");
+    act(() => ioCallback([{ target: observed.at(-1), isIntersecting: false }]));
+    expect(pill("s-a")).toHaveAttribute("aria-current", "true");
+  });
+
   it("a tabbed section still running through the band keeps its tab when nothing is reported in the band", () => {
     mountWithSections();
     const a = document.getElementById("s-a");

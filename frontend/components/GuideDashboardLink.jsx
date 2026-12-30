@@ -34,7 +34,7 @@ export default function GuideDashboardLink({ place, label, testId }) {
   // screenshot is decorative (alt=""): the label already names the place, and
   // an alt would make a screen reader say it twice.
   return (
-    <div className="my-6 max-w-[360px]" data-testid={testId}>
+    <div className={`my-6${showShot ? " max-w-[360px]" : ""}`} data-testid={testId}>
       <Link href={place.href} className="group block focus-visible:outline-none focus-visible:ring-2 rounded-lg">
         {showShot && (
           <Image

@@ -43,7 +43,7 @@ const product = (id) => ({ id, name: `מוצר ${id}` });
 const base = {
   id: 7,
   name: "מאפיית הגליל",
-  phone: "0522518862",
+  phone: "0501234563",
   primary_contact_method: "whatsapp",
 };
 const takes = (n) => ({ ...base, takes_site_orders: true, products: Array.from({ length: n }, (_, i) => product(i + 1)) });
@@ -63,7 +63,7 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
     render(<ContactCard producer={takes(n)} isVacation={false} />);
     expect(screen.getByTestId("site-order-cta")).toHaveTextContent(ORDER_CTA);
     const circle = screen.getByTestId("site-order-contact");
-    expect(circle.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972522518862/);
+    expect(circle.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234563/);
     expect(circle).toHaveAttribute("aria-label", he.contact_cta.whatsapp);
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });

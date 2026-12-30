@@ -60,12 +60,13 @@ export function GoogleMapsGlyph() {
 // colours (brand-lock above). Waze keeps its aria-label ("פתיחה ב-Waze"
 // contains the visible "Waze"); Google has none — MEH-2308, the visible
 // "מפות Google" is the name.
-export function AddressNavLinks({ links, testId }) {
+// className: the room around the row; a card that has its own padding passes "".
+export function AddressNavLinks({ links, testId, className = "px-4 pb-3" }) {
   const t = useTranslations("map.mini");
   const btn =
     "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary-dark hover:bg-green-100 transition focus-ring";
   return (
-    <div className="flex gap-2 px-4 pb-3" data-testid={testId}>
+    <div className={`flex gap-2 ${className}`} data-testid={testId}>
       <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
         <WazeGlyph />
         {t("open_in_waze")}
