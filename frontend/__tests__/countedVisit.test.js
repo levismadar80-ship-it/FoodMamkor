@@ -74,8 +74,7 @@ describe.each(Object.keys(COUNTERS))("%s", (name) => {
 });
 
 it("every file that sends a count asks first", () => {
-  const COUNT_URL =
-    /["'`](\/api)?\/producers\/([^"'`\s]*\/)?(view|[a-z]+-click|[a-z]+-impressions)["'`]/;
+  const COUNT_URL = /\/producers\/[^"'`\s]*(\/view|-click|-impressions)["'`]/;
   const root = join(__dirname, "..");
   const senders = ["lib", "components", "app"]
     .flatMap((dir) =>
@@ -85,7 +84,13 @@ it("every file that sends a count asks first", () => {
     )
     .filter((file) => /\.jsx?$/.test(file) && !file.includes("generated"))
     .filter((file) => COUNT_URL.test(readFileSync(file, "utf8")));
-  expect(senders.length).toBeGreaterThanOrEqual(3);
+  expect(senders.map((file) => file.slice(root.length + 1))).toEqual(
+    expect.arrayContaining([
+      "lib/contact-tracking.js",
+      "lib/item-clicks.js",
+      "lib/search-impressions.js",
+    ]),
+  );
   const missing = senders.filter(
     (file) => !readFileSync(file, "utf8").includes("isCountedVisit()"),
   );
