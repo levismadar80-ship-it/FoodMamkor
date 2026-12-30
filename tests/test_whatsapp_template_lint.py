@@ -11,13 +11,16 @@ from __future__ import annotations
 import pytest
 
 from app.market import MARKETS
-from app.services import whatsapp_templates
+from app.services import whatsapp_button_templates, whatsapp_templates
 from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
 from app.services.whatsapp_template_lint import VAR, lint
 
 _CLASSES = {
     cls.name: cls
-    for cls in vars(whatsapp_templates).values()
+    for cls in (
+        *vars(whatsapp_templates).values(),
+        *vars(whatsapp_button_templates).values(),
+    )
     if isinstance(cls, type)
     and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
     and getattr(cls, "name", None)
@@ -30,6 +33,12 @@ _BUTTON_ONLY_FIELDS = {
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
     "product_order_tomorrow_v4": {"payload", "cant_payload"},
     "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
+    # Every order text whose link is a button names its own (MEH-4467).
+    **{
+        name: set(cls.button_fields)
+        for name, cls in _CLASSES.items()
+        if issubclass(cls, whatsapp_button_templates.OrderButtonTemplate)
+    },
 }
 
 ROUND_1 = {
@@ -77,7 +86,10 @@ def test_the_blocked_ones_fail_on_the_ratio_metas_message_named():
     [
         ("{{1}} מציעים שינוי בהזמנה שלכם, לצפייה ולאישור היכנסו לקישור באתר", "starts"),
         ("ההזמנה שלכם אושרה, לכל הפרטים והשינויים היכנסו לקישור הזה: {{1}}.", "ends"),
-        ("שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו", "no word"),
+        (
+            "שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו",
+            "no word",
+        ),
         ("שלום, ההזמנה {{2}} מבית העסק {{1}} אושרה ומחכה לכם לאיסוף היום", "in order"),
         ("שלום {{1}}, הזמנה {{2}} מוכנה {{3}}", "length"),
     ],
@@ -121,7 +133,9 @@ def test_every_market_language_has_every_template():
 
 @pytest.mark.parametrize(
     ("language", "name"),
-    sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
+    sorted(
+        (lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies
+    ),
 )
 def test_every_body_matches_its_template_class(language, name):
     assert name in _CLASSES, f"no template class named {name}"

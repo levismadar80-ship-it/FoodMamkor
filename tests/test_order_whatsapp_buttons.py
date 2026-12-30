@@ -1,0 +1,294 @@
+"""
+Module:   test_order_whatsapp_buttons
+Purpose:  An order's WhatsApp goes out with its link on a button, with the
+          facts of the order in it, and falls back to the text with the link
+          in the body whenever Meta refuses the new one.
+Touches:  the test database, through the real outbox (the send is replaced).
+Does NOT: ask Meta which texts it approved, or how a phone shows them.
+Related:  backend/app/services/product_order_whatsapp_buttons.py,
+          whatsapp_button_templates.py, whatsapp_button_bodies.py
+History:  MEH-4467 (creation)
+"""
+
+from datetime import timedelta
+from urllib.parse import quote
+
+import pytest
+
+from app.config import settings
+from app.models.product_orders import ProductOrderEvent, ProductOrderItem
+from app.services import product_order_customer_messages as preview
+from app.services import product_order_outbox as outbox
+from app.services import product_order_whatsapp_buttons as buttons
+from app.services import whatsapp
+from app.services import whatsapp_button_bodies as bodies
+from app.services import whatsapp_button_templates as bt
+from app.services import whatsapp_templates as wt
+from app.services.product_order_facts import buyer_link
+from app.utils.clock import utc_now
+from _test_meh3263_order_route__common import Shop, buyer_module, flag_on  # noqa: F401
+from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, owe_now
+
+ADVANCE = {"link": "https://www.bitpay.co.il/app/me/abc", "timing": "advance"}
+
+
+@pytest.fixture(autouse=True)
+def on(monkeypatch):
+    monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", True)
+    monkeypatch.setattr(buttons, "REMINDER_BUTTONS_LIVE", True)
+
+
+def _shop(db):
+    shop = Shop(db)
+    shop.producer.phone = "0501234567"  # the business's own WhatsApp
+    db.commit()
+    return shop
+
+
+def _order(db, kind):
+    status = CASES[kind][0]
+    over = (
+        {"expires_at": utc_now() + timedelta(hours=30)} if status == "pending" else {}
+    )
+    order = due_order(db, _shop(db), status, **over)
+    for name, qty in (("חלה", 2), ("לחמניות", 1)):
+        db.add(
+            ProductOrderItem(
+                order_id=order.id, name=name, qty=qty, unit_price_agorot=2000
+            )
+        )
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def _sent(db, monkeypatch, order, kind):
+    wire = Wire(monkeypatch)
+    owe_now(db, order, kind, "whatsapp")
+    outbox.dispatch_due(db)
+    ((_, template, _),) = wire.wa
+    return template
+
+
+def _closed(db, order, actor, from_status="pending", note=None):
+    db.query(ProductOrderEvent).filter_by(
+        order_id=order.id, to_status=order.status
+    ).delete()
+    db.add(
+        ProductOrderEvent(
+            order_id=order.id,
+            from_status=from_status,
+            to_status=order.status,
+            actor=actor,
+            note=note,
+        )
+    )
+    db.commit()
+
+
+# kind, the order's status → the class that goes out
+CASES = {
+    "confirmed": ("confirmed", bt.ProductOrderConfirmedV2),
+    "change_proposed": ("change_proposed", bt.ProductOrderChangeV3),
+    "day_before": ("confirmed", bt.ProductOrderTomorrowPickupV1),
+    "ready": ("ready", bt.ProductOrderReadyV3),
+    "new_order": ("pending", bt.ProductOrderNewV2),
+    "business_reminder": ("pending", bt.ProductOrderWaitingV2),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(CASES))
+def test_the_text_with_buttons_goes_first(db, monkeypatch, kind):
+    expected = CASES[kind][1]
+    order = _order(db, kind)
+    template = _sent(db, monkeypatch, order, kind)
+    assert type(template) is expected
+    # Every {{n}} of the body has a value, and the link is on a button only.
+    body, *rest = template.to_components()
+    values = [p["text"] for p in body["parameters"]]
+    assert all(values) and not any("http" in v or "#t=" in v for v in values)
+    assert len(rest) == len(bodies.BUTTONS[template.name])
+    if "items" in type(template).model_fields:
+        assert template.items == "2 × חלה, 1 × לחמניות"
+
+
+def test_the_button_opens_the_buyers_own_order(db, monkeypatch):
+    order = due_order(db, Shop(db), "confirmed")
+    template = _sent(db, monkeypatch, order, "confirmed")
+    link = f"{settings.frontend_url}/{template.page}"
+    assert link == buyer_link(order) and "#t=" in template.page
+    assert template.to_components()[-1] == {
+        "type": "button",
+        "sub_type": "url",
+        "index": 0,
+        "parameters": [{"type": "text", "text": template.page}],
+    }
+
+
+@pytest.mark.parametrize("kind", sorted(CASES))
+def test_a_text_meta_refuses_falls_back_to_todays(db, monkeypatch, kind):
+    order = _order(db, kind)
+    tried = []
+
+    def meta(to, template, test_cause=False):
+        tried.append(template)
+        ok = not isinstance(template, bt.OrderButtonTemplate)
+        return whatsapp.WhatsAppSendResult(
+            outcome="accepted" if ok else "failed",
+            ok=ok,
+            http_status=200 if ok else 404,
+        )
+
+    monkeypatch.setattr(outbox.whatsapp, "send_template_result", meta)
+    row = owe_now(db, order, kind, "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row)[0] == "sent"
+    assert [isinstance(t, bt.OrderButtonTemplate) for t in tried] == [True, False]
+
+
+@pytest.mark.parametrize("kind", sorted(CASES))
+def test_switched_off_todays_text_goes_out(db, monkeypatch, kind):
+    monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", False)
+    order = _order(db, kind)
+    template = _sent(db, monkeypatch, order, kind)
+    assert not isinstance(template, bt.OrderButtonTemplate)
+
+
+def test_the_reminders_wait_for_their_own_switch(db, monkeypatch):
+    monkeypatch.setattr(buttons, "REMINDER_BUTTONS_LIVE", False)
+    order = due_order(db, Shop(db), "confirmed")
+    assert isinstance(
+        _sent(db, monkeypatch, order, "day_before"), wt.ProductOrderTomorrowV4
+    )
+
+
+def test_the_new_reminder_marks_the_order_as_asked(db, monkeypatch):
+    order = due_order(db, Shop(db), "confirmed")
+    _sent(db, monkeypatch, order, "day_before")
+    db.refresh(order)
+    assert order.arrival_asked_at is not None
+
+
+@pytest.mark.parametrize(
+    ("timing", "expected"),
+    [
+        ("advance", bt.ProductOrderConfirmedPrepayV2),
+        ("deposit", bt.ProductOrderConfirmedV2),
+        (None, bt.ProductOrderConfirmedV2),
+    ],
+)
+def test_only_the_whole_sum_ahead_is_asked_for_ahead(db, monkeypatch, timing, expected):
+    shop = Shop(db)
+    shop.producer.payment_info = {**ADVANCE, "timing": timing} if timing else None
+    db.commit()
+    order = due_order(db, shop, "confirmed")
+    assert type(_sent(db, monkeypatch, order, "confirmed")) is expected
+
+
+def test_a_pickup_with_a_known_street_gets_navigation_and_the_number(db, monkeypatch):
+    from app.services import product_order_views
+
+    monkeypatch.setattr(
+        product_order_views, "pickup_route", lambda *_: "הרצל 12, רעננה"
+    )
+    order = due_order(db, Shop(db), "ready", pickup_code="0427")
+    template = _sent(db, monkeypatch, order, "ready")
+    assert type(template) is bt.ProductOrderReadyPickupV1
+    assert template.pickup_code == "0427"
+    assert template.map_query == quote("הרצל 12, רעננה", safe="")
+    navigate, page = template.to_components()[1:]
+    assert (navigate["index"], page["index"]) == (0, 1)
+
+
+def test_a_pickup_number_meta_refuses_still_leaves_the_button(db, monkeypatch):
+    from app.services import product_order_views
+
+    monkeypatch.setattr(product_order_views, "pickup_route", lambda *_: "הרצל 12")
+    order = due_order(db, Shop(db), "ready", pickup_code="0427")
+    today = outbox._buyer_template("ready", order, "עסק", "קישור")
+    choices = buttons.with_buttons(db, order, order.producer, (today,))
+    assert [type(t) for t in choices] == [
+        bt.ProductOrderReadyPickupV1,
+        bt.ProductOrderReadyV3,
+        wt.ProductOrderReadyV1,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("status", "actor", "came_from", "reason"),
+    [
+        ("declined", "business", "pending", "בית העסק לא יכול למלא את ההזמנה"),
+        ("cancelled", "business", "confirmed", "בית העסק ביטל את ההזמנה"),
+        ("expired", "system", "pending", "בית העסק לא ענה בזמן"),
+        (
+            "expired",
+            "system",
+            "change_proposed",
+            "לא התקבלה תשובה לשינוי שבית העסק הציע",
+        ),
+    ],
+)
+def test_a_closed_order_says_why(db, monkeypatch, status, actor, came_from, reason):
+    order = due_order(db, Shop(db), status)
+    _closed(db, order, actor, came_from)
+    template = _sent(db, monkeypatch, order, "closed")
+    assert (template.reason, template.payment) == (reason, buttons.NOT_CHARGED)
+
+
+def test_the_business_own_words_are_added(db, monkeypatch):
+    order = due_order(db, Shop(db), "declined")
+    _closed(db, order, "business", note="נגמר הקמח")
+    template = _sent(db, monkeypatch, order, "closed")
+    assert template.reason.endswith("בית העסק כתב: נגמר הקמח")
+
+
+def test_an_order_that_was_confirmed_never_says_not_charged(db, monkeypatch):
+    order = due_order(db, Shop(db), "cancelled", confirmed_at=utc_now())
+    _closed(db, order, "business", "confirmed")
+    template = _sent(db, monkeypatch, order, "closed")
+    assert template.payment.startswith("אם כבר שילמתם")
+    assert not template.payment.endswith(".")  # the text has its own full stop
+
+
+def test_a_shop_taken_off_the_site_gets_no_made_up_reason(db, monkeypatch):
+    order = due_order(db, Shop(db), "cancelled")
+    _closed(db, order, "system", "pending")
+    assert isinstance(_sent(db, monkeypatch, order, "closed"), wt.ProductOrderClosedV1)
+
+
+def test_an_english_buyer_keeps_the_english_text(db, monkeypatch):
+    order = due_order(db, Shop(db), "confirmed", buyer_locale="en")
+    template = _sent(db, monkeypatch, order, "confirmed")
+    assert template.send_language == "en"
+
+
+def test_the_dashboard_shows_the_text_that_is_sent(db):
+    shop = Shop(db)
+    texts = {m["kind"]: m["text"] for m in preview.customer_messages(db, shop.producer)}
+    assert texts["confirmed"].startswith("ההזמנה אושרה\n")
+    assert "מה הזמנתם: 2 × חלה" in texts["confirmed"]
+    assert texts["confirmed"].endswith("[לפרטי ההזמנה]")
+    assert "[לא מסתדר לי]\n[לפרטי ההזמנה]" in texts["day_before"]
+
+
+@pytest.mark.parametrize(
+    "usual", sorted(buttons._WITH_BUTTONS, key=lambda c: c.name), ids=lambda c: c.name
+)
+def test_each_of_todays_texts_has_every_fact_its_new_one_needs(db, usual):
+    """Also the ones no case above sends: parcels, auto-approved, custom."""
+    order = due_order(db, _shop(db), "declined", pickup_code="0427")
+    _closed(db, order, "business")
+    first = usual(**{f: f"{settings.frontend_url}/{f}" for f in usual.model_fields})
+    newer, *rest = buttons.with_buttons(db, order, order.producer, (first,))
+    assert isinstance(newer, bt.OrderButtonTemplate) and rest == [first]
+    assert newer.page == "link"
+
+
+def test_every_new_text_is_reachable():
+    """A class no order message leads to is a text Meta approved for nothing."""
+    names = set(bodies.BODIES)
+    assert names == set(bodies.HEADERS) == set(bodies.BUTTONS)
+    classes = {
+        c.name for c in vars(bt).values() if isinstance(c, type) and hasattr(c, "name")
+    }
+    assert classes == names

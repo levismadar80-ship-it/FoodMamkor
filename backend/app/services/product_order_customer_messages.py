@@ -30,7 +30,9 @@ from app.services import product_order_copy
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
+from app.services import whatsapp_button_bodies as button_bodies
 from app.services.hour_ranges import text_ranges_ltr
+from app.services.product_order_whatsapp_buttons import with_buttons
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -38,6 +40,7 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 # The order every preview is filled with: pickup tomorrow 10:00–12:00, 120 ₪.
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
 SAMPLE_TOTAL_AGOROT = 12000
+SAMPLE_ITEMS = "2 × חלה"
 _SAMPLE_START = time(10, 0)
 _SAMPLE_HOURS = 2
 
@@ -102,9 +105,23 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     body = META_BODIES[template.name]
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
-    # The quick-reply buttons (v3 / v4) show under the text, in their order.
-    buttons = META_BUTTONS.get(template.name, ())
+    if template.name in button_bodies.BODIES:
+        body = "\n".join(
+            (button_bodies.HEADERS[template.name], body, button_bodies.FOOTER)
+        )
+    # The buttons show under the text, in their order.
+    buttons = {**META_BUTTONS, **button_bodies.BUTTONS}.get(template.name, ())
     return body + "".join(f"\n[{button}]" for button in buttons)
+
+
+def _first_choice_text(
+    db: Session, order: ProductOrder, producer: Producer, usual: wt.WhatsAppTemplate
+) -> str:
+    """The text a buyer gets first, buttons included once they are on."""
+    first = with_buttons(db, order, producer, (usual,))[0]
+    if "items" in type(first).model_fields:  # the sample order has no items
+        first = first.model_copy(update={"items": SAMPLE_ITEMS})
+    return _render(first)
 
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
@@ -117,14 +134,17 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
         {
             "kind": kind,
             "channel": "whatsapp",
-            "text": _render(
+            "text": _first_choice_text(
+                db,
+                order,
+                producer,
                 outbox._buyer_template(  # noqa: SLF001
                     kind,
                     order,
                     name,
                     link,
                     place if outbox.KINDS[kind].names_place else None,
-                )
+                ),
             ),
         }
         for kind in WHATSAPP_KINDS

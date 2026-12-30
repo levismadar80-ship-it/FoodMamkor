@@ -1,0 +1,216 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot be added to [tool.mypy].files here
+"""
+Module:   product_order_whatsapp_buttons
+Purpose:  Put the text with buttons in front of an order's WhatsApp message.
+          The message already composed stays behind it as the fallback, so a
+          text Meta refuses costs the buttons and never the message.
+Touches:  the database, to read (why an order was closed, the pickup's street).
+Does NOT: send. product_order_outbox.py and order_destination_outbox.py do.
+Related:  whatsapp_button_templates.py (the classes), whatsapp_button_bodies.py
+History:  MEH-4467 (creation; Sapir approved the texts 29-30/12/2026)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from urllib.parse import quote
+
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.market import MARKET
+from app.models import Producer
+from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.services import whatsapp_button_templates as bt
+from app.services import whatsapp_templates as wt
+from app.services.prepay_copy import buyer_refund_line
+from app.services.product_order_copy import _no_links  # noqa: PLC2701
+from app.services.product_order_facts import _day, wa_param  # noqa: PLC2701
+from app.services.product_order_feed import items_text
+from app.services.product_order_paid import (
+    cancelled_after_paying,
+    with_logged_payment,
+)
+
+# Off until one real message was opened on a phone and on a computer: the link
+# carries the order's key after a «#», and only a real send shows that Meta
+# keeps it (Sapir 30/12/2026).
+ORDER_BUTTONS_LIVE = False
+# The two pickup reminders mix answer buttons with a link button. Their own
+# switch: they go on only if the three buttons show on a computer too.
+REMINDER_BUTTONS_LIVE = False
+
+NOT_CHARGED = "לא חויבתם"
+_REASONS = {
+    "declined": "בית העסק לא יכול למלא את ההזמנה",
+    "cancelled": "בית העסק ביטל את ההזמנה",
+    "expired": "בית העסק לא ענה בזמן",
+}
+_CHANGE_UNANSWERED = "לא התקבלה תשובה לשינוי שבית העסק הציע"
+
+
+@dataclass(frozen=True)
+class _Ask:
+    db: Session
+    order: ProductOrder
+    producer: Producer
+    values: dict[str, str]  # the fields of the message already composed
+
+
+def _page(link: str) -> str:
+    return link.removeprefix(f"{settings.frontend_url}/")
+
+
+def _items(order: ProductOrder) -> str:
+    return _no_links(wa_param(items_text(order)))
+
+
+def _fill(
+    template: type[bt.OrderButtonTemplate], ask: _Ask, **more: str
+) -> bt.OrderButtonTemplate:
+    """The new text from the old one's fields; `more` are those it lacked."""
+    values = {**ask.values, "page": _page(ask.values["link"]), **more}
+    return template(**{field: values[field] for field in template.model_fields})
+
+
+# None or empty: this order gets today's text.
+Maker = Callable[
+    [_Ask], bt.OrderButtonTemplate | tuple[bt.OrderButtonTemplate, ...] | None
+]
+
+
+def _same(template: type[bt.OrderButtonTemplate]) -> Maker:
+    return lambda ask: _fill(template, ask)
+
+
+def _with_items(template: type[bt.OrderButtonTemplate]) -> Maker:
+    return lambda ask: _fill(template, ask, items=_items(ask.order))
+
+
+def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
+    # Imported here: product_order_views imports product_order_state, which
+    # imports the outbox.
+    from app.services.product_order_views import order_prepay_link, prepay_timing
+
+    # A deposit is part of the sum, and this text asks for all of it.
+    ahead = (
+        prepay_timing(ask.producer.payment_info) == "advance"
+        and order_prepay_link(ask.producer, ask.order) is not None
+    )
+    of = bt.ProductOrderConfirmedPrepayV2 if ahead else bt.ProductOrderConfirmedV2
+    return _fill(of, ask, items=_items(ask.order))
+
+
+def _ready(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
+    """With navigation and the pickup number, and behind it the text without
+    them. Meta twice filed another text with this number as a login code
+    (30/12/2026); if it does so here, the buyer still gets the button."""
+    from app.services.product_order_views import pickup_route  # cycle, as above
+
+    street, code = pickup_route(ask.db, ask.order), ask.order.pickup_code
+    plain = _fill(bt.ProductOrderReadyV3, ask)
+    if not street or not code:
+        return (plain,)
+    route = quote(street, safe="")
+    pickup = _fill(
+        bt.ProductOrderReadyPickupV1, ask, pickup_code=str(code), map_query=route
+    )
+    return (pickup, plain)
+
+
+def _tomorrow_pickup(ask: _Ask) -> bt.OrderButtonTemplate | None:
+    if not REMINDER_BUTTONS_LIVE:
+        return None
+    return _fill(bt.ProductOrderTomorrowPickupV1, ask)
+
+
+def _today(ask: _Ask) -> bt.OrderButtonTemplate | None:
+    code = ask.order.pickup_code
+    if not REMINDER_BUTTONS_LIVE or not code:
+        return None
+    return _fill(bt.ProductOrderTodayV2, ask, pickup_code=str(code))
+
+
+def closed_reason(db: Session, order: ProductOrder) -> str | None:
+    """Why the order was closed, or None when no reason can be named truly
+    (the business was taken off the site): that buyer gets the short text."""
+    from app.services.product_order_views import business_note  # cycle, as above
+
+    status = str(order.status)
+    event = (
+        db.query(ProductOrderEvent)
+        .filter_by(order_id=order.id, to_status=status)
+        .order_by(ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    if event is None:
+        return None
+    if status == "expired" and event.from_status == "change_proposed":
+        return _CHANGE_UNANSWERED
+    if status == "cancelled" and event.actor not in ("business", "admin"):
+        return None
+    reason = _REASONS.get(status)
+    note = _no_links(business_note(db, order) or "")
+    return f"{reason}. בית העסק כתב: {note}" if reason and note else reason
+
+
+def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
+    order = ask.order
+    reason = closed_reason(ask.db, order)
+    if reason is None:
+        return None
+    logged = order.id in with_logged_payment(ask.db, [order])
+    paid = cancelled_after_paying(order, ask.producer.payment_info, logged)
+    maybe_paid = paid or order.confirmed_at is not None
+    refund = buyer_refund_line(str(ask.producer.name)).removesuffix(".")
+    return _fill(
+        bt.ProductOrderClosedV3,
+        ask,
+        day=_day(order.slot_start),
+        reason=reason,
+        payment=refund if maybe_paid else NOT_CHARGED,
+    )
+
+
+# The text with the link in it → the one with buttons. `type`, not
+# isinstance: a parcel's class is not its parent's text.
+_WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
+    wt.ProductOrderConfirmedV1: _confirmed,
+    wt.ProductOrderConfirmedParcelV1: _with_items(bt.ProductOrderConfirmedParcelV2),
+    wt.ProductOrderChangeV2: _same(bt.ProductOrderChangeV3),
+    wt.ProductOrderReadyV1: _ready,
+    wt.ProductOrderTomorrowV2: _same(bt.ProductOrderTomorrowV5),
+    wt.ProductOrderTomorrowV4: _tomorrow_pickup,
+    wt.ProductOrderTodayV1: _today,
+    wt.ProductOrderClosedV1: _closed,
+    wt.ProductOrderNewV1: _with_items(bt.ProductOrderNewV2),
+    wt.ProductOrderAutoV1: _with_items(bt.ProductOrderAutoV2),
+    wt.ProductOrderNewParcelV1: _with_items(bt.ProductOrderNewParcelV2),
+    wt.ProductOrderAutoParcelV1: _with_items(bt.ProductOrderAutoParcelV2),
+    wt.ProductOrderCustomV1: _same(bt.ProductOrderCustomV2),
+    wt.ProductOrderWaitingV1: _same(bt.ProductOrderWaitingV2),
+}
+
+
+def with_buttons(
+    db: Session,
+    order: ProductOrder,
+    producer: Producer,
+    templates: tuple[wt.WhatsAppTemplate, ...],
+) -> tuple[wt.WhatsAppTemplate, ...]:
+    """`templates` as they are sent, first choice first, with the text that
+    has buttons before them when there is one. Hebrew only: Meta holds no
+    English version of these."""
+    first = templates[0]
+    make = _WITH_BUTTONS.get(type(first))
+    if (
+        not ORDER_BUTTONS_LIVE
+        or make is None
+        or first.send_language != MARKET.whatsapp_language
+    ):
+        return templates
+    newer = make(_Ask(db, order, producer, first.model_dump()))
+    if newer is None:
+        return templates
+    return (*(newer if isinstance(newer, tuple) else (newer,)), *templates)

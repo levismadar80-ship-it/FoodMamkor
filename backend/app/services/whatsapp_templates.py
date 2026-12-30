@@ -77,7 +77,9 @@ _JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
 # Fields that hold a link, a button payload or a code: cut, they stop working,
 # so they are flattened but never shortened. A button field sits after the
 # body fields in every class, so it never fills a body {{n}}.
-UNCUT_FIELDS = frozenset({"link", "url_path", "payload", "cant_payload", "code"})
+UNCUT_FIELDS = frozenset(
+    {"link", "url_path", "payload", "cant_payload", "code", "page", "map_query"}
+)
 
 
 def _cut_whole(text: str, limit: int) -> str:

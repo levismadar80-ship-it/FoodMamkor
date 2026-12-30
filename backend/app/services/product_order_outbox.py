@@ -73,6 +73,7 @@ from app.services.prepay_copy import (
     CUSTOMER_CANCEL_MARKED,
     CUSTOMER_CANCEL_MAYBE,
 )
+from app.services.product_order_whatsapp_buttons import with_buttons
 from app.services.product_order_paid import (
     CUSTOMER_BLOCKED_NOTE,
     cancelled_after_paying,
@@ -1053,8 +1054,9 @@ def _business_message(
     # The business's phone is stored as typed (0501234567); WhatsApp
     # needs the international form, and a landline has none.
     msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
-    first, rest = _destinations().by_fulfilment(order, template)
-    return _Message(_wa(f"+{msisdn}", first, test, rest)) if msisdn else "no_address"
+    first, *rest = _destinations().choices(db, order, producer, template)
+    to = f"+{msisdn}"
+    return _Message(_wa(to, first, test, tuple(rest))) if msisdn else "no_address"
 
 
 def _compose(
@@ -1079,26 +1081,19 @@ def _compose(
         return "no_address"
     place = pickup_place(db, order) if kind.names_place else None
     name = wa_param(str(producer.name))
-    from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
+    from app.services import product_order_buyer_whatsapp as buyer_whatsapp  # cycle
 
-    template, *fallbacks = buyer_templates(str(row.kind), order, name, link, place)
+    usual = buyer_whatsapp.buyer_templates(str(row.kind), order, name, link, place)
+    template, *fallbacks = with_buttons(db, order, producer, usual)
     return _Message(
         _wa(
             f"+{order.customer_phone}",
             template,
             test,
             tuple(fallbacks),
-            on_sent=lambda sent: _stamp_asked(order, sent),
+            on_sent=lambda sent: buyer_whatsapp.stamp_asked(order, sent),
         )
     )
-
-
-def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
-    """A reminder with buttons went out: from now on the business's card says
-    «עוד לא ענו» until she taps (Sapir 16/12). Committed with the row."""
-    buttons = (wt.ProductOrderTomorrowV3, wt.ProductOrderTomorrowV4)
-    if isinstance(sent, buttons) and order.arrival_asked_at is None:
-        order.arrival_asked_at = utc_now()
 
 
 # --- dispatching ---------------------------------------------------------------

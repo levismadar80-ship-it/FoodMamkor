@@ -199,6 +199,12 @@ def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_note(order)
 
 
+def pickup_route(db: Session, order: ProductOrder) -> str | None:
+    """MEH-4467: the street the order page's navigation leads to, or None."""
+    facts = _BuyerFacts.load(db, [order], parts=("producers", "primary", "points"))
+    return facts.pickup_navigation_address(order)
+
+
 def _picks_up(order: ProductOrder) -> bool:
     return bool(
         order.fulfilment == "pickup" and order.status in PRODUCT_ORDER_CODE_STATUSES
