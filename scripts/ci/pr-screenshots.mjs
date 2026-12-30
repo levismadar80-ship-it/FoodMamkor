@@ -115,7 +115,9 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   buyer's order page too, though it reads by
 //                                   POST (#7574, 25/12): the bare /order/<id> is
 //                                   a 404 without her token. So can the price of a
-//                                   cart (/api/product-orders/quote). Not for
+//                                   cart (/api/product-orders/quote), and the form
+//                                   behind a joining link, on /c/<any code>
+//                                   (/api/producer-claim/preview, #8460). Not for
 //                                   /auth/me: who is signed in is `as`, below.
 //                                   Here and in `answer` the json may stand in a code
 //                                   span: a sample order that is "pending" is then
@@ -297,7 +299,9 @@ const ROLES = [
   { role: "owner", match: /^\/producer\/dashboard(\/|$)/, email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" },
   {
     role: "consumer",
-    match: /^\/(my-orders|my-group-buys|settings|messages|favorites|cart)(\/|$)/,
+    // `c` is a business's joining link: its form shows only to someone signed in, and
+    // the code in the address is made up, so a line has to `pretend` its preview.
+    match: /^\/(my-orders|my-group-buys|settings|messages|favorites|cart|c)(\/|$)/,
     email: "demo-consumer@example.com",
     env: "DEMO_CONSUMER_PASSWORD",
   },
@@ -475,8 +479,9 @@ async function holdRequests(page, path) {
 // cannot be parsed fails the state here, not inside the page.
 // The reads the site sends as a POST: the buyer's order page keeps its token out
 // of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
-// nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
-const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote"]);
+// nothing (MEH-4857: a free-delivery sum no business on staging has), and what a joining
+// link opens (#8460: its code stays out of the address). A path here must only read.
+const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote", "/api/producer-claim/preview"]);
 async function answerRequests(page, { answer, header, json, always }) {
   const oneLine = JSON.stringify(JSON.parse(json));
   const asked = (url) => url.pathname === answer;

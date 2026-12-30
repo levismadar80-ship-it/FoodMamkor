@@ -37,6 +37,9 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
+const authMock = vi.hoisted(() => ({ user: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => authMock }));
+
 vi.mock("@/lib/errors", () => ({
   detailToMessage: (detail) => (typeof detail === "string" && detail ? detail : null),
 }));
@@ -117,6 +120,7 @@ beforeEach(() => {
   // MEH-2481: the card remembers a sent code in sessionStorage; every spec
   // starts with a clean tab.
   window.sessionStorage.clear();
+  authMock.user = null;
 });
 
 afterEach(() => {
@@ -580,5 +584,65 @@ describe("PhoneVerifyCard — after a send (MEH-4467)", () => {
     render(<PhoneVerifyCard />);
     await click(sendBtn());
     expect(codeInput()).toHaveFocus();
+  });
+});
+
+describe("PhoneVerifyCard — a number her account already proved (MEH-4467)", () => {
+  it("is verified by the tap itself: no code box, the success line, and the caller is told", async () => {
+    const onVerified = vi.fn();
+    apiMock.post.mockResolvedValue({ data: { detail: "הטלפון אומת בהצלחה", verified: true } });
+    await sendOk(onVerified);
+    expect(onVerified).toHaveBeenCalledTimes(1);
+    expect(toastMock.success).toHaveBeenCalledWith(T("success"));
+    expect(screen.queryByLabelText(T("code_label"))).toBeNull();
+    expect(storedSend()).toBeNull();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
+  const PHONE = "055-9937900";
+  const card = () => screen.queryByTestId("phone-verify-send");
+  const mount = async (props) => act(async () => void render(<PhoneVerifyCard phone={PHONE} {...props} />));
+
+  it("asks for nothing when this page knows it: no card that promises a code, no tap", async () => {
+    authMock.user = { phone: "0559937900", phone_verified: true };
+    const answer = deferred();
+    apiMock.post.mockReturnValue(answer.promise);
+    const onVerified = vi.fn();
+    await mount({ onVerified });
+    expect(card()).toBeNull();
+    await act(async () => answer.resolve({ data: { verified: true } }));
+    expect(apiMock.post.mock.calls).toEqual([[SEND_URL]]);
+    expect(onVerified).toHaveBeenCalledTimes(1);
+    expect(card()).toBeNull();
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("a failed check shows the usual card, with no error for a tap she never made", async () => {
+    authMock.user = { phone: PHONE, phone_verified: true };
+    apiMock.post.mockImplementation(reject(500));
+    await mount();
+    expect(sendBtn()).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("the server disagrees and sent a code: the card opens on the code box", async () => {
+    authMock.user = { phone: PHONE, phone_verified: true };
+    const onVerified = vi.fn();
+    await mount({ onVerified });
+    expect(codeInput()).toBeInTheDocument();
+    expect(storedSend()).not.toBeNull();
+    expect(onVerified).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["another number", { phone: "052-1234567", phone_verified: true }, {}],
+    ["her number, not proved yet", { phone: PHONE, phone_verified: false }, {}],
+    ["the shopper's own card", { phone: PHONE, phone_verified: true }, { variant: "user" }],
+  ])("%s: nothing is sent before the tap", async (_name, user, props) => {
+    authMock.user = user;
+    await mount(props);
+    expect(sendBtn()).toBeEnabled();
+    expect(apiMock.post).not.toHaveBeenCalled();
   });
 });

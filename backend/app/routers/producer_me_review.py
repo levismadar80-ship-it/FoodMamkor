@@ -55,6 +55,11 @@ from app.services.business_identity import (  # MEH-3884
 )
 from app.services.submission_gate import submission_missing_items
 from app.services.trust_tier import REQUESTABLE_BADGE_CODES, STANDALONE_CODES
+from app.services.user_phone_verify import (
+    account_phone_verified,
+    keep_proved_phone,
+)
+from app.utils.phone import canonical_il_msisdn
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -179,7 +184,13 @@ def send_phone_otp(
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
-        return {"detail": "הטלפון כבר מאומת"}
+        return {"detail": "הטלפון כבר מאומת", "verified": True}
+    # MEH-4467 (Sapir 30/12/2026): she already proved this number on her own
+    # account, with an order's code say. No second code: the tap is enough.
+    if account_phone_verified(user, canonical_il_msisdn(str(producer.phone))):
+        producer.phone_verified = True  # type: ignore[assignment]
+        db.commit()
+        return {"detail": "הטלפון אומת בהצלחה", "verified": True}
     # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
     # alone let one account send 432 WhatsApp messages a day. 429, as the shopper's own code
     # answers: the card shows a 429's sentence. A test number sends nothing.
@@ -301,6 +312,8 @@ def confirm_phone_otp(
     # request session's `commit` instead. If you add anything here that a rival
     # confirm can reach, re-read that test's docstring first.
     producer.phone_verified = True  # type: ignore[assignment]
+    # MEH-4467: she holds this number, so her own orders ask no second code.
+    keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
     db.commit()
     return {"detail": "הטלפון אומת בהצלחה"}
 

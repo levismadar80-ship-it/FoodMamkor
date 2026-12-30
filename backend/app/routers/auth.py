@@ -78,6 +78,7 @@ from app.services.business_push import end_push_elsewhere  # MEH-4650
 from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
+    reset_link_proves_address,
     verify_email_session,
 )
 from app.services.oauth_verifiers import (
@@ -932,6 +933,9 @@ async def reset_password(
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
     user_id = user.id  # read before the commit expires the row (MEH-4715)
+    await run_db_worker_for_session(
+        db, reset_link_proves_address, db, user, one_time_secret.token_hash(data.token)
+    )
     await _commit_and_refresh(db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
     # MEH-3591: the account's address hears about it, after the commit.
