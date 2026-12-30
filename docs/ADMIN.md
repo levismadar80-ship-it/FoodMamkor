@@ -420,7 +420,7 @@ npx playwright test             # E2E
 - **כל תור** נושא את המונה שלו (`admin/queues.js`): דיווחים `open_reports` ·
   כשרות `pending_kashrut_requests` · בקשות קטגוריה `pending_category_requests` ·
   שינוי שם `pending_name_change_requests` · סרטונים `pending_videos`
-  (`/admin/videos`, MEH-339) · צילומי המלצות `pending_testimonials`
+  (`/admin/videos`, MEH-339: רק סרטונים שנשלחו לפני 30/12/2026; סרטון חדש עולה מיד, עם שורה ב«כדאי לבדוק» במייל הבוקר) · צילומי המלצות `pending_testimonials`
   (בתי עסק עם צילום שממתין, MEH-4271) · הודעות שלא נמסרו
   `undelivered_whatsapp_7d` · חוויות `experiences_awaiting_review` · מתכונים
   `recipes_awaiting_review`. שני האחרונים סופרים רק `status == "pending"`
