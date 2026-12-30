@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Dialog from "@/components/ui/Dialog";
@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.stubGlobal("visualViewport", viewport);
   vi.stubGlobal("innerHeight", 645);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("a window while the phone's keyboard is open", () => {
   it("fills what is left in sight, and goes back when the keyboard closes", () => {

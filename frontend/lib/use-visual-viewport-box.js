@@ -61,7 +61,7 @@ export function useVisualViewportBox(active) {
 }
 
 /** The on-screen keyboard is never shorter than this; a toolbar is never taller. */
-const KEYBOARD_MIN_PX = 120;
+export const KEYBOARD_MIN_PX = 120;
 
 /**
  * Where a window stands while the phone's keyboard is open, null while it is
