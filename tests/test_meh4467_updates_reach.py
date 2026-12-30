@@ -691,6 +691,19 @@ def test_a_tap_stops_that_business_and_no_other(db, shop, sent, replies):
     assert sent == ["wa"]
 
 
+def test_a_tap_stops_both_accounts_of_one_phone(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    same_phone = _follower(db, producer, whatsapp=True)
+    same_phone.phone = f"+972{user.phone[1:]}"
+    someone_else = _follower(db, producer, whatsapp=True)
+    db.commit()
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    assert stop_from_tap(db, _stop_tap(user, payload)) == "stopped"
+    assert _row(db, same_phone, producer).one().whatsapp_opt_in is False
+    assert _row(db, someone_else, producer).one().whatsapp_opt_in is True
+
+
 def test_a_tap_from_another_phone_or_a_foreign_payload_stops_nothing(
     db, shop, sent, replies
 ):
@@ -749,3 +762,25 @@ def test_the_button_goes_out_only_once_it_is_live(db, shop, monkeypatch, live, n
     if live:
         alert_id = _row(db, user, producer).one().id
         assert template.payload == f"stop-updates:{alert_id}"
+        link, stop = template.to_components()[1:]
+        assert (link["sub_type"], link["index"]) == ("url", 0)
+        assert stop == {
+            "type": "button",
+            "sub_type": "quick_reply",
+            "index": 1,
+            "parameters": [{"type": "payload", "payload": template.payload}],
+        }
+
+
+def test_an_update_whose_first_line_is_only_emoji_still_goes_out(db, shop, monkeypatch):
+    producer, _ = shop
+    out = []
+    monkeypatch.setattr(
+        "app.routers.alerts.send_template",
+        lambda to, template, test_cause=False: out.append(template) or True,
+    )
+    _follower(db, producer, push=False, whatsapp=True)
+    post = ProducerPost(producer_id=producer.id, body="🍞🍞\nלחם שיפון")
+    fire_alerts(db, producer.id, "new_post", posts_svc._alert_content(producer, post))
+    (template,) = out
+    assert template.update_line == "עדכון חדש ממאפיית השבוע"

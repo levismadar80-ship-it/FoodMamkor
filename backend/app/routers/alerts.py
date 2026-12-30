@@ -643,10 +643,18 @@ def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
     if sender is None or sender != canonical_il_msisdn(alert.user.phone):
         return "wrong_phone"
     name = _sanitize_wa_param(str(alert.producer.name or ""))
-    # Both, or the browser would take over from WhatsApp (`_send_once`). What
-    # the person chose to hear about stays, for the day it is switched on again.
-    alert.whatsapp_opt_in = False  # type: ignore[assignment]
-    alert.push_subscription = null()  # type: ignore[assignment]
+    # Two accounts can share a phone; each would go on sending to it.
+    for row in db.query(FavoriteAlert).filter(
+        FavoriteAlert.producer_id == alert.producer_id,
+        FavoriteAlert.whatsapp_opt_in.is_(True) | (FavoriteAlert.id == alert.id),
+    ):
+        if canonical_il_msisdn(row.user.phone) != sender:
+            continue
+        # Both, or the browser would take over from WhatsApp (`_send_once`).
+        # What the person chose to hear about stays, for the day it is
+        # switched on again.
+        row.whatsapp_opt_in = False  # type: ignore[assignment]
+        row.push_subscription = null()  # type: ignore[assignment]
     db.commit()
     send_text(
         str(message.get("from")),
@@ -684,7 +692,10 @@ def _send_whatsapp_alert(
     # an empty Meta param is itself a 131008. Skip loudly rather than fire a
     # doomed template (which would only be generically logged by the transport).
     name = _sanitize_wa_param(producer_name)
-    update_line = _sanitize_wa_param(content.whatsapp_line or content.title)
+    # An update whose first line is only emoji still goes out, by its title.
+    update_line = _sanitize_wa_param(content.whatsapp_line or "") or _sanitize_wa_param(
+        content.title
+    )
     if not name or not update_line:
         log.warning(
             "whatsapp alert skipped — empty template param after sanitize "
