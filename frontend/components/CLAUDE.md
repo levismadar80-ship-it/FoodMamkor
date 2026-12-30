@@ -78,12 +78,10 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
-| Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
+| Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
-| The number of a real step (1, 2, 3) in a green circle; form parts filled in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
-| Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
-| A business's rating beside its name on an offer, or only how many reviews below three | `ui/BusinessRating.jsx` | — |
-| «More from this business» at the end of an event or a workshop | `offer-detail/MoreFromBusiness.jsx` | — |
+| A real step's number (1, 2, 3) in a green circle; form parts in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
+| Card rating «★ 4.8 (12)»; by a name: `ui/BusinessRating.jsx` | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
@@ -162,7 +160,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Admin line about another business with the same phone / email / site / social — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |
 | AI suggestion button + editable preview that hands text to a field (product description, review reply) | `AiTextSuggest.jsx` | — |
-| Offer page blocks (group buy, bag): pickup time under the title · «איפה ומתי» with the map · allergens · how it works | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` | `GroupBuyBagParity` |
+| Offer page blocks (group buy, bag): pickup time · «איפה ומתי» with the map · allergens · steps | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` · `offer-detail/MoreFromBusiness.jsx` | `GroupBuyBagParity` |
 
 **When none fits:** extend the owner with a prop before writing a sibling.
 Copying 8+ lines from another file fails `scripts/checks/clone-ratchet.sh`. A
