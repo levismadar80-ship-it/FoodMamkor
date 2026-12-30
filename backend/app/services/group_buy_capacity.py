@@ -29,7 +29,9 @@ from app.sentry import one_row
 from app.services import own_business  # MEH-3691
 from app.services.business_owner import owner_email
 from app.services.buyer_language import CustomerEmail
+from app.services.email import emails_owed_in
 from app.services.group_buy_notifications import (
+    notify_waitlist_place,
     send_late_joiner_to_producer,
     send_waitlist_place,
 )
@@ -307,25 +309,35 @@ def pass_on_missed_places(db: Session) -> int:
     no offer stands now, and only whoever was never offered a place. Once a
     day, with the pickup reminders. Returns how many were told."""
     offered_at, day_ago = GroupBuyWaitlist.offered_at, utc_now() - REOFFER_AFTER
-    groups = (
+    missed = (
         db.query(GroupBuyWaitlist.group_buy_id)
         .group_by(GroupBuyWaitlist.group_buy_id)
         .having(func.max(offered_at) < day_ago)
         .having(func.count(offered_at) < func.count())
-        .all()
     )
-    mails: list[Any] = []
-    for (gb_id,) in groups:
+    told = 0
+    for (gb_id,) in missed.all():
         with one_row(db, "group_buy_next_in_line", str(gb_id)):
             gb = db.query(GroupBuy).filter(GroupBuy.id == gb_id).with_for_update()
+            group = gb.populate_existing().one()
+            # Asked again under the lock: a leave, or this job in a second
+            # process, may have made an offer since.
+            if missed.filter(GroupBuyWaitlist.group_buy_id == gb_id).first() is None:
+                continue
             queued = BackgroundTasks()
-            offer_freed_place(db, gb.one(), queued, never_only=True)
+            found = offer_freed_place(db, group, queued, never_only=True)
+            with emails_owed_in(db):
+                mail: Any  # BackgroundTask types its arguments as object
+                for mail in queued.tasks:
+                    # Not send_waitlist_place, which hides a failure: here one
+                    # has to undo the stamp.
+                    to, title, group_id = mail.args
+                    is_test = mail.kwargs["test_cause"]
+                    notify_waitlist_place(to, title, group_id, test_cause=is_test)
             db.flush()
-            mails += queued.tasks
-    db.commit()  # stamped before the email, as every offer is
-    for mail in mails:
-        mail.func(*mail.args, **mail.kwargs)
-    return len(mails)
+            told += found
+    db.commit()
+    return told
 
 
 def tell_owner_of_late_join(

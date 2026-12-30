@@ -39,6 +39,7 @@ from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.date_rules import has_started
+from app.services.email import emails_owed_in
 from app.services.experience_interest import page_is_up
 from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
@@ -276,7 +277,7 @@ def pass_on_missed_offers(db: Session) -> int:
     (registration_reminders.py). Returns how many were offered a place."""
     never = Registration.waitlist_offered_at.is_(None)
     missed = Registration.waitlist_offered_at < utc_now() - OFFER_STANDS
-    offers: list[Offer] = []
+    told = 0
     model: Any
     for model, column in (
         (Event, Registration.event_id),
@@ -287,13 +288,16 @@ def pass_on_missed_offers(db: Session) -> int:
         for (item_id,) in ids:
             with one_row(db, "waitlist_next_in_line", str(item_id)):
                 item = db.query(model).filter(model.id == item_id).with_for_update()
-                found = offer_open_places(db, item.one(), never)
+                # An offer made since, by a cancel or by this job in a second
+                # process, is counted here, under the lock (_on_offer).
+                found = offer_open_places(db, item.populate_existing().one(), never)
+                with emails_owed_in(db):
+                    for to, message, url, test_cause in found:
+                        send_waitlist_offer(to, message, url, test_cause=test_cause)
                 db.flush()
-                offers += found
-    db.commit()  # stamped before the email, as every offer is
-    for to, message, url, test_cause in offers:
-        send_waitlist_offer(to, message, url, test_cause=test_cause)
-    return len(offers)
+                told += len(found)
+    db.commit()
+    return told
 
 
 def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None:

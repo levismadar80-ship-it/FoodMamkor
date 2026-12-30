@@ -27,9 +27,10 @@ from app.api_errors import detail_text
 @pytest.fixture
 def mail(monkeypatch):
     calls = []
-    monkeypatch.setattr(
-        capacity, "send_waitlist_place", lambda email, *a, **kw: calls.append(("place", email))
-    )
+    for name in ("send_waitlist_place", "notify_waitlist_place"):
+        monkeypatch.setattr(
+            capacity, name, lambda email, *a, **kw: calls.append(("place", email))
+        )
     monkeypatch.setattr(
         capacity,
         "send_late_joiner_to_producer",
