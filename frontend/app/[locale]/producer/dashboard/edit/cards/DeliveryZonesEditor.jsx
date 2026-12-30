@@ -201,7 +201,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       )}
       <ul className="space-y-3">
         {zones.map((z, i) => (
-          <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
+          <li key={z.key} className="rounded-sm border border-border bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
             <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
