@@ -57,8 +57,10 @@ class ProducerPost(Base):
     # morning job took it, before its messages (services/producer_posts.py).
     alert_due_at = Column(UtcDateTime, nullable=True)
     alert_taken_at = Column(UtcDateTime, nullable=True)
-    # True only when it is certain that nobody got its alert; else NULL.
-    alert_told_nobody = Column(Boolean, nullable=True)
+    # True only when it is certain that nobody got its alert; else FALSE.
+    alert_told_nobody = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     created_at = Column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
