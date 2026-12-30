@@ -281,7 +281,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.site.rows.orders.topic": { sha: "9768efca1d4a", noClaim: "a table heading" },
   "join.compare_page.site.rows.orders.other": { sha: "7e3232044103", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.site.rows.orders.ours": {
-    sha: "145e92852035",
+    sha: "be084f57364e",
     claims: [
       { says: "a product marked sold out cannot be ordered", check: "pytest:tests/test_meh3216_order_quote.py::test_below_the_minimum_and_a_gone_product_answer_as_the_order_route_does" },
       { says: "with the setting on, no hour on Shabbat is offered", check: "pytest:tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business" },
