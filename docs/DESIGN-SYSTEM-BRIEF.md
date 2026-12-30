@@ -54,10 +54,10 @@ existing classes — do not regenerate equivalents.
 
 These are the rules that prevent "AI slop." None are importable.
 
-- **ADR-019 — component state.** State = **opacity-on-cream + `fg-muted` only**.
-  **No new state-color tokens. No semantic green/amber/red state palette.**
-  (Validation red on `Input` is an *intentional* system signal per MEH-602 —
-  don't "fix" it and don't extend the pattern elsewhere.)
+- **ADR-019 — component state.** De-emphasis (disabled, loading, vacation) =
+  **opacity-on-cream + `fg-muted`**. Status has tokens: `error` for error text
+  (ADR-026), `danger-*` and `warning-*` for surfaces, borders and buttons
+  (ADR-038); success is `primary`. No other state colour without an ADR.
 - **ADR-013 — icons.** **Phosphor exclusively** for functional UI (tier 1).
   **Lucide is FORBIDDEN.** Category glyphs = hand-drawn SVG (tier 2); editorial =
   custom illustration (tier 3). Never swap in another icon set.
@@ -68,7 +68,7 @@ These are the rules that prevent "AI slop." None are importable.
   every UI surface**.
 - **ADR-018 — hero.** Direction A is canonical. Direction B = campaign-only with
   3 preconditions (see ADR-018). Default to A.
-- **Color discipline.** Background is warm cream `#FBF8F2` — **NEVER pure white.**
+- **Color discipline.** Background `#FBF8F2`, warm cream — **NEVER pure white.**
   Text is `#1C1A17` (not `#000` / `#1a1a1a`).
 - **No emoji** on any surface, WhatsApp, share strings and email included
   (`docs/BRAND.md` §3).
@@ -83,9 +83,6 @@ These are the rules that prevent "AI slop." None are importable.
   centering idiom, `/map` geographic positions.
 - Hebrew is **always upright**. Cormorant *italic* is reserved for Latin/numerals
   — never Hebrew.
-- FRL-900 under negative letter-spacing produces a serif artifact at cream→gold
-  color seams (reads as a geresh to Hebrew readers). Fix:
-  `margin-inline-start: 0.14em` on the accent word.
 
 ---
 
