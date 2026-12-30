@@ -440,7 +440,7 @@ export default function ProductsSection({
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body, copy ? { params: { copy_of: copy.of.id } } : undefined);
+      const r = await api.post("/producers/me/products", body, ...(copy ? [{ params: { copy_of: copy.of.id } }] : []));
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
       closeAdd(EMPTY_PRODUCT);
