@@ -8,13 +8,24 @@ History:  MEH-4467 (creation).
 """
 
 import logging
+import re
 from unittest.mock import MagicMock, patch
 
 import pytest
-from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    create_engine,
+)
 from sqlalchemy.orm import Session
 
 from app.database import Base
+from app.models.utc_datetime import UtcDateTime
 from app.services import people_count_alert as pca
 
 ADMIN = "admin@example.com"
@@ -53,7 +64,7 @@ def test_one_person_in_three_places_is_one():
     )
 
 
-def test_a_link_found_late_still_joins_two_people():
+def test_a_phone_seen_before_its_email_is_one_person():
     assert (
         _people(
             {
@@ -63,6 +74,20 @@ def test_a_link_found_late_still_joins_two_people():
             }
         )
         == 1
+    )
+
+
+def test_two_emails_with_one_phone_are_two_people():
+    assert (
+        _people(
+            {
+                "users": [
+                    {"email": "dana@example.com", "phone": "0501234567"},
+                    {"email": "noa@example.com", "phone": "0501234567"},
+                ]
+            }
+        )
+        == 2
     )
 
 
@@ -99,7 +124,61 @@ def test_the_real_tables_are_read_by_name():
         "registrations.phone",
         "producers.contact_email",
     } <= found
-    assert not {name for name in found if name.endswith(("_hash", "verified", "token"))}
+
+
+#: Text columns that sound like a contact and hold no email or phone.
+NOT_A_CONTACT = {
+    "email_events.recipient_domain",
+    "email_events.resend_email_id",
+    "email_log.recipient_domain",
+    "email_log.recipient_hash",
+    "email_log.resend_email_id",
+    "experiences.address",
+    "producer_locations.address",
+    "producers.address",
+    "producers.email_opt_outs",
+    "producers.secondary_phone_label",
+    "producers.whatsapp_group",
+    "product_order_no_show_tombstones.phone_hash",
+    "product_order_repeats.delivery_address",
+    "product_orders.delivery_address",
+    "product_orders.gift_recipient_name",
+    "rescue_no_show_tombstones.email_hash",
+    "users.email_verify_token",
+}
+
+
+def test_a_column_that_sounds_like_a_contact_is_counted_or_named_here():
+    """A new contact column under another name fails here, instead of being left
+    out of the count without a word."""
+    sounds = re.compile("email|phone|whatsapp|address|recipient|msisdn|mobile")
+    counted = set(pca.contact_columns(Base.metadata))
+    left_out = {
+        f"{table.name}.{column.name}"
+        for table in Base.metadata.sorted_tables
+        for column in table.columns
+        if sounds.search(column.name)
+        and column not in counted
+        and not isinstance(column.type, (Boolean, DateTime, Integer, UtcDateTime))
+    }
+    assert left_out == NOT_A_CONTACT
+
+
+def test_every_real_contact_column_can_be_read():
+    engine = create_engine("sqlite://")
+    copy = MetaData()
+    tables: dict[str, list[str]] = {}
+    for column in pca.contact_columns(Base.metadata):
+        tables.setdefault(column.table.name, []).append(column.name)
+    for name, columns in tables.items():
+        Table(name, copy, *(Column(c, String) for c in columns))
+    copy.create_all(engine)
+    with Session(engine) as db:
+        db.execute(
+            copy.tables["producer_order_destinations"].insert(),
+            [{"address": "orders@example.com"}, {"address": "972501234567"}],
+        )
+        assert pca.count_people(db) == 2
 
 
 @pytest.fixture
@@ -136,6 +215,16 @@ def test_a_failed_count_says_only_what_kind_of_failure(outside, monkeypatch, cap
     assert ops.call_args.args[3] == {"error": "ValueError"}
     assert "dana@example.com" not in caplog.text + repr(ops.call_args)
     send.assert_not_called()
+
+
+def test_a_failed_count_is_emailed_when_sentry_did_not_take_it(outside, monkeypatch):
+    send, ops = outside
+    ops.return_value = False
+    monkeypatch.setattr(pca, "count_people", MagicMock(side_effect=ValueError("dana")))
+    assert pca.check_people_count() is None
+    assert send.call_args.args[0] == ADMIN
+    assert "ValueError" in send.call_args.args[2]
+    assert "dana" not in repr(send.call_args)
 
 
 @pytest.mark.parametrize("production", [True, False])
