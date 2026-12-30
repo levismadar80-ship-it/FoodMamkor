@@ -159,6 +159,10 @@ describe("HomeFeaturedProducts layout (30/12/2026, Sapir)", () => {
     expect(screen.getByTestId("home-featured-products").className).not.toMatch(/grid-cols/);
     const rows = screen.getAllByTestId("home-featured-product");
     expect(rows).toHaveLength(n);
-    for (const row of rows) expect(row.firstElementChild).toHaveAttribute("data-testid", "product-thumb");
+    rows.forEach((row, index) => {
+      const photo = within(row).getByTestId("product-thumb");
+      const name = within(row).getByText(["a", "b", "c"][index], { exact: false });
+      expect(photo.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 });

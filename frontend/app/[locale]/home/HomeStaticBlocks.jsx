@@ -207,7 +207,7 @@ export function HomeFeaturedProducer({ featured }) {
       {/* The same edges as the grid above and the map below. */}
       <div className="max-w-7xl mx-auto md:px-4">
         <SectionHeading className="mb-4 md:mb-7 px-4 md:px-0">{t("eyebrow")}</SectionHeading>
-        <FadeInSection className="grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-background-alt text-text md:min-h-[520px] md:rounded-2xl">
+        <FadeInSection data-testid="home-featured-block" className="grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-background-alt text-text md:min-h-[520px] md:rounded-2xl">
           {/* From md the photo fills the panel's height, however long the text. */}
           <div className="relative aspect-[4/3] md:aspect-auto md:col-span-6 lg:col-span-7">
             {photo && !photoFailed ? (

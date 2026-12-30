@@ -46,7 +46,7 @@ vi.mock("framer-motion", () => ({
   },
 }));
 vi.mock("@/components/FadeInSection", () => ({
-  default: ({ children, className }) => <div className={className}>{children}</div>,
+  default: ({ children, className, "data-testid": testId }) => <div className={className} data-testid={testId}>{children}</div>,
 }));
 vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a href="#">{children}</a> }));
 vi.mock("@/hooks/useScrollAffordance", () => ({
@@ -78,8 +78,8 @@ describe("MEH-2441 — featured business, photo and sand panel", () => {
     const section = screen.getByTestId("home-featured");
     expect(section.tagName).toBe("SECTION");
     expect(section.className).not.toMatch(/(^|\s)bg-/);
-    const panel = section.querySelector(".bg-background-alt");
-    expect(classes(panel)).toContain("text-text");
+    const panel = screen.getByTestId("home-featured-block");
+    expect(classes(panel)).toEqual(expect.arrayContaining(["bg-background-alt", "text-text"]));
     // One block: the photo and the text are both inside it.
     expect(panel).toContainElement(screen.getByRole("img", { name: FEATURED.name }));
     expect(panel).toContainElement(screen.getByText(FEATURED.quote));
