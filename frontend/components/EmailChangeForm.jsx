@@ -38,9 +38,11 @@ import RequiredNote from "@/components/ui/RequiredNote";
 // the fields and the button name it with the HTML `form` attribute.
 const FORM_ID = "email-change-form";
 
-/** @param {{ children?: import("react").ReactNode }} props `children`: the
- *  address as it is now. «שינוי» stands on its line, and goes under a long one. */
-export default function EmailChangeForm({ children }) {
+/** @param {{ children?: import("react").ReactNode, onOpenChange?: (open: boolean) => void }} props
+ *  `children`: the address as it is now. «שינוי» stands on its line, and goes
+ *  under a long one. `onOpenChange`: the page steps its own save button back
+ *  while this form is open, so one filled button shows. */
+export default function EmailChangeForm({ children, onOpenChange }) {
   const t = useTranslations("settings.profile.email_change");
   const tShort = useTranslations("choice_disclosure");
   const tPw = useTranslations("settings.security.password");
@@ -57,6 +59,7 @@ export default function EmailChangeForm({ children }) {
   const [error, setError] = useState(/** @type {string|null} */ (null));
   const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
   const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const openRef = useRef(/** @type {HTMLDivElement|null} */ (null));
   const pendingFocus = useRef(/** @type {"email"|"button"|null} */ (null));
   // The bounce banner links to #email-change: open the form in place, as
   // Shopify's «Update» beside the email does, instead of a second click.
@@ -73,6 +76,7 @@ export default function EmailChangeForm({ children }) {
     globalThis.addEventListener("hashchange", fromHash);
     return () => globalThis.removeEventListener("hashchange", fromHash);
   }, []);
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   // Focus follows the form: the new-address field when it opens, the open
   // button when it closes after a save (the submit button is gone by then).
   useEffect(() => {
@@ -81,7 +85,9 @@ export default function EmailChangeForm({ children }) {
     const target = pendingFocus.current;
     if (target === "email" && open && emailRef.current) {
       pendingFocus.current = null;
-      emailRef.current.scrollIntoView?.({ block: "center" });
+      // The whole form with its buttons, and no further: centring the first
+      // field pushed the page's heading out of the screen.
+      openRef.current?.scrollIntoView?.({ block: "nearest" });
       emailRef.current.focus();
     } else if (target === "button" && !open) {
       pendingFocus.current = null;
@@ -157,7 +163,7 @@ export default function EmailChangeForm({ children }) {
   }
 
   return (
-    <div id="email-change" className="space-y-3" data-testid="email-change">
+    <div ref={openRef} id="email-change" className="scroll-mt-24 space-y-3" data-testid="email-change">
       {children}
       {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
       <RequiredNote />

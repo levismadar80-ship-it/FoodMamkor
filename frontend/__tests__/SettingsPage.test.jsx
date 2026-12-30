@@ -563,6 +563,20 @@ describe("Changing the email from inside the profile form", () => {
     expect(document.querySelector("input[type=email]")).toBeNull();
   });
 
+  it("shows one filled button: the profile's save waits while the address form is open", () => {
+    paramsRef.current = new URLSearchParams("");
+    userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
+    render(<SettingsPage />);
+    const profileForm = () => /** @type {HTMLElement} */ (document.getElementById("profile-phone")?.closest("form"));
+    const profileSave = () => [...profileForm().querySelectorAll("button[type=submit]")].filter((b) => !b.hasAttribute("form"));
+    expect(profileSave()).toHaveLength(1);
+    fireEvent.click(within(screen.getByTestId("email-change")).getByRole("button"));
+    expect(profileSave()).toHaveLength(0);
+    // Something else was changed too: its save comes back, not to lose the change.
+    fireEvent.change(/** @type {HTMLElement} */ (document.getElementById("profile-name")), { target: { value: "דנה כהן" } });
+    expect(profileSave()).toHaveLength(1);
+  });
+
   it("sends only the email change: a form in a form reloads the page in a real browser and sends nothing", async () => {
     paramsRef.current = new URLSearchParams("");
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };

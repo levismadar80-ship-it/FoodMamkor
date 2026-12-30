@@ -218,6 +218,7 @@ export function ProfileTab() {
   const [phoneTouched, setPhoneTouched] = useState(
     () => !!(user.phone || "").trim() && !validateIsraeliPhone(user.phone),
   );
+  const [emailOpen, setEmailOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
@@ -370,7 +371,7 @@ export function ProfileTab() {
               </p>
             </>
           ) : (
-            <EmailChangeForm>{emailNow}</EmailChangeForm>
+            <EmailChangeForm onOpenChange={setEmailOpen}>{emailNow}</EmailChangeForm>
           )}
         </div>
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
@@ -409,13 +410,17 @@ export function ProfileTab() {
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <Button
-          type="submit"
-          disabled={!canSave || saving}
-          variant="primary" size="lg" className="w-full sm:w-auto"
-        >
-          {saving ? tCommon("saving") : tCommon("save_cta")}
-        </Button>
+        {/* One filled button at a time: while the address form is open its save
+            is the main one. This one waits until there is something to save. */}
+        {(!emailOpen || dirty) && (
+          <Button
+            type="submit"
+            disabled={!canSave || saving}
+            variant={emailOpen ? "outlined" : "primary"} size="lg" className="w-full sm:w-auto"
+          >
+            {saving ? tCommon("saving") : tCommon("save_cta")}
+          </Button>
+        )}
       </form>
     </section>
   );
