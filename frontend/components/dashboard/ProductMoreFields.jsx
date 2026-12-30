@@ -109,8 +109,9 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
           <ProductSeasonField idPrefix={idPrefix} form={form} set={set} />
+          {/* A copy («שכפול») has options to come and no list of them here (no children). */}
           {variants?.length
-            ? <p className="text-xs text-fg-muted" data-testid="product-cost-by-option">{tForm("cost_by_option")}</p>
+            ? children && <p className="text-xs text-fg-muted" data-testid="product-cost-by-option">{tForm("cost_by_option")}</p>
             : <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />}
           {saleProduct && onSaleSaved && (
             <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved} sharePage={sharePage}
