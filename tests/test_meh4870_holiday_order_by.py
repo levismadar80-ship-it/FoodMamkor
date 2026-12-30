@@ -23,6 +23,8 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.services.holiday_order_by import SHOW_DAYS_BEFORE, holiday_order_by
+from app.services.product_order_clock import rest_end_if_inside
+from app.utils.clock import ISRAEL_TZ
 
 from tests.conftest import add_main_address, make_producer
 
@@ -167,6 +169,25 @@ def test_site_orders_count_the_notice_from_the_last_slot(db):
     assert _entry(db, producer) == {
         "open_until": datetime(2027, 1, 21, 9, 0, tzinfo=UTC)
     }
+
+
+def test_an_observant_business_closes_when_shabbat_begins(db):
+    """Refs MEH-4069: Sunday's notice of a day lands on Shabbat, when the order
+    route refuses, so the last moment to order is Friday before it."""
+    holiday = date(2027, 1, 19)  # Tuesday
+    now = datetime(2027, 1, 12, 8, 0, tzinfo=UTC)
+    plain = _site_business(db, weekday=SUN, lead_time_hours=24)
+    observant = _site_business(
+        db, weekday=SUN, lead_time_hours=24, shabbat_observant=True
+    )
+    # Last slot Sunday 17/1 11:00 Israel; a day before it is Shabbat 11:00.
+    assert _entry(db, plain, now, holiday)["open_until"] == datetime(
+        2027, 1, 16, 9, 0, tzinfo=UTC
+    )
+    until = _entry(db, observant, now, holiday)["open_until"]
+    assert until.astimezone(ISRAEL_TZ).date() == date(2027, 1, 15)
+    assert not rest_end_if_inside(until - timedelta(seconds=1))
+    assert rest_end_if_inside(until)
 
 
 def test_site_orders_with_an_earlier_stated_cutoff(db):
