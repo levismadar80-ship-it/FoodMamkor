@@ -83,6 +83,37 @@
   }
 }
 
+/* The fill of buttonLook("contact"): green over the card's own ground, so it is
+   opaque by day and by night. At night less green, because the words are light
+   there: 35% left them at 4.4:1, and over fixed white they were at 1.4:1. */
+.contact-fill {
+  --contact-rest: 35%;
+  --contact-hover: 48%;
+  --contact-press: 56%;
+  --contact-green: var(--contact-rest);
+  background-color: color-mix(in srgb, theme("colors.green-300") var(--contact-green), theme("colors.surface"));
+}
+@media (hover: hover) {
+  .contact-fill:hover {
+    --contact-green: var(--contact-hover);
+  }
+}
+.contact-fill:active {
+  --contact-green: var(--contact-press);
+}
+:root[data-theme="dark"] .contact-fill {
+  --contact-rest: 18%;
+  --contact-hover: 24%;
+  --contact-press: 30%;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .contact-fill {
+    --contact-rest: 18%;
+    --contact-hover: 24%;
+    --contact-press: 30%;
+  }
+}
+
 /* A category's own colour on its glyph. The colours are picked for cream and
    white and stood at 2.1 to 3.5:1 on the night ground, so each has a lighter
    night value of the same hue (lib/category-ink.js sets the variable). */
