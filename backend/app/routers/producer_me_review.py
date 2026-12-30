@@ -360,10 +360,10 @@ def request_kashrut_badge(
             ),
         )
 
-    from app.services.image_ownership import assert_own_upload  # MEH-3247
+    from app.services.image_ownership import assert_own_certificate  # MEH-3247
 
     # Evidence we hold: a photo on another host could change after approval.
-    assert_own_upload(user, body.cert_url)
+    assert_own_certificate(user, body.cert_url)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
