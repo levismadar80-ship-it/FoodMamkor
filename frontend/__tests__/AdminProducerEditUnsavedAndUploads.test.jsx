@@ -33,7 +33,7 @@ const P = he.dashboard.producer;
 const PRODUCER = {
   name: "סנדרה",
   city: "חיפה",
-  phone: "0522518862",
+  phone: "0501234563",
   has_physical_location: true,
   offers_delivery: true,
   delivery_nationwide: false,
