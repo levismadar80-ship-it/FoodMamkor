@@ -8,8 +8,8 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }), usePathname: () => "/" }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, prefetch: _prefetch, ...rest }) => <a {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/",
 }));
