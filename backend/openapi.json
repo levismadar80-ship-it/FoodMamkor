@@ -66160,7 +66160,7 @@
         ]
       },
       "put": {
-        "description": "The owner's new link waits for the admin; the live one stays meanwhile.",
+        "description": "The owner's link is on the page at once and replaces the one there.",
         "operationId": "set_my_video_producers_me_video_put",
         "requestBody": {
           "content": {
