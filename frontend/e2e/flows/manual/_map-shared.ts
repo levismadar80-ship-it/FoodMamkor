@@ -541,7 +541,10 @@ async function revealMarkerAboveSheet(page: Page, shell: Locator, marker: Locato
     const sheetTop = (await box(bottomSheet(shell))).y;
     const c = await box(mapCanvas(shell));
     const x = c.x + c.width / 2;
-    const y0 = sheetTop - 12; // on the canvas, just above the sheet's edge
+    // On the canvas, just above the sheet's edge and above the map credits that
+    // ride it: Leaflet lets no drag start on a control, so a press on the
+    // credits line left the map where it was (WebKit iPhone 13, 29/12).
+    const y0 = Math.min(sheetTop, (await box(attribution(shell))).y) - 12;
     // Lift the pin's bottom 48px clear of the sheet, never past the canvas top.
     // Always upward: a pin covered by something ABOVE the sheet (a top pill) is
     // not this helper's case, and the named expect below reports it.
