@@ -230,16 +230,7 @@ jobs:
       - name: Print the pictures, small
         if: always()
         working-directory: frontend # sharp comes with Next
-        run: |
-          node -e '
-            const sharp = require("sharp"), fs = require("node:fs");
-            (async () => {
-              for (const phone of fs.readdirSync("../phones-out"))
-                for (const f of fs.readdirSync(`../phones-out/${phone}`).filter((n) => n.endsWith(".png"))) {
-                  const small = await sharp(`../phones-out/${phone}/${f}`).resize(390).jpeg({ quality: 60 }).toBuffer();
-                  console.log(`@@PIC ${phone}/${f.replace("png", "jpg")}\n${small.toString("base64").replace(/.{3000}/g, "$&\n")}\n@@END`);
-                }
-            })();'
+        run: node ../scripts/phones/print-pictures.mjs ../phones-out
 
       - name: Upload the pictures
         if: always()

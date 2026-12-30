@@ -265,10 +265,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     thread runs it. Either way the check gets its row in
     `docs/ops/recurring-checks.md` in the same PR, and a check that is not
     there does not exist. A one-shot reminder for a thread's own follow-up
-    (`send_later`) is allowed. One exception (Sapir 30/12): the 06:43 task that
-    fixes a red nightly run. No hook blocks it. The weekly maintenance run
-    checks `recurring-checks.md` against `.github/workflows/` only; other jobs
-    are matched to their rows by the rule-5a reviewer.
+    (`send_later`) is allowed. Exception (Sapir): the 06:43 fixer of red
+    nights. No hook blocks it. The weekly maintenance run checks
+    `recurring-checks.md` against `.github/workflows/` only; the rule-5a
+    reviewer matches the others.
 
 ---
 
