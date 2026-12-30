@@ -50,7 +50,6 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const WRONG_PASSWORD = 403;
 
@@ -327,7 +326,6 @@ export function ProfileTab() {
       </div>
 
       <form onSubmit={handleSubmit} data-chat-hide="" className="space-y-4">
-        <RequiredNote />
         {/* MEH-1145 Wave E3: plain labeled field → ui/Input (canon; text-align
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
@@ -575,7 +573,6 @@ function PasswordChangeCard({ isOAuth, provider }) {
       </div>
 
       {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
-        <RequiredNote />
         {/* Current password */}
         <PasswordField
           id="sec-current"

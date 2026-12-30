@@ -35,7 +35,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -86,7 +85,6 @@ function DetailsForm({ details, onSaved, onCancel }) {
 
   return (
     <form onSubmit={save} noValidate data-testid="billing-receipt-form" className="space-y-4">
-      <RequiredNote />
       <p className="text-text">{t("intro")}</p>
       <Input
         id={NAME_ID}

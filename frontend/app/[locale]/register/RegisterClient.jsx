@@ -34,7 +34,6 @@ import Button from "@/components/ui/Button";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
 import { splitLocale } from "@/i18n/languages";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /**
  * Module:   RegisterClient
@@ -409,7 +408,6 @@ function RegisterPageBody() {
         {/* MEH-2623: noValidate — the inline Hebrew messages replace the
             browser's bubble; `required` stays on the inputs for a11y. */}
         <form onSubmit={handleSubmit} noValidate data-testid="register-form" className="space-y-4">
-          <RequiredNote />
           {/* MEH-1128 D2: name + email adopt ui/Input. text-end on the ltr email
               = right (its own end), preserving the old physical text-right.
               MEH-1919: NEITHER field passes ui/Input's D1 success props. Per

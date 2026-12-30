@@ -76,7 +76,6 @@ import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
 
 
@@ -747,7 +746,6 @@ export default function ProductsSection({
               noValidate
               className="border border-border rounded-md p-4 space-y-5 bg-green-50"
             >
-              <RequiredNote />
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
@@ -986,7 +984,6 @@ export default function ProductsSection({
 
       {adding && (
         <form key={copy.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
-          <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
             <Pressable type="button" onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">

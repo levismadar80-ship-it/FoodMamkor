@@ -29,7 +29,6 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -202,7 +201,6 @@ export default function ContactClient() {
           </div>
 
           <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
-            <RequiredNote />
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input

@@ -1234,7 +1234,6 @@
   "common": {
     "add_to_google_calendar": "Add to Google Calendar",
     "add_to_iphone_calendar": "Add to iPhone calendar",
-    "required_note": "Required field",
     "optional_suffix": "(optional)",
     "undo": "Undo",
     "back": "Back",

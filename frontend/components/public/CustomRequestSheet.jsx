@@ -52,7 +52,6 @@ import { useNow } from "@/lib/use-israel-today";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const UNPROCESSABLE = 422;
 
@@ -154,7 +153,6 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
       </div>
       {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three titled parts in the
           order she thinks of them: what, when and how, then who. */}
-      <RequiredNote className="mb-3" />
       <div className="space-y-6">
         <FormPart title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />

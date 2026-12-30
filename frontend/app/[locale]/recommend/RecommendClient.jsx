@@ -57,7 +57,6 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -277,7 +276,6 @@ export default function RecommendClient() {
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
           <form onSubmit={handleSubmit} noValidate data-testid="recommend-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
             <Input
               id="recommend-name"
               label={t("field_name_label")}

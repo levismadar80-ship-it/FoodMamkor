@@ -60,7 +60,6 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
-import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
@@ -191,7 +190,6 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   return (
     <form onSubmit={isPreview ? holdForm : submit} noValidate className="space-y-3" data-testid="registration-form">
-      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}

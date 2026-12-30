@@ -458,8 +458,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
-  // required_note: the line at the top of any form with a red star (RequiredNote).
-  common: ["aria.close", "breadcrumb", "optional_suffix", "required_note", "skeleton"],
+  common: ["aria.close", "breadcrumb", "optional_suffix", "skeleton"],
   // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
   // every business card, so on almost every page. ~1 KB of raw JSON.
   favorites: ["button", "guest"],

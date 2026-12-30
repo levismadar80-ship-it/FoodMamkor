@@ -2084,11 +2084,10 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
-**The star is explained once per form.** A form with more than one field and a
-star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
-gets no line, and neither does a staff-only admin screen or a form whose only
-star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
-lists them, with the reason.
+**No line explains the star** (Sapir, 30/12/2026). «* שדה חובה» above a form
+looked like the name of a missing field, twice on one screen in /settings. Each
+field says it itself: the star, or «(לא חובה)». A screen reader hears
+«required» on the field.
 
 **In a form with a star, a field that may be left empty says so** (26/12):
 `ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`

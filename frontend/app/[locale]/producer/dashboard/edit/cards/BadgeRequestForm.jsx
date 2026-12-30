@@ -27,7 +27,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -214,7 +213,6 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
 
   return (
     <div className="space-y-3 border-t border-border pt-4">
-      <RequiredNote />
       <Select
         tone="tinted"
         label={text.select}

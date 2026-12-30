@@ -64,7 +64,6 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const DEFAULTS = {
   title: "",
@@ -343,7 +342,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        <RequiredNote />
         <FormSection title={tForm("sections.what")}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <Input
