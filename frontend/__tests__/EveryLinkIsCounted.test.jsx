@@ -65,7 +65,7 @@ describe("the source", () => {
 
   // file → why its phone or WhatsApp link is not a customer contacting a business
   const OTHER_LINKS = {
-    "components/rescue/ShareCodeButton.jsx": "she sends the pickup code to someone she knows",
+    "components/ui/ShareCodeButton.jsx": "she sends the pickup code to someone she knows",
     "components/ShareMessageActions.jsx": "sharing a ready message",
     "components/join/PresenceActions.jsx": "sharing her own score",
     "app/[locale]/order/handover/HandoverListClient.jsx": "who hands the orders over calls the customers",

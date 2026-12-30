@@ -1,10 +1,10 @@
 """MEH-2894 — every backend route and every business tool has a row in the
-action map (docs/release/action-map.md).
+action map.
 
-The map is a generated REPORT (Sapir 10/11, option ג): nothing here compares
-its cells or its `file:line` citations with the code — those are information
-and drift until the next `python scripts/release/action_map.py --write`.
-What IS guarded is completeness, matched by identity and never by line:
+The map is a generated REPORT (Sapir 10/11, option ג), built here and not
+committed: the copy in the repo changed in nearly every PR, and was the most
+common conflict between two of them (MEH-4467, 30/12). Nothing here judges its
+cells or its `file:line` citations. What IS guarded is completeness, matched by identity and never by line:
 
   - a route the app serves  → a row with the same METHOD, path and handler
     (`module.function`) in the «API routes» table or the allowlisted
@@ -15,7 +15,7 @@ Runs where pytest runs (backend PRs and the pre-release full run). No
 database: the app is imported, never connected to; the repo conftest's DB
 fixtures are not used by these tests.
 
-Fix when red: `PYTHONPATH=backend:. python scripts/release/action_map.py --write`.
+Fix when red: the generator skipped that route or tool (scripts/release/_action_map_p0*.py).
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import importlib.util
 import os
 import re
 import sys
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,8 +39,12 @@ am = importlib.util.module_from_spec(_SPEC)
 sys.modules["action_map"] = am  # dataclasses resolve their module by name
 _SPEC.loader.exec_module(am)
 
-DOC = ROOT / "docs" / "release" / "action-map.md"
-FIX = "run: PYTHONPATH=backend:. python scripts/release/action_map.py --write"
+FIX = "scripts/release/action_map.py left them out of the report"
+
+
+@cache
+def _report() -> str:
+    return am.render(am.generate())
 
 
 def _cells(line: str) -> list[str]:
@@ -48,7 +53,7 @@ def _cells(line: str) -> list[str]:
 
 def _doc_route_rows(doc: str) -> set[tuple[str, str, str]]:
     """(METHODS, path, module.function) of every row of the two route tables,
-    read straight from the committed report — not through the generator."""
+    read from the written report, not from the generator's own lists."""
     rows, inside = set(), False
     for line in doc.splitlines():
         if line.startswith("## "):
@@ -93,11 +98,11 @@ def test_every_backend_route_has_a_row():
     }
     collected = {(m, p) for ms, p, _ in app_routes for m in ms.split(",")}
     assert len(app_routes) > 200 and schema <= collected
-    doc = DOC.read_text(encoding="utf-8")
+    doc = _report()
     assert len(_doc_route_rows(doc)) > 200, "the report's route tables did not parse"
 
     missing = missing_route_rows(app_routes, doc)
-    assert not missing, f"routes with no row in {DOC.name} — {FIX}:\n" + "\n".join(
+    assert not missing, f"routes with no row: {FIX}:\n" + "\n".join(
         f"  {m} {p} ({h})" for m, p, h in sorted(missing, key=lambda x: (x[1], x[0]))
     )
 
@@ -122,14 +127,14 @@ def test_every_business_tool_has_a_row():
     assert len(registry) > 40, "the registry reading found too few tools"
     assert registry == {t.id for t in am.parse_business_features(text)}
 
-    missing = registry - _doc_tool_ids(DOC.read_text(encoding="utf-8"))
-    assert not missing, f"tools with no row in {DOC.name} — {FIX}: {sorted(missing)}"
+    missing = registry - _doc_tool_ids(_report())
+    assert not missing, f"tools with no row: {FIX}: {sorted(missing)}"
 
 
 def test_the_guard_reports_a_route_without_a_row():
     """The guard itself can fail: a route the report has never heard of — or
     one whose handler was renamed — is reported, by identity, not by line."""
-    doc = DOC.read_text(encoding="utf-8")
+    doc = _report()
     real = next(iter(sorted(_doc_route_rows(doc))))
     new = ("POST", "/zz-never-in-the-report", "zz.handler")
     renamed = (real[0], real[1], real[2] + "_renamed")
