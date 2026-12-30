@@ -1041,9 +1041,9 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     await renderWizard();
     await fillAccountToDetails();
     fireEvent.change(ph("producer_name"), { target: { value: "העסק שלי" } });
-    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    fireEvent.change(ph("phone"), { target: { value: "0501234561" } });
     expect(sessionStorage.getItem(CONTACT_KEY), "never the password").not.toContain("Abcdefgh1234");
-    expect(localStorage.getItem(DRAFT_KEY), "the 7-day draft still holds no phone").not.toContain("0546077823");
+    expect(localStorage.getItem(DRAFT_KEY), "the 7-day draft still holds no phone").not.toContain("0501234561");
 
     await reload();
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
@@ -1053,7 +1053,7 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
-    expect(ph("phone").value).toBe("0546077823");
+    expect(ph("phone").value).toBe("0501234561");
     expect(ph("producer_name").value).toBe("העסק שלי");
   });
 
@@ -1061,18 +1061,18 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     localStorage.setItem("token", "tok-123");
     authState.user = { role: "user" };
     await renderWizard();
-    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    fireEvent.change(ph("phone"), { target: { value: "0501234561" } });
 
     await reload();
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
-    expect(ph("phone").value).toBe("0546077823");
+    expect(ph("phone").value).toBe("0501234561");
   });
 
   it("«לא» drops the contact details as well as the draft", async () => {
     await renderWizard();
     await fillAccountToDetails();
-    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
-    expect(sessionStorage.getItem(CONTACT_KEY)).toContain("0546077823");
+    fireEvent.change(ph("phone"), { target: { value: "0501234561" } });
+    expect(sessionStorage.getItem(CONTACT_KEY)).toContain("0501234561");
 
     await reload();
     fireEvent.click(await screen.findByTestId("register-draft-dismiss"));
@@ -1083,7 +1083,7 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
   it("a tampered tab value can only ever fill the three contact fields", async () => {
     sessionStorage.setItem(
       CONTACT_KEY,
-      JSON.stringify({ phone: "0546077823", password: "leak", producer_name: "זר" }),
+      JSON.stringify({ phone: "0501234561", password: "leak", producer_name: "זר" }),
     );
     await renderWizard();
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
@@ -1094,7 +1094,7 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
     expect(ph("producer_name").value).toBe("");
-    expect(ph("phone").value).toBe("0546077823");
+    expect(ph("phone").value).toBe("0501234561");
   });
 
   it("signed in with a phone on the account: the field starts with it, and what she types wins", async () => {
@@ -1102,8 +1102,8 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     authState.user = { role: "user", phone: "0521112233" };
     await renderWizard();
     expect(ph("phone").value).toBe("0521112233");
-    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
-    expect(ph("phone").value).toBe("0546077823");
+    fireEvent.change(ph("phone"), { target: { value: "0501234561" } });
+    expect(ph("phone").value).toBe("0501234561");
   });
 
   it("another account signing in replaces the previous account's untouched number", async () => {
@@ -1126,8 +1126,8 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     await renderWizard();
     fireEvent.change(ph("producer_name"), { target: { value: "העסק שלי" } });
     expect(sessionStorage.getItem(CONTACT_KEY), "nothing typed yet → no key").toBeNull();
-    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
-    expect(JSON.parse(sessionStorage.getItem(CONTACT_KEY))).toEqual({ phone: "0546077823" });
+    fireEvent.change(ph("phone"), { target: { value: "0501234561" } });
+    expect(JSON.parse(sessionStorage.getItem(CONTACT_KEY))).toEqual({ phone: "0501234561" });
   });
 
   it("signed in with no phone on the account: the field stays empty", async () => {

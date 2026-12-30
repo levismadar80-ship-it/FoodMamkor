@@ -91,3 +91,8 @@ tests/screenshots/
 # MEH-3693: built from the code by frontend/scripts/build-copy-screens.mjs on
 # npm install / dev / build — never committed, so it cannot go stale on a branch.
 frontend/lib/copy-screens.json
+
+# MEH-4467: a report over every route and test, so nearly every PR changed it and
+# conflicted with the next one. Built when someone wants it, never committed:
+# PYTHONPATH=backend:. python scripts/release/action_map.py --write
+docs/release/action-map.md
