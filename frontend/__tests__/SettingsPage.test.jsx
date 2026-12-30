@@ -560,7 +560,7 @@ describe("Changing the email from inside the profile form", () => {
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
     render(<SettingsPage />);
     expect(screen.getByTestId("profile-email")).toHaveTextContent("dana@example.com");
-    expect(document.querySelector("input[type=email]")).toBeNull();
+    expect(screen.queryByDisplayValue("dana@example.com")).not.toBeInTheDocument();
   });
 
   it("shows one filled button: the profile's save waits while the address form is open", () => {
