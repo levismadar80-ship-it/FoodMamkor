@@ -14,7 +14,8 @@ Related:  services/booking_cancellations.py::registrant_message (same values
           as every registrant email); startup.py::register_scheduler_jobs
 History:  MEH-3312 (creation); MEH-3441 (dated workshop sign-ups);
           MEH-4467 (its job moved here from startup.py; Shabbat and festivals;
-          an item put off after its reminder is reminded again)
+          an item put off after its reminder is reminded again; a place
+          nobody took goes to the next in line)
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from app.services.job_heartbeat import (
     heartbeat,
 )
 from app.services.registration_emails import send_registration_reminder
+from app.services.registration_waitlist import pass_on_missed_offers
 from app.utils.clock import israel_day_start, israel_today, utc_now
 
 logger = logging.getLogger(__name__)
@@ -145,7 +147,10 @@ def run_registration_reminder_job() -> None:
     db = SessionLocal()
     try:
         sent = send_registration_reminders(db)
-        logger.info("[REG-REMINDER] daily run complete sent=%s", sent)
+        passed_on = pass_on_missed_offers(db)
+        logger.info(
+            "[REG-REMINDER] daily run complete sent=%s passed_on=%s", sent, passed_on
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="registration_reminder")
