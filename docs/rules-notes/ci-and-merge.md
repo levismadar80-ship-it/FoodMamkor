@@ -20,6 +20,7 @@
 ## Rule 38: full self-check before the queue
 
 - `Visual review`: It is paid, so it runs only with the `merge-queue` label or by hand.
+- `Visual review`, a floating button over a row: a `Screenshot state: … show <the row>` gives the reader the other shot that clears it. Each answer line is sent whole up to 4,000 characters; until 30/12 it was cut at 500 with no sign (21 of 57 PRs).
 
 ## Rule 39: red E2E gate
 
