@@ -139,8 +139,9 @@ export default function CookieBanner() {
           })}
         </p>
         <div data-testid="cookie-answers" className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+          {/* One look for both: a filled «accept» pushes to it (Sapir 30/12/2026, MEH-4467). */}
           <Button
-            variant="primary"
+            variant="outlined"
             size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"

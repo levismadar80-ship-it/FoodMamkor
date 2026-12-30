@@ -75,6 +75,13 @@ beforeEach(() => {
   post.mockResolvedValue({ data: { id: "new" } });
 });
 
+describe("the regular price on the create form", () => {
+  it("says which price it is, tied to the field (MEH-4467)", async () => {
+    await openForm();
+    expect(screen.getByLabelText(new RegExp(`${F}.price_regular_label`))).toHaveAccessibleDescription(expect.stringContaining(`${F}.price_regular_helper`));
+  });
+});
+
 describe("pickup and delivery on the create form", () => {
   it("shows two boxes under one marked group, with the helper tied to both", async () => {
     const { pickup, delivery } = await openForm();

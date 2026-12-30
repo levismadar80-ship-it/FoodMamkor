@@ -402,6 +402,9 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 מאז MEH-4837 תמונות של אנשים נשמרות רק ב-R2 שלנו, תחת `people/` (ביקורת ופרופיל; מאז MEH-4839 גם
 תמונת בעלי העסק, צילומי המלצות, תמונה בבקשת הזמנה וצילום ההסכמה; הרשימה ב-`people_photo_columns.py`),
 ואותו כלל בעלות חל גם על הכתובות האלה (`is_own_person_photo`).
+מאז MEH-4225 תמונה חדשה של בית עסק נשמרת ב-R2 שלנו תחת `photos/<owner_key>/`, אחרי שפוענחה ונכתבה
+מחדש בלי EXIF, GPS או מידע אחר, ואותו כלל בעלות חל עליה: רק הכתובת המדויקת, ורק מהתיקייה של מי שהעלתה.
+תמונה שנמחקה יורדת מהאתר מיד ונמחקת סופית אחרי 30 יום (`deleted/`, שה-Worker לא מגיש).
 
 ### 6a. בדיקת תוכן לכל קלט — רישום ושומר (MEH-4242, 03/12/2026)
 
@@ -921,8 +924,8 @@ text** (a bare `<` or `&` is kept as typed), so it is NOT safe to render via
 sink encodes on output.
 
 - **Helper:** `backend/app/services/sanitization.py` →
-  `sanitize_text(value, max_length)`. Strips all HTML tags with
-  `bleach.clean(value, tags=[], strip=True)`, decodes entities, and repeats
+  `sanitize_text(value, max_length)`. Strips all HTML tags and
+  control characters, decodes entities, and repeats
   until stable (≤5 passes; otherwise, or if a tag opener like `<img` remains,
   it keeps the encoded form), then caps length (MEH-3317).
 - **Applied to** 30 fields across 11 schemas covering producers,
@@ -1746,7 +1749,7 @@ Create SECURITY_REPORT.md with findings and fixes applied.
 - File upload: בדוק MIME type + גודל + UUID שם קובץ
 - CORS: רק mehamakor.co.il (לא *)
 - Passwords: bcrypt בלבד
-- Input: sanitize עם bleach על כל textarea
+- Input: `sanitize_text` על כל textarea (בלי ספריית HTML)
 - Secrets: .env בלבד, .gitignore מעודכן
 ```
 
