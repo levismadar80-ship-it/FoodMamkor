@@ -406,15 +406,20 @@ const noSideStripe = {
   },
 };
 
-// A fact in a tinted bubble («המוצר המוביל», «שוק» above a title): the mark
-// writers name first when they describe a generated page (docs/DESIGN.md «Do's
-// and Don'ts»). Counted: a small round label with a light tint of a brand colour
-// on a <span>, <p>, <div> or <li>; and on any element, a link too, that stands
-// right above a title. Left alone: what `no-html-status-pill` counts, a filter
-// or a button, and an outline with no tint. Not seen: classes kept in a
-// constant, and a pill drawn by a component of its own above the title.
+// A label in a bubble drawn by hand («המוצר המוביל», «שוק» above a title): each
+// one got a tint of its own, so the site had three looks for one thing. The one
+// look is ui/Badge, `soft` or `press` for a link (Sapir 30/12,
+// docs/DESIGN.md «Do's and Don'ts»).
+// Counted: a small round label with a light tint of a brand colour on a <span>,
+// <p>, <div> or <li>; and on any element, a link too, that stands right above a
+// title. Also the site's thin line around a small round label nobody can press: a line
+// says «press me», as on every chip and button here (Sapir 30/12; Carbon draws it
+// on clickable tags only). Left alone: what `no-html-status-pill` counts, a
+// filter or a button. Not seen: classes kept in a constant, and a pill drawn by
+// a component of its own above the title.
 const LABEL_TAGS = new Set(["span", "p", "div", "li"]);
 const BRAND_TINT = /(?:^|[\s"'`])bg-(?:(?:primary|accent|gold[\w-]*)\/\d+|green-(?:50|100))(?=[\s"'`]|$)/;
+const DRAWN_LINE = /(?:^|[\s"'`])border-border(?=[\s"'`]|$)/;
 const PILL_FILL = /(?:^|[\s"'`])bg-\S+/;
 const SMALL_TEXT = /\btext-(?:2?xs|compact)\b/;
 const TITLE_TAGS = new Set([...HEADINGS, "PageTitle", "SectionHeading", "Heading"]);
@@ -430,7 +435,8 @@ const noLabelPill = {
     type: "suggestion",
     schema: [],
     messages: {
-      pill: "A fact in a tinted bubble. Write it as plain small text (public/KindLine above a title, public/LeadMark under a name); a state that changes is ui/StatePill. A bubble is for what people press.",
+      pill: "A label in a hand-made bubble. Use ui/Badge variant=\"soft\" (public/LeadMark under a product's name) or, when it is a link, public/KindLine; a state that changes is ui/StatePill.",
+      line: "A line around a label nobody can press makes it look like a button. Drop the frame (an icon and a word), or use ui/Badge variant=\"soft\".",
     },
   },
   create(context) {
@@ -444,6 +450,7 @@ const noLabelPill = {
         const aboveTitle = PILL_FILL.test(text) && next && TITLE_TAGS.has(tagName(next.openingElement));
         const label = LABEL_TAGS.has(tagName(node)) && BRAND_TINT.test(text) && !(tagName(node) === "span" && PILL_COLOR.test(text));
         if (aboveTitle || label) context.report({ node, messageId: "pill" });
+        else if (LABEL_TAGS.has(tagName(node)) && DRAWN_LINE.test(text) && !attr(node, "onClick")) context.report({ node, messageId: "line" });
       },
     };
   },

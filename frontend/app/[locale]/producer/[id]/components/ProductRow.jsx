@@ -66,11 +66,11 @@ function ProductDietPills({ product, t }) {
   const keys = productDietKeys(product);
   if (keys.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1 mt-1.5" data-testid="product-row-diet">
+    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1" data-testid="product-row-diet">
       {keys.map((key) => (
         <li
           key={key}
-          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-fg-muted"
+          className="inline-flex items-center gap-1 text-xs text-fg-muted"
         >
           <span aria-hidden="true" className="inline-flex">{badgeIcon(key, 12)}</span>
           {t(`producer.detail.sections.products.diet.${key}`)}

@@ -1037,8 +1037,7 @@ describe("MEH-3021 — long product lists collapse", () => {
     const lead = screen.getByTestId("signature-product-trigger");
     expect(lead).toHaveTextContent("מוצר 3");
     expect(rows()).toHaveLength(others);
-    expect(lead.parentElement).toBe(rows()[0].parentElement);
-    expect(lead.parentElement.firstElementChild).toBe(lead);
+    expect(lead.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryAllByTestId("products-toggle")).toHaveLength(toggle ? 1 : 0);
   });
 

@@ -795,7 +795,7 @@ export default function ReviewsSection({
                 makes that explicit so the owner doesn't mistake this internal
                 coaching copy for something customers see. */}
             <div className="mb-4 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-alt px-3 py-1 text-xs font-label-md text-fg-muted">
+              <span className="inline-flex items-center gap-1.5 text-xs font-label-md text-fg-muted">
                 <EyeSlash size={14} weight="regular" aria-hidden="true" />
                 {t("owner_only_eyebrow")}
               </span>

@@ -1574,12 +1574,15 @@ reads as a rendering bug (the ghost-strip class). Rules:
   lines stay: a quote (`<blockquote>`, 2px, no fill behind it), and the neutral
   `border-border` line that ties fields to the choice above them. ESLint
   `design-system/no-side-stripe` counts new ones.
-- **Don't** put a fact in a tinted bubble, above a title or in a row
-  (30/12/2026): it is the best known mark of a generated screen. A bubble is
-  for what people press, or for a state that changes (`ui/StatePill`). What
-  kind of thing a page shows is `public/KindLine`, a mark on a product is plain
-  small text under its name (`public/LeadMark`, `public/MostOrderedMark`).
-  ESLint `design-system/no-label-pill` counts new ones.
+- **Don't** draw a label bubble by hand (30/12/2026): each got its own tint. The
+  public site has one, `ui/Badge` `soft` (light green, dark green words): under a
+  product's name (`public/LeadMark`, `public/MostOrderedMark`). When the label is
+  a link, like the kind above a title (`public/KindLine`), it is `press`: the
+  white and thin line of the chips in the list it opens. One label on a product,
+  at most. **A drawn line means «press me».** A word nobody can press has none:
+  diet marks and what is in a bag are plain words, with an icon where there is
+  one (Carbon does the same: only clickable tags get a line). A state that changes is `ui/StatePill`. ESLint
+  `design-system/no-label-pill` counts new ones, of both kinds.
 - **Do** capture the whole list after changing some of its rows, the older parts
   beside them too, and compare them (30/12/2026: the leading product kept its
   old frame above the new rows).

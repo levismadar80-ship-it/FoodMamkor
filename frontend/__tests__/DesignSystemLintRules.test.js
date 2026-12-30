@@ -121,7 +121,8 @@ tester.run("no-label-pill", rule("no-label-pill"), {
   valid: [
     "<p className='text-xs font-semibold text-primary'>המוצר המוביל</p>",
     "<Pressable className='rounded-full bg-primary/10 px-3 text-xs'>הכל</Pressable>",
-    "<span className='rounded-full border border-border px-2 text-xs'>צמחוני</span>",
+    "<Link className='rounded-full border border-border px-2 text-xs'>שוק</Link>",
+    "<li className='inline-flex gap-1 text-xs'>צמחוני</li>",
     "<div className='rounded-full bg-primary/10 size-10' />",
     // counted by no-html-status-pill
     "<span className='rounded-full bg-green-50 text-primary px-2 text-xs'>פעיל</span>",
@@ -132,6 +133,7 @@ tester.run("no-label-pill", rule("no-label-pill"), {
     bad("<span className='rounded-full bg-primary/10 px-1.5 text-compact'>היום</span>", "pill"),
     bad("<div><Link className='rounded-full bg-green-50 px-3 text-xs'>שוק</Link><PageTitle>א</PageTitle></div>", "pill"),
     bad("<div><Link className='rounded-full bg-surface-card px-3 text-xs'>סדנה</Link> <h2>א</h2></div>", "pill"),
+    bad("<li className='rounded-full border border-border px-2 text-xs'>צמחוני</li>", "line"),
   ],
 });
 

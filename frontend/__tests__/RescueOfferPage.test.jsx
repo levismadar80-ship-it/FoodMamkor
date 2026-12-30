@@ -273,6 +273,11 @@ describe("RescueOfferPage — the cover", () => {
     expect(screen.getByTestId("rescue-offer-share-inline")).toBeTruthy();
   });
 
+  it("the kind above the title leads to the list of bags", async () => {
+    await renderWith(offer());
+    expect(screen.getByTestId("rescue-offer-kind")).toHaveAttribute("href", "/rescue");
+  });
+
   it("a photo → the business's photo as the cover, share on its corner", async () => {
     const withPhoto = offer();
     withPhoto.producer = { ...withPhoto.producer, image_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };

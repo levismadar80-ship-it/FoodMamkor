@@ -180,7 +180,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
             {t("title_alt")}
           </Heading>
           {shownCity && (
-            <span className="text-xs text-fg-muted border border-border rounded-full px-2 py-0.5">
+            <span className="text-sm text-fg-muted">
               {cityLabel(shownCity)}
             </span>
           )}

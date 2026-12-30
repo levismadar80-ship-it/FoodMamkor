@@ -2046,6 +2046,7 @@ frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-table	1
 frontend/app/[locale]/about/badges/BadgesExplainer.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-html-status-pill	1
+frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-label-pill	1
 frontend/app/[locale]/about/why-local/page.js	jsx-a11y/no-redundant-roles	1
 frontend/app/[locale]/admin/AdminLayoutClient.jsx	design-system/no-html-details	1
 frontend/app/[locale]/admin/AdminLayoutClient.jsx	design-system/no-html-status-pill	2
@@ -2055,6 +2056,7 @@ frontend/app/[locale]/admin/copy/CopyScreenClient.jsx	design-system/no-html-deta
 frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-label-pill	1
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-status-pill	1
+frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-label-pill	1
 frontend/app/[locale]/admin/page.js	design-system/no-html-card	1
 frontend/app/[locale]/admin/page.js	design-system/no-html-status-pill	2
 frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-html-status-pill	1
@@ -2067,7 +2069,7 @@ frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx	design-system/no
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	@next/next/no-img-element	1
 frontend/app/[locale]/admin/reports/page.js	design-system/no-html-card	1
-frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-label-pill	1
+frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-label-pill	3
 frontend/app/[locale]/admin/users/page.js	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/cart/CartBusinessCard.jsx	sonarjs/cognitive-complexity	7
 frontend/app/[locale]/claim/ClaimClient.jsx	sonarjs/cognitive-complexity	22
@@ -2111,9 +2113,11 @@ frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/n
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-details	2
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-label-pill	1
+frontend/app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx	design-system/no-label-pill	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	sonarjs/cognitive-complexity	2
 frontend/app/[locale]/producer/dashboard/edit/cards/OrderHoursDays.jsx	design-system/no-html-anchor	1
+frontend/app/[locale]/producer/dashboard/edit/page.js	design-system/no-label-pill	1
 frontend/app/[locale]/producer/dashboard/edit/page.js	sonarjs/cognitive-complexity	43
 frontend/app/[locale]/producer/dashboard/group-buys/page.js	design-system/no-html-textarea	2
 frontend/app/[locale]/producer/dashboard/group-buys/page.js	react-hooks/immutability	1
@@ -2147,7 +2151,7 @@ frontend/components/ChatWidget.jsx	sonarjs/cognitive-complexity	5
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/CustomerQuestions.jsx	design-system/no-html-details	1
 frontend/components/DeliveryBlock.jsx	sonarjs/cognitive-complexity	40
-frontend/components/EditAccordionCard.jsx	design-system/no-label-pill	1
+frontend/components/EditAccordionCard.jsx	design-system/no-label-pill	3
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	sonarjs/cognitive-complexity	21
 frontend/components/EventForm.jsx	sonarjs/cognitive-complexity	21
@@ -2178,6 +2182,7 @@ frontend/components/PasswordStrength.jsx	design-system/no-raw-color-style	1
 frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
 frontend/components/PricingCalculator.jsx	sonarjs/cognitive-complexity	4
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
+frontend/components/ProducerCard.jsx	design-system/no-label-pill	1
 frontend/components/ProducerCard.jsx	sonarjs/cognitive-complexity	56
 frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/set-state-in-effect	2
@@ -2203,9 +2208,11 @@ frontend/components/admin/AdminProductImport.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminReviewReply.jsx	design-system/no-label-pill	1
 frontend/components/admin/DraftProductsPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/OutreachDemoRequest.jsx	design-system/no-html-status-pill	1
+frontend/components/admin/OutreachDemoRequest.jsx	design-system/no-label-pill	1
 frontend/components/admin/ProducerForm.jsx	design-system/no-html-details	1
 frontend/components/admin/ProducerForm.jsx	design-system/no-label-pill	1
 frontend/components/admin/ProducerForm.jsx	sonarjs/cognitive-complexity	2
+frontend/components/admin/TestBusinessTag.jsx	design-system/no-label-pill	1
 frontend/components/dashboard/CoverSuggestion.jsx	no-restricted-syntax	1
 frontend/components/dashboard/EndedSection.jsx	design-system/no-html-details	1
 frontend/components/dashboard/PhotoCoachDialog.jsx	design-system/no-html-radio	1
@@ -2217,6 +2224,7 @@ frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-lab
 frontend/components/dashboard/orders/OrderProductsCard.jsx	design-system/no-html-details	1
 frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-details	1
 frontend/components/dashboard/orders/WindowDays.jsx	design-system/no-html-details	1
+frontend/components/join/JoinCompareScene.jsx	design-system/no-label-pill	2
 frontend/components/join/JoinFaqRow.jsx	design-system/no-html-details	1
 frontend/components/join/MoreDetails.jsx	design-system/no-html-details	1
 frontend/components/join/ToolGuide.jsx	design-system/no-html-details	1

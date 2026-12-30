@@ -687,18 +687,18 @@ export default function ProductSheet({
             </Heading>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
 
-            {/* Quiet text pills. Per-PRODUCT flags, so no "100%" language and no
+            {/* Plain words with a dot between, no frame: nothing here is pressed. Per-PRODUCT flags, so no "100%" language and no
                 whole-business claim — MEH-1508 owns the producer-level facility
                 story, and .claude/rules/labels.md keeps the two scopes apart. */}
             {dietKeys.length > 0 && (
               <ul
-                className="flex flex-wrap gap-1.5"
+                className="flex flex-wrap"
                 data-testid="product-sheet-diet"
               >
                 {dietKeys.map((key) => (
                   <li
                     key={key}
-                    className="rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted"
+                    className="text-xs text-fg-muted before:content-['·'] before:mx-1.5 first:before:hidden"
                   >
                     {t(`producer.detail.sections.products.diet.${key}`)}
                   </li>

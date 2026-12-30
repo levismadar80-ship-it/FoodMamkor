@@ -371,7 +371,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               Icon={CatIcon}
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="mb-2 md:mt-2"
+              className="mb-3 md:mt-2"
             >
               {tCat(cat.labelKey)}
             </KindLine>

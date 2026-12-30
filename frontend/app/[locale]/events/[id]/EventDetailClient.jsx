@@ -410,8 +410,7 @@ function CategoryLine({ category, Icon }) {
       Icon={Icon}
       href={known ? `/events?category=${encodeURIComponent(category)}` : undefined}
       data-testid="event-category"
-      // The heart floats beside this line; the title starts under it on a phone.
-      className="min-h-7 mb-3 md:min-h-0 md:mb-2 md:mt-2"
+      className="mb-3 md:mt-2"
     >
       {eventCategoryLabel(tEvents, category, "event", locale)}
     </KindLine>

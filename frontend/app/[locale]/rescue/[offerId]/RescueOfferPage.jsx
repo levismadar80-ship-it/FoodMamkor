@@ -149,7 +149,7 @@ export default function RescueOfferPage({ offerId }) {
       <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
-            <KindLine Icon={ShoppingBagOpen}>{eyebrow}</KindLine>
+            <KindLine Icon={ShoppingBagOpen} href="/rescue" data-testid="rescue-offer-kind">{eyebrow}</KindLine>
             {/* No cover → share sits on this row instead of the photo's corner. */}
             {!coverUrl && (
               <div className="ms-auto" data-testid="rescue-offer-share-inline">
