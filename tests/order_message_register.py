@@ -424,6 +424,7 @@ OUTSIDE: dict[str, str] = {
     "the site which orders stay open",
     "owner_tomorrow_email": "the business's list for tomorrow",
     "product_order_arrival": "the answer to a tap",
+    "product_order_auto_answer": "a buyer who writes to our number, not to her business",
     "product_order_repeat": "a weekly order made, skipped or stopped",
     "product_order_unreached_alert": "the site's team: a business did not hear",
 }
@@ -523,9 +524,7 @@ SHOPIFY: dict[str, str | No | Gap] = {
 # who had not seen this one; the rows it added are marked (second list).
 BY_HAND: dict[str, str | No | Gap] = {
     "a buyer taps «אני מגיע/ה» or «לא מסתדר לי»": "product_order_arrival",
-    "a buyer with an open order writes free text": Gap(
-        "product_order_auto_answer", "nobody answers her and the business never sees it"
-    ),
+    "a buyer with an open order writes free text": "product_order_auto_answer",
     "somebody with no open order writes": No("the site's own watchdog answers"),
     # A message that does not arrive (second list).
     "a new order reached the business in no way": "alert_unreached",
