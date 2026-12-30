@@ -231,6 +231,48 @@ describe("an update sent to the owner's group (MEH-4467)", () => {
     expect(screen.getAllByTestId("posts-item-share")).toHaveLength(n + 1);
   });
 
+  it("a list asked for before publishing and answered after it: the button still sends the new update", async () => {
+    let answer = () => {};
+    api.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    api.get.mockResolvedValue({ data: [post(99, "הבאצ׳ החדש"), post(1), post(2)] });
+    api.post.mockResolvedValue({ data: post(99, "הבאצ׳ החדש") });
+    renderCard({ sharePage: PAGE, takesOrders: true });
+    await publish("הבאצ׳ החדש");
+    answer({ data: [post(1), post(2)] });
+    await waitFor(() => expect(screen.getAllByTestId("posts-item")).toHaveLength(3));
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId("posts-item-share")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("posts-share-send"));
+    expect(sent().searchParams.get("text")).toContain("הבאצ׳ החדש");
+  });
+
+  it("the first list already has the new update when the answer comes: listed once", async () => {
+    let answer = () => {};
+    api.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    let sentBack = () => {};
+    api.post.mockReturnValue(new Promise((resolve) => (sentBack = resolve)));
+    renderCard({ sharePage: PAGE });
+    fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "חדש" } });
+    fireEvent.click(screen.getByTestId("posts-publish"));
+    answer({ data: [post(99, "חדש"), post(1)] });
+    await waitFor(() => expect(screen.getAllByTestId("posts-item")).toHaveLength(2));
+    sentBack({ data: post(99, "חדש") });
+    await screen.findByTestId("posts-share-send");
+    expect(screen.getAllByTestId("posts-item")).toHaveLength(2);
+  });
+
+  it("the update is gone from the list read again after publishing: no confirmation and no button", async () => {
+    let answer = () => {};
+    api.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    api.get.mockResolvedValue({ data: [post(1)] });
+    api.post.mockResolvedValue({ data: post(99) });
+    renderCard({ sharePage: PAGE });
+    await publish("חדש");
+    answer({ data: [post(1)] });
+    await waitFor(() => expect(screen.queryByTestId("posts-published")).toBeNull());
+    expect(screen.queryByTestId("posts-share")).toBeNull();
+  });
+
   it("the tenth update: the form is gone, the button is there", async () => {
     api.get.mockResolvedValue({ data: Array.from({ length: 9 }, (_, i) => post(i)) });
     api.post.mockResolvedValue({ data: post(99) });
