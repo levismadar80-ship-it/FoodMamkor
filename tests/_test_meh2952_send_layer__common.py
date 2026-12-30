@@ -15,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import resend
 
 from app.config import settings
 from app.models.models import (
@@ -27,6 +28,7 @@ from app.models.models import (
 )
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
+from app.services import indexnow
 from app.services import whatsapp as whatsapp_module
 from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
@@ -83,6 +85,11 @@ def transport(monkeypatch):
     monkeypatch.setattr(
         email_module, "configure_resend", lambda key: SimpleNamespace(Emails=_Emails)
     )
+
+    # The newsletter list and the search engines' ping are not messages: no-ops.
+    monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
+    monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
+    monkeypatch.setattr(indexnow, "_post", lambda batch: None)
 
     real_post = whatsapp_module.httpx.post
 
