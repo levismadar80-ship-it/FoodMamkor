@@ -109,14 +109,14 @@ def test_a_file_with_no_mapping_is_named_not_silently_skipped() -> None:
 
 
 def test_what_can_read_the_environment_runs_the_env_map_test() -> None:
-    # Two PRs were red over docs/ENVIRONMENT.md on 30/12/2026 after a green run here.
+    # Two PRs were red over the lists of variables on 30/12/2026 after a green run here.
     for change in (
         "scripts/ci/staging_health.py",
         ".github/workflows/staging-health.yml",
         "backend/app/config.py",
         "frontend/playwright.config.ts",
     ):
-        assert tr.ENV_MAP_TEST in tr.backend_tests([change]), change
+        assert set(tr.ENV_TESTS) <= set(tr.backend_tests([change])), change
     for change in ("docs/TESTING.md", "frontend/components/ProducerCard.jsx"):
         assert tr.backend_tests([change]) == [], change
-    assert (ROOT / tr.ENV_MAP_TEST).exists()
+    assert all((ROOT / test).exists() for test in tr.ENV_TESTS)

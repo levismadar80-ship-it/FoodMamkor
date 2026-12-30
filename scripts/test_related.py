@@ -10,7 +10,7 @@ Backend: the import graph of `backend/app` is read with `ast`; a test is related
 when it imports a changed module or a module that imports one (`--deep`: any
 module that reaches it, however far). A changed test file always runs. Changed `scripts/checks/*` runs the repo
 guards. A file that can read an environment variable (a script and a workflow
-too) runs the test of docs/ENVIRONMENT.md. Anything else (docs) runs nothing and
+too) runs the tests of the two lists of variables. Anything else (docs) runs nothing and
 says so.
 
 Why not pytest-testmon: it needs a full coverage run first, kept per machine,
@@ -35,7 +35,7 @@ FRONTEND = ROOT / "frontend"
 # in Playwright, not vitest; the rest is not imported by app code).
 FRONT_SKIP = ("e2e/", "public/", "qa-artifacts/", "scripts/", "node_modules/", ".next/")
 FRONT_EXT = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".json")
-ENV_MAP_TEST = "tests/test_meh3598_env_map.py"
+ENV_TESTS = ("tests/test_meh3598_env_map.py", "tests/test_meh4234_env_registry.py")
 ENV_SCRIPT_ROOTS = ("scripts/", "backend/scripts/", ".github/scripts/")
 
 
@@ -137,9 +137,9 @@ def affected_modules(
 
 
 def reads_environment(f: str) -> bool:
-    """Can this change make docs/ENVIRONMENT.md stale? Its test reads the whole
-    repo and imports none of it, so the import graph never picks it: two PRs were
-    red over it on 30/12/2026, after a run here that said all pass (MEH-4467)."""
+    """Can this change make docs/ENVIRONMENT.md or docs/env-registry.toml stale? Their
+    tests read the whole repo and import none of it, so the import graph never
+    picks them: two PRs were red over them on 30/12/2026, after a run here that said all pass (MEH-4467)."""
     if f.startswith((".github/workflows/", "backend/app/", *ENV_SCRIPT_ROOTS)):
         return f.endswith((".py", ".yml", ".yaml"))
     path = ROOT / f
@@ -167,7 +167,7 @@ def backend_tests(files: list[str], depth: int | None = 1) -> list[str]:
         and (ROOT / f).exists()
     }
     if any(reads_environment(f) for f in files):
-        picked.add(ENV_MAP_TEST)
+        picked.update(ENV_TESTS)
     if changed_mods:
         mods = affected_modules(changed_mods, reverse_graph(), depth)
         for test in TESTS.rglob("test_*.py"):
