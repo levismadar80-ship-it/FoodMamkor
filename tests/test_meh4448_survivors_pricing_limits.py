@@ -157,3 +157,9 @@ def test_the_ledgers_default_rate_follows_the_israel_day(version_2, monkeypatch)
 def test_a_fractional_percent_is_rounded_half_up(base, percent, fee):
     pl = replace(pricing.PRICE_LISTS[1], paid_booking_percent=percent)
     assert pricing.booking_fee_agorot(base, pl) == fee
+
+
+def test_a_month_below_the_threshold_pays_nothing_even_on_a_tiny_amount():
+    # Kills `max(… - threshold, 0) → max(…, 1)`: one agora above the line is
+    # rounded away on an ordinary amount, and charged in full on a tiny one.
+    assert pricing.fees_above_threshold([("product_order", 1, 1, 5)], 1000) == [0]

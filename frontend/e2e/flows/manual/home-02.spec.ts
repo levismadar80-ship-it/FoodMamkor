@@ -544,7 +544,7 @@ test.describe("manual › category shelf and full directory", () => {
     await expect(shelf.getByTestId("home-all-categories")).toHaveCount(0);
     expect(await shelf.evaluate((el) => ({
       row: new Set([...el.children].map((x) => x.getBoundingClientRect().top)).size,
-      documentFits: document.documentElement.scrollWidth <= window.innerWidth + 1,
+      documentFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
     }))).toEqual({ row: 1, documentFits: true });
 
     await trigger.click();

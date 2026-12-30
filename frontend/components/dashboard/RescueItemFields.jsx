@@ -21,11 +21,13 @@ import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
 import { agorotFromInput } from "@/lib/product-orders";
+import { countLetters } from "@/lib/count-letters";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
+import formServerConstants from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { MARKET } from "@/lib/site-region";
 
@@ -110,7 +112,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_name)}
+          {...serverTextLimit(formServerConstants.field_max.RescueOfferCreate.item_name)}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
@@ -124,7 +126,7 @@ export default function RescueItemFields({ value, onChange }) {
             label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
-            {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_description)}
+            {...serverTextLimit(formServerConstants.field_max.RescueOfferCreate.item_description)}
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
@@ -191,5 +193,5 @@ export default function RescueItemFields({ value, onChange }) {
  */
 export function itemIncomplete(item) {
   if (item.kind !== "item" || item.productId !== OTHER) return false;
-  return (item.name.match(/[א-תa-zA-Z]/g) || []).length < 3;
+  return countLetters(item.name) < 3;
 }

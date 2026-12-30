@@ -41,6 +41,7 @@ import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import RefundNote from "@/components/ui/RefundNote";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
@@ -364,7 +365,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
     </Button>
   ) : null;
   const [state, setState] = useState(
-    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
+    /** `atThanks`: the thank-you failed; its block says so. Anything else is `refused` below.
+     * @type {{ busy?: boolean, error?: string | null, atThanks?: boolean, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
@@ -372,15 +374,27 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   // The order was sent a moment ago, from the sheet: the logo's flower opens
   // once over «נשלחה». Drawn over the page, so nothing here moves.
   const headlineRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // Her own cancel or accept changed the order: its button, or the window, is
+  // gone, and the headline says what happened, so the focus and the screen go
+  // there. Not left to the dialog: an iPhone gives a tapped button no focus, so
+  // the dialog cannot tell that its opener is gone.
+  const moved = useRef(false);
+  const windowOpen = Boolean(state.asking || state.changing);
+  useEffect(() => {
+    if (!moved.current || state.busy || windowOpen) return;
+    moved.current = false;
+    headlineRef.current?.focus({ preventScroll: true });
+    revealOnMount(headlineRef.current);
+  }, [order.status, state.busy, windowOpen]);
   const dotRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
   useEffect(() => {
     if (takeOrderSent(order.id)) playSaveBloom(dotRef.current, { variant: "flower" });
   }, [order.id]);
   /** @returns {Promise<boolean>} whether the action went through */
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action, keepOpen = false) => {
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, { keepOpen = false, atThanks = false } = {}) => {
     if (inFlight.current) return false;
     inFlight.current = true;
-    setState((old) => ({ ...old, busy: true, error: null }));
+    setState((old) => ({ ...old, busy: true, error: null, atThanks }));
     let next;
     try {
       next = await action(refOf());
@@ -391,6 +405,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       inFlight.current = false;
     }
     onChange(next);
+    if (next.status !== order.status) moved.current = true;
     // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
     if (!keepOpen) setState({});
     return true;
@@ -403,13 +418,13 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       return;
     }
     // Already cancelled: only the stop below failed, and she tries it again.
-    if (order.status !== "cancelled" && !(await run(cancelOrder, true))) {
+    if (order.status !== "cancelled" && !(await run(cancelOrder, { keepOpen: true }))) {
       clearOrderAgain();
       return;
     }
     if (scope === "weekly") {
       // After the cancel: a refused cancel must leave the repeat as it was.
-      if (!(await run(stopRepeatAsBuyer, true))) {
+      if (!(await run(stopRepeatAsBuyer, { keepOpen: true }))) {
         setState({ changing: true, stopLeft: true, error: t("change_repeat_failed") });
         return;
       }
@@ -431,7 +446,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
     if (!state.busy) setState({});
   };
   // Under the buttons that were pressed: at the foot of the page nobody saw it.
-  const refused = state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>;
+  const refused = state.error && !state.asking && !state.changing && !state.atThanks && <InlineMessage tone="error">{state.error}</InlineMessage>;
   const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
@@ -470,7 +485,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4467: right under the status, not below the business and the seller.
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
-      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
+      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} review={reviewButton} onThank={() => run(thankBusiness, { atThanks: true })} />
       {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">
           {!order.can_thank && reviewButton}

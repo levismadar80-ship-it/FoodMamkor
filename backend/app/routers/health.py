@@ -22,6 +22,7 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
 
 from app.config import ai_fast_request_kwargs, settings
 from app.database import engine
@@ -85,11 +86,10 @@ def _places_probe() -> tuple[int, dict[str, Any]]:
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
     if 200 <= resp.status_code < 300:
         return 200, {"status": "ok"}
-    code = "unknown"
-    try:
-        code = str(resp.json().get("error", {}).get("status") or "unknown")
-    except Exception:  # noqa: BLE001 — a non-JSON error body is still an error
-        pass
+    # A body that is not JSON, or not Google's shape, is still an error.
+    error = (credential_probes.json_dict(resp) or {}).get("error")
+    status = error.get("status") if isinstance(error, dict) else None
+    code = str(status or "unknown")
     return 503, {"status": "error", "http": resp.status_code, "code": code}
 
 
@@ -218,8 +218,8 @@ def _ai_probe() -> tuple[int, dict[str, Any]]:
     finally:
         try:
             client.close()
-        except Exception:  # noqa: BLE001 — closing must not change the answer
-            pass
+        except Exception as exc:  # noqa: BLE001 — closing must not change the answer
+            log.warning("[health/ai] client close failed: %s", type(exc).__name__)
     return 200, {"status": "ok"}
 
 
@@ -321,7 +321,10 @@ def _read_alembic_head() -> str | None:
         with engine.connect() as conn:
             row = conn.execute(text("SELECT version_num FROM alembic_version")).first()
             return row[0] if row else None
-    except Exception:
+    except ProgrammingError:
+        return None  # no such table
+    except Exception as exc:  # noqa: BLE001 — informational, readiness goes on
+        log.warning("[health] alembic_version not read: %s", type(exc).__name__)
         return None
 
 
@@ -330,7 +333,7 @@ def _db_select_1_ok() -> tuple[bool, str | None]:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True, None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — readiness reports the class
         return False, type(exc).__name__
 
 

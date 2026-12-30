@@ -23,7 +23,7 @@ import {
   ReportOwnOrderProductOrdersStatusReportPostResponse,
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
 const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;

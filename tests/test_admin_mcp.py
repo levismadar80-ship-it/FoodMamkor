@@ -20,7 +20,7 @@ from app.models.admin_ops import OutreachLead
 from app.models.admin_passkeys import AdminPasskey
 from app.models.oauth import OAuthGrant
 from app.services import oauth_server
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 from tests.conftest import auth_header, make_producer, make_user
 from tests.test_meh3305_admin_passkeys_routes import SoftAuthenticator
 from tests.test_owner_mcp_oauth import (
@@ -615,7 +615,7 @@ def test_get_business_lists_the_draft_products_events_logo_and_images(
     event = Event(
         producer_id=draft.id,
         title="סדנה",
-        event_date=utc_now().date() + timedelta(days=5),
+        event_date=israel_today() + timedelta(days=5),
         city="חיפה",
         category="טעימות",
     )

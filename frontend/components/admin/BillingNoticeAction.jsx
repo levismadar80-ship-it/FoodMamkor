@@ -8,9 +8,9 @@
  *           already happened (MEH-3180 stage 3).
  * Touches:  POST /admin/producers/{id}/billing/notice (an email to the owner;
  *           it cannot be taken back, so it asks first).
- * Does NOT: show at all while pricing.BILLING_NOTICES_OPEN is False on the
- *           server and nothing was sent.
- * Related:  app/[locale]/admin/billing/page.js (mounts it in each row).
+ * Does NOT: decide who can get it: `noOwner` is the server's answer.
+ * Related:  BillingNotices.jsx (mounts it for every business, and only while
+ *           pricing.BILLING_NOTICES_OPEN is True on the server).
  * History:  MEH-3180 (creation, 2026-12-23).
  */
 
@@ -31,12 +31,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *   name: string,
  *   state: string,
  *   endsOn: string | null | undefined,
- *   open: boolean,
+ *   noOwner: boolean,
  *   days: number,
  *   onSent: (endsOn: string) => void,
  * }} props
  */
-export default function BillingNoticeAction({ producerId, name, state, endsOn, open, days, onSent }) {
+export default function BillingNoticeAction({ producerId, name, state, endsOn, noOwner, days, onSent }) {
   const t = useTranslations("admin.billing.notice");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
@@ -56,7 +56,9 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
       </p>
     );
   }
-  if (!open) return null;
+  if (noOwner) {
+    return <p className="mt-2 text-sm text-fg-muted" data-testid="billing-notice-no-owner">{t("no_owner")}</p>;
+  }
 
   const close = () => {
     setAsking(false);
@@ -70,7 +72,7 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
       const sent = NoticeOut.parse(answer.data); // rule 19
       setAsking(false);
       setJustSent(true);
-      onSent(sent.ends_on); // the page keeps it: a page turn unmounts this row
+      onSent(sent.ends_on); // the list keeps it: a page turn unmounts this row
     } catch (/** @type {any} */ err) {
       setError(detailToMessage(err?.response?.data?.detail) ?? t("error"));
     } finally {

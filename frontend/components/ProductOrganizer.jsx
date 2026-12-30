@@ -90,6 +90,12 @@ function sectionsOf(list, groups) {
     .filter((s) => s.items.length > 0);
 }
 
+/** The same order, each product as the list has it now. @param {Product[]} order @param {Product[]} products */
+const asNow = (order, products) => {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return order.map((p) => byId.get(p.id) ?? p);
+};
+
 /** @param {Product[]} list @param {Group[]} groups */
 const regroup = (list, groups) => sectionsOf(list, groups).flatMap((s) => s.items);
 
@@ -131,7 +137,12 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   const productsRef = useRef(products);
   useEffect(() => {
     productsRef.current = products;
+    orderRef.current = asNow(orderRef.current, products);
+    confirmedRef.current = asNow(confirmedRef.current, products);
   }, [products]);
+  // The order is this card's; what each product says is the list's. Kept as
+  // whole products, a name edited above while this card was open stayed old here.
+  const shown = asNow(order, products);
 
   // Rebuilt when the organizer opens AND whenever the set of products changes
   // underneath it (a product added or deleted in the list above), so a save
@@ -529,7 +540,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
 
       <ProductGroupSuggest
         basePath={basePath}
-        products={sectionsOf(order, groups).find((s) => s.id === "")?.items || []}
+        products={sectionsOf(shown, groups).find((s) => s.id === "")?.items || []}
         onApply={applySuggestion}
         t={t}
       />
@@ -560,7 +571,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           />
         )}
         <div data-testid="product-order-list" className="space-y-4">
-          {sectionsOf(order, groups).map((s) => (
+          {sectionsOf(shown, groups).map((s) => (
             <section key={s.id || "none"} data-testid="product-order-section" data-group={s.id}>
               {groups.length > 0 && (
                 <h4 className="text-xs font-medium text-fg-muted mb-1 truncate own-direction" title={s.name || t("product_group_none")}>

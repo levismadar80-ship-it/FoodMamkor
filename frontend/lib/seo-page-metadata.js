@@ -9,9 +9,8 @@
  * Related:  lib/guide-metadata.js (the same shape for the business guides).
  */
 import { getTranslations } from "next-intl/server";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 
 /**
  * @param {string} locale
@@ -23,14 +22,12 @@ export async function buildSeoPageMetadata(locale, { namespace, path }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("title"),
     description: t("description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
-      type: "website",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
+      path,
+      locale,
+    }),
     alternates: buildAlternates(path, locale),
   };
 }

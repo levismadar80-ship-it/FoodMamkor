@@ -364,6 +364,8 @@ describe("OwnerAssistantNudge", () => {
     const nudge = screen.getByTestId("owner-assistant-nudge");
     expect(nudge.dataset.variant).toBe("link");
     expect(nudge.tagName).toBe("P");
+    // The icon stays beside the sentence: only the sentence and its link may wrap.
+    expect(nudge.className).not.toContain("flex-wrap");
     const button = within(nudge).getByRole("button", { name: A.nudge.cta });
     button.focus();
     expect(document.activeElement).toBe(button);

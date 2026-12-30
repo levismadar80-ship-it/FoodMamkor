@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
+import { EXAMPLE } from "../axe-routes";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { scrollPage } from "./_scroll-page";
 
@@ -179,8 +180,8 @@ const bag = (n: number) => ({
 
 const KINDS = ["bread", "dairy", "veg", "prepared"];
 for (const width of WIDTHS) {
-  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, async ({ page, request }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move
+  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, EXAMPLE, async ({ page, request }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move; the nightly @example run has it on
     test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
     await page.setViewportSize({ width, height: 700 });
     await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>

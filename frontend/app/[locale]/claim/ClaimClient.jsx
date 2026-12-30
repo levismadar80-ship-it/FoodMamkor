@@ -235,7 +235,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
       // shown again re-reads, and that answer (409) must replace the loader.
       setLoaded({ key: previewKey, view: VIEW.LOADING });
       clearClaimToken();
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);

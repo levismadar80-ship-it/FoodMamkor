@@ -151,7 +151,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     try {
       await acceptStaffInvite(token);
       clearStaffInviteToken();
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.replace(ORDERS);
     } catch (err) {
       const status = /** @type {any} */ (err)?.response?.status;

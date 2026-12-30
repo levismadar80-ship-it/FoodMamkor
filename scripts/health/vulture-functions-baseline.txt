@@ -5,5 +5,4 @@ backend/app/services/registration_emails.py: unused function 'send_owner_new_reg
 backend/app/services/registration_emails.py: unused function 'send_visitor_confirmation' (60% confidence)
 backend/app/services/registration_emails.py: unused function 'send_waitlist_confirmation' (60% confidence)
 backend/app/services/review_reports.py: unused function 'reset_for_tests' (60% confidence)
-backend/app/utils/clock.py: unused function '_week_index' (60% confidence)
 backend/app/utils/weekdays.py: unused function 'mask_of' (60% confidence)

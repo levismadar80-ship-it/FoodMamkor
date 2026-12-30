@@ -116,11 +116,7 @@ function VerifyEmailContent() {
       claimTaken.current = true;
       claimLanding = takeClaimLanding(claimParam.current);
     }
-    if (!token) {
-      setVerifyState("error");
-      setErrorMsg(t("auth.verifyEmail.errors.invalid_link"));
-      return;
-    }
+    if (!token) return; // answered in the render below: nothing to ask
     api
       .post("/auth/verify-email", { token })
       .then(async (res) => {
@@ -140,6 +136,11 @@ function VerifyEmailContent() {
         );
       });
   }, [token, t, attempt]);
+
+  // Known before any request, so said at once and not after a loader.
+  if (!token) {
+    return <VerifyError t={t} message={t("auth.verifyEmail.errors.invalid_link")} user={user} authLoading={authLoading} />;
+  }
 
   // MEH-2567: both answers use the shared StatusPage layout (line icon,
   // no card); the red filled X and the amber envelope are gone. Copy unchanged.

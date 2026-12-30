@@ -26,7 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown, Package, Plus, Star, X } from "@phosphor-icons/react";
+import { Package, Plus, Star, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
@@ -49,12 +49,12 @@ import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import { Link } from "@/i18n/navigation";
-import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821
-import MenuImport, { STRIP_UNTIL } from "@/components/MenuImport";
-import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
-import CatalogSync from "@/components/CatalogSync";
+import { STRIP_UNTIL } from "@/components/MenuImport";
+import ProductImports, { ImportToggle } from "@/components/ProductImports";
+import useProductErrors from "@/hooks/useProductErrors";
+import { usePendingImport } from "@/lib/signup-import"; // MEH-297
 import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
@@ -75,6 +75,7 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -217,18 +218,9 @@ export default function ProductsSection({
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  // Where the error is written: beside what failed. Above the list it moved an
-  // owner with many products a long way from the photo or the button she pressed.
-  const [errorAt, setErrorAt] = useState("list");
-  const fail = (/** @type {string} */ at, /** @type {string} */ text) => {
-    setErrorAt(at);
-    setError(text);
-  };
-  const errorLine = (/** @type {string} */ at, className = "") =>
-    error && errorAt === at && <InlineMessage ref={revealOnMount} className={className}>{error}</InlineMessage>;
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
+  const { fail, failSave, clearError, clearEditError, errorLine } = useProductErrors({ adding, editingId });
   const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
   const [editForm, setEditForm] = useState(/** @type {Partial<ProductForm>} */ ({}));
   const [editFormErrors, setEditFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -303,7 +295,7 @@ export default function ProductsSection({
     const clearing = isTopProduct(product);
     const nextId = clearing ? null : product.id;
     const nextName = clearing ? null : product.name;
-    setError("");
+    clearError();
     setTopSavingId(product.id);
     // Optimistic: patch upward first so the row and the completeness checklist
     // both move immediately.
@@ -400,7 +392,7 @@ export default function ProductsSection({
     const minNum = form.price_min === "" ? null : Number(form.price_min);
     const maxNum = form.price_max === "" ? null : Number(form.price_max);
     setSaving(true);
-    setError("");
+    clearError();
     try {
       const body = {
         name: form.name.trim(),
@@ -438,7 +430,7 @@ export default function ProductsSection({
       // MEH-3022: the per-business cap answers 409 with the approved Hebrew
       // sentence — show it instead of the generic "save failed".
       // MEH-3261: so does the AI check's 422 (REJECTED) on an approved business.
-      fail("new", serverSentence(err) || tErr("save_failed"));
+      failSave("new", true, serverSentence(err) || tErr("save_failed"));
     } finally {
       setSaving(false);
     }
@@ -474,7 +466,7 @@ export default function ProductsSection({
       ...seasonPayload(product),
       ...costFormFields(product), // MEH-3962
     });
-    setError("");
+    clearEditError();
     setEditFormErrors({});
   };
 
@@ -484,7 +476,7 @@ export default function ProductsSection({
 
   const cancelEdit = () => {
     setEditingId(null);
-    setError("");
+    clearEditError();
     setEditFormErrors({});
   };
 
@@ -533,7 +525,7 @@ export default function ProductsSection({
     const maxNum = editForm.price_max === "" ? null : Number(editForm.price_max);
     if (weekdaysMissing(editForm.available_weekdays) || seasonBackwards(editForm)) return; // MEH-3618: the field already says why, beside the chips
     setSavingEdit(true);
-    setError("");
+    clearError();
     try {
       const body = {
         name: editForm.name.trim(),
@@ -562,10 +554,11 @@ export default function ProductsSection({
       };
       const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
-      setEditingId(null);
+      // Another product's form may have been opened since: it is not this one's to close.
+      setEditingId((open) => (open === productId ? null : open));
       showToast.success(t("toast_updated")); // MEH-1446
     } catch (err) {
-      fail("edit", serverSentence(err) || tErr("save_failed")); // MEH-3261
+      failSave("edit", productId, serverSentence(err) || tErr("save_failed")); // MEH-3261
     } finally {
       setSavingEdit(false);
     }
@@ -627,59 +620,28 @@ export default function ProductsSection({
           <ActionRow className="w-full sm:w-fit">
             {/* The one filled action here; the ways to import are outlined (Sapir 23/12/2026). */}
             <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
-              onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
+              onClick={() => { setAdding(true); clearError(); setFormErrors({}); }}
             >
               {t("add_cta")}
             </Button>
             {manyProducts && editingId === null && (
-              // MEH-4821: the four ways to import wait behind one button (Sapir 26/12/2026).
-              <Button type="button" variant="outlined" size="sm" data-testid="products-import-toggle"
-                aria-expanded={importOpen} aria-controls="products-import"
-                onClick={() => setImportOpen((o) => !o)}
-              >
-                {t("import_cta")}
-                <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform ${importOpen ? "rotate-180" : ""}`} />
-              </Button>
+              <ImportToggle open={importOpen} onToggle={() => setImportOpen((o) => !o)} />
             )}
           </ActionRow>
         )}
       </div>
 
-      <div id="products-import">
-      {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
-          Steps aside while a product form is open; a review in progress stays. */}
-      {products && !loadError && (
-        <MenuImport
-          // MEH-297: rows imported at signup open straight in review; the key
-          // remounts it when they appear after the first render.
-          // MEH-3457: only on the way in. Publishing clears the rows, and a
-          // remount then would wipe the summary and the delivery offer.
-          key={cameFromSignup ? "signup" : "own"}
-          productCount={products.length}
-          hidden={adding || editingId !== null}
-          folded={manyProducts && !importOpen}
-          initialRows={signupRows}
-          initialSource={signupImport?.source ?? null}
-          initialReadInfo={signupImport?.readInfo ?? null}
-          onClosed={signupRows ? clearPendingImport : undefined}
-          beforeWrite={undoDelete.flush}
-          onPublished={() => setReloadKey((k) => k + 1)}
-          onDelivery={onDelivery}
-          onOpenDelivery={onOpenDelivery}
-        />
-      )}
-
-      {/* MEH-4425: «ייבוא מגיליון» — a secondary import action on the product
-          list (Shopify / Wix / Square place import there). Same step-aside rule. */}
-      {products && !loadError && (
-        <CatalogSync
-          hidden={adding || editingId !== null}
-          folded={manyProducts && !importOpen}
-          beforeWrite={undoDelete.flush}
-          onSynced={() => setReloadKey((k) => k + 1)}
-        />
-      )}
-      </div>
+      <ProductImports
+        products={products}
+        loadError={loadError}
+        hidden={adding || editingId !== null}
+        folded={manyProducts && !importOpen}
+        signup={{ rows: signupRows, from: signupImport, cameFrom: cameFromSignup }}
+        beforeWrite={undoDelete.flush}
+        onChanged={() => setReloadKey((k) => k + 1)}
+        onDelivery={onDelivery}
+        onOpenDelivery={onOpenDelivery}
+      />
 
       {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
           allows one per card when it covers every field, which it does here —
@@ -712,7 +674,7 @@ export default function ProductsSection({
           title={t("empty.title")}
           description={t("empty.description")}
           ctaLabel={t("empty.cta")}
-          ctaOnClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
+          ctaOnClick={() => { setAdding(true); clearError(); setFormErrors({}); }}
           example={
             // MEH-1172: no floating decorative icon — the example card IS the
             // visual (Carbon empty-state pattern). Full opacity, slightly wider.
@@ -784,7 +746,7 @@ export default function ProductsSection({
                     id={`edit-product-${product.id}-name`}
                     label={tForm("name_label")}
                     required
-                    value={editForm.name || ""}
+                    value={editForm.name || ""} {...serverTextLimit(SHARED.product_name_max)}
                     onChange={(e) => {
                       setEditForm((f) => ({ ...f, name: e.target.value }));
                       clearFieldError(setEditFormErrors, "name");
@@ -796,7 +758,7 @@ export default function ProductsSection({
                   <Input
                     id={`edit-product-${product.id}-description`}
                     label={<>{tForm("description_label")} <OptionalMark /></>}
-                    value={editForm.description || ""}
+                    value={editForm.description || ""} {...serverTextLimit(SHARED.description_max)}
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
                   <ProductDescriptionSuggest idPrefix={`edit-product-${product.id}`} input={editForm} onUse={(d) => setEditForm((f) => ({ ...f, description: d }))} />
@@ -902,7 +864,7 @@ export default function ProductsSection({
                 <Pressable
                   onClick={() => startEdit(product)}
                   aria-label={t("card.edit_aria_template", { name: product.name })}
-                  className="block max-w-full text-start font-medium text-sm text-text truncate own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                  className="block max-w-full text-start font-medium text-sm text-text break-words own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
                 >
                   {product.name}
                 </Pressable>
@@ -972,7 +934,7 @@ export default function ProductsSection({
                 ariaLabel={tQ("menu_aria", { item: product.name })}
                 items={[
                   { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
-                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { clearError(); setConfirmDelete({ id: product.id, name: product.name }); } },
                 ]}
               />
             </div>
@@ -992,7 +954,7 @@ export default function ProductsSection({
           <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
-            <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
+            <Pressable type="button" onClick={() => { setAdding(false); clearError(); setFormErrors({}); }} aria-label={t("cancel_aria")}>
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
           </div>
@@ -1018,7 +980,7 @@ export default function ProductsSection({
                 id="new-product-name"
                 label={tForm("name_label")}
                 required
-                value={form.name}
+                value={form.name} {...serverTextLimit(SHARED.product_name_max)}
                 onChange={(e) => {
                   setForm((f) => ({ ...f, name: e.target.value }));
                   clearFieldError(setFormErrors, "name");
@@ -1031,7 +993,7 @@ export default function ProductsSection({
               <Input
                 id="new-product-description"
                 label={<>{tForm("description_label")} <OptionalMark /></>}
-                value={form.description}
+                value={form.description} {...serverTextLimit(SHARED.description_max)}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder={tForm("description_placeholder")}
               />

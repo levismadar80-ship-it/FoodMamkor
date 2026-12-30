@@ -149,6 +149,8 @@ def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
             COPY["biz_pending"],
             "pending",
             submitted_for_review_at=now - timedelta(days=2),
+            # A page the admin wrote, and the day its owner took it (MEH-3180).
+            owner_joined_on=israel_today() - timedelta(days=5),
         ),
         "rejected": _business(
             db,
@@ -460,6 +462,8 @@ def _seed_billing(db: Any, demo: Producer, registrations: list[Registration]) ->
                 price_list_version=version,
                 status=status,
                 voided_at=utc_now() if status == "voided" else None,
+                # The owner changed the day after it took place: it stays counted.
+                held_at=utc_now() - timedelta(days=1) if status == "counted" else None,
             )
         )
 

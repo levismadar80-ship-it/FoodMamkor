@@ -117,7 +117,7 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
   // MEH-3745: on a phone there is no hover, so a link row carries a caret.
   // A row that is not a link (phone_verified, done) carries none.
   it("a link row has a caret; a row that is not a link has none", () => {
-    render(<ProfileCompletenessCard producer={{ ...base, images: [] }} />);
+    render(<ProfileCompletenessCard producer={{ ...base, images: [], opening_hours: "" }} />);
     const hours = screen.getByTestId("completeness-row-hours");
     expect(hours.querySelector("a [data-testid='row-caret']")).not.toBeNull();
     // An undone link row is in the link colour; a done one stays plain, caret grey.
@@ -198,6 +198,16 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
 });
 
 describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks submission)", () => {
+  it("every step has a sign: a full tick when done, an empty circle when not, open rows too", () => {
+    render(<ProfileCompletenessCard producer={{ ...base, status: "draft", image_url: null, images: [], phone_verified: false }} />);
+    const list = within(screen.getByTestId("completeness-list"));
+    const steps = list.getAllByRole("listitem").length;
+    const left = list.getAllByTestId("step-left").length;
+    expect(left).toBeGreaterThan(0);
+    expect(list.getAllByTestId("step-done").length + left).toBe(steps);
+    expect(within(list.getByTestId("completeness-open-phone_verified")).getByTestId("step-left")).toBeTruthy();
+  });
+
   it("nothing missing → «הכול מוכן», 4 מתוך 4, footer (the submit button) shown, no open row", () => {
     render(<ProfileCompletenessCard producer={draft} footer={<button type="button">send</button>} />);
     expect(screen.getByText("הכול מוכן")).toBeInTheDocument();

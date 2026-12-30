@@ -59,3 +59,4 @@ docs/NOTIFICATIONS.md merge=regen
 docs/ROUTE_ACCESS.md merge=regen
 docs/mcp-tool-fingerprints.json merge=regen
 frontend/lib/server-constants.json merge=regen
+frontend/lib/server-form-constants.json merge=regen

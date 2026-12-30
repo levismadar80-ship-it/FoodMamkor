@@ -2,7 +2,7 @@
 // its way from the tap on. Until 30/12/2026 they kept the old one marked until the
 // new page opened, almost 2 s on a slow connection.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, act, waitFor } from "@testing-library/react";
+import { render, screen, within, act, waitFor } from "@testing-library/react";
 import { navigationSettled, navigationStarted } from "@/lib/nav-progress";
 
 const nav = vi.hoisted(() => ({ pathname: "" }));
@@ -12,10 +12,10 @@ vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => (scope ? `${s
 vi.mock("@/lib/mobile-discovery-toolbar", () => ({ useMobileDiscoveryToolbar: () => {} }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: { stats: {}, pending_producers: [] } })) } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  Link: ({ href, children, prefetch: _p, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
@@ -28,7 +28,8 @@ const AREAS = [
 ];
 
 describe.each(AREAS)("$name: the mark moves at the tap", ({ Layout, user, from, to, marked }) => {
-  const link = (href) => /** @type {HTMLElement} */ (document.querySelector(`nav a[href="${href}"]`));
+  const link = (href) =>
+    /** @type {HTMLElement} */ (screen.getAllByRole("navigation").flatMap((bar) => within(bar).queryAllByRole("link")).find((a) => a.getAttribute("href") === href));
   const isMarked = (href) => link(href).className.split(" ").includes(marked);
   const show = async () => {
     render(<Layout><div /></Layout>);

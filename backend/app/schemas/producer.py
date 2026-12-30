@@ -99,6 +99,10 @@ AVAILABILITY_STATES = (
 )
 WRITABLE_AVAILABILITY_STATES = AVAILABILITY_STATES
 
+# One size for the admin's private notes, a new business and an edit alike:
+# the create form used to keep 2,000 letters and drop the rest (MEH-4467).
+ADMIN_NOTES_MAX = 10_000
+
 
 # MEH-2272 chunk 2: `state_to_legacy` (enum -> legacy pair) is gone. Its last
 # callers were the dict responses in routers/producer_me.py; no response
@@ -410,7 +414,7 @@ class ProducerAdminCreate(PageDetailsMixin):
     @field_validator("admin_notes")
     @classmethod
     def _sanitize_admin_notes(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000)
+        return sanitize_text(v, max_length=ADMIN_NOTES_MAX)
 
     # MEH-296 3d: same boundary guards as ProducerUpdate (reuse Chunk-2 helpers).
     @field_validator("primary_contact_method")
@@ -589,7 +593,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # whenever category_ids OR producer_license_number is in the body — see
     # routers/producer_me.py + routers/admin.py.
     producer_license_number: str | None = Field(default=None, max_length=20)
-    admin_notes: str | None = Field(None, max_length=10000)
+    admin_notes: str | None = Field(None, max_length=ADMIN_NOTES_MAX)
     # MEH-766 ch3: is_verified removed from ProducerUpdate — the admin PUT
     # setattr-loop can no longer write it (verification = grant-verified only).
     #
