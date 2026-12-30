@@ -166,6 +166,19 @@ const NO_FREE = [];
 const keepOpen = () => {};
 
 /**
+ * MEH-4467 (Baymard): no account is needed. Said once it is known that she is not
+ * signed in, never before. The owner's preview and practice order show what a
+ * visitor gets, so it is there too; her own order for a customer has no such line.
+ * @param {{ manual: boolean, preview: boolean, auth: { user?: unknown, loading?: boolean } | null }} props
+ */
+function GuestLine({ manual, preview, auth }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const guest = auth?.loading === false && !auth.user;
+  if (manual || !(preview || guest)) return null;
+  return <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>;
+}
+
+/**
  * @param {{
  *   producer: any,
  *   menu: import("@/lib/order-cart").OrderMenu,
@@ -551,9 +564,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
-        {/* MEH-4467 (Baymard): said once it is known that she is not signed in, never before.
-            The owner's preview and practice order show what a visitor gets, so it is there too. */}
-        {!manual && (inert || practice || (!signedIn && auth?.loading === false)) && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
+        <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
