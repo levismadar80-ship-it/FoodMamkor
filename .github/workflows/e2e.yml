@@ -117,17 +117,20 @@ jobs:
       outputs:
         # MEH-3694: on a PR, a frontend diff made only of unit tests is not a
         # frontend change for this suite (it neither runs nor ships them).
-        # MEH-4467: a push with no known green before it runs the whole suite.
-        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true') || steps.filter.outputs.frontend }}
+        # MEH-4467: a push with no known green before it runs the whole suite, and
+        # so does a push on a staging that is not green, whatever files it changed.
+        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && (steps.last_green.outputs.sha == '' || steps.landing.outputs.mode == 'full') && 'true') || steps.filter.outputs.frontend }}
         backend: ${{ steps.filter.outputs.backend }}
         nightly_unchanged: ${{ steps.nightly.outputs.unchanged }}
         # MEH-4467 (Sapir 15/12 «smart tests only»): on a PR, which specs run.
         # selected = only e2e_specs; full = the whole suite; none = nothing the
-        # suite covers was reached. Empty on every other event (= full).
-        e2e_mode: ${{ steps.select.outputs.mode }}
-        e2e_specs: ${{ steps.select.outputs.specs }}
-        e2e_shards: ${{ steps.select.outputs.shards }}
-        e2e_shard_total: ${{ steps.select.outputs.shard_total }}
+        # suite covers was reached. On a push to staging: selected = only the main
+        # paths (frontend/e2e/after-landing.txt), full = the whole suite. Empty on
+        # every other event (= full).
+        e2e_mode: ${{ steps.select.outputs.mode || steps.landing.outputs.mode }}
+        e2e_specs: ${{ steps.select.outputs.specs || steps.landing.outputs.specs }}
+        e2e_shards: ${{ steps.select.outputs.shards || steps.landing.outputs.shards }}
+        e2e_shard_total: ${{ steps.select.outputs.shard_total || steps.landing.outputs.shard_total }}
       steps:
         # MEH-3507 (Sapir 20/11): skip the nightly suite when staging has not
         # moved since a nightly or manual run that executed the Chromium suite
@@ -175,7 +178,9 @@ jobs:
                     continue
                 # MEH-4467: the forms and the whole orders run in a job of
                 # their own; a red one there runs again the next night.
-                own = [j for j in jobs if j["name"] == "Every form (nightly)"
+                # WebKit core votes at night too: its red also runs again.
+                own = [j for j in jobs
+                       if j["name"].startswith(("Every form (nightly)", "Playwright E2E (WebKit core"))
                        and j["conclusion"] != "skipped"]
                 ok = all(j["conclusion"] == "success" for j in pw + own)
                 verdict = "true" if ok else "false"
@@ -223,6 +228,19 @@ jobs:
                 - 'backend/pyproject.toml'
                 - 'backend/alembic.ini'
                 - 'scripts/e2e/**'
+        # MEH-4467 (Sapir 30/12/2026): after a landing only search, order, login
+        # and the dashboard run here; the batch has just run everything on the
+        # same code. The whole suite runs at night, in the queue, on a release PR
+        # and by hand, and also on a push while the last whole run is not known to
+        # be green: a short green must not hide a red night. Any error = full.
+        - name: "After a landing: which specs (MEH-4467)"
+          id: landing
+          if: github.event_name == 'push'
+          env:
+            GITHUB_TOKEN: ${{ github.token }}
+          run: |
+            out="$(python3 scripts/ci/staging_health.py after-landing)" || out="mode=full"
+            printf '%s\n' "$out" | tee -a "$GITHUB_OUTPUT"
         # MEH-3694 (Sapir 22/11): a PR whose frontend files are all vitest unit
         # tests (frontend/__tests__/**, *.test.* outside frontend/e2e/) does not
         # start the suite in public mode. PR only — push, nightly and manual runs
@@ -327,7 +345,8 @@ jobs:
     # the two blob reports into ONE verdict. `e2e-gate` still reads
     # `needs.e2e.result`, which GitHub aggregates over the matrix: any red
     # shard is red.
-    name: Playwright E2E (Vercel preview) ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+    # « main paths» marks the short run after a landing: staging_health.py reads it.
+    name: Playwright E2E (Vercel preview)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
     # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
@@ -663,7 +682,7 @@ jobs:
         working-directory: frontend
         env:
           E2E_SPECS: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
-          E2E_ROUTE_MAP: ${{ github.event_name != 'pull_request' && format('{0}/route-map-{1}.ndjson', runner.temp, matrix.shard) || '' }}
+          E2E_ROUTE_MAP: ${{ github.event_name != 'pull_request' && needs.filter.outputs.e2e_mode != 'selected' && format('{0}/route-map-{1}.ndjson', runner.temp, matrix.shard) || '' }}
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
           # MEH-999: unlock the authenticated specs. global-setup.ts provisions
@@ -784,9 +803,10 @@ jobs:
 
       # MEH-4467: the pages each spec opened on this full run, for the PR
       # selector. Only a passing shard uploads: a failed one may have stopped
-      # early and recorded a part of its pages. Kept 14 days.
+      # early and recorded a part of its pages. Nor does the short run after a
+      # landing, which opens a part of them. Kept 14 days.
       - name: Upload route map (MEH-4467)
-        if: success() && github.event_name != 'pull_request'
+        if: success() && github.event_name != 'pull_request' && needs.filter.outputs.e2e_mode != 'selected'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-route-map-${{ matrix.shard }}
@@ -2164,8 +2184,10 @@ jobs:
   #   - every PR that carries `run-e2e`, in BOTH modes. Rule 40 puts that label
   #     on every PR that touches frontend/ or backend/app before it merges, so
   #     in private mode this is where the iPhone check still blocks;
+  #   - the nightly run, PUBLIC mode only, since 30/12/2026: a push runs only the
+  #     specs that are also in after-landing.txt, so the night runs the whole list;
   #   - a manual run.
-  # Never on the nightly or weekly cron: the shadow job covers those.
+  # Never on the weekly cron: the shadow job covers it.
   #
   # Backend: a local one on a PR, like the Chromium job (MEH-2973); Railway
   # staging on a push and a manual run. Until 30/12/2026 a PR read staging too,
@@ -2176,7 +2198,7 @@ jobs:
   # that executed 0 tests is a failure, not a green.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit-core:
-    name: Playwright E2E (WebKit core — blocking)
+    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     needs: filter
@@ -2211,6 +2233,7 @@ jobs:
       ((github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) ||
+       (github.event.schedule == '30 1 * * *' && !(vars.CI_MODE == 'private' || github.event.repository.private) && needs.filter.outputs.nightly_unchanged != 'true') ||
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/'))
@@ -2430,6 +2453,10 @@ jobs:
         id: e2e-webkit-core-run
         run: |
           mapfile -t SPECS < <(grep -vE '^[[:space:]]*(#|$)' e2e/webkit-core.txt)
+          # The short run after a landing: the lines both lists have.
+          if [ -n "${AFTER_LANDING:-}" ]; then
+            mapfile -t SPECS < <(printf '%s\n' "${SPECS[@]}" | grep -Fxf <(tr ' ' '\n' <<< "$AFTER_LANDING"))
+          fi
           echo "WebKit core: ${#SPECS[@]} spec file(s)"
           if [ "${#SPECS[@]}" -eq 0 ]; then
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
@@ -2439,6 +2466,7 @@ jobs:
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
+          AFTER_LANDING: ${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
@@ -2528,9 +2556,9 @@ jobs:
           R_FILTER: ${{ needs.filter.result }}
           R_E2E: ${{ needs.e2e.result }}
           # MEH-3153: the blocking WebKit core job, and whether this event had to
-          # run it (the same three triggers as its own `if:`).
+          # run it (the same triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
-          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          WEBKIT_CORE_MUST_RUN: ${{ ((github.event_name == 'push' || github.event.schedule == '30 1 * * *') && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (push
           # runs test Railway staging and ignore it, MEH-2973), so it only
