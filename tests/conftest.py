@@ -289,6 +289,18 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _count_from_long_ago(monkeypatch):
+    """MEH-4467: views and clicks are counted from one real day on, and the
+    tests seed rows at dates of their own. test_meh4467_count_start.py sets
+    the day itself."""
+    from datetime import date
+
+    from app.services import count_start
+
+    monkeypatch.setattr(count_start, "COUNT_SINCE", date(2020, 1, 1))
+
+
+@pytest.fixture(autouse=True)
 def _listing_cache_off():
     """MEH-3625: a kept GET /producers page would outlive the test's rows
     (_clean_tables truncates in raw SQL). A test of the cache turns it on."""
