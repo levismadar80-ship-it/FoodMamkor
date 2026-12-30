@@ -1314,7 +1314,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     bare 48px circles beside it; from 3 they are the icon row below.
     On a phone «להזמנה» is the floating pill alone, on screen from the start.
     From `lg` the floating button stands in the side column, under the assistant's
-    box, never over the text (`SIDE_COLUMN_BAR`, 30/12). No side column: the middle.
+    box, never over the text (`sideColumnBar`, 30/12). No side column: the middle.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
   - Does not: the contact button, and the icon row under it.

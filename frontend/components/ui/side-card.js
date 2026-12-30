@@ -16,5 +16,7 @@ export const SIDE_CARD_STICKY = "lg:sticky lg:top-24";
  * A bar fixed to the bottom of a page with a 320px side column (`max-w-7xl px-4`):
  * from lg it stands in that column, under the side card, not over the text.
  * The percentage is of the bar itself, so a scrollbar does not shift it.
+ * @param {boolean} sideColumn whether this page draws that column.
  */
-export const SIDE_COLUMN_BAR = "lg:justify-end lg:px-[calc(max(0px,(100%-80rem)/2)+1rem)] lg:[&>*]:max-w-80";
+export const sideColumnBar = (sideColumn) =>
+  sideColumn ? "lg:justify-end lg:px-[calc(max(0px,(100%-80rem)/2)+1rem)] lg:[&>*]:max-w-80" : "";

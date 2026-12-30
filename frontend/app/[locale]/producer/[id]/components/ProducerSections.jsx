@@ -80,7 +80,6 @@ import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
-import { DotFact, DotRow } from "@/components/ui/DotFacts";
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
 // top_product_name matched a real product row (so there is a sheet to open),
@@ -952,25 +951,24 @@ export default function ProducerSections({
           <Info size={16} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" />
           <DirectoryDisclaimer />
         </div>
-        <DotRow
-          as="div"
-          className="mt-4 text-xs text-fg-muted"
-          rowClassName="items-center gap-y-3"
+        <div
+          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
           data-testid="producer-fine-print-meta"
         >
           {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
               edit has stamped producer.updated_at (nullable, no backfill), so
               untouched producers show nothing. Month-year granularity. */}
           {producer.updated_at && (
-            <DotFact first>
+            <span>
               {t("producer.detail.last_updated", {
                 date: formatDate(producer.updated_at, locale, "monthYear"),
               })}
-            </DotFact>
+              {/* the dot rides with its item, so a wrap never strands it */}
+              <span aria-hidden="true" className="ms-2">·</span>
+            </span>
           )}
           {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
               the MEH-1443 email-only modal). */}
-          <DotFact first={!producer.updated_at}>
           <Pressable
             type="button"
             onClick={() => setReportOpen(true)}
@@ -980,11 +978,10 @@ export default function ProducerSections({
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>
-          </DotFact>
           {/* Nothing for a guest on a preview, so it carries its own leading
               separator. */}
           <ReportButton producerId={producer.id} quiet />
-        </DotRow>
+        </div>
       </div>
 
       {reportOpen && (

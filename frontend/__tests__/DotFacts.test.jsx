@@ -8,27 +8,26 @@ import { render, screen } from "@testing-library/react";
 import DotFacts from "@/components/ui/DotFacts";
 
 describe("DotFacts", () => {
+  it.each([[[]], [[null, false, ""]]])("%j draws nothing", (facts) => {
+    const { container } = render(<DotFacts facts={facts} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it.each([
-    [[], null],
-    [[null, false, ""], null],
     [["ביט"], "ביט"],
     [["ביט", null, "מזומן", "אשראי"], "ביט · מזומן · אשראי"],
   ])("%j reads as %j", (facts, text) => {
-    const { container } = render(<DotFacts facts={facts} data-testid="line" />);
-    if (text === null) expect(container).toBeEmptyDOMElement();
-    else expect(screen.getByTestId("line")).toHaveTextContent(text, { normalizeWhitespace: true });
+    render(<DotFacts facts={facts} data-testid="line" />);
+    expect(screen.getByTestId("line")).toHaveTextContent(new RegExp(`^${text}$`));
   });
 
   it("each later fact holds its own dot, in the space the clipped row is pulled back by", () => {
     render(<DotFacts facts={["א", "ב"]} data-testid="line" />);
-    const box = screen.getByTestId("line");
-    expect(box).toHaveClass("overflow-x-clip");
-    const row = box.firstElementChild;
-    expect(row).toHaveClass("-ms-3", "flex-wrap");
-    const [first, second] = row.children;
-    expect(first.querySelector("[aria-hidden]")).toBeNull();
-    expect(second).toHaveClass("ps-3");
-    expect(second.querySelector("[aria-hidden]")).toHaveClass("absolute", "start-0", "w-3");
+    const line = screen.getByTestId("line");
+    expect(line).toHaveClass("overflow-x-clip");
+    expect(line.innerHTML).toMatch(/^<span class="-ms-3 flex flex-wrap">/);
+    // The only dot is inside the second fact, at the start of its 12px.
+    expect(line.innerHTML).toMatch(/ ps-3">א<\/span><span class="[^"]* ps-3"><span aria-hidden="true" class="absolute start-0 w-3 [^"]*"> · <\/span>ב<\/span>/);
   });
 
   // The lines a visitor reads whole; each joined its facts by hand until 30/12/2026.

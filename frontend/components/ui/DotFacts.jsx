@@ -12,40 +12,22 @@
 import { Children } from "react";
 
 /**
- * The clipped row by itself, for facts that are not a plain list.
- * @param {{ as?: import("react").ElementType, className?: string, rowClassName?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
- */
-export function DotRow({ as: Tag = "p", className = "", rowClassName = "", children, ...rest }) {
-  return (
-    <Tag className={`-mx-1 overflow-x-clip px-1 ${className}`.trim()} {...rest}>
-      <span className={`-ms-3 flex flex-wrap ${rowClassName}`.trim()}>{children}</span>
-    </Tag>
-  );
-}
-
-/**
- * One fact of a DotRow. The first one has no dot.
- * @param {{ first?: boolean, children?: import("react").ReactNode }} props
- */
-export function DotFact({ first = false, children }) {
-  return (
-    <span className="relative min-w-0 ps-3">
-      {!first && <span aria-hidden="true" className="absolute start-0 w-3 text-center">{" · "}</span>}
-      {children}
-    </span>
-  );
-}
-
-/**
  * @param {{ facts: import("react").ReactNode[], as?: import("react").ElementType, className?: string, [key: string]: unknown }} props
  *   `facts`: empty ones are left out; none at all renders nothing.
  */
-export default function DotFacts({ facts, ...rest }) {
+export default function DotFacts({ facts, as: Tag = "p", className = "", ...rest }) {
   const shown = Children.toArray(facts).filter(Boolean);
   if (shown.length === 0) return null;
   return (
-    <DotRow {...rest}>
-      {shown.map((fact, i) => <DotFact key={i} first={i === 0}>{fact}</DotFact>)}
-    </DotRow>
+    <Tag className={`-mx-1 overflow-x-clip px-1 ${className}`.trim()} {...rest}>
+      <span className="-ms-3 flex flex-wrap">
+        {shown.map((fact, i) => (
+          <span key={i} className="relative min-w-0 ps-3">
+            {i > 0 && <span aria-hidden="true" className="absolute start-0 w-3 text-center">{" · "}</span>}
+            {fact}
+          </span>
+        ))}
+      </span>
+    </Tag>
   );
 }
