@@ -233,14 +233,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     first in the queue, and `Staging health` passes it and its Mergify draft
     (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it.
-    **Deciding whether staging is red:** "the latest staging run passed" is not
-    it, since a run that SKIPPED Playwright reports `E2E gate: success`. Read
-    back through the staging runs (push, schedule and dispatch only) to the last
-    one whose `Playwright E2E` jobs actually EXECUTED, and use that conclusion.
-    A gap of skips leaves the question open, and an open question, like a run
-    whose jobs can't be read, is not a green. `scripts/ci/staging_health.py
-    decide` answers it this way; the required `Staging health` status posts it on
-    every PR. `pending` (the fix's run is going): PRs are tested, none merges.
+    **Deciding whether staging is red:** `scripts/ci/staging_health.py decide`.
+    It takes the last staging run whose `Playwright E2E` jobs EXECUTED: a run
+    that skipped them says `E2E gate: success` and proves nothing, and what can't
+    be read is not a green. The required `Staging health` posts it on every PR.
+    `pending` (the fix's run is going): PRs are tested, none merges.
 
 ---
 
