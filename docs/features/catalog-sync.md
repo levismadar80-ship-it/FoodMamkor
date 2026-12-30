@@ -24,7 +24,7 @@
 **קבצים מרכזיים**
 * `backend/app/models/catalog_sync.py` — `catalog_connections` (מקור, הסכמה, מצב) ו-`catalog_sync_runs` (יומן ריצות).
 * `backend/app/services/catalog_ingest.py` — `ingest_snapshot`, מנגנון הקליטה, ו-`record_failure` לקריאה שנכשלה (3 ברצף → החיבור במצב שגיאה).
-* `publish_approved_drafts` באותו קובץ — רצה אחרי התשובה לבעל העסק ומעלה את מה שה-AI אישר (`approved_entries` ב-`backend/app/services/approved_edit_moderation.py`: קריאה לכל 25 מוצרים, וחלק עם ספק נחצה, עד 24 קריאות).
+* `publish_approved_drafts` באותו קובץ — רצה אחרי התשובה לבעל העסק ומעלה את מה שה-AI אישר (`approved_entries` ב-`backend/app/services/approved_edit_moderation.py`: קריאה לכל 25 מוצרים, וחלק עם ספק נחצה, עד 24 קריאות). לפני הקריאה כל טיוטה נתפסת (`reading:` ב-`products.publish_hold`, פג אחרי 15 דקות), כך ששתי ריצות חופפות לא שואלות פעמיים על אותו טקסט, ורק מי שתפסה כותבת את התשובה.
 * `backend/app/services/owner_products.py` — `mark_owner_edits`: עריכה של בעל העסק או של אדמין במוצר מסונכרן נרשמת ב-`owner_edited_fields`. גם «נגמר» או «אזל» מהזמנות, מהסימון המרובה ומהחיבור ל-AI נרשמים שם, כדי שהסנכרון הבא לא יחזיר את המוצר למכירה. הנעילה על המלאי משתחררת כשהגיליון אומר אותו דבר כמו האתר (`_follow_again_when_agreed` ב-`backend/app/services/catalog_ingest.py`).
 * `backend/app/services/catalog_sources.py` — הקישור, הקריאה הבטוחה מגוגל, וקריאת ה-CSV.
 * `backend/app/routers/catalog_connections.py` — הנתיבים של בעל העסק.

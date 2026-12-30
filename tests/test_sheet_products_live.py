@@ -157,6 +157,84 @@ def test_a_text_that_changed_while_the_ai_read_it_waits(db, ai):
     assert _live(db, producer) == ["לחם"]
 
 
+@pytest.mark.parametrize("first_says_no", [True, False])
+def test_two_runs_at_once_read_a_text_once_and_the_first_answer_holds(
+    db, ai, first_says_no
+):
+    """The second run starts while the first waits for the AI, and would get the
+    opposite answer. It must not ask: whichever wrote last would win."""
+    from app.database import SessionLocal
+
+    producer, conn = _source(db, ["לחם"])
+    conn_id, second = conn.id, []
+
+    def overlap():
+        ai.during = None
+        ai.bad = [] if first_says_no else ["לחם"]
+        with SessionLocal() as other:
+            second.append(publish_approved_drafts(other, conn_id))
+        ai.bad = ["לחם"] if first_says_no else []
+
+    ai.during = overlap
+    publish_approved_drafts(db, conn_id)
+    assert (second, ai.calls) == ([0], 1)
+    assert _live(db, producer) == ([] if first_says_no else ["לחם"])
+
+
+def test_a_late_yes_never_overrides_a_no_for_the_same_text(db, ai):
+    from app.database import SessionLocal
+    from app.services import catalog_ingest
+
+    producer, conn = _source(db, ["לחם"])
+    producer_id = producer.id
+
+    def refuse():
+        with SessionLocal() as other:
+            product = other.query(Product).filter_by(producer_id=producer_id).one()
+            product.publish_hold = catalog_ingest._text_hold("לחם")
+            other.commit()
+
+    ai.during = refuse
+    assert publish_approved_drafts(db, conn.id) == 0
+    assert _live(db, producer) == []
+    assert publish_approved_drafts(db, conn.id) == 0
+    assert ai.calls == 1
+
+
+def test_a_task_that_died_gives_the_draft_back(db, ai):
+    from app.services import catalog_ingest
+
+    producer, conn = _source(db, ["לחם"])
+    product = db.query(Product).filter_by(producer_id=producer.id).one()
+    for minutes, live in ((1, []), (20, ["לחם"])):
+        then = utc_now() - timedelta(minutes=minutes)
+        product.publish_hold = catalog_ingest._claim("לחם", then)
+        db.commit()
+        publish_approved_drafts(db, conn.id)
+        assert _live(db, producer) == live
+
+
+def test_a_source_disconnected_while_the_ai_read_it_publishes_nothing(db, ai):
+    from app.database import SessionLocal
+
+    producer, conn = _source(db, ["לחם"])
+    conn_id = conn.id
+
+    def disconnect():
+        with SessionLocal() as other:
+            other.query(CatalogConnection).filter_by(id=conn_id).update(
+                {"status": "revoked"}
+            )
+            other.commit()
+
+    ai.during = disconnect
+    assert publish_approved_drafts(db, conn_id) == 0
+    assert _live(db, producer) == []
+    assert (
+        db.query(Product).filter_by(producer_id=producer.id).one().publish_hold is None
+    )
+
+
 def test_a_page_taken_down_while_the_ai_read_it_publishes_nothing(db, ai):
     from app.database import SessionLocal
 

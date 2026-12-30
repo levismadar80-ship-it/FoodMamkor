@@ -47,11 +47,12 @@ from app.models import Producer, Product
 from app.services import admin_digest, approved_edit_moderation
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
-from app.services.owner_products import not_owner_removed  # ADR-044 §7
+from app.services.owner_products import OWNER_REMOVED, not_owner_removed  # ADR-044 §7
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
 from app.services.product_restock import take_due_for_producer
 from app.services.product_import import _name_key, _parse_price, _unit
+from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +89,9 @@ class SourceItem:
 HOLD_UNIT = "unit"
 HOLD_PRICE = "price"
 _CELL_HOLDS = (HOLD_UNIT, HOLD_PRICE)
+# How long a draft belongs to the task that sent it to the AI. A reading is a
+# few calls of seconds; a task that died gives the draft back after this.
+_READING_S = 15 * 60
 # A drink that may be alcoholic. The sheet cannot mark it, and an unmarked one
 # is ordered with no age question, so it waits for the admin. Too wide is fine:
 # «חומץ יין» only waits.
@@ -581,6 +585,10 @@ def _waiting_drafts(db: Session, conn: CatalogConnection) -> Query[Product]:
     )
 
 
+def _locked(drafts: Query[Product]) -> list[Product]:
+    return drafts.order_by(Product.id).populate_existing().with_for_update().all()
+
+
 def _public_text(product: Product) -> str:
     return f"{product.name}\n{product.description or ''}".strip()
 
@@ -593,6 +601,21 @@ def _admin_reads_first(text: str, gated: bool) -> bool:
 
 def _text_hold(text: str) -> str:
     return "text:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def _claim(text: str, now: datetime) -> str:
+    """This text is being read now, by the task that wrote this."""
+    digest = hashlib.sha256(text.encode()).hexdigest()[:60]
+    return f"reading:{int(now.timestamp())}:{digest}"
+
+
+def _being_read(product: Product, text: str, now: datetime) -> bool:
+    kind, _, rest = str(product.publish_hold or "").partition(":")
+    if kind != "reading":
+        return False
+    since, _, digest = rest.partition(":")
+    fresh = now.timestamp() - int(since) < _READING_S
+    return fresh and digest == _claim(text, now).rpartition(":")[2]
 
 
 def _source_of_a_live_page(
@@ -609,6 +632,26 @@ def _source_of_a_live_page(
     return conn, producer
 
 
+def _claim_for_reading(
+    db: Session, drafts: Query[Product], gated: bool, now: datetime
+) -> dict[str, str]:
+    """The texts to send, by product id, each marked as being read. Commits: the
+    AI takes seconds, and no connection and no lock is held meanwhile."""
+    texts: dict[str, str] = {}
+    for product in _locked(drafts):
+        text = _public_text(product)
+        if (
+            text
+            and product.publish_hold not in (*_CELL_HOLDS, _text_hold(text))
+            and not _being_read(product, text, now)
+            and not _admin_reads_first(text, gated)
+        ):
+            texts[str(product.id)] = text
+            product.publish_hold = _claim(text, now)  # type: ignore[assignment]
+    db.commit()
+    return texts
+
+
 def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
     """Put this source's new products on the page once the AI approved their
     name and description (Sapir 30/12/2026), with one line in the admin's
@@ -619,49 +662,37 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
     a unit or a price we could not read, a text that changed while the AI read it. A text the AI did not approve is
     remembered and not asked about again, or reading the sheet over and over
     would get it a yes in the end; one that got no answer is read again on the
-    next run."""
+    next run. Two runs that overlap never read one text twice: each draft is
+    claimed before the call, and only its claimant writes the answer."""
     found = _source_of_a_live_page(db, connection_id)
     if found is None:
         return 0
     conn, producer = found
     gated = kashrut_gated(producer)
-    texts = {
-        str(p.id): text
-        for p in _waiting_drafts(db, conn).order_by(Product.id)
-        if (text := _public_text(p))
-        and p.publish_hold not in (*_CELL_HOLDS, _text_hold(text))
-        and not _admin_reads_first(text, gated)
-    }
-    db.rollback()  # the AI takes seconds: no connection and no lock meanwhile
+    now = utc_now()
+    texts = _claim_for_reading(db, _waiting_drafts(db, conn), gated, now)
+    if not texts:
+        return 0
     yes, no = approved_edit_moderation.approved_entries(texts, "product_content")
-    if not yes and not no:
-        return 0
     found = _source_of_a_live_page(db, connection_id)  # it may have changed
-    if found is None:
-        return 0
-    conn, producer = found
-    gated = kashrut_gated(producer)  # a certificate may have ended meanwhile
-    rows = (
-        _waiting_drafts(db, conn)
-        .filter(Product.id.in_([UUID(k) for k in yes | no]))
-        .order_by(Product.id)
-        .populate_existing()
-        .with_for_update()
-        .all()
-    )
+    gated = found is None or kashrut_gated(found[1])  # so may a certificate
+    claimed = db.query(Product).filter(Product.id.in_([UUID(k) for k in texts]))
     live = []
-    for product in rows:
-        text = _public_text(product)
-        if text != texts[str(product.id)] or product.publish_hold in _CELL_HOLDS:
+    for product in _locked(claimed):
+        key, text = str(product.id), _public_text(product)
+        if product.publish_hold != _claim(texts[key], now):
+            continue  # its unit or price changed, or it is another task's by now
+        product.publish_hold = None  # type: ignore[assignment]
+        removed = OWNER_REMOVED in (product.owner_edited_fields or [])
+        if text != texts[key] or removed or not product.is_draft:
             continue
-        if _admin_reads_first(text, gated):
-            continue
-        if str(product.id) in no:
+        if key in no:
             product.publish_hold = _text_hold(text)  # type: ignore[assignment]
-        else:
+        elif key in yes and found and not _admin_reads_first(text, gated):
             product.is_draft = False  # type: ignore[assignment]
             live.append(product)
-    if live and not producer.is_test:
+    if found and live and not found[1].is_test:
+        producer = found[1]
         edit = f"{settings.frontend_url.rstrip('/')}/admin/producers/{producer.id}/edit"
         # Wording: Sapir 30/12/2026, word for word.
         name = _sanitize_wa_param(str(producer.name)).replace("{n}", "")
