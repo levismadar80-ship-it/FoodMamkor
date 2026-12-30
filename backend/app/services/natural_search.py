@@ -16,6 +16,8 @@ History:  MEH-1665 (spelling correction step in fallback_queries);
           MEH-4095 (creation — 39 of 107 real queries returned nothing on
           1/12/2026; Sapir's screenshot «משלוח שמן זית אשדוד»).
           MEH-4342 (diet and allergen-free phrases).
+          MEH-4467 (30/12/2026: «בלי בוטנים» found shops that sell peanuts; the
+          text side now needs the claim written together, free_from_claim.py).
 
 How a query is read
 -------------------
@@ -39,13 +41,17 @@ The tokens are split into groups, and the groups are AND-ed:
   list is read as its Hebrew words, OR the English text. MEH-3637.
 * a DIET phrase («טבעוני», «צמחונית», «ללא גלוטן», «בלי לקטוז», «ללא תוספת
   סוכר», «vegan»): the business carries that diet tag (the same condition as
-  the «טבעוני» chip, producer_listing.diet_axis_condition), OR the words'
-  text. MEH-4342.
+  the «טבעוני» chip, producer_listing.diet_axis_condition), OR its text says
+  so: the word for vegan / vegetarian, the claim «ללא X» written together for
+  the others (services/free_from_claim.py). MEH-4342, MEH-4467.
 * an ALLERGEN-FREE phrase («בלי בוטנים», «ללא שומשום», «אלרגיה לאגוזים»): the
   business has a product whose owner filled the allergen list and declared
-  neither «מכיל» nor «עלול להכיל» that allergen, OR the words' text. The
+  neither «מכיל» nor «עלול להכיל» that allergen, OR its text makes the claim
+  «ללא X» together. The
   owner's declaration only — shown «לפי הצהרת בית העסק», never verified.
   MEH-4342.
+* any other «ללא X» («ללא חיטה», «בלי שמרים»): no mark exists, so only the
+  claim in the text counts. MEH-4467.
 * a FILLER word («ליד», «קרוב», «אליי», «איפה», «קונים»): dropped, unless the
   query is nothing but filler — then it is searched as typed.
 * every other token: the MEH-1664 per-token text match, unchanged.
@@ -69,6 +75,7 @@ through the same path. Capped at MAX_FALLBACKS.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
@@ -80,6 +87,7 @@ from app.data.english_places import MAX_WORDS as MAX_PLACE_WORDS
 from app.data.english_places import places_named
 from app.data.regions import region_cities
 from app.models import Producer, Product
+from app.services.free_from_claim import NEGATIONS, business_says_free_of
 from app.utils.hebrew_search import MAX_TOKENS, layout_alternative, normalise
 
 MAX_FALLBACKS = 4
@@ -136,12 +144,11 @@ _MAX_ENGLISH_WORDS = 2
 # other reading, on up to _MAX_TAG_WORDS tokens, with «-» read as a space
 # («ללא-גלוטן»). Only the five registry tags: «דל פחמימות» is NOT here
 # (MEH-2047 withdrew it as a claim).
-_NEGATIONS = ("ללא", "בלי", "נטול", "נטולת", "נטולי")
-_SENSITIVE = ("אלרגיה ל", "אלרגי ל", "אלרגית ל", "רגישות ל")
+_SENSITIVE = ("אלרגיה ל", "אלרגי ל", "אלרגית ל", "רגישות ל", "רגיש ל", "רגישה ל")
 
 
 def _negated(*words: str) -> list[str]:
-    return [f"{n} {w}" for n in _NEGATIONS for w in words]
+    return [f"{n} {w}" for n in NEGATIONS for w in words]
 
 
 def _sensitive(*words: str) -> list[str]:
@@ -171,6 +178,12 @@ DIET_PHRASES: dict[str, str] = {
             *_sensitive("גלוטן"),
             "צליאק",
             "צליאקים",
+            "לצליאק",
+            "לצליאקים",
+            "חולי צליאק",
+            "לחולי צליאק",
+            "celiac",
+            "coeliac",
             "gluten free",
         )
     },
@@ -205,6 +218,32 @@ ALLERGEN_PHRASES: dict[str, str] = {
     for code, words in _ALLERGEN_WORDS.items()
     for phrase in (*_negated(*words), *_sensitive(*words))
 }
+_ALLERGEN_ENGLISH: dict[str, tuple[str, ...]] = {
+    "peanuts": ("peanut",),
+    "tree_nuts": ("nut",),
+    "sesame": ("sesame",),
+    "eggs": ("egg",),
+    "milk": ("dairy", "milk"),
+    "soy": ("soy",),
+}
+ALLERGEN_PHRASES.update(
+    {
+        f"{word} free": code
+        for code, words in _ALLERGEN_ENGLISH.items()
+        for word in words
+    }
+)
+# MEH-4467 — what a text must be free of to count for a code: (Hebrew, English).
+# «vegan» and «vegetarian» are not here: they are said by the word itself.
+_FREE_OF: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "gluten_free": (("גלוטן",), ("gluten",)),
+    "lactose_free": (("לקטוז",), ("lactose",)),
+    "no_added_sugar": (("סוכר", "תוספת סוכר", "סוכרים"), ("sugar",)),
+    **{
+        code: (words, _ALLERGEN_ENGLISH.get(code, ()))
+        for code, words in _ALLERGEN_WORDS.items()
+    },
+}
 # English typed for a diet phrase reads as its Hebrew too (product rows are
 # Hebrew), like ENGLISH_WORDS.
 _TAG_HEBREW: dict[str, tuple[str, ...]] = {
@@ -215,7 +254,9 @@ _TAG_HEBREW: dict[str, tuple[str, ...]] = {
     "sugar free": ("ללא", "סוכר"),
 }
 _MAX_TAG_WORDS = 3
-TAG_KINDS = ("diet", "allergen")
+# "without": «ללא X» for an X that has no mark (MEH-4467). Kept whole and never
+# dropped, like the other two.
+TAG_KINDS = ("diet", "allergen", "without")
 
 # Words that say how the person feels about the search, not what they want.
 # Each is a word nobody names a product or a business by.
@@ -263,16 +304,17 @@ FILLER_WORDS = frozenset(
 class Group:
     """One unit of the reading. `words` are the tokens as typed."""
 
-    kind: (
-        str  # "text" | "city" | "region" | "delivery" | "pickup" | "diet" | "allergen"
-    )
+    kind: str  # "text" | "city" | "region" | "delivery" | "pickup" | one of TAG_KINDS
     words: tuple[str, ...]
     city: str | None = None
     # "diet": a diet_tags.py code. "allergen": an allergens.py code.
+    # "without": the word itself.
     code: str | None = None
     # "region": the region's cities. "text": a Hebrew reading of English words.
     cities: tuple[str, ...] = ()
     alt: tuple[str, ...] = ()
+    # «וחלב» after «בלי גלוטן»: the «בלי» before it holds for it too (MEH-4467).
+    carried: bool = False
 
 
 @dataclass(frozen=True)
@@ -295,6 +337,11 @@ class ParsedQuery:
         if self.city:
             return [self.city]
         return [c for g in self.groups if g.kind == "region" for c in g.cities]
+
+    def tag_words(self) -> str:
+        """Only the diet / allergen / «ללא X» part, as typed: what every
+        fallback must still satisfy (MEH-4467)."""
+        return " ".join(w for g in self.groups if g.kind in TAG_KINDS for w in g.words)
 
     def spelled(self) -> str:
         """The kept words, in the order typed — what the person is told."""
@@ -356,16 +403,54 @@ def _english_place_at(tokens: list[str], i: int) -> tuple[int, Group] | None:
     return None
 
 
-def _tag_at(tokens: list[str], i: int) -> tuple[int, str, str] | None:
-    """A diet or allergen-free phrase at tokens[i]: (length, kind, code)."""
-    for n in range(min(_MAX_TAG_WORDS, len(tokens) - i), 0, -1):
-        key = " ".join(tokens[i : i + n]).replace("-", " ").lower()
-        key = " ".join(key.split())
-        if key in DIET_PHRASES:
-            return n, "diet", DIET_PHRASES[key]
-        if key in ALLERGEN_PHRASES:
-            return n, "allergen", ALLERGEN_PHRASES[key]
+def _tag_key(tokens: list[str]) -> str:
+    """The phrase as the dictionaries write it: «וללא־גלוטן,» → «ללא גלוטן»."""
+    key = " ".join(re.sub("[-־,.;!?]", " ", " ".join(tokens)).lower().split())
+    return key[1:] if key.startswith(tuple(f"ו{n} " for n in NEGATIONS)) else key
+
+
+def _tag_named(key: str) -> tuple[str, str] | None:
+    if key in DIET_PHRASES:
+        return "diet", DIET_PHRASES[key]
+    if key in ALLERGEN_PHRASES:
+        return "allergen", ALLERGEN_PHRASES[key]
     return None
+
+
+def _tag_at(tokens: list[str], i: int) -> tuple[int, str, str] | None:
+    """A diet, allergen-free or other «ללא X» phrase: (length, kind, code)."""
+    for n in range(min(_MAX_TAG_WORDS, len(tokens) - i), 0, -1):
+        tag = _tag_named(_tag_key(tokens[i : i + n]))
+        if tag:
+            return n, *tag
+    for n in range(1, min(2, len(tokens) - i) + 1):  # «ללא־חיטה», «ללא חיטה»
+        words = _tag_key(tokens[i : i + n]).split()
+        if len(words) == 2 and words[0] in NEGATIONS:
+            return n, "without", words[1]
+    return None
+
+
+def _also_free_of(
+    before: Group | None, tokens: list[str], i: int
+) -> tuple[int, Group] | None:
+    """«בלי גלוטן וחלב»: the milk is avoided too, not looked for (MEH-4467)."""
+    if before is None or before.kind not in TAG_KINDS:
+        return None
+    first = _tag_key(list(before.words)).split()[0]
+    if first not in NEGATIONS and not before.carried:
+        return None
+    if tokens[i] == "או" and i + 1 < len(tokens):
+        n, word = 2, tokens[i + 1]
+    elif tokens[i].startswith("ו"):
+        n, word = 1, tokens[i][1:]
+    elif tokens[i - 1].endswith(","):  # «בלי גלוטן, חלב»
+        n, word = 1, tokens[i]
+    else:
+        return None
+    tag = _tag_named(_tag_key([NEGATIONS[0], word]))
+    if tag is None:
+        return None
+    return n, Group(tag[0], tuple(tokens[i : i + n]), code=tag[1], carried=True)
 
 
 def _phrase_at(tokens: list[str], i: int) -> tuple[int, str] | None:
@@ -407,7 +492,8 @@ def parse_query(query: str) -> ParsedQuery:
     )
     i = 0
     while i < len(tokens):
-        meaning = _tag_or_phrase_at(tokens, i)
+        before = groups[-1] if groups else None
+        meaning = _also_free_of(before, tokens, i) or _tag_or_phrase_at(tokens, i)
         if meaning:
             n, group = meaning
             groups.append(group)
@@ -491,9 +577,14 @@ def _group_condition(
     from app.services import listing_delivery_filters as delivery
     from app.services import producer_listing as pl
 
-    text = and_(*[pl._token_search_filter(db, w) for w in group.words])
-    if group.alt:
-        text = or_(text, and_(*[pl._token_search_filter(db, w) for w in group.alt]))
+    free_of = free_of_words(group)
+    if free_of is not None:
+        text = business_says_free_of(*free_of)
+    else:
+        text = and_(*[pl._token_search_filter(db, w) for w in group.words])
+        if group.alt:
+            alt = and_(*[pl._token_search_filter(db, w) for w in group.alt])
+            text = or_(text, alt)
     if group.kind == "city" and group.city:
         return or_(delivery._near_city_condition(group.city), text)
     if group.kind == "region":
@@ -506,6 +597,14 @@ def _group_condition(
     if tag is not None:
         return or_(tag, text)
     return text
+
+
+def free_of_words(group: Group) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
+    """MEH-4467 — what a text must say it is free of to count for this group
+    (Hebrew, English); None for a group that is matched by its own words."""
+    if group.kind == "without" and group.code:
+        return (group.code,), ()
+    return _FREE_OF.get(group.code or "") if group.kind in TAG_KINDS else None
 
 
 def _business_tag_condition(group: Group) -> ColumnElement[bool] | None:
@@ -546,8 +645,7 @@ def allergen_free_condition(codes: list[str]) -> ColumnElement[bool]:
 
 def product_tag_condition(group: Group) -> ColumnElement[bool] | None:
     """The product row itself carries a diet / allergen-free group's tag —
-    for /search's product hits. The words' text is OR-ed in by the caller,
-    which owns the per-column token match. None for any other group."""
+    for /search's product hits. The text side is OR-ed in by the caller. None for any other group."""
     from app.services import producer_listing as pl
 
     if group.kind == "diet" and group.code:

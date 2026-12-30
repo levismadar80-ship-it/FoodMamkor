@@ -36,11 +36,13 @@ from app.services import (
     product_sale,
     product_variants,
 )
+from app.services.free_from_claim import says_free_of
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
     ParsedQuery,
     filter_condition,
+    free_of_words,
     product_tag_condition,
 )
 from app.services.producer_listing import is_business
@@ -84,11 +86,16 @@ def token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
 
 def _product_tag_filter(group: Group) -> Any:
     """MEH-4342 — a diet / allergen-free word on a product hit: the product
-    carries the tag, OR its name / description says the words."""
+    carries the tag, OR its name / description says so (the claim «ללא X»
+    written together, MEH-4467; the word itself for vegan / vegetarian)."""
     columns = [Product.name, Product.description]
-    text = and_(*token_conditions(list(group.words), columns))
-    if group.alt:
-        text = or_(text, and_(*token_conditions(list(group.alt), columns)))
+    free_of = free_of_words(group)
+    if free_of is not None:
+        text = says_free_of(columns, *free_of)
+    else:
+        text = and_(*token_conditions(list(group.words), columns))
+        if group.alt:
+            text = or_(text, and_(*token_conditions(list(group.alt), columns)))
     tag = product_tag_condition(group)
     return text if tag is None else or_(tag, text)
 
