@@ -73,7 +73,7 @@ export default function PracticeOrderClient() {
           </ul>
         </PracticeActProvider>
       }
-      buyer={<OrderStatusView order={practice.buyer} onChange={nothing} refOf={noRef} />}
+      buyer={<OrderStatusView order={practice.buyer} onChange={nothing} refOf={noRef} practice />}
     />
   );
 }
