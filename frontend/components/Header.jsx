@@ -792,9 +792,11 @@ export default function Header() {
  * owns the account entries.
  */
 function LoginAccount({ label, href = "/login" }) {
+  const intent = useIntentPrefetch(); // MEH-3628
   return (
     <Link prefetch={false}
       href={href}
+      {...intent(href)}
       // MEH-215 journey C: locator for the header-discovery assertion. The
       // `hidden md:inline-flex` above is the whole point — this link exists on
       // desktop and NOT on mobile, and the spec asserts both halves rather
