@@ -9595,7 +9595,7 @@
         "from_site_limit": "You imported several times in a row. You can try again later.",
         "from_site_unread": "We could not read your website. You can copy a question and answer from it and paste them here.",
         "from_site_shortened": "The answer on your website is longer, and only its beginning is here. Read and complete it before you save.",
-        "stale": "You have not gone over this answer for more than half a year. Is it still right?",
+        "stale": "{count, plural, one {You have not gone over one answer for more than half a year. Is it still right?} other {You have not gone over # answers for more than half a year. Are they still right?}}",
         "stale_yes": "Yes, still right",
         "stale_yes_aria": "Yes, still right: {question}",
         "conflict_link": "Edit {about}",

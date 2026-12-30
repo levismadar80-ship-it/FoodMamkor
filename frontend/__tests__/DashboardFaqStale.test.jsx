@@ -27,6 +27,8 @@ function Host({ faqs, stale }) {
   );
 }
 const lines = () => screen.queryAllByTestId("faq-stale");
+const note = () => screen.queryByTestId("faq-stale-note")?.textContent ?? null;
+const ONE = "יש תשובה אחת שלא בדקתם יותר מחצי שנה. היא עדיין נכונה?";
 
 beforeEach(() => {
   conflicts = [];
@@ -35,15 +37,23 @@ beforeEach(() => {
 });
 
 describe("an old answer in the owner's list", () => {
-  it.each([[[], 0], [["b"], 1], [["a", "b", "c"], 3], [undefined, 0]])("ids %j draw %i lines", async (stale, count) => {
+  it.each([
+    [[], 0, null],
+    [["b"], 1, ONE],
+    [["a", "c"], 2, "יש שתי תשובות שלא בדקתם יותר מחצי שנה. הן עדיין נכונות?"],
+    [["a", "b", "c"], 3, "יש 3 תשובות שלא בדקתם יותר מחצי שנה. הן עדיין נכונות?"],
+    [undefined, 0, null],
+  ])("ids %j draw %i buttons, and the question once over the list", async (stale, count, question) => {
     render(<Host faqs={FAQS} stale={stale} />);
     expect(lines()).toHaveLength(count);
+    expect(note()).toBe(question);
   });
 
   it("«כן» sends that answer's id and only its line goes", async () => {
     render(<Host faqs={FAQS} stale={["a", "b"]} />);
     fireEvent.click(within(lines()[1]).getByRole("button", { name: "כן, עדיין נכונה: שאלה b?" }));
     await waitFor(() => expect(lines()).toHaveLength(1));
+    expect(note()).toBe(ONE);
     expect(api.post).toHaveBeenCalledWith("/producers/me/faqs/b/confirm");
     expect(within(screen.getAllByTestId("faq-item")[0]).queryByTestId("faq-stale")).toBeTruthy();
     expect(screen.getAllByTestId("faq-edit")[1]).toHaveFocus();
@@ -63,6 +73,7 @@ describe("an old answer in the owner's list", () => {
     render(<Host faqs={FAQS} stale={["a", "b"]} />);
     await screen.findByTestId("faq-conflict");
     expect(lines()).toHaveLength(1);
+    expect(note()).toBe(ONE);
   });
 
   it("saving the answer also takes the line away", async () => {

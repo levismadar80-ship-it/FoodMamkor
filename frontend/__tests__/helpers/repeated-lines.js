@@ -13,7 +13,7 @@
  *           with a number, words that are not in he.json, a line under
  *           MIN_WORDS words, a field's own name and line (aria-labelledby,
  *           aria-describedby: «צריך למלא את השדה הזה» under each empty field is
- *           how a form reads), or the sentences in KNOWN.
+ *           how a form reads).
  *           Does NOT see a test file whose own afterEach calls cleanup() (that
  *           runs first), a state no test leaves on screen, or the same thing
  *           said in other words.
@@ -32,15 +32,6 @@ const NOT_A_SENTENCE =
 export const MIN_WORDS = 5;
 export const MAX_TIMES = 3;
 
-/** Repeats that were here first, by he.json key. Only shrinks: a key leaves when
- * its sentence is said once, and a new sentence never gets in. */
-export const KNOWN = [
-  "admin.videos.check_owner", // the checklist beside each video an admin approves
-  "admin.videos.check_people",
-  "dashboard.producer.faq.stale", // under each answer the owner has not gone over
-  "search.cities_autocomplete.paste_hint", // under the cities of each delivery zone
-];
-
 /** Our own sentences, with a gap where a value goes in. What a business or a
  * customer wrote is not ours to shorten, so it is never reported.
  * @type {RegExp[] | undefined} */
@@ -48,16 +39,15 @@ let ours;
 function ourSentences() {
   if (ours) return ours;
   const found = new Set();
-  const walk = (node, key) => {
-    if (typeof node !== "string") return Object.entries(node).forEach(([name, value]) => walk(value, key ? `${key}.${name}` : name));
-    if (KNOWN.includes(key)) return;
+  const walk = (node) => {
+    if (typeof node !== "string") return Object.values(node).forEach(walk);
     // A plural holds braces inside braces; its sentences all carry a number, and those are skipped below.
     const fixed = node.replace(/\{\w+\}|<\/?\w+>/g, "\u0000").replace(/\s+/g, " ").trim();
     if (/[{}]/.test(fixed) || (fixed.match(/[א-ת]{2,}/g) ?? []).length < 2) return;
     found.add(fixed.split("\u0000").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
   };
   // Read only when something repeats, so the other test files do not pay for it.
-  walk(JSON.parse(fs.readFileSync(path.resolve("messages/he.json"), "utf8")), "");
+  walk(JSON.parse(fs.readFileSync(path.resolve("messages/he.json"), "utf8")));
   ours = [...found].map((source) => new RegExp(`^${source}$`));
   return ours;
 }

@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import he from "../messages/he.json";
-import { KNOWN, MAX_TIMES, repeatedLines } from "./helpers/repeated-lines";
+import { MAX_TIMES, repeatedLines } from "./helpers/repeated-lines";
 
 /** A list that is not in the page, so the suite-wide check does not see it. */
 function listOf(rows) {
@@ -52,8 +52,7 @@ describe("a sentence said on every row", () => {
     expect(repeatedLines(listOf(times(MAX_TIMES, `<p>${OURS.replace("משק הגליל", "<b>משק הגליל</b>")}</p>`)))).toHaveLength(1);
   });
 
-  it("is on for every test file, and the known repeats are four", () => {
-    expect(KNOWN).toHaveLength(4);
+  it("is on for every test file", () => {
     expect(fs.readFileSync(path.resolve("__tests__/setup.js"), "utf8")).toMatch(/^installRepeatedLines\(\);$/m);
   });
 });

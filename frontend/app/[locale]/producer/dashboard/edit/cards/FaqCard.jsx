@@ -16,7 +16,8 @@
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
  * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx)
  *           · a line under an answer that contradicts the page (FaqConflict.jsx)
- *           · a line under one not gone over for half a year (FaqStale.jsx)
+ *           · a question over the list on those not gone over for half a year,
+ *           with a button in each (FaqStale.jsx)
  *           · questions brought from her own website (FaqFromSite.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
@@ -280,6 +281,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
     return () => reportDirty("faq", false);
   }, [dirty, reportDirty]);
 
+  // A contradiction with the page wins over «is it still right?».
+  const asksStale = (/** @type {string} */ id) => stale.includes(id) && !conflicts.subjectOf(id) && editing !== id;
+  const staleCount = faqs.filter((faq) => asksStale(faq.id)).length;
   const empty = faqs.length === 0;
   const full = faqs.length >= SHARED.max_faqs;
   const adding = !full && (editing === NEW || empty);
@@ -324,6 +328,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
         onAnswer={(/** @type {string} */ key) => open(NEW, key)}
       />
 
+      {staleCount > 0 && (
+        <InlineMessage tone="info" size="xs" className="mb-3" data-testid="faq-stale-note">{t("stale", { count: staleCount })}</InlineMessage>
+      )}
       {!empty && (
         <ul className="divide-y divide-border border-y border-border mb-3" data-testid="faq-list">
           {faqs.map((faq) => (
@@ -346,7 +353,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
                   {conflicts.subjectOf(faq.id) ? (
                     <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
                   ) : (
-                    stale.includes(faq.id) && (
+                    asksStale(faq.id) && (
                       <FaqStale
                         faq={faq}
                         onConfirmed={() => {

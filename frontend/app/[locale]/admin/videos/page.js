@@ -4,8 +4,8 @@
 /**
  * Module:   admin/videos/page
  * Purpose:  The video review queue (MEH-339): each business's new link beside
- *           the one on its page now, a player to check it plays, a short
- *           checklist, approve or reject with a reason.
+ *           the one on its page now, a player to check it plays, approve or
+ *           reject with a reason; a short checklist once over the queue.
  * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve
  *           and /reject. A YouTube video plays here from youtube-nocookie;
  *           Instagram and Facebook open in a new tab.
@@ -125,11 +125,6 @@ function VideoRow({ row, onDone }) {
           )}
         </div>
       </div>
-      <ul className="text-sm list-disc ps-5 space-y-0.5" data-testid="video-checklist">
-        <li>{t("check_owner")}</li>
-        <li>{t("check_people")}</li>
-        <li>{t("check_plays")}</li>
-      </ul>
       <Textarea
         id={reasonId}
         label={t("reason_label")}
@@ -181,6 +176,13 @@ export default function AdminVideosPage() {
         <AdminEmpty testId="video-queue-empty">
           {t("empty")}
         </AdminEmpty>
+      )}
+      {rows.length > 0 && (
+        <ul className="text-sm list-disc ps-5 space-y-0.5" data-testid="video-checklist">
+          <li>{t("check_owner")}</li>
+          <li>{t("check_people")}</li>
+          <li>{t("check_plays")}</li>
+        </ul>
       )}
       <AdminPagedList rows={rows} className="space-y-6">
         {(shown) =>

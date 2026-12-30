@@ -203,7 +203,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
                 <span className="block text-xs text-muted mb-1">{t("zone_cities_label")}</span>
-                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips />
+                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips pasteHint={i === 0} />
               </div>
             ) : (
               <CheckGroup

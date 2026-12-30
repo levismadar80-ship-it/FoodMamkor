@@ -171,6 +171,9 @@ describe("nationwide zones, clearer (MEH-4056)", () => {
     const zones = screen.getByTestId("delivery-zones");
     expect(within(zones).getByTestId("delivery-zone-0")).toBeInTheDocument();
     expect(within(zones).getByTestId("delivery-zone-1")).toBeInTheDocument();
+    // How to paste a list is said in the first zone only.
+    expect(within(zones).getAllByText(he.search.cities_autocomplete.paste_hint)).toHaveLength(1);
+    expect(within(screen.getByTestId("delivery-zone-0")).getByText(he.search.cities_autocomplete.paste_hint)).toBeInTheDocument();
   });
 
   const fmt = (key, v) => (key === "two" ? `${v.a} ו${v.b}` : `${v.a} ועוד ${v.n}`);

@@ -89,6 +89,7 @@ describe("admin lists: 20 rows a page", () => {
     apiMock.answers["/admin/videos/pending"] = many(25, video);
     mount(Videos);
     await waitFor(() => expect(names()).toHaveLength(20));
+    expect(screen.getAllByTestId("video-checklist")).toHaveLength(1);
     fireEvent.click(screen.getAllByTestId("video-approve")[0]);
     await waitFor(() => expect(names()).not.toContain("עסק 1"));
     expect(names()).toHaveLength(20);
