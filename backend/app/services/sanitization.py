@@ -8,17 +8,55 @@ serializer in frontend/lib/seo.js). Never interpolate it into HTML raw.
 
 import html
 import re
+from html.entities import html5
 
-import bleach
-
-# MEH-3317: bleach.clean returns HTML-ENCODED text ("&" -> "&amp;"), and that
-# encoded form was being stored, so «קפה & מאפה» rendered as «קפה &amp; מאפה».
-# We store plain text instead: strip tags, decode entities, repeat until the
-# text stops changing. The repeat is the security half — a single decode
-# would turn the typed text "&lt;img onerror=…&gt;" into a live tag; the next
-# pass strips it. Encoding is the job of each sink at render time (React,
-# html_escape in every HTML email, the "<"-escaping JSON-LD serializer).
+# MEH-3317: we store plain text, never HTML: strip tags, decode entities,
+# repeat until the text stops changing. The repeat is the security half — a
+# single decode would turn the typed text "&lt;img onerror=…&gt;" into a live
+# tag; the next pass strips it. Encoding is the job of each sink at render time
+# (React, html_escape in every HTML email, the "<"-escaping JSON-LD serializer).
+# No HTML library: nothing here lets a tag through, so there is nothing to
+# parse. bleach did this until 12/2026; it is no longer developed.
 _MAX_PASSES = 5
+# A comment, or a tag with its quoted values, or (quotes that never close) a
+# tag up to its ">". None of them crosses another "<", so a scan is linear in
+# the length of the text; what is nested goes in the next pass.
+_MARKUP = re.compile(
+    r"<!--[^<]*?-->"
+    r"|<[A-Za-z/!?](?:[^<>\"']|\"[^\"<]*\"|'[^'<]*')*>"
+    r"|<[A-Za-z/!?][^<>]*>"
+)
+# A tag that starts a new line in a browser starts one here, so two pasted
+# paragraphs don't run into each other.
+_NEW_LINE_TAG = re.compile(
+    r"<(?:address|article|aside|blockquote|dd|details|div|dl|dt|fieldset"
+    r"|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre"
+    r"|section|table|ul)\b",
+    re.IGNORECASE,
+)
+# Characters nobody sees. PostgreSQL refuses the first of them, NUL, with a 500.
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+# Only an entity that ends in ";": html.unescape alone also decodes «&copy=2»
+# inside a pasted web address.
+_ENTITY = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+
+
+def _strip_markup(match: re.Match[str]) -> str:
+    return "\n" if _NEW_LINE_TAG.match(match[0]) else ""
+
+
+def _decode_entity(match: re.Match[str]) -> str:
+    entity = match[0]
+    known = entity[1] == "#" or entity[1:] in html5
+    return html.unescape(entity) if known else entity
+
+
+def _one_pass(text: str) -> str:
+    """The text without its tags, one level of entities decoded."""
+    seen = _CONTROL.sub("", text).replace("\r\n", "\n").replace("\r", "\n")
+    return _ENTITY.sub(_decode_entity, _MARKUP.sub(_strip_markup, seen))
+
+
 # Text that still opens a tag (an unclosed "<img src=x …" with no ">") is kept
 # in the old encoded form, so no stored value ever begins a tag. A bare "<"
 # ("5 < 6") is plain text and stays plain.
@@ -36,16 +74,16 @@ def sanitize_text(value: str | None, max_length: int = 1000) -> str | None:
         return None
     text = value[: _raw_cap(max_length)]
     for _ in range(_MAX_PASSES):
-        decoded = html.unescape(bleach.clean(text, tags=[], strip=True))
+        decoded = _one_pass(text)
         if decoded == text:
             break
         text = decoded
     else:
-        # Never converged (deeply nested entity smuggling): keep the old,
-        # encoded output — safe in every sink, just ugly.
-        text = bleach.clean(text, tags=[], strip=True)
+        # Never converged (deeply nested entity smuggling): keep it encoded —
+        # safe in every sink, just ugly.
+        text = html.escape(text, quote=False)
     if _TAG_OPENER.search(text):
-        text = bleach.clean(text, tags=[], strip=True)
+        text = html.escape(text, quote=False)
     return text[:max_length].strip() or None
 
 
