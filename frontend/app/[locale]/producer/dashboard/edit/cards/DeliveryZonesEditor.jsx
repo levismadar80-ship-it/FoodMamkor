@@ -186,7 +186,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   const daysHintAt = zones.findIndex((z) => !hourDays[z.savedName || z.name]);
 
   return (
-    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
+    <section aria-labelledby="delivery-zones-title" className="mt-4 border-t border-border pt-4 md:rounded-sm md:border md:p-3" data-testid="delivery-zones">
       <FieldHelpLabel
         as={headingAs}
         labelId="delivery-zones-title"
@@ -337,7 +337,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
   ];
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-x-5 gap-y-3">
+      <div className="flex flex-wrap gap-x-8 gap-y-3 md:gap-x-5">
         {fields.map(([field, label, min]) => (
           <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
             {label}
