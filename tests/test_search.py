@@ -13,6 +13,7 @@ Covers:
 """
 import uuid
 
+import pytest
 from sqlalchemy import text
 
 from app.models.models import Product
@@ -112,6 +113,17 @@ class TestProducerSearch:
             {"q": "מילה_שלא_קיימת_בכלל_12345"},
         ).fetchall()
         assert len(rows) == 1
+
+    @pytest.mark.parametrize("mark", ["HeadlessChrome", "Googlebot/2.1"])
+    def test_a_bot_and_our_own_tests_are_not_customers(self, client, db, mark):
+        """MEH-4467: «חיפושים שלא מצאו כלום» was led by two phrases our own
+        browser tests type on the live site."""
+        resp = client.get(
+            "/producers?q=מילה_שלא_קיימת_בכלל_12345",
+            headers={"User-Agent": f"Mozilla/5.0 (Pixel 5) Chrome/160.0 {mark}"},
+        )
+        assert resp.status_code == 200
+        assert db.execute(text("SELECT count(*) FROM search_queries")).scalar() == 0
 
     def test_x_total_count_header(self, client, db):
         make_producer(db, name="ירק טרי א")
