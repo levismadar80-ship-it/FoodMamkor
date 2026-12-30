@@ -1749,6 +1749,25 @@
         "title": "AdminPackagingStampApproveIn",
         "type": "object"
       },
+      "AdminPackagingStampRejectIn": {
+        "description": "The photo the admin looked at. A caller that sends none is not checked.",
+        "properties": {
+          "stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp Url"
+          }
+        },
+        "title": "AdminPackagingStampRejectIn",
+        "type": "object"
+      },
       "AdminPackagingStampRow": {
         "description": "One product stamp in the admin review list (/admin/kashrut).",
         "properties": {
@@ -2752,6 +2771,741 @@
           "email_sent"
         ],
         "title": "AppleAuthResponse",
+        "type": "object"
+      },
+      "ApprovalBusiness": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "ApprovalBusiness",
+        "type": "object"
+      },
+      "ApprovalCategory": {
+        "properties": {
+          "examples": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "request_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Request Ids",
+            "type": "array"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested",
+          "request_ids"
+        ],
+        "title": "ApprovalCategory",
+        "type": "object"
+      },
+      "ApprovalCertificate": {
+        "properties": {
+          "badge_code": {
+            "title": "Badge Code",
+            "type": "string"
+          },
+          "cert_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Url"
+          },
+          "supervisor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Name"
+          }
+        },
+        "required": [
+          "badge_code"
+        ],
+        "title": "ApprovalCertificate",
+        "type": "object"
+      },
+      "ApprovalHistory": {
+        "description": "What the admin already decided about this business. `approved` and\n`rejected` count earlier decisions of the same kind; for a report they are\nearlier reports that were closed (resolved / dismissed).",
+        "properties": {
+          "approved": {
+            "default": 0,
+            "title": "Approved",
+            "type": "integer"
+          },
+          "registered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At"
+          },
+          "rejected": {
+            "default": 0,
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "title": "ApprovalHistory",
+        "type": "object"
+      },
+      "ApprovalItem": {
+        "properties": {
+          "business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBusiness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_note": {
+            "default": false,
+            "title": "Can Note",
+            "type": "boolean"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalCertificate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "report",
+              "business",
+              "name",
+              "certificate",
+              "stamp",
+              "sheet",
+              "recipe",
+              "experience",
+              "video",
+              "praise",
+              "category"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalNewBusiness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason_is_emailed": {
+            "default": false,
+            "title": "Reason Is Emailed",
+            "type": "boolean"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalReason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalReported"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ApprovalSheetProduct"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalStamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "urgent": {
+            "default": false,
+            "title": "Urgent",
+            "type": "boolean"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "id",
+          "why"
+        ],
+        "title": "ApprovalItem",
+        "type": "object"
+      },
+      "ApprovalName": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "string"
+          },
+          "taken_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NameTakenByOut"
+            },
+            "title": "Taken By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "requested"
+        ],
+        "title": "ApprovalName",
+        "type": "object"
+      },
+      "ApprovalNewBusiness": {
+        "properties": {
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "products": {
+            "default": 0,
+            "title": "Products",
+            "type": "integer"
+          },
+          "resubmitted": {
+            "default": false,
+            "title": "Resubmitted",
+            "type": "boolean"
+          },
+          "same_as": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalBusiness"
+            },
+            "title": "Same As",
+            "type": "array"
+          },
+          "suggested_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Slug"
+          }
+        },
+        "title": "ApprovalNewBusiness",
+        "type": "object"
+      },
+      "ApprovalQueueOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ApprovalQueueOut",
+        "type": "object"
+      },
+      "ApprovalReason": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ApprovalReason",
+        "type": "object"
+      },
+      "ApprovalReportLine": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "guest": {
+            "title": "Guest",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "guest",
+          "created_at"
+        ],
+        "title": "ApprovalReportLine",
+        "type": "object"
+      },
+      "ApprovalReported": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalReportLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "take_down": {
+            "anyOf": [
+              {
+                "enum": [
+                  "business",
+                  "recipe",
+                  "experience"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Take Down"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_kind": {
+            "title": "Target Kind",
+            "type": "string"
+          },
+          "target_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Path"
+          },
+          "target_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Title"
+          }
+        },
+        "required": [
+          "target_kind",
+          "lines"
+        ],
+        "title": "ApprovalReported",
+        "type": "object"
+      },
+      "ApprovalSheetProduct": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "seen"
+        ],
+        "title": "ApprovalSheetProduct",
+        "type": "object"
+      },
+      "ApprovalStamp": {
+        "properties": {
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "stamp_url": {
+            "title": "Stamp Url",
+            "type": "string"
+          },
+          "supervisor": {
+            "title": "Supervisor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_name",
+          "supervisor",
+          "stamp_url"
+        ],
+        "title": "ApprovalStamp",
+        "type": "object"
+      },
+      "ApprovalText": {
+        "description": "A recipe or a workshop: the words a visitor will read.",
+        "properties": {
+          "ai_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Note"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ApprovalText",
         "type": "object"
       },
       "AuthorizeApproveIn": {
@@ -33561,6 +34315,24 @@
               }
             ],
             "title": "Product Ids"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 100,
+                "propertyNames": {
+                  "format": "uuid"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "ProductDraftApproveRequest",
@@ -42753,6 +43525,32 @@
         ]
       }
     },
+    "/admin/approvals": {
+      "get": {
+        "operationId": "list_approvals_admin_approvals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalQueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Approvals",
+        "tags": [
+          "admin-approvals"
+        ]
+      }
+    },
     "/admin/audit-log": {
       "get": {
         "description": "MEH-3306: the admin audit log, newest first. `before` pages back by\n`created_at`; with `before_id` too (the last row's id) it is a keyset\ncursor on (created_at, id), so two rows sharing one created_at at a page\nboundary are not skipped. The stored IP is not returned: it is kept for an\ninvestigation, not for a list. `actor_email` is looked up in one query\nfor the page, and is None when that account no longer exists (actor_id\nis not a FK, on purpose — models/admin_ops.py).",
@@ -49615,6 +50413,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPackagingStampRejectIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

@@ -1412,6 +1412,9 @@ class ProductDraftOut(BaseModel):
 class ProductDraftApproveRequest(BaseModel):
     # None = approve every draft of the business.
     product_ids: list[UUID] | None = Field(None, max_length=MAX_PRODUCTS)
+    # MEH-2359: `seen` of each product as the approval screen showed it
+    # (services/approval_queue.py). A caller that sends none is not checked.
+    seen: dict[UUID, str] | None = Field(None, max_length=MAX_PRODUCTS)
 
 
 class ProductDraftApproveResult(BaseModel):

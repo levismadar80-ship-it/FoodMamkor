@@ -87,7 +87,7 @@ class SourceItem:
 # Product.publish_hold: the draft waits because this cell was not understood.
 HOLD_UNIT = "unit"
 HOLD_PRICE = "price"
-_CELL_HOLDS = (HOLD_UNIT, HOLD_PRICE)
+CELL_HOLDS = (HOLD_UNIT, HOLD_PRICE)
 # A drink that may be alcoholic. The sheet cannot mark it, and an unmarked one
 # is ordered with no age question, so it waits for the admin. Too wide is fine:
 # «חומץ יין» only waits.
@@ -307,7 +307,7 @@ def _hold_for_cell(product: Product, c: _Checked) -> None:
     admin sees both before they are public."""
     if c.unread:
         product.publish_hold = c.unread  # type: ignore[assignment]
-    elif product.publish_hold in _CELL_HOLDS:
+    elif product.publish_hold in CELL_HOLDS:
         product.publish_hold = None  # type: ignore[assignment]
 
 
@@ -629,7 +629,7 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
         str(p.id): text
         for p in _waiting_drafts(db, conn).order_by(Product.id)
         if (text := _public_text(p))
-        and p.publish_hold not in (*_CELL_HOLDS, _text_hold(text))
+        and p.publish_hold not in (*CELL_HOLDS, _text_hold(text))
         and not _admin_reads_first(text, gated)
     }
     db.rollback()  # the AI takes seconds: no connection and no lock meanwhile
@@ -652,7 +652,7 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
     live = []
     for product in rows:
         text = _public_text(product)
-        if text != texts[str(product.id)] or product.publish_hold in _CELL_HOLDS:
+        if text != texts[str(product.id)] or product.publish_hold in CELL_HOLDS:
             continue
         if _admin_reads_first(text, gated):
             continue

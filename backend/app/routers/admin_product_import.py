@@ -37,7 +37,8 @@ from app.services.owner_products import (  # ADR-044 §7
 )
 from app.services.product_import import import_drafts
 from app.services.producer_queries import get_producer_or_404
-from app.api_errors import api_error_detail
+from app.api_errors import ITEM_DECIDED, api_error_detail
+from app.services.approval_queue import sheet_fingerprint
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
 logger = logging.getLogger(__name__)
@@ -120,6 +121,13 @@ def admin_approve_product_drafts(
     )
     if body.product_ids is not None:
         q = q.filter(Product.id.in_(body.product_ids))
+    if body.seen:
+        # Locked: the sheet is read again every hour, and what goes up is the
+        # words and the price she read.
+        for draft in q.order_by(Product.id).with_for_update():
+            expected = body.seen.get(draft.id)  # type: ignore[call-overload]
+            if expected is not None and expected != sheet_fingerprint(draft):
+                raise HTTPException(status_code=409, detail=ITEM_DECIDED)
     approved = q.update({Product.is_draft: False}, synchronize_session=False)
     db.commit()
     # Publishing a catalog in the owner's place leaves a trail.
