@@ -108,7 +108,7 @@ export async function signedInContext(
   origin: string,
   { email, password }: { email: string; password: string },
 ): Promise<BrowserContext> {
-  const ctx = await request.newContext({ baseURL: origin });
+  const ctx = await request.newContext({ baseURL: origin, ignoreHTTPSErrors: true });
   try {
     const { response, attempts } = await withRateLimitRetry(() =>
       ctx.post("/api/auth/login", { data: { email, password } }),
