@@ -11,6 +11,10 @@
 #   contract  scripts/check_api_contract.py (frontend calls real routes)
 #   types     frontend/scripts/ts-check-files.mjs (// @ts-check files, ~1 min;
 #             only when the branch or working tree changes frontend/)
+#   lint      npm run lint:ratchet, CI's «Frontend Knip» job (Knip and ESLint
+#             counts that may only go down; ~5 min the first time, then seconds:
+#             ESLint keeps its results by file content in frontend/node_modules/.cache/)
+#             only when frontend/ changed
 #   body      scripts/pr/check-body.sh    (only with --body: the guards that read the PR body)
 # They run in parallel; each writes its full log to a temp folder, and only a
 # failing step's last lines are printed. It changes nothing: no merge, no
@@ -49,13 +53,14 @@ declare -A pid
 ( python3 scripts/check_api_contract.py >"$logs/contract.log" 2>&1 ) & pid[contract]=$!
 if [[ -n "$(git diff --name-only origin/staging...HEAD -- frontend; git status --porcelain -- frontend)" ]]; then
   ( cd frontend && node scripts/ts-check-files.mjs >"$logs/types.log" 2>&1 ) & pid[types]=$!
+  ( cd frontend && CI=1 ESLINT_CACHE_LOCATION="$PWD/node_modules/.cache/eslint-ratchet" npm run --silent lint:ratchet >"$logs/lint.log" 2>&1 ) & pid[lint]=$!
 fi
 if [[ ${#body_args[@]} -gt 0 ]]; then
   ( bash scripts/pr/check-body.sh "${body_args[@]}" >"$logs/body.log" 2>&1 ) & pid[body]=$!
 fi
 
 fail=0
-for step in guards tests contract types body; do
+for step in guards tests contract types lint body; do
   [[ -n "${pid[$step]:-}" ]] || continue
   if wait "${pid[$step]}"; then
     echo "PASS $step"
@@ -63,6 +68,7 @@ for step in guards tests contract types body; do
     fail=1; echo "FAIL $step  (full log: $logs/$step.log)"
     case "$step" in
       guards) grep -E '^\s+FAIL\s|FAIL \(' "$logs/$step.log" | head -20 | sed 's/^/    /' ;;
+      lint)   grep -A6 -E '^\s+NEW|FAILED' "$logs/$step.log" | head -40 | sed 's/^/    /' ;;
       body)   grep -A12 '^FAIL' "$logs/$step.log" | grep -vE '^(PASS|WARN|SKIP) ' | head -40 | sed 's/^/    /' ;;
       *)      grep -vE '^\s*$' "$logs/$step.log" | tail -n 25 | sed 's/^/    /' ;;
     esac

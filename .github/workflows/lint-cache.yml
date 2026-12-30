@@ -1,0 +1,73 @@
+# ESLint results of staging, kept for PRs (MEH-4467).
+#
+# The «Frontend Knip» job of a PR lints about 4,500 files, 5 to 8 minutes
+# (measured 30/12/2026), and keeps its results in a cache that only the same PR
+# can read: GitHub shares a cache with a PR only from its base branch, and
+# nothing on staging saved one. So the first run of every PR started from
+# nothing. This job lints staging after a merge and saves the results; a PR
+# then lints only the files that differ.
+#
+# It decides nothing about a PR. A merge-queue batch still lints every file
+# from scratch, with no cache (pr-checks.yml, MEH-4764).
+name: Lint results for PRs
+
+on:
+  push:
+    branches: [staging]
+    paths:
+      - "frontend/**"
+      - "scripts/checks/eslint-ratchet*"
+      - ".github/workflows/lint-cache.yml"
+
+permissions:
+  contents: read
+
+# A newer merge waits for the running one; only the newest waits.
+concurrency:
+  group: lint-cache-staging
+  cancel-in-progress: false
+
+jobs:
+  lint-cache:
+    name: Save ESLint results of staging
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts && npm run postinstall
+
+      # The same key as «Restore ESLint cache» in pr-checks.yml, or PRs find nothing.
+      - name: Restore the results of the last merge
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/node_modules/.cache/eslint-ratchet
+          key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
+
+      - name: Lint what changed
+        env:
+          ESLINT_CACHE_LOCATION: ${{ github.workspace }}/frontend/node_modules/.cache/eslint-ratchet
+        run: node ../scripts/checks/eslint-ratchet.mjs
+
+      # Also after a count that rose: the results are right, and the PR that
+      # brings the count down needs them.
+      - name: Save the results
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/node_modules/.cache/eslint-ratchet
+          key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
