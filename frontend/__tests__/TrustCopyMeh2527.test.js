@@ -80,7 +80,7 @@ describe("MEH-2527 trust copy", () => {
   // MEH-3026: a business can join without a licence, so §2 must not say every
   // business declared it holds all of them — that is the v2 registration text
   // the declaration dropped. It names the responsibility instead, and keeps
-  // "not a party", which docs/legal/2026-11-not-a-marketer.md rests on.
+  // "not a party", which the legal papers (docs/legal/README.md) rest on.
   it("business terms §1 matches the v3 declaration: responsibility, not a claim of holding every licence", () => {
     const outro = he.terms_business.sections.licensing.outro;
     expect(outro).not.toContain("מחזיק בכל הרישיונות");
