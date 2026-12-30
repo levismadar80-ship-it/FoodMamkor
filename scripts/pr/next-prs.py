@@ -19,6 +19,9 @@ stands on a revision staging has already built on, are named at the end: each is
 green alone, and together they fail a whole batch (30/12/2026, #8438 with #8467).
 So are two PRs of the queue that conflict with each other: one goes in, and the
 other takes its label back after that landing (merge-train, «The order»).
+And a rules file that the waiting PRs, joined, push over its size cap: each fits
+alone, and together they failed two batches on 30/12/2026 (#8590 with #8543,
+#8583 with #8614).
 
 Reads only: it changes no label and merges nothing; it fetches the heads it compares. GitHub works out
 `mergeable` on demand, so a PR it has not answered for says so; run it again.
@@ -38,6 +41,7 @@ HEALTH = "Staging health"
 # Missing or cancelled is not green. `Full checks` starts only with the label.
 DOOR = (GATE, "Deploy gate (required)", "Repo guards")
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+CAPS = "scripts/checks/rules-size-caps.tsv"
 VERSIONS = "backend/alembic/versions/"
 GREEN = {"success", "skipped", "neutral"}
 ORDER = ["QUEUE NOW", "FIX CONFLICT", "FIX RED", "ASK GITHUB AGAIN", "CHECKS RUNNING",
@@ -167,6 +171,35 @@ def fight(pair, heads):
     return sorted(set(r.stdout.split("\n")[1:]) - {""}) if r.returncode else []
 
 
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, check=True).stdout
+
+
+def sizes(commit, names):
+    """{file: its bytes at this commit}; a file that is not there is left out."""
+    lines = git("ls-tree", "-l", commit, "--", *sorted(names)).decode().splitlines()
+    return {path: int(meta.split()[3]) for meta, path in (x.split("\t", 1) for x in lines)}
+
+
+def growth(files, heads, caps):
+    """{rules file: [(PR, bytes it adds)]}, each PR against where it left staging."""
+    out = {}
+    for n, names in sorted(files.items()):
+        if touched := names & set(caps):
+            base = git("merge-base", "origin/staging", heads[n]).decode().strip()
+            before, after = sizes(base, touched), sizes(heads[n], touched)
+            for f in sorted(touched):
+                out.setdefault(f, []).append((n, after.get(f, 0) - before.get(f, 0)))
+    return out
+
+
+def over_cap(grown, caps, now):
+    """One line per rules file that fits its cap with each PR and not with all of them."""
+    return [f"{f}: {now[f] + sum(b for _, b in who) - caps[f]} bytes over with "
+            + ", ".join(f"#{n} ({b:+})" for n, b in who)
+            for f, who in sorted(grown.items()) if now[f] + sum(b for _, b in who) > caps[f]]
+
+
 def look(number):
     full = api(f"pulls/{number}")
     sha = full["head"]["sha"]
@@ -201,6 +234,11 @@ def main():
                 print(f"CONFLICT PAIR     #{a} and #{b}  | {', '.join(where)[:120]}")
     for line in clashes(chains, merged_migrations()):
         print(f"MIGRATION CLASH   {line}  | put them in one after the other, each on the last one's revision")
+    caps = {f: int(n) for n, f in (x.split("\t") for x in git("show", f"origin/staging:{CAPS}").decode().splitlines()
+                                   if x and x[0] != "#")}
+    grown = growth({n: {f["filename"] for f in fs} for n, fs in files.items()}, heads, caps)
+    for line in over_cap(grown, caps, sizes("origin/staging", caps)):
+        print(f"RULES OVER CAP    {line}  | shorten a line in one that is not being tested now")
     print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train")
 
 
@@ -262,11 +300,15 @@ def self_test():
         ("staging built on it first", clashes({9: chains[9]}, [(None, ["a0"])]), ["a0: #9 and staging itself"]),
         ("one chain of its own", clashes({8: chains[8]}, []), []),
         ("only pairs with a common file", pairs_sharing_a_file({1: {"a"}, 2: {"b"}, 3: {"a", "c"}}), [(1, 3)]),
+        ("each fits, together too long", over_cap({"r.md": [(1, 13), (2, 22)]}, {"r.md": 100}, {"r.md": 70}),
+         ["r.md: 5 bytes over with #1 (+13), #2 (+22)"]),
+        ("together exactly at the cap", over_cap({"r.md": [(1, 10), (2, 20)]}, {"r.md": 100}, {"r.md": 70}), []),
+        ("one makes room for the other", over_cap({"r.md": [(1, -20), (2, 40)]}, {"r.md": 100}, {"r.md": 70}), []),
         ("no migration at all", clashes({}, [(None, ["a0"])]), []),
     ]:
         if got != want:
             bad.append(f"{name}: {got}, expected {want}")
-    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 9} cases)")
+    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 12} cases)")
     return bool(bad)
 
 
