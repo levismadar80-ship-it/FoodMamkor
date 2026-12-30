@@ -1,6 +1,16 @@
 // @ts-check
 "use client";
 
+/**
+ * Module:   use-stuck-row-room
+ * Purpose:  Keeps a control that takes focus above a row stuck to the bottom of
+ *           a window's scroll, and says when that row is too tall to stick.
+ * Does NOT: place the window above the phone's keyboard; useKeyboardRoom does
+ *           (lib/use-visual-viewport-box.js).
+ * Related:  components/ui/DialogFooter.jsx, components/public/DishChoiceBlock.jsx,
+ *           e2e/flows/103-window-above-keyboard.spec.ts
+ */
+
 import { useEffect, useState } from "react";
 
 const MAX_STUCK_SHARE = 0.5;
