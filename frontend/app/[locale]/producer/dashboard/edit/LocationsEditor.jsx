@@ -1289,12 +1289,7 @@ function LocationForm({
           className="flex min-h-touch cursor-pointer list-none items-center gap-2 py-3 text-xs font-medium text-fg-muted marker:hidden [&::-webkit-details-marker]:hidden"
           data-testid="location-coords-toggle"
         >
-          <CaretDown
-            size={14}
-            weight="bold"
-            aria-hidden="true"
-            className="shrink-0 transition-transform motion-reduce:transition-none group-open/coords:rotate-180"
-          />
+          <CaretDown size={14} weight="bold" aria-hidden="true" className="shrink-0 transition-transform motion-reduce:transition-none group-open/coords:rotate-180" />
           {tForm("coords_summary")}
         </summary>
         <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
