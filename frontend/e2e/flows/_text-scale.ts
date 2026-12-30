@@ -156,26 +156,27 @@ export function textScaleReader(scope: Element | null): TextScaleReading {
   // What a clamp, a scroller or a screen-reader-only box cuts is not drawn.
   const lines = (el: Element) => {
     const out: DOMRect[] = [];
+    const addDrawn = (r: DOMRect, inside: Element) => {
+      const clips = [inside, ...ancestors(inside)]
+        .filter((a) => a !== document.body && a !== root && getComputedStyle(a).overflowX !== "visible")
+        .map((a) => a.getBoundingClientRect());
+      const l = Math.max(r.left, ...clips.map((c) => c.left)), t = Math.max(r.top, ...clips.map((c) => c.top));
+      const w = Math.min(r.right, ...clips.map((c) => c.right)) - l, h = Math.min(r.bottom, ...clips.map((c) => c.bottom)) - t;
+      if (w > 2 && h > 2) out.push(new DOMRect(l, t, w, h));
+    };
     const own = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (own.nextNode()) {
       const parent = own.currentNode.parentElement;
       if (!parent || !own.currentNode.nodeValue?.trim() || !seen(parent)) continue;
-      const clips = [parent, ...ancestors(parent)]
-        .filter((a) => a !== document.body && a !== root && getComputedStyle(a).overflowX !== "visible")
-        .map((a) => a.getBoundingClientRect());
       const range = document.createRange();
       range.selectNodeContents(own.currentNode);
-      for (const r of range.getClientRects()) {
-        const l = Math.max(r.left, ...clips.map((c) => c.left)), t = Math.max(r.top, ...clips.map((c) => c.top));
-        const w = Math.min(r.right, ...clips.map((c) => c.right)) - l, h = Math.min(r.bottom, ...clips.map((c) => c.bottom)) - t;
-        if (w > 2 && h > 2) out.push(new DOMRect(l, t, w, h));
-      }
+      for (const r of range.getClientRects()) addDrawn(r, parent);
     }
     // A control with no words is its icon; a photo is not one, it carries buttons by design.
     // The same for the drawing a card shows where there is no photo: an icon is smaller than a button.
     if (!el.textContent?.trim()) for (const svg of el.querySelectorAll("svg")) if (seen(svg)) {
       const icon = svg.getBoundingClientRect();
-      if (icon.width <= ICON_MAX) out.push(icon);
+      if (icon.width <= ICON_MAX) addDrawn(icon, svg.parentElement ?? el);
     }
     return out;
   };
