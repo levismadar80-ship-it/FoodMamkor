@@ -42710,6 +42710,55 @@
         },
         "title": "WhatsAppClickIn",
         "type": "object"
+      },
+      "WritingHelpIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "update",
+              "faq",
+              "story"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "WritingHelpIn",
+        "type": "object"
+      },
+      "WritingHelpOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WritingHelpOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -64169,6 +64218,25 @@
       },
       "post": {
         "operationId": "create_my_product_producers_me_products_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "copy_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Copy Of"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -66551,6 +66619,52 @@
           }
         ],
         "summary": "Set Weekly Summary Setting",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/writing-help": {
+      "post": {
+        "operationId": "suggest_wording_producers_me_writing_help_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritingHelpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritingHelpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Suggest Wording",
         "tags": [
           "producer-management"
         ]
