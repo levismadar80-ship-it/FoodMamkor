@@ -349,6 +349,13 @@ export const GUIDE_CLAIMS = {
       { says: "whoever asked to stop messages gets none", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
     ],
   },
+  "orders_guide.after_steps.review.body": {
+    sha: "b63c99961215",
+    claims: [
+      { says: "a customer with an account is asked by email, one without by WhatsApp", check: "pytest:tests/test_order_message_matrix.py::test_each_move_owes_exactly_its_messages" },
+      { says: "a parcel is asked about only after it should have arrived", check: "pytest:tests/test_order_after_hand_over.py::test_a_parcel_is_asked_about_after_the_days_the_business_gave" },
+    ],
+  },
   "orders_guide.faq_missed_a": {
     sha: "a026f97ba425",
     claims: [

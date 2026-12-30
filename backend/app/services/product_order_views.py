@@ -47,6 +47,8 @@ from app.services.product_order_actions import (
     cancel_until,
     cutoff_for,
 )
+from app.services import product_order_moved as moved  # MEH-4467
+from app.services.product_order_parcel import in_hand  # MEH-4467
 from app.services.product_order_thanks import can_thank  # MEH-4867
 from app.services.product_order_buyer_answer import (  # MEH-3180
     answer_options,
@@ -175,6 +177,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         # MEH-4390: a custom request, its guests and the buyer's own photo.
         "is_custom": bool(order.is_custom),
         "guests": order.guests,
+        "tracking_number": order.tracking_number,  # MEH-4467, a parcel
         "inspiration_image_url": order.inspiration_image_url,
     }
 
@@ -224,11 +227,11 @@ def _location_text(loc: ProducerLocation | None) -> str | None:
 
 
 def review_url(producer: Producer | None, order: ProductOrder) -> str | None:
-    """MEH-3620: the verified-review link, once the order was handed over and
+    """MEH-3620: the verified-review link, once the order is in her hands and
     only for a live business (the page the link opens exists only then).
     is_business_row(), not a bare status check: a seeded test business has no
     public page either (MEH-2952)."""
-    if order.status != "handed" or producer is None or not is_business_row(producer):
+    if not in_hand(order) or producer is None or not is_business_row(producer):
         return None
     return review_invite_url(producer)
 
@@ -464,6 +467,8 @@ class _BuyerFacts:
             # MEH-4867: the private thank-you, offered or already sent.
             "can_thank": can_thank(order),
             "thanked": order.thanked_at is not None,
+            "can_ask_change": moved.can_ask(order, now),  # MEH-4467
+            "change_request": moved.for_buyer(order),
             "cancelled_by_business": self.cancelled_by_business(order),
             # She answered the day-before reminder that she can't come.
             "cant_come": order.arrival_cant_at is not None,
@@ -630,6 +635,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "delivery_address": order.delivery_address,
         "gift": gift_view(order),  # MEH-4876
         "runs_out": order.runs_out,  # MEH-4875
+        "change_request": moved.for_business(order),  # MEH-4467
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
         # MEH-4038: here and nowhere in _common / buyer_view — the buyer never

@@ -77,8 +77,8 @@ describe("the ready choices", () => {
 
 describe("the form", () => {
   it("saves nothing until a choice is made, then shows both hours and sends the new one", async () => {
-    api.post.mockResolvedValue({ data: order(LATER) });
-    show();
+    api.post.mockResolvedValue({ data: order({ ...LATER, source: "owner" }) });
+    show({ source: "owner" });
     open();
     expect(save()).toBeDisabled();
     choose(L.in_30);
@@ -119,6 +119,16 @@ describe("the form", () => {
     const text = plain(screen.getByTestId("order-late-preview").textContent);
     expect(text).toContain("11:00–12:00");
     expect(text).toContain("10:00–11:00");
+  });
+
+  it("an order from the site: the site tells the customer, and there is nothing to send (MEH-4467)", async () => {
+    api.post.mockResolvedValue({ data: order({ ...LATER, source: "site" }) });
+    show({ source: "site" });
+    open();
+    choose(L.in_30);
+    fireEvent.click(save());
+    expect((await screen.findByTestId("order-late-result")).textContent).toContain(he.dashboard.producer.orders.site_tells);
+    expect(screen.queryByTestId("order-late-tell-whatsapp")).toBeNull();
   });
 
   it("no phone: the new hour, with no message to send", async () => {

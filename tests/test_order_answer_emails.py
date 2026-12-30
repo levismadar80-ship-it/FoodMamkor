@@ -34,7 +34,7 @@ from tests.test_meh4424_order_destinations import add_destination, deliveries
 from tests.test_meh4424_order_destinations import owe_now as owe_copy_now
 
 REVISION = Path(
-    "backend/alembic/versions/20261224_2100_b3f7c9e2a4d6_meh4467_order_news_kinds.py"
+    "backend/alembic/versions/20261230_0100_c3f8a2d7e6b1_meh4467_order_change_request.py"
 )
 MOVES = {
     "change_accepted": ("change_proposed", "confirmed", "customer"),
@@ -195,12 +195,17 @@ def test_a_guest_whatsapp_cannot_reach_owes_no_email(db, monkeypatch):
 def test_every_whatsapp_that_costs_the_buyer_her_order_has_an_email_behind_it():
     """A buyer WhatsApp that cannot go out is silence. Each kind either has an
     email twin or a reason here; a new kind fails until it is decided."""
-    twin_owed_at_once = {"confirmed"}  # both channels from the start (MEH-4008)
+    # Both channels from the start (MEH-4008; MEH-4467: the parcel left).
+    twin_owed_at_once = {"confirmed", "shipped"}
+    # MEH-4467: it is itself what goes to a buyer with no proven address, and
+    # her order stands whether she reads it or not.
+    # The same for «איך היה?» (MEH-4467).
+    no_address = {"received", "review_request"}
     reminder_only = {"day_before", "day_of"}  # she already has the confirmation
     assert set(outbox.KINDS) == set(PRODUCT_ORDER_NOTICE_KINDS)
     buyer_whatsapp = {k for k, row in outbox.KINDS.items() if row.buyer_whatsapp}
     has_twin = {k for k, row in outbox.KINDS.items() if row.email_instead}
-    assert buyer_whatsapp == has_twin | twin_owed_at_once | reminder_only
+    assert buyer_whatsapp == (has_twin | twin_owed_at_once | reminder_only | no_address)
 
 
 def test_the_revision_and_the_model_name_the_same_destination_kinds():

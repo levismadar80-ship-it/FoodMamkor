@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-615 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
+619 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 123 · anyone (sign-in optional): 31 · anyone: 137
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -453,6 +453,7 @@
 | POST | `/producers/me/product-orders/seen` | signed in | 60 per 1 minute |
 | POST | `/producers/me/product-orders/sold-out` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/change-request/answer` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/confirm` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/handed` | signed in | 240 per 1 hour |
@@ -468,6 +469,7 @@
 | POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| PUT | `/producers/me/product-orders/{order_id}/tracking` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | GET | `/producers/me/products` | business owner | — |
 | POST | `/producers/me/products` | business owner | 60 per 1 hour |
@@ -556,7 +558,9 @@
 | POST | `/product-orders/quote` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/ask-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/change-options` | anyone (sign-in optional) | 60 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/thank` | anyone (sign-in optional) | 30 per 1 hour |

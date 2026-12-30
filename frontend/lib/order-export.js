@@ -20,7 +20,7 @@ import { shiftMonth } from "@/lib/order-month";
 import { shekelsPlain } from "@/lib/product-orders";
 
 /** @typedef {{ name: string | null, variant_name: string | null, qty: number }} ExportItem */
-/** @typedef {{ kind: "product" | "group_buy" | "rescue", order_day: string | null, ordered_on: string, customer_name: string | null, pickup_code: string | null, status: string, source: "site" | "owner", items: ExportItem[], total_agorot: number | null, paid_agorot: number | null }} ExportOrder */
+/** @typedef {{ kind: "product" | "group_buy" | "rescue", order_day: string | null, ordered_on: string, customer_name: string | null, pickup_code: string | null, status: string, fulfilment: string | null, source: "site" | "owner", items: ExportItem[], total_agorot: number | null, paid_agorot: number | null }} ExportOrder */
 /** @typedef {{ orders: ExportOrder[], payments: import("@/lib/order-month").MonthPayment[] }} OrdersExport */
 
 /** @param {string} period YYYY-MM or YYYY @returns {Promise<OrdersExport>} */

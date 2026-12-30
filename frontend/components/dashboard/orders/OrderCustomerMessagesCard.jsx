@@ -64,7 +64,7 @@ function StepRow({ step, n }) {
       </div>
       <div id={textId} hidden={!open} className="mt-2 space-y-2">
         {step.messages.map((m) => (
-          <p key={m.kind} className="whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">
+          <p key={`${m.kind}-${m.channel}`} className="whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">
             {m.text}
           </p>
         ))}

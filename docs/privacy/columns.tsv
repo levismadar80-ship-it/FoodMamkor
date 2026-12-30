@@ -1036,6 +1036,7 @@ registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop
 registrations.reminder_sent_at	registrations	a sign-up for an event or workshop
+registrations.review_requested_at	registrations	a sign-up for an event or workshop
 registrations.session_date	registrations	a sign-up for an event or workshop
 registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
@@ -1483,3 +1484,10 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+product_orders.tracking_number	orders	the tracking number of the parcel sent to her, as the business wrote it (MEH-4467)
+product_orders.asked_slot_start	orders	the time she asks to move a confirmed order to (MEH-4467)
+product_orders.asked_slot_end	orders	the time she asks to move a confirmed order to (MEH-4467)
+product_orders.asked_address	orders	the address she asks to move a delivery to; cleared once the business answers (MEH-4467)
+product_orders.change_asked_at	orders	when she asked to move the order (MEH-4467)
+product_orders.change_accepted	orders	what the business answered to it (MEH-4467)
+product_orders.change_asks	orders	how many times she asked, to cap it (MEH-4467)

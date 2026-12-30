@@ -4,7 +4,8 @@
 /**
  * Module:   OrderProgress
  * Purpose:  MEH-4119 — the order's steps on the buyer's order page
- *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה), the
+ *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה, and
+ *           a parcel ends at יצאה לדרך), the
  *           current one marked. Wolt,
  *           Domino's and Shopify's order status page show the same row.
  * Does NOT: decide the step (lib/buyer-order.js progressStep) or show an
@@ -20,6 +21,7 @@ import { Check } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
+import { statusWord } from "@/lib/parcel"; // MEH-4467
 
 /** @param {{ status: string, fulfilment?: string, seen?: boolean, dotRef?: import("react").Ref<HTMLSpanElement> }} props
  *   dotRef: the current step's dot, where the page plays the flower of an order just sent.
@@ -79,7 +81,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
               {done ? <Check size={14} weight="bold" /> : current ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
             </span>
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
-              {key === "sent" ? t("sent") : tStatus(key)}
+              {key === "sent" ? t("sent") : tStatus(statusWord({ status: key, fulfilment }))}
             </span>
             {key === "sent" && status === "pending" && seen && (
               <span className="text-xs text-fg-muted" data-testid="order-progress-seen">{t("seen")}</span>

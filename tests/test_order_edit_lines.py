@@ -6,7 +6,7 @@ order; the total moves by exactly what changed and one event row records it.
 Cells: a quantity up / a line off / a menu line and a free line added; the
 final price moves with it, and a priced estimate needs a new one; nothing
 left, a closed order, a proposal waiting, a stale line id, a twin line and
-the day's limit are refused whole; staff can, another business cannot; no
+the day's limit are refused whole; staff can, another business cannot; one
 message is owed to the buyer; no change writes no event.
 """
 
@@ -116,8 +116,9 @@ def test_a_quantity_up_moves_the_total_and_logs_one_event(client, db, flag_on):
     assert stored.estimated_total_agorot == 3 * BREAD
     events = _edits(db, order)
     assert len(events) == 1 and "חלה" in events[0].note
-    # No approved template for a changed order: her own WhatsApp tells the buyer.
-    assert db.query(ProductOrderNotification).filter_by(order_id=order.id).count() == 0
+    # MEH-4467 (Sapir 29/12/2026): the site tells the buyer, by WhatsApp.
+    [owed] = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert (owed.kind, owed.channel) == ("edited", "whatsapp")
 
 
 def test_a_line_off_and_a_menu_line_and_a_free_line_added(client, db, flag_on):
@@ -364,6 +365,9 @@ def test_a_price_alone_says_so_in_the_history(client, db, flag_on):
     body = {"keep": _keep(order), "final_total_agorot": 3000}
     assert _send(client, order, body, shop.headers).status_code == 200
     assert "30" in _edits(db, order)[0].note
+    # The same price again changes nothing, so nobody is told (MEH-4467).
+    assert _send(client, order, body, shop.headers).status_code == 200
+    assert len(_edits(db, order)) == 1
 
 
 def _deal_order(db, shop, qty, saving):

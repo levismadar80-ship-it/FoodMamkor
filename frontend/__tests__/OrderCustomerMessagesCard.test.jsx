@@ -37,6 +37,11 @@ const ALL = [
   msg("closed"),
   msg("closed_email", "email"), // MEH-4066
   msg("review_request", "email"),
+  // MEH-4467
+  msg("shipped"),
+  msg("late"),
+  msg("items_removed"),
+  msg("edited"),
 ];
 
 function renderIt() {
@@ -68,10 +73,10 @@ describe("OrderCustomerMessagesCard", () => {
     expect(screen.queryByText(M.intro)).toBeNull();
   });
 
-  it("open with every message: 5 steps in order, then the side steps, each text closed", async () => {
+  it("open with every message: 6 steps in order, then the side steps, each text closed", async () => {
     const rows = await openWith(ALL);
     expect(screen.getByText(M.intro)).toBeTruthy();
-    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "review_request", "day_of", "change_proposed", "closed"]);
+    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "shipped", "review_request", "day_of", "change_proposed", "changed", "closed"]);
     expect(screen.getByTestId("customer-messages-side").textContent).toBe(M.side_heading);
     expect(screen.getByText(M.footnote)).toBeTruthy();
     for (const m of ALL) expect(shown(`טקסט ${m.kind}`)).toBe(false);
@@ -95,6 +100,16 @@ describe("OrderCustomerMessagesCard", () => {
     expect(shown("טקסט ready")).toBe(true);
     expect(shown("טקסט ready_email")).toBe(true);
     expect(shown("טקסט confirmed")).toBe(false);
+  });
+
+  it("«נשלחה» by email and by WhatsApp: both texts, and React keeps them apart (MEH-4467)", async () => {
+    const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
+    await openWith([{ ...msg("received", "email"), text: "במייל" }, { ...msg("received"), text: "בוואטסאפ" }]);
+    openStep("received");
+    expect(shown("במייל")).toBe(true);
+    expect(shown("בוואטסאפ")).toBe(true);
+    expect(complaints).not.toHaveBeenCalled();
+    complaints.mockRestore();
   });
 
   it("one step opened shows its text only, and closes again", async () => {

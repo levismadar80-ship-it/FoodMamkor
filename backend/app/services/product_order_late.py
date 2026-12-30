@@ -6,15 +6,16 @@ Purpose:  «מתעכבים?»: after confirming an order the business says it ru
           card, the calendar feed and every later message read the new hour.
 Touches:  product_orders.handover_start / handover_end (the new hour) and
           late_from_start (the first hour, once); one product_order_events
-          row, the status unchanged; one late_email notice to the buyer,
-          owed and written here, sent by product_order_outbox.
+          row, the status unchanged; one «late» WhatsApp to the buyer
+          (product_order_update_message), sent by product_order_outbox. The
+          email here goes only when the WhatsApp cannot reach her.
 Does NOT: move slot_start / slot_end: daily stock, the slot cap and repeats
           match on them. Does NOT ask the buyer: it is news, not an offer
-          («להציע שינוי» asks). Does NOT message her by WhatsApp: no approved
-          template; the owner's screen offers a ready text. Does NOT commit.
+          («להציע שינוי» asks). Does NOT commit.
 Related:  app/services/product_order_handover.py (the shared hour rules),
           app/routers/product_order_edit.py
-History:  MEH-4035 (creation; Sapir 27/12/2026, help-pages list item 6)
+History:  MEH-4035 (creation; Sapir 27/12/2026, help-pages list item 6);
+          MEH-4467 (the buyer hears by WhatsApp; Sapir 29/12/2026)
 """
 
 from __future__ import annotations
@@ -27,15 +28,12 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models import Producer, User
-from app.models.product_orders import (
-    ProductOrder,
-    ProductOrderEvent,
-    ProductOrderNotification,
-)
+from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.models.utc_datetime import as_utc
 from app.services import product_order_actions as actions
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
+from app.services import product_order_update_message as update_message
 from app.services.buyer_language import buyer_words
 from app.services.product_order_edit import refuse_past_the_cap
 from app.services.product_order_guards import order_settings
@@ -114,27 +112,6 @@ def _new_window(
     return as_utc(new_start), as_utc(new_end)
 
 
-def _owe_late(db: Session, order: ProductOrder, now: datetime) -> None:
-    """An email to the buyer now. A second delay is news again, so a row that
-    already went out is owed once more; it is composed at send time and reads
-    the latest hour."""
-    if order.user_id is None:
-        return  # a guest has no address on file
-    outbox._owe(db, order, "late_email", ("email",), now)
-    db.query(ProductOrderNotification).filter(
-        ProductOrderNotification.order_id == order.id,
-        ProductOrderNotification.kind == "late_email",
-    ).update(
-        {
-            "outcome": "pending",
-            "attempts": 0,
-            "send_after": now,
-            "sent_at": None,
-            "last_error": None,
-        }
-    )
-
-
 def write_late(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> outbox._Message | str:
@@ -178,6 +155,6 @@ def mark_late(db: Session, order_id: Any, actor: Actor, starts: time) -> Product
             note=f"{LATE_NOTE} {_window_text(start, end)}, במקום {_window_text(*was)}",
         )
     )
-    _owe_late(db, order, now)
+    update_message.owe_update(db, order, "late", timedelta())
     db.flush()
     return order

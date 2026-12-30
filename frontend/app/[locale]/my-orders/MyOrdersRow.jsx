@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
+import { PARCEL_LEFT } from "@/lib/parcel"; // MEH-4467
 import Badge from "@/components/ui/Badge";
 import ProductThumb from "@/components/ui/ProductThumb";
 
@@ -30,7 +31,7 @@ const KINDS = {
   order: {
     tag: "my_orders.kind.order",
     status: Object.fromEntries(
-      ["pending", "change_proposed", "confirmed", "ready", "handed", "declined", "cancelled", "expired", "no_show"]
+      ["pending", "change_proposed", "confirmed", "ready", "handed", PARCEL_LEFT, "declined", "cancelled", "expired", "no_show"]
         .map((s) => [s, `my_orders.status.${s}`]),
     ),
   },

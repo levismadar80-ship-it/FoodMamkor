@@ -45,6 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
+from app.models.product_order_move_columns import OrderMoveColumns
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
@@ -101,6 +102,8 @@ WINDOW_FULFILMENTS = ("pickup", "delivery")
 PRODUCT_ORDER_FULFILMENTS = (*WINDOW_FULFILMENTS, "shipping")
 # MEH-4293: how many business days a parcel travels, as the business states it.
 SHIPPING_TRANSIT_DAYS_MAX = 14
+# MEH-4467: the longest tracking number kept (Israel Post and couriers: 9-30).
+TRACKING_NUMBER_MAX = 60
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # MEH-4200: who wrote the order — the buyer on the site, or the business itself
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
@@ -153,7 +156,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_cancelled",  # to the business
     "day_before",  # to the buyer: tomorrow's hand-over
     "review_request",  # to the buyer, by email: a day after the hand-over (MEH-3624)
-    "received",  # to the buyer, by email: her order went out (MEH-4066)
+    "received",  # to the buyer: her order went out (MEH-4066, MEH-4467)
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
@@ -166,8 +169,15 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "change_email",  # to the buyer: the «change» WhatsApp could not reach her
     "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
     "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
-    "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
-    "items_removed",  # to the buyer, by email: a product ran out and came off
+    "late_email",  # to the buyer: the «late» WhatsApp could not reach her (MEH-4035)
+    "items_removed",  # to the buyer: a product ran out and came off
+    "shipped",  # to the buyer: her parcel is on its way (MEH-4467)
+    "late",  # to the buyer, by WhatsApp: the business runs late (MEH-4467)
+    "edited",  # to the buyer, by WhatsApp: the business edited the order
+    "edited_email",  # to the buyer: the «edited» WhatsApp could not reach her
+    "change_asked",  # to the business: the buyer asks to move the order
+    "change_answered",  # to the buyer, by WhatsApp: what the business answered
+    "answered_email",  # to the buyer: that WhatsApp could not reach her
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -472,7 +482,7 @@ class OrderBuyerColumns:
     delivery_zone_name = Column(String(40), nullable=True)
 
 
-class ProductOrder(OrderBuyerColumns, Base):
+class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
     """One buyer's order request to one business.
 
     Money is integers in agorot. `estimated_total_agorot` is what the buyer saw
@@ -747,6 +757,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
+    # MEH-4467: what the carrier gave the business for this parcel; NULL = none.
+    # The buyer sees it on her order page and in the «shipped» email. Written
+    # only by services/product_order_parcel.py; erased with the buyer's details.
+    tracking_number = Column(String(TRACKING_NUMBER_MAX), nullable=True)
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].
     # NULL = nothing. Written only by services/product_order_sold_out.py; the

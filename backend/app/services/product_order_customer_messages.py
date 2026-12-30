@@ -12,13 +12,14 @@ Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
 History:  MEH-4034 (creation; Shopify «customer notifications» preview);
           MEH-4066 (the «נשלחה» and «closed» emails);
-          MEH-4345 (ready/closed emails left out: WhatsApp only)
+          MEH-4345 (ready/closed emails left out: WhatsApp only);
+          MEH-4467 (a changed order, the parcel, «איך הייתה»)
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -31,6 +32,8 @@ from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.hour_ranges import text_ranges_ltr
+from app.services.product_order_guards import order_settings
+from app.services.product_order_shipping import offers_shipping
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -44,13 +47,23 @@ _SAMPLE_HOURS = 2
 # The buyer WhatsApps, in the order an order meets them. Each kind is one the
 # outbox sends (outbox._buyer_template raises on any other).
 WHATSAPP_KINDS = (
+    "received",  # MEH-4467: a buyer with no email on file
     "confirmed",
     "day_before",
     "day_of",
     "ready",
     "change_proposed",
+    "late",
+    "items_removed",
+    "edited",
+    "change_answered",
     "closed",
+    "shipped",
+    "review_request",  # MEH-4467: a buyer with no email on file
 )
+_ABOUT_A_CHANGE = ("late", "items_removed", "edited", "change_answered")
+_SAMPLE_LATE = timedelta(hours=1)
+_SAMPLE_PRODUCT = "שם המוצר"
 
 
 class CustomerMessage(TypedDict):
@@ -97,6 +110,25 @@ def _preview_cancel(db: Session, order: ProductOrder) -> str:
     return outbox.cancel_text(until) if utc_now() <= until else ""
 
 
+def _with_the_news(order: ProductOrder) -> ProductOrder:
+    """The sample order after the business ran an hour late and a product ran
+    out: what the messages about a changed order are written from."""
+    start, end = as_utc(order.slot_start), as_utc(order.slot_end)  # type: ignore[arg-type]
+    order.late_from_start = start  # type: ignore[assignment]
+    order.handover_start = start + _SAMPLE_LATE  # type: ignore[assignment]
+    order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]
+    removed: Any = [{"name": _SAMPLE_PRODUCT}]
+    order.removed_items = removed
+    order.change_accepted = True  # type: ignore[assignment]
+    return order
+
+
+def _whatsapp_kinds(db: Session, producer: Producer) -> list[str]:
+    """Without «החבילה יצאה» for a business that sends no parcels."""
+    sends = offers_shipping(order_settings(db, producer.id))
+    return [kind for kind in WHATSAPP_KINDS if sends or kind != "shipped"]
+
+
 def _render(template: wt.WhatsAppTemplate) -> str:
     """The body as Meta shows it: {{n}} is the n-th field of the template."""
     body = META_BODIES[template.name]
@@ -109,6 +141,7 @@ def _render(template: wt.WhatsAppTemplate) -> str:
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     order = _sample_order(producer.id)
+    changed = _with_the_news(_sample_order(producer.id))
     place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
     name = facts.wa_param(str(producer.name))
@@ -120,14 +153,14 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
             "text": _render(
                 outbox._buyer_template(  # noqa: SLF001
                     kind,
-                    order,
+                    changed if kind in _ABOUT_A_CHANGE else order,
                     name,
                     link,
                     place if outbox.KINDS[kind].names_place else None,
                 )
             ),
         }
-        for kind in WHATSAPP_KINDS
+        for kind in _whatsapp_kinds(db, producer)
     ]
     # DO NOT show the real invite link — its `rt` token lets the holder post a
     # review of this business, and the reader here is the business itself
@@ -157,8 +190,8 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     rows.insert(
         after, {"kind": "confirmed_email", "channel": "email", "text": confirmed}
     )
-    # First in the list: it is the first message the buyer gets.
-    rows.insert(0, {"kind": "received", "channel": "email", "text": received})
+    # Beside the WhatsApp a buyer with no email gets instead, which is first.
+    rows.insert(1, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails
     # (ready_email, closed_email) go out only when the WhatsApp cannot reach
     # the buyer, so the preview does not list them as messages she gets.

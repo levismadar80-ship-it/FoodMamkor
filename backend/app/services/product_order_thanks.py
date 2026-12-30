@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.product_orders import ProductOrder
 from app.services.product_order_actions import lock_order
+from app.services.product_order_parcel import in_hand
 from app.utils.clock import utc_now
 
 THANKS_CLOSED_DETAIL = api_error_detail(
@@ -32,13 +33,9 @@ THANKS_CLOSED_DETAIL = api_error_detail(
 
 
 def can_thank(order: ProductOrder) -> bool:
-    """Handed over, sent through the site, and not thanked yet. An order the
+    """In her hands (a parcel: not on the day it left), sent through the site, and not thanked yet. An order the
     business wrote in itself (source "owner") gets no messages (MEH-4200)."""
-    return (
-        str(order.status) == "handed"
-        and str(order.source) == "site"
-        and order.thanked_at is None
-    )
+    return in_hand(order) and str(order.source) == "site" and order.thanked_at is None
 
 
 def send_thanks(db: Session, order_id: Any) -> ProductOrder:

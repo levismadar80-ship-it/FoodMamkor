@@ -32,6 +32,7 @@ from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     stored_order,
 )
 from tests.conftest import auth_header, make_user
+from tests.test_meh3296_order_notifications import Wire
 from tests.test_producer_staff import _staff, mails  # noqa: F401 — fixture
 
 SOLD_OUT = "/producers/me/product-orders/sold-out"
@@ -331,9 +332,13 @@ def test_a_refused_close_leaves_that_order_only(client, db, flag_on, monkeypatch
 # --- MEH-4467: the buyer of a confirmed order is told what came off -----------
 
 
-def _row(db, order):
+def _row(db, order, channel="whatsapp"):
     db.expire_all()
-    return db.query(ProductOrderNotification).filter_by(order_id=order.id, kind="items_removed").one_or_none()
+    return (
+        db.query(ProductOrderNotification)
+        .filter_by(order_id=order.id, kind="items_removed", channel=channel)
+        .one_or_none()
+    )
 
 
 def _three(db, shop, status="confirmed", **over):
@@ -361,7 +366,24 @@ def _send_all(db, monkeypatch, later=timedelta(minutes=6)):
     return sent
 
 
-def test_a_confirmed_buyer_with_an_account_gets_one_email_for_all_of_it(client, db, flag_on, monkeypatch):
+def test_a_confirmed_buyer_gets_one_whatsapp_for_all_of_it(client, db, flag_on, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    order, _ = _three(db, shop, user_id=make_user(db, email="family@example.com").id)
+    for product in (shop.bread, shop.cheese):
+        assert _post(client, shop.headers, product, _day(order)).json()["emailed"] == 1
+    db.expire_all()
+    outbox.dispatch_due(db, utc_now() + timedelta(minutes=6))
+    ((_, template, _),) = wire.wa
+    assert template.name == "product_order_updated_v1"
+    assert template.update.replace("\u200e", "") == (
+        f"אזל והוסר מההזמנה: {shop.cheese.name}, {shop.bread.name}. הסכום החדש: 90 ₪"
+    )
+    assert _row(db, order).outcome == "sent"
+    assert wire.mail == [] and _row(db, order, "email") is None  # one message per event
+
+
+def test_an_account_the_whatsapp_cannot_reach_gets_one_email_for_all_of_it(client, db, flag_on, monkeypatch):
     shop = Shop(db)
     buyer = make_user(db, email="family@example.com")
     order, cake = _three(db, shop, user_id=buyer.id)
@@ -372,7 +394,7 @@ def test_a_confirmed_buyer_with_an_account_gets_one_email_for_all_of_it(client, 
     assert subject == f"שינוי בהזמנה שלכם מ{shop.producer.name}"
     assert "2 × " in body and "300 גרם " in body  # bread by count, cheese by weight
     assert "הסכום החדש: 90 ₪." in body
-    assert _row(db, order).outcome == "sent"
+    assert _row(db, order, "email").outcome == "sent"
 
 
 def test_another_product_after_the_email_went_out_sends_the_full_list_again(client, db, flag_on, monkeypatch):
@@ -387,9 +409,9 @@ def test_another_product_after_the_email_went_out_sends_the_full_list_again(clie
     assert str(shop.bread.name) in body and str(shop.cheese.name) in body
 
 
-def test_who_is_not_emailed(client, db, flag_on):
-    """A guest, an address she never verified, an order the business added
-    itself, and an order still waiting for an answer."""
+def test_who_is_told_and_who_is_not(client, db, flag_on):
+    """An order the business added itself, and one still waiting for an answer.
+    A guest and an address she never verified are told by WhatsApp."""
     shop = Shop(db)
     known = make_user(db, email="known@example.com").id
     unverified = make_user(db, email="new@example.com")
@@ -406,9 +428,9 @@ def test_who_is_not_emailed(client, db, flag_on):
         for n, (status, over) in enumerate(cases)
     ]
     body = _post(client, shop.headers, shop.bread, _day(orders[0])).json()
-    assert (len(body["changed"]), body["emailed"]) == (4, 0)
-    for order in orders:
-        assert _row(db, order) is None
+    assert (len(body["changed"]), body["emailed"]) == (4, 2)
+    for order, told in zip(orders, (True, True, False, False), strict=True):
+        assert (_row(db, order) is not None) is told
         assert [i["name"] for i in _fresh(db, order).removed_items] == [str(shop.bread.name)]
 
 

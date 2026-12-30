@@ -516,6 +516,82 @@ class ProductOrderWaitingV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderReceivedV1(WhatsAppTemplate):
+    """To a buyer with no email on file: her order went out (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+    business_name: str
+    link: str
+
+
+class ProductOrderCustomReceivedV1(ProductOrderReceivedV1):
+    """ProductOrderReceivedV1 for a custom request, which has no price yet.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_custom_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+
+
+class ProductOrderShippedV1(WhatsAppTemplate):
+    """To the buyer: the business sent her parcel (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_shipped_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 29/12/2026
+    business_name: str
+    link: str
+
+
+class ProductOrderUpdatedV1(WhatsAppTemplate):
+    """To the buyer: her confirmed order changed (MEH-4467). `update` is one
+    sentence from product_order_update_message.py.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_updated_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 29/12/2026
+    business_name: str
+    update: str
+    link: str
+
+
+class ProductOrderChangeRequestV1(WhatsAppTemplate):
+    """To the business: the buyer asks to move an order it confirmed
+    (MEH-4467). Never the new address: it is in the email and on the card.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_change_request_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 29/12/2026
+    customer_name: str
+    order: str
+    request: str
+    link: str
+
+
+class ProductOrderReviewV1(WhatsAppTemplate):
+    """To a buyer with no email on file: how was the order (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_review_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 29/12/2026
+    business_name: str
+    day: str
+    link: str
+
+
 class ProductOrderConfirmedV1(WhatsAppTemplate):
     """To the buyer.
 

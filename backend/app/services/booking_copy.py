@@ -277,6 +277,12 @@ COURSE_SIGNUP_STANDS = "ההרשמה שלכם לקורס נשארת בתוקף."
 ITEM_TOMORROW_SUBJECT = "תזכורת: «{title}» מחר"
 ITEM_TOMORROW = "מחכים לכם מחר ב«{title}»."
 
+# MEH-4467: the evening after. Approved by Sapir 29/12/2026.
+HOW_WAS_IT_SUBJECT = "איך היה ב«{title}»?"
+HOW_WAS_IT = "הייתם רשומים ל«{title}» של {host}."
+REVIEW_HELPS = "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם."
+WRITE_REVIEW = "לכתיבת ביקורת"
+
 SIGNUP_VALID_SUBJECT = "ההרשמה שלכם ל«{title}» בתוקף"
 SIGNUPS_MOVED_AWAY = "ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור."
 SIGNUP_VALID = "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים."

@@ -9,6 +9,8 @@ customer gets no message and the answer says so.
 
 import uuid
 
+import pytest
+
 from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderEvent, ProductOrderNotification
 from _test_meh3263_order_route__common import Shop
@@ -39,9 +41,14 @@ def _confirm(args, preview):
     return {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
 
 
-def test_the_preview_shows_the_result_and_the_token_applies_it(client, db, flag_on):  # noqa: F811
+@pytest.mark.parametrize(("source", "told"), [("site", 1), ("owner", 0)])
+def test_the_preview_shows_the_result_and_the_token_applies_it(  # noqa: PLR0913
+    client, db, flag_on, source, told  # noqa: F811
+):
     shop, token = _shop_and_token(client, db)
     order = _two_lines(db, shop)
+    order.source = source
+    db.commit()
     bread = str(shop.bread.name)
     before = _held(db, order)
     args = {
@@ -59,12 +66,17 @@ def test_the_preview_shows_the_result_and_the_token_applies_it(client, db, flag_
 
     done = _ok(_call(client, token, TOOL, _confirm(args, preview)))
     assert done["applied"] is True
-    assert "does not message the customer" in done["next_step"]
+    # MEH-4467: the site messages the customer of its own order; an order the
+    # business added itself is hers to tell about, and the app says which.
+    assert ("next_step" in done) is (source == "owner")
+    if source == "owner":
+        assert "does not message the customer" in done["next_step"]
     held, now = _held(db, order)
     assert held == {bread: 3, "עוגת גבינה": 1, "קופסת מתנה": 1}
     assert now == total
     assert db.query(ProductOrderEvent).filter_by(order_id=order.id).count() == 1
-    assert db.query(ProductOrderNotification).filter_by(order_id=order.id).count() == 0
+    owed = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert [row.kind for row in owed] == ["edited"] * told
 
 
 def test_qty_zero_takes_a_line_off_and_the_rest_stay(client, db, flag_on):  # noqa: F811
