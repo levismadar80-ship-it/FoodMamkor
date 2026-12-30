@@ -262,7 +262,9 @@ class ExperienceCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
     price_on_request: bool = False
     requirements: str | None = None
-    included: str | None = Field(None, max_length=1000)  # MEH-4467: what the price covers
+    included: str | None = Field(
+        None, max_length=1000
+    )  # MEH-4467: what the price covers
     allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool = False
     recurring_schedule: str | None = Field(None, max_length=1000)
