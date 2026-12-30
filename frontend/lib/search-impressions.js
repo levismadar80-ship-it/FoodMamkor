@@ -13,6 +13,8 @@
  *           (searchTermTag, the later steps of the funnel).
  */
 
+import { isCountedVisit } from "@/lib/counted-visit"; // MEH-4467
+
 const BATCH = 60;
 /** @type {Map<string, Set<string>>} */
 const sent = new Map();
@@ -24,6 +26,7 @@ const sent = new Map();
 export function reportSearchImpressions(term, items) {
   const q = typeof term === "string" ? term.replace(/\s+/g, " ").trim().slice(0, 60) : "";
   if (q.length < 2 || !Array.isArray(items)) return;
+  if (!isCountedVisit()) return;
   const key = q.toLowerCase();
   const seen = sent.get(key) ?? new Set();
   sent.set(key, seen);
