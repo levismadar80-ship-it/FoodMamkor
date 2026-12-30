@@ -27,6 +27,8 @@ import type { BrowserContext, Request, Response, TestInfo } from "@playwright/te
 const WINDOW_MS = 60_000;
 /** Of 120. The rest is for the two tests that start now: a map walk reads the list about ten times. */
 export const MAX_READS_BEFORE_A_TEST = 80;
+/** Two windows. After them the test starts and the server decides. */
+const MAX_WAIT_MS = 2 * WINDOW_MS;
 const TIMES = join(tmpdir(), "e2e-list-reads.txt");
 
 /** How long until at most `max` of the reads at `times` are in the last minute. */
@@ -36,8 +38,10 @@ export function waitForRoomMs(times: number[], now: number, max: number = MAX_RE
   return mustPass === undefined ? 0 : mustPass + WINDOW_MS - now;
 }
 
-const isListRead = (request: Request): boolean =>
-  request.method() === "GET" && new URL(request.url()).pathname === "/api/producers";
+/** Is this address the public list? A test's own read gives a path with no host. */
+export const isListUrl = (url: string): boolean => new URL(url, "http://runner").pathname === "/api/producers";
+
+const isListRead = (request: Request): boolean => request.method() === "GET" && isListUrl(request.url());
 
 /** An answer of the server itself: not a test's own stub, and not the edge cache. */
 export function reachedTheServer(headers: Record<string, string>): boolean {
@@ -57,14 +61,26 @@ export function noteListRead(): void {
   appendFileSync(TIMES, `${Date.now()}\n`);
 }
 
-export async function startWithListBudget(context: BrowserContext, info: TestInfo): Promise<void> {
-  const waitMs = waitForRoomMs(readTimes(), Date.now());
-  if (waitMs > 0) {
+/**
+ * Wait until the minute has room. Looks again after each wait: while this test
+ * slept, the other browser's test may have used the room that came free.
+ */
+export async function waitForRoom(info: Pick<TestInfo, "timeout" | "setTimeout" | "annotations">, times = readTimes): Promise<void> {
+  const own = info.timeout;
+  let waited = 0;
+  while (waited < MAX_WAIT_MS) {
+    const waitMs = Math.min(waitForRoomMs(times(), Date.now()), MAX_WAIT_MS - waited);
+    if (waitMs <= 0) break;
+    waited += waitMs;
     // The wait is the runner's, not the page's. 0 means no limit, and stays 0.
-    if (info.timeout > 0) info.setTimeout(info.timeout + waitMs);
-    info.annotations.push({ type: "rate-limited", description: `waited ${Math.round(waitMs / 1000)} s for room to read the list` });
+    if (own > 0) info.setTimeout(own + waited);
     await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
+  if (waited > 0) info.annotations.push({ type: "rate-limited", description: `waited ${Math.round(waited / 1000)} s for room to read the list` });
+}
+
+export async function startWithListBudget(context: BrowserContext, info: TestInfo): Promise<void> {
+  await waitForRoom(info);
   context.on("response", (response: Response) => {
     if (isListRead(response.request()) && reachedTheServer(response.headers())) noteListRead();
   });

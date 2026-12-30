@@ -22,7 +22,7 @@
 import { test } from "@playwright/test";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { withRateLimitRetry } from "../login-retry";
-import { noteListRead } from "./_list-budget";
+import { isListUrl, noteListRead } from "./_list-budget";
 
 /** Run one read again while the server turns it away, and give the test that time. */
 async function waitingOut(url: string, read: () => Promise<APIResponse>): Promise<APIResponse> {
@@ -31,7 +31,12 @@ async function waitingOut(url: string, read: () => Promise<APIResponse>): Promis
   // `timeout` keeps answering with the test's, so a second wait adds to a sum.
   const own = info.timeout;
   let waited = 0;
-  const { response } = await withRateLimitRetry(read, {
+  // Every try is counted: the server counts a refused one too.
+  const counted = () => {
+    if (isListUrl(url)) noteListRead();
+    return read();
+  };
+  const { response } = await withRateLimitRetry(counted, {
     onRetry: ({ waitMs }) => {
       waited += waitMs;
       // 0 means no limit, and must stay 0.
@@ -47,9 +52,7 @@ const waiting = new WeakSet<APIRequestContext>();
 
 export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
   const read = () => request.get(url);
-  const response = waiting.has(request) ? await read() : await waitingOut(url, read);
-  noteListRead();
-  return response;
+  return waiting.has(request) ? read() : waitingOut(url, read);
 }
 
 /**
