@@ -119,6 +119,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const keyboard = useKeyboardRoom(open);
   const inputRef = useRef(null);
 
   const tAny = useTranslations();
@@ -296,7 +297,6 @@ export default function ChatWidget({ launcher = true } = {}) {
   // MEH-4282: desktop clears the cookie banner too. At 24px flat the launcher
   // covered the banner's «רק הכרחיים» at 1280, so refusing cookies was harder
   // than accepting them. The var is 0 once the banner is gone.
-  const keyboard = useKeyboardRoom(open);
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
