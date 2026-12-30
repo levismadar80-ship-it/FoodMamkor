@@ -122,13 +122,22 @@ export function imageRouteStats(page: Page): ImageRouteStats {
   return stats.get(page) ?? { served: [], failed: [] };
 }
 
-/** Route both image hosts on `page` to the per-worker cache. */
-export async function serveImagesFromCache(page: Page, fetcher: ImageFetcher = defaultFetcher): Promise<void> {
+/**
+ * Route both image hosts on `page` to the per-worker cache. `resized` maps a
+ * /_next/image path of the app to the photo it is made from: the page gets that
+ * photo, so the app's server does not fetch it during the navigation.
+ */
+export async function serveImagesFromCache(
+  page: Page,
+  fetcher: ImageFetcher = defaultFetcher,
+  resized: Record<string, string> = {},
+): Promise<void> {
   const mine: ImageRouteStats = { served: [], failed: [] };
   stats.set(page, mine);
   const handler = async (route: Route): Promise<void> => {
     const request = route.request();
-    const url = request.url();
+    const asked = new URL(request.url());
+    const url = resized[asked.pathname + asked.search] ?? request.url();
     if (!isCloudinaryUrl(url) && !url.startsWith(`${R2_IMAGE_HOST}/`)) {
       await route.continue();
       return;
@@ -147,4 +156,7 @@ export async function serveImagesFromCache(page: Page, fetcher: ImageFetcher = d
   };
   await page.route("**/res.cloudinary.com/**", handler);
   await page.route(`${R2_IMAGE_HOST.replace(/^https:\/\//, "**/")}/**`, handler);
+  if (Object.keys(resized).length > 0) {
+    await page.route((url) => url.pathname + url.search in resized, handler);
+  }
 }
