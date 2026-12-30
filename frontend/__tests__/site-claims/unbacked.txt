@@ -805,7 +805,6 @@ home.producers.all_businesses 22bcc82937d8
 home.producers.all_businesses_count 91527cadb44f
 home.producers.city_chip 7bed9ed89365
 home.producers.clear_days_named f681b655aecc
-home.producers.clear_location_filter e971a47dc16d
 home.producers.day_empty_clear_cta ead0d342ebbc
 home.producers.day_empty_suggestion fef9c6b97dda
 home.producers.day_in fbb296d68e98
