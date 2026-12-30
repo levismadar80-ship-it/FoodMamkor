@@ -285,7 +285,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write # labels and one comment on the PR
+      issues: write # makes a label that does not exist yet
+      pull-requests: write # labels and one comment on the PR; issues alone gives 403 on a PR
     strategy:
       fail-fast: false
       matrix:

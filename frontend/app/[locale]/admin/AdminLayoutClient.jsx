@@ -34,8 +34,10 @@ import {
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
+import { useMarkedPath } from "@/lib/use-marked-path";
 import { useAuth } from "@/lib/auth-context";
 import { publicHome } from "@/lib/admin-host";
+import { isAdminRoute } from "@/lib/bottom-nav-routes";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
@@ -143,6 +145,7 @@ function AdminShell({ children }) {
   const { user, loading, logout, authUnreachable } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const markedPath = useMarkedPath(pathname, isAdminRoute);
   // MEH-4467 (WCAG 2.4.2): every admin screen is named by its own heading; they
   // all carried the home page's title.
   useDashboardTitle(null, useLocale(), pathname, 0, true);
@@ -225,9 +228,9 @@ function AdminShell({ children }) {
     return <BrandLoader label={t("common.loading_f")} className="max-w-7xl mx-auto px-4 py-12" />;
   }
 
-  const isActive = (href) => {
-    if (href === "/admin") return pathname === "/admin";
-    return pathname === href || pathname.startsWith(href + "/");
+  const isActive = (href, path = pathname) => {
+    if (href === "/admin") return path === "/admin";
+    return path === href || path.startsWith(href + "/");
   };
 
   // MEH-1701: ONE owner for the badge decision, consumed by BOTH navs (desktop
@@ -266,7 +269,8 @@ function AdminShell({ children }) {
   });
 
   const renderSidebarItem = (n) => {
-    const active = isActive(n.href);
+    // Marked from the tap on; `aria-current` waits for the page itself.
+    const active = isActive(n.href, markedPath);
     const Icon = n.Icon;
     const badgeCount = badgeCountFor(n);
     return (
@@ -280,7 +284,7 @@ function AdminShell({ children }) {
             ? "bg-primary text-white"
             : "text-fg-muted hover:bg-background hover:text-text"
         }`}
-        aria-current={active ? "page" : undefined}
+        aria-current={isActive(n.href) ? "page" : undefined}
       >
         <Icon size={18} weight={active ? "fill" : "regular"} />
         <span className="flex-1">{t(`layout.nav.${n.key}`)}</span>
