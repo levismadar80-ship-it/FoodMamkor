@@ -70,6 +70,11 @@ RUN_WINDOW = 50  # one full window, never paged with varying sizes (CLAUDE.md)
 # skips Playwright on a docs- or backend-only diff (and starts no job in private
 # mode), so such a commit is measured by the next nightly or manual run, not by
 # the release-PR run (a merge ref with main, not staging itself).
+# MEH-4467 (30/12/2026): a push run tests a backend of its own, not the staging
+# server, and its green still clears a nightly red here, as before. Chosen: a
+# Chromium shard of the nightly failed on 4 of the 5 nights 26-30/12, so waiting
+# for a green nightly would stop merges most mornings. A server-only fault keeps the
+# nightly's own alert issue open (scheduled-failure-alert.yml).
 STAGING_EVENTS = ("push", "schedule", "workflow_dispatch")
 
 

@@ -68,15 +68,19 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
   });
 
   // MEH-4467: which events bring their own backend is written three times in
-  // this job (the queue, the address, the database). One that lags sends the
-  // tests to a backend with no database, or puts them in staging's queue.
+  // this job (the queue, the address, the database) and twice in the Chromium
+  // one. One that lags sends the tests to a backend with no database, or puts
+  // them in staging's queue.
   it("the queue, the address and the database name the same events", () => {
-    const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
-    const events = (line) => [...(job.match(line)?.[0] ?? "").matchAll(/event_name == '(\w+)'/g)].map((m) => m[1]);
+    const yaml = fs.readFileSync(WORKFLOW, "utf8");
+    const events = (line, job = jobText(yaml, "e2e-webkit-core")) => [...(job.match(line)?.[0] ?? "").matchAll(/event_name == '(\w+)'/g)].map((m) => m[1]);
     const address = events(/^ +E2E_API_URL: .*$/m);
     expect(address).toEqual(["pull_request", "push"]);
     expect(events(/^ +group: .*$/m)).toEqual(address);
     expect(events(/^ +image: .*postgres.*$/m)).toEqual(address);
+    const chromium = jobText(yaml, "e2e");
+    expect(events(/^ +E2E_API_URL: .*$/m, chromium)).toEqual(address);
+    expect(events(/^ +group: .*$/m, chromium)).toEqual(address);
   });
 
   it("reads the tag of the named job only (self-test)", () => {

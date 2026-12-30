@@ -139,6 +139,10 @@ workflow closes it.
   assigned or mentioned, and a repeat adds nothing. The thread that merges
   fixes it, and it closes when staging is green again. The verdict is
   `staging_health.py decide`, so a push that skipped the suite closes nothing.
+  Since MEH-4467 a push tests a backend of its own. A fault only the real
+  staging server has shows in the nightly's own issue (first bullet), which a
+  green push does not close, and in the API probe of `Deploy`; a green push
+  does turn `Staging health` green again.
   A red `Deploy` on `staging` opens its own issue, «CI alert: Staging Deploy
   failed», under the same rules; it closes only when the newest run's API
   contract probe really ran and passed.

@@ -25,9 +25,9 @@
  * wins (capped). Without the header the fallback waits 20 s and tries up to 4
  * times: 3 waits = 60 s, which always crosses into a new one-minute window.
  *
- * The full server: CI runs on GitHub share the one staging backend, and each
- * of its requests holds a place (backend/app/db_bulkhead.py). When several runs
- * overlap the places are all taken, and a request that waited 10 s for one is
+ * The full server: nightly and manual CI runs share the one staging backend
+ * (until 30/12/2026 pushes did too), and each of its requests holds a place
+ * (backend/app/db_bulkhead.py). When several runs overlap the places are all taken, and a request that waited 10 s for one is
  * answered 503 + `Retry-After: 2` without having run. On 29/12/2026 02:23:42Z
  * that answer to `GET /producers` failed flows/58 (run 52430364537), and a
  * login of another run in the same second.
