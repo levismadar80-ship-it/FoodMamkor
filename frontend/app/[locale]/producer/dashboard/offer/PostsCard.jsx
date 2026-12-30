@@ -303,6 +303,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               onClick={publish}
               loading={publishing}
               disabled={!length || tooLong || uploading || choosing}
+              className="w-full sm:w-auto"
               data-testid="posts-publish"
             >
               {t("publish_cta")}

@@ -113,6 +113,7 @@ function sendCodeLabel(t, { cooldown, sending, codeSent }) {
  *  `sentHere`: the code is known to have gone to this number. */
 function BusinessNumber({ phone, codeSent, sentHere }) {
   const t = useTranslations("phone_verify");
+  const tShort = useTranslations("choice_disclosure");
   return (
     <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
       {/* One line says both that a code went out and where to. It is a live
@@ -126,13 +127,14 @@ function BusinessNumber({ phone, codeSent, sentHere }) {
           </>
         )}
       </span>
-      <br />
+      {" "}
       <Link
         href={CHANGE_NUMBER_HREF}
         data-testid="phone-verify-change"
-        className="tap-area inline-block mt-1"
+        aria-label={t("change_number")}
+        className="tap-area inline-block ms-1"
       >
-        {t("change_number")}
+        {tShort("change")}
       </Link>
     </p>
   );

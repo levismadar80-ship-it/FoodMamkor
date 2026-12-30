@@ -794,6 +794,24 @@ close keep one width. Check:
 start, heading and button included. An opening that is short on a computer and
 long on a phone is `sm:text-center`: start-aligned under 640px.
 
+**A button alone (Sapir, 30/12/2026).** It stands on the side of the text above it:
+start under start, centre under centred text; an empty screen is centred. Under 640px
+the filled main button takes the whole width (`w-full sm:w-auto`). «Show more» or «show
+all» under a list stays in the middle (`ui/ShowMore`, or
+`data-list-end` on a link). `e2e/_lone-button-check.mjs` measures it, and spec 80 fails
+on it on the public and owner pages.
+
+**One field with one action is one pill (Sapir, 30/12/2026).** `ui/FieldAction.jsx`:
+the newsletter, a search with a button, the pickup code, the business search in Google
+and the presence check. Not where a second field, a tick box, or an error under the
+field comes before the button: ordering, sign-in, password reset, a delivery waiting list.
+
+**A value changed elsewhere is text, not a locked field (Sapir, 30/12/2026).** The
+account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
+(a screen reader hears its full name). It drops under a value too long for the line.
+A locked box with a button under it reads as two fields.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box.
+
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
 changes, and everything in one card or form starts on one edge.
