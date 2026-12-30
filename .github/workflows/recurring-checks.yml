@@ -388,11 +388,20 @@ jobs:
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
     # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # MEH-4467: which laws the site relies on were amended. About 3 minutes, up
+      # to 30 when the site asks to slow down. It never costs the reminder.
+      - name: Laws the site relies on
+        run: timeout 1800 python3 -u scripts/ops/law_watch.py > "$RUNNER_TEMP/laws.txt" 2>&1 || true
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            let laws = '';
+            try { laws = require('fs').readFileSync(`${process.env.RUNNER_TEMP}/laws.txt`, 'utf8').trim(); } catch (e) {}
             const q = new Date().toISOString().slice(0, 7);
             const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
@@ -405,6 +414,14 @@ jobs:
                 'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
                 '',
                 'הוראות שלנו על אפליקציות אחרות: לפתוח כל אחת ולראות שהכפתורים עדיין נקראים ככה (MEH-4407). ב-`frontend/messages/he.json`: `story.canvas.owner.links` (וואטסאפ, אינסטגרם, גוגל), `google_profile` (פרופיל בגוגל), `screenshot_import.wolt_how` (וולט), ומדריך וואטסאפ לעסקים.',
+                '',
+                '## מה השתנה בחוקים שהאתר נשען עליהם',
+                '',
+                'NEW: קוראים את ה-PDF הרשמי ומחליטים אם משהו באתר צריך להשתנות. NOT CHECKED: הדף לא נקרא, פותחים אותו ביד. הרשימה לא רואה חוק חדש, הצעת חוק או הנחיה של רשות: אותם מחפשים ברשת. בסוף מריצים `python scripts/ops/law_watch.py --accept` ב-PR.',
+                '',
+                '```',
+                (laws || 'הבדיקה לא רצה').slice(0, 15000),
+                '```',
                 '',
                 'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
               ].join('\n'),
