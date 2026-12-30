@@ -15,6 +15,8 @@
  *           different colours and stood one under the other (MEH-4467).
  */
 
+import { forwardRef } from "react";
+
 const TONE = {
   info: { box: "bg-green-50 border border-primary/30", icon: "text-primary" },
   warning: { box: "bg-warning-50 border border-warning-200", icon: "text-warning-800" },
@@ -23,20 +25,24 @@ const TONE = {
 /**
  * @param {{ as?: any, tone?: "info" | "warning", icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }} props
  *   className  layout only: the outer spacing
+ * @param {any} ref
  */
-export default function Notice({ as: Tag = "div", tone = "info", icon: Icon, className = "", children, ...rest }) {
+const Notice = forwardRef(function Notice({ as: Tag = "div", tone = "info", icon: Icon, className = "", children, ...rest }, ref) {
   const look = TONE[tone];
   const Words = Tag === "div" ? "div" : "span";
   return (
     <Tag
       {...rest}
+      ref={ref}
       className={`flex items-start gap-2 ${look.box} rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
     >
       {Icon && <Icon size={18} aria-hidden="true" className={`shrink-0 mt-0.5 ${look.icon}`} />}
       <Words className="min-w-0 flex-1">{children}</Words>
     </Tag>
   );
-}
+});
+
+export default Notice;
 
 /** One fact in a Notice that holds more than one. @param {{ className?: string, children?: import("react").ReactNode, [key: string]: any }} props */
 export function NoticeLine({ className = "", children, ...rest }) {
