@@ -17,7 +17,8 @@
  * Related:  ./page.js (renders it above OffersCard) · backend/app/limits.py
  *           MAX_LIVE_POSTS · backend/app/schemas/producer_posts.py
  *           POST_DURATION_DAYS.
- * History:  MEH-4569 (creation).
+ * History:  MEH-4569 (creation). MEH-4467 (who the alert reaches, and what it
+ *           did, 30/12/2026).
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
@@ -38,6 +39,8 @@ import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
+import AlertReachLine from "@/components/producer/AlertReachLine";
+import { invalidateApi } from "@/lib/use-api";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -50,7 +53,7 @@ const DURATIONS = /** @type {const} */ ([7, 30, 90]);
 const DEFAULT_DAYS = 30;
 
 /**
- * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string }} Post
+ * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null }} Post
  */
 
 /** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -90,6 +93,14 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
     reportDirty("posts", dirty);
     return () => reportDirty("posts", false);
   }, [dirty, reportDirty]);
+
+  // MEH-4467: the alerts go out after the answer, so a count read right away is
+  // the one from before them. The line leaves with the published text and is
+  // read again when the next update is started.
+  const reachShown = !published || dirty;
+  useEffect(() => {
+    if (published) invalidateApi("/producers/me/alert-reach");
+  }, [published]);
 
   const full = (posts?.length ?? 0) >= MAX_LIVE_POSTS;
   const length = body.trim().length;
@@ -243,6 +254,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             </p>
           )}
 
+          {/* Before approval nobody is alerted, and the note above says so. */}
+          {approved && reachShown && <AlertReachLine kind="post" />}
+
           <div className="flex items-center gap-3">
             <Button
               size="sm"
@@ -301,6 +315,12 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                   <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
+                  {(post.alerted ?? 0) > 0 && (
+                    <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
+                      {t("alerted", { count: post.alerted ?? 0 })}
+                      {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
+                    </p>
+                  )}
                 </div>
                 <div className="ms-auto flex flex-col items-end gap-1">
                   {confirmId === post.id ? (
