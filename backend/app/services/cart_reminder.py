@@ -88,6 +88,8 @@ SHOWN_ITEMS = 3
 
 UNSUBSCRIBE_SCOPE = "cart_reminder_unsubscribe"
 UNSUBSCRIBE_PATH = "/unsubscribe/cart-reminders"
+# `?from=` of the email's link (analytics.py `_ALLOWED_REFERRERS`).
+LINK_TAG = "cart-reminder"
 ONE_CLICK_PATH = "/cart-reminders/unsubscribe/one-click"
 
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
@@ -428,7 +430,10 @@ def page_link(
                     "qty": qty,
                 }
             )
-    return cart_link(page, linked) if linked else page
+    # `from`: the visit and the order it brings are counted as the email's.
+    if not linked:
+        return f"{page}?from={LINK_TAG}"
+    return f"{cart_link(page, linked)}&from={LINK_TAG}"
 
 
 def reminder_subject(business: str, locale: str = DEFAULT_LANGUAGE) -> str:

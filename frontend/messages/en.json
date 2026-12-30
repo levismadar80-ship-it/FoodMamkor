@@ -1119,6 +1119,10 @@
     "recent": {
       "heading": "Recently viewed"
     },
+    "open_cart": {
+      "text": "You have items in your cart at {name}",
+      "button": "Continue the order"
+    },
     "order_again": {
       "all": "All orders"
     },
@@ -13501,6 +13505,9 @@
       },
       "restock_alerts": {
         "label": "Sold out? Customers can ask for an email when it's back"
+      },
+      "cart_reminder": {
+        "label": "Customers who started an order and didn't send it can get a reminder by email"
       },
       "weekly_summary": {
         "label": "A weekly email with your shop's numbers"

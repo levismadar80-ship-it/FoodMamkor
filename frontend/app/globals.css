@@ -1057,6 +1057,11 @@ html[data-has-cart] [data-testid="bottom-nav-cart"],
 [data-testid="bottom-nav-cart"][data-filled="true"] {
   @apply bg-primary text-white;
 }
+/* Refs MEH-4069: the room of the home page's open cart row, before React knows
+   (HomeOpenCart.jsx). */
+html:not([data-has-cart]) .home-open-cart-room {
+  display: none;
+}
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
 [data-greeting-word] {

@@ -301,6 +301,12 @@ export function fromTag(referrer) {
   return FROM_TAG.test(referrer) ? referrer : "other";
 }
 
+/** Refs MEH-4069: an order left the order form. Only the page's `?from=` tag,
+ * never the order, the business or the sum. */
+export function trackOrderSent() {
+  trackEvent("order_sent", { from: fromTag(new URLSearchParams(globalThis.location.search).get("from")) });
+}
+
 /**
  * "internal" (came from another page of this site), "external" (another
  * site) or "none" (typed, bookmarked, an app). A client-side route change

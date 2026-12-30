@@ -406,10 +406,10 @@ class TestItemsLine:
         opt = uuid.uuid4()
         key = f"{products[0].id}~~{opt}"
         link = svc.page_link(producer, [(key, "לחם", 1)])
-        assert link.endswith(f"/producer/{producer.id}?cart={key}:1")
+        assert link.endswith(f"/producer/{producer.id}?cart={key}:1&from=cart-reminder")
         broken = f"{products[0].id}~{uuid.uuid4()}~opt"
         link = svc.page_link(producer, [(broken, "לחם", 1)])
-        assert link.endswith(f"/producer/{producer.id}")
+        assert link.endswith(f"/producer/{producer.id}?from=cart-reminder")
 
 
 class TestRoutes:
