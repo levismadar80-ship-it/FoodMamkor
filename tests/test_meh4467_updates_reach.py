@@ -128,7 +128,7 @@ def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
     _heard(  # an older product message caps nothing
         db, _follower(db, producer), producer, alert_type="new_product", ago=3 * day
     )
-    both = _follower(db, producer, whatsapp=True)  # push capped, WhatsApp free
+    both = _follower(db, producer, whatsapp=True)  # heard in the browser: WhatsApp waits too
     _heard(db, both, producer, ago=3 * day)
     _heard(db, _follower(db, producer), other, ago=3 * day)  # another business's
 
@@ -138,7 +138,7 @@ def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
     went_to = {r.user_id for r in db.query(AlertLog) if r.id not in before}
 
     assert total == 7
-    assert now == len(went_to) == 5
+    assert now == len(went_to) == 4
     assert _reach(client, headers) == (7, 0)
 
 
@@ -276,6 +276,32 @@ def test_a_whatsapp_meta_did_not_take_is_not_recorded(db, shop, monkeypatch):
     fire_alerts(db, producer.id, "new_post", CONTENT)
 
     assert db.query(AlertLog).count() == 0
+
+
+def _refused(*a, **k):
+    return False
+
+
+def _down(*a, **k):
+    raise RuntimeError("down")
+
+
+@pytest.mark.parametrize(
+    "whatsapp, channel",
+    [(lambda *a, **k: True, "whatsapp"), (_refused, "push"), (_down, "push")],
+    ids=["whatsapp took it", "whatsapp refused", "whatsapp is down"],
+)
+def test_a_person_with_both_channels_gets_one_message(
+    db, shop, sent, monkeypatch, whatsapp, channel
+):
+    producer, _ = shop
+    monkeypatch.setattr("app.routers.alerts._send_whatsapp_alert", whatsapp)
+    _follower(db, producer, whatsapp=True)
+
+    fire_alerts(db, producer.id, "new_post", CONTENT)
+
+    assert [row.channel for row in db.query(AlertLog)] == [channel]
+    assert sent == (["push"] if channel == "push" else [])
 
 
 @pytest.mark.parametrize("alert_type, waits", [("new_post", True), ("new_rescue", False)])

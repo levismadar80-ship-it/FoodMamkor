@@ -90,7 +90,7 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
     reach = r.json()["new_product"]
 
     # The 24h cap and the city filter are not exercised: the count ignores
-    # both by design (the copy says «עד הודעה אחת ביום בכל ערוץ»).
+    # both by design (the copy says «עד הודעה אחת ביום»).
     sent = {"push": 0, "wa": 0}
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
@@ -105,7 +105,8 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
 
     assert reach == 3
     assert reach == len(recipients)
-    assert sent == {"push": 2, "wa": 2}
+    # One message each: the person who switched both on gets WhatsApp only.
+    assert sent == {"push": 1, "wa": 2}
 
 
 def test_zero_for_a_business_nobody_follows(client, db):
