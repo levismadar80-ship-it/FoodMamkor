@@ -369,6 +369,13 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
   on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
   skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
   green.
+- **After the fix merged.** Staging's own run takes about 35 minutes. Since
+  30/12/2026 (Sapir's card «כן, לבדוק מראש») PRs are tested in that time:
+  `Staging health` is `pending` while a newer staging run is going with no failed
+  job, and the queue takes such a PR. A batch reads `pending`, never `failure`, on
+  a red staging, so it waits and is not thrown out. Only `success` merges
+  (`merge_conditions`). On a red staging with no such run, PRs stay outside: a
+  batch would fail on staging's own fault.
 - **The queue itself is down** (Mergify outage). The owner sets the ruleset to
   Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
   the ruleset goes back to Active the same hour.

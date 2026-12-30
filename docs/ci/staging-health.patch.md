@@ -19,7 +19,10 @@ It posts a commit status named `Staging health` on every open PR into staging:
 
 - when a PR is opened, pushed, reopened or relabeled (that PR);
 - when a staging E2E run finishes (every open PR, so armed auto-merges stop
-  the moment staging goes red and resume when it goes green).
+  the moment staging goes red and resume when it goes green);
+- when one starts and staging is not green (since 30/12/2026): the statuses turn
+  `pending`, so PRs are tested while the fix is checked (docs/DEPLOYMENT.md
+  «After the fix merged»). `pending` never merges.
 
 _(22/12: the same label also gives queue priority and reaches Mergify's draft;
 `staging-fix` is retired. docs/DEPLOYMENT.md «only the merge queue writes to
