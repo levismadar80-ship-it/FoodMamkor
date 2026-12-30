@@ -97,6 +97,7 @@ import RescueOfferPage from "@/app/[locale]/rescue/[offerId]/RescueOfferPage";
 
 const HOUR = 3_600_000;
 const iso = (ms) => new Date(Date.now() + ms).toISOString();
+const israelTomorrow = () => new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
 
 function offer(over = {}) {
   return {
@@ -161,13 +162,11 @@ describe("RescueOfferPage — more of the same business (MEH-4467)", () => {
     const more = await screen.findByTestId("rescue-offer-more");
     const bags = within(more).getAllByTestId("rescue-bag-row");
     expect(bags).toHaveLength(shown);
-    expect(bags[0].closest("li").innerHTML).toContain("/rescue/other-0");
+    expect(within(more).getAllByRole("link")[0]).toHaveAttribute("href", expect.stringContaining("/rescue/other-0"));
   });
 
   it("each row says today or tomorrow: the list holds both days", async () => {
-    const today = israelToday();
-    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
-    fetchBusinessOffers.mockResolvedValue([offer({ id: "a", date: today }), offer({ id: "b", date: tomorrow })]);
+    fetchBusinessOffers.mockResolvedValue([offer({ id: "a" }), offer({ id: "b", date: israelTomorrow() })]);
     await renderWith(offer());
     const rails = within(await screen.findByTestId("rescue-offer-more")).getAllByTestId("rescue-row-pickup");
     expect(rails[0].textContent).toContain(lookup("rescue.offer_page.pickup_title"));
@@ -387,7 +386,7 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["sold_out", "rescue.offer_page.state_sold_out_tomorrow"],
     ["cancelled", "rescue.offer_page.state_cancelled_tomorrow"],
   ])("%s on tomorrow's bag says «מחר»", async (state, key) => {
-    const tomorrow = new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
+    const tomorrow = israelTomorrow();
     await renderWith(offer({ state, date: tomorrow, qty_left: state === "sold_out" ? 0 : 2 }));
     expect(screen.getByTestId("rescue-offer-unavailable").textContent).toContain(lookup(key));
     expect(screen.getByTestId("rescue-offer-pickup").textContent.startsWith(`${lookup("rescue.offer_page.pickup_title_tomorrow")} `)).toBe(true);

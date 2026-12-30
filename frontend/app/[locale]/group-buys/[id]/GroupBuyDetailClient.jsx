@@ -809,7 +809,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
 
             <MoreFromBusiness
               title={t("more_from", { name: gb.producer_name })}
-              items={gb.producer_name ? moreGroups : []}
+              items={moreGroups}
               renderRow={(other) => <GroupBuyListRow gb={other} headingLevel={3} />}
               headingId="group-buy-more-heading"
               testId="group-buy-more"

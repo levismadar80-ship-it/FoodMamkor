@@ -17,9 +17,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "x-1" }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 
 const t = he.experiences.detail;
@@ -52,7 +50,7 @@ describe("the order of the page", () => {
     );
     await screen.findByTestId("experience-more");
     const ids = ["experience-description", "experience-included", "experience-allergens", "experience-bring", "map", "experience-cancel", "experience-more", "report"];
-    const found = [...document.querySelectorAll("[data-testid]")].map((el) => el.dataset.testid).filter((id) => ids.includes(id));
+    const found = screen.getAllByTestId(/./).map((el) => el.getAttribute("data-testid")).filter((id) => ids.includes(id));
     expect(found).toEqual(ids);
   });
 });

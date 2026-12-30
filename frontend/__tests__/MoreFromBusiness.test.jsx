@@ -10,10 +10,10 @@ import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.z
 import useMoreFromBusiness from "@/lib/use-more-from-business";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   usePathname: () => "/group-buys/gb-1",
-  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/auth-context", () => {
@@ -67,7 +67,7 @@ beforeEach(() => {
 
 async function open(over = {}) {
   render(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} initialProducer={business(over)} />);
-  await act(async () => {});
+  await act(async () => { await Promise.resolve(); });
 }
 
 describe("the group buy's page", () => {
