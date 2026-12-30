@@ -11391,7 +11391,7 @@
         "confirm": "Delete",
         "cancel": "Cancel"
       },
-      "top_product_hint": "The star next to a product makes it your top product: a prominent card at the head of the list in your shop.",
+      "top_product_hint": "The star next to a product makes it your top product: first in the list in your shop, with a label.",
       "top_product_empty_hint": "Add a product to choose a top product.",
       "organize": {
         "open_cta": "Order and groups",
