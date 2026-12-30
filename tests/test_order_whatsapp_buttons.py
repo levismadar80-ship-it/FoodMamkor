@@ -16,7 +16,11 @@ from urllib.parse import quote
 import pytest
 
 from app.config import settings
-from app.models.product_orders import ProductOrderEvent, ProductOrderItem
+from app.models.product_orders import (
+    ProductOrderEvent,
+    ProductOrderItem,
+    ProductOrderNotification,
+)
 from app.services import product_order_customer_messages as preview
 from app.services import product_order_outbox as outbox
 from app.services import product_order_whatsapp_buttons as buttons
@@ -88,6 +92,7 @@ def _closed(db, order, actor, from_status="pending", note=None):
 
 # kind, the order's status → the class that goes out
 CASES = {
+    "received": ("pending", bt.ProductOrderReceivedV2),
     "confirmed": ("confirmed", bt.ProductOrderConfirmedV2),
     "change_proposed": ("change_proposed", bt.ProductOrderChangeV3),
     "day_before": ("confirmed", bt.ProductOrderTomorrowPickupV1),
@@ -110,6 +115,59 @@ def test_the_text_with_buttons_goes_first(db, monkeypatch, kind):
     assert len(rest) == len(bodies.BUTTONS[template.name])
     if "items" in type(template).model_fields:
         assert template.items == "2 × חלה, 1 × לחמניות"
+
+
+def test_a_custom_request_says_what_was_asked_for_and_no_address(db, monkeypatch):
+    order = due_order(
+        db,
+        _shop(db),
+        "pending",
+        is_custom=True,
+        guests=30,
+        expires_at=utc_now() + timedelta(hours=30),
+    )
+    template = _sent(db, monkeypatch, order, "received")
+    assert type(template) is bt.ProductOrderCustomReceivedV3
+    assert (template.guests, template.fulfilment) == ("30", "איסוף")
+
+
+@pytest.mark.parametrize(
+    ("live", "channels"), [(True, {"whatsapp", "email"}), (False, {"email"})]
+)
+def test_a_cancelling_customer_reaches_the_business_by_whatsapp_too(
+    db, monkeypatch, live, channels
+):
+    monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", live)
+    order = _order(db, "confirmed")
+    outbox.on_status(db, order, "cancelled", "customer", None, from_status="confirmed")
+    db.commit()
+    rows = db.query(ProductOrderNotification).filter_by(
+        order_id=order.id, kind="buyer_cancelled"
+    )
+    assert {r.channel for r in rows} == channels
+
+
+def test_the_cancelled_text_goes_to_the_business_with_its_own_page(db, monkeypatch):
+    order = _order(db, "confirmed")
+    order.customer_name = "נועה https://evil.example"
+    db.commit()
+    wire = Wire(monkeypatch)
+    owe_now(db, order, "buyer_cancelled", "whatsapp")
+    outbox.dispatch_due(db)
+    ((to, template, _),) = wire.wa
+    assert to == "+972501234567"
+    assert type(template) is bt.ProductOrderBuyerCancelledV2
+    assert template.items == "2 × חלה, 1 × לחמניות"
+    assert template.page == "he/producer/dashboard/orders"
+    assert template.customer_name == "נועה"
+
+
+def test_a_buyer_erased_by_us_is_not_told_as_her_own_cancel(db):
+    order = _order(db, "confirmed")
+    outbox.on_status(db, order, "cancelled", "system", note=outbox.ACCOUNT_DELETED_NOTE)
+    db.commit()
+    rows = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert [(r.kind, r.channel) for r in rows] == [("buyer_cancelled", "email")]
 
 
 def test_the_button_opens_the_buyers_own_order(db, monkeypatch):

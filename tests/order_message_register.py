@@ -82,13 +82,19 @@ MESSAGES: dict[str, Message] = {
          "until": Gap("אם לא תגיע תשובה עד", "the page says by when, the email does not"),
          "details": LINK},
     ),
+    "received, no email on file": Message(
+        "received", "whatsapp", "buyer", "pending",
+        {"why": "נשלחה", "money": No("nothing is owed until the business says yes"),
+         "next": "נעדכן אתכם", "until": No("no action waits for her; the page says by when"),
+         "details": LINK},
+    ),
     "confirmed": Message(
         "confirmed", "whatsapp", "buyer", "confirmed",
         {**CONFIRMED_PAY, "money": PAY, "next": No("nothing to do until the pickup")},
     ),
     "confirmed, the business asks to be paid ahead": Message(
         "confirmed", "whatsapp", "buyer", "confirmed",
-        {**CONFIRMED_PAY, "money": Gap("לשלם מראש", "product_order_confirmed_prepay_v1 waits for Meta"),
+        {**CONFIRMED_PAY, "money": Gap("לשלם מראש", "written; waits for the test message (product_order_whatsapp_buttons.ORDER_BUTTONS_LIVE)"),
          "next": Gap("לתשלום ולכל פרטי", "the same template")},
         prepay=True,
     ),
@@ -101,7 +107,7 @@ MESSAGES: dict[str, Message] = {
     "a change is proposed": Message(
         "change_proposed", "whatsapp", "buyer", "change_proposed",
         {"why": "לשנות", "money": No("the new sum is with the change, " + ON_PAGE),
-         "next": "תאשרו", "until": Gap("אם לא תענו עד", "product_order_change_waiting_v1 waits for Meta"),
+         "next": "תאשרו", "until": Gap("אם לא תענו עד", "product_order_change_waiting_v2 is approved; the code comes in its own PR"),
          "details": LINK},
     ),
     "a change is proposed, by email": Message(
@@ -128,7 +134,7 @@ MESSAGES: dict[str, Message] = {
     **{
         f"closed: {name}": Message(
             "closed", "whatsapp", "buyer", status,
-            {"why": Gap(reason, "product_order_closed_v2 waits for Meta"),
+            {"why": Gap(reason, "written; waits for the test message (product_order_whatsapp_buttons.ORDER_BUTTONS_LIVE)"),
              "money": Gap(money, "the same template"),
              "next": No("the order is over; ordering again is " + ON_PAGE),
              "until": No("the order is over"), "details": LINK},
@@ -334,7 +340,7 @@ WAITING: dict[str, tuple[str, str | No | Gap, str | No | Gap]] = {
     "pending": ("business", "business_reminder", "expired"),
     "change_proposed": (
         "buyer",
-        Gap("change_waiting", "product_order_change_waiting_v1 waits for Meta"),
+        Gap("change_waiting", "product_order_change_waiting_v2 is approved; the code comes in its own PR"),
         "expired",
     ),
     "confirmed": (
@@ -370,7 +376,7 @@ JOB_STEPS: dict[str, str] = {
 OWED_ON: dict[str, tuple[str, ...]] = {
     "new_order": ("email", "whatsapp"),
     "business_reminder": ("email", "whatsapp"),
-    "received": ("email",),
+    "received": ("email", "whatsapp"),
     "confirmed": ("email", "whatsapp"),
     "change_proposed": ("whatsapp",),
     "day_before": ("whatsapp",),
@@ -436,7 +442,7 @@ URGENT: dict[str, str | Gap] = {
     "change_proposed": "change_proposed",
     "ready": "ready",
     "closed": "closed",
-    "buyer_cancelled": Gap("buyer_cancelled", "product_order_buyer_cancelled_v1 waits for Meta"),
+    "buyer_cancelled": Gap("buyer_cancelled", "written; waits for the test message (product_order_whatsapp_buttons.ORDER_BUTTONS_LIVE)"),
     "buyer_cant_come": Gap("buyer_cant_come", "email only: the business may be waiting for her"),
     "change_accepted": Gap("change_accepted", "email only: an order to prepare, maybe for tomorrow"),
     "late_email": Gap("late", "email only: a guest on her way hears nothing"),
@@ -449,7 +455,7 @@ NOT_URGENT: dict[str, str] = {
     "expired": "the order is over",
     "change_unanswered": "the order is over",
     "buyer_thanks": "nothing to do",
-    "received": "the page she is on says it; PR 8242 adds a WhatsApp",
+    "received": "the page she is on says it",
     "review_request": "a day later",
     "ready_email": "stands in for the WhatsApp",
     "closed_email": "stands in for the WhatsApp",
@@ -575,7 +581,7 @@ BY_HAND: dict[str, str | No | Gap] = {
     "a buyer cancels her own order": Gap(
         "a written record", "paid ahead, she has no message saying who returns it"
     ),
-    "a guest sends an order": Gap("received", "PR 8242 sends it by WhatsApp"),
+    "a guest sends an order": "received",
     "a delivery leaves for her": No("the business phones; it has no courier screen"),
     "a buyer says «לא מסתדר לי» and the business does not answer": Gap(
         "remind the business", "she was told the business will get back to her"

@@ -26,7 +26,12 @@ from app.services import whatsapp_button_templates as bt
 from app.services import whatsapp_templates as wt
 from app.services.prepay_copy import buyer_refund_line
 from app.services.product_order_copy import _no_links  # noqa: PLC2701
-from app.services.product_order_facts import _day, wa_param  # noqa: PLC2701
+from app.services.product_order_facts import (  # noqa: PLC2701
+    _day,
+    _fulfilment_text,
+    business_link,
+    wa_param,
+)
 from app.services.product_order_feed import items_text
 from app.services.product_order_paid import (
     cancelled_after_paying,
@@ -86,6 +91,34 @@ def _same(template: type[bt.OrderButtonTemplate]) -> Maker:
 
 def _with_items(template: type[bt.OrderButtonTemplate]) -> Maker:
     return lambda ask: _fill(template, ask, items=_items(ask.order))
+
+
+def _custom_received(ask: _Ask) -> bt.OrderButtonTemplate:
+    order = ask.order
+    return _fill(
+        bt.ProductOrderCustomReceivedV3,
+        ask,
+        guests=str(order.guests),
+        # No address: the buyer sees it once the business said yes.
+        fulfilment=_fulfilment_text(order, None),
+        day=_day(order.slot_start),
+    )
+
+
+def buyer_cancelled(order: ProductOrder, customer: str) -> bt.OrderButtonTemplate:
+    """To the business, so it stops preparing: the email alone may be read
+    hours later. Not made from an older text; there was none."""
+    return bt.ProductOrderBuyerCancelledV2(
+        customer_name=customer,
+        items=_items(order),
+        day=_day(order.slot_start),
+        page=_page(business_link()),
+    )
+
+
+def cancelled_channels() -> tuple[str, ...]:
+    """How the business hears that the customer cancelled."""
+    return ("whatsapp", "email") if ORDER_BUTTONS_LIVE else ("email",)
 
 
 def _confirmed(ask: _Ask) -> bt.OrderButtonTemplate:
@@ -176,6 +209,8 @@ def _closed(ask: _Ask) -> bt.OrderButtonTemplate | None:
 # The text with the link in it → the one with buttons. `type`, not
 # isinstance: a parcel's class is not its parent's text.
 _WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
+    wt.ProductOrderReceivedV1: _with_items(bt.ProductOrderReceivedV2),
+    wt.ProductOrderCustomReceivedV1: _custom_received,
     wt.ProductOrderConfirmedV1: _confirmed,
     wt.ProductOrderConfirmedParcelV1: _with_items(bt.ProductOrderConfirmedParcelV2),
     wt.ProductOrderChangeV2: _same(bt.ProductOrderChangeV3),

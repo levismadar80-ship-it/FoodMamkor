@@ -73,7 +73,7 @@ from app.services.prepay_copy import (
     CUSTOMER_CANCEL_MARKED,
     CUSTOMER_CANCEL_MAYBE,
 )
-from app.services.product_order_whatsapp_buttons import with_buttons
+from app.services.product_order_whatsapp_buttons import cancelled_channels, with_buttons
 from app.services.product_order_paid import (
     CUSTOMER_BLOCKED_NOTE,
     cancelled_after_paying,
@@ -272,7 +272,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     elif to_status == "change_proposed":
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
-        _owe(db, order, "buyer_cancelled", ("email",), now)
+        _owe(db, order, "buyer_cancelled", cancelled_channels(), now)
         _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
     elif (
         to_status == "cancelled"

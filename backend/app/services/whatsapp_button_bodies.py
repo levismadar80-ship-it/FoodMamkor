@@ -15,6 +15,8 @@ from __future__ import annotations
 FOOTER = "צוות מהמקור"
 
 HEADERS: dict[str, str] = {
+    "product_order_received_v2": "ההזמנה נשלחה",
+    "product_order_custom_received_v3": "הבקשה נשלחה",
     "product_order_confirmed_v2": "ההזמנה אושרה",
     "product_order_confirmed_prepay_v2": "ההזמנה אושרה",
     "product_order_confirmed_parcel_v2": "ההזמנה אושרה",
@@ -31,9 +33,22 @@ HEADERS: dict[str, str] = {
     "product_order_auto_parcel_v2": "הזמנה חדשה",
     "product_order_custom_v2": "בקשה אישית חדשה",
     "product_order_waiting_v2": "תזכורת: נשאר לענות על הזמנה",
+    "product_order_buyer_cancelled_v2": "הזמנה בוטלה לבקשת הלקוח",
 }
 
 BODIES: dict[str, str] = {
+    "product_order_received_v2": (
+        "ההזמנה שלכם מחכה לאישור של בית העסק {{1}}.\n"
+        "מה הזמנתם: {{2}}\n"
+        "נעדכן אתכם כאן כשתהיה תשובה."
+    ),
+    "product_order_custom_received_v3": (
+        "הבקשה שלכם מחכה לתשובה של בית העסק {{1}}.\n"
+        "מספר מוזמנים: {{2}}\n"
+        "אופן קבלה: {{3}}\n"
+        "מועד: {{4}}\n"
+        "נעדכן אתכם כאן כשתהיה תשובה."
+    ),
     "product_order_confirmed_v2": (
         "בית העסק: {{1}}\n"
         "מה הזמנתם: {{2}}\n"
@@ -139,10 +154,15 @@ BODIES: dict[str, str] = {
     "product_order_waiting_v2": (
         "ההזמנה מחכה כבר {{1}} שעות. אם לא תענו עד {{2}}, היא תתבטל."
     ),
+    "product_order_buyer_cancelled_v2": (
+        "שם הלקוח: {{1}}\nמה הוזמן: {{2}}\nמועד: {{3}}\nאין צורך להכין את ההזמנה."
+    ),
 }
 
 # The words on the buttons, in their order in the message.
 BUTTONS: dict[str, tuple[str, ...]] = {
+    "product_order_received_v2": ("לפרטי ההזמנה",),
+    "product_order_custom_received_v3": ("לפרטי הבקשה",),
     "product_order_confirmed_v2": ("לפרטי ההזמנה",),
     "product_order_confirmed_prepay_v2": ("לתשלום ולפרטי ההזמנה",),
     "product_order_confirmed_parcel_v2": ("לפרטי ההזמנה",),
@@ -170,4 +190,5 @@ BUTTONS: dict[str, tuple[str, ...]] = {
     "product_order_auto_parcel_v2": ("לפרטי ההזמנה",),
     "product_order_custom_v2": ("לשליחת מחיר",),
     "product_order_waiting_v2": ("לאישור או לדחייה",),
+    "product_order_buyer_cancelled_v2": ("לפרטי ההזמנה",),
 }

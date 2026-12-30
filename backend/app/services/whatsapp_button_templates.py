@@ -58,6 +58,25 @@ class OrderButtonTemplate(WhatsAppTemplate):
 # --- to the buyer --------------------------------------------------------------
 
 
+class ProductOrderReceivedV2(OrderButtonTemplate):
+    name: ClassVar[str] = "product_order_received_v2"
+    business_name: str
+    items: str
+    page: str
+
+
+class ProductOrderCustomReceivedV3(OrderButtonTemplate):
+    """A custom request, which has no price yet. v2 is at Meta as MARKETING
+    and is never sent."""
+
+    name: ClassVar[str] = "product_order_custom_received_v3"
+    business_name: str
+    guests: str
+    fulfilment: str
+    day: str
+    page: str
+
+
 class ProductOrderConfirmedV2(OrderButtonTemplate):
     name: ClassVar[str] = "product_order_confirmed_v2"
     business_name: str
@@ -204,4 +223,15 @@ class ProductOrderWaitingV2(OrderButtonTemplate):
     name: ClassVar[str] = "product_order_waiting_v2"
     hours: str
     deadline: str
+    page: str
+
+
+class ProductOrderBuyerCancelledV2(OrderButtonTemplate):
+    """The customer cancelled. There is no older text to fall back on: the
+    email of the same news always goes out beside it."""
+
+    name: ClassVar[str] = "product_order_buyer_cancelled_v2"
+    customer_name: str
+    items: str
+    day: str
     page: str

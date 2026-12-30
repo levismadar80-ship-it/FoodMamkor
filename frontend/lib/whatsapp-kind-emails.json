@@ -4,6 +4,7 @@
   "product_order_new": "order_new_order",
   "product_order_waiting": "order_business_reminder",
   "product_order_received": "order_received",
+  "product_order_buyer_cancelled": "order_buyer_cancelled",
   "product_order_custom_received": "order_received",
   "product_order_confirmed": "order_confirmed",
   "product_order_ready": "order_ready"
