@@ -14,13 +14,17 @@ on:
   # E2E run's head) and posts statuses from staging's own script.
   workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: ["E2E Tests"]
-    types: [completed]
+    # `requested`: a red staging that is being checked again turns the statuses to
+    # pending, so PRs are tested meanwhile (Sapir 30/12/2026).
+    types: [requested, completed]
     branches: [staging]
 
 permissions: {}
 
+# One per PR. The runs that post on every PR never cancel each other: one cut off
+# midway would leave half the PRs on an old answer (publish_all).
 concurrency:
-  group: staging-health-${{ github.event.pull_request.number || 'all' }}
+  group: staging-health-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -28,7 +32,7 @@ jobs:
     # A read-only token cannot post the status (see the trigger note above).
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -44,9 +48,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             python3 scripts/ci/staging_health.py post --sha "$SHA" --labels "$LABELS"
+          elif [ "$ACTION" = "requested" ]; then
+            python3 scripts/ci/staging_health.py post-all --started
           else
             python3 scripts/ci/staging_health.py post-all
           fi
