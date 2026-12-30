@@ -610,14 +610,14 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
   it("each review: initial circle, then name; its stars sit under the name", async () => {
     mockReviews([noReply]);
     render(<ReviewsSection producerId="p-1" />);
-    const name = (await screen.findByText(/^לקוח/)).closest("p");
+    const name = await screen.findByText(/^לקוח/);
     const initial = screen.getByTestId("review-initial");
     expect(initial).toHaveTextContent("ל");
     expect(following(initial, name)).toBe(true);
     const stars = screen.getByRole("img");
     expect(following(name, stars)).toBe(true);
     // the stars share the name's column, not a far-edge sibling of it
-    expect(name.parentElement).toContainElement(stars);
+    expect(name.closest("div")).toContainElement(stars);
   });
 
   it("business reply is a side rule, not a green box", async () => {
