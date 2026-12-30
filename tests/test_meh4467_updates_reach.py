@@ -246,6 +246,43 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
     assert _listed(client, shop[1]) == [(None, None)]
 
 
+@pytest.mark.parametrize(
+    ("handled", "alerted"),
+    [
+        (None, None),  # held back by the admin's look, or from before the stamp
+        (timedelta(minutes=1), None),  # messages may still be going out
+        (timedelta(hours=1), 0),
+        (timedelta(days=29), 0),
+        (timedelta(days=31), None),  # the ledger rows of that day are purged
+    ],
+)
+def test_nobody_was_told_is_said_only_when_known(client, db, shop, handled, alerted):
+    post = _post(db, shop[0])
+    post.alert_sent_at = utc_now() - handled if handled else None
+    db.commit()
+    assert _listed(client, shop[1]) == [(alerted, None)]
+
+
+def test_an_update_told_at_once_is_stamped_after_the_send(db, shop, sent, monkeypatch):
+    producer, _ = shop
+    _follower(db, producer)
+    post = _post(db, producer)
+    _publish_alert(db, producer, post)
+    db.refresh(post)
+    assert sent == ["push"]
+    assert post.alert_sent_at is not None
+
+    def crash(*a, **k):
+        raise RuntimeError("server stopped")
+
+    monkeypatch.setattr("app.routers.alerts.fire_alerts", crash)
+    cut_short = _post(db, producer)
+    with pytest.raises(RuntimeError):
+        _publish_alert(db, producer, cut_short)
+    db.refresh(cut_short)
+    assert cut_short.alert_sent_at is None
+
+
 def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
     """She sees who orders, so a small count names a follower."""
     producer, headers = shop

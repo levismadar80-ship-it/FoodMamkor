@@ -325,9 +325,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       {t("alert_at", alertAtWords(post.alert_at, locale))}
                     </p>
                   )}
-                  {(post.alerted ?? 0) > 0 && (
+                  {typeof post.alerted === "number" && (
                     <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
-                      {t("alerted", { count: post.alerted ?? 0 })}
+                      {t("alerted", { count: post.alerted })}
                       {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
                     </p>
                   )}

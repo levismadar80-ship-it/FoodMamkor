@@ -53,8 +53,8 @@ class ProducerPost(Base):
     # Naive UTC, like every other expiry here (utc_now).
     expires_at = Column(UtcDateTime, nullable=False)
     # MEH-4467: an update posted at night or on a rest day tells its followers
-    # at 08:00. due NULL: told at once, or nobody to tell; sent: when the
-    # morning job took it (services/producer_posts.py).
+    # at 08:00. due NULL: told at once, or nobody to tell; sent: when its
+    # alert was handled (services/producer_posts.py).
     alert_due_at = Column(UtcDateTime, nullable=True)
     alert_sent_at = Column(UtcDateTime, nullable=True)
     created_at = Column(

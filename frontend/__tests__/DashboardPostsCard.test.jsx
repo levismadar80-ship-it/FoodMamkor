@@ -178,6 +178,7 @@ describe("PostsCard (MEH-4569)", () => {
 
   it.each([
     ["nothing known", { alerted: null, ordered_after: null }, null],
+    ["handled, and nobody got it", { alerted: 0, ordered_after: null }, "לא נשלחה התראה."],
     ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],
     ["many, under five ordered", { alerted: 8, ordered_after: null }, "נשלחה התראה ל-8 לקוחות."],
     ["many, five ordered", { alerted: 8, ordered_after: 5 }, "נשלחה התראה ל-8 לקוחות. 5 מהם הזמינו מכם בשבוע שאחריה."],

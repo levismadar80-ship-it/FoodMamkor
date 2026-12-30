@@ -5,7 +5,7 @@ Purpose:  Which of a business's updates are live, newest first (MEH-4569): the
           follower alert share.
           Also what each update's alert did, for the owner, and the morning
           job that sends an alert held overnight (MEH-4467).
-Touches:  DB tables producer_posts (alert_sent_at written by the job),
+Touches:  DB tables producer_posts (alert_sent_at written here),
           alert_log, product_orders (read); BackgroundTasks (the follower alert).
 Does NOT: write or moderate a post (routers/producer_posts.py) or delete
           expired rows (services/retention_purge.py).
@@ -145,11 +145,28 @@ def owner_post(db: Session, post: ProducerPost) -> OwnerPostOut:
     return next(p for p in owner_posts(db, post.producer_id) if p.id == post.id)
 
 
+def _known_untold(post: ProducerPost) -> bool:
+    """The alert was handled and no ledger row names the post: nobody got it.
+    Not said of an update from before alert_sent_at, of one still being sent,
+    nor once its rows may have been purged; those have no number."""
+    from app.services.retention_purge import ALERT_LOG_RETENTION_DAYS
+
+    if post.alert_sent_at is None:
+        return False
+    age = utc_now() - as_utc(cast(datetime, post.alert_sent_at))
+    return _SENDING <= age < timedelta(days=ALERT_LOG_RETENTION_DAYS)
+
+
+# The morning job stamps an update before its messages go out.
+_SENDING = timedelta(minutes=10)
+
+
 def _with_results(
     post: ProducerPost, sent_to: dict[Any, datetime], orders: Any
 ) -> OwnerPostOut:
     out = OwnerPostOut.model_validate(post)
     if not sent_to:
+        out.alerted = 0 if _known_untold(post) else None
         return out
     out.alerted = len(sent_to)
     ordered = {
@@ -222,17 +239,25 @@ def fire_new_post_alert(
     three posts in one week send one message."""
     # REUSES: services/content_publish.py _fire_new_recipe_alert — lazy import
     # + BackgroundTasks fan-out; fire_alerts is fail-open end to end.
-    from app.routers.alerts import fire_alerts
-
     if post.alert_due_at is not None or _hidden_claim(producer, str(post.body)):
         return
     background_tasks.add_task(
-        fire_alerts,
+        _tell_now,
         db,
         cast(UUID, post.producer_id),
-        "new_post",
         _alert_content(producer, post),
     )
+
+
+def _tell_now(db: Session, producer_id: UUID, content: Any) -> None:
+    from app.routers.alerts import fire_alerts
+
+    fire_alerts(db, producer_id, "new_post", content)
+    # After the send: with no stamp the owner is told nothing, never «nobody».
+    db.query(ProducerPost).filter(ProducerPost.id == content.post_id).update(
+        {ProducerPost.alert_sent_at: utc_now()}, synchronize_session=False
+    )
+    db.commit()
 
 
 # Every held alert is due at 08:00; the later runs are for a server that was
