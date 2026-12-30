@@ -578,12 +578,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
-          <OfferSearchNoMatch query={searchQuery} onShowAll={resetFilters} kind={isExp ? "experiences" : "events"} testId="events-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} onShowAll={resetFilters} kind={tab} testId="events-search-empty" />
         ) : filteredToZero ? (
           <>
             <NoResults
               title={onlyCityFilters ? t(isExp ? "no_experiences_in_city" : "no_events_in_city", { city: cityLabel(city) }) : t("no_results_title")}
-              cta={tSearch(isExp ? "all_experiences" : "all_events")} onReset={resetFilters} />
+              cta={tSearch(`all_${tab}`)} onReset={resetFilters} />
             {/* 24/12/2026: what is on elsewhere, so a town or category with
                 nothing is not the end of the page. */}
             {serverRows?.length > 0 && (
