@@ -751,7 +751,7 @@ function NoResults({ title, cta, onReset }) {
         type="button"
         onClick={onReset}
         data-testid="events-clear-filters"
-        variant="text" size="sm" className="mt-1 -ms-3 underline"
+        size="sm" className="mt-3"
       >
         {cta}
       </Button>
