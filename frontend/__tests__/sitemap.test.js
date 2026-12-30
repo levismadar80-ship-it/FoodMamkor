@@ -493,7 +493,8 @@ describe("MEH-4735 — a /join/for/<type> page that is noindex is not in the sit
 describe("a slow API: all the reads share one clock", () => {
   // Answers every read until the first one `isSlow` picks; that one hangs until
   // the shared clock runs out. A read that ignores the clock hangs the test.
-  async function sitemapWhenSlow(isSlow) {
+  async function sitemapWhenSlow(isSlow, { phase = "phase-production-build", hang = false } = {}) {
+    vi.stubEnv("NEXT_PHASE", phase);
     resetSupplyPauses(); // an earlier case may have paused the feed that hangs here
     const budget = new AbortController();
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(budget.signal);
@@ -502,7 +503,8 @@ describe("a slow API: all the reads share one clock", () => {
       const u = String(url);
       if (isSlow(u)) {
         return new Promise((_resolve, reject) => {
-          init.signal.addEventListener("abort", () => reject(init.signal.reason));
+          // `hang`: Next refreshes a stale stored answer without the signal.
+          if (!hang) init.signal.addEventListener("abort", () => reject(init.signal.reason));
           budget.abort();
         });
       }
@@ -518,9 +520,24 @@ describe("a slow API: all the reads share one clock", () => {
       return urls;
     } finally {
       timeout.mockRestore();
+      vi.unstubAllEnvs();
     }
   }
   const listing = (offset) => (u) => u.includes("/producers?sort=") && u.endsWith(`offset=${offset}`);
+
+  // 30/12/2026: batch 8679. The answer was in the build's restored cache, stale.
+  it.each([
+    ["the /join food types", (u) => u.endsWith("/categories")],
+    ["the hub counts", (u) => u.endsWith("/experiences/count")],
+    ["the first page of businesses", listing(0)],
+    ["the events", (u) => u.endsWith("/events")],
+  ])("a read of %s that ignores the clock does not hold the sitemap", async (_name, isSlow) => {
+    expect(await sitemapWhenSlow(isSlow, { hang: true })).toContain(`${BASE}/map`);
+  });
+
+  it("on the live site it throws, so the last full sitemap stays", async () => {
+    await expect(sitemapWhenSlow(listing(0), { phase: "" })).rejects.toThrow("ran out of time");
+  });
 
   it.each([
     ["the /join food types", (u) => u.endsWith("/categories")],

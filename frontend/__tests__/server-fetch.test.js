@@ -97,4 +97,26 @@ describe("serverFetch (MEH-977)", () => {
     expect(res).toBe(notFound);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  // Next refreshes a stale stored answer without the signal, so the limit must
+  // hold even when `fetch` itself never settles.
+  it("stops at its own limit when fetch never settles", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    await expect(serverFetch("http://api/x", {}, { timeoutMs: 5 })).rejects.toThrow(/abort/i);
+  });
+
+  it("stops at the caller's limit while the body hangs", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: () => new Promise(() => {}) }));
+    const caller = new AbortController();
+    const res = await serverFetch("http://api/x", { signal: caller.signal });
+    const read = res.json();
+    caller.abort(new Error("out of time"));
+    await expect(read).rejects.toThrow("out of time");
+  });
+
+  it("reads a real body under a caller's limit", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("[1]", { headers: { "x-total-count": "1" } })));
+    const res = await serverFetch("http://api/x", { signal: new AbortController().signal });
+    expect([await res.json(), res.headers.get("x-total-count")]).toEqual([[1], "1"]);
+  });
 });
