@@ -130,6 +130,7 @@ export default function ContactChannelFields({
               value={values[field] || ""}
               onChange={(e) => onChange(field, e.target.value)}
               error={errorFor(field)}
+              data-channel={field}
             />
             {/* MEH-1115: what an external order form is, right under its field. */}
             {field === "external_order_form" && helpers && (

@@ -44,7 +44,7 @@ import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
-import { tooLongRefusal } from "@/lib/errors";
+import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -145,6 +145,7 @@ export default function RecommendClient() {
   const refillFromAccount = useAccountPrefill(setForm, SUGGESTER_PREFILL);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
+  const [badInstagram, setBadInstagram] = useState(false);
   const [contactError, setContactError] = useState(false);
   // 24/12/2026: our own message under an empty required field, in the page's
   // language, instead of the browser's bubble.
@@ -215,6 +216,8 @@ export default function RecommendClient() {
     }
 
     setStatus("submitting");
+    setBadInstagram(false);
+    const sentForm = e.currentTarget;
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
       await api.post("/business-suggestions", { ...form, website, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
@@ -224,7 +227,11 @@ export default function RecommendClient() {
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
-      setRefusal(robotRefusal(err) || tooLongRefusal(err));
+      setRefusal(robotRefusal(err) || fieldRefusal(err));
+      if (isInstagramRefusal(err)) {
+        setBadInstagram(true);
+        showField(sentForm, "recommend-instagram");
+      }
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };
@@ -327,6 +334,7 @@ export default function RecommendClient() {
                 onChange={set("instagram")}
                 dir="ltr"
                 maxLength={SHARED.instagram_max}
+                error={badInstagram && status === "error" ? (refusal ?? undefined) : undefined}
               />
               <div className="mt-3">
                 <Input
@@ -420,7 +428,7 @@ export default function RecommendClient() {
 
             <HoneypotField id="company" value={form.company} onChange={set("company")} />
 
-            {status === "error" && (
+            {status === "error" && !(badInstagram && refusal) && (
               <InlineMessage className="mt-4" data-testid="recommend-error">
                 {refusal || t("error_generic")}
               </InlineMessage>

@@ -147,10 +147,6 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           error={passwordError}
           required
           dir="ltr"
-          // MEH-3663: on a Hebrew page the placeholder text sits on the right
-          // like the other fields; the caret and the typed password stay ltr.
-          // (text-end of an ltr input is its right edge.)
-          className="rtl:placeholder:text-end"
           minLength={12}
           autoComplete="new-password"
         />

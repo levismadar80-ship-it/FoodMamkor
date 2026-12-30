@@ -16,7 +16,6 @@
   "app/[locale]/recommend/RecommendFormParts.jsx": 1,
   "app/[locale]/register/RegisterClient.jsx": 1,
   "app/[locale]/register/producer/steps/AccountStep.jsx": 1,
-  "app/[locale]/settings/page.jsx": 1,
   "components/AccountDeleteCard.jsx": 1,
   "components/CitiesAutocomplete.jsx": 1,
   "components/CitySearch.jsx": 1,
@@ -35,6 +34,5 @@
   "components/auth/SignInAgainForm.jsx": 1,
   "components/dashboard/ProductSaleField.jsx": 1,
   "components/dashboard/RescueBagContents.jsx": 1,
-  "components/dashboard/staff/StaffCard.jsx": 1,
-  "components/join/PresenceLookup.jsx": 1
+  "components/dashboard/staff/StaffCard.jsx": 1
 }

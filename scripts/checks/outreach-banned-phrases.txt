@@ -10,7 +10,6 @@
 launch-period	בתקופת ההשקה
 nothing-to-do	לא צריך לעשות כלום
 not-binding	לא מחייב
-advert	פרסומת
 opt-out-line	אם לא מתאים
 stays-free	וכך יישאר
 delete-promise	מחקתי|מחקנו|אמחק|אמחוק|נמחוק

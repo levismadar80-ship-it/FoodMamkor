@@ -40,12 +40,16 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
       <span dir="ltr" className="font-headline-md text-lg font-bold tracking-[0.15em] tabular-nums" data-testid="rescue-order-code">
         {order.pickup_code}
       </span>
-      <span className="min-w-0 flex-1 text-sm text-fg-muted">
+      {/* Room for its words: with none asked for, large text squeezed it to a
+          few letters a line instead of sending the buttons to the next one. */}
+      <span className="min-w-0 flex-1 basis-12 text-sm text-fg-muted">
         <span className="block">{t("qty", { qty: order.qty })}</span>
         {payment && !payment.deposit && payState}
       </span>
-      <OrderHandover order={order} open={open} busy={busy} onHandOver={() => actions.handOver(order)} />
-      <AdminRowMenu touch ariaLabel={tQ("menu_aria", { item: order.pickup_code })} items={menu} />
+      <span className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1">
+        <OrderHandover order={order} open={open} busy={busy} onHandOver={() => actions.handOver(order)} />
+        <AdminRowMenu touch ariaLabel={tQ("menu_aria", { item: order.pickup_code })} items={menu} />
+      </span>
       {/* A deposit says more than fits beside the button: a line of its own. */}
       {payment?.deposit && <span className="basis-full text-sm text-fg-muted">{payState}</span>}
     </li>

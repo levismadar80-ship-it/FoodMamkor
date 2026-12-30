@@ -6,6 +6,7 @@ import { axeScan } from "../_axe-scan.mjs";
 import { EXAMPLE, EXAMPLE_LINKS, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 import { readList } from "./_list-read";
+import { againstItsLanguage } from "./_text-direction";
 
 /**
  * MEH-230 (4/7) — axe regression net: ZERO critical/serious on every page
@@ -225,6 +226,8 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;
   summarize(label, results);
   expect(gateViolations(results), `critical/serious axe violations on ${label}`).toEqual([]);
+  // Not axe: read here because the page is open and loaded, so it costs no visit.
+  expect(await againstItsLanguage(page), `text laid out against its own language on ${label}`).toEqual([]);
   for (const tab of entry.tabs ?? []) {
     await page.locator(`#${tab}`).click();
     await expect(page.locator(`#${tab}`)).toHaveAttribute("aria-selected", "true");
