@@ -1,10 +1,10 @@
 """Module: _net_guard
-Purpose:  No test reaches a server outside this machine. A lookup or a
-          connection to any other host is refused, and the test that asked for
-          it fails, also when the code caught the error.
+Purpose:  A guard for Python code in the test process, not a closed network.
+          A lookup or a connection from it to another machine is refused, and
+          the test that asked for it fails, also when the code caught the error.
 Touches:  socket.getaddrinfo and socket.socket.connect, for the whole run.
-Does NOT: see the database driver (it opens its own sockets, to localhost) or
-          child processes (the seed chain).
+Does NOT: see compiled code that opens its own sockets (the database driver),
+          child processes (the seed chain), or connect_ex and sendto.
 Related:  tests/conftest.py (_no_outside_network) · tests/_db_loop_guard.py, the
           same shape · tests/test_net_guard.py
 History:  MEH-4467 (creation). Ten tests called Resend, Anthropic, Google
@@ -17,7 +17,10 @@ from __future__ import annotations
 import ipaddress
 import os
 import socket
+from collections.abc import Iterator
 from typing import Any
+
+import pytest
 
 LOCAL_NAMES = {"", "localhost", "testserver", socket.gethostname()}
 
@@ -75,3 +78,18 @@ def install() -> None:
         os.environ.pop(name.lower(), None)
     socket.getaddrinfo = _getaddrinfo
     socket.socket.connect = _connect  # type: ignore[method-assign]  # the guard itself
+
+
+@pytest.fixture(autouse=True)
+def _no_outside_network() -> Iterator[None]:
+    """Fail a test that called an outside server, even when the code under test
+    caught the error. Replace the call in the test."""
+    take_violations()
+    yield
+    seen = take_violations()
+    if seen:
+        pytest.fail(
+            "This test called outside servers: "
+            + ", ".join(sorted(set(seen)))
+            + " (tests/_net_guard.py)"
+        )

@@ -214,23 +214,9 @@ def _no_db_on_event_loop():
 
 # MEH-4467: no test reaches a server outside this machine.
 import _net_guard  # noqa: E402
+from _net_guard import _no_outside_network  # noqa: E402, F401  # used by name: autouse
 
 _net_guard.install()
-
-
-@pytest.fixture(autouse=True)
-def _no_outside_network():
-    """Fail a test that called an outside server, even when the code under test
-    caught the error. Replace the call in the test."""
-    _net_guard.take_violations()
-    yield
-    seen = _net_guard.take_violations()
-    if seen:
-        pytest.fail(
-            "This test called outside servers: "
-            + ", ".join(sorted(set(seen)))
-            + " (tests/_net_guard.py)"
-        )
 
 
 def pytest_configure(config):
