@@ -164,7 +164,6 @@ export default function AccountDeleteCard() {
           {/* Nothing can be deleted before the business is known, so its error
               stands alone: no fields that lead nowhere under it. */}
           {!business.failed && (<>
-          <RequiredNote />
           {/* MEH-4467: one optional question, before the fields that delete. */}
           <Textarea
             id="danger-reason"
@@ -175,6 +174,7 @@ export default function AccountDeleteCard() {
             value={reason}
             onChange={(/** @type {any} */ e) => setReason(e.target.value)}
           />
+          <RequiredNote />
           <label htmlFor="danger-email" className="block text-sm font-medium text-text">
             {t("confirm_email_label")}
           </label>
