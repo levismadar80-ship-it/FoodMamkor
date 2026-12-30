@@ -85,9 +85,11 @@ async function stub(page: Page, { share }: { share: ShareMode }) {
   });
 }
 
-// The link exactly as the card shows it — equality, not a suffix match, so a
-// wrong origin or the whole message in place of the link goes red.
-const shownUrl = (page: Page) => page.locator('[dir="ltr"].font-mono').first().textContent();
+// The link as the card shows it, which is without its https:// (MEH-4467). Compared
+// whole, not by its end, so a wrong origin or the whole message in place of the link
+// goes red; SCHEME makes sure what is sent does carry it.
+const shownUrl = (page: Page) => page.locator("#vanity-url").textContent();
+const SCHEME = /^https?:\/\//;
 
 const sharedState = (page: Page) =>
   page.evaluate(() => {
@@ -104,7 +106,8 @@ test.describe("dashboard «שתפו» (MEH-2827 PR 8)", () => {
     const url = await shownUrl(page);
     expect(url).toMatch(/\/p\/arugot-noam$/);
     const { shared, copied } = await sharedState(page);
-    expect(shared[0].url).toBe(url);
+    expect(shared[0].url).toMatch(SCHEME);
+    expect(shared[0].url?.replace(SCHEME, "")).toBe(url);
     expect(copied).toEqual([]);
   });
 
@@ -114,7 +117,8 @@ test.describe("dashboard «שתפו» (MEH-2827 PR 8)", () => {
     await page.getByTestId("vanity-share").click({ timeout: 20_000 });
     await expect.poll(async () => (await sharedState(page)).copied).toHaveLength(1);
     const { shared, copied } = await sharedState(page);
-    expect(copied[0]).toBe(await shownUrl(page));
+    expect(copied[0]).toMatch(SCHEME);
+    expect(copied[0].replace(SCHEME, "")).toBe(await shownUrl(page));
     expect(shared).toEqual([]);
   });
 
@@ -125,6 +129,7 @@ test.describe("dashboard «שתפו» (MEH-2827 PR 8)", () => {
     await expect.poll(async () => (await sharedState(page)).copied).toHaveLength(1);
     const { shared, copied } = await sharedState(page);
     expect(shared).toHaveLength(1);
-    expect(copied[0]).toBe(await shownUrl(page));
+    expect(copied[0]).toMatch(SCHEME);
+    expect(copied[0].replace(SCHEME, "")).toBe(await shownUrl(page));
   });
 });
