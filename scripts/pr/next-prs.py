@@ -87,9 +87,13 @@ def as_runs(statuses):
 
 
 def put_out_by(runs):
-    """The checks Mergify names for a PR that left the queue, from its own check run."""
+    """The checks Mergify names for a PR that left the queue, from its own check run.
+    Empty when any part of the reason is not one we know: a text half understood
+    must not bring a PR back."""
     text = ((latest(runs).get(QUEUE_CHECK) or {}).get("output") or {}).get("summary") or ""
-    return set(re.findall(r"^- \[`([^`]+)`\]", text.partition("**Reason**")[2].partition("**To get back")[0], re.M))
+    known = re.search(r"^\*\*Reason\*\*\s+The checks failed\s+((?:- \[`[^`]+`\]\([^)\s]*\)\s+)+)"
+                      r"\*\*To get back in the queue\*\*", text, re.M)
+    return set(re.findall(r"`([^`]+)`", known.group(1))) if known else set()
 
 
 def judge(pr, runs):
@@ -120,7 +124,7 @@ def judge(pr, runs):
     if not health or health["conclusion"] != "success":
         out = ", and it left the queue: find out why, and put it back when staging is green" if "dequeued" in labels else ""
         return "STAGING RED", f"«{HEALTH}» is not green on this head{out}"
-    if "dequeued" in labels and put_out_by(runs) == {HEALTH}:
+    if {"dequeued", "merge-queue"} <= labels and put_out_by(runs) == {HEALTH}:
         return "BRING BACK", ("only a red staging put it out. A label does not bring it back, a new commit does: "
                               f"gh api -X PUT repos/{REPO}/pulls/{pr.get('number', 'N')}/update-branch")
     if "dequeued" in labels:
@@ -230,8 +234,8 @@ def self_test():
 
     ci = [run(n, "success") for n in (*DOOR, "Full checks")]
     ok = [*ci, *status(HEALTH, "success")]
-    def out(*names):
-        lines = "".join(f"- [`{n}`](https://x/1)\n" for n in names)
+    def out(*names, more=""):
+        lines = "".join(f"- [`{n}`](https://x/1)\n" for n in names) + more
         return {**run(QUEUE_CHECK, "neutral"), "output": {
             "summary": f"**Reason**\n\nThe checks failed\n\n{lines}\n**To get back in the queue**\n\n- [`other`](https://x/2)\n"}}
 
@@ -261,6 +265,12 @@ def self_test():
          [*ok, out(HEALTH)], "BRING BACK"),
         ("its own test put it out, beside a red staging", pr(labels=[*queue, {"name": "dequeued"}]),
          [*ok, out(HEALTH, "E2E gate")], "HELD"),
+        ("a red staging put it out, and its owner took the queue label off", pr(labels=[{"name": "dequeued"}]),
+         [*ok, out(HEALTH)], "HELD"),
+        ("a line of the reason in a form we don't know", pr(labels=[*queue, {"name": "dequeued"}]),
+         [*ok, out(HEALTH, more="- `E2E gate`\n")], "HELD"),
+        ("a sentence beside the reason", pr(labels=[*queue, {"name": "dequeued"}]),
+         [*ok, out(HEALTH, more="\nThe batch also timed out\n")], "HELD"),
         ("a red staging put it out, and staging is still red", pr(labels=[*queue, {"name": "dequeued"}]),
          [*ci, *status(HEALTH, "failure"), out(HEALTH)], "STAGING RED"),
         ("put out, and since then in conflict", pr(labels=[*queue, {"name": "dequeued"}], mergeable=False),
