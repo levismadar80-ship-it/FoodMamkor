@@ -46,7 +46,7 @@ import { EMPTY_PRODUCT, productCopyValues, productFormValues } from "@/lib/produ
 import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";
 import useIsraelToday from "@/lib/use-israel-today";
-import { useLatestRef } from "@/lib/use-latest-ref";
+import { useProductCopy } from "@/lib/use-product-copy";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -220,8 +220,7 @@ export default function ProductsSection({
   const manyProducts = (products?.length ?? 0) > STRIP_UNTIL;
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState(EMPTY_PRODUCT);
-  // «שכפול»: the product this one starts from, and what was typed in the add form before it.
-  const [copy, setCopy] = useState(/** @type {{ of: Record<string, any>, draft: Record<string, any> } | null} */ (null));
+  const copy = useProductCopy({ products, form, setForm }); // «שכפול»
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // Where the error is written: beside what failed. Above the list it moved an
@@ -362,22 +361,13 @@ export default function ProductsSection({
     // The form was left meanwhile: a toast, so the line of another product's form stays clean.
     onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? fail(at, m ?? "") : showToast.error(m)),
   });
-  // Bound to the form it was drawn for: a photo that lands after «שכפול» goes to the draft kept aside, never to the copy.
-  const copyNow = useLatestRef(copy);
-  // Prices of sizes are of the old unit: with another one the server leaves them behind.
-  const copyOf = copy && (products?.find((p) => p.id === copy.of.id) ?? copy.of); // as it is now: she can edit it meanwhile
-  const sameUnit = (copyOf?.price_unit || "unit") === form.price_unit;
-  const setAddForm = (/** @type {(f: any) => any} */ change) => {
-    if (copyNow.current === copy) setForm(change);
-    else if (!copy) setCopy((c) => c && { ...c, draft: change(c.draft) });
-  };
-  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding && (copy ?? true) });
+  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding && copy.uploadForm });
   const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions("edit photo"), form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
   // creates it. Closing the form discards the whole draft, image included.
-  const handleImageUpload = (e) => pick(e, (image_url) => setAddForm((f) => ({ ...f, image_url })));
+  const handleImageUpload = (e) => pick(e, (image_url) => copy.setAddForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -443,7 +433,7 @@ export default function ProductsSection({
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body, ...(copy ? [{ params: { copy_of: copy.of.id } }] : []));
+      const r = await api.post("/producers/me/products", body, ...copy.request);
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
       closeAdd(EMPTY_PRODUCT);
@@ -459,8 +449,7 @@ export default function ProductsSection({
   };
 
   const closeAdd = (left = form) => {
-    setForm(copy?.draft ?? left);
-    setCopy(null);
+    copy.close(left);
     setAdding(false);
     setError("");
     setFormErrors({});
@@ -468,11 +457,14 @@ export default function ProductsSection({
 
   const startCopy = (product) => {
     cancelEdit();
-    setCopy({ of: product, draft: copy?.draft ?? form });
-    setForm(productCopyValues(product, today));
+    copy.start(product, productCopyValues(product, today));
     setFormErrors({});
     setAdding(true);
   };
+
+  // One the admin hid is not a way back onto the page.
+  const copyItem = (product) => (product.hidden_by_admin_at ? []
+    : [{ key: "duplicate", label: tEvents("action_duplicate"), disabled: saving, onSelect: () => startCopy(product) }]);
 
   const startEdit = (product) => {
     seen.open(product);
@@ -976,8 +968,8 @@ export default function ProductsSection({
                 ariaLabel={tQ("menu_aria", { item: product.name })}
                 items={[
                   { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
-                  ...(product.hidden_by_admin_at ? [] : [{ key: "duplicate", label: tEvents("action_duplicate"), disabled: saving, onSelect: () => startCopy(product) }]),
-                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", disabled: copy?.of.id === product.id, onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                  ...copyItem(product),
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", disabled: copy.id === product.id, onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
                 ]}
               />
             </div>
@@ -993,7 +985,7 @@ export default function ProductsSection({
       {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (
-        <form key={copy?.of.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
+        <form key={copy.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
           <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
@@ -1001,7 +993,7 @@ export default function ProductsSection({
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
           </div>
-          {copyOf && <ProductCopyNote product={copyOf} nameId="new-product-name" sameUnit={sameUnit} />}
+          <ProductCopyNote product={copy.source} nameId="new-product-name" sameUnit={copy.sameUnit} />
           <AlertReachLine />
           {/* MEH-4007: the photo first — it is what the owner has in hand. */}
           <div>
@@ -1081,7 +1073,7 @@ export default function ProductsSection({
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
-          <ProductMoreFields idPrefix="new-product" form={form} setForm={setAddForm} tForm={tForm} tErr={tErr} variants={sameUnit ? copyOf?.variants : undefined} />
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={copy.setAddForm} tForm={tForm} tErr={tErr} variants={copy.sameUnit ? copy.source?.variants : undefined} />
           {errorLine("new")}
           <div className="flex gap-2">
             <Button

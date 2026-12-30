@@ -22,7 +22,7 @@ const CAKE = {
 };
 const BREAD = { id: "p2", name: "לחם", price_min: "28", variants: [], option_groups: [] };
 
-const nameField = () => /** @type {HTMLInputElement} */ (document.getElementById("new-product-name"));
+const nameField = () => /** @type {HTMLInputElement} */ (screen.queryByRole("textbox", { name: new RegExp(P.form.name_label) }));
 
 async function openMenu(row) {
   api.get.mockResolvedValue({ data: [CAKE, BREAD, { ...BREAD, id: "p3", name: "חבוי", hidden_by_admin_at: "2026-01-01T00:00:00Z" }] });
@@ -36,7 +36,7 @@ async function openMenu(row) {
 }
 function menuOf(row) {
   const el = screen.getAllByTestId("product-row")[row];
-  fireEvent.click(el.querySelector("[aria-haspopup]"));
+  fireEvent.click(within(el).getByRole("button", { name: /^אפשרויות עבור/ }));
 }
 const copyItem = () => screen.getByRole("menuitem", { name: COPY });
 
@@ -105,18 +105,19 @@ describe("ProductsSection — «שכפול»", () => {
 
   it("a photo that lands after «שכפול» goes to the first draft, not to the copy", async () => {
     await openMenu(1);
-    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     fireEvent.click(screen.getByText(P.add_cta));
     let land;
     api.post.mockReturnValueOnce(new Promise((ok) => { land = ok; }));
-    const picker = nameField().closest("form").querySelector('input[type="file"]');
+    const picker = screen.getByLabelText(P.form.image_upload_cta);
     fireEvent.change(picker, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     menuOf(1);
     fireEvent.click(copyItem());
     const url = "https://res.cloudinary.com/demo/image/upload/mehamakor/late.jpg";
     await act(async () => land({ data: { url } }));
-    const shown = () => nameField().closest("form").innerHTML.includes("late.jpg");
+    // The form has a photo when it offers to replace it.
+    const shown = () => screen.queryByLabelText(P.form.image_replace) !== null;
     expect(shown()).toBe(false);
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
     fireEvent.click(screen.getByText(P.add_cta));
@@ -126,7 +127,7 @@ describe("ProductsSection — «שכפול»", () => {
   it("another price unit: the note says the options stay behind", async () => {
     await openMenu(0);
     fireEvent.click(copyItem());
-    const unit = () => document.getElementById("new-product-price-unit");
+    const unit = () => screen.queryByLabelText(P.form.price_unit_label);
     if (!unit()) fireEvent.click(screen.getByTestId("product-more-details-toggle"));
     fireEvent.change(unit(), { target: { value: "kg" } });
     const note = screen.getByTestId("duplicate-note");

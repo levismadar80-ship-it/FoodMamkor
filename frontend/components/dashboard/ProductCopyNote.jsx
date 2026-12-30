@@ -5,6 +5,7 @@
  *           product («שכפול»): from which one, and what else comes along. It
  *           also puts her in the name field, the first thing to change (the
  *           form opens under the list, far from the row she pressed).
+ *           Renders nothing in a plain add.
  * Does NOT: copy anything (lib/product-form.js, backend services/product_copy.py).
  * Related:  components/ProductsSection.jsx · the same line on the events form,
  *           app/[locale]/producer/dashboard/events/new/page.js.
@@ -13,10 +14,12 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
-/** @param {{ product: Record<string, any>, nameId: string, sameUnit: boolean }} props */
+/** @param {{ product: Record<string, any> | null, nameId: string, sameUnit: boolean }} props */
 export default function ProductCopyNote({ product, nameId, sameUnit }) {
   const t = useTranslations("settings.products");
+  const copying = Boolean(product);
   useEffect(() => {
+    if (!copying) return undefined;
     // After the ⋮ gives focus back to its button.
     const id = requestAnimationFrame(() => {
       const name = /** @type {HTMLInputElement | null} */ (document.getElementById(nameId));
@@ -25,7 +28,8 @@ export default function ProductCopyNote({ product, nameId, sameUnit }) {
       name?.closest("form")?.scrollIntoView?.({ block: "start" });
     });
     return () => cancelAnimationFrame(id);
-  }, [nameId]);
+  }, [copying, nameId]);
+  if (!product) return null;
   return (
     <div className="text-sm text-text space-y-1" role="status" data-testid="duplicate-note">
       <p>{t("copied_from", { name: product.name })}</p>
