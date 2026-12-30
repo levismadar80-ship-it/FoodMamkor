@@ -1379,7 +1379,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   30/12/2026, on cards comparing layouts and three panel colours; until then a
   full-bleed green band whose photo and text stood apart). The page's one green
   band is now the closing call. h2 "היכרות" is a `SectionHeading`; the block
-  has its own space above and below (`my-12 md:my-16`). On a phone the photo is
+  has its own space above and below (`my-12 md:my-16`; none above right after
+  "מה קורה" or the rescue bags, which end with their own) and the same side
+  edges as the grid and the map (`md:px-4`). On a phone the photo is
   edge to edge at 4:3 (`IMAGE_RATIOS.featured`) with the panel right under it;
   from `md` they stand side by side (half and half, 7/5 from `lg`) with
   `rounded-2xl` corners, at least 520px tall, and the photo fills the panel's

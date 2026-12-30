@@ -197,9 +197,15 @@ export function HomeFeaturedProducer({ featured }) {
     // to it, one block on the page's cream. It was a full-bleed green band
     // whose photo and text stood apart, with an empty green row beside the logo.
     // Its own space on both sides: the shelves above carry almost none
-    // (Sapir 27/12). Same step as the mini-map (HomepageMiniMap.jsx).
-    <section className="my-12 md:my-16" data-testid="home-featured">
-      <div className="max-w-7xl mx-auto md:px-12">
+    // (Sapir 27/12). Same step as the mini-map (HomepageMiniMap.jsx). Right
+    // after «מה קורה» or the rescue bags, which end with a full step of their
+    // own, it adds none above: the two together left a hole of 144px.
+    <section
+      className="my-12 md:my-16 [[data-testid=home-whats-on]+&]:mt-0 [[data-testid=rescue-home-module]+&]:mt-0"
+      data-testid="home-featured"
+    >
+      {/* The same edges as the grid above and the map below. */}
+      <div className="max-w-7xl mx-auto md:px-4">
         <SectionHeading className="mb-4 md:mb-7 px-4 md:px-0">{t("eyebrow")}</SectionHeading>
         <FadeInSection className="grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-background-alt text-text md:min-h-[520px] md:rounded-2xl">
           {/* From md the photo fills the panel's height, however long the text. */}
