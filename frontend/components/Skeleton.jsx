@@ -63,7 +63,7 @@ export function SkeletonProducerCard() {
       data-producer-card-skeleton=""
       aria-hidden="true"
     >
-      <div data-card-skeleton-photo="" className="bg-background w-full aspect-[25/27] sm:aspect-square" />
+      <div data-card-skeleton-photo="" className="skeleton-box w-full aspect-[25/27] sm:aspect-square" />
       {/* The card's own slots (globals.css «Six text lines»), so it arrives at the same height. */}
       <div className="px-2.5 py-3 sm:p-4 flex-1 flex flex-col gap-1.5">
         <div className="flex flex-col gap-1">
