@@ -45,7 +45,7 @@ test.describe("a window above the phone's keyboard", () => {
       expect(await bottomOf(page, "order-sheet-send")).toBeLessThanOrEqual(645 - KEYS);
     }
     await keyboard(page, 0);
-    expect(await bottomOf(page, "order-sheet")).toBe(645);
+    await expect.poll(() => bottomOf(page, "order-sheet"), "back at the screen's edge, once its slide ends").toBe(645);
   });
 
   test("a refused send jumps to a field in sight", async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe("a window above the phone's keyboard", () => {
     expect(await focused(page)).toEqual({ inSight: true, covered: false });
     await page.setViewportSize({ width: 360, height: 645 });
     await keyboard(page, 0);
-    expect(await bottomOf(page, "order-sheet")).toBe(645);
+    await expect.poll(() => bottomOf(page, "order-sheet"), "back at the screen's edge, once its slide ends").toBe(645);
   });
 });
 
