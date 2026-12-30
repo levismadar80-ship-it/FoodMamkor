@@ -12833,7 +12833,7 @@
       "bad_qty": "The number of bags is a whole number, 1 to {max}."
     },
     "share": {
-      "button": "Send to a friend",
+      "button": "Share pickup details",
       "line_code_at": "Pickup code for the bag at {business}: {code}",
       "line_code": "Bag pickup code: {code}",
       "line_say": "Say the code at pickup to collect the bag",
@@ -14035,6 +14035,9 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "share": {
+      "line_code_at": "Pickup code for the order at {business}: {code}"
+    },
     "gift": {
       "for": "A gift for {name}",
       "deliver_to": "Gift · Deliver to: {name}, {phone}",
@@ -14073,7 +14076,6 @@
     "sent_to_business": "Your request went straight to the business",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
-    "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
     "when_pickup_no_address": "Pickup on {day}, {from}–{until}",
     "pickup_note": "Pickup instructions: {note}",
     "when_delivery": "Delivery on {day}, {from}–{until}",
@@ -14188,7 +14190,7 @@
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business.",
+    "your_items": "What you ordered",
     "cancel_until": "You can cancel until {cutoff}.",
     "cancel_until_after_confirm": "You can still cancel after the order is confirmed, until {cutoff}.",
     "was_for": "The order was for {day}.",

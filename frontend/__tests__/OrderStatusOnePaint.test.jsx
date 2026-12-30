@@ -102,12 +102,13 @@ describe("the order page paints once (MEH-4111)", () => {
     expect(screen.getByTestId("order-sent-to").textContent).toContain("רותי כהן");
   });
 
-  it("a business read that fails still shows the order, without the block", async () => {
+  it("a business read that fails still shows the order, without the business's name and button", async () => {
     const hold = heldBusinessRead();
     await act(async () => mount());
     await act(async () => hold.reject({ response: { status: 404 } }));
     expect(screen.getByTestId("order-status")).toBeTruthy();
-    expect(screen.queryByTestId("order-business")).toBeNull();
+    expect(screen.queryByTestId("order-business-link")).toBeNull();
+    expect(screen.getByTestId("order-problem")).toBeTruthy(); // help stays
   });
 
   it("waits for sign-in too: the account offer is part of the first paint", async () => {

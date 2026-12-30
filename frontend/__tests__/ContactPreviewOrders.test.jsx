@@ -40,7 +40,7 @@ const producer = (extra = {}) => ({
   id: "b5c1f6f0-0000-4000-8000-000000000001",
   name: "מאפיית הבדיקה",
   status: "approved",
-  phone: "0533032350",
+  phone: "0501234568",
   primary_contact_method: "whatsapp",
   products: [PRODUCT],
   takes_site_orders: false,
