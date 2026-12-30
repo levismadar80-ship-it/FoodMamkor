@@ -270,6 +270,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
     update has no row, so its alert is never sent."""
     from app.models import Producer
     from app.routers.alerts import fire_alerts
+    from app.services.producer_listing import is_business_row
 
     moment = now or utc_now()
     due = (
@@ -293,7 +294,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
         db.commit()
         post = db.get(ProducerPost, post_id) if taken else None
         producer = db.get(Producer, post.producer_id) if post else None
-        if post is None or producer is None or producer.status != "approved":
+        if post is None or not is_business_row(producer):
             continue
         if _hidden_claim(producer, str(post.body)):
             continue
