@@ -45,7 +45,7 @@ _NEVER_WAITS = frozenset({"new_rescue"})
 WAITING = "waiting"
 
 
-def hold(
+def hold_for_morning(
     db: Session, alert: FavoriteAlert, alert_type: str, content: AlertContent, body: str
 ) -> bool:
     """Keep this alert for a free morning. A business's newest news replaces

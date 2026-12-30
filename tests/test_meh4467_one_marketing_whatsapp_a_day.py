@@ -143,7 +143,7 @@ def test_the_business_heard_longest_ago_goes_first(db, shops, sent):
         )
     )
     db.commit()
-    marketing_whatsapp.take(db, user.phone, "cart_reminder")
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
     _fire(db, shops[1])
     _fire(db, shops[2])  # waits after, never heard
     assert sent == []
@@ -159,7 +159,7 @@ def test_what_is_no_longer_wanted_or_true_is_dropped(db, shops, sent):
     )
     db.add(post)
     db.commit()
-    marketing_whatsapp.take(db, user.phone, "cart_reminder")
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
     _fire(db, shops[0])
     _fire(db, shops[1], post_id=post.id)
     _fire(db, shops[2])
@@ -181,7 +181,7 @@ def test_a_deleted_update_or_an_old_one_stops_waiting(db, shops, sent):
     )
     db.add(post)
     db.commit()
-    marketing_whatsapp.take(db, user.phone, "cart_reminder")
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
     _fire(db, shops[0], post_id=post.id)
     _fire(db, shops[1])
     db.delete(post)
@@ -194,7 +194,7 @@ def test_a_deleted_update_or_an_old_one_stops_waiting(db, shops, sent):
 
 def test_newer_news_of_one_business_replaces_the_older(db, shops, sent):
     user = _customer(db, shops)
-    marketing_whatsapp.take(db, user.phone, "cart_reminder")
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
     _fire(db, shops[0], "new_event")
     _fire(db, shops[0], "new_product")
     assert [w.alert_type for w in db.query(WaitingAlert)] == ["new_product"]
@@ -210,11 +210,18 @@ def test_a_message_that_did_not_go_out_frees_the_day(db, shops, sent, monkeypatc
 
 
 def test_a_day_is_taken_once_and_forgotten_with_the_account(db):
-    assert marketing_whatsapp.take(db, "050-1234567", "cart_reminder") is True
-    assert marketing_whatsapp.take(db, "+972501234567", "new_post") is False
-    assert marketing_whatsapp.take(db, "+44 7700 900123", "new_post") is True
-    assert marketing_whatsapp.take(db, None, "new_post") is False
-    marketing_whatsapp.forget(db, {"0501234567"})
+    assert (
+        marketing_whatsapp.take_marketing_day(db, "050-1234567", "cart_reminder")
+        is True
+    )
+    assert (
+        marketing_whatsapp.take_marketing_day(db, "+972501234567", "new_post") is False
+    )
+    assert (
+        marketing_whatsapp.take_marketing_day(db, "+44 7700 900123", "new_post") is True
+    )
+    assert marketing_whatsapp.take_marketing_day(db, None, "new_post") is False
+    marketing_whatsapp.forget_marketing_days(db, {"0501234567"})
     db.commit()
     assert marketing_whatsapp.is_taken(db, "0501234567") is False
     marketing_whatsapp.purge_old(db, israel_today() + timedelta(days=2))

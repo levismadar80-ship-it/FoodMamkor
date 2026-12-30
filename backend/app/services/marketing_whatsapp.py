@@ -26,19 +26,19 @@ from app.utils.clock import israel_today
 from app.utils.phone import canonical_il_msisdn
 
 
-def _key(phone: str | None) -> str | None:
+def _day_key(phone: str | None) -> str | None:
     """One keyed hash for every way to write a number, a foreign one included."""
     digits = "".join(ch for ch in phone or "" if ch.isdigit())
     number = canonical_il_msisdn(phone) or digits
     return phone_hash(number) if number else None
 
 
-def take(db: Session, phone: str | None, kind: str) -> bool:
+def take_marketing_day(db: Session, phone: str | None, kind: str) -> bool:
     """True: the message may go now, and the phone's day is used. Commits, so a
     second sender sees it before the message is out. A send that Meta did not
-    take gives the day back with `release`; a later refusal does not (131049
+    take gives the day back with `release_marketing_day`; a later refusal does not (131049
     means Meta wants no more today)."""
-    key = _key(phone)
+    key = _day_key(phone)
     if key is None:
         return False
     taken = db.execute(
@@ -55,23 +55,23 @@ def is_taken(db: Session, phone: str | None) -> bool:
     """The phone already got its marketing WhatsApp today."""
     return (
         db.query(MarketingWhatsappDay.phone_hash)
-        .filter_by(phone_hash=_key(phone), day=israel_today())
+        .filter_by(phone_hash=_day_key(phone), day=israel_today())
         .first()
         is not None
     )
 
 
-def release(db: Session, phone: str | None) -> None:
+def release_marketing_day(db: Session, phone: str | None) -> None:
     """Nothing went out after all: another business may use the day."""
     db.query(MarketingWhatsappDay).filter_by(
-        phone_hash=_key(phone), day=israel_today()
+        phone_hash=_day_key(phone), day=israel_today()
     ).delete(synchronize_session=False)
     db.commit()
 
 
-def forget(db: Session, phones: set[str]) -> None:
+def forget_marketing_days(db: Session, phones: set[str]) -> None:
     """An account was deleted: its phones go from here too. No commit."""
-    keys = {_key(phone) for phone in phones} - {None}
+    keys = {_day_key(phone) for phone in phones} - {None}
     db.query(MarketingWhatsappDay).filter(
         MarketingWhatsappDay.phone_hash.in_(keys)
     ).delete(synchronize_session=False)

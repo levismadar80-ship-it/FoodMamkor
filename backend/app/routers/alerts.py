@@ -593,7 +593,9 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
     """
     on_whatsapp = _alert_whatsapp_reachable(alert)
     phone = str(alert.user.phone) if on_whatsapp else None
-    day_is_free = on_whatsapp and marketing_whatsapp.take(db, phone, alert_type)
+    day_is_free = on_whatsapp and marketing_whatsapp.take_marketing_day(
+        db, phone, alert_type
+    )
     if day_is_free:
         try:
             if _send_whatsapp_alert(
@@ -612,11 +614,11 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
             log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
-        marketing_whatsapp.release(db, phone)
+        marketing_whatsapp.release_marketing_day(db, phone)
     if alert.push_subscription and push_alert(db, alert, alert_type, content, body):
         return _CHANNEL_PUSH
     if on_whatsapp and not day_is_free:
-        if alert_waiting.hold(db, alert, alert_type, content, body):
+        if alert_waiting.hold_for_morning(db, alert, alert_type, content, body):
             return alert_waiting.WAITING
     return None
 

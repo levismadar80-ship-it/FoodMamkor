@@ -523,7 +523,7 @@ def _erase_contact_trail(
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )
-        marketing_whatsapp.forget(db, phones)
+        marketing_whatsapp.forget_marketing_days(db, phones)
         # MEH-3684: the «הסר» that ended a remembered device was just erased
         # above, so the device is forgotten too, or it would work again.
         forget_phones(db, phones)
