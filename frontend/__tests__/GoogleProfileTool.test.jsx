@@ -1,6 +1,6 @@
 // MEH-3641 — «הפרופיל שלכם בגוגל»: every state of the tool, the server mocked.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -12,6 +12,11 @@ import GoogleProfileTool from "@/components/dashboard/google-profile/GoogleProfi
 
 const t = he.google_profile;
 const ME = { id: "7e57a6f0-0000-4000-8000-000000000007", slug: "ruti", status: "approved", kind: "producer" };
+const ORDER_SETTINGS = {
+  producer_id: ME.id, enabled: true, auto_confirm: false, auto_confirm_slot_cap: null, cancel_cutoff_hours: 24,
+  shabbat_observant: false, min_order_agorot: null, slot_minutes: 60, lead_time_hours: 24, alcohol_licensed: false,
+  business_id_number: "123456789",
+};
 
 /** @param {Record<string, any>} routes  GET url → data, or an Error to reject */
 function serve(routes) {
@@ -47,6 +52,26 @@ describe("GoogleProfileTool", () => {
     expect(screen.getByTestId("google-profile-guide")).toBeTruthy();
     expect(screen.getByTestId("google-profile-review-rule").textContent).toBe(t.review_rule);
     expect(screen.getByTestId("google-profile-open-google").getAttribute("href")).toBe("https://business.google.com/");
+  });
+
+  it.each([
+    ["an approved shop that takes orders", ME, { enabled: true }, true],
+    ["ordering switched off", ME, { enabled: false }, false],
+    ["a shop waiting for approval", { ...ME, status: "pending" }, { enabled: true }, false],
+    ["order settings that failed to load", ME, new Error("down"), false],
+  ])("Google's order link step: %s", async (_name, me, settings, shown) => {
+    serve({
+      "/producers/me/google-profile": { available: false, google_place_id: null },
+      "/producers/me": me,
+      "/producers/me/order-settings": settings instanceof Error ? settings : { ...ORDER_SETTINGS, ...settings },
+    });
+    renderTool();
+    await screen.findByTestId("google-profile-unavailable");
+    // Every read has landed before the «no step» rows are read.
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+    const steps = within(screen.getByTestId("google-profile-guide")).getAllByRole("listitem").map((li) => li.textContent);
+    const expected = shown ? [t.step_1, t.step_2, t.step_order_link, t.step_3] : [t.step_1, t.step_2, t.step_3];
+    expect(steps).toEqual(expected);
   });
 
   it("not linked: searches by name and city when the box is empty, and says when nothing was found", async () => {
