@@ -583,8 +583,19 @@ def request_producer_review(
         producer_is_test = _test_cause(producer, user)  # MEH-2952
         producer.status = "pending"  # type: ignore[assignment]
         producer.resubmission_count = new_count  # type: ignore[assignment]
-        producer.resubmitted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        resubmitted_at = datetime.now(timezone.utc)
+        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]
+        owner_email = user.email
         db.commit()
+        # MEH-4467: the same «we got it, three business days» a first request
+        # gets; the admin's clock restarts from this moment too.
+        background_tasks.add_task(
+            send_submission_confirmation,
+            owner_email,  # type: ignore[arg-type]
+            producer_name,  # type: ignore[arg-type]
+            resubmitted_at,
+            test_cause=producer_is_test,
+        )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
             producer_name,  # type: ignore[arg-type]
@@ -727,9 +738,9 @@ def submit_for_review(
     # outage must not retract that.
     #
     # Placed AFTER the 409/422 raises above, which is what keeps the promise
-    # honest: this fires only on the real draft→pending transition, never on a
-    # rejected re-submit and never on MEH-1236's request-review ping (a
-    # different endpoint entirely, untouched).
+    # honest: this fires only when the request really enters the queue. A
+    # rejected re-submit does too (request_producer_review, MEH-4467);
+    # MEH-1236's ping on a pending business does not.
     background_tasks.add_task(
         send_submission_confirmation,
         owner_email,  # type: ignore[arg-type]
