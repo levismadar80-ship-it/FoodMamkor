@@ -1,0 +1,89 @@
+# Home page before a release (MEH-2441, Sapir 29/12: «מאשרת»).
+# Two changes, each fine alone, met on the live home page and left an empty
+# strip between two green bands. On every release PR (base main), a draft too,
+# this puts the whole home page as it is on the live site beside the one on
+# staging that is about to replace it, phone and computer, and keeps one PR
+# comment with the link and with what the measurements find only on the new one.
+# The release thread opens the pictures and shows them to Sapir
+# (docs/RELEASE_CHECKLIST.md part ב׳). All logic: scripts/release/home_pictures.mjs.
+# It is not a gate: red means there are no pictures, not that the page is bad.
+# It waits for the build of the PR's head, then reads from each page in a
+# picture which commit it runs. If one is not the commit it should be, the
+# comment says the pictures are not proof; «Re-run jobs» takes them again.
+name: Home page before a release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pictures-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    name: Live home page beside the next one
+    # The secret is not given to a PR from a fork.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: read
+      pull-requests: write
+    env:
+      OUT_DIR: ${{ github.workspace }}/release-pictures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Playwright
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Take the pictures
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          head_of() { gh api "repos/${GITHUB_REPOSITORY}/commits/$1" --jq .sha; }
+          node scripts/release/home_pictures.mjs --out "$OUT_DIR" --repo "$GITHUB_REPOSITORY" \
+            --live-head "$(head_of main)" --next-head "${PR_HEAD:-$(head_of staging)}"
+      - name: Upload the pictures
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: home-before-release
+          path: release-pictures/
+          retention-days: 90
+      - name: Post the link on the release PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          marker='<!-- release-pictures -->'
+          body=$(printf '%s\n**דף הבית המלא: באתר עכשיו מול מה שעומד לעלות** (צולם %s)\n\nהתמונות: %s\n\n%s\n' \
+            "$marker" "$(TZ=Asia/Jerusalem date '+%d/%m %H:%M')" "$ARTIFACT_URL" "$(cat "$OUT_DIR/summary.md")")
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi
