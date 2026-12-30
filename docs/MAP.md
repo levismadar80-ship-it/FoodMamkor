@@ -84,7 +84,7 @@ the place against the definition.
 | Businesses | WhatsApp templates held by Meta (copy: `backend/app/services/whatsapp_template_bodies.py`) | 12/2026; six new versions (MEH-4407) |
 | Followers | saved captions and planned posts in the social tools | not since the 12/2026 change |
 | AI tools | registries and directories that copied our description | not since the 12/2026 change |
-| Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; old copy, to be pasted again |
+| Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; pointers only since 30/12 |
 | Sapir and whoever she shares with | documents in her Google Drive | 12/2026 |
 
 ## 3. What lives outside the repo
@@ -93,9 +93,10 @@ the place against the definition.
 |---|---|---|
 | Tasks | Linear, team Mehamakor | live state, never copied here |
 | Leads and outreach state | Google Sheet `mehamekor_producers` | [`outreach/README.md`](./outreach/README.md) |
-| Documents for Sapir | her Google Drive | working papers; a rule or a product fact goes to the repo |
+| Documents for Sapir | her Google Drive | working papers; a rule, a price or a product fact is a link to the repo, never a copy (ADR-035) |
 | Old brand files | Drive, «03-Brand-Hub» | archive; the repo decides |
 | QA screenshots | Drive, `QA-evidence` | [`STANDING_RULES.md`](./STANDING_RULES.md) |
-| Social plan | one board, linked in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) | |
+| Social plan | one board: https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7 | every social update goes in it, never in a new document; later ideas: Linear, label «סושיאל» |
+| Conversations with businesses | one app, «שיחות מהמקור»: https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ | its wordings are copied from the skill `mehamakor-daily-outreach`: change the skill first, then the app |
 | Business photos | Cloudinary | restore steps: [`runbooks/MEDIA-RESTORE.md`](./runbooks/MEDIA-RESTORE.md) |
 | Database copies | Cloudflare R2 | [`BACKUPS.md`](./BACKUPS.md) |
