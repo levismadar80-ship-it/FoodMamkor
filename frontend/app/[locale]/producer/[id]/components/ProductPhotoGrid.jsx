@@ -139,7 +139,6 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           <div>
           {eyebrow && (
             <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
               {eyebrow}
             </p>
           )}

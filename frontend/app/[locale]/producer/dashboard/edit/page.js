@@ -38,7 +38,6 @@
 
 import CoverageCtaToggle from "@/components/dashboard/CoverageCtaToggle";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-1157: locale-aware router — push("/login") lands on /{locale}/login
 // instead of dropping an /en session onto the default-locale page.
 // MEH-1408: usePathname feeds router.push({pathname, query:{group}}) for the
@@ -118,7 +117,7 @@ import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
 import useReloadCards, { withLiveLocations } from "@/hooks/useReloadCards"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { SkeletonDashboardPage } from "@/components/Skeleton";
+import ProfileNotReady from "./ProfileNotReady";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
@@ -235,8 +234,10 @@ function EditPageInner() {
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
+  // A failed first read says so, with «נסו שוב». It used to stay on the grey
+  // loading shapes for good.
   const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   // MEH-3788: «ספרו לנו על העסק» is for a page that is still empty (no
   // description, or the registration placeholder); after that the writer
   // inside «תיאור העסק» is the one entry. Latched: a save from the panel
@@ -373,15 +374,11 @@ function EditPageInner() {
         if (err?.response?.status === 401) {
           router.push("/login");
         } else {
+          // The open cards, and what is typed in them, stay on a later failed read.
           setLoadFailed(true);
         }
       });
-  }, [user, authLoading, router, attempt]);
-
-  const retryLoad = () => {
-    setLoadFailed(false);
-    setAttempt((n) => n + 1);
-  };
+  }, [user, authLoading, router, loadAttempt]);
 
   // MEH-1100: the refresh / tab-close prompt and the in-app link confirm,
   // while any card is dirty. MEH-3785 moved both into a hook the offer page
@@ -452,15 +449,15 @@ function EditPageInner() {
 
   if (authLoading || !user || user.role !== "producer") return null;
 
-  // Only while there is nothing to edit: a later read that fails must not take
-  // the open cards, and what is typed in them, off the screen.
-  if (loadFailed && !profile) {
-    return <ListLoadError message={t("section_errors.profile")} onRetry={retryLoad} testId="edit-load-error" />;
-  }
-
   if (!profile) {
     return (
-      <SkeletonDashboardPage label={t("loading_data")} />
+      <ProfileNotReady
+        failed={loadFailed}
+        onRetry={() => {
+          setLoadFailed(false);
+          setLoadAttempt((attempt) => attempt + 1);
+        }}
+      />
     );
   }
 

@@ -9,7 +9,7 @@
  * EditUnsavedGuard; this file only exercises the group layer.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -78,7 +78,8 @@ describe("Edit hub-and-spoke navigation (MEH-1408)", () => {
       return fail ? Promise.reject(new Error("network")) : Promise.resolve({ data: PROFILE });
     });
     mount();
-    const again = await screen.findByTestId("edit-load-error-retry");
+    const failed = await screen.findByTestId("edit-load-error");
+    const again = within(failed).getByRole("button");
     fail = false;
     fireEvent.click(again);
     expect(await screen.findByTestId("edit-hub")).toBeInTheDocument();

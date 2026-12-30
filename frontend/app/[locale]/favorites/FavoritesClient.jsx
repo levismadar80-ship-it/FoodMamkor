@@ -27,7 +27,9 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import GuestFavorites from "./GuestFavorites";
 import FavoritesShare from "./FavoritesShare";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -454,16 +456,11 @@ export default function FavoritesClient() {
   // its place (the MEH-1479 pattern), never a false «nothing saved».
   function renderSavedError() {
     return (
-      <div className="text-center py-12" role="alert" data-testid="favorites-saved-error">
-        <p className="text-fg-muted">{tError("generic")}</p>
-        <Pressable
-          type="button"
-          onClick={handleSavedRetry}
-          data-testid="favorites-saved-retry"
-          className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
+      <div className="space-y-3" data-testid="favorites-saved-error">
+        <InlineMessage>{tError("generic")}</InlineMessage>
+        <Button variant="outlined" size="sm" onClick={handleSavedRetry} data-testid="favorites-saved-retry">
           {tError("retry")}
-        </Pressable>
+        </Button>
       </div>
     );
   }
@@ -481,27 +478,22 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
-      <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
+      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears;
+          -mt-1.5 puts the title at the height of the sibling pages. */}
+      <div className="-mt-1.5 mb-6 flex min-h-touch items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+        {!loading && !loadError && <FavoritesShare count={visibleFavorites.length} />}
       </div>
 
       {authLoading || loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
       ) : loadError ? (
-        // MEH-1479: quiet error state (no red wash) + retry button under the
-        // text, mirroring SectionFetchError (dashboard/page.js:88).
-        <div className="text-center py-20" role="alert">
-          <p className="text-fg-muted">{tError("generic")}</p>
-          <Pressable
-            type="button"
-            onClick={handleRetry}
-            data-testid="favorites-retry"
-            className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
+        // The same message and button as /my-orders and the owner dashboard.
+        <div className="space-y-3">
+          <InlineMessage>{tError("generic")}</InlineMessage>
+          <Button variant="outlined" size="sm" onClick={handleRetry} data-testid="favorites-retry">
             {tError("retry")}
-          </Pressable>
+          </Button>
         </div>
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses
