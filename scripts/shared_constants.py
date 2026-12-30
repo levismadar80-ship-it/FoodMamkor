@@ -86,6 +86,7 @@ def build() -> dict[str, object]:
     from app.schemas import rescue_schedule, schemas
     from app.services import (
         listing_extra_filters,
+        cart_reminder,
         category_slug,
         course_meetings,
         delivery_validation,
@@ -217,6 +218,10 @@ def build() -> dict[str, object]:
         # The wording of the cart-reminder opt-in this build shows (MEH-4467):
         # the page sends the key back, the server records only a current one.
         "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
+        # An older cart gets no reminder, so the page does not send it.
+        "cart_reminder_max_age_hours": int(
+            cart_reminder.TOO_OLD.total_seconds() // 3600
+        ),
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.

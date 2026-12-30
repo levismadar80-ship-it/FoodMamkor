@@ -33,9 +33,8 @@ import { mirrorCart } from "@/lib/saved-cart-server";
 import SHARED from "@/lib/server-constants.json";
 import { useApi } from "@/lib/use-api";
 
-// The reminder is about a cart changed in the last two days (backend
-// services/cart_reminder.py TOO_OLD), so an older one on /cart is not sent.
-const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
+// An older cart on /cart gets no reminder, so it is not sent.
+const MAX_AGE_MS = SHARED.cart_reminder_max_age_hours * 60 * 60 * 1000;
 const CART_REMINDER_PATH = "/users/me/cart-reminder";
 // The key of the wording below: the server records only what this page showed.
 const WORDING = SHARED.cart_reminder_consent_versions.order_sheet;
@@ -66,7 +65,7 @@ export default function OrderSheetCartReminder({ carts, place }) {
     setFailed("");
     const call = on
       ? api.put(`${CART_REMINDER_PATH}?wording=${WORDING}`).then(() => {
-        const since = Date.now() - TWO_DAYS_MS;
+        const since = Date.now() - MAX_AGE_MS;
         carts.filter(({ at }) => at === undefined || at > since).forEach(({ producerId, picks }) => mirrorCart(producerId, picks));
         trackEvent("cart_reminder_ticked", { place });
       })

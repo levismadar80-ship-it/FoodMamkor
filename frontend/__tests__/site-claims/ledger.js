@@ -206,10 +206,6 @@ export const SITE_CLAIMS = {
     sha: "7840e5a2a724",
     claims: [{ says: "the row names the business whose cart was changed last", check: "vitest:__tests__/HomeOpenCart.test.jsx::many carts: only the one changed last" }],
   },
-  "common.continue_order": {
-    sha: "b3c24f4af858",
-    claims: [{ says: "it opens the order window on the saved cart", check: "vitest:__tests__/HomeOpenCart.test.jsx::1 cart: the room while the name loads, then the row, its link and both events" }],
-  },
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
