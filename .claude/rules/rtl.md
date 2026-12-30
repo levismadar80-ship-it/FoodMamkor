@@ -11,8 +11,6 @@ paths:
 
 # RTL rules
 
-Hebrew is RTL: physical left/right don't mean what they look like.
-
 ---
 
 ## Logical properties — never use physical directional classes
@@ -23,8 +21,7 @@ Use logical properties:
 - `ms-*` / `me-*` instead of `ml-*` / `mr-*`
 - `ps-*` / `pe-*` instead of `pl-*` / `pr-*`
 
-When adding ANY positional class, ask: **is this directional?** If yes,
-use the logical equivalent.
+Any new positional class that is directional is logical.
 
 ### Which physical side does each resolve to? (RTL)
 
@@ -58,7 +55,8 @@ first letters of every Hebrew heading.
 - `pr-11 pl-4` password-input padding pair
 - Map geographic controls (zoom, locate)
 
-Outside these cases, always use logical properties.
+Elsewhere, logical only. A `dir="ltr"` field's hint finds its own side: no
+`placeholder:text-*` or `text-end` (`HintFollowsItsLanguage.test.js`).
 
 ---
 
