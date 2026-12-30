@@ -130,6 +130,9 @@ SENSITIVE_FIELDS = frozenset(
         # MEH-3977 (review): store names go live on the page at once — owner
         # text no one has read, same reason as whatsapp_group.
         "partner_stores",
+        # MEH-4467: the site says we check a licence and add the «מאומת» badge,
+        # and nobody heard of one added after the page was approved.
+        "producer_license_number",
     }
 )
 

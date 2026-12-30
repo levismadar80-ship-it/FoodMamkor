@@ -3,7 +3,8 @@ Module:   admin_digest
 Purpose:  One morning email to the admin instead of one email per event.
           A notice that does not need her action now is written here with
           `defer`; at 08:00 Israel `send_morning_digest` sends everything
-          collected, with the businesses waiting 2+ business days, the
+          collected, with the businesses waiting 2+ business days, how many
+          wait in each other queue (admin_waiting), the
           ready pages nobody took for 30 days (draft_reminder) and the
           licences and certificates whose date has passed
           (lapsed_documents), as one email. Nothing collected → no email.
@@ -165,6 +166,10 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     for row in rows:
         sections.setdefault(str(row.subject), []).append(str(row.body))
     sections[CHECK].extend(_overdue_lines(db, now))
+    # MEH-4467: what is still waiting in the other queues, every day until none.
+    from app.services.admin_waiting import waiting_lines
+
+    sections[APPROVE].extend(waiting_lines(db))
     # MEH-297: ready pages nobody took, 30 days after their preview link.
     from app.services.draft_reminder import reminder_lines
 
