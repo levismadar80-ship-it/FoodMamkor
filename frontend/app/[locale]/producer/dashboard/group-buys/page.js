@@ -935,9 +935,11 @@ export default function ProducerGroupBuysPage() {
         )
       ) : (
         <>
-          {/* Once above the list, not on every card (as in experiences/page.js). */}
+          {/* Once above the list, not on every card (as in experiences/page.js), so it names its field. */}
           {items.some((gb) => isRunning(gb, now)) && (
-            <p id={OUTSIDE_HINT_ID} className="text-xs text-fg-muted mb-2">{t("outside.hint")}</p>
+            <p id={OUTSIDE_HINT_ID} className="text-xs text-fg-muted mb-2">
+              <span className="font-medium">{t("outside.people_label")}:</span> <span>{t("outside.hint")}</span>
+            </p>
           )}
           <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
         </>
