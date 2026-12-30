@@ -76,6 +76,7 @@ def test_an_experience_decided_since_is_left_alone(client, db, monkeypatch, verb
     for mod, name in (
         (experiences_mod, "notify_host_changes_requested"),
         (experiences_mod, "notify_host_rejected"),
+        (experiences_mod, "notify_host_taken_down"),
         (notifications_mod, "notify_host_approved"),
     ):
         monkeypatch.setattr(mod, name, lambda *a, **k: sent.append(a))

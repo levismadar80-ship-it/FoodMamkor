@@ -13,6 +13,7 @@ from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
 from app.database import get_db
+from app.kashrut_supervisors import ALL_SUPERVISOR_CODES, SUPERVISOR_NAMES
 from app.models.models import KashrutBadgeRequest, Producer
 from app.models import User
 from app.rate_limit import limiter
@@ -31,7 +32,7 @@ from app.schemas.admin_review import (
     KashrutCertReadOut,
 )
 from app.sentry import capture_background_exception
-from app.services.cert_badges import shown_certificates
+from app.services.cert_badges import attach_cert_badges, shown_certificates
 from app.services.content_notifications import (
     notify_kashrut_approved,
     notify_kashrut_rejected,
@@ -50,6 +51,9 @@ from app.services.owner_notices import (
     certificate_removed,
     kashrut_removed,
     mail_owner_after,
+    supervisor_approved,
+    supervisor_rejected,
+    supervisor_removed,
 )
 from app.services.producer_listing import is_live_owner_row
 from app.services.trust_tier import (
@@ -197,6 +201,11 @@ def _locked_decision(
     return req, producer
 
 
+def _body_name(req: KashrutBadgeRequest) -> str:
+    """The supervising body as the page names it: typed, or from the list."""
+    return str(req.supervisor_name or SUPERVISOR_NAMES.get(str(req.badge_code), ""))
+
+
 def _tell_owner_approved(
     db: Session,
     background_tasks: BackgroundTasks,
@@ -218,8 +227,18 @@ def _tell_owner_approved(
         )
         mail_owner_after(db, background_tasks, producer, mail)
         return
-    # «מי משגיח» has no wording of its own yet, and the kashrut one is untrue.
-    email = None if code in STANDALONE_CODES else owner_email(db, producer.id)
+    if code in ALL_SUPERVISOR_CODES:
+        page = attach_cert_badges([producer], db)[0].kashrut_supervision
+        mail = supervisor_approved(
+            str(producer.name),
+            _body_name(req),
+            req.expires_on,  # type: ignore[arg-type]
+            path if page and is_live_owner_row(producer) else None,
+            no_rabbinate=bool(page) and not page["kosher_shown"],
+        )
+        mail_owner_after(db, background_tasks, producer, mail)
+        return
+    email = owner_email(db, producer.id)
     if not email:
         return
     background_tasks.add_task(
@@ -378,9 +397,10 @@ def reject_kashrut_request(
     if code in CERT_BADGE_CODES:
         mail = certificate_rejected(str(producer.name), code, body.notes)
         mail_owner_after(db, background_tasks, producer, mail)
-    # MEH-4159: «מי משגיח» has no rejection mail of its own yet; the kashrut
-    # one would tell the owner her kashrut certificate was refused.
-    elif owner and owner.email and code not in STANDALONE_CODES:
+    elif code in ALL_SUPERVISOR_CODES:
+        mail = supervisor_rejected(str(producer.name), _body_name(req), body.notes)
+        mail_owner_after(db, background_tasks, producer, mail)
+    elif owner and owner.email:
         background_tasks.add_task(
             notify_kashrut_rejected,
             owner.email,  # type: ignore[arg-type]
@@ -442,6 +462,7 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
 
     code = str(req.badge_code)
     shown_before = _shown_badges(db, producer)
+    body_shown = False
     for sibling in (
         db.query(KashrutBadgeRequest)
         .filter(
@@ -455,6 +476,12 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
         )
         .all()
     ):
+        # A lapsed document already took the name off the page.
+        body_shown |= bool(
+            code in ALL_SUPERVISOR_CODES
+            and sibling.expires_on
+            and sibling.expires_on >= israel_today()
+        )
         sibling.status = "revoked"  # type: ignore[assignment]
         sibling.reviewed_by = user.id
         sibling.notes = body.notes  # type: ignore[assignment]
@@ -478,6 +505,9 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
                 name, code, bool(set(shown_after) & VALID_BADGE_CODES), body.notes
             )
         )
+        mail_owner_after(db, background_tasks, producer, mail)
+    if body_shown:
+        mail = supervisor_removed(str(producer.name), _body_name(req), body.notes)
         mail_owner_after(db, background_tasks, producer, mail)
     return {"detail": "התג בוטל"}
 

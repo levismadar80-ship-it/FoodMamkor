@@ -392,7 +392,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 317 | DELETE | `/producers/me/faqs/{faq_id}` | `producer_faqs.delete_my_faq` | business/organizer | `tests/test_meh3506_producer_faqs.py:289` | `tests/test_meh3506_producer_faqs.py:258` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 8 |
 | 318 | GET | `/admin/producers/{producer_id}/faqs` | `producer_faqs.admin_list_faqs` | admin | `tests/test_meh3506_producer_faqs.py:339` | `tests/test_meh3506_producer_faqs.py:335` | — | 3 |
 | 319 | DELETE | `/admin/producers/{producer_id}/faqs/{faq_id}` | `producer_faqs.admin_delete_faq` | admin | `tests/test_meh3506_producer_faqs.py:347` | `tests/test_meh3506_producer_faqs.py:337` | — | 6 |
-| 320 | GET | `/admin/recipes` | `admin_recipes.admin_list_recipes` | admin | `tests/test_admin_decision_from_old_list.py:197` | `tests/test_meh997_e2e_journeys.py:649` | e2e-mock `frontend/e2e/flows/manual/admin-recipes-kebab.spec.ts:197` | 3 |
+| 320 | GET | `/admin/recipes` | `admin_recipes.admin_list_recipes` | admin | `tests/test_admin_decision_from_old_list.py:198` | `tests/test_meh997_e2e_journeys.py:649` | e2e-mock `frontend/e2e/flows/manual/admin-recipes-kebab.spec.ts:197` | 3 |
 | 321 | GET | `/admin/recipes/pending` | `admin_recipes.admin_list_pending_recipes` | admin | `tests/test_meh997_e2e_journeys.py:186` | `tests/test_meh997_e2e_journeys.py:650` | — | 3 |
 | 322 | POST | `/admin/recipes/{recipe_id}/approve` | `admin_recipes.approve_recipe` | admin | `tests/_test_meh2952_send_layer__p01.py:247` | `tests/test_expansion_admin_authz.py:38` (table row) | — | 7 |
 | 323 | POST | `/admin/recipes/{recipe_id}/request-changes` | `admin_recipes.request_recipe_changes` | admin | `tests/test_indexnow.py:547` | GAP | — | 11 |
@@ -420,7 +420,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 345 | PUT | `/admin/reviews/{review_id}/hide` | `reviews.hide_review` | admin | `tests/test_meh2381_review_edited_after_hidden.py:96` | `tests/test_reviews.py:544` | — | 7 |
 | 346 | PUT | `/admin/reviews/{review_id}/unhide` | `reviews.unhide_review` | admin | `tests/test_meh2348_review_hide_sticky.py:92` | `tests/test_meh2348_review_hide_sticky.py:103` | — | 7 |
 | 347 | PUT | `/admin/reviews/{review_id}/clear-reply` | `reviews.clear_review_reply` | admin | `tests/test_meh3259_owner_reply_moderation.py:142` | `tests/test_meh3259_owner_reply_moderation.py:162` | — | 5 |
-| 348 | GET | `/admin/reviews` | `reviews.admin_list_reviews` | admin | `tests/test_admin_decision_from_old_list.py:130` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:257` | 5 |
+| 348 | GET | `/admin/reviews` | `reviews.admin_list_reviews` | admin | `tests/test_admin_decision_from_old_list.py:131` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:257` | 5 |
 | 349 | PUT | `/admin/review-photos/{photo_id}/hide` | `reviews.hide_review_photo` | admin | `tests/test_meh3034_review_photos.py:243` | `tests/test_meh3034_review_photos.py:274` | — | 7 |
 | 350 | PUT | `/admin/review-photos/{photo_id}/unhide` | `reviews.unhide_review_photo` | admin | `tests/test_meh3034_review_photos.py:261` | GAP | — | 9 |
 | 351 | GET | `/producers/{producer_id}/google-rating` | `google_rating.get_google_rating` | anonymous | `tests/test_google_rating.py:45` | n/a | e2e-mock `frontend/e2e/flows/68-minimap-reserves-its-box.spec.ts:70` | 1 |

@@ -359,6 +359,33 @@ class TestTheTeamTakesOneWorkshopDown:
         assert self._reject(client, db, ex).status_code == 200
         assert sent == []
 
+    @pytest.mark.parametrize("case", ["signed up", "nobody", "never live"])
+    def test_the_host_hears_what_happened(self, client, db, sent, monkeypatch, case):
+        """«לא אישרנו לפרסום» is untrue of a workshop that was on the site, and
+        the sign-ups are mentioned only when there were some."""
+        from app.services import experience_notifications
+
+        box = []
+        monkeypatch.setattr(
+            experience_notifications,
+            "send_email",
+            lambda to, subject, body, **k: box.append((k["kind"], body)),
+        )
+        _, owner = _business(db)
+        ex = _experience(db, owner)
+        if case == "never live":
+            ex.status = "pending"
+            db.commit()
+        if case == "signed up":
+            _signup(db, ex, "a@example.com")
+        assert self._reject(client, db, ex).status_code == 200
+        ((kind, body),) = box
+        live = case != "never live"
+        assert kind == ("experience_taken_down" if live else "experience_rejected")
+        assert ("כבר לא מופיעה במהמקור" in body) is live
+        assert ("ביטלנו את ההרשמות" in body) is (case == "signed up")
+        assert "סיבה: חסר רישיון" in body
+
     @pytest.mark.parametrize("locale", ["he", "en"])
     def test_the_email_blames_nobody(self, monkeypatch, locale):
         """The host did not cancel and may still hold it: the email says that

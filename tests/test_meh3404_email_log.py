@@ -549,6 +549,8 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "video_rejected",
         "certificate_approved",
         "certificate_rejected",
+        "supervisor_approved",
+        "supervisor_rejected",
         "stamp_approved",
         "stamp_rejected",
         "post_removed",

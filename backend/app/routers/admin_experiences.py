@@ -34,6 +34,7 @@ from app.services.experience_notifications import (
     host_test_cause,
     notify_host_changes_requested,
     notify_host_rejected,
+    notify_host_taken_down,
 )
 from app.api_errors import (
     api_error_detail,
@@ -188,13 +189,23 @@ def reject_experience(
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "rejected"  # type: ignore[assignment]
     ex.rejection_reason = action.feedback or ""  # type: ignore[assignment]
-    cancel_item_signups(db, ex, background_tasks, is_test_item(ex), by_the_team=True)
+    cancelled = cancel_item_signups(
+        db, ex, background_tasks, is_test_item(ex), by_the_team=True
+    )
     db.commit()
     db.refresh(ex)
     if was_live:  # MEH-2852: the live page just went away
         _ping_if_public(background_tasks, ex)
 
-    if ex.host and ex.host.email:
+    if was_live and ex.host and ex.host.email:
+        notify_host_taken_down(
+            ex.host.email,
+            ex.title,  # type: ignore[arg-type]
+            action.feedback or "",
+            signups_cancelled=cancelled > 0,
+            test_cause=host_test_cause(ex.host),
+        )
+    elif ex.host and ex.host.email:
         notify_host_rejected(
             ex.host.email,
             ex.title,  # type: ignore[arg-type]

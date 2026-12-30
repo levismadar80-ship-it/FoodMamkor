@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-113 send sites · 110 on a single channel.
+114 send sites · 111 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -87,6 +87,7 @@
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
+| `services/experience_notifications.py` | `notify_host_taken_down` | מייל | בעלת העסק |
 | `services/group_buy_goal_flap.py` | `send_below_goal_emails` | מייל | לקוחה |
 | `services/group_buy_no_show.py` | `send_group_buy_no_show_email` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `_tell_participant` | מייל | לקוחה |

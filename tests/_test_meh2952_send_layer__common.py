@@ -1215,6 +1215,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_host_changes_requested",
         "_send_email",
     ): (1, OWN, "wrapper param ← host_test_cause(host)"),
+    ("services/experience_notifications.py", "notify_host_taken_down", "_send_email"): (
+        1,
+        OWN,
+        "wrapper param ← host_test_cause(host)",
+    ),
     ("services/experience_notifications.py", "notify_host_rejected", "_send_email"): (
         1,
         OWN,

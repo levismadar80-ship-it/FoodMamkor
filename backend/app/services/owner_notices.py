@@ -171,6 +171,51 @@ def certificate_removed(name: str, badge_code: str, notes: str | None) -> OwnerM
     )
 
 
+# --- «מי משגיח» (kashrut_supervision.py) ---
+
+_SUPERVISORS = "#supervisors"
+
+
+def supervisor_approved(
+    name: str, body: str, expires_on: date, path: str | None, no_rabbinate: bool
+) -> OwnerMail:
+    """`path` is None while the page does not show it. `no_rabbinate`: the page
+    says beside the name that the business has no rabbinate certificate."""
+    showing = ", ובחנות שלכם מופיע עכשיו מי משגיח" if path else ""
+    beside = "בחנות כתוב גם שלבית העסק אין תעודת הכשר מהרבנות הראשית."
+    return _letter(
+        "supervisor_approved",
+        "התעודה אושרה",
+        f'התעודה של {_one_line(body)} עבור "{_one_line(name)}" אושרה{showing}.',
+        f"התעודה רשומה אצלנו בתוקף עד {expires_on:%d.%m.%Y}.",
+        beside if path and no_rabbinate else None,
+        _where_to_look(path),
+    )
+
+
+def supervisor_rejected(name: str, body: str, notes: str | None) -> OwnerMail:
+    return _letter(
+        "supervisor_rejected",
+        "עדכון לגבי התעודה",
+        f'לא יכולנו לאשר את התעודה של {_one_line(body)} עבור "{_one_line(name)}".',
+        _notes(notes),
+        _UPLOAD_CERTIFICATE.format(link=_link(_EDIT + _SUPERVISORS)),
+    )
+
+
+def supervisor_removed(name: str, body: str, notes: str | None) -> OwnerMail:
+    return _letter(
+        "supervisor_removed",
+        "עדכון לגבי התעודה",
+        f'ההשגחה של {_one_line(body)} כבר לא מופיעה בחנות של "{_one_line(name)}".',
+        _notes(notes),
+        _UPLOAD_CERTIFICATE.format(link=_link(_EDIT + _SUPERVISORS)),
+    )
+
+
+# --- package stamp ---
+
+
 def stamp_approved(product: str, supervisor: str, path: str | None) -> OwnerMail:
     """`path` is None while customers cannot see the product."""
     line = f"על האריזה: בהשגחת {_one_line(supervisor)}"

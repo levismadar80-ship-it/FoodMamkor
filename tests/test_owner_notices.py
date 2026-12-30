@@ -222,6 +222,61 @@ def test_a_revoked_kashrut_badge_names_itself_while_another_stays(
     assert "הערות מהצוות: התעודה בוטלה" in mails[1]["body"]
 
 
+# --- «מי משגיח» ---
+
+
+@pytest.mark.parametrize("rabbinate", [True, False])
+def test_an_approved_supervisor_is_named_with_what_the_page_says_beside_it(
+    client, db, admin, mails, rabbinate
+):
+    producer, owner = _owned(db)
+    if rabbinate:
+        producer.kashrut_badges = ["rabanut"]
+        producer.kashrut_verified_at = utc_now()
+        producer.kashrut_expires_at = utc_now() + timedelta(days=200)
+    db.commit()
+    _approve(client, admin, _request(db, producer, "sup-belz", status="pending"))
+    assert [m["to"] for m in mails] == [owner.email]
+    body = mails[0]["body"]
+    assert 'התעודה של בד״ץ בעלז עבור "משק הזית" אושרה' in body
+    assert "מופיע עכשיו מי משגיח" in body
+    assert ("אין תעודת הכשר" in body) is not rabbinate
+    assert f"{israel_today() + timedelta(days=200):%d.%m.%Y}" in body
+
+
+def test_a_supervisor_approved_for_a_page_not_open_yet_promises_nothing(
+    client, db, admin, mails
+):
+    producer, _ = _owned(db, status="pending")
+    row = _request(
+        db, producer, "sup-other", status="pending", supervisor_name="ועד הצפון"
+    )
+    _approve(client, admin, row)
+    assert "התעודה של ועד הצפון" in mails[0]["body"]
+    assert SHOWING not in mails[0]["body"] and "בחנות כתוב" not in mails[0]["body"]
+
+
+def test_a_refused_supervisor_never_speaks_of_a_kashrut_badge(client, db, admin, mails):
+    producer, _ = _owned(db)
+    row = _request(db, producer, "sup-landa", status="pending")
+    r = client.post(
+        f"/admin/kashrut/{row.id}/reject", json={"notes": "לא קריא"}, headers=admin
+    )
+    assert r.status_code == 200, r.text
+    assert "לא יכולנו לאשר את התעודה של הרב לנדא" in mails[0]["body"]
+    assert "הערות מהצוות: לא קריא" in mails[0]["body"]
+    assert "כשרות" not in mails[0]["subject"] + mails[0]["body"]
+
+
+def test_a_removed_supervisor_is_told_unless_it_had_lapsed(client, db, admin, mails):
+    producer, _ = _owned(db)
+    _revoke(client, admin, _request(db, producer, "sup-belz", days=-3))
+    assert mails == []
+    _revoke(client, admin, _request(db, producer, "sup-landa"))
+    assert [m["kind"] for m in mails] == ["supervisor_removed"]
+    assert "ההשגחה של הרב לנדא כבר לא מופיעה" in mails[0]["body"]
+
+
 # --- package stamp ---
 
 
