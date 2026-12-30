@@ -143,7 +143,7 @@ describe("PostsCard (MEH-4569)", () => {
     expect(screen.queryByTestId("alert-reach-line")).toBeNull();
   });
 
-  it("publishing asks again who can hear, since these people just did", async () => {
+  it("after publishing, the count from before it leaves, and is read again for the next update", async () => {
     api.get.mockResolvedValue({ data: [] });
     api.post.mockResolvedValue({ data: post(9) });
     renderCard();
@@ -152,6 +152,9 @@ describe("PostsCard (MEH-4569)", () => {
     fireEvent.click(screen.getByTestId("posts-publish"));
     await screen.findByTestId("posts-published");
     expect(useApi.invalidateApi).toHaveBeenCalledWith("/producers/me/alert-reach");
+    expect(screen.queryByTestId("alert-reach-line")).toBeNull();
+    fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "עוד לחם" } });
+    expect(screen.getByTestId("alert-reach-line")).toBeTruthy();
   });
 
   it("an update whose alert waits for the morning says when", async () => {
@@ -163,9 +166,8 @@ describe("PostsCard (MEH-4569)", () => {
   it.each([
     ["nothing known", { alerted: null, ordered_after: null }, null],
     ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],
-    ["many, nobody ordered", { alerted: 8, ordered_after: 0 }, "נשלחה התראה ל-8 לקוחות."],
-    ["many, one ordered", { alerted: 8, ordered_after: 1 }, "נשלחה התראה ל-8 לקוחות. אחד מהם הזמין מכם בשבוע שאחריה."],
-    ["many, some ordered", { alerted: 8, ordered_after: 3 }, "נשלחה התראה ל-8 לקוחות. 3 מהם הזמינו מכם בשבוע שאחריה."],
+    ["many, under five ordered", { alerted: 8, ordered_after: null }, "נשלחה התראה ל-8 לקוחות."],
+    ["many, five ordered", { alerted: 8, ordered_after: 5 }, "נשלחה התראה ל-8 לקוחות. 5 מהם הזמינו מכם בשבוע שאחריה."],
   ])("what the alert did: %s", async (_name, results, said) => {
     api.get.mockResolvedValue({ data: [{ ...post(1), ...results }] });
     renderCard();

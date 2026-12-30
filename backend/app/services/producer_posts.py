@@ -20,17 +20,19 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import BackgroundTasks
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.engagement import AlertLog
 from app.models.producer_posts import ProducerPost
-from app.models.product_orders import NOT_A_SALE, ProductOrder
+from app.models.product_orders import NOT_A_SALE, ProductOrder, ProductOrderEvent
 from app.models.utc_datetime import as_utc
 from app.schemas.producer_posts import OwnerPostOut, ProducerPostOut
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
 from app.services.product_order_clock import rest_end_if_inside
+from app.services.search_terms import RARE_BELOW
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)
@@ -62,28 +64,29 @@ def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
     ]
 
 
-# The fan-out runs right after the post is saved, or in the morning at
-# `alert_sent_at`, so its ledger rows sit within minutes of that; the type's weekly cap keeps two posts apart.
-_FAN_OUT_WINDOW = timedelta(hours=1)
 _ORDERED_WITHIN = timedelta(days=7)
-# Under five people «how many ordered» points at a person who follows the
-# business (REUSES: the «פחות מ-5» rule of services/search_terms.py).
-MIN_ALERTED_SHOWN = 5
 
 
 def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
     """MEH-4467: the owner's live posts, each with how many people its alert
-    went to and how many of them ordered in the week after."""
+    went to and, once that week is over, how many of them ordered in it. A ledger row counts
+    for the post it names; one that names none is not guessed from its time."""
     posts = list(live_posts_query(db, producer_id))
     if not posts:
         return []
-    sends = (
-        db.query(AlertLog.user_id, AlertLog.sent_at)
-        .filter(AlertLog.producer_id == producer_id, AlertLog.alert_type == "new_post")
-        .all()
-    )
-    orders = _orders_of(db, producer_id, {user_id for user_id, _ in sends})
-    return [_with_results(post, sends, orders) for post in posts]
+    # One row per person and post: the first message, when two channels sent.
+    sends: dict[Any, dict[Any, datetime]] = {}
+    for post_id, user_id, first_sent in (
+        db.query(AlertLog.post_id, AlertLog.user_id, func.min(AlertLog.sent_at))
+        .filter(
+            AlertLog.producer_id == producer_id,
+            AlertLog.post_id.in_([post.id for post in posts]),
+        )
+        .group_by(AlertLog.post_id, AlertLog.user_id)
+    ):
+        sends.setdefault(post_id, {})[user_id] = first_sent
+    orders = _orders_of(db, producer_id, {u for sent in sends.values() for u in sent})
+    return [_with_results(post, sends.get(post.id, {}), orders) for post in posts]
 
 
 def _orders_of(
@@ -96,6 +99,15 @@ def _orders_of(
         ProductOrder.user_id.in_(user_ids),
         ProductOrder.source == "site",
         ProductOrder.status.notin_(NOT_A_SALE),
+        # The weekly job made it (product_order_create._creator): she did not
+        # order after the alert. `repeat_id` can't tell, her first order has it.
+        ~db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.from_status.is_(None),
+            ProductOrderEvent.actor == "system",
+        )
+        .exists(),
     )
     return [(user_id, created_at) for user_id, created_at in rows]
 
@@ -108,26 +120,25 @@ def owner_post(post: ProducerPost) -> OwnerPostOut:
     return out
 
 
-def _with_results(post: ProducerPost, sends: Any, orders: Any) -> OwnerPostOut:
+def _with_results(
+    post: ProducerPost, sent_to: dict[Any, datetime], orders: Any
+) -> OwnerPostOut:
     out = owner_post(post)
-    fanned_out = cast("datetime | None", post.alert_sent_at) or out.created_at
-    sent_to = {
-        user_id: sent_at
-        for user_id, sent_at in sends
-        if fanned_out <= sent_at < fanned_out + _FAN_OUT_WINDOW
-    }
     if not sent_to:
         return out
     out.alerted = len(sent_to)
-    if out.alerted >= MIN_ALERTED_SHOWN:
-        out.ordered_after = len(
-            {
-                user_id
-                for user_id, ordered_at in orders
-                if user_id in sent_to
-                and sent_to[user_id] <= ordered_at < sent_to[user_id] + _ORDERED_WITHIN
-            }
-        )
+    ordered = {
+        user_id
+        for user_id, ordered_at in orders
+        if user_id in sent_to
+        and sent_to[user_id] <= ordered_at < sent_to[user_id] + _ORDERED_WITHIN
+    }
+    # The owner sees who orders: a count that moves by one with an order names
+    # the follower. So it shows once, when everyone's week is over, and a small
+    # one (zero included) not at all. A 7-day update is gone by then.
+    week_over = max(sent_to.values()) + _ORDERED_WITHIN <= utc_now()
+    if week_over and len(ordered) >= RARE_BELOW:
+        out.ordered_after = len(ordered)
     return out
 
 
@@ -173,6 +184,7 @@ def _alert_content(producer: Any, post: ProducerPost) -> Any:
         body=preview,
         whatsapp_line=preview,
         url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
+        post_id=cast(UUID, post.id),
     )
 
 

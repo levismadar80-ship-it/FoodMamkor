@@ -2187,15 +2187,11 @@
       "publish_error": "The update wasn't posted. Try again.",
       "delete_error": "Couldn't delete it. Try again.",
       "reach": {
-        "none": "No one has signed up for updates yet. They do it with «Get updates» in your shop.",
-        "all": "A notification will go to {count, plural, one {one customer} other {# customers}}. Each customer gets one a week at most about updates.",
-        "part": "A notification will go to {now, plural, one {one customer} other {# customers}} out of {total}. The rest already got one from you in the last week.",
-        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one in the last week.",
-        "rest": "No notifications go out at night, on Shabbat or on holidays.",
         "none": "No one has signed up for your updates yet, so no notification will go out. Customers sign up in your shop, under «Get updates».",
         "all": "{count, plural, one {One customer} other {# customers}} will get a notification. Each customer gets one a week from you about updates at most.",
         "part": "{now, plural, one {One customer} other {# customers}} out of {total} will get a notification. The rest already got one from you in the last week.",
-        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one from you in the last week."
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one from you in the last week.",
+        "rest": "No notifications go out at night, on Shabbat or on holidays."
       },
       "alert_at": "The notification goes out on {day} at {time}.",
       "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
@@ -13455,7 +13451,7 @@
       },
       "posts": {
         "label": "Short updates in your shop",
-        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get an update."
+        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get a notification about it, at most one a week."
       },
       "group_buys": {
         "label": "Group buys",
@@ -15202,7 +15198,7 @@
         "reviews": "Reviews in your shop, and a review-request link you send to customers",
         "replies": "You reply to every review in your Mehamakor shop, with a ready reply you can edit",
         "mentions": "A Mehamakor shop is one more place that mentions you, with a short link to share in groups",
-        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications"
+        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications, at most once a week"
       },
       "strengths_heading": "What already works for you",
       "works": {

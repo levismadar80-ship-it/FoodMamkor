@@ -49705,7 +49705,7 @@
     },
     "/admin/recipes/{recipe_id}/approve": {
       "post": {
-        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).",
+        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer) 24h cap also dedupes).",
         "operationId": "approve_recipe_admin_recipes__recipe_id__approve_post",
         "parameters": [
           {

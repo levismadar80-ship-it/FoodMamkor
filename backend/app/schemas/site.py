@@ -388,6 +388,8 @@ class AlertContent(BaseModel):
     # MEH-4467: the line WhatsApp shows instead of the title. An update's title
     # only repeats the business name, which the template already says.
     whatsapp_line: str | None = None
+    # MEH-4467: the update the alert is about, kept on its alert_log rows.
+    post_id: UUID | None = None
 
 
 # --- Chat (chat.py) ---
