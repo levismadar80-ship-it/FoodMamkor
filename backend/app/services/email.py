@@ -40,6 +40,8 @@ from contextvars import ContextVar
 from html import escape
 from typing import Any, Literal
 
+from sqlalchemy.orm import Session
+
 from app.config import settings
 from app.market import MARKET
 from app.sentry import capture_background_exception
@@ -291,6 +293,22 @@ def _skipped_in_scheduled_job(to: str, subject: str) -> bool:
     return job is not None
 
 
+_owed_in: ContextVar[Session | None] = ContextVar("email_owed_in", default=None)
+
+
+@contextmanager
+def emails_owed_in(db: Session) -> Iterator[None]:
+    """MEH-4467: inside, `send_email` writes a row of the queue in the caller's
+    transaction instead of sending. A job that stamps a person as told keeps
+    the stamp and the email together: both are saved or neither, so a restart
+    between them cannot leave her stamped and not told."""
+    token = _owed_in.set(db)
+    try:
+        yield
+    finally:
+        _owed_in.reset(token)
+
+
 def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     to: str,
     subject: str,
@@ -343,6 +361,13 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         )
         return
     if _skipped_in_scheduled_job(to, subject):
+        return
+    owed_in = _owed_in.get()
+    if owed_in is not None:
+        # Lazy: email_outbox imports this module.
+        from app.services.email_outbox import enqueue_email
+
+        enqueue_email(owed_in, kind or DEFAULT_KIND, to, subject, body, html, reply_to)
         return
 
     outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
