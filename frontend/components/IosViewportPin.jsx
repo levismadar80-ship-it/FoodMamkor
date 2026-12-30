@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { KEYBOARD_MIN_PX } from "@/lib/use-visual-viewport-box";
 
 /**
  * iOS drift pin (Linear 2652; the full id trips the MEH-449 build-output scan): re-seat fixed-bottom layers that iOS 26 Safari leaves drifted.
@@ -77,9 +78,6 @@ export function isTextEntry(el) {
 }
 
 const MAX_SHIFT_RATIO = 0.6;
-
-// The on-screen keyboard is never shorter than this.
-const KEYBOARD_MIN_PX = 120;
 
 export function computeViewportShift({
   innerHeight,
