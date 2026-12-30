@@ -1,3 +1,4 @@
+// @ts-check
 import { useTranslations } from "next-intl";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
