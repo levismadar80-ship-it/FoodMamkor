@@ -3,7 +3,7 @@
 /**
  * Module:   BulkPricePanel
  * Purpose:  «שינוי מחיר לכמה מוצרים», a link under the owner's product list:
- *           she marks products, says how much up or down (₪ or %), sees every
+ *           she marks products, says how much up or down (an amount or a percent), sees every
  *           new price beside the one of today, and only then saves.
  * Touches:  POST /producers/me/product-prices/preview, PUT /producers/me/product-prices.
  * Does NOT: compute a price or round one: the server answers each new price
@@ -76,12 +76,12 @@ export default function BulkPricePanel({ products, onProductsChange }) {
 
   if (products.length < 2) return null;
   if (open) {
-    return <Panel products={products} onProductsChange={onProductsChange} onClose={() => { closed.current = true; setOpen(false); }} />;
+    return <BulkPriceForm products={products} onProductsChange={onProductsChange} onClose={() => { closed.current = true; setOpen(false); }} />;
   }
   return (
     <div className="mb-4" data-testid="bulk-price">
       <Pressable ref={focusLink} type="button" data-testid="bulk-price-open" aria-expanded="false" onClick={() => setOpen(true)} className={LINK}>
-        {t("open_cta")}
+        {t("heading")}
       </Pressable>
       <p className="text-xs text-fg-muted mt-1">{t("open_hint")}</p>
     </div>
@@ -89,9 +89,10 @@ export default function BulkPricePanel({ products, onProductsChange }) {
 }
 
 /** @param {{ products: Product[], onProductsChange: (products: any[]) => void, onClose: () => void }} props */
-function Panel({ products, onProductsChange, onClose }) {
+function BulkPriceForm({ products, onProductsChange, onClose }) {
   const t = useTranslations("settings.products.bulk_price");
   const tErr = useTranslations("error");
+  const tShared = useTranslations(); // words that are already there (messages-hygiene guard)
   const [marked, setMarked] = useState(/** @type {Set<string>} */ (new Set()));
   const [direction, setDirection] = useState("up");
   const [unit, setUnit] = useState(/** @type {"amount" | "percent"} */ ("percent"));
@@ -190,7 +191,7 @@ function Panel({ products, onProductsChange, onClose }) {
 
   return (
     <Card className="mb-4 max-w-2xl space-y-5" data-testid="bulk-price-panel">
-      {heading(t("open_cta"), t("panel_hint"))}
+      {heading(t("heading"), t("panel_hint"))}
       <PillChoice label={t("direction_label")} value={direction} onChange={setDirection} testId="bulk-price-direction"
         options={[{ value: "up", label: t("up") }, { value: "down", label: t("down") }]} />
       <PillChoice label={t("unit_label")} value={unit} testId="bulk-price-unit"
@@ -217,7 +218,7 @@ function Panel({ products, onProductsChange, onClose }) {
                 onChange={() => { setMarked((s) => toggleInSet(s, p.id)); setErrors({}); }}>
                 <span className="min-w-0 flex-1">
                   <span className="block own-direction break-words">{p.name}</span>
-                  <span className="block text-fg-muted">{priced(p) ? <ProductPrice product={p} /> : t("no_price")}</span>
+                  <span className="block text-fg-muted">{priced(p) ? <ProductPrice product={p} /> : tShared("auth.register.producer.import.preview_no_price")}</span>
                 </span>
               </Checkbox>
             </li>
@@ -228,7 +229,7 @@ function Panel({ products, onProductsChange, onClose }) {
       {failed}
       <ActionRow>
         <Button type="button" size="sm" loading={busy} onClick={show} data-testid="bulk-price-show">{t("show")}</Button>
-        <Button type="button" size="sm" variant="outlined" disabled={busy} onClick={onClose} data-testid="bulk-price-close">{t("close")}</Button>
+        <Button type="button" size="sm" variant="outlined" disabled={busy} onClick={onClose} data-testid="bulk-price-close">{tShared("common.aria.close")}</Button>
       </ActionRow>
     </Card>
   );

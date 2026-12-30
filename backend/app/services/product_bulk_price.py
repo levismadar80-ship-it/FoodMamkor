@@ -72,7 +72,7 @@ def _step(
     )
 
 
-def _row(product: Product, change: BulkPriceIn) -> BulkPriceRow:
+def _price_row(product: Product, change: BulkPriceIn) -> BulkPriceRow:
     steps: list[PriceStep] = []
     for value, up_to in ((product.price_min, False), (product.price_max, True)):
         if value is not None:
@@ -103,7 +103,7 @@ def _hides_deal(product: Product, change: BulkPriceIn) -> bool:
     return int(qty) * new_price(unit, change) <= int(price) < int(qty) * unit
 
 
-def _products(
+def _chosen_products(
     db: Session, producer_id: UUID, ids: list[UUID], lock: bool
 ) -> list[Product]:
     """Her published products, each once, in the order asked; 404 when one of
@@ -128,8 +128,8 @@ def _products(
     return [by_id[i] for i in wanted]  # type: ignore[index]
 
 
-def _preview(products: list[Product], change: BulkPriceIn) -> BulkPricePreviewOut:
-    rows = [_row(p, change) for p in products]
+def _preview_of(products: list[Product], change: BulkPriceIn) -> BulkPricePreviewOut:
+    rows = [_price_row(p, change) for p in products]
     text = "\n".join(r.model_dump_json() for r in rows)
     return BulkPricePreviewOut(
         rows=rows, seen=hashlib.sha256(text.encode()).hexdigest()
@@ -137,15 +137,17 @@ def _preview(products: list[Product], change: BulkPriceIn) -> BulkPricePreviewOu
 
 
 def preview(db: Session, producer_id: UUID, change: BulkPriceIn) -> BulkPricePreviewOut:
-    return _preview(_products(db, producer_id, change.product_ids, lock=False), change)
+    return _preview_of(
+        _chosen_products(db, producer_id, change.product_ids, lock=False), change
+    )
 
 
-def save(
+def save_prices(
     db: Session, producer_id: UUID, change: BulkPriceIn, seen: str
 ) -> list[Product]:
     """Write what the preview showed (commits); the products that changed."""
-    products = _products(db, producer_id, change.product_ids, lock=True)
-    now = _preview(products, change)
+    products = _chosen_products(db, producer_id, change.product_ids, lock=True)
+    now = _preview_of(products, change)
     if now.seen != seen:
         raise HTTPException(status_code=409, detail=CHANGED_DETAIL)
     changed = [

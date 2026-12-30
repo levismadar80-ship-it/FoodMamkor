@@ -190,4 +190,4 @@ def put_product_prices(
     db: Session = Depends(get_db),
 ) -> Any:
     """The products that changed. 409 when a price is not what `seen` showed."""
-    return product_bulk_price.save(db, user.producer_id, body, body.seen)  # type: ignore[arg-type]
+    return product_bulk_price.save_prices(db, user.producer_id, body, body.seen)  # type: ignore[arg-type]
