@@ -62,6 +62,7 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       const found: unknown[] = await (await first).json();
       expect(found.length, "the search found no business to answer with").toBeGreaterThan(0);
       const list = await holdList(page, empty ? [] : found);
+      await expect(chips.nth(1)).toBeInViewport({ ratio: 1 });
       await chips.nth(1).click();
       await expect.poll(list.asked).toBeGreaterThan(0);
       await expect(skeleton).toBeVisible();
