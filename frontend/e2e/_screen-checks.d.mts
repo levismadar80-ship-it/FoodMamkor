@@ -49,6 +49,11 @@ export type RepeatedFactResult = {
   metrics: { blocks: number };
 };
 export function repeatedFactChecks(page: Page): Promise<RepeatedFactResult>;
+export type RepeatedCardResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { cards: number; rows: number };
+};
+export function repeatedCardChecks(page: Page): Promise<RepeatedCardResult>;
 export type HeadingSpaceResult = {
   out: { severity: string; checkName: string; detail: string }[];
   metrics: { headings: number };
@@ -70,5 +75,6 @@ export function screenChecks(
   buttonGroups: ButtonGroupResult;
   navRows: NavRowResult;
   repeatedFacts: RepeatedFactResult;
+  repeatedCards: RepeatedCardResult;
   headingSpace: HeadingSpaceResult;
 }>;
