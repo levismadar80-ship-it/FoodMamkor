@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
-import { takeCarriedEmail } from "@/lib/carried-email";
+import { useCarriedEmail } from "@/lib/carried-email";
 
 /**
  * MEH-1428 chunk 2 (MEH-2330) — a first-time customer who opens the owner's
@@ -87,7 +87,9 @@ describe("/login → «שכחתי סיסמה» takes along the address she typed
     const link = screen.getByTestId("login-forgot-link");
     fireEvent.click(link);
     expect(link.getAttribute("href")).toBe("/forgot-password");
-    expect(takeCarriedEmail()).toBe("dana@example.com");
-    expect(takeCarriedEmail()).toBe("");
+    const fill = vi.fn();
+    renderHook(() => useCarriedEmail(fill));
+    renderHook(() => useCarriedEmail(fill));
+    expect(fill.mock.calls).toEqual([["dana@example.com"]]);
   });
 });

@@ -10,16 +10,42 @@
  * History:  MEH-4467 (creation)
  */
 
-let carried = "";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+/** A new object for every trip, so the same address typed twice fills twice.
+ *  @type {{ email: string } | null} */
+let carried = null;
+/** @type {Set<() => void>} */
+const listeners = new Set();
+
+/** @param {{ email: string } | null} next */
+function set(next) {
+  carried = next;
+  listeners.forEach((tell) => tell());
+}
+const subscribe = (/** @type {() => void} */ tell) => {
+  listeners.add(tell);
+  return () => listeners.delete(tell);
+};
 
 /** @param {string} email */
 export function carryEmail(email) {
-  carried = email.trim();
+  set(email.trim() ? { email: email.trim() } : null);
 }
 
-/** @returns {string} the address left by the last page, or "" */
-export function takeCarriedEmail() {
-  const email = carried;
-  carried = "";
-  return email;
+/**
+ * Calls `fill` once with the address the last page left. Also when the page was
+ * kept alive and she comes back to it with another address.
+ * @param {(email: string) => void} fill
+ */
+export function useCarriedEmail(fill) {
+  const left = useSyncExternalStore(subscribe, () => carried, () => null);
+  const [filled, setFilled] = useState(/** @type {{ email: string } | null} */ (null));
+  if (left && left !== filled) {
+    setFilled(left);
+    fill(left.email);
+  }
+  useEffect(() => {
+    if (left) set(null); // read once
+  }, [left]);
 }
