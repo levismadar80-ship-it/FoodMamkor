@@ -214,22 +214,25 @@ def closed_reason(db: Session, order: ProductOrder) -> str | None:
     return f"{reason}. בית העסק כתב: {note}" if reason and note else reason
 
 
-def _closed_buttons(ask: _Ask) -> bt.OrderButtonTemplate | None:
-    order = ask.order
-    reason = _REASONS["declined"] if ask.sample else closed_reason(ask.db, order)
-    if reason is None:
-        return None
-    logged = order.id in with_logged_payment(ask.db, [order])
-    paid = cancelled_after_paying(order, ask.producer.payment_info, logged)
-    maybe_paid = paid or order.confirmed_at is not None
-    refund = buyer_refund_line(str(ask.producer.name)).removesuffix(".")
-    return _fill_buttons(
-        bt.ProductOrderClosedV3,
-        ask,
-        day=_day(order.slot_start),
-        reason=reason,
-        payment=refund if maybe_paid else NOT_CHARGED,
-    )
+def _closed_buttons(cls: type[bt.OrderButtonTemplate]) -> Maker:
+    def make(ask: _Ask) -> bt.OrderButtonTemplate | None:
+        order = ask.order
+        reason = _REASONS["cancelled"] if ask.sample else closed_reason(ask.db, order)
+        if reason is None:
+            return None
+        logged = order.id in with_logged_payment(ask.db, [order])
+        paid = cancelled_after_paying(order, ask.producer.payment_info, logged)
+        maybe_paid = paid or order.confirmed_at is not None
+        refund = buyer_refund_line(str(ask.producer.name)).removesuffix(".")
+        return _fill_buttons(
+            cls,
+            ask,
+            day=_day(order.slot_start),
+            reason=reason,
+            payment=refund if maybe_paid else NOT_CHARGED,
+        )
+
+    return make
 
 
 # The text with the link in it → the one with buttons. `type`, not
@@ -244,7 +247,8 @@ _WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
     wt.ProductOrderTomorrowV2: _same_facts(bt.ProductOrderTomorrowV5),
     wt.ProductOrderTomorrowV4: _tomorrow_pickup,
     wt.ProductOrderTodayV1: _today_buttons,
-    wt.ProductOrderClosedV1: _closed_buttons,
+    wt.ProductOrderDeclinedV1: _closed_buttons(bt.ProductOrderDeclinedV2),
+    wt.ProductOrderClosedV1: _closed_buttons(bt.ProductOrderClosedV3),
     wt.ProductOrderNewV1: _with_items(bt.ProductOrderNewV2),
     wt.ProductOrderAutoV1: _with_items(bt.ProductOrderAutoV2),
     wt.ProductOrderNewParcelV1: _with_items(bt.ProductOrderNewParcelV2),

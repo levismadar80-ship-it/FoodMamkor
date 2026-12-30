@@ -54,7 +54,7 @@ ALLOWED = [
     r"frontend/(__tests__|e2e)/.+\.(test|spec)\.[jt]sx?$",
     r"tests/(.*/)?_?test_[^/]*\.py$",
     r"docs/(features|audits|qa)/",
-    r"docs/(release/action-map|guides/WRITING_GUIDES)\.md$",  # one is generated, one is for us
+    r"docs/guides/WRITING_GUIDES\.md$",  # for us
     r"docs/(FEATURES|DESIGN|CODE_INDEX|ADMIN|CI_CATALOG)\.md$",
     r"frontend/components/CLAUDE\.md$",  # the catalog a new component must join
     r"frontend/public/.+\.(png|jpe?g|webp|avif|svg)$",

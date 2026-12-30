@@ -27,6 +27,7 @@ HEADERS: dict[str, str] = {
     "product_order_tomorrow_v5": "תזכורת: ההזמנה שלכם מחר",
     "product_order_tomorrow_pickup_v1": "תזכורת: האיסוף מחר",
     "product_order_today_v2": "האיסוף היום",
+    "product_order_declined_v2": "ההזמנה לא אושרה",
     "product_order_closed_v3": "ההזמנה בוטלה",
     "product_order_new_v2": "הזמנה חדשה",
     "product_order_auto_v2": "הזמנה חדשה",
@@ -106,6 +107,13 @@ BODIES: dict[str, str] = {
         "המספר שאומרים באיסוף: {{5}}\n"
         "האם תגיעו? ענו בכפתור למטה. אם המועד לא מתאים, בית העסק יחזור אליכם."
     ),
+    "product_order_declined_v2": (
+        "בית העסק: {{1}}\n"
+        "מועד: {{2}}\n"
+        "הסיבה: {{3}}\n"
+        "לגבי התשלום: {{4}}.\n"
+        "אפשר לפנות לבית העסק מדף ההזמנה."
+    ),
     "product_order_closed_v3": (
         "בית העסק: {{1}}\n"
         "מועד: {{2}}\n"
@@ -184,6 +192,7 @@ BUTTONS: dict[str, tuple[str, ...]] = {
         "לא מסתדר לי",
         "לפרטי ההזמנה",
     ),
+    "product_order_declined_v2": ("לפרטי ההזמנה",),
     "product_order_closed_v3": ("לפרטי ההזמנה",),
     "product_order_new_v2": ("לאישור או לדחייה",),
     "product_order_auto_v2": ("לפרטי ההזמנה",),

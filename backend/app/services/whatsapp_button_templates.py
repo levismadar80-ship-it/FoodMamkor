@@ -169,6 +169,17 @@ class ProductOrderTodayV2(OrderButtonTemplate):
     page: str
 
 
+class ProductOrderDeclinedV2(OrderButtonTemplate):
+    """The business declined, or did not answer in time."""
+
+    name: ClassVar[str] = "product_order_declined_v2"
+    business_name: str
+    day: str
+    reason: str
+    payment: str
+    page: str
+
+
 class ProductOrderClosedV3(OrderButtonTemplate):
     name: ClassVar[str] = "product_order_closed_v3"
     business_name: str

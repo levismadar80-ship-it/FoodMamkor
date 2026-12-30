@@ -84,7 +84,9 @@ function readTag(says, text, isName) {
 
 /**
  * @param {any} product an owner's product row
- * @returns {{ code: string, words: string }[]} written and not ticked
+ * @returns {{ code: string, words: string }[]} written and not ticked. `words`:
+ *   what to quote, empty when the name itself says it; the whole description
+ *   for a medical tag, so its context is read
  */
 export function dietOffers(product) {
   const name = product?.name || "";
@@ -96,10 +98,11 @@ export function dietOffers(product) {
     const inText = readTag(says, description, false);
     const words = inName.words ?? inText.words;
     if (!words) return [];
-    if (!MEDICAL.has(code)) return [{ code, words }];
+    // The name is on the screen anyway: nothing to quote.
+    const quote = inName.words ? "" : words;
+    if (!MEDICAL.has(code)) return [{ code, words: quote }];
     if (inName.doubted || inText.doubted || WARNED.test(everything) || CONTRADICTED[code].test(everything)) return [];
-    if (!description) return [{ code, words }];
-    return [{ code, words: inName.words ? `${words} … ${description}` : description }];
+    return [{ code, words: quote && description }];
   });
   // Vegan is vegetarian too (MEH-1438): one offer, not two.
   const vegan = product?.is_vegan || found.some((o) => o.code === "vegan");

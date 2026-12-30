@@ -1107,9 +1107,16 @@ def _compose(
         return "no_address"
     place = pickup_place(db, order) if kind.names_place else None
     name = wa_param(str(producer.name))
+
     from app.services import product_order_buyer_whatsapp as buyer_whatsapp  # cycle
 
-    usual = buyer_whatsapp.buyer_templates(str(row.kind), order, name, link, place)
+    not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
+        "declined",
+        "expired",
+    )
+    usual = buyer_whatsapp.buyer_templates(
+        str(row.kind), order, name, link, place, not_approved=not_approved
+    )
     template, *fallbacks = with_buttons(db, order, producer, usual)
     return _Message(
         _wa(

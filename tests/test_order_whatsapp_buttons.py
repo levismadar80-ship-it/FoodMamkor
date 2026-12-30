@@ -351,6 +351,9 @@ def test_a_closed_order_says_why(db, monkeypatch, status, actor, came_from, reas
     _closed(db, order, actor, came_from)
     template = _sent(db, monkeypatch, order, "closed")
     assert (template.reason, template.payment) == (reason, buttons.NOT_CHARGED)
+    # An order nobody approved was not «cancelled» (Sapir 30/12/2026).
+    never_approved = status != "cancelled" and came_from == "pending"
+    assert ("declined" in template.name) is never_approved
 
 
 def test_a_custom_request_closed_unanswered_names_the_price(db, monkeypatch):
@@ -395,7 +398,7 @@ def test_the_dashboard_shows_the_text_that_is_sent(db):
     assert texts["confirmed"].endswith("[לפרטי ההזמנה]")
     assert "[לא מסתדר לי]\n[לפרטי ההזמנה]" in texts["day_before"]
     assert preview.SAMPLE_PICKUP_CODE in texts["day_of"]
-    assert "בית העסק לא יכול למלא את ההזמנה" in texts["closed"]
+    assert "בית העסק ביטל את ההזמנה" in texts["closed"]
 
 
 def test_the_dashboard_shows_the_text_for_a_business_paid_ahead(db):

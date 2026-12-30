@@ -622,8 +622,21 @@ class ProductOrderChangeV2(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderDeclinedV1(WhatsAppTemplate):
+    """To the buyer: the business declined, or did not answer in time.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_declined_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # as submitted 30/12/2026
+    business_name: str
+    link: str
+
+
 class ProductOrderClosedV1(WhatsAppTemplate):
-    """To the buyer: declined, cancelled by the business, or expired.
+    """To the buyer: cancelled, or the change went unanswered. Also what
+    follows ProductOrderDeclinedV1 when Meta refuses it.
 
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
     """
