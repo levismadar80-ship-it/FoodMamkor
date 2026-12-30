@@ -264,7 +264,7 @@ def r2_image_url(url: str | None, ratio: str = "o", width: int = 1200) -> str | 
         raise ValueError(f"no stored copy is {ratio} at w{width}")
     from app.services import business_photos  # it imports this module
 
-    if url and business_photos.photo_id(url):  # MEH-4225
+    if url and business_photos.business_photo_id(url):  # MEH-4225
         return business_photos.copy_url(url, f"{ratio}-w{width}.webp")
     path = mirror_path(url) if url else None
     if path is None:

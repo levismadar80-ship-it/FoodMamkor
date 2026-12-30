@@ -207,7 +207,7 @@ def store_in_own_folder(source: bytes | str, user: Any) -> str:
     ours = r2_configured()
     through = isinstance(source, str) or _sniff_image_type(source[:32]) == "heic"
     if ours and not isinstance(source, str) and not through:
-        kept = business_photos.try_store(source, owner_key(user.id))
+        kept = business_photos.try_keep(source, owner_key(user.id))
         if kept:
             return kept
     configure_cloudinary()
@@ -244,7 +244,7 @@ def _take_over(url: str, public_id: str, owner: str) -> str | None:
     except Exception as exc:
         log.error("photo not read back from Cloudinary: %s", type(exc).__name__)
         return None
-    kept = business_photos.try_store(got.content, owner)
+    kept = business_photos.try_keep(got.content, owner)
     if kept:
         # Uploaded a moment ago under a random name: no row can hold it, so it
         # is deleted directly, on staging too (destroy_image refuses there).

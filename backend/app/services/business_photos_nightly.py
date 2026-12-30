@@ -17,7 +17,7 @@ History:  MEH-4225 (creation).
 
 To bring back a photo deleted by mistake within 30 days: copy
 `deleted/photos/<id>.jpg` to `photos/<id>.jpg` in the bucket; the next night
-renders its sizes.
+renders its sizes. A page has to use it again by then, or it is taken off.
 """
 
 import logging
@@ -86,8 +86,8 @@ def _remove_unused() -> None:
 
     client = image_mirror._client()
     keys = set(_listing(client, business_photos.PREFIX))
-    photos = {pid: key for key in keys if (pid := business_photos.id_of_key(key))}
-    unused = set(photos) - used_photos("/photos/", business_photos.photo_id)
+    photos = {pid: key for key in keys if (pid := business_photos.photo_of_key(key))}
+    unused = set(photos) - used_photos("/photos/", business_photos.photo_shown_by)
     notes = f"{business_photos.PREFIX}unused.json"
     ready = waited_long_enough(client, keys, unused, notes, UNUSED_FOR)
     if len(ready) > max(SUSPICIOUS, len(photos) // 2):
@@ -130,11 +130,11 @@ def _count_unused_old() -> None:
 def _nightly() -> None:
     client, bucket = image_mirror._client(), settings.r2_images_bucket
     on_site = _listing(client, business_photos.PREFIX)
-    photos = {pid: key for key in on_site if (pid := business_photos.id_of_key(key))}
+    photos = {pid: key for key in on_site if (pid := business_photos.photo_of_key(key))}
 
     def render(pid: str) -> None:
         got = client.get_object(Bucket=bucket, Key=photos[pid])
-        business_photos.render(pid, got["Body"].read())
+        business_photos.render_sizes(pid, got["Body"].read())
 
     def forget(key: str) -> None:
         client.delete_object(Bucket=bucket, Key=key)
@@ -142,6 +142,8 @@ def _nightly() -> None:
     unfinished = [
         pid for pid in photos if f"{pid}/{business_photos.DONE}" not in on_site
     ]
+    # The newest first, so ones that fail every night never hold back a new one.
+    unfinished.sort(key=lambda p: on_site[photos[p]]["LastModified"], reverse=True)
     limit = datetime.now(UTC) - KEEP_DELETED
     waiting = _listing(client, f"{business_photos.DELETED}{business_photos.PREFIX}")
     old = [key for key, item in waiting.items() if item["LastModified"] <= limit]

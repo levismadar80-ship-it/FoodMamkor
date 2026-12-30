@@ -21,7 +21,10 @@ History:  MEH-4225 (creation).
 
 Tried on our own photos on 30/12/2026: two resizing servers (imgproxy, imagor;
 6 photos) gave the same size and quality as this code, slower; two free face
-finders (pigo, face-api) missed faces that Cloudinary found.
+finders (pigo, face-api) missed faces that Cloudinary found. A third, OpenCV's
+YuNet (Apache-2.0, model MIT), found every face Cloudinary did on 7 photos, in
+about 20 ms. Not used: it adds about 180 MB to the server. It is the one to take
+if we ever leave Cloudinary.
 """
 
 import io
@@ -44,6 +47,8 @@ PREFIX = "photos/" if is_production() else "photos/test/"
 BOX = (2000, 2000)
 # A cut-out logo stays a PNG, which is several times heavier than a JPEG.
 CUTOUT_BOX = (1200, 1200)
+# image_mirror renders nothing smaller; it would be tried again every night.
+MIN_SIDE = 8
 JPEG_QUALITY = 88
 # An Instagram post (social_post_queue.py): Meta takes a JPEG, 4:5 at the tallest.
 POST_SIZE = (1080, 1350)
@@ -59,13 +64,25 @@ _HOST = f"https://img.{MARKET.site_domain}/"
 _URL = re.compile(
     rf"^{re.escape(_HOST)}(?P<id>{PREFIX}[0-9a-f]{{20}}/[0-9a-f]{{32}})\.(?:jpg|png)\Z"
 )
+_SHOWN = re.compile(
+    rf"^{re.escape(_HOST)}(?P<id>{PREFIX}[0-9a-f]{{20}}/[0-9a-f]{{32}})"
+    r"(?:\.(?:jpg|png)|/[\w.-]+)(?:\?.*)?\Z"
+)
 _KEY = re.compile(rf"^(?P<id>{PREFIX}[0-9a-f]{{20}}/[0-9a-f]{{32}})\.(?:jpg|png)\Z")
 
 
-def photo_id(url: object) -> str | None:
+def business_photo_id(url: object) -> str | None:
     """`photos/<owner>/<hex>` when `url` is exactly one of these photos, else
     None. The asset id the rest of the code compares photos by."""
     match = _URL.match(url) if isinstance(url, str) else None
+    return match["id"] if match else None
+
+
+def photo_shown_by(url: object) -> str | None:
+    """The photo behind an address of it or of one of its sizes: a queued
+    Instagram post holds `post.jpg`, and the photo is in use because of it. For
+    asking what is in use, never for whose it is: that needs the exact address."""
+    match = _SHOWN.match(url) if isinstance(url, str) else None
     return match["id"] if match else None
 
 
@@ -73,7 +90,7 @@ def url_of_key(key: str) -> str:
     return f"{_HOST}{key}"
 
 
-def id_of_key(key: str) -> str | None:
+def photo_of_key(key: str) -> str | None:
     """The photo a source belongs to; None for any other key."""
     match = _KEY.match(key)
     return match["id"] if match else None
@@ -85,7 +102,7 @@ def folder_of(owner: str) -> str:
 
 def copy_url(url: str, name: str) -> str | None:
     """The address of one rendered size ("4x3-w640.webp", "post.jpg")."""
-    pid = photo_id(url)
+    pid = business_photo_id(url)
     return f"{_HOST}{pid}/{name}" if pid else None
 
 
@@ -108,7 +125,7 @@ def _in_srgb(img: Image.Image, icc: bytes | None) -> Image.Image:
     return done or img
 
 
-def clean(contents: bytes) -> tuple[bytes, str]:
+def clean_business_photo(contents: bytes) -> tuple[bytes, str]:
     """(bytes, "jpg" | "png"): upright, at most BOX, with no EXIF, GPS or any
     other metadata. A picture with see-through parts stays a PNG. Raises on
     anything Pillow cannot open, a HEIC included."""
@@ -118,6 +135,8 @@ def clean(contents: bytes) -> tuple[bytes, str]:
         with Image.open(io.BytesIO(contents), formats=_FORMATS) as opened:
             w, h = opened.size
             if w * h > review_photos.MAX_PIXELS:
+                raise ValueError(f"{w}x{h}")
+            if min(w, h) < MIN_SIDE:  # no size can be made of it
                 raise ValueError(f"{w}x{h}")
             icc = opened.info.get("icc_profile")
             opened.draft("RGB", BOX)
@@ -140,7 +159,7 @@ def clean(contents: bytes) -> tuple[bytes, str]:
         return out.getvalue(), "jpg"
 
 
-def _content_type(key: str) -> str:
+def _type_of_key(key: str) -> str:
     kinds = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
     return kinds.get(key.rsplit(".", 1)[-1], "text/plain")
 
@@ -152,7 +171,7 @@ def put(client: Any, bucket: str, key: str, body: bytes) -> None:
         Bucket=bucket,
         Key=key,
         Body=body,
-        ContentType=_content_type(key),
+        ContentType=_type_of_key(key),
         CacheControl=IMMUTABLE,
     )
 
@@ -160,13 +179,13 @@ def put(client: Any, bucket: str, key: str, body: bytes) -> None:
 # --- storing ------------------------------------------------------------------
 
 
-def store(contents: bytes, owner: str) -> str:
+def keep_photo(contents: bytes, owner: str) -> str:
     """Clean one photo, write it to the images bucket and return its URL. Raises
     when that failed: the caller stores it at Cloudinary instead. The sizes are
     rendered after the answer."""
     from app.services import image_mirror
 
-    body, ext = clean(contents)
+    body, ext = clean_business_photo(contents)
     pid = f"{folder_of(owner)}{uuid.uuid4().hex}"
     key = f"{pid}.{ext}"
     put(image_mirror._client(), settings.r2_images_bucket, key, body)
@@ -174,10 +193,10 @@ def store(contents: bytes, owner: str) -> str:
     return f"{_HOST}{key}"
 
 
-def try_store(contents: bytes, owner: str) -> str | None:
-    """`store`, or None for any reason it could not."""
+def try_keep(contents: bytes, owner: str) -> str | None:
+    """`keep_photo`, or None for any reason it could not."""
     try:
-        return store(contents, owner)
+        return keep_photo(contents, owner)
     except Exception as exc:
         log.error("[BUSINESS-PHOTOS] kept at Cloudinary: %s", type(exc).__name__)
         return None
@@ -247,7 +266,27 @@ def _post_jpeg(body: bytes, keep: Any) -> bytes:
     return out.getvalue()
 
 
-def render(pid: str, body: bytes) -> None:
+def _size_keys(pid: str) -> list[str]:
+    return [f"{pid}/{name}" for name in copy_names()]
+
+
+def _sources(client: Any, pid: str) -> list[str]:
+    listed = client.list_objects_v2(Bucket=settings.r2_images_bucket, Prefix=f"{pid}.")
+    return [item["Key"] for item in listed.get("Contents", [])]
+
+
+def _delete(client: Any, keys: list[str]) -> bool:
+    gone = client.delete_objects(
+        Bucket=settings.r2_images_bucket,
+        Delete={"Objects": [{"Key": key} for key in keys], "Quiet": True},
+    )
+    errors = (gone or {}).get("Errors")
+    if errors:
+        log.error("[BUSINESS-PHOTOS] not deleted: %s", errors[:3])
+    return not errors
+
+
+def render_sizes(pid: str, body: bytes) -> None:
     """Write every size of one photo. When nobody could say where the faces
     are, the sizes are centred and DONE is left out, so the night asks again."""
     from app.services import image_mirror as im
@@ -269,11 +308,13 @@ def render(pid: str, body: bytes) -> None:
     client = im._client()
     for name, data in copies.items():
         put(client, settings.r2_images_bucket, f"{pid}/{name}", data)
+    if not _sources(client, pid):  # deleted while its sizes were being made
+        _delete(client, _size_keys(pid))
 
 
 def _render_quietly(pid: str, body: bytes) -> None:
     try:
-        render(pid, body)
+        render_sizes(pid, body)
     except Exception:  # the Worker shows the photo itself meanwhile
         log.exception("[BUSINESS-PHOTOS] sizes of %s wait for the night", pid)
 
@@ -281,24 +322,24 @@ def _render_quietly(pid: str, body: bytes) -> None:
 # --- reading and deleting -----------------------------------------------------
 
 
-def read(url: str) -> tuple[str, bytes] | None:
+def read_photo(url: str) -> tuple[str, bytes] | None:
     """(media type, bytes) of a stored photo, for the AI that reads a stamp.
     None when it cannot be read."""
     from app.services import image_mirror
 
-    if photo_id(url) is None:
+    if business_photo_id(url) is None:
         return None
     key = url.removeprefix(_HOST)
     bucket = settings.r2_images_bucket
     try:
         got = image_mirror._client().get_object(Bucket=bucket, Key=key)
-        return _content_type(key), got["Body"].read()
+        return _type_of_key(key), got["Body"].read()
     except Exception:
         log.warning("[BUSINESS-PHOTOS] %s not read", key, exc_info=True)
         return None
 
 
-def destroy(pid: str, context: str = "") -> bool:
+def take_down(pid: str, context: str = "") -> bool:
     """Take a photo off the site. The photo itself waits 30 days under DELETED.
     False on a real failure; nothing is deleted before that copy is there."""
     from app.services import image_mirror
@@ -308,8 +349,7 @@ def destroy(pid: str, context: str = "") -> bool:
         return False
     client, bucket = image_mirror._client(), settings.r2_images_bucket
     try:
-        listed = client.list_objects_v2(Bucket=bucket, Prefix=f"{pid}.")
-        keys = [item["Key"] for item in listed.get("Contents", [])]
+        keys = _sources(client, pid)
         for key in keys:
             client.copy_object(
                 Bucket=bucket,
@@ -317,12 +357,7 @@ def destroy(pid: str, context: str = "") -> bool:
                 CopySource={"Bucket": bucket, "Key": key},
             )
         # Every size by name, not by listing: one written late is caught too.
-        keys += [f"{pid}/{name}" for name in copy_names()]
-        gone = client.delete_objects(
-            Bucket=bucket,
-            Delete={"Objects": [{"Key": key} for key in keys], "Quiet": True},
-        )
+        return _delete(client, [*keys, *_size_keys(pid)])
     except Exception as exc:
         log.error("[BUSINESS-PHOTOS] %s not deleted [%s]: %s", pid, context, exc)
         return False
-    return not (gone or {}).get("Errors")

@@ -214,7 +214,7 @@ def extract_public_id(url: str | None, bypass_reserved: bool = False) -> str | N
     "same photo?" comparison work on it as they do on a Cloudinary asset.
     The same holds for a new business photo (`photos/…`, MEH-4225).
     """
-    ours = people_photos.photo_id(url) or business_photos.photo_id(url)
+    ours = people_photos.photo_id(url) or business_photos.photo_shown_by(url)
     if ours is not None:
         return ours
     if not _looks_like_cloudinary_upload(url):
@@ -311,8 +311,8 @@ def destroy_image(
     if people_photos.photo_id(url) is not None:
         # Each environment has its own folder there, so staging may delete.
         return people_photos.destroy(public_id, context=context, db=db)
-    if business_photos.photo_id(url) is not None:
-        return business_photos.destroy(public_id, context=context)
+    if business_photos.photo_shown_by(url) is not None:
+        return business_photos.take_down(public_id, context=context)
     return _destroy_cloudinary(public_id, url, context)
 
 

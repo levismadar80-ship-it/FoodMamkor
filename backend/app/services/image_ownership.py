@@ -139,7 +139,7 @@ def _allowed_from_our_bucket(user: Any, url: str, kind: str | None) -> bool | No
         return kind is not None and is_own_person_photo(user, url, kind)
     if _mentions_business_photo(url):  # MEH-4225
         folder = business_photos.folder_of(owner_key(user.id))
-        pid = business_photos.photo_id(url)
+        pid = business_photos.business_photo_id(url)
         return kind is None and pid is not None and pid.startswith(folder)
     return None
 
@@ -183,7 +183,9 @@ def strict_upload_pid(url: object) -> str | None:
     """
     if not isinstance(url, str):
         return None
-    ours = business_photos.photo_id(url)  # MEH-4225: our bucket, one exact shape
+    ours = business_photos.business_photo_id(
+        url
+    )  # MEH-4225: our bucket, one exact shape
     if ours is not None:
         return ours
     match = _CANONICAL.match(url)
@@ -217,6 +219,14 @@ def is_own_upload(user: Any, url: object) -> bool:
     """
     pid = strict_upload_pid(url)
     return pid is not None and pid.startswith(_upload_folders(user))
+
+
+def assert_own_certificate(user: Any, url: str) -> None:
+    """A certificate is evidence and stays off the public path (MEH-3247), so a
+    photo uploaded for the page does not count as one."""
+    if business_photos.photo_shown_by(url) is not None:
+        raise _not_hers()
+    assert_own_upload(user, url)
 
 
 def assert_own_upload(user: Any, new: object, old: object = None) -> None:

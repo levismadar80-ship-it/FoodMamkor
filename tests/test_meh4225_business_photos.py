@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import make_user
+from fastapi import HTTPException
 from PIL import Image, ImageCms
 
 from app import cloudinary_utils
@@ -68,7 +69,7 @@ def cloudinary_calls(monkeypatch):
 
 
 def _pid(url):
-    pid = business_photos.photo_id(url)
+    pid = business_photos.business_photo_id(url)
     assert pid
     return pid
 
@@ -96,20 +97,20 @@ def test_the_kept_photo_is_upright_small_and_has_no_metadata():
     exif[0x0112] = 6  # lying on its side
     exif[0x010F] = "SecretPhone"
     exif.get_ifd(0x8825)[1] = "N"
-    body, ext = business_photos.clean(_bytes((3000, 1500), exif=exif))
+    body, ext = business_photos.clean_business_photo(_bytes((3000, 1500), exif=exif))
     kept = Image.open(io.BytesIO(body))
     assert (ext, kept.size) == ("jpg", (1000, 2000))
     assert not kept.getexif() and b"SecretPhone" not in body
 
 
 def test_a_cut_out_logo_stays_see_through_and_an_opaque_png_does_not():
-    body, ext = business_photos.clean(
+    body, ext = business_photos.clean_business_photo(
         _bytes(fmt="PNG", mode="RGBA", color=(1, 2, 3, 0))
     )
     assert ext == "png"
     assert Image.open(io.BytesIO(body)).getchannel("A").getextrema() == (0, 0)
     opaque = _bytes(fmt="PNG", mode="RGBA", color=(1, 2, 3, 255))
-    assert business_photos.clean(opaque)[1] == "jpg"
+    assert business_photos.clean_business_photo(opaque)[1] == "jpg"
 
 
 def test_a_colour_profile_is_applied_before_it_is_dropped(monkeypatch):
@@ -121,7 +122,7 @@ def test_a_colour_profile_is_applied_before_it_is_dropped(monkeypatch):
         lambda *a, **k: seen.append(1) or real(*a, **k),
     )
     icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
-    body, _ = business_photos.clean(_bytes(icc_profile=icc))
+    body, _ = business_photos.clean_business_photo(_bytes(icc_profile=icc))
     assert seen and "icc_profile" not in Image.open(io.BytesIO(body)).info
 
 
@@ -167,7 +168,7 @@ def test_without_a_face_answer_the_sizes_show_and_the_night_asks_again(
     real = cloudinary_utils.configure_cloudinary
     down = lambda: (_ for _ in ()).throw(image_mirror.NoFaceAnswer("x"))  # noqa: E731
     monkeypatch.setattr(cloudinary_utils, "configure_cloudinary", down)
-    pid = _pid(business_photos.store(_bytes((500, 1000)), "0" * 20))
+    pid = _pid(business_photos.keep_photo(_bytes((500, 1000)), "0" * 20))
     assert f"{pid}/4x3-w640.webp" in bucket.objects
     assert f"{pid}/{business_photos.DONE}" not in bucket.objects
     monkeypatch.setattr(cloudinary_utils, "configure_cloudinary", real)
@@ -192,7 +193,7 @@ def test_only_her_own_photo_and_only_its_exact_address(bucket, cloudinary_calls)
         url.replace(".jpg", "/og.jpg"),
     ):
         assert not allowed(USER, spelled), spelled
-        assert business_photos.photo_id(spelled) is None, spelled
+        assert business_photos.business_photo_id(spelled) is None, spelled
 
 
 def test_a_deleted_photo_is_off_the_site_and_waits_thirty_days(
@@ -201,7 +202,7 @@ def test_a_deleted_photo_is_off_the_site_and_waits_thirty_days(
     url = upload.store_in_own_folder(_bytes(), USER)
     pid = _pid(url)
     assert cloudinary_utils.extract_public_id(url) == pid
-    assert business_photos.destroy(pid)
+    assert business_photos.take_down(pid)
     kept = f"deleted/{pid}.jpg"
     assert list(bucket.objects) == [kept]
 
@@ -223,7 +224,7 @@ def test_a_photo_that_could_not_be_kept_is_not_deleted(
         raise ConnectionError
 
     monkeypatch.setattr(bucket, "copy_object", down)
-    assert business_photos.destroy(pid) is False
+    assert business_photos.take_down(pid) is False
     assert set(bucket.objects) == before
 
 
@@ -281,6 +282,32 @@ def test_a_photo_no_page_uses_goes_after_thirty_days(db, bucket, cloudinary_call
     assert unused.removeprefix(HOST) not in bucket.objects
     assert f"deleted/{unused.removeprefix(HOST)}" in bucket.objects  # 30 more days
     assert used.removeprefix(HOST) in bucket.objects
+
+
+def test_a_photo_only_a_queued_post_shows_is_in_use(db, bucket, cloudinary_calls):
+    url = upload.store_in_own_folder(_bytes(), USER)
+    post = url.replace(".jpg", "/post.jpg")
+    make_user(db).avatar_url = post
+    db.commit()
+    _nights_later(bucket, 31)
+    cloudinary_utils.destroy_image(url, context="removed from the gallery", db=db)
+    assert {url.removeprefix(HOST), post.removeprefix(HOST)} <= set(bucket.objects)
+
+
+def test_a_photo_deleted_while_its_sizes_are_made_leaves_nothing(
+    bucket, cloudinary_calls
+):
+    pid = _pid(upload.store_in_own_folder(_bytes(), USER))
+    assert business_photos.take_down(pid)
+    business_photos.render_sizes(pid, _bytes())
+    assert list(bucket.objects) == [f"deleted/{pid}.jpg"]
+
+
+def test_a_page_photo_is_not_a_certificate(bucket, cloudinary_calls):
+    url = upload.store_in_own_folder(_bytes(), USER)
+    image_ownership.assert_own_upload(USER, url)
+    with pytest.raises(HTTPException):
+        image_ownership.assert_own_certificate(USER, url)
 
 
 def test_when_most_photos_look_unused_none_goes(

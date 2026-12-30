@@ -120,8 +120,8 @@ def fetch_cert_image(cert_url: str) -> tuple[str, bytes] | None:
 
     The same SSRF rules as the public proxy (kashrut_cert_proxy): Cloudinary
     only, no redirects, a size cap enforced while streaming."""
-    if business_photos.photo_id(cert_url):  # MEH-4225: read from our own bucket
-        return business_photos.read(cert_url)
+    if business_photos.business_photo_id(cert_url):  # MEH-4225: read from our own bucket
+        return business_photos.read_photo(cert_url)
     parsed = urlparse(cert_url)
     if parsed.scheme != "https" or parsed.hostname not in ALLOWED_CERT_HOSTS:
         return None
