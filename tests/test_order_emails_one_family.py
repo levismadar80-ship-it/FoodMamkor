@@ -155,6 +155,9 @@ def test_the_basket_reminder_keeps_a_quantity_with_its_product():
 
 
 def test_the_owner_page_that_shows_the_email_reads_the_hours_in_order(db):
-    first = customer_messages(db, Shop(db).producer)[0]
-    assert first["kind"] == "received"
+    [first] = [
+        row
+        for row in customer_messages(db, Shop(db).producer)
+        if (row["kind"], row["channel"]) == ("received", "email")
+    ]
     assert "10:00\u200e–\u200e12:00" in first["text"]
