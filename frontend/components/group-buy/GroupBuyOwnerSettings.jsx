@@ -102,6 +102,8 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
       <Pressable
         type="button"
         aria-expanded={open}
+        // One such button on each group's card: a screen reader hears which group.
+        aria-label={gb.title ? `${t("toggle")}: ${gb.title}` : undefined}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1 min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
         data-testid="group-buy-settings-toggle"
