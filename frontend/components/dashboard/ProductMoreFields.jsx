@@ -107,7 +107,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
             tForm={tForm}
           />
           {/* Turning it off must not fold the panel it opened. */}
-          <AlcoholField idPrefix={idPrefix} form={form} set={(patch) => { setUserOpen(true); set(patch); }} tForm={tForm} />
+          <AlcoholField idPrefix={idPrefix} form={form} set={(patch) => { setUserOpen(true); set(patch); }} />
           <AllergenDetailFields idPrefix={idPrefix} form={form} onChange={(column, v) => set({ [column]: v })} tForm={tForm} />
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}

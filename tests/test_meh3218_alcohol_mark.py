@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from app.alcohol_names import is_alcoholic_name, is_strong_name
 from app.models import Product
+from app.services.mcp_owner_page_writes import _product_after
 from app.services.product_order_menu import menu_product_clause
 from conftest import auth_header, make_producer
 from test_meh2763_registrations import _owner
@@ -117,3 +118,37 @@ def test_the_public_page_carries_the_mark(client, db):
     page = client.get(f"/producers/{producer.id}")
     assert page.status_code == 200
     assert [_marks(p) for p in page.json()["products"]] == [(True, True)]
+
+
+def test_a_strong_name_gets_the_strong_warning_whichever_way_it_came(client, db):
+    owner = _owner(db, email="alc-strong@example.com")
+    head = auth_header(owner)
+    vodka = _stored(db, owner.producer_id, name="וודקה", contains_alcohol=False)
+    # Marked with no word about the strength: the name says it.
+    marked = client.put(
+        f"{URL}/{vodka.id}", json={"contains_alcohol": True}, headers=head
+    )
+    assert _marks(marked.json()) == (True, True)
+    # A wine that became an arak, written straight to the row (admin, import).
+    wine = _stored(db, owner.producer_id, name="יין")
+    wine.name = "ערק"
+    db.commit()
+    assert (wine.contains_alcohol, wine.alcohol_strong) == (True, True)
+    # Her own answer about the strength outlives the rename it came with.
+    jam = _stored(db, owner.producer_id, name="ריבה")
+    light = client.put(
+        f"{URL}/{jam.id}",
+        json={"name": "ליקר תותים", "alcohol_strong": False},
+        headers=head,
+    )
+    assert _marks(light.json()) == (True, False)
+
+
+def test_the_assistant_preview_shows_the_mark_the_save_will_make(db):
+    bread = _stored(db, make_producer(db).id, name="לחם")
+    after = _product_after(bread, {"name": "יין הבית"}, None, ["name"])
+    assert after == {
+        "name": "יין הבית",
+        "contains_alcohol": True,
+    }
+    assert bread.contains_alcohol is False

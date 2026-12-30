@@ -11,6 +11,7 @@ History:  MEH-3218 (creation).
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from sqlalchemy import event, inspect as sa_inspect
@@ -27,16 +28,44 @@ def _mark_alcohol(_mapper: Any, _conn: Any, product: Product) -> None:
     _fill_alcohol(product, str(product.name or ""))
 
 
+@event.listens_for(Product.name, "set", active_history=True)
+@event.listens_for(Product.contains_alcohol, "set", active_history=True)
+def _keep_the_old_value(*_change: Any) -> None:
+    """`active_history` is the point: without it a row whose values had expired
+    (after a commit) reaches before_update with no old name to compare."""
+
+
 @event.listens_for(Product, "before_update")
-def _mark_alcohol_on_rename(_mapper: Any, _conn: Any, product: Product) -> None:
-    """A rename into a drink marks it too, unless this save carried the owner's
-    own answer (`alcohol_answered`, set by owner_products)."""
-    old = sa_inspect(product).attrs.name.history.deleted
-    if not old or getattr(product, "alcohol_answered", False):
-        return
-    if is_alcoholic_name(str(product.name)) and not is_alcoholic_name(str(old[0])):
+def _mark_alcohol_on_update(_mapper: Any, _conn: Any, product: Product) -> None:
+    attrs = sa_inspect(product).attrs
+    old_name = attrs.name.history.deleted
+    was_marked = attrs.contains_alcohol.history.deleted
+    if old_name or was_marked:
+        settle_alcohol(
+            product,
+            str(old_name[0] if old_name else product.name),
+            bool(was_marked[0] if was_marked else product.contains_alcohol),
+        )
+
+
+def settle_alcohol(product: Product, old_name: str, was_marked: bool) -> None:
+    """A rename into a drink marks it, and a mark with no strength takes it from
+    the name. What this save answered itself (`alcohol_answered`, a set of column
+    names from owner_products) stays."""
+    answered: Collection[str] = getattr(product, "alcohol_answered", ())
+    name = str(product.name)
+    if (
+        "contains_alcohol" not in answered
+        and is_alcoholic_name(name)
+        and not is_alcoholic_name(old_name)
+    ):
         product.contains_alcohol = True  # type: ignore[assignment]
-        product.alcohol_strong = is_strong_name(str(product.name))  # type: ignore[assignment]
+    if not product.contains_alcohol:
+        product.alcohol_strong = False  # type: ignore[assignment]
+    elif "alcohol_strong" not in answered and (
+        not was_marked or is_strong_name(name) != is_strong_name(old_name)
+    ):
+        product.alcohol_strong = is_strong_name(name)  # type: ignore[assignment]
 
 
 def _fill_alcohol(product: Product, name: str) -> None:

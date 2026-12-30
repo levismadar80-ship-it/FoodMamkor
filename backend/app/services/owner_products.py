@@ -180,10 +180,10 @@ def _alcohol_answer(product: Product, payload: dict[str, Any]) -> dict[str, Any]
         for k, v in payload.items()
         if v is not None or k not in ("contains_alcohol", "alcohol_strong")
     }
-    if "contains_alcohol" in sent:
-        setattr(product, "alcohol_answered", True)
-        if not sent["contains_alcohol"]:
-            sent["alcohol_strong"] = False
+    answered = {"contains_alcohol", "alcohol_strong"} & sent.keys()
+    setattr(product, "alcohol_answered", answered)
+    if sent.get("contains_alcohol") is False:
+        sent["alcohol_strong"] = False
     return sent
 
 

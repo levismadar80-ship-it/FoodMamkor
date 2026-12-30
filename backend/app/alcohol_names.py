@@ -22,67 +22,72 @@ import re
 # one text up to 15.5% and another above it. A liqueur can be on either side,
 # so it starts as strong and the owner corrects it.
 STRONG_DRINKS = (
-    "וודקה ערק עראק ויסקי וויסקי ג'ין טקילה ברנדי קוניאק גראפה רום ליקר ליקרים "
+    "וודקה ורמוט אוזו ערק עראק ויסקי וויסקי ג'ין טקילה ברנדי קוניאק גראפה רום ליקר ליקרים "
     "לימונצ'לו vodka arak whisky whiskey gin tequila brandy cognac grappa rum "
-    "liqueur limoncello"
+    "liqueur limoncello ouzo vermouth"
 ).split()
 MILD_DRINKS = (
-    "יין יינות בירה בירות שמפניה קאווה פרוסקו למברוסקו קברנה מרלו שרדונה שיראז "
-    "ריזלינג סוביניון גוורצטרמינר סנגריה סאקה wine wines beer beers ale champagne "
+    "יין יינות וינו בירה בירת בירות לאגר אפרול שמפניה קאווה קאוה פרוסקו למברוסקו קברנה מרלו שרדונה שיראז "
+    "ריזלינג סוביניון גוורצטרמינר סנגריה סאקה wine wines beer beers ale lager ipa champagne "
     "cava prosecco cabernet merlot chardonnay shiraz riesling sangria sake"
 ).split()
-# A name that starts as one of these is food, or a thing beside the drink.
+# A drink that comes after one of these is in the food, or beside it.
 NOT_DRINKS = (
     "חומץ ריבה ריבת ריבות מעדן מעדני עוגה עוגת עוגות עוגיות שוקולד פרלין פרלינים "
     "טראפלס כדורי רוטב ממרח קונפיטורה גלידה גלידת סורבה מוס קרם טירמיסו קינוח "
     "טארט לחם בצק מאפה מאפי פיצה גבינה גבינת גבינות נקניק נקניקיות נקניקייה "
     "נקניקיית בשר בקר עוף צלי תבשיל נזיד מרינדה חרדל אגס אגסי אגסים שזיפים סבון "
-    "קמח מיץ ענבים ענבי זרעי עלי כוס כוסות פותחן מעמד מתקן נר נרות vinegar jam "
+    "קמח שמרי שמרים פסטה חומוס עם מיץ ענבים ענבי זרעי עלי כוס כוסות פותחן מעמד מתקן נר נרות vinegar jam "
     "cake cookies chocolate truffles sauce ice bread cheese sausage soap glass "
-    "glasses juice grapes candle"
+    "glasses juice grapes candle root ginger"
 ).split()
+# …unless the name is of a package: «מארז גבינות ויין» holds a bottle.
+PACKAGES = "מארז מארזי סל סלסלה סלסלת ערכה ערכת חבילה חבילת basket box".split()
 
 _FREE = re.compile(
     r"(?:ללא|בלי|נטול|נטולת|לא)\s+אלכוהול|\bnon[- ]?alcoholic\b"
-    r"|\balcohol[- ]free\b|\bno alcohol\b",
+    r"|\balcohol[- ]free\b|\bno alcohol\b|(?:^|[^\d.,])0(?:[.,]0+)?\s*%",
     re.IGNORECASE,
 )
 _WORD = re.compile(r"[א-תa-z']+")
-# «ה», «ב», «ל», «מ», «ש» and «ו» stick to a Hebrew word. «מרום» is a name.
-_PREFIXES = frozenset("והבלמש")
-_ONLY_WITH_AND = frozenset({"רום", "סאקה"})
-_STRONG, _MILD, _FOOD = map(frozenset, (STRONG_DRINKS, MILD_DRINKS, NOT_DRINKS))
+# «היין» and «ויין» are the drink. «ביין», «לבירה» are not, and «מרום» is a name.
+_DRINK_PREFIXES = ("ה", "ו", "וה")
+_FOOD_PREFIXES = frozenset("והבלמ")
+_STRONG, _MILD, _FOOD, _PACKAGES = map(
+    frozenset, (STRONG_DRINKS, MILD_DRINKS, NOT_DRINKS, PACKAGES)
+)
 
 
-def _drink(word: str) -> tuple[str, str] | None:
-    """(the drink, the letters stuck to it), or None."""
+def _drink(word: str) -> str | None:
+    """The drink a word names, or None."""
     if word.startswith("אלכוהול"):
-        return "אלכוהול", ""
-    if word in _STRONG or word in _MILD:
-        return word, ""
-    for size in (1, 2):
-        letters, rest = word[:size], word[size:]
-        if not set(letters) <= _PREFIXES:
-            break
-        if rest in _STRONG or rest in _MILD:
-            return (
-                None if rest in _ONLY_WITH_AND and letters != "ו" else (rest, letters)
-            )
+        return "אלכוהול"
+    for letters in ("", *_DRINK_PREFIXES):
+        rest = word.removeprefix(letters)
+        if word.startswith(letters) and (rest in _STRONG or rest in _MILD):
+            return rest
     return None
+
+
+def _is_food(word: str) -> bool:
+    return word in _FOOD or (word[:1] in _FOOD_PREFIXES and word[1:] in _FOOD)
 
 
 def _drinks_in(name: str | None) -> list[str]:
     text = re.sub(r"[׳’`‘]", "'", (name or "").lower())
     if _FREE.search(text):
         return []
+    words = _WORD.findall(text)
+    package = not _PACKAGES.isdisjoint(words)
     drinks: list[str] = []
     food = False
-    for word in _WORD.findall(text):
+    for word, after in zip(words, [*words[1:], ""], strict=False):
         found = _drink(word)
         if found is None:
-            food = food or word in _FOOD
-        elif not food or "ו" in found[1]:  # «מארז גבינות ויין» holds a bottle
-            drinks.append(found[0])
+            food = food or _is_food(word)
+        # «wine vinegar»: in English the food comes after the drink.
+        elif package or not (food or (word.isascii() and after in _FOOD)):
+            drinks.append(found)
     return drinks
 
 

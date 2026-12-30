@@ -170,6 +170,7 @@ def build() -> dict[str, object]:
             "strong": alcohol_names.STRONG_DRINKS,
             "mild": alcohol_names.MILD_DRINKS,
             "not_drinks": alcohol_names.NOT_DRINKS,
+            "packages": alcohol_names.PACKAGES,
         },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),

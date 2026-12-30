@@ -42,6 +42,7 @@ from sqlalchemy.orm import Session
 from app.alcohol_names import is_alcoholic_name, is_strong_name
 from app.limits import enforce_cap
 from app.models import Product
+from app.models.product_alcohol import settle_alcohol
 from app.rate_limit import limiter
 from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
@@ -731,7 +732,12 @@ def _product_after(
         raise ToolInputError(_http_message(exc)) from None
     if stock is not None:
         copy.in_stock = stock  # type: ignore[assignment]
+    # The save marks a drink by its name (models/product_alcohol.py): say so.
+    settle_alcohol(copy, str(product.name), bool(product.contains_alcohol))
     view = _product_view(copy)
+    marks = ("contains_alcohol", "alcohol_strong")
+    changed = [k for k in marks if getattr(copy, k) != getattr(product, k)]
+    keys = list(dict.fromkeys([*keys, *changed]))
     if {"vegan", "vegetarian", "allergens"} & set(keys):
         _refuse_diet_conflict(view)
     return {key: view.get(key) for key in keys}

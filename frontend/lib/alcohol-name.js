@@ -16,37 +16,41 @@ import SHARED from "@/lib/server-constants.json";
 const STRONG = new Set(SHARED.alcohol_words.strong);
 const MILD = new Set(SHARED.alcohol_words.mild);
 const NOT_DRINKS = new Set(SHARED.alcohol_words.not_drinks);
-const FREE = /(?:ללא|בלי|נטול|נטולת|לא)\s+אלכוהול|\bnon[- ]?alcoholic\b|\balcohol[- ]free\b|\bno alcohol\b/i;
-const PREFIXES = "והבלמש";
-const ONLY_WITH_AND = new Set(["רום", "סאקה"]); // «מרום» is a name
+const PACKAGES = new Set(SHARED.alcohol_words.packages);
+const FREE = /(?:ללא|בלי|נטול|נטולת|לא)\s+אלכוהול|\bnon[- ]?alcoholic\b|\balcohol[- ]free\b|\bno alcohol\b|(?:^|[^\d.,])0(?:[.,]0+)?\s*%/i;
+// «היין» and «ויין» are the drink. «ביין», «לבירה» are not, and «מרום» is a name.
+const DRINK_PREFIXES = ["", "ה", "ו", "וה"];
+const FOOD_PREFIXES = "והבלמ";
 
-/** The drink in a word and the letters stuck to it, or null. @param {string} word */
+/** The drink a word names, or null. @param {string} word */
 function drink(word) {
-  if (word.startsWith("אלכוהול")) return { name: "אלכוהול", letters: "" };
-  if (STRONG.has(word) || MILD.has(word)) return { name: word, letters: "" };
-  for (const size of [1, 2]) {
-    const letters = word.slice(0, size);
-    const name = word.slice(size);
-    if (![...letters].every((c) => PREFIXES.includes(c))) return null;
-    if (STRONG.has(name) || MILD.has(name)) {
-      return ONLY_WITH_AND.has(name) && letters !== "ו" ? null : { name, letters };
-    }
+  if (word.startsWith("אלכוהול")) return "אלכוהול";
+  for (const letters of DRINK_PREFIXES) {
+    const rest = word.slice(letters.length);
+    if (word.startsWith(letters) && (STRONG.has(rest) || MILD.has(rest))) return rest;
   }
   return null;
 }
 
+/** @param {string} word */
+const isFood = (word) => NOT_DRINKS.has(word) || (FOOD_PREFIXES.includes(word[0]) && NOT_DRINKS.has(word.slice(1)));
+
 /** @param {string | null | undefined} text */
 function drinksIn(text) {
-  const name = (text || "").toLowerCase().replace(/[׳’`‘]/g, "'");
+  const name = (text || "").toLowerCase().replaceAll(/[׳’`‘]/g, "'");
   if (FREE.test(name)) return [];
+  const words = name.match(/[א-תa-z']+/g) || [];
+  const isPackage = words.some((word) => PACKAGES.has(word));
   /** @type {string[]} */
   const drinks = [];
   let food = false;
-  for (const word of name.match(/[א-תa-z']+/g) || []) {
+  for (const [index, word] of words.entries()) {
     const found = drink(word);
-    if (!found) food ||= NOT_DRINKS.has(word);
-    // «מארז גבינות ויין» holds a bottle; «ריבה ביין» does not.
-    else if (!food || found.letters.includes("ו")) drinks.push(found.name);
+    // «wine vinegar»: in English the food comes after the drink.
+    const names = /^[a-z]/.test(word) && NOT_DRINKS.has(words[index + 1]);
+    if (!found) food ||= isFood(word);
+    // «מארז גבינות ויין» holds a bottle; «ריבה ויין» does not.
+    else if (isPackage || !(food || names)) drinks.push(found);
   }
   return drinks;
 }
