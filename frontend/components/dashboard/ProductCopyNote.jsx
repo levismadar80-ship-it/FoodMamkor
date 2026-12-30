@@ -29,7 +29,7 @@ export default function ProductCopyNote({ product, nameId }) {
   return (
     <div className="text-sm text-text space-y-1" role="status" data-testid="duplicate-note">
       <p>{t("copied_from", { name: product.name })}</p>
-      {(product.variants?.length > 0 || product.option_groups?.length > 0) && <p>{t("copied_options")}</p>}
+      {(product.variants?.length > 0 || product.option_groups?.length > 0) && <p>{t("copied_options", { name: product.name })}</p>}
     </div>
   );
 }

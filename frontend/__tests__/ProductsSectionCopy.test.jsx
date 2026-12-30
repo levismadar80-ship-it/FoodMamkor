@@ -51,8 +51,8 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(copyItem());
     expect(nameField().value).toBe("עוגת גבינה");
     const note = screen.getByTestId("duplicate-note");
-    expect(within(note).getByText(/עוגת גבינה/)).toBeInTheDocument();
-    expect(within(note).getByText(P.copied_options)).toBeInTheDocument();
+    expect(within(note).getByText(/^העתקנו את הפרטים מ«עוגת גבינה»/)).toBeInTheDocument();
+    expect(within(note).getByText(P.copied_options.replace("{name}", CAKE.name))).toBeInTheDocument();
     // Costs are per option, and the options are not in this form.
     expect(screen.queryByTestId("product-cost-fields")).toBeNull();
     expect(screen.queryByTestId("product-cost-by-option")).toBeNull();
@@ -82,7 +82,7 @@ describe("ProductsSection — «שכפול»", () => {
     api.post.mockResolvedValue({ data: { ...BREAD, id: "p9", name: "פיתות" } });
     await openMenu(1);
     fireEvent.click(copyItem());
-    expect(screen.queryByText(P.copied_options)).toBeNull();
+    expect(screen.queryByText(/האפשרויות והתוספות של/)).toBeNull();
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
     expect(nameField()).toBeNull();
 
