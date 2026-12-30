@@ -35,6 +35,7 @@ from app.schemas.schemas import (
     BioGenerateIn,
     ProducerOwnerOut,
     ProducerUpdate,
+    ProductCreate,
     ProductOut,
     ProductUpdate,
 )
@@ -50,7 +51,7 @@ from app.services.customer_questions import (
 )  # MEH-4463
 from app.services.dismissed_hints import set_dismissed  # MEH-4463
 from app.services.producer_faqs import attach_faqs  # MEH-3506
-from app.schemas.catalog import OwnerProductCreate, OwnerProductOut  # MEH-4254
+from app.schemas.catalog import OwnerProductOut  # MEH-4254
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -418,15 +419,16 @@ def list_my_products(
 
 @router.post("/products", response_model=OwnerProductOut, status_code=201)  # MEH-4254
 @limiter.limit("60/hour")
-def create_my_product(
+def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,
-    data: OwnerProductCreate,
+    data: ProductCreate,
     background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,  # «שכפול»: her product this one starts from
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks)
+    return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254

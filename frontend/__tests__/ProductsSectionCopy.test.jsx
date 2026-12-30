@@ -1,7 +1,7 @@
 // MEH-4467 — «שכפול» in a product's ⋮: the add form opens with the product's
 // details, the create names its source, and what was typed before is kept.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -61,9 +61,10 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.change(nameField(), { target: { value: "עוגת שוקולד" } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    const [, body] = api.post.mock.calls[0];
+    const [, body, config] = api.post.mock.calls[0];
+    expect(config).toEqual({ params: { copy_of: "p1" } });
     expect(body).toMatchObject({
-      copy_of: "p1", name: "עוגת שוקולד", price_min: 120, allergens: ["milk"], is_vegetarian: true,
+      name: "עוגת שוקולד", price_min: 120, allergens: ["milk"], is_vegetarian: true,
       // The first product's stamp and its season that ended stay behind.
       packaging_supervisor: null, packaging_stamp_url: null, available_from: null, available_until: null,
     });
@@ -99,7 +100,35 @@ describe("ProductsSection — «שכפול»", () => {
     expect(nameField().value).toBe("פיתות");
     fireEvent.click(screen.getByText(P.add_submit_cta));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post.mock.calls[0][1]).not.toHaveProperty("copy_of");
+    expect(api.post.mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("a photo that lands after «שכפול» goes to the first draft, not to the copy", async () => {
+    await openMenu(1);
+    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    fireEvent.click(screen.getByText(P.add_cta));
+    let land;
+    api.post.mockReturnValueOnce(new Promise((ok) => { land = ok; }));
+    const picker = nameField().closest("form").querySelector('input[type="file"]');
+    fireEvent.change(picker, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    menuOf(1);
+    fireEvent.click(copyItem());
+    const url = "https://res.cloudinary.com/demo/image/upload/mehamakor/late.jpg";
+    await act(async () => land({ data: { url } }));
+    const shown = () => nameField().closest("form").innerHTML.includes("late.jpg");
+    expect(shown()).toBe(false);
+    fireEvent.click(screen.getByLabelText(P.cancel_aria));
+    fireEvent.click(screen.getByText(P.add_cta));
+    expect(shown()).toBe(true);
+  });
+
+  it("the product being copied cannot be deleted from under its copy", async () => {
+    await openMenu(1);
+    fireEvent.click(copyItem());
+    menuOf(1);
+    const del = screen.getByRole("menuitem", { name: P.delete_confirm.confirm });
+    expect(del.disabled || del.getAttribute("aria-disabled") === "true").toBe(true);
   });
 
   it("a product the admin hid has no «שכפול»", async () => {

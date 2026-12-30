@@ -46,6 +46,7 @@ import { EMPTY_PRODUCT, productCopyValues, productFormValues } from "@/lib/produ
 import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -361,13 +362,19 @@ export default function ProductsSection({
     // The form was left meanwhile: a toast, so the line of another product's form stays clean.
     onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? fail(at, m ?? "") : showToast.error(m)),
   });
-  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding && (copy?.of ?? true) });
+  // Bound to the form it was drawn for: a photo that lands after «שכפול» goes to the draft kept aside, never to the copy.
+  const copyNow = useLatestRef(copy);
+  const setAddForm = (/** @type {(f: any) => any} */ change) => {
+    if (copyNow.current === copy) setForm(change);
+    else if (!copy) setCopy((c) => c && { ...c, draft: change(c.draft) });
+  };
+  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding && (copy ?? true) });
   const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions("edit photo"), form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
   // creates it. Closing the form discards the whole draft, image included.
-  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
+  const handleImageUpload = (e) => pick(e, (image_url) => setAddForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -430,11 +437,10 @@ export default function ProductsSection({
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
         ...seasonPayload(form),
-        ...(copy && { copy_of: copy.of.id }),
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body);
+      const r = await api.post("/producers/me/products", body, copy ? { params: { copy_of: copy.of.id } } : undefined);
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
       closeAdd(EMPTY_PRODUCT);
@@ -968,7 +974,7 @@ export default function ProductsSection({
                 items={[
                   { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
                   ...(product.hidden_by_admin_at ? [] : [{ key: "duplicate", label: tEvents("action_duplicate"), disabled: saving, onSelect: () => startCopy(product) }]),
-                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", disabled: copy?.of.id === product.id, onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
                 ]}
               />
             </div>
@@ -1072,7 +1078,7 @@ export default function ProductsSection({
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
-          <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} tErr={tErr} variants={copy?.of.variants} />
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={setAddForm} tForm={tForm} tErr={tErr} variants={copy?.of.variants} />
           {errorLine("new")}
           <div className="flex gap-2">
             <Button

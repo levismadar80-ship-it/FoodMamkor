@@ -26,6 +26,7 @@ History:  moved verbatim from routers/producer_me.py for the owner MCP page
 
 from datetime import datetime, timezone
 from typing import Any
+from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
@@ -38,7 +39,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
-from app.schemas.catalog import OwnerProductCreate, OwnerProductOut
+from app.schemas.catalog import OwnerProductOut
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     AvailabilityStateUpdate,
@@ -57,7 +58,6 @@ from app.services.owner_products import (
     apply_product_update,
     clear_featured,
     own_pairs,
-    own_product_or_404,
     product_count,
     remove_synced_product,
     synced_from_live_source,
@@ -70,29 +70,31 @@ from app.services.packaging_stamp import (
 )
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
-from app.services.product_copy import copy_hidden_fields, copy_options
+from app.services.product_copy import (
+    copy_hidden_fields,
+    copy_options,
+    copy_source,
+)
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
 
 
 def create_owner_product(
-    db: Session, user: User, data: ProductCreate, background_tasks: BackgroundTasks
+    db: Session,
+    user: User,
+    data: ProductCreate,
+    background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,
 ) -> Product:
-    """POST /producers/me/products, end to end (commits)."""
+    """POST /producers/me/products, end to end (commits). `copy_of`: her
+    product this one starts from (services/product_copy.py)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
         product_count(db, user.producer_id),
         "products",
     )
-    # «שכפול»: started from one of her products (services/product_copy.py).
-    copy_of = data.copy_of if isinstance(data, OwnerProductCreate) else None
-    source = (
-        own_product_or_404(db, user.producer_id, copy_of)  # type: ignore[arg-type]
-        if copy_of
-        else None
-    )
-    fields = data.model_dump(exclude={"copy_of"})
+    source = copy_source(db, user, copy_of) if copy_of else None
     # The photo of the first product is already hers to show, also when the
     # admin uploaded it.
     assert_own_new_images(user, data.image_url, source and source.image_url)  # MEH-3247
@@ -102,10 +104,10 @@ def create_owner_product(
         background_tasks,
         producer,
         None,
-        fields,
+        data.model_dump(),
         bool(producer and _test_cause(producer, user)),
     )
-    product = Product(producer_id=user.producer_id, **fields)
+    product = Product(producer_id=user.producer_id, **data.model_dump())
     if source:
         copy_hidden_fields(source, product, data.model_fields_set)
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254

@@ -77,11 +77,11 @@ def cake(db):
 def _copy(client, owner, source_id, **body):
     return client.post(
         "/producers/me/products",
+        params={"copy_of": str(source_id)},
         headers=auth_header(owner),
         json={
             "name": "עוגת שוקולד",
             "price_min": 130,
-            "copy_of": str(source_id),
             **body,
         },
     )
@@ -142,6 +142,33 @@ def test_a_photo_that_is_not_the_source_s_is_still_refused(client, cake):
         + ".jpg",
     )
     assert res.status_code == 403
+
+
+def test_a_product_the_admin_hid_is_no_way_back(client, db, cake):
+    owner, source, _ = cake
+    source.hidden_by_admin_at = utc_now()
+    db.commit()
+    assert _copy(client, owner, source.id).status_code == 404
+
+
+def test_what_she_could_not_take_off_the_copy_is_not_copied(client, db, cake):
+    owner, source, _ = cake
+    source.is_low_carb = True
+    source.source_producer_id = make_producer(db, name="המשק").id
+    source.price_range = "לפי משקל"
+    db.commit()
+    res = _copy(client, owner, source.id, price_min=None)
+    new = db.get(Product, uuid.UUID(res.json()["id"]))
+    assert not new.is_low_carb and new.source_producer_id is None
+    assert new.price_range == "לפי משקל"
+
+
+def test_a_quantity_rule_of_her_own_is_not_mixed_with_the_source_s(client, db, cake):
+    owner, source, _ = cake
+    res = _copy(client, owner, source.id, min_order_qty=3)
+    assert res.status_code == 201, res.text
+    new = db.get(Product, uuid.UUID(res.json()["id"]))
+    assert (new.min_order_qty, new.order_qty_step, new.daily_limit) == (3, None, None)
 
 
 def test_a_draft_or_missing_source_is_404(client, db, cake):
