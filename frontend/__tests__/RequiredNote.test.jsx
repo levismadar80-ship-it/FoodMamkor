@@ -51,6 +51,7 @@ const WITHOUT = {
   ],
   "star only on a rare choice": [
     "app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx",
+    "app/[locale]/producer/dashboard/offer/PostsCard.jsx", // the date and hour, drawn only after «במועד אחר»
     "components/ReviewReportMenu.jsx",
     "components/dashboard/CostCalculator.jsx", // drawn only after «לחשב כמה זה עולה לי»
     // Drawn only after «להוסיף הנחה» and a choice; every field there is needed.
