@@ -174,6 +174,16 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "a new business name goes live only when the admin approves it",
         ),
     ),
+    "POST /auth/me/delete": (
+        d("private", "reason", "MEH-4467: why she left, for the admin only, no name"),
+    ),
+    "POST /producers/me/answer": (
+        d(
+            "private",
+            "text",
+            "MEH-4467: her answer to one question, for the admin only",
+        ),
+    ),
     "POST /producers/me/availability-state": (
         d("not_content", "state", "one of the fixed availability states"),
     ),

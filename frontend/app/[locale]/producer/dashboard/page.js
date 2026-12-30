@@ -25,6 +25,7 @@ import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
+import OpeningQuestion from "@/components/producer/OpeningQuestion";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
@@ -871,6 +872,9 @@ export default function ProducerDashboardPage() {
       {/* MEH-4467: a shop on a break says so before anything else. */}
       {openedOnBreak && availability}
       {!isApproved && !nothingToFix && setup}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {/* MEH-3108: what is waiting for the owner; nothing when nothing is. */}
       <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />

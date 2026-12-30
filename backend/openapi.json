@@ -76,6 +76,18 @@
               }
             ],
             "title": "Password"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "title": "AccountDeleteRequest",
@@ -2699,6 +2711,27 @@
           "new_post_now"
         ],
         "title": "AlertReachOut",
+        "type": "object"
+      },
+      "AnswerIn": {
+        "properties": {
+          "place": {
+            "const": "shop_opened",
+            "title": "Place",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "text"
+        ],
+        "title": "AnswerIn",
         "type": "object"
       },
       "AppleAuthRequest": {
@@ -58885,6 +58918,45 @@
           }
         ],
         "summary": "Producer Analytics",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/answer": {
+      "post": {
+        "operationId": "send_answer_producers_me_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Answer",
         "tags": [
           "producer-management"
         ]

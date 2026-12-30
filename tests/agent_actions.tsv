@@ -92,6 +92,7 @@ GET /producers/me/products	owner	tool: list_my_products
 GET /producers/me/products/ordering	owner	tool: get_product_settings
 GET /producers/me/punch-card	owner	tool: get_punch_card
 GET /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
+POST /producers/me/answer	owner	no: her own answer to one question about using the dashboard; an agent did not open the shop with her
 GET /producers/me/recipes	owner	tool: list_my_recipes
 GET /producers/me/recipes/{recipe_id}	owner	tool: list_my_recipes
 GET /producers/me/rescue/history	owner	todo: past surprise bags
