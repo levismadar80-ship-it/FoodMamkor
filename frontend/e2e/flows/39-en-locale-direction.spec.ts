@@ -95,7 +95,7 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
 // MEH-4467: the hint of a field typed left to right follows its own language.
 // A hint has no box of its own in the DOM, so its side is read off a picture. Firefox (not run here) ignores the rule.
 
-for (const [path, side] of [["/forgot-password", "right"], ["/en/forgot-password", "left"]] as const) {
+for (const [path, side, other] of [["/forgot-password", "right", "left"], ["/en/forgot-password", "left", "right"]] as const) {
   test(`${path}: the hint in the empty email field sits on the ${side}`, async ({ page }) => {
     await page.goto(path);
     const field = page.getByTestId("forgot-email");
@@ -122,7 +122,6 @@ for (const [path, side] of [["/forgot-password", "right"], ["/en/forgot-password
       }
       return count;
     }, png);
-    const other = side === "right" ? "left" : "right";
     expect(ink[side], `no hint drawn on the ${side}`).toBeGreaterThan(20);
     expect(ink[side], `the hint sits on the ${other}`).toBeGreaterThan(ink[other] * 2);
   });
