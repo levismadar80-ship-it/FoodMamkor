@@ -56,6 +56,17 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
     expect(python).toBeLessThan(job.indexOf("id: e2e-webkit-core-run"));
   });
 
+  // MEH-4467: several PRs reading the one staging server emptied it, and this
+  // blocking job went red on a PR that changed nothing on the pages it opened.
+  it("gives a pull request a backend of its own, never staging", () => {
+    const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
+    const staging = job.split("\n").filter((l) => !/^\s*#/.test(l) && l.includes("up.railway.app"));
+    expect(staging).toEqual([
+      expect.stringContaining("github.event_name == 'pull_request' && 'http://localhost:8080' ||"),
+    ]);
+    expect(job.indexOf("scripts/e2e/start-local-backend.sh")).toBeGreaterThan(-1);
+  });
+
   it("reads the tag of the named job only (self-test)", () => {
     const yaml = [
       "jobs:",
