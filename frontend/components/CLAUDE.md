@@ -129,7 +129,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
-| A closed row that opens (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` a small centred line, `"row"` with an icon, in a card | `ui/DisclosureRow.jsx` | `DisclosureRow` |
+| A closed row that opens (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` small, centred, `"row"` icon first | `ui/DisclosureRow.jsx` | `DisclosureRow` |
 | Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
