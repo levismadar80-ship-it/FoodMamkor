@@ -39,7 +39,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, and_, func, not_, or_
+from sqlalchemy import ColumnElement, and_, func, not_, or_, true
 
 from app.models import Category, Producer, Product
 
@@ -129,6 +129,18 @@ def product_says_free_of(free_of: FreeOf) -> ColumnElement[bool]:
         says_free_of([Product.name, Product.description], free_of),
     )
     return and_(text, not_declared(free_of.allergen)) if free_of.allergen else text
+
+
+def product_agrees(free_of: FreeOf) -> ColumnElement[bool]:
+    """A product that what the business says of itself may cover:
+    neither the owner's «מכיל» nor its own text says it is there."""
+    agrees: list[ColumnElement[bool]] = [true()]
+    if free_of.allergen:
+        agrees.append(not_declared(free_of.allergen))
+    if free_of.contradicted:
+        texts = (Product.name, Product.description)
+        agrees.append(not_(or_(*[_warns(c, free_of) for c in texts])))
+    return and_(*agrees)
 
 
 def business_says_free_of(free_of: FreeOf) -> ColumnElement[bool]:

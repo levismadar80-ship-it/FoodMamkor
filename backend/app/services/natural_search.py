@@ -92,6 +92,7 @@ from app.services.free_from_claim import (
     FreeOf,
     business_says_free_of,
     not_declared,
+    product_agrees,
     product_says_free_of,
 )
 from app.utils.hebrew_search import MAX_TOKENS, layout_alternative, normalise
@@ -622,20 +623,25 @@ def product_free_of(group: Group) -> ColumnElement[bool]:
 
 
 def _free_of_all(groups: list[Group]) -> ColumnElement[bool]:
-    """The business says it about everything it makes, or ONE product is free
-    of all of them, as allergen_free_condition asks: a gluten-free cookie and a
-    milk-free soup are nothing to eat for someone who avoids both. What the
-    business says never covers a product declared to contain it."""
+    """ONE public product is free of all of them, as allergen_free_condition
+    asks: a gluten-free cookie and a milk-free soup are nothing to eat for
+    someone who avoids both. What the business says of itself covers its
+    products, except one that says it contains it, so a shop whose every
+    product does is not found by its own claim. A shop that shows no products
+    is taken at its word. (`Producer.products` holds public products only.)"""
     by_business, by_product = [], []
     for group in groups:
         free_of = free_of_words(group)
         assert free_of is not None  # noqa: S101 — the caller's filter
         said = business_says_free_of(free_of)
         by_business.append(said)
-        if free_of.allergen:
-            said = and_(said, not_declared(free_of.allergen))
-        by_product.append(or_(product_free_of(group), said))
-    return or_(and_(*by_business), Producer.products.any(and_(*by_product)))
+        by_product.append(
+            or_(product_free_of(group), and_(said, product_agrees(free_of)))
+        )
+    return or_(
+        and_(*by_business, ~Producer.products.any()),
+        Producer.products.any(and_(*by_product)),
+    )
 
 
 def _business_tag_condition(group: Group) -> ColumnElement[bool] | None:

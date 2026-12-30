@@ -15,6 +15,7 @@ from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import parse_query
 from app.services.search_service import SearchFilters, search
 from app.services.spelling import correct_query
+from app.utils.clock import utc_now
 from conftest import make_category, make_producer
 
 
@@ -183,6 +184,38 @@ def test_the_shops_claim_does_not_cover_a_product_declared_to_contain_it(client,
     shop.products[0].allergens = ["gluten"]
     db.commit()
     assert _found(client, both) == set()
+
+
+@pytest.mark.parametrize("says_it", ["allergens", "may_contain", "description"])
+def test_a_shops_claim_needs_a_product_that_agrees(client, db, monkeypatch, says_it):
+    """One avoided thing: the shop says «ללא בוטנים», its only product does not."""
+    shop = _shop(db, "חנות אחת", "הכול ללא בוטנים", ["עוגה"])
+    assert _found(client, "בלי בוטנים") == {"חנות אחת"}
+    value = "מכיל: ביצים, בוטנים" if says_it == "description" else ["peanuts"]
+    setattr(shop.products[0], says_it, value)
+    db.commit()
+    assert _found(client, "בלי בוטנים") == set()
+    asked = SearchFilters(search_q="פבלובה בלי בוטנים")
+    monkeypatch.setattr(semantic_search, "rank", lambda db, text: [(shop.id, 0.9)])
+    assert search(db, asked)[0] == []
+    monkeypatch.setattr(semantic_search, "rank", lambda db, text: [])
+    monkeypatch.setattr(llm_query_fallback, "phrases_for", lambda q: ("עוגה",))
+    assert search(db, asked)[0] == []
+
+    # A second product that agrees: the shop has something to offer again.
+    fine = Product(id=uuid.uuid4(), producer_id=shop.id, name="עוגיות")
+    db.add(fine)
+    db.commit()
+    assert _found(client, "בלי בוטנים") == {"חנות אחת"}
+    # Hidden from the page, it is nothing to offer.
+    fine.hidden_by_admin_at = utc_now()
+    db.commit()
+    assert _found(client, "בלי בוטנים") == set()
+
+
+def test_a_shop_with_no_products_is_taken_at_its_word(client, db):
+    _shop(db, "בלי תפריט", "הכול ללא בוטנים")
+    assert _found(client, "בלי בוטנים") == {"בלי תפריט"}
 
 
 def test_the_looser_answer_also_needs_one_product(db, monkeypatch):
