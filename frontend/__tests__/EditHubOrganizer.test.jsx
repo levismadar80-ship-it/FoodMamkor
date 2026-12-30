@@ -185,6 +185,7 @@ describe("edit page — the first read failed", () => {
     expect(await screen.findByTestId("edit-load-error")).toHaveTextContent(
       he.dashboard.producer.section_errors.profile,
     );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(he.dashboard.producer.edit_accordion.hub_title);
     fails = false;
     fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.section_errors.retry_cta }));
     await waitFor(() => expect(screen.queryByTestId("edit-load-error")).toBeNull());
