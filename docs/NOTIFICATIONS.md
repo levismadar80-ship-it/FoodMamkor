@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-111 send sites · 108 on a single channel.
+112 send sites · 109 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `_send_to_each` | push | לקוחה |
+| `routers/alerts.py` | `_push_alert` | push | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
@@ -127,5 +127,6 @@
 | `services/staff_emails.py` | `send_staff_invite_email` | מייל | בית עסק / מנהלת |
 | `services/submission_confirmation.py` | `send_submission_confirmation` | מייל | בעלת העסק |
 | `services/weekly_owner_summary.py` | `send_weekly_summaries` | מייל | בעלת העסק |
+| `services/whatsapp_template_alerts.py` | `on_change` | מייל | בלי שורת עסק |
 
 <!-- END GENERATED -->

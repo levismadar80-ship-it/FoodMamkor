@@ -142,7 +142,7 @@ def test_once_live_a_delivery_still_gets_v2(db, monkeypatch):
     assert isinstance(template, wt.ProductOrderTomorrowV2)
 
 
-def _meta_refuses_v3(monkeypatch, status):
+def _meta_refuses_v3(monkeypatch, status, code=None):
     """Meta answers `status` to v3 (still in review, or rejected) and accepts v2."""
     sent = []
 
@@ -150,7 +150,7 @@ def _meta_refuses_v3(monkeypatch, status):
         sent.append(template)
         if isinstance(template, wt.ProductOrderTomorrowV3):
             return whatsapp.WhatsAppSendResult(
-                outcome="failed", ok=False, http_status=status
+                outcome="failed", ok=False, http_status=status, error_code=code
             )
         return whatsapp.WhatsAppSendResult(outcome="accepted", ok=True, http_status=200)
 
@@ -177,12 +177,15 @@ def test_a_v3_meta_has_not_approved_falls_back_to_v2_at_once(db, monkeypatch):
     assert outcome_of(db, row) == ("sent", None, 0)
 
 
-@pytest.mark.parametrize("status", [503, 429])
-def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch, status):
-    # 503 = Meta down, 429 = rate limit: both pass, so v3 is tried again later.
+@pytest.mark.parametrize(
+    ("status", "code"), [(503, None), (429, None), (400, 131056), (400, 130429)]
+)
+def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch, status, code):
+    # 503 = Meta down, 429 or a 400 with these codes = too many messages: all
+    # pass, so v3 is tried again later.
     monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
     monkeypatch.setattr(outbox, "PICKUP_CANT_LIVE", False)
-    sent = _meta_refuses_v3(monkeypatch, status)
+    sent = _meta_refuses_v3(monkeypatch, status, code)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")
     outbox.dispatch_due(db)

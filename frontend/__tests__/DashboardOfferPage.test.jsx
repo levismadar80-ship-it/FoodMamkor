@@ -16,7 +16,7 @@ const { AUTH, ROUTER, state } = vi.hoisted(() => ({
   ROUTER: { push: () => {}, replace: () => {} },
   state: { kind: "producer", profileFails: false },
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH, useOptionalAuth: () => null }));
 vi.mock("next-intl", () => {
   const cache = new Map();
   const make = (ns) => {
