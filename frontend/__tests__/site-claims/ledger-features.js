@@ -135,12 +135,13 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.posts.tip": {
-    sha: "aa41c15884cd",
+    sha: "a571778ccfcd",
     claims: [
       { says: "a post from an approved business alerts its followers", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
       { says: "the post is on the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
       { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
       { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
+      { says: "a person is told about updates at most once a week", check: "pytest:tests/test_meh4467_updates_reach.py::test_an_update_goes_to_a_person_once_a_week" },
     ],
   },
   "business_features.groups.page.card_title": {

@@ -660,12 +660,13 @@ function sendLabel(quote, t, manual) {
  * @param {{ text: string }} props */
 function SendLabel({ text }) {
   const [words, sum] = text.split(" · ");
-  if (!sum) return text;
+  // A layer of its own: without it Safari on an iPhone kept the old drawing when
+  // the sum arrived, and the button read «חת הבקשה 5!» (MEH-4467).
   return (
-    <span className="flex flex-wrap items-center justify-center gap-x-3">
+    <span className="flex flex-wrap items-center justify-center gap-x-3 will-change-transform" data-testid="order-sheet-send-label">
       <span>{words}</span>
-      <span className="sr-only"> · </span>
-      <span className="whitespace-nowrap">{sum}</span>
+      {sum && <span className="sr-only"> · </span>}
+      {sum && <span className="whitespace-nowrap">{sum}</span>}
     </span>
   );
 }

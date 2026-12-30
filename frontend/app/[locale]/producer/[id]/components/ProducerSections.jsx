@@ -94,6 +94,28 @@ import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
 
+// Sapir 29/12: a row's photo, in px so 200% text does not grow it. Wider where
+// products can be ordered: − n + is 112px and lies on it with 4px around.
+// In a very narrow row (200% text on a phone) it shrinks and the control drops
+// under the row, photo or not.
+const ROW_PHOTO = { px: 96, box: "size-[96px]" };
+const ROW_PHOTO_ORDER = { px: 120, box: "size-[120px] [@container_order-row_(max-width:14rem)]:size-[80px]" };
+const CONTROL_NARROW = "[@container_order-row_(max-width:14rem)]:static [@container_order-row_(max-width:14rem)]:translate-y-0 [@container_order-row_(max-width:14rem)]:w-fit [@container_order-row_(max-width:14rem)]:pb-2";
+const CONTROL_BESIDE = `absolute end-0 top-1/2 -translate-y-1/2 ${CONTROL_NARROW}`;
+const CONTROL_ON_PHOTO = `pointer-events-none ${CONTROL_BESIDE} size-[120px] [@container_order-row_(max-width:14rem)]:h-auto [@container_order-row_(max-width:14rem)]:px-0 p-1 flex items-end justify-end`;
+
+/** The photo box of a row, or null when it has no photo or the photo failed. */
+function rowPhoto(product, failedPhotos, canOrder) {
+  if (!product.image_url || failedPhotos.includes(product.image_url)) return null;
+  return canOrder ? ROW_PHOTO_ORDER : ROW_PHOTO;
+}
+
+/** How a row's button is laid out: with the order control beside its text, over its photo, or alone. */
+function rowLayoutClass({ orderable, photo, desktopOnly }) {
+  if (orderable) return photo ? "grow flex" : "grow flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0";
+  return desktopOnly ? "hidden md:flex" : "flex";
+}
+
 const SIGNATURE_SHELL_CLASS =
   "mb-5 flex flex-wrap items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
 
@@ -201,6 +223,8 @@ export default function ProducerSections({
   const [openIndex, setOpenIndex] = useState(null);
   // MEH-3021: whether a long product list is expanded past its first rows.
   const [showAllProducts, setShowAllProducts] = useState(false);
+  // Photos that did not load: their rows look like a product without one.
+  const [failedPhotos, setFailedPhotos] = useState(/** @type {string[]} */ ([]));
   // MEH-3055: the visitor's group filter — null = «הכל».
   const [activeGroup, setActiveGroup] = useState(null);
   // MEH-4572: the visitor's product search ("" = none).
@@ -535,8 +559,8 @@ export default function ProducerSections({
           )}
 
           {/* MEH-1168 P2: compact product ROWS (approved 1b anatomy), replacing
-              the giant image-first cards. Each row = a square thumbnail at the
-              inline-start + name/price beside it, ~96px tall, hairline-separated.
+              the giant image-first cards. Each row = name/price, and a square photo at
+              the inline end when there is one (29/12), hairline-separated.
               Desktop lays the rows out in two columns (fixes the old 2+1
               asymmetric card grid). Prices via formatPriceRange (MEH-1140) with
               dir="ltr" bidi isolation (regression baseline:
@@ -602,6 +626,10 @@ export default function ProducerSections({
                 // undefined when this business takes no orders or did not open
                 // this product for ordering. Only then does the row get «הוספה».
                 const orderable = orderCart?.byId.get(String(product.id));
+                // Sapir 29/12: the photo stands at the row's inline end and only
+                // where there is one, so the names share one line and no letter
+                // square fills the gap. «+» then lies on it, as in the photo grid.
+                const photo = rowPhoto(product, failedPhotos, producer.takes_site_orders || orderCart?.byId.size);
                 const row = (
                   // MEH-1901: the row is the trigger for the product sheet, so
                   // it is a real <button> (keyboard + AT reachable), not a div
@@ -615,12 +643,8 @@ export default function ProducerSections({
                     type="button"
                     onClick={() => openSheetFor(product)}
                     data-testid="product-row"
-                    className={`${orderable ? "flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
+                    className={`${rowLayoutClass({ orderable, photo, desktopOnly })} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
                   >
-                    {/* Cloudinary 1:1 square when a photo exists; otherwise the
-                        canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
-                        package icon. MEH-4002: shared with the order sheet. */}
-                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
                       <MostOrderedMark show={isMostOrdered(mostOrdered, product.id, orderable)} />
@@ -664,9 +688,11 @@ export default function ProducerSections({
                         </p>
                       )}
                     </div>
+                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative onFail={() => setFailedPhotos((urls) => [...urls, product.image_url])} />}
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
-                        A row with «הוספה» drops it: the control sits there. */}
-                    {!orderable && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
+                        Only in a list with no photo at all and no «הוספה»: beside
+                        photos it would stand in their column. */}
+                    {!orderable && !anyPhoto && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
                   </Pressable>
                 );
                 if (!orderable) return row;
@@ -675,16 +701,19 @@ export default function ProducerSections({
                 // control inside a <button> cannot be reached. With enlarged
                 // text the two do not fit side by side: it goes under the row.
                 return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative [container:order-row/inline-size]`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
+                  <div key={product.id} className={`${desktopOnly ? "hidden md:flex" : "flex"} flex-col relative [container:order-row/inline-size]`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
                     {row}
-                    <div className="absolute end-0 top-1/2 -translate-y-1/2 [@container_order-row_(max-width:14rem)]:static [@container_order-row_(max-width:14rem)]:translate-y-0 [@container_order-row_(max-width:14rem)]:w-fit [@container_order-row_(max-width:14rem)]:pb-2">
-                      <RowOrderControl
-                        orderable={orderable}
-                        picks={orderCart.picks}
-                        onChange={orderCart.change}
-                        onChoose={() => openSheetFor(product)}
-                        producerId={producer.id}
-                      />
+                    <div className={photo ? CONTROL_ON_PHOTO : CONTROL_BESIDE}>
+                      <div className="pointer-events-auto max-w-full">
+                        <RowOrderControl
+                          orderable={orderable}
+                          picks={orderCart.picks}
+                          onChange={orderCart.change}
+                          onChoose={() => openSheetFor(product)}
+                          producerId={producer.id}
+                          onPhoto={Boolean(photo)}
+                        />
+                      </div>
                     </div>
                   </div>
                 );
