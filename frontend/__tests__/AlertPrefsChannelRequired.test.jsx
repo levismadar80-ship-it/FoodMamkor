@@ -16,6 +16,7 @@ const CHANNEL_REQUIRED =
   "כדי לקבל עדכונים, צריך לבחור לפחות דרך אחת: וואטסאפ או התראות בדפדפן.";
 
 vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => null,
   useAuth: () => ({ user: { id: "u1", phone: "0501234567" }, updateProfile: vi.fn() }),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn() } }));
