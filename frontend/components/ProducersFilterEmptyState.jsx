@@ -88,11 +88,12 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       {/* Sapir 30/12, by what helps her most. The filled one always leads to
           businesses (it clears the search and the filters). The assistant is
           outlined: it may help, and its own button is on every page. Without a
-          search the state is about filters, so clearing them is the one button. */}
+          search it is the one button. It says what she gets, not what is erased
+          (Sapir 30/12, on every empty screen). */}
       <div className="mx-auto flex max-w-sm flex-col gap-2 sm:max-w-none sm:flex-row sm:justify-center">
         <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg"
           variant="primary" className={searchQ ? "" : "self-center"}>
-          {searchQ ? t("title.all") : t("filters.clear_all")}
+          {t("title.all")}
         </Button>
         {searchQ && (
           <Button type="button" variant="outlined" size="lg" aria-haspopup="dialog"

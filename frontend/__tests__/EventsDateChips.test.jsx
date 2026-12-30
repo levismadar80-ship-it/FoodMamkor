@@ -230,7 +230,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
-    await screen.findByText("events.list.no_results_cta");
+    await screen.findByText("search.offer_scope.all_events");
     expect(await when("when:today")).not.toBeNull(); // the way back is still there
     expect(isOn(await when("when:today"))).toBe(true);
   });

@@ -47,7 +47,7 @@ describe("MapPane empty overlay (MEH-2425)", () => {
     expect(screen.getByTestId("map-pane-filtered-empty")).toHaveTextContent("map.bottom_sheet.count_filtered_zero");
     expect(screen.queryByText("map.pane.empty.heading")).toBeNull();
     expect(screen.queryByText("map.pane.empty.cta")).toBeNull();
-    fireEvent.click(screen.getByText("map.bottom_sheet.reset_filters"));
+    fireEvent.click(screen.getByText("producers.title.all"));
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 

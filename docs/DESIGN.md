@@ -1066,6 +1066,9 @@ header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
+- **On an empty screen the button names what it shows** («כל בתי העסק»), not what
+  it erases («ניקוי הסינון»), and does show it all (Sapir 30/12/2026;
+  `FilterWordingParity.test.jsx`). Beside filters that are on, «ניקוי הכול» stays.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
   last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
   reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.

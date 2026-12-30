@@ -207,7 +207,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
-          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} kind="groups" testId="group-buys-search-empty"
+            onShowAll={() => { setSearchQuery(""); submitCity(""); }} />
         ) : (
           <>
           <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">

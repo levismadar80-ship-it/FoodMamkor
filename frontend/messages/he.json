@@ -1066,8 +1066,7 @@
       "empty_subtext": "נסו לשנות את הסינון, או גלו בתי עסק על המפה",
       "empty_heading_filters": "לא נמצאו בתי עסק שמתאימים לסינון",
       "empty_heading_category": "עדיין לא מצאנו בתי עסק בקטגוריה הזו",
-      "empty_subtext_category": "נסו קטגוריה אחרת, או נקו את הסינון כדי לראות את כל בתי העסק",
-      "clear_category_cta": "ניקוי הסינון",
+      "empty_subtext_category": "נסו קטגוריה אחרת",
       "explore_map": "גלו על המפה",
       "load_more": "{count, plural, one {עוד בית עסק אחד} two {עוד שני בתי עסק} other {עוד # בתי עסק}}",
       "all_businesses": "לכל בתי העסק ←",
@@ -1662,7 +1661,8 @@
           "sheet_cta": "שאלה בוואטסאפ",
           "sheet_secondary_wa": "או שאלו על המוצר בוואטסאפ",
           "sheet_wa_prefill": "היי, ראיתי את ״{name}״ בעמוד שלכם במהמקור ואשמח לשמוע פרטים",
-          "made_by": "מבית"
+          "made_by": "מבית",
+          "search_all": "כל המוצרים"
         },
         "recipes": {
           "cta": "המתכונים שלנו"
@@ -2733,8 +2733,7 @@
     "card_list": {
       "empty": {
         "heading": "לא נמצאו בתי עסק",
-        "body": "נסו להזיז את המפה או לשנות מסננים.",
-        "reset_filters": "ניקוי הסינון"
+        "body": "נסו להזיז את המפה או לשנות מסננים."
       }
     },
     "pane": {
@@ -2819,8 +2818,7 @@
       "count_area": "{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}",
       "city_zero": "אין עדיין בתי עסק ב{city}. הנה הקרובים:",
       "near_me_empty": "אין עדיין בתי עסק לידכם. הנה הקרובים:",
-      "count_filtered_zero": "אין תוצאות לסינון הזה",
-      "reset_filters": "ניקוי הסינון"
+      "count_filtered_zero": "אין תוצאות לסינון הזה"
     },
     "chip_scroll": {
       "category_aria": "סינון לפי קטגוריה",
@@ -5315,7 +5313,6 @@
       },
       "no_events_in_city": "אין כרגע אירועים ב{city}",
       "no_experiences_in_city": "אין כרגע חוויות ב{city}",
-      "no_results_cta": "ניקוי הסינון",
       "free": "כניסה חופשית",
       "organizer_line": "מארגן: {name}",
       "tab_experiences_short": "חוויות",
@@ -6321,7 +6318,10 @@
       "site_wide": "חיפוש בכל האתר",
       "active_query": "חיפוש: {query}",
       "no_match": "לא נמצאו תוצאות עבור «{query}» עם הסינונים הנוכחיים.",
-      "clear": "ניקוי חיפוש"
+      "all_events": "כל האירועים",
+      "all_experiences": "כל החוויות",
+      "all_groups": "כל קבוצות הרכישה",
+      "all_bags": "כל הסלים"
     },
     "hero": {
       "submit_aria": "חפשו",

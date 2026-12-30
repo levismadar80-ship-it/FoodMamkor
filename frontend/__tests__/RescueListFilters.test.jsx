@@ -305,7 +305,7 @@ describe("RescueList filters", () => {
     const none = await screen.findByTestId("rescue-list-no-match");
     expect(none.textContent).toContain(f.no_match);
     expect(screen.getByTestId("header-filters-button")).toBeTruthy();
-    fireEvent.click(within(none).getByText(he.filters.sheet.clear));
+    fireEvent.click(within(none).getByText(he.search.offer_scope.all_bags));
     await screen.findByText("עסק 2");
   });
 });

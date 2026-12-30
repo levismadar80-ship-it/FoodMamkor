@@ -388,7 +388,7 @@ export default function MapBottomSheet({
               data-testid="sheet-reset-filters"
               className="inline-flex items-center min-h-touch -my-2.5 shrink-0 text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
-              {t("reset_filters")}
+              {tRoot("producers.title.all")}
             </Pressable>
           </div>
         ) : (

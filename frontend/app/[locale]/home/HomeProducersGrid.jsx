@@ -97,6 +97,16 @@ function deliveryDaysForCity(producer, city) {
   return days.sort((a, b) => DELIVERY_DAYS.indexOf(a) - DELIVERY_DAYS.indexOf(b));
 }
 
+/** The empty grid's button names what it shows, not what it erases (Sapir 30/12).
+ * @param {{ t: any, byCategory: boolean, onAllCategories: () => void, onAllDays: () => void }} props */
+function EmptyWayOut({ t, byCategory, onAllCategories, onAllDays }) {
+  return (
+    <Button type="button" variant="primary" size="lg" onClick={byCategory ? onAllCategories : onAllDays}>
+      {t(byCategory ? "producers.filters.category_all" : "home.producers.day_empty_clear_cta")}
+    </Button>
+  );
+}
+
 /**
  * Producers grid section — heading + map link,
  * sticky filter bar (categories since MEH-3080), "showing X of Y" counter,
@@ -769,13 +779,7 @@ export function HomeProducersGrid({
                 {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
               </p>}
               {filters.category.length || filters.available_on ? (
-                <Button
-                  type="button"
-                  onClick={filters.category.length ? onClearCategory : () => onWhen("")}
-                  variant="primary" size="lg"
-                >
-                  {t("home.producers.clear_category_cta")}
-                </Button>
+                <EmptyWayOut t={t} byCategory={filters.category.length > 0} onAllCategories={onClearCategory} onAllDays={() => onWhen("")} />
               ) : (
                 <Link
                   href={geoActive ? "/map" : scopedMapHref}

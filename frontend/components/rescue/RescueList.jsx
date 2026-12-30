@@ -134,6 +134,13 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     load(next, { lat: latRef.current, lng: lngRef.current }, true);
   };
 
+  // «כל הסלים» from an empty screen: the search, the filters and the town go.
+  const showAll = () => {
+    setFilters(new Set());
+    if (committedCity) commitCity("");
+    else setSearchQuery("");
+  };
+
   // The full page filters; the home module (`limit`) shows a plain slice.
   const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
   const withFilters = !limit && offers && offers.length > 1;
@@ -339,10 +346,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
         searchQuery
-          ? <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="rescue-list-no-match" />
+          ? <OfferSearchNoMatch query={searchQuery} kind="bags" onShowAll={showAll} testId="rescue-list-no-match" />
           : <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
               <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
-              <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>{tSheet("clear")}</Button>
+              <Button variant="outlined" size="sm" onClick={showAll}>{tSearch("all_bags")}</Button>
             </div>
       )}
 
