@@ -9760,6 +9760,7 @@
         "preview_label": "Our suggestion. You can edit it before using it.",
         "use": "Use this",
         "cancel": "Cancel",
+        "choose": "Choose one of the two to go on.",
         "no_name": "Write a few words first.",
         "failed": "We couldn't suggest wording this time. You can write it yourself.",
         "limit": "You've reached the number of suggestions for now. Try again later."

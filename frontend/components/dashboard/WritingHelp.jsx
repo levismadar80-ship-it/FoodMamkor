@@ -26,9 +26,11 @@ import AiTextSuggest from "@/components/AiTextSuggest";
  *   onUse: (text: string) => void,
  *   fieldId: string,
  *   maxLength: number,
- * }} props  fieldId: the field the wording lands in; it takes the focus back
+ *   onOpenChange: (open: boolean) => void,
+ * }} props  fieldId: the field the wording lands in; it takes the focus back.
+ *   onOpenChange: a preview is waiting, so the form holds its own save
  */
-export default function WritingHelp({ kind, text, question = "", onUse, fieldId, maxLength }) {
+export default function WritingHelp({ kind, text, question = "", onUse, fieldId, maxLength, onOpenChange }) {
   const t = useTranslations("dashboard.producer.writing_help");
   return (
     <AiTextSuggest
@@ -37,6 +39,8 @@ export default function WritingHelp({ kind, text, question = "", onUse, fieldId,
       idPrefix={fieldId}
       maxLength={maxLength}
       focusAfterUse={fieldId}
+      source={text}
+      onOpenChange={onOpenChange}
       ready={() => text.trim() !== ""}
       request={async () => {
         const r = await api.post("/producers/me/writing-help", {

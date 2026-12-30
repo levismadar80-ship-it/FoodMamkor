@@ -35,7 +35,12 @@ const TOO_MANY = 429;
  *   testId: string,
  *   maxLength?: number,
  *   focusAfterUse?: string,
- * }} props
+ *   source?: string,
+ *   onOpenChange?: (open: boolean) => void,
+ * }} props  source: the field's own words. When they change after the press, the
+ *   suggestion is about an older text and goes away, so it never lands on top
+ *   of newer words. onOpenChange: the form holds its save while a preview
+ *   waits for a choice, and the preview says so (`t("choose")`)
  */
 export default function AiTextSuggest({
   t,
@@ -46,6 +51,8 @@ export default function AiTextSuggest({
   testId,
   maxLength = 2000,
   focusAfterUse,
+  source,
+  onOpenChange,
 }) {
   const [phase, setPhase] = useState(/** @type {"idle"|"loading"|"preview"|"failed"|"limit"|"no_name"} */ ("idle"));
   const [text, setText] = useState("");
@@ -53,6 +60,20 @@ export default function AiTextSuggest({
   const previewId = `${idPrefix}-suggested`;
   const ctaId = `${idPrefix}-suggest-cta`;
   const hintId = `${idPrefix}-suggest-hint`;
+  const latest = useRef(source);
+  const [askedFor, setAskedFor] = useState(source);
+  useEffect(() => {
+    latest.current = source;
+  }, [source]);
+  // Adjusted while rendering, not in an effect: no frame shows the stale preview.
+  if (phase === "preview" && source !== askedFor) setPhase("idle");
+
+  const open = phase === "preview";
+  useEffect(() => {
+    if (!open || !onOpenChange) return undefined;
+    onOpenChange(true);
+    return () => onOpenChange(false);
+  }, [open, onOpenChange]);
   // Where focus goes when the preview closes: the field the text landed in
   // after «שימוש» (when the caller names it), else back to the button.
   const returnFocus = useRef(/** @type {string|null} */ (null));
@@ -77,8 +98,13 @@ export default function AiTextSuggest({
       return;
     }
     setPhase("loading");
+    setAskedFor(source);
     try {
       const got = await request();
+      if (latest.current !== source) {
+        setPhase("idle");
+        return;
+      }
       if (typeof got !== "string" || !got) {
         setPhase("failed");
         return;
@@ -124,6 +150,7 @@ export default function AiTextSuggest({
             {t("cancel")}
           </Button>
         </ActionRow>
+        {onOpenChange && <p className="text-xs text-fg-muted">{t("choose")}</p>}
       </div>
     );
   }

@@ -136,6 +136,33 @@ def test_the_daily_cap_is_per_business_not_per_ip(client, db, monkeypatch):
         ("רק היום ב-15 ₪.", "יש חלות", None),
         # Marks that read as a machine's.
         ("יש חלות — חמות!", "חלות חמות", "יש חלות, חמות."),
+        # A range stays a range.
+        ("פתוח 9:00–14:00.", "פתוח 9:00-14:00", "פתוח 9:00-14:00."),
+        ("פתוח 9:00 – 14:00.", "פתוח 9 עד 14", "פתוח 9:00-14:00."),
+        ("ימים א׳–ה׳.", "ימים א׳-ה׳", "ימים א׳-ה׳."),
+        # An invented number in words goes too.
+        ("יש חלות. המחיר עשרים שקלים.", "יש חלות", "יש חלות."),
+        ("יש חלות. פותחים בשמונה בערב.", "יש חלות", "יש חלות."),
+        ("יש חלות. מוכן תוך שעתיים.", "יש חלות", "יש חלות."),
+        # The same number written another way is still hers.
+        ("יש שלושה סוגים.", "3 סוגים", "יש שלושה סוגים."),
+        ("יש שני סוגים.", "2 סוגים", "יש שני סוגים."),
+        ("יש 3 סוגים.", "שלושה סוגים", "יש 3 סוגים."),
+        ("פותחים ב-9.", "פותחים ב 9:00", "פותחים ב-9."),
+        ("פותחים בתשע וחצי.", "פותחים ב 9:30", "פותחים בתשע וחצי."),
+        ("המחיר 12.5 ₪.", "מחיר 12.50", "המחיר 12.5 ₪."),
+        ("טלפון 052-1234567.", "טלפון 0521234567", "טלפון 052-1234567."),
+        # The third of October is not the third of January.
+        ("מתחילים ב-3.1.", "מתחילים ב 3.10", None),
+        # A claim with an ending, and «בראשון» with no «יום».
+        ("יש עוגות. הן ביתיות.", "יש עוגות", "יש עוגות."),
+        ("יש עוגות. הכול בעבודת יד.", "יש עוגות", "יש עוגות."),
+        ("יש חלות. המשלוח חינמי.", "יש חלות", "יש חלות."),
+        ("יש חלות. מחכים לכם בראשון.", "יש חלות", "יש חלות."),
+        ("החנות בראשון לציון.", "חנות בראשלצ", "החנות בראשון לציון."),
+        # A word that only holds a claim inside it stays.
+        ("אפשר לבוא כשרוצים.", "לבוא מתי שרוצים", "אפשר לבוא כשרוצים."),
+        ("הכול מתנהל בטלפון.", "הכל בטלפון", "הכול מתנהל בטלפון."),
     ],
 )
 def test_clean(answer, draft, kept):
@@ -145,6 +172,13 @@ def test_clean(answer, draft, kept):
 def test_a_long_answer_ends_at_a_whole_sentence():
     text = writing_helper.clean("יש חלות. " * 50, "חלות", 40)
     assert text and len(text) <= 40 and text.endswith("חלות.")
+
+
+def test_an_answer_that_grew_by_a_mark_is_not_cut():
+    """A dash that becomes a comma and a space makes the text longer."""
+    assert writing_helper.clean("חלות—חמות—טריות.", "חלות חמות טריות", 300) == (
+        "חלות, חמות, טריות."
+    )
 
 
 def test_the_owner_text_cannot_close_its_tag(monkeypatch):

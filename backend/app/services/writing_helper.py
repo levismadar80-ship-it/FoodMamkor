@@ -11,9 +11,12 @@ Related:  services/description_writer.py and services/reply_writer.py (the
           same shape, and the lists of claims and promises used here).
 History:  MEH-4467 (creation; Sapir 30/12, «כפתור בתוך הטופס»)
 
-What code holds, whatever the model answers: no number or weekday she did not
-write, no number of hers left out, no claim (kosher, natural, gluten-free…) or
-offer (discount, gift…) she did not make, no link, and whole sentences only.
+What code holds, whatever the model answers: no number (in digits or in words)
+or weekday she did not write, no number of hers left out, none of the listed
+claims (kosher, homemade, gluten-free…) or offers (discount, gift…) she did not
+make, no link, and whole sentences only. «שני»/«אחת» standing alone are not
+read as numbers, and a claim in words no list has is hers to catch: she reads
+the text before she uses it.
 """
 
 from __future__ import annotations
@@ -70,18 +73,58 @@ adjectives, and none of אנו, הינו, על מנת, ללא ספק, שמחים
 
 _NUMBER = re.compile(r"\d+")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+# One value, two ways to write it: 9:00 and 9, 12.50 and 12.5, 25.00 and 25,
+# 0521234567 and 052-1234567. Not «3.10»: that can be the third of October.
+_ROUND_HOUR = re.compile(r"(?<![\d:])(\d{1,2}):00(?!\d)")
+_CENTS = re.compile(r"(?<=\d)\.(?:00|([2-9])0)(?![\d.])")
+_PHONE = re.compile(r"(?<!\d)(0\d{1,2})[- ]?(\d{3})[- ]?(\d{4})(?!\d)")
+# A range keeps its two ends: a long dash there is a hyphen, not a comma.
+_RANGE_DASH = re.compile(r"(?<=\d)\s*[–—]\s*(?=\d)|(?<=[\w'׳])–(?=\w)")
 _LINKS = ("http", "www.")
 # 0 = Sunday. «ראשון» and «שני» are also «first» and «two» («שני סוגי גבינה»),
 # so on those two days only «יום» in front makes it a day.
 _WEEKDAYS = range(7)
+# or an hour or the end of the phrase right after («מחכים לכם בשני.»).
 _FIRST_DAYS = {
-    0: re.compile(r"(?<![א-ת])[ובלהמ]{0,2}יום ראשון(?![א-ת])"),
-    1: re.compile(r"(?<![א-ת])[ובלהמ]{0,2}יום שני(?![א-ת])"),
+    day: re.compile(
+        rf"(?<![א-ת])(?:[ובלהמ]{{0,2}}יום {name}(?![א-ת])"
+        rf"|ו?(?:[בל]|עד ){name}(?=\s*(?:[.,!?;:]|$|בשעה|משעה|[במ]-?\d|עד |בבוקר|בערב|בצהר)))"
+    )
+    for day, name in ((0, "ראשון"), (1, "שני"))
 }
+# Beside the lists of the two sibling helpers: claims a rewrite adds by itself,
+# and plurals whose last letter changes.
+_MORE_TERMS = (
+    "ביתי", "תוצרת בית", "עבודת יד", "חינמי", "מתנות", "הנחות", "קופונים",
+)  # fmt: skip
+
+
+def _term(term: str) -> re.Pattern[str]:
+    """`term` as a word, with a prefix or an ending («והכשרות», «ביתיות»), and
+    not inside another word: «כשרוצים» is not «כשר», «מתנהל» not «מתנה»."""
+    return re.compile(
+        rf"(?<![א-ת])[ובלהמשכ]{{0,3}}{re.escape(ai_text._plain(term))}"
+        r"(?:ה|ת|ים|ות)?(?![א-ת])"
+    )
+
+
+_CLAIMS = tuple(_term(t) for t in _TERMS + _PROMISES + _MORE_TERMS)
 
 
 def _numbers(text: str) -> set[str]:
-    return {n.lstrip("0") or "0" for n in _NUMBER.findall(_THOUSANDS.sub("", text))}
+    text = _PHONE.sub(r"\1\2\3", _THOUSANDS.sub("", text))
+    text = _CENTS.sub(
+        lambda m: f".{m.group(1)}" if m.group(1) else "", _ROUND_HOUR.sub(r"\1", text)
+    )
+    return {n.lstrip("0") or "0" for n in _NUMBER.findall(text)}
+
+
+def _all_numbers(text: str, *, strict: bool) -> set[str]:
+    """The numbers in digits and in words, an hour («תשע וחצי») and a duration
+    («שעתיים») included. `strict`: «שני» and «אחת» alone are not numbers."""
+    return _numbers(digitize(text, strict=strict, clock=True)) | _numbers(
+        digitize(text, strict=strict)
+    )
 
 
 def _names_day(day: int, sentence: str) -> bool:
@@ -90,13 +133,17 @@ def _names_day(day: int, sentence: str) -> bool:
 
 
 def _invents(sentence: str, source: str) -> bool:
-    """A number or a weekday the owner did not write (in digits or in words)."""
-    known = _numbers(source) | _numbers(digitize(source, strict=True, clock=True))
-    if _numbers(sentence) - known:
+    """A number, a weekday, a claim, an offer or a link that is not hers."""
+    if _all_numbers(sentence, strict=True) - _all_numbers(source, strict=False):
         return True
-    return any(
+    if any(
         _names_day(day, sentence) and not day_named(day, source) for day in _WEEKDAYS
-    )
+    ):
+        return True
+    if any(link in sentence.lower() and link not in source.lower() for link in _LINKS):
+        return True
+    said, hers = ai_text._plain(sentence), ai_text._plain(source)
+    return any(c.search(said) and not c.search(hers) for c in _CLAIMS)
 
 
 def _fit(text: str, limit: int) -> str:
@@ -113,14 +160,12 @@ def _fit(text: str, limit: int) -> str:
 def clean(answer: str, source: str, limit: int) -> str | None:
     """The answer with every sentence the owner's words do not back dropped,
     or None when nothing is left or one of the owner's numbers is gone."""
-    terms = _TERMS + _PROMISES + _LINKS
-    backed = ai_text.drop_unbacked(_plain_marks(answer), source, terms, len(answer) + 1)
-    kept = " ".join(
-        s for s in ai_text.split_sentences(backed) if not _invents(s, source)
-    )
-    text = _fit(kept, limit)
+    text = _plain_marks(_RANGE_DASH.sub("-", answer.strip()))
+    kept = " ".join(s for s in ai_text.split_sentences(text) if not _invents(s, source))
+    text = _fit(kept.strip('"«» '), limit)
     # Her price or closing time is the one thing a rewrite may not lose.
-    if not text or _numbers(source) - _numbers(text):
+    hers = _numbers(digitize(source, strict=True, clock=True))
+    if not text or hers - _all_numbers(text, strict=False):
         return None
     return text
 

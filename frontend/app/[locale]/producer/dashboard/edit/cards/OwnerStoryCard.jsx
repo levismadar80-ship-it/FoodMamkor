@@ -64,6 +64,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [year, setYear] = useState(profile.established_year ?? "");
   const [savedYear, setSavedYear] = useState(profile.established_year ?? "");
   const [photoUrl, setPhotoUrl] = useState(profile.owner_photo_url || "");
+  const [choosing, setChoosing] = useState(false); // a suggestion waits for a choice
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // Back to «שמירה» after 3 seconds, as on the other cards.
@@ -213,7 +214,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           id={bioId}
           placeholder={t("bio_placeholder")}
           className="resize-none h-24"
-          dir="auto"
+          dir={bio ? "auto" : undefined}
           maxLength={OWNER_BIO_MAX}
           data-testid="owner-bio-input"
         />
@@ -228,6 +229,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           text={bio}
           fieldId={bioId}
           maxLength={OWNER_BIO_MAX}
+          onOpenChange={setChoosing}
           onUse={(text) => {
             setBio(text);
             setSaved(false);
@@ -236,7 +238,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty || choosing} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

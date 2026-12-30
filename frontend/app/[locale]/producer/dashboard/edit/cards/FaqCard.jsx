@@ -83,6 +83,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
   const startQuestion = faq?.question ?? (topic ? t(`topic_questions.${topic}`) : "");
   const [question, setQuestion] = useState(site?.question ?? startQuestion);
   const [answer, setAnswer] = useState(faq?.answer ?? site?.answer ?? "");
+  const [choosing, setChoosing] = useState(false); // a suggestion waits for a choice
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
@@ -90,9 +91,10 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
 
   const dirty = question !== startQuestion || answer !== (faq?.answer ?? "");
   useEffect(() => {
-    onDirty(dirty);
+    // An edited suggestion is unsaved text too.
+    onDirty(dirty || choosing);
     return () => onDirty(false);
-  }, [dirty, onDirty]);
+  }, [dirty, choosing, onDirty]);
 
   // Opened by a tap: the cursor lands where she is about to write. Not on the
   // first form of an empty list, which is there without a tap.
@@ -101,7 +103,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
     if (focusOnOpen && field instanceof HTMLElement) field.focus();
   }, [focusOnOpen, topic, site]);
 
-  const ready = question.trim() !== "" && answer.trim() !== "" && dirty;
+  const ready = question.trim() !== "" && answer.trim() !== "" && dirty && !choosing;
 
   const save = async (/** @type {import("react").FormEvent} */ e) => {
     e.preventDefault();
@@ -144,7 +146,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
           helperText={tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
           data-testid="faq-answer"
         />
-      <WritingHelp kind="faq" text={answer} question={question} fieldId={answerId} maxLength={SHARED.faq_answer_max} onUse={setAnswer} />
+      <WritingHelp kind="faq" text={answer} question={question} fieldId={answerId} maxLength={SHARED.faq_answer_max} onUse={setAnswer} onOpenChange={setChoosing} />
       {site?.shortened && (
         <InlineMessage tone="info" size="xs" data-testid="faq-site-shortened">{t("from_site_shortened")}</InlineMessage>
       )}

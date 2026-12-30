@@ -86,14 +86,47 @@ describe("«הצעת ניסוח»: what differs between the places (MEH-4467)", 
     expect(asked()[0][1]).toEqual({ kind: "faq", text: "כן", question: "יש משלוחים?" });
   });
 
-  it("publishing with a suggestion still open closes it", async () => {
-    const field = await mount("update");
+});
+
+const SAVE = { update: "posts-publish", faq: "faq-save" };
+const saveOf = (kind) =>
+  kind === "story"
+    ? screen.getByRole("button", { name: he.dashboard.producer.owner_story.save_cta })
+    : screen.getByTestId(SAVE[kind]);
+
+describe.each(Object.keys(PLACES))("«הצעת ניסוח» and newer words: %s (MEH-4467)", (kind) => {
+  async function open() {
+    const field = await mount(kind);
+    if (kind === "faq") fireEvent.change(screen.getByTestId("faq-question"), { target: { value: "מתי?" } });
     fireEvent.change(field, { target: { value: "חלות" } });
+    return field;
+  }
+
+  it("the save waits while a suggestion waits for a choice", async () => {
+    await open();
+    expect(saveOf(kind)).toBeEnabled();
     press();
     await screen.findByLabelText(W.preview_label);
-    api.post.mockResolvedValueOnce({ data: { id: "9", body: "חלות", created_at: "2026-12-30T10:00:00", expires_at: "2027-01-29T10:00:00" } });
-    fireEvent.click(screen.getByTestId("posts-publish"));
-    await screen.findByTestId("posts-published");
+    expect(saveOf(kind)).toBeDisabled();
+    expect(screen.getByText(W.choose)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: W.cancel }));
+    expect(saveOf(kind)).toBeEnabled();
+  });
+
+  it("words typed after the press are never replaced", async () => {
+    const field = await open();
+    let answer;
+    api.post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    press();
+    fireEvent.change(field, { target: { value: "חלות ולחם" } });
+    answer({ data: { text: "יש חלות." } });
+    await waitFor(() => expect(screen.queryByText(W.loading)).toBeNull());
     expect(screen.queryByLabelText(W.preview_label)).toBeNull();
+
+    press();
+    await screen.findByLabelText(W.preview_label);
+    fireEvent.change(field, { target: { value: "חלות ולחם שיפון" } });
+    expect(screen.queryByLabelText(W.preview_label)).toBeNull();
+    expect(field).toHaveValue("חלות ולחם שיפון");
   });
 });

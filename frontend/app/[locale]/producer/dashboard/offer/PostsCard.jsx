@@ -79,6 +79,8 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   const [body, setBody] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [days, setDays] = useState(DEFAULT_DAYS);
+  // A suggestion waiting for a choice: publishing now would send the old words.
+  const [choosing, setChoosing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(false);
   const [error, setError] = useState("");
@@ -206,6 +208,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               text={body}
               fieldId={bodyId}
               maxLength={POST_MAX_CHARS}
+              onOpenChange={setChoosing}
               onUse={(text) => {
                 setBody(text);
                 setPublished(false);
@@ -286,7 +289,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               size="sm"
               onClick={publish}
               loading={publishing}
-              disabled={!length || tooLong || uploading}
+              disabled={!length || tooLong || uploading || choosing}
               data-testid="posts-publish"
             >
               {t("publish_cta")}
