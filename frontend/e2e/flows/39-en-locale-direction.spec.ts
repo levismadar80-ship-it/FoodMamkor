@@ -91,3 +91,39 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
     expect(bidi.clamped).not.toBe("plaintext");
   });
 });
+
+// MEH-4467: the hint of a field typed left to right follows its own language.
+// A hint has no box of its own in the DOM, so its side is read off a picture. Firefox (not run here) ignores the rule.
+
+for (const [path, side] of [["/forgot-password", "right"], ["/en/forgot-password", "left"]] as const) {
+  test(`${path}: the hint in the empty email field sits on the ${side}`, async ({ page }) => {
+    await page.goto(path);
+    const field = page.getByTestId("forgot-email");
+    await expect(field).toBeVisible();
+    // What is typed stays left to right in both languages.
+    await expect(field).toHaveCSS("direction", "ltr");
+    const png = (await field.screenshot()).toString("base64");
+    const ink = await page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      // A strip through the middle, away from the border and its corners.
+      const edge = Math.round(img.width * 0.02);
+      const { data: px, width } = ctx.getImageData(edge, Math.round(img.height * 0.25), img.width - 2 * edge, Math.round(img.height * 0.5));
+      const count = { left: 0, right: 0 };
+      for (let i = 0; i < px.length; i += 4) {
+        const x = (i / 4) % width;
+        if (px[i] + px[i + 1] + px[i + 2] < 540) count[x < width / 2 ? "left" : "right"] += 1;
+      }
+      return count;
+    }, png);
+    const other = side === "right" ? "left" : "right";
+    expect(ink[side], `no hint drawn on the ${side}`).toBeGreaterThan(20);
+    expect(ink[side], `the hint sits on the ${other}`).toBeGreaterThan(ink[other] * 2);
+  });
+}
