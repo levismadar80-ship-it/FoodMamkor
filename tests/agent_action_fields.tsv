@@ -26,6 +26,7 @@ POST /producers/me/locations	is_primary	as: make_primary
 POST /producers/me/locations	lat	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 POST /producers/me/locations	lng	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 POST /producers/me/locations	location_precision	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/posts	publish_at	no: an update for a later time is set, seen and cancelled in the dashboard; the tool publishes now, after her yes in the chat
 POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
 POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
 POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
