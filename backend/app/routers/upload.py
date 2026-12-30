@@ -16,6 +16,7 @@ import logging
 import uuid
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
@@ -34,8 +35,14 @@ from app.rate_limit import get_real_client_ip, limiter
 from app.services import day_cap  # MEH-4900
 from app.services.human_check import require_human  # MEH-4467
 from app.services.image_ownership import owner_key  # MEH-3247
+from app.services import business_photos  # MEH-4225
 from app.services import people_photos  # MEH-4837
-from app.services.image_mirror import r2_configured, schedule_mirror  # MEH-4190
+from app.services.image_mirror import (  # MEH-4190
+    DOWNLOAD_TIMEOUT_S,
+    r2_configured,
+    schedule_mirror,
+    source_url,
+)
 from app.utils.db_worker import run_db_worker_for_session
 
 log = logging.getLogger("app.upload")
@@ -186,14 +193,23 @@ async def upload_image(
 
 
 def store_in_own_folder(source: bytes | str, user: Any) -> str:
-    """Store an image in the uploader's own Cloudinary folder and return its
-    URL. `source` is validated bytes, or an https link that Cloudinary
-    fetches itself (the admin MCP's pictures by link,
+    """Store an image in the uploader's own folder and return its URL.
+
+    MEH-4225: in our own bucket (business_photos.py). What only Cloudinary can
+    open for us, a link or a HEIC, passes through it. Any failure leaves the
+    photo at Cloudinary, as before. `source` is validated bytes, or an https
+    link that Cloudinary fetches itself (the admin MCP's pictures by link,
     services/mcp_admin_draft_sections.py): this server never opens the link.
     Raises whatever the Cloudinary client raises; each caller words it."""
     import cloudinary
     import cloudinary.uploader
 
+    ours = r2_configured()
+    through = isinstance(source, str) or _sniff_image_type(source[:32]) == "heic"
+    if ours and not isinstance(source, str) and not through:
+        kept = business_photos.try_keep(source, owner_key(user.id))
+        if kept:
+            return kept
     configure_cloudinary()
     # SECURITY FIX #6: use a UUID public_id (not file.filename), and
     # resource_type="image" which makes Cloudinary reject non-images
@@ -206,11 +222,39 @@ def store_in_own_folder(source: bytes | str, user: Any) -> str:
         folder=f"mehamakor/u/{owner_key(user.id)}",
         public_id=uuid.uuid4().hex,
         resource_type="image",
-        transformation=[{"width": 1200, "crop": "limit"}],
+        transformation=[{"width": 2000 if ours and through else 1200, "crop": "limit"}],
     )
     url = str(result["secure_url"])
+    if ours and through:
+        kept = _take_over(url, str(result["public_id"]), owner_key(user.id))
+        if kept:
+            return kept
     schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
     return url
+
+
+def _take_over(url: str, public_id: str, owner: str) -> str | None:
+    """MEH-4225: move a photo that just passed through Cloudinary into our own
+    bucket, and delete it there. None = it stays at Cloudinary."""
+    import cloudinary.uploader
+
+    try:
+        got = httpx.get(source_url(url), timeout=DOWNLOAD_TIMEOUT_S)
+        got.raise_for_status()
+    except Exception as exc:
+        log.error("photo not read back from Cloudinary: %s", type(exc).__name__)
+        return None
+    kept = business_photos.try_keep(got.content, owner)
+    if kept:
+        # Uploaded a moment ago under a random name: no row can hold it, so it
+        # is deleted directly, on staging too (destroy_image refuses there).
+        try:
+            cloudinary.uploader.destroy(
+                public_id, timeout=CLOUDINARY_TIMEOUT_S, resource_type="image"
+            )
+        except Exception as exc:
+            log.error("%s left at Cloudinary: %s", public_id, type(exc).__name__)
+    return kept
 
 
 async def _upload_to_own_folder(contents: bytes, user: User) -> str:
