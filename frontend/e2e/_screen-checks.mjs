@@ -315,7 +315,10 @@ export async function runLayoutChecks(page, viewportName) {
     });
     const main = document.querySelector("main");
     if (main && bars.length) {
-      const mr = main.getBoundingClientRect();
+      const seen = main.getBoundingClientRect();
+      // Where the page starts with no scroll: a shot taken 34px down the page is
+      // not a header that hides 34px of it (30/12/2026, MEH-4467).
+      const mr = { top: seen.top + window.scrollY, bottom: seen.bottom };
       bars.forEach((bar) => {
         const br = bar.getBoundingClientRect();
         // Does the bar's band vertically intersect main's content band, AND
