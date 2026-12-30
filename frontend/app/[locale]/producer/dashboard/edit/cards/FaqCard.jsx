@@ -168,7 +168,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
  * One saved question: its text, and edit / delete, which asks once.
  *
  * `locked`: another form here holds unsaved text, and opening this one would
- * close it and lose what she wrote. `action`: a button before «עריכה», in its row.
+ * close it and lose what she wrote. `action`: a button after «מחיקה», so both links stay in line in every row.
  *
  * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, action?: import("react").ReactNode, children?: import("react").ReactNode }} props
  */
@@ -219,7 +219,6 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children =
         </ActionRow>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4">
-          {action}
           <Pressable
             tapArea
             onClick={onEdit}
@@ -241,6 +240,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children =
           >
             {tEvents("action_delete")}
           </Pressable>
+          {action}
         </div>
       )}
     </div>

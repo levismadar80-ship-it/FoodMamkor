@@ -3,7 +3,7 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/FaqStale
- * Purpose:  «כן, עדיין נכונה» beside «עריכה», on an answer she has not gone over for half a
+ * Purpose:  «כן, עדיין נכונה» after «עריכה» and «מחיקה», on an answer she has not gone over for half a
  *           year. The question itself stands once over the list (FaqCard.jsx).
  *           Changing the answer is the row's own «עריכה».
  * Touches:  POST /producers/me/faqs/{id}/confirm (moves its date, not the text).
