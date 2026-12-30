@@ -118,6 +118,13 @@ async function touchField(label) {
 async function screen(name) {
   fs.writeFileSync(`${OUT}/${String(++shots).padStart(2, "0")}-${name}.png`, Buffer.from(await call("GET", `${S}/screenshot`), "base64"));
 }
+/** The whole screen, from the page's side. */
+async function whole(name) {
+  const web = await call("GET", `${S}/context`).catch(() => null);
+  if (!web) return look(name);
+  await call("POST", `${S}/context`, { name: "NATIVE_APP" });
+  try { await screen(name); } finally { await call("POST", `${S}/context`, { name: web }); }
+}
 /** Away with the keyboard, as the phone's own back key does. */
 async function closeKeyboard() {
   await js("document.activeElement?.blur()");
@@ -264,6 +271,11 @@ try {
     await type(at("order-sheet-code"), "246810");
     await pause(1_500);
     await look("before-send");
+    await touchField("קוד אימות");
+    await pause(2_000);
+    await whole("order-keyboard");
+    console.log("order, keyboard open:", await js(`const v = visualViewport; const r = (q) => { const x = document.querySelector(q)?.getBoundingClientRect(); return x && [Math.round(x.top), Math.round(x.bottom)]; };
+      return JSON.stringify({ inner: innerHeight, sight: v.height, off: v.offsetTop, send: r(arguments[0]), sheet: r(arguments[1]), field: document.activeElement.getBoundingClientRect().top })`, at("order-sheet-send"), at("order-sheet")));
     await watch();
     await finger(at("order-sheet-send")); // the keyboard is open
     const sent = "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)";
