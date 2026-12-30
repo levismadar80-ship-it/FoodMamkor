@@ -361,7 +361,7 @@ export default function MapBottomSheet({
           // list below is the full set, nearest-first from this town's
           // centroid, so the row says what happened and what follows.
           <div className="flex flex-wrap items-center justify-between gap-x-3 w-full">
-            <p className="text-sm font-medium text-accent" data-testid="sheet-city-zero">
+            <p className="text-sm font-medium text-text" data-testid="sheet-city-zero">
               {t("city_zero", { city: cityLabel(zeroCity) })}
             </p>
             <Link
@@ -379,7 +379,7 @@ export default function MapBottomSheet({
           // here" (Sapir 27/10); the peek row is the only line a phone shows,
           // so the cause and the way out both live on it.
           <div className="flex items-center justify-between gap-3 w-full">
-            <p className="text-sm font-medium text-accent" data-testid="sheet-filtered-zero">
+            <p className="text-sm font-medium text-text" data-testid="sheet-filtered-zero">
               {t("count_filtered_zero")}
             </p>
             <Pressable
@@ -393,7 +393,7 @@ export default function MapBottomSheet({
           </div>
         ) : (
           <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
-            <p className="text-sm font-medium text-accent numeric" data-testid="sheet-count">
+            <p className="text-sm font-medium text-text numeric" data-testid="sheet-count">
               {/* MEH-2639: "באזור" is a claim about a place. Without an origin
                   or a city there is no place it refers to, and the map is
                   showing the whole country. */}

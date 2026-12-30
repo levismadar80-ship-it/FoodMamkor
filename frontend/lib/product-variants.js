@@ -141,6 +141,21 @@ export function variantNamesLine(product) {
     .join(" · ");
 }
 
+// «6 יחידות» in the size's name is «6 יח'» in what the business wrote.
+const plainSize = (/** @type {string} */ text) => text.replace(/יחידות|יח['׳’]/g, "יח").trim();
+
+/**
+ * That line in a list whose row already shows the description: empty when the
+ * description opens with the same sizes, so they are not said twice.
+ * @param {any} product
+ */
+export function rowVariantNames(product) {
+  const names = variantsOf(product).map((/** @type {{ name: string }} */ v) => plainSize(v.name));
+  const said = plainSize(product.description ?? "");
+  const repeated = names.length > 0 && said.startsWith(names[0]) && names.every((name) => said.includes(name));
+  return repeated ? "" : variantNamesLine(product);
+}
+
 /**
  * How many units the cart holds of a product, or of one of its sizes, over
  * every line (MEH-4572: one size can sit on several lines with different

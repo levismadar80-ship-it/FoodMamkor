@@ -594,7 +594,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
+        <SendHint dayOnly={menu.time_mode === "day"} explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );

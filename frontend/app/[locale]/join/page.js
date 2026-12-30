@@ -20,6 +20,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
+import ClickToPlayVideo from "@/components/join/ClickToPlayVideo";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
@@ -100,16 +101,12 @@ function JoinVideo({ ariaLabel, sampleLabel, testId }) {
         {sampleLabel}
       </figcaption>
       <div className="aspect-[4/5] overflow-hidden rounded-md border border-border bg-border">
-        <video
-          className="h-full w-full object-cover"
+        <ClickToPlayVideo
           src={PRODUCT_SHOTS["clip-video-shop"].src}
           poster={PRODUCT_SHOTS["clip-video-shop"].poster}
           width={VIDEO_WIDTH}
           height={VIDEO_HEIGHT}
-          aria-label={ariaLabel}
-          controls
-          playsInline
-          preload="none"
+          ariaLabel={ariaLabel}
         />
       </div>
     </figure>

@@ -54,7 +54,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 const ProductSheet = dynamic(windowChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false, loading: WindowLoading });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
-import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
+import { rowVariantNames } from "@/lib/product-variants";  // MEH-3617
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
@@ -657,8 +657,8 @@ export default function ProducerSections({
                         <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
-                      {variantsOf(product).length > 0 && (
-                        <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
+                      {rowVariantNames(product) && (
+                        <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{rowVariantNames(product)}</p>
                       )}
                       {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
                       <ProductStampLine product={product} variant="row" />

@@ -130,11 +130,12 @@ export function OrderByLine({ slot, leadHours, closesAt }) {
  * Why the send button is grey, in the order she can fix it. Nothing when it
  * is enabled, in the owner's preview (its own label says why), or when a
  * message already explains it (no slots, a day conflict, a quote error).
- * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean, wrongAmount?: boolean, quoteFailed?: boolean }} props
+ * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, dayOnly?: boolean, needsPlace?: boolean, wrongAmount?: boolean, quoteFailed?: boolean }} props
+ *   dayOnly: the business takes a day and agrees the hour, so a day is missing.
  *   needsPlace: MEH-4191, two pickup points and none picked yet.
  *   quoteFailed: the price could not be read, so there is nothing to send yet.
  */
-export function SendHint({ explained, slot, quote, needsCity, needsPlace = false, wrongAmount = false, quoteFailed = false }) {
+export function SendHint({ explained, slot, quote, needsCity, dayOnly = false, needsPlace = false, wrongAmount = false, quoteFailed = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the city sits above the times
   // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
@@ -142,7 +143,7 @@ export function SendHint({ explained, slot, quote, needsCity, needsPlace = false
     [wrongAmount, "fix_amount"],
     [needsCity, "needs_city"],
     [needsPlace, "pick_place"],
-    [!slot, "pick_slot"],
+    [!slot, dayOnly ? "pick_day" : "pick_slot"],
     [quoteFailed, "needs_quote"],
     [!quote, "quote_pending"],
   ]);

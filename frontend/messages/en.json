@@ -1890,6 +1890,7 @@
         "phone_help": "For WhatsApp updates",
         "needs_city": "Enter a city to see the total.",
         "pick_slot": "Pick a time to send the request.",
+        "pick_day": "Pick a day to send the request.",
         "fix_amount": "To send, fix the amount in the list above.",
         "pick_place": "Pick a pickup point to send the request.",
         "quote_pending": "Working out the total…",
