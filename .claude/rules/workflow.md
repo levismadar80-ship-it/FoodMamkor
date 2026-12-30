@@ -165,7 +165,7 @@ The reviewer is rule 5a.
    still import and render.
 3. **One PR = one change.** Never bundle refactor + feature or docs + code.
 4. **Mobile evidence before merging UI changes.** CC designs, captures,
-   reads phone, tablet, desktop (sizes: rule 38; rule 23).
+   reads phone, tablet, desktop (390/768/1440; rules 23, 38).
    PR line `Screens:` (`three-screens-guard.sh`).
 5. **RTL logical properties.** See [rtl.md](./rtl.md).
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
