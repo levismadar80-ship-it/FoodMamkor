@@ -228,6 +228,7 @@ duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
+duplicate	2	לפי המערכת שבחרתם
 duplicate	2	לקודי האיסוף
 duplicate	2	לקוחות חדשים
 duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצלכם משהו חדש
@@ -567,7 +568,6 @@ duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
-duplicate	5	הזמנות
 duplicate	5	חזרה לכלים
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
@@ -583,6 +583,7 @@ duplicate	6	אודות
 duplicate	6	אין נתונים עדיין
 duplicate	6	אשרי
 duplicate	6	בוטלה
+duplicate	6	הזמנות
 duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
