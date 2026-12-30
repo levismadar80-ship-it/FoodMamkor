@@ -216,8 +216,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       line.
     - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
       specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
-      PR starts no suite and no `E2E gate`. A batch, staging, the nightly and a
-      manual run always run it whole.
+      PR starts no suite and no `E2E gate`. A batch, a release PR, the nightly
+      and a manual run always run it whole. After a landing: only
+      `frontend/e2e/after-landing.txt` (search, order, login, dashboard), or the
+      whole suite while staging is not green.
     - When a batch is red, quote each shard's `N passed` / `N failed` /
       `N flaky`, or the `✘` lines, never "E2E gate: success".
     - **A gate that aggregated a SKIPPED run is not evidence**. Read
@@ -326,9 +328,9 @@ Mergify batch is treated as a ready `run-e2e` PR in both modes. Shard counts and
 schedules: `.github/workflows/e2e.yml`.
 
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
-`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
-(public mode) and on every `run-e2e` PR (both modes, there on a backend of its
-own). It is a leg of `E2E gate`
+`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) at night (public mode), on
+every `run-e2e` PR (both modes, on a backend of its own), and after a landing the
+lines that are in `after-landing.txt` too. It is a leg of `E2E gate`
 and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
 non-voting. Add a spec to the list only after it was green on recent nights. The
 nightly skips when the newest nightly or manual run on the same staging commit
