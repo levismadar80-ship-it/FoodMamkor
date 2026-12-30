@@ -2,7 +2,7 @@
  * MEH-4124 — the pricing calculator in the «איך לתמחר מוצר» guide: the math
  * (lib/pricing-calculator.js) and the live result on screen.
  */
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -21,6 +21,12 @@ import { quoteText } from "@/components/pricing/PricingSummary";
 import { pricingCalculatorCopy } from "@/lib/pricing-calculator-copy";
 
 const calculatorCopy = (messages) => pricingCalculatorCopy(messages.guides.pricing_calculator, messages.settings.products.form);
+
+/** A field that may stay empty says so in its label. */
+const mayBeEmpty = (/** @type {string} */ label) => `${label} ${he.common.optional_suffix}`;
+
+// What one test types is kept in the browser, and must not meet the next one.
+beforeEach(() => localStorage.clear());
 
 describe("roundUpPrice — a price that fits a price tag (10/12)", () => {
   // Real prices from the site: Fischgrund bread 25.21 (sells at 25),
@@ -60,7 +66,7 @@ describe("selling by weight (10/12)", () => {
     renderCalc();
     fireEvent.click(screen.getByRole("radio", { name: c.sell.kg }));
     expect(screen.getByLabelText(c.fields_kg.units.label)).toBeTruthy();
-    expect(screen.queryByLabelText(c.fields.packSize.label)).toBeNull();
+    expect(screen.queryByLabelText(mayBeEmpty(c.fields.packSize.label))).toBeNull();
     expect(screen.getByText(c.result_label_kg)).toBeTruthy();
     expect(screen.getByText(c.summary_title_kg)).toBeTruthy();
     expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.20\u00A0₪");
@@ -241,7 +247,7 @@ describe("PricingCalculator", () => {
   it("a pack: the bar says «למארז של 6» and the price of one unit, the packaging field is per pack", () => {
     renderCalc();
     const P = calculatorCopy(he);
-    fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText(mayBeEmpty(P.fields.packSize.label)), { target: { value: "6" } });
     expect(screen.getByText("מחיר מומלץ למארז של 6")).toBeInTheDocument();
     // 6 × (9 + 15) + 4 = 148, +25% = 185
     expect(screen.getByTestId("pricing-result").textContent).toBe("185\u00A0₪");
@@ -249,7 +255,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByLabelText(P.fields_pack.packaging.label)).toHaveValue("4");
     expect(screen.getByTestId("pricing-step-packaging")).toHaveTextContent("מארז של 6 · 4 ₪ למארז");
     expect(screen.getByText(P.summary_title_pack)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(mayBeEmpty(P.fields.packSize.label)), { target: { value: "1" } });
     expect(screen.queryByTestId("pricing-per-unit")).toBeNull();
     expect(screen.getByText(P.result_label)).toBeInTheDocument();
   });
@@ -271,7 +277,7 @@ describe("PricingCalculator", () => {
     // 35 per jar, no delivery yet: 250 × 35
     expect(screen.getByTestId("pricing-total").textContent).toBe("8,750\u00A0₪");
     expect(screen.getByText("סה״כ ל-250 יחידות")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText(mayBeEmpty(c.fields.delivery.label)), { target: { value: "100" } });
     // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
     expect(screen.getByTestId("pricing-result").textContent).toBe("35.40\u00A0₪");
     expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל את המחיר למעלה ל-36\u00A0₪");
@@ -279,7 +285,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
     // back to a price per unit: no quantity, no delivery field, no total
     fireEvent.click(screen.getByRole("radio", { name: c.mode.unit }));
-    expect(screen.queryByLabelText(c.fields.delivery.label)).toBeNull();
+    expect(screen.queryByLabelText(mayBeEmpty(c.fields.delivery.label))).toBeNull();
     expect(screen.queryByTestId("pricing-total")).toBeNull();
     expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
     // a whole price needs no rounding hint
@@ -302,10 +308,10 @@ describe("PricingCalculator", () => {
     expect(screen.getByTestId("pricing-step-labour-summary").textContent).toBe("15 דק׳ · 60\u00A0₪ לשעה");
     expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳");
     const c = calculatorCopy(he);
-    fireEvent.change(screen.getByLabelText(c.fields.wastePct.label), { target: { value: "5" } });
-    fireEvent.change(screen.getByLabelText(c.fields.feePct.label), { target: { value: "1.5" } });
-    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳ · פחת 5%");
-    expect(screen.getByTestId("pricing-step-profit-summary").textContent).toBe("15% · פטור · סליקה 1.5%");
+    fireEvent.change(screen.getByLabelText(mayBeEmpty(c.fields.wastePct.label)), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(mayBeEmpty(c.fields.feePct.label)), { target: { value: "1.5" } });
+    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("מהדוגמה · 9\u00A0₪ · 1 יח׳ · פחת 5%");
+    expect(screen.getByTestId("pricing-step-profit-summary").textContent).toBe("מהדוגמה · 15% · פטור · סליקה 1.5%");
   });
 
   it("copy: the button says «הועתק» only while the copied quote is still the one on screen", async () => {

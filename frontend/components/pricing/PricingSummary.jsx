@@ -38,8 +38,9 @@ export function quoteText(r, vat, t) {
   return vat ? `${base} ${t("quote.vat_included")}` : base;
 }
 
-/** @param {{ result: PricingResult, vat: boolean, onReset: () => void, t: (k: string, v?: Record<string, string | number>) => string }} props */
-export default function PricingSummary({ result, vat, onReset, t }) {
+/** @param {{ result: PricingResult, vat: boolean, onReset: () => void, t: (k: string, v?: Record<string, string | number>) => string, children?: import("react").ReactNode }} props
+ * children: the check of the price she charges today, between the breakdown and the buttons */
+export default function PricingSummary({ result, vat, onReset, t, children }) {
   // What was copied, and whether it worked. «הועתק» shows only while the
   // quote on screen is still the one that was copied.
   const { copy, copiedKey, failedKey } = useCopied({ ms: null });
@@ -62,6 +63,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {t("profit_share", { pct: result.profitSharePct })}
         {rounded > result.price && ` ${t("round_hint", { price: formatPrice(rounded) })}`}
       </p>
+      {children}
       <ActionRow className="mt-3">
         <Button type="button" size="sm" onClick={() => copy(quote, quote)} data-testid="pricing-copy" aria-live="polite">
           {copiedKey === quote ? t("copied") : t("copy")}

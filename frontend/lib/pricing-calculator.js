@@ -129,8 +129,8 @@ export function computeUnitPrice(input) {
   return priceFrom(input, units, quantity);
 }
 
-/** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
-function priceFrom(input, units, quantity) {
+/** The costs of one sold item, before any rounding. @param {PricingInput} input @param {number} units */
+function costsOf(input, units) {
   // A pack of kilos is not a thing: by weight the price is per kilo.
   const pack = input.byWeight ? 1 : packSizeOf(input.packSize);
   // Per sold item: a pack holds `pack` units' worth of batch cost.
@@ -140,6 +140,29 @@ function priceFrom(input, units, quantity) {
   const packaging = costValue(input.packaging);
   const cost = materials + labour + packaging;
   const overhead = cost * (costValue(input.overheadPct) / PERCENT);
+  return { pack, materials, labour, packaging, cost, overhead };
+}
+
+/**
+ * What a price she already charges leaves her for one sold item, after the
+ * costs, her wage, the VAT she passes on and the payment fee. Below 0 it does
+ * not cover them. Null without a batch yield or a price.
+ * @param {PricingInput} input @param {unknown} charged
+ * @returns {{ left: number, pct: number } | null} pct: of the charged price
+ */
+export function checkPrice(input, charged) {
+  const units = costValue(input.units);
+  const price = costValue(charged);
+  if (units === 0 || price === 0) return null;
+  const { cost, overhead } = costsOf(input, units);
+  const hers = (price * (1 - share(input.feePct))) / (1 + (input.vat ? VAT_RATE : 0));
+  const left = round2(hers - cost - overhead);
+  return { left, pct: Math.round((left / price) * PERCENT) };
+}
+
+/** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
+function priceFrom(input, units, quantity) {
+  const { pack, materials, labour, packaging, cost, overhead } = costsOf(input, units);
   const profit = cost * (costValue(input.profitPct) / PERCENT);
   const delivery = input.event ? costValue(input.delivery) / quantity : 0;
   const before = cost + overhead + profit + delivery;
@@ -200,19 +223,19 @@ function splitParts(price, raw) {
 /**
  * The guide's jam-jar example, used as the calculator's starting values:
  * 9 + 4 + 15 min at 60/h = 28; 10% fixed costs + 15% profit = the guide's
- * «25% להוצאות קבועות ולרווח» → 35₪.
+ * «25% להוצאות קבועות ולרווח» → 35₪. What is optional starts empty.
  */
 export const PRICING_EXAMPLE = Object.freeze({
   ingredients: "9",
   units: "1",
-  wastePct: "0",
+  wastePct: "",
   minutes: "15",
   hourlyRate: "60",
   packaging: "4",
-  delivery: "0",
+  delivery: "",
   quantity: "100",
-  packSize: "1",
+  packSize: "",
   overheadPct: "10",
   profitPct: "15",
-  feePct: "0",
+  feePct: "",
 });

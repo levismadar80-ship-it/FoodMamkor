@@ -7618,6 +7618,7 @@
         "profit": "Profit, VAT and fees"
       },
       "summaries": {
+        "example": "From the example · {text}",
         "materials": "{ingredients}₪ · makes {units}",
         "labour": "{minutes} min · {rate}₪/h",
         "packaging": "{packaging}₪ per unit",
@@ -7694,6 +7695,44 @@
       "copied": "Copied",
       "copy_failed": "Couldn't copy. Select the price and copy it by hand.",
       "reset": "Back to the example",
+      "reset_done": "The numbers are back to the example",
+      "saved": "You can close this and go on later. The numbers are saved in this browser.",
+      "empty_items": "To see a price, fill in the ingredients.",
+      "empty_item": "To see a price, fill in what is missing in the ingredients.",
+      "from_example": "This number is from the example.",
+      "items": {
+        "to_list": "Work it out by ingredient",
+        "to_sum": "Enter one total",
+        "add": "Add an ingredient",
+        "name": "Ingredient",
+        "name_placeholder": "For example: flour",
+        "price": "Package price",
+        "pack": "How much is in the package",
+        "used": "How much goes in one batch",
+        "unit": "Unit",
+        "amounts_helper": "The amounts are optional. Without them we count the whole package price.",
+        "used_units": "{count, plural, one {# unit} other {# units}}",
+        "units": {
+          "kg": "kg",
+          "g": "g",
+          "l": "l",
+          "ml": "ml",
+          "unit": "units"
+        },
+        "cost": "Costs you {cost} per batch.",
+        "done": "Done",
+        "remove": "Remove",
+        "removed": "The ingredient was removed from the list",
+        "missing": "Missing an amount",
+        "missing_price": "Missing a price",
+        "total": "Ingredients for one batch"
+      },
+      "check": {
+        "label": "What do you charge today {sold, select, pack {per pack} kg {per kilo} other {per unit}}?",
+        "profit": "At this price you keep {sum} profit {sold, select, pack {per pack} kg {per kilo} other {per unit}}, {pct}% of the price.",
+        "loss": "At this price you are {sum} short {sold, select, pack {per pack} kg {per kilo} other {per unit}} of covering your costs and your wage.",
+        "even": "This price covers exactly your costs and your wage, with no profit."
+      },
       "quote": {
         "unit": "Price quote: {price} per unit.",
         "event": "Price quote: {qty, plural, one {one unit} other {# units}}, {price} per unit. Total {total}.",

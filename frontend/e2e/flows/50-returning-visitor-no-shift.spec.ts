@@ -43,6 +43,11 @@ function returningVisitor(ids: string[]): Stored {
       chatWasOpened: "true",
       mehamakor_recent_searches: JSON.stringify(["לחם", "גבינות"]),
       pwa_visits: "5",
+      // MEH-4124: her numbers in the price calculator, with a list of ingredients.
+      "mehamakor.pricing_sheet": JSON.stringify({
+        values: { units: "20" }, own: ["units", "ingredients"], byItem: true,
+        items: ["8", "5", "40"].map((price, i) => ({ id: i + 1, name: "קמח", price, pack: "1", used: "500", packUnit: "kg", usedUnit: "g" })),
+      }),
       // A place she picked for distances («מרחק מ…»), MEH-2506.
       user_location: JSON.stringify({ lat: 32.794, lng: 34.989, source: "city", city: "חיפה" }),
       // The session ended (api.js removes `token`, keeps this): the case
@@ -80,7 +85,7 @@ const CLOCK_PAGES = ["/", "/producers", "/group-buys", "/events", "/producer"];
 // /favorites with no session token lists what the visitor saved in this browser
 // (MEH-4785), so the guest list is seeded with the same businesses.
 // /rescue is left out: it is behind a flag and answers 404 where it is off.
-const PAGES = ["/", "/producers", "/group-buys", "/events", "/experiences", "/favorites", "/recommend", "/about"];
+const PAGES = ["/", "/producers", "/group-buys", "/events", "/experiences", "/favorites", "/recommend", "/about", "/about/for-businesses/guides/product-pricing"];
 
 /** "/producer" in CLOCK_PAGES stands for the first seeded business's page. */
 function clockTarget(path: string, ids: string[]) {

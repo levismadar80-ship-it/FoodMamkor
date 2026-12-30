@@ -27,6 +27,7 @@ vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: (f) => Promise.resolve(f) 
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 
 beforeEach(() => {
+  localStorage.clear();
   apiMock.post.mockReset();
   apiMock.post.mockImplementation((url) => {
     if (url === "/pricing/ai-fill-image") return apiMock.photo instanceof Error ? Promise.reject(apiMock.photo) : Promise.resolve({ data: { text: apiMock.photo } });
@@ -209,7 +210,7 @@ describe("PricingAiFill on the calculator", () => {
     apiMock.next = { ...NONE, delivery: 100 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח בעצם 100" } });
     fireEvent.click(screen.getByTestId("pricing-ai-read"));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: `${calculatorCopy(he).fields.delivery.label} ${he.common.optional_suffix}` })).toHaveValue("100"));
     expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue("115.5");
   });
 
@@ -232,7 +233,7 @@ describe("PricingAiFill on the calculator", () => {
     apiMock.next = { ...NONE, delivery: 100, packaging: 1.5 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח 100 ולא 80" } });
     fireEvent.click(screen.getByTestId("pricing-ai-read"));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: `${calculatorCopy(he).fields.delivery.label} ${he.common.optional_suffix}` })).toHaveValue("100"));
     expect(await screen.findByTestId("pricing-ai-outcome")).toHaveTextContent(/מילאנו (פרט אחד|1)/);
   });
 });

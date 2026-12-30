@@ -51,6 +51,7 @@ export const GOES_ON_SIGN_OUT = [
   "producer_registration_draft",
   "producer_registration_contact",
   "description_pending",
+  "mehamakor.pricing_sheet", // her costs in the pricing guide's calculator (lib/use-pricing-sheet.js)
   "mehamakor:owner-assistant:*",
   "mehamakor:google-check:*",
 ];
