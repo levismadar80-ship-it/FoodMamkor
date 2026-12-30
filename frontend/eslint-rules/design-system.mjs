@@ -28,6 +28,7 @@
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
+ *           30/12/2026 (MEH-4467): `no-label-pill`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -405,6 +406,49 @@ const noSideStripe = {
   },
 };
 
+// A fact in a tinted bubble («המוצר המוביל», «שוק» above a title): the mark
+// writers name first when they describe a generated page (docs/DESIGN.md «Do's
+// and Don'ts»). Counted: a small round label with a light tint of a brand colour
+// on a <span>, <p>, <div> or <li>; and on any element, a link too, that stands
+// right above a title. Left alone: what `no-html-status-pill` counts, a filter
+// or a button, and an outline with no tint. Not seen: classes kept in a
+// constant, and a pill drawn by a component of its own above the title.
+const LABEL_TAGS = new Set(["span", "p", "div", "li"]);
+const BRAND_TINT = /(?:^|[\s"'`])bg-(?:(?:primary|accent|gold[\w-]*)\/\d+|green-(?:50|100))(?=[\s"'`]|$)/;
+const PILL_FILL = /(?:^|[\s"'`])bg-\S+/;
+const SMALL_TEXT = /\btext-(?:2?xs|compact)\b/;
+const TITLE_TAGS = new Set([...HEADINGS, "PageTitle", "SectionHeading", "Heading"]);
+
+/** The JSX element right after this one among its siblings, or null. */
+function nextElement(element) {
+  const siblings = element.parent?.children ?? [];
+  return siblings.slice(siblings.indexOf(element) + 1).find((n) => n.type === "JSXElement") ?? null;
+}
+
+const noLabelPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      pill: "A fact in a tinted bubble. Write it as plain small text (public/KindLine above a title, public/LeadMark under a name); a state that changes is ui/StatePill. A bubble is for what people press.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (!/\brounded-full\b/.test(text) || !/\bpx-/.test(text) || !SMALL_TEXT.test(text)) return;
+        const next = nextElement(node.parent);
+        const aboveTitle = PILL_FILL.test(text) && next && TITLE_TAGS.has(tagName(next.openingElement));
+        const label = LABEL_TAGS.has(tagName(node)) && BRAND_TINT.test(text) && !(tagName(node) === "span" && PILL_COLOR.test(text));
+        if (aboveTitle || label) context.report({ node, messageId: "pill" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -428,6 +472,7 @@ const plugin = {
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
     "no-side-stripe": noSideStripe,
+    "no-label-pill": noLabelPill,
   },
 };
 

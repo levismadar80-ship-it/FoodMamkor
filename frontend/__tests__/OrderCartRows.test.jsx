@@ -156,6 +156,17 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
+  // Sapir 30/12: the leading product is a row like the rest, so it can be
+  // added from the list too (its old card had no «הוספה»).
+  it("the leading product has its label and its own «הוספה»", () => {
+    render(<Page pageProducer={{ ...producer, top_product_id: A, top_product_name: "חלה" }} />);
+    const lead = screen.getAllByTestId("product-order-row")[0];
+    expect(within(lead).getByTestId("signature-product-trigger")).toHaveTextContent("חלה");
+    expect(within(lead).getByText("producer.detail.sections.products.signature_label")).toBeInTheDocument();
+    fireEvent.click(within(lead).getByTestId("order-add"));
+    expect(within(lead).queryByTestId("order-add")).toBeNull();
+  });
+
   // Sapir 27/12: nothing to read stands between «מוצרים» and the products.
   // This business takes weekly orders and has products with no allergen
   // answer, the two notes that used to sit there (allergens now after the list).

@@ -56,6 +56,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
+import KindLine from "@/components/public/KindLine";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
@@ -250,7 +251,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               (?category= deep link, EventsClient.jsx); a legacy value outside
               EVENT_CATEGORIES would filter to nothing, so it stays plain. */}
           {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          <CategoryChip category={event.category} Icon={CatIcon} />
+          <CategoryLine category={event.category} Icon={CatIcon} />
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
             {event.title}
           </PageTitle>
@@ -399,27 +400,21 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
 /** The event's category, as a way to more of its kind.
  * @param {{ category?: string | null, Icon: any }} props */
-function CategoryChip({ category, Icon }) {
+function CategoryLine({ category, Icon }) {
   const tEvents = useTranslations("events");
   const locale = useLocale();
   if (!category || category === OTHER_CATEGORY) return null;
-  if (!EVENT_CATEGORIES.some((c) => c.key === category)) {
-    return (
-      <span data-testid="event-category" className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3">
-        <Icon size={12} weight="bold" aria-hidden="true" />
-        {eventCategoryLabel(tEvents, category, "event", locale)}
-      </span>
-    );
-  }
+  const known = EVENT_CATEGORIES.some((c) => c.key === category);
   return (
-    <Link
-      href={`/events?category=${encodeURIComponent(category)}`}
+    <KindLine
+      Icon={Icon}
+      href={known ? `/events?category=${encodeURIComponent(category)}` : undefined}
       data-testid="event-category"
-      className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      // The heart floats beside this line; the title starts under it on a phone.
+      className="min-h-7 mb-3 md:min-h-0 md:mb-2 md:mt-2"
     >
-      <Icon size={12} weight="bold" aria-hidden="true" />
       {eventCategoryLabel(tEvents, category, "event", locale)}
-    </Link>
+    </KindLine>
   );
 }
 

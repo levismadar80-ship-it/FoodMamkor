@@ -65,6 +65,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
+import KindLine from "@/components/public/KindLine";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
@@ -366,14 +367,14 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             // MEH-2675: the chip opens the experiences list filtered to its
             // type (?category= is the list's deep link, EventsClient.jsx).
             // Always the Hebrew wire key — an older row may store "food_tour".
-            <Link
+            <KindLine
+              Icon={CatIcon}
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="mb-2 md:mt-2"
             >
-              <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
-            </Link>
+            </KindLine>
           )}
 
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(ex.title)}>

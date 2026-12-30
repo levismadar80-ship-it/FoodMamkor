@@ -117,6 +117,24 @@ tester.run("no-side-stripe", rule("no-side-stripe"), {
   ],
 });
 
+tester.run("no-label-pill", rule("no-label-pill"), {
+  valid: [
+    "<p className='text-xs font-semibold text-primary'>המוצר המוביל</p>",
+    "<Pressable className='rounded-full bg-primary/10 px-3 text-xs'>הכל</Pressable>",
+    "<span className='rounded-full border border-border px-2 text-xs'>צמחוני</span>",
+    "<div className='rounded-full bg-primary/10 size-10' />",
+    // counted by no-html-status-pill
+    "<span className='rounded-full bg-green-50 text-primary px-2 text-xs'>פעיל</span>",
+    "<div><Link className='rounded-full bg-green-50 px-3 text-xs'>שוק</Link><p>טקסט</p></div>",
+  ],
+  invalid: [
+    bad("<p className='rounded-full bg-accent/10 px-2.5 text-xs'>המוצר המוביל</p>", "pill"),
+    bad("<span className='rounded-full bg-primary/10 px-1.5 text-compact'>היום</span>", "pill"),
+    bad("<div><Link className='rounded-full bg-green-50 px-3 text-xs'>שוק</Link><PageTitle>א</PageTitle></div>", "pill"),
+    bad("<div><Link className='rounded-full bg-surface-card px-3 text-xs'>סדנה</Link> <h2>א</h2></div>", "pill"),
+  ],
+});
+
 tester.run("no-html-heading", rule("no-html-heading"), {
   valid: ["<Heading level={2}>א</Heading>", "<h4>א</h4>"],
   invalid: [bad("<h1>א</h1>"), bad("<h2>א</h2>"), bad("<h3>א</h3>")],

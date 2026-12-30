@@ -100,6 +100,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | «הכי מוזמן» under a product's name | `public/MostOrderedMark.jsx` | `ProductPhotoGrid` |
+| «המוצר המוביל» under a product's name | `public/LeadMark.jsx` | `ProductPhotoGrid` |
+| What kind of thing a page shows, above its title (icon and plain text) | `public/KindLine.jsx` | `DesignSystemLintRules` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |

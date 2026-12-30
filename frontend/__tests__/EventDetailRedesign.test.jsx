@@ -282,10 +282,10 @@ describe("MEH-2675 — category chip", () => {
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });
 
-  it("a legacy category outside the list → plain chip, no dead filter link", async () => {
+  it("a legacy category outside the list → plain text, no dead filter link", async () => {
     await renderEvent({ category: "סדנה" });
     const chip = screen.getByTestId("event-category");
-    expect(chip.tagName).toBe("SPAN");
+    expect(chip).not.toHaveAttribute("href");
     expect(chip.textContent).toBe("סדנה");
   });
 });

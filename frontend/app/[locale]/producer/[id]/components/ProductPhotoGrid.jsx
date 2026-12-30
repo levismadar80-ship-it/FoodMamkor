@@ -18,6 +18,7 @@
 import { useTranslations } from "next-intl";
 
 import RowOrderControl from "@/components/public/RowOrderControl";
+import LeadMark from "@/components/public/LeadMark";
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
@@ -59,7 +60,7 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  * @param {{
  *   product: any,
  *   lead?: boolean,
- *   eyebrow?: string | null,
+ *   marked?: boolean,
  *   fallbackPrice?: string | null,
  *   desktopOnly?: boolean,
  *   orderCart: any,
@@ -70,7 +71,7 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   sharedEstimates?: string[],
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
+function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   const estimate = orderable ? rowEstimateAgorot(orderable) : null;
@@ -101,14 +102,10 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           {/* Two shared rows (globals.css «Align within each row only»): the
               name, then the price and the rest, level across a row. */}
           <div>
-          {eyebrow && (
-            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
-              {eyebrow}
-            </p>
-          )}
           <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
-          {/* The leading product has its own label above the name. */}
-          <MostOrderedMark show={!eyebrow && isMostOrdered(mostOrdered, product.id, orderable)} />
+          {/* One mark a card: the leading product has its own. */}
+          <LeadMark show={marked} />
+          <MostOrderedMark show={!marked && isMostOrdered(mostOrdered, product.id, orderable)} />
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
@@ -164,7 +161,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
 /**
  * @param {{
  *   lead?: any,
- *   eyebrow?: string | null,
+ *   marked?: boolean,
  *   className?: string,
  *   leadFallbackPrice?: string | null,
  *   products?: any[],
@@ -180,11 +177,11 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */
-export default function ProductPhotoGrid({ lead, eyebrow, leadFallbackPrice, products = [], alone = false, collapsed = false, phoneCount = Infinity, className = "", ...card }) {
+export default function ProductPhotoGrid({ lead, marked, leadFallbackPrice, products = [], alone = false, collapsed = false, phoneCount = Infinity, className = "", ...card }) {
   const shown = collapsed ? products.slice(0, PHOTOS_PREVIEW_DESKTOP) : products;
   return (
     <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7 ${className}`} data-testid="product-photo-grid">
-      {lead && <PhotoCard product={lead} lead eyebrow={eyebrow} fallbackPrice={leadFallbackPrice} {...card} />}
+      {lead && <PhotoCard product={lead} lead marked={marked} fallbackPrice={leadFallbackPrice} {...card} />}
       {shown.map((product, i) => (
         <PhotoCard key={product.id} product={product} lead={alone} desktopOnly={collapsed && i >= phoneCount} {...card} />
       ))}

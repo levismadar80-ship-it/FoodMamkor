@@ -1574,6 +1574,15 @@ reads as a rendering bug (the ghost-strip class). Rules:
   lines stay: a quote (`<blockquote>`, 2px, no fill behind it), and the neutral
   `border-border` line that ties fields to the choice above them. ESLint
   `design-system/no-side-stripe` counts new ones.
+- **Don't** put a fact in a tinted bubble, above a title or in a row
+  (30/12/2026): it is the best known mark of a generated screen. A bubble is
+  for what people press, or for a state that changes (`ui/StatePill`). What
+  kind of thing a page shows is `public/KindLine`, a mark on a product is plain
+  small text under its name (`public/LeadMark`, `public/MostOrderedMark`).
+  ESLint `design-system/no-label-pill` counts new ones.
+- **Do** capture the whole list after changing some of its rows, the older parts
+  beside them too, and compare them (30/12/2026: the leading product kept its
+  old frame above the new rows).
 - **Don't** add gradient orbs, blurred/glass backgrounds, or hover shadow lift —
   all signal "app", the opposite of "magazine" (BRAND.md §3).
 - **Don't** number blocks that aren't a sequence. "01 / 02 / 03" over benefit
