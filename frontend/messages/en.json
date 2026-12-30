@@ -1605,6 +1605,7 @@
       "sections": {
         "about": "About",
         "location": "Getting there",
+        "location_row": "Location",
         "location_no_hours": "No fixed hours, arrange before you come",
         "location_by_arrangement": "Pickup or visit by arrangement. Get in touch before you come.",
         "similar": {

@@ -3,6 +3,7 @@
 // testability (MEH-542). Reuses the existing is_recommended flag (no schema).
 
 import { haversineKm } from "./distance";
+import { HOME_FIRST_PAGE } from "./home-feed-budget";
 import { cityMatchKey } from "./order-delivery-days";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
@@ -27,16 +28,21 @@ export function israelWeekNumber(now) {
  * MEH-4406: with no editor's pick, the block still shows a business, and a
  * different one each week, so it never waits for someone to mark one.
  * Order is by id, so every caller (server seed, client) gets the same one.
+ * A business in the grid's first screen is passed over for the next one, so the
+ * page does not show it twice (MEH-4467); with nobody else, it stays.
  * @param {Array<object>} eligible rows with a short_description
+ * @param {Set<any>} onScreen ids the grid draws before «show more»
  * @param {Date} now
  * @returns {?object}
  */
-function weeklyPick(eligible, now) {
+function weeklyPick(eligible, onScreen, now) {
   const pool = eligible
     .filter((producer) => producer.images?.[0])
     .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)); // byte order: same on server and browser
   if (pool.length === 0) return null;
-  return pool[israelWeekNumber(now) % pool.length];
+  const start = israelWeekNumber(now) % pool.length;
+  const turn = [...pool.slice(start), ...pool.slice(0, start)];
+  return turn.find((producer) => !onScreen.has(producer.id)) ?? turn[0];
 }
 
 /** @param {Array<object>} candidates recommended rows */
@@ -135,7 +141,8 @@ export function selectFeaturedProducer(producers, now = undefined, city = null) 
   // each visit, and with no list from the server that was the home page.
   if (eligible.length === 0) return null;
   const recommended = eligible.filter((producer) => producer.is_recommended);
-  const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
+  const onScreen = new Set(producers.slice(0, HOME_FIRST_PAGE).map((producer) => producer.id));
+  const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, onScreen, now ?? new Date());
   if (!source) return null;
   return {
     // 22/12/2026 (Sapir's decision card): the band loads three of the

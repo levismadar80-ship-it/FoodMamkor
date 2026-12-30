@@ -215,7 +215,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/\[slug\]$/,
     side: "phone",
-    key: /^button (משלוח|איסוף עצמי|שעות|הגעה ומיקום)( |$)/,
+    key: /^button (משלוח|איסוף עצמי|שעות|מיקום)( |$)/,
     reason: "The taps that open the practical rows; from lg the same rows are open (BusinessInfo.jsx). What is inside them is compared: openAllInfoRows opens them first.",
     card: "MEH-4467",
   },

@@ -1605,6 +1605,7 @@
       "sections": {
         "about": "אודות",
         "location": "הגעה ומיקום",
+        "location_row": "מיקום",
         "location_no_hours": "אין שעות קבועות, כדאי לתאם לפני שמגיעים",
         "location_by_arrangement": "איסוף או ביקור בתיאום מראש. כדאי ליצור קשר לפני שמגיעים.",
         "similar": {

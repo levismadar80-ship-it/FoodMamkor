@@ -7,7 +7,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
-import CityName from "@/components/i18n/CityName";
 import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
@@ -24,12 +23,14 @@ import { hebrewLang } from "@/lib/hebrew-lang";
  * History:  MEH-1334 chunk 3 (creation). owner_bio / owner_photo_url are
  *           OPTIONAL fields shipping with MEH-1335 — until then they are
  *           absent from the API and those variants stay dormant; the live
- *           variant today is compact (name + city).
+ *           variant today is compact.
+ *           MEH-4467 (30/12/2026): no town here; the top of both pages that
+ *           mount this card already says it.
  *
  * Variants (mockup 1f):
- *   photo + bio     → 88px photo avatar, name/city, bio paragraph
- *   initials + bio  → 88px single-letter avatar, name/city, bio paragraph
- *   compact         → 56px single-letter avatar, name + city only
+ *   photo + bio     → 88px photo avatar, name, bio paragraph
+ *   initials + bio  → 88px single-letter avatar, name, bio paragraph
+ *   compact         → 56px single-letter avatar, name only
  *   no name / bio / photo → null (section hidden)
  *   MEH-2471: bio and/or photo without contact_name → card without the name
  *   line (photo alt falls back to the business name).
@@ -63,7 +64,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
     return (
       <div className="mt-6" data-testid="owner-card" data-nested="true">
         <Heading level={3} size={4} className="text-gold-deep mb-3">{heading || t("heading")}</Heading>
-        {(photo || name || producer.city) && (
+        {(photo || name) && (
           <div className="flex items-center gap-3">
             {photo ? (
               <ImageWithFallback
@@ -90,7 +91,6 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             ) : null}
             <div className="min-w-0">
               {name && <p className="font-headline-md text-lg font-bold text-text leading-tight">{name}</p>}
-              {producer.city && <p className="text-sm text-muted mt-0.5"><CityName city={producer.city} /></p>}
             </div>
           </div>
         )}
@@ -105,8 +105,8 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
       <Card padding="lg" className="flex flex-col gap-3">
         {/* Avatar at the inline-start on ALL viewports (mockup lock). */}
         {/* MEH-2471: the avatar/name row only when it has something in it —
-            a bio-only card with no city would otherwise open with a blank gap. */}
-        {(photo || name || producer.city) && (
+            a bio-only card would otherwise open with a blank gap. */}
+        {(photo || name) && (
         <div className="flex items-center gap-4">
           {photo ? (
             <ImageWithFallback
@@ -133,7 +133,6 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
           ) : null}
           <div className="min-w-0">
             {name && <Heading level={3} size={3}>{name}</Heading>}
-            {producer.city && <p className="text-xs text-muted mt-0.5"><CityName city={producer.city} /></p>}
           </div>
         </div>
         )}
