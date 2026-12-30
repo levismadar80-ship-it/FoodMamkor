@@ -9,7 +9,8 @@
  *           offer (MEH-4569 option ג: one entry, like Google Business
  *           Profile's single «Add update» button).
  * Touches:  GET/POST /producers/me/posts, DELETE /producers/me/posts/{id},
- *           POST /upload/image (the photo, in the uploader's own folder).
+ *           POST /upload/image (the photo, in the uploader's own folder),
+ *           POST /producers/me/writing-help (WritingHelp.jsx).
  * Does NOT: edit a post (delete and write again, no PATCH by design — see
  *           backend/app/routers/producer_posts.py), moderate (the server does,
  *           a rejected text comes back as a 422 detail shown here), or render
@@ -18,7 +19,7 @@
  *           MAX_LIVE_POSTS · backend/app/schemas/producer_posts.py
  *           POST_DURATION_DAYS.
  * History:  MEH-4569 (creation). MEH-4467 (who the alert reaches, and what it
- *           did; the WhatsApp message to the owner's group, 30/12/2026).
+ *           did; the WhatsApp message to the owner's group; «הצעת ניסוח», 30/12/2026).
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
@@ -41,6 +42,7 @@ import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
 import AlertReachLine from "@/components/producer/AlertReachLine";
 import UpdateShare from "@/components/dashboard/UpdateShare";
+import WritingHelp from "@/components/dashboard/WritingHelp";
 import { invalidateApi } from "@/lib/use-api";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
@@ -197,6 +199,18 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
             >
               {t("counter", { count: length, max: POST_MAX_CHARS })}
             </p>
+            {/* key: a suggestion left open belongs to the update before, not the next one */}
+            <WritingHelp
+              key={justPublished?.id ?? "draft"}
+              kind="update"
+              text={body}
+              fieldId={bodyId}
+              maxLength={POST_MAX_CHARS}
+              onUse={(text) => {
+                setBody(text);
+                setPublished(false);
+              }}
+            />
           </div>
 
           {/* The optional photo: upload saves nothing until «פרסום». */}

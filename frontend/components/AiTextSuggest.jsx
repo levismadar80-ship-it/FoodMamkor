@@ -14,7 +14,7 @@
  *           it back to the button, «שימוש» to `focusAfterUse` (the field the
  *           text landed in) when given. The hint describes the button.
  * Used by:  ProductDescriptionSuggest.jsx (MEH-3479), ReviewsSection.jsx
- *           ReviewReply (MEH-3480).
+ *           ReviewReply (MEH-3480), dashboard/WritingHelp.jsx (MEH-4467).
  * History:  MEH-3479 (as ProductDescriptionSuggest); MEH-3480 (made generic)
  */
 import { useEffect, useRef, useState } from "react";

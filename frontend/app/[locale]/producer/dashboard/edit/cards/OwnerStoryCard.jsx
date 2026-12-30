@@ -9,6 +9,7 @@
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
+ *           MEH-4467 — «הצעת ניסוח» under the bio (WritingHelp.jsx).
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -25,6 +26,7 @@ import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import WritingHelp from "@/components/dashboard/WritingHelp";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
@@ -221,6 +223,16 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
             {bio.length}/{OWNER_BIO_MAX}
           </span>
         </div>
+        <WritingHelp
+          kind="story"
+          text={bio}
+          fieldId={bioId}
+          maxLength={OWNER_BIO_MAX}
+          onUse={(text) => {
+            setBio(text);
+            setSaved(false);
+          }}
+        />
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}

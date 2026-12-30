@@ -7,7 +7,8 @@
  *           answers, edits and deletes them. They show on her page under
  *           «שאלות נפוצות», and the site's assistant answers from them.
  * Touches:  POST /producers/me/faqs, PUT and DELETE /producers/me/faqs/{id};
- *           POST /producers/me/faqs/check (FaqConflict.jsx).
+ *           POST /producers/me/faqs/check (FaqConflict.jsx) ·
+ *           POST /producers/me/writing-help (WritingHelp.jsx).
  * Does NOT: load the list (it comes with /producers/me, held by the page),
  *           moderate (the server does; a rejected text comes back as a 422
  *           message shown here), or hold the WhatsApp questions, which have no
@@ -26,7 +27,7 @@
  * before a delete.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -43,6 +44,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import WritingHelp from "@/components/dashboard/WritingHelp";
 import FaqConflict, { useFaqConflicts } from "./FaqConflict";
 import FaqFromSite from "./FaqFromSite";
 import FaqStale from "./FaqStale";
@@ -84,6 +86,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const answerId = useId();
 
   const dirty = question !== startQuestion || answer !== (faq?.answer ?? "");
   useEffect(() => {
@@ -130,6 +133,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
         data-focus="question"
       />
         <Textarea
+          id={answerId}
           size="sm"
           label={t("answer_label")}
           rows={3}
@@ -140,6 +144,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
           helperText={tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
           data-testid="faq-answer"
         />
+      <WritingHelp kind="faq" text={answer} question={question} fieldId={answerId} maxLength={SHARED.faq_answer_max} onUse={setAnswer} />
       {site?.shortened && (
         <InlineMessage tone="info" size="xs" data-testid="faq-site-shortened">{t("from_site_shortened")}</InlineMessage>
       )}
