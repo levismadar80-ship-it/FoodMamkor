@@ -567,13 +567,12 @@ describe("Changing the email from inside the profile form", () => {
     paramsRef.current = new URLSearchParams("");
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
     render(<SettingsPage />);
-    const profileForm = () => /** @type {HTMLElement} */ (document.getElementById("profile-phone")?.closest("form"));
-    const profileSave = () => [...profileForm().querySelectorAll("button[type=submit]")].filter((b) => !b.hasAttribute("form"));
+    const profileSave = () => screen.queryAllByRole("button", { name: /save_cta$/ });
     expect(profileSave()).toHaveLength(1);
     fireEvent.click(within(screen.getByTestId("email-change")).getByRole("button"));
     expect(profileSave()).toHaveLength(0);
     // Something else was changed too: its save comes back, not to lose the change.
-    fireEvent.change(/** @type {HTMLElement} */ (document.getElementById("profile-name")), { target: { value: "דנה כהן" } });
+    fireEvent.change(screen.getByDisplayValue("דנה"), { target: { value: "דנה כהן" } });
     expect(profileSave()).toHaveLength(1);
   });
 

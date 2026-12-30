@@ -60,7 +60,7 @@ export default function EmailChangeForm({ children, onOpenChange }) {
   const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
   const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
   const openRef = useRef(/** @type {HTMLDivElement|null} */ (null));
-  const pendingFocus = useRef(/** @type {"email"|"button"|null} */ (null));
+  const pendingFocus = useRef(/** @type {"email"|"email-link"|"button"|null} */ (null));
   // The bounce banner links to #email-change: open the form in place, as
   // Shopify's «Update» beside the email does, instead of a second click.
   // The page renders this after a skeleton, so the browser's own anchor
@@ -70,7 +70,7 @@ export default function EmailChangeForm({ children, onOpenChange }) {
       if (globalThis.location.hash !== "#email-change") return;
       setError(null);
       setOpen(true);
-      pendingFocus.current = "email";
+      pendingFocus.current = "email-link";
     };
     fromHash();
     globalThis.addEventListener("hashchange", fromHash);
@@ -83,11 +83,11 @@ export default function EmailChangeForm({ children, onOpenChange }) {
     // Consume the request only in the state it was made for: on mount the
     // hash asks for "email" while the form is still closed.
     const target = pendingFocus.current;
-    if (target === "email" && open && emailRef.current) {
+    if ((target === "email" || target === "email-link") && open && emailRef.current) {
       pendingFocus.current = null;
-      // The whole form with its buttons, and no further: centring the first
-      // field pushed the page's heading out of the screen.
-      openRef.current?.scrollIntoView?.({ block: "nearest" });
+      // Only a link from another page needs a scroll. After a tap on «שינוי»
+      // the form opens where the eyes are, and the page stays put.
+      if (target === "email-link") openRef.current?.scrollIntoView?.({ block: "nearest" });
       emailRef.current.focus();
     } else if (target === "button" && !open) {
       pendingFocus.current = null;
