@@ -370,6 +370,10 @@ class OutboundMessage(Base):
         server_default=text("now()"),
     )
     updated_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: the alert_log row this message is, so a refusal that comes
+    # later finds it. NULL for every message that is not a follower's alert. No
+    # foreign key on purpose, as alert_log.post_id.
+    alert_log_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 class AdminChecklistItem(CreatedAt, Base):

@@ -17,6 +17,7 @@ Exported helper:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, cast
 import logging
 import re
@@ -33,7 +34,7 @@ from app.data.cities import town_key
 from app.database import end_transaction, get_db
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
-from app.services import user_phone_verify  # MEH-3302
+from app.services import alert_late_refusal, user_phone_verify  # MEH-3302
 from app.services.whatsapp import send_template, send_text
 from app.services.whatsapp_templates import (
     FavoriteAlertHeV1,
@@ -274,18 +275,22 @@ def _record_alert_send(  # noqa: PLR0913 — one argument per ledger column
     channel: str,
     alert_type: str,
     post_id: UUID | None = None,
-) -> None:
+    push_fallback: dict[str, str] | None = None,
+) -> UUID:
     """Append an AlertLog row so the next event within 24h is capped."""
-    db.add(
-        AlertLog(
-            user_id=user_id,
-            producer_id=producer_id,
-            channel=channel,
-            alert_type=alert_type,
-            post_id=post_id,
-        )
+    row = AlertLog(
+        user_id=user_id,
+        producer_id=producer_id,
+        channel=channel,
+        alert_type=alert_type,
+        post_id=post_id,
+        push_fallback=push_fallback,
     )
+    db.add(row)
+    db.flush()
+    row_id = cast(UUID, row.id)
     db.commit()
+    return row_id
 
 
 # MEH-1360: geographic targeting for delivery_area alerts. City strings come
@@ -520,14 +525,25 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             # advisory lock.
             if body is None or _recently_told(db, user_id, producer_id, alert_type):
                 continue
-            channel = _send_once(db, alert, alert_type, content, body, producer_name)
+            queued: list[str] = []  # the WhatsApp message id, once Meta took it
+            channel = _send_once(
+                db, alert, alert_type, content, body, producer_name, queued.append
+            )
             # Only a message that really went out is recorded (MEH-4467): a
             # failed one must not use up the cap or be counted to the owner.
             if channel:
                 nobody = False
-                _record_alert_send(
-                    db, user_id, producer_id, channel, alert_type, content.post_id
+                row_id = _record_alert_send(
+                    db,
+                    user_id,
+                    producer_id,
+                    channel,
+                    alert_type,
+                    content.post_id,
+                    alert_late_refusal.fallback(content, body) if queued else None,
                 )
+                if queued:
+                    alert_late_refusal.watch(db, queued[0], row_id)
             elif _alert_has_channel(alert):
                 nobody = False  # tried, and a refusal may be a late answer
         except Exception as exc:
@@ -546,6 +562,7 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
     content: AlertContent,
     body: str,
     producer_name: str,
+    on_accepted: Callable[[str], None],
 ) -> str | None:
     """One message to one person; the channel it went out on, or None.
 
@@ -566,11 +583,12 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
                     or (alert.producer is not None and alert.producer.is_test)
                 ),
                 alert_id=cast(UUID, alert.id),
+                on_accepted=on_accepted,
             ):
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
             log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
-    if alert.push_subscription and _push_alert(db, alert, alert_type, content, body):
+    if alert.push_subscription and push_alert(db, alert, alert_type, content, body):
         return _CHANNEL_PUSH
     return None
 
@@ -582,7 +600,7 @@ _PUSH_TTL_S = int(timedelta(hours=12).total_seconds())
 _PUSH_NOW_OR_NEVER = frozenset({"new_rescue"})
 
 
-def _push_alert(
+def push_alert(
     db: Session,
     alert: FavoriteAlert,
     alert_type: str,
@@ -724,12 +742,13 @@ _STILL_OFF = (
 )
 
 
-def _send_whatsapp_alert(
+def _send_whatsapp_alert(  # noqa: PLR0913 — one alert, its recipient and its two ids
     to: str,
     producer_name: str,
     content: AlertContent,
     test_cause: bool = False,
     alert_id: UUID | None = None,
+    on_accepted: Callable[[str], None] | None = None,
 ) -> bool:
     """True only when Meta took the message (MEH-4467)."""
     # MEH-1329: business-initiated, so send the approved utility template
@@ -766,4 +785,4 @@ def _send_whatsapp_alert(
         template = FavoriteAlertHeV2(
             **template.model_dump(), payload=f"{_STOP_PREFIX}{alert_id}"
         )
-    return send_template(to, template, test_cause=test_cause)
+    return send_template(to, template, test_cause=test_cause, on_accepted=on_accepted)

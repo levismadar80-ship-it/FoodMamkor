@@ -28,7 +28,7 @@ def graph(monkeypatch):
     monkeypatch.setattr(settings, "whatsapp_access_token", "tok")
     sent: list[str] = []
 
-    def fake_post(payload, *, kind, to):
+    def fake_post(payload, *, kind, to, **kw):
         sent.append(payload["template"]["name"])
         return True
 

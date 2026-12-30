@@ -66,6 +66,7 @@ alert_log.channel	technical	log of the alerts a user was sent
 alert_log.id	technical	log of the alerts a user was sent
 alert_log.post_id	technical	which update of the business the alert told about
 alert_log.producer_id	technical	log of the alerts a user was sent
+alert_log.push_fallback	technical	what the browser shows if WhatsApp refuses the alert later
 alert_log.sent_at	technical	log of the alerts a user was sent
 alert_log.user_id	technical	log of the alerts a user was sent
 alert_log.created_at	technical	log of the alerts a user was sent
@@ -494,6 +495,7 @@ newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
 newsletter_subscribers.updated_at	identity	a newsletter subscriber's email
+outbound_messages.alert_log_id	messages	which alert the message was
 outbound_messages.created_at	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_code	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_message	messages	a WhatsApp message we send: number and delivery state

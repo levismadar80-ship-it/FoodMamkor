@@ -33,7 +33,7 @@ from app.services.producer_posts import (
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 from tests import test_meh_509_pr2c_webhook as hook
-from tests.test_pickup_arrival_confirm import _post
+from tests.test_pickup_arrival_confirm import _post as _meta_posts
 
 PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
 CONTENT = AlertContent(title="t", body="b", url="/x")
@@ -843,7 +843,7 @@ def test_a_signed_tap_through_the_webhook_stops_it(
     producer, _ = shop
     user = _follower(db, producer, whatsapp=True)
     payload = f"stop-updates:{_row(db, user, producer).one().id}"
-    assert _post(client, _stop_tap(user, payload)).status_code == 200
+    assert _meta_posts(client, _stop_tap(user, payload)).status_code == 200
     db.expire_all()
     alert = _row(db, user, producer).one()
     assert (alert.whatsapp_opt_in, alert.push_subscription) == (False, None)
@@ -912,8 +912,8 @@ def test_an_old_button_does_not_take_back_a_later_opt_out(
     user = _follower(db, producer, whatsapp=True)
     alert = _row(db, user, producer).one()
     phone = f"972{user.phone[1:]}"
-    _post(client, _stop_tap(user, f"stop-updates:{alert.id}"))
-    _post(
+    _meta_posts(client, _stop_tap(user, f"stop-updates:{alert.id}"))
+    _meta_posts(
         client,
         {
             "from": phone,
@@ -923,7 +923,7 @@ def test_an_old_button_does_not_take_back_a_later_opt_out(
             "text": {"body": "הסר"},
         },
     )
-    assert _post(client, _resume_tap(user, alert)).status_code == 200
+    assert _meta_posts(client, _resume_tap(user, alert)).status_code == 200
     db.expire_all()
     assert _row(db, user, producer).one().whatsapp_opt_in is False
     assert is_opted_out(db, phone) is True
@@ -940,7 +940,7 @@ def test_the_button_goes_out_only_once_it_is_live(db, shop, monkeypatch, live, n
     monkeypatch.setattr("app.routers.alerts.FAVORITE_STOP_LIVE", live)
     monkeypatch.setattr(
         "app.routers.alerts.send_template",
-        lambda to, template, test_cause=False: out.append(template) or True,
+        lambda to, template, **kw: out.append(template) or True,
     )
     user = _follower(db, producer, push=False, whatsapp=True)
     post = ProducerPost(producer_id=producer.id, body="לחם שיפון חדש")
@@ -966,7 +966,7 @@ def test_an_update_whose_first_line_is_only_emoji_still_goes_out(db, shop, monke
     out = []
     monkeypatch.setattr(
         "app.routers.alerts.send_template",
-        lambda to, template, test_cause=False: out.append(template) or True,
+        lambda to, template, **kw: out.append(template) or True,
     )
     _follower(db, producer, push=False, whatsapp=True)
     post = ProducerPost(producer_id=producer.id, body="🍞🍞\nלחם שיפון")

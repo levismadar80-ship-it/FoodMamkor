@@ -254,7 +254,7 @@ class TestFireAlertsGate:
         to = []
         monkeypatch.setattr(
             "app.routers.alerts.send_template",
-            lambda phone, tmpl, test_cause=False: to.append(phone) or True,
+            lambda phone, tmpl, **kw: to.append(phone) or True,
         )
         monkeypatch.setattr(
             "app.services.push.send_push_notification", lambda *a, **k: None

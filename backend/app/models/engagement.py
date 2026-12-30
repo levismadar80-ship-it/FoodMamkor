@@ -22,7 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSON, UUID
+from sqlalchemy.dialects.postgresql import JSON, JSONB, UUID
 from sqlalchemy.orm import relationship
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
@@ -287,6 +287,10 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
     # purpose: a post deleted while its alerts are going out must not fail the
     # insert, or a message that went out would be missing from the cap.
     post_id = Column(UUID(as_uuid=True), nullable=True)
+    # MEH-4467: {title, body, url} of a WhatsApp alert, for the browser if Meta
+    # refuses the message later (services/alert_late_refusal.py). NULL for a
+    # browser alert and once it is used.
+    push_fallback = Column(JSONB(none_as_null=True), nullable=True)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must

@@ -48,7 +48,7 @@ from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.routers.alerts import resume_from_tap, stop_from_tap
-from app.services import order_destination_verify
+from app.services import alert_late_refusal, order_destination_verify
 from app.services import product_order_arrival
 from app.services import whatsapp_template_alerts
 from app.services.user_phone_verify import TAP_BODY
@@ -690,6 +690,8 @@ def _reconcile_status(
 
     if rowcount:
         counters["reconciled"] += 1
+        if update_payload["status"] == "failed":
+            alert_late_refusal.on_refused(db, wamid)
         return
 
     _log_zero_rowcount(db, wamid, status_obj, counters)

@@ -43,6 +43,7 @@ webhook that flips `accepted` → `delivered`/`failed` is Chunk B (not here).
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -323,7 +324,13 @@ def _persist_outbound(kind: str, to: str, result: WhatsAppSendResult) -> None:
         )
 
 
-def _post(payload: dict[str, Any], *, kind: str, to: str) -> bool:
+def _post(
+    payload: dict[str, Any],
+    *,
+    kind: str,
+    to: str,
+    on_accepted: Callable[[str], None] | None = None,
+) -> bool:
     """POST to Graph and return the back-compat `ok` bool.
 
     Delegates parsing/classification/logging to `_post_result`, persists
@@ -332,6 +339,8 @@ def _post(payload: dict[str, Any], *, kind: str, to: str) -> bool:
     """
     result = _post_result(payload, kind=kind, to=to)
     _persist_outbound(kind, to, result)
+    if on_accepted is not None and result.ok and result.message_id:
+        on_accepted(result.message_id)
     return result.ok
 
 
@@ -559,7 +568,10 @@ def _recipient_opted_out(template: WhatsAppTemplate, to: str) -> bool:
 
 
 def send_template(
-    to: str, template: WhatsAppTemplate, test_cause: bool = False
+    to: str,
+    template: WhatsAppTemplate,
+    test_cause: bool = False,
+    on_accepted: Callable[[str], None] | None = None,
 ) -> bool:
     """Send a pre-approved WhatsApp template message (MEH-672).
 
@@ -571,6 +583,10 @@ def send_template(
     pre-MEH-672 empty-params output byte-for-byte.
 
     MEH-2952: `test_cause=True` drops the send exactly as in `send_text`.
+
+    MEH-4467: `on_accepted` gets the message id once Meta queued it. True only
+    says "queued": Meta can still refuse it later, through the webhook, and
+    `outbound_messages.status` under that id is the final word.
     """
     if test_cause:
         return _skip_test_cause(f"template[{template.name}]", to)
@@ -597,7 +613,9 @@ def send_template(
             "components": template.to_components(),
         },
     }
-    return _post(payload, kind=f"template[{template.name}]", to=to)
+    return _post(
+        payload, kind=f"template[{template.name}]", to=to, on_accepted=on_accepted
+    )
 
 
 # MEH-3296: what the order outbox needs to know about a send, which the bool

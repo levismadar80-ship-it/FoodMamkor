@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1481 columns.
+113 tables, 1483 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -27,7 +27,7 @@
 | `agent_usage_daily` | 7 | — |
 | `ai_visibility_runs` | 12 | producers |
 | `alembic_lineage` | 4 | — |
-| `alert_log` | 9 | producers, users |
+| `alert_log` | 10 | producers, users |
 | `billable_events` | 15 | producers |
 | `billing_adjustments` | 13 | billable_events, billing_statements, producers |
 | `billing_notices` | 10 | producers |
@@ -71,7 +71,7 @@
 | `newsletter_subscribers` | 8 | — |
 | `oauth_grants` | 23 | producers, users |
 | `order_handover_links` | 9 | producers |
-| `outbound_messages` | 9 | — |
+| `outbound_messages` | 10 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 10 | producers |
 | `producer_agent_daily` | 7 | producers |
@@ -272,6 +272,7 @@
 | `alert_type` | `VARCHAR(32)` | NOT NULL |  |  | technical |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 | `post_id` | `UUID` | yes |  |  | technical |
+| `push_fallback` | `JSONB` | yes |  |  | technical |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | technical |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
 
@@ -1430,6 +1431,7 @@
 | `error_message` | `TEXT` | yes |  |  | messages |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `alert_log_id` | `UUID` | yes |  |  | messages |
 
 **UNIQUE**
 

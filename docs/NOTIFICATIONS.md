@@ -21,7 +21,7 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `_push_alert` | push | לקוחה |
+| `routers/alerts.py` | `push_alert` | push | לקוחה |
 | `routers/alerts.py` | `resume_from_tap` | וואטסאפ | לקוחה |
 | `routers/alerts.py` | `stop_from_tap` | וואטסאפ | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
