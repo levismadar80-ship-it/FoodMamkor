@@ -56,6 +56,7 @@ const browser = (name) => ({
                   await h({
                     request: () => ({ method: () => "GET" }),
                     fetch: async () => ({ status: () => status, headers: () => ({ "x-own": "1" }) }),
+                    fallback: () => log("server " + status + " passed on"),
                     fulfill: async ({ response, body, headers }) => log("server " + status + " -> " + (response ? "its own answer" : body) + (headers ? " " + JSON.stringify(headers) : "")),
                   });
                 }
@@ -265,6 +266,23 @@ test("the reads that ask by POST (an order's page, the price of a cart and of an
   assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
   assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
   assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
+});
+
+test("a pretended send is answered in the browser, only on its own path, and every other write is stopped", (t) => {
+  const run = (line, extra = { STUB_POST: "1" }) => runState(t, `/map ${line} click #go`, extra);
+  const { shots, steps } = run('pretend POST /api/new with `{"id":"1"}`');
+  assert.deepEqual([shots[0].state, shots[0].error, shots[0].sent], ['pretend POST /api/new with {"id":"1"} click #go', null, true]);
+  assert.deepEqual(steps.filter((s) => s.startsWith("post")), ['post /api/new -> {"id":"1"}']);
+  assert.deepEqual(steps.filter((s) => s.startsWith("net POST 127.0.0.1")), ["net POST 127.0.0.1:3000 stopped", "net POST 127.0.0.1:3000 goes out"]); // the second is the price of a cart, a read
+  // A read of the same path keeps the server's own answer.
+  assert.deepEqual(run('pretend POST /api/new with {"id":"1"}', { STUB_ANSWER: "1" }).steps.filter((s) => s.startsWith("server")), ["server 404 passed on", "server 200 passed on"]);
+});
+
+test("a pretended send that never happened, a sign-in path and a broken answer fail the state", (t) => {
+  const error = (line) => runState(t, `/map ${line} click #go`).shots[0].error;
+  assert.match(error('pretend POST /api/new with {"id":"1"}'), /never sent anything to \/api\/new/);
+  for (const bad of ['/api/auth/login with {"a":1}', "/api/new with {bad}", "/api/new"]) assert.match(error(`pretend POST ${bad}`), /cannot read this part/);
+  assert.equal(runState(t, "/map click #go").shots[0].sent, false);
 });
 
 test("a pretended answer may stand in a code span", (t) => {

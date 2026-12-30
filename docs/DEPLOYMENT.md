@@ -171,7 +171,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
    | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted, blocked or deleted from `/admin/users`, and only it gives or removes admin rights: if the value matches no admin account, nobody can until it is corrected here. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
-   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading business photos from Cloudinary (MEH-4190, `docs/SECRETS.md`), and uploading a profile photo or a review photo fails (MEH-4837: they are stored only in R2, staging's under `people/test/`). |
+   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading business photos from Cloudinary (MEH-4190, `docs/SECRETS.md`), and uploading a profile photo or a review photo fails (MEH-4837: they are stored only in R2, staging's under `people/test/`). A new business photo then goes to Cloudinary, as before MEH-4225. Set = new business photos live only in R2 and only the `image-cache` Worker shows them, so a Worker change for them is deployed before the backend. |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
    | `WHATSAPP_ACCESS_TOKEN` | Never-expiring System User token from Meta Business Suite. Store in Railway variables, never in `.env` files. |
    | `WHATSAPP_BUSINESS_ID` | WhatsApp Business Account ID (WABA). |
@@ -840,6 +840,14 @@ replaces a newer one. By hand, the same is Railway → the service → Ctrl+K �
 «Deploy Latest Commit». Two jobs, gated by branch: production and staging each
 have **their own environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN`
 and `RAILWAY_STAGING_TOKEN`). This workflow does **not** touch Vercel.
+
+**The machine it lands on.** Railway picks a machine for every deployment and has
+no setting for it (30/12/2026). When it is far from Postgres, every query waits
+on the way: that day staging answered in 1.8 seconds instead of 0.03 and nothing
+could merge. The next step of the same job, `scripts/ci/railway_server_near_db.py`,
+measures the way to the database and deploys the same build again on staging, twice
+at most, only when two measurements half a minute apart are both far. Any other
+deployment that shows up meanwhile ends it. On production it only warns; a restart there is Sapir's decision.
 
 > **Why CLI instead of Deploy Hooks?** Railway's Deploy Hooks feature
 > isn't available on our plan. The CLI works on every plan.
