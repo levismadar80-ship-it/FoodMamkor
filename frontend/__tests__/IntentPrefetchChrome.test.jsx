@@ -6,7 +6,7 @@
  * a Header NavLink, the logo or the footer «/producers» link goes red.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 const { prefetch, pathnameRef, anchor } = vi.hoisted(() => ({
   prefetch: vi.fn(),
@@ -62,6 +62,24 @@ describe("header — prefetch on intent (MEH-3628)", () => {
     expect(logo).not.toBeNull();
     fireEvent.touchStart(logo);
     expect(prefetch.mock.calls).toEqual([["/"]]);
+  });
+
+  it.each([
+    ["the cart", "header-cart-link", "/cart"],
+    ["«כניסה»", "header-login-link", "/login?redirect=%2Fabout"],
+  ])("a touch on %s starts loading its page", (_name, id, href) => {
+    render(<Header />);
+    fireEvent.touchStart(screen.getByTestId(id));
+    expect(prefetch.mock.calls).toEqual([[href]]);
+  });
+
+  it("on the cart page the cart is the current page, and is not loaded again", () => {
+    pathnameRef.current = "/cart";
+    render(<Header />);
+    const cart = screen.getByTestId("header-cart-link");
+    fireEvent.touchStart(cart);
+    expect(cart).toHaveAttribute("aria-current", "page");
+    expect(prefetch).not.toHaveBeenCalled();
   });
 
   // MEH-3080: the pill's page links (and so their own-href prefetch) left the

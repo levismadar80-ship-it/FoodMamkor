@@ -92,6 +92,7 @@ function valueFor(field: { type: string; words: string; mode: string }, kind: Ki
   if (type === "email") return right ? `form-check-${Date.now()}@example.com` : "form-check@";
   if (type === "tel" || /phone|טלפון|whatsapp|וואטסאפ/i.test(words)) return right ? "0501234567" : "12";
   if (type === "url" || /https?:|website|link|url|קישור/i.test(words)) return right ? "https://example.com/form-check" : "http//x";
+  if (right && /instagram|אינסטגרם/i.test(words)) return "form.check"; // a name, not a sentence: the server refuses one
   if (type === "password") return right ? "Form-check-12345!" : "1";
   if (type === "date" || type === "datetime-local") {
     const day = new Date(Date.now() + (right ? 30 : -400) * 86_400_000).toISOString().slice(0, 10);
