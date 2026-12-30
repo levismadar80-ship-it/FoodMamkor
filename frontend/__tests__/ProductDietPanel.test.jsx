@@ -83,9 +83,9 @@ describe("dietOffers", () => {
     expect(codes("עוגה ללא גלוטן", "מיוצר במטבח ללא גלוטן")).toEqual(["gluten_free"]);
   });
 
-  it("shows the whole description beside a medical tag, so its context is read", () => {
+  it("quotes nothing the name says, and the whole description for a medical tag", () => {
     const words = (name, description) => dietOffers({ id: 1, name, description })[0].words;
-    expect(words("סלסלה ללא גלוטן", "לחמניות, שני מאפים ללא גלוטן")).toBe("ללא גלוטן … לחמניות, שני מאפים ללא גלוטן");
+    expect(words("סלסלה ללא גלוטן", "לחמניות, שני מאפים ללא גלוטן")).toBe("");
     expect(words("סלסלה", "ללא גלוטן. נשמר שבוע.")).toBe("ללא גלוטן. נשמר שבוע.");
     expect(words("סלסלה", "טבעונית. נשמרת שבוע.")).toBe("טבעונית");
   });
@@ -99,7 +99,8 @@ describe("dietOffers", () => {
   });
 
   it("quotes the words of the business, without a leading «ו»", () => {
-    expect(dietOffers({ id: 1, name: "מארז טבעוני וללא לקטוז" }).map((o) => o.words)).toEqual(["טבעוני", "ללא לקטוז"]);
+    expect(dietOffers({ id: 1, name: "מארז", description: "צמחוני וללא תוספת סוכר" }).map((o) => o.words)).toEqual(["צמחוני", "צמחוני וללא תוספת סוכר"]);
+    expect(dietOffers({ id: 1, name: "מרק", description: "חם וטבעוני" }).map((o) => o.words)).toEqual(["טבעוני"]);
   });
 });
 
@@ -129,9 +130,9 @@ beforeEach(() => {
 
 describe("ProductDietPanel", () => {
   it.each([
-    [1, "לפי מה שכתבתם, ייתכן שחסר סימון במוצר אחד."],
-    [2, "לפי מה שכתבתם, ייתכן שחסר סימון בשני מוצרים."],
-    [4, "לפי מה שכתבתם, ייתכן שחסר סימון ב-4 מוצרים."],
+    [1, "אולי חסר סימון במוצר אחד."],
+    [2, "אולי חסר סימון בשני מוצרים."],
+    [4, "אולי חסר סימון ב-4 מוצרים."],
   ])("%i products: closed says how many, open lists them", async (n, line) => {
     await renderWith(Array.from({ length: n }, (_, i) => cake(i + 1)));
     expect(within(panel()).getByText(line)).toBeInTheDocument();
@@ -159,6 +160,16 @@ describe("ProductDietPanel", () => {
     showToast.success.mock.calls[0][1].action.onClick();
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(api.put).toHaveBeenLastCalledWith("/producers/me/products/1", { is_vegan: false, seen: { is_vegan: true } });
+  });
+
+  it("a tag's meaning is said once, over all its products", async () => {
+    await renderWith([cake(1, { name: "עוגה 1 טבעונית ללא גלוטן" }), cake(2), cake(3, { name: "עוגה", description: "טבעונית" })]);
+    openIt();
+    const vegan = within(screen.getByTestId("product-diet-tag-vegan"));
+    expect(vegan.getAllByText(P.form.diet_def_vegan)).toHaveLength(1);
+    expect(vegan.getAllByTestId("product-diet-row")).toHaveLength(3);
+    expect(vegan.getByText("«טבעונית»")).toBeInTheDocument();
+    expect(within(screen.getByTestId("product-diet-tag-gluten_free")).getAllByTestId("product-diet-row")).toHaveLength(1);
   });
 
   it("a failed save says so and the offer can be pressed again", async () => {
