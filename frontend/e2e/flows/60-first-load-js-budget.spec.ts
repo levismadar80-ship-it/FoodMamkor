@@ -45,6 +45,8 @@ const MIN_PLAUSIBLE_KB = 150;
 const NEVER_FIRST_LOAD = [
   { lib: "@sentry/browser", marker: "sentry.javascript.", loader: "instrumentation-client.js (after load)" },
   { lib: "posthog-js", marker: "persistence_name", loader: "lib/analytics.js (on first event)" },
+  // A key of the forms' limits. They sat in the file every page loads until 29/12 (MEH-4467).
+  { lib: "the forms' limits", marker: "AdminOrdersOnBehalfIn", loader: "lib/server-form-constants.json, read by a form or an opened window" },
 ];
 
 type Chunk = { url: string; gzKb: number; body: string };

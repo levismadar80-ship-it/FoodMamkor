@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { leftAppleWindow } from "@/lib/apple-sign-in-error";
 import { formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
@@ -59,8 +60,8 @@ export function GoogleReauth({ onToken, onError, testId }) {
   return <GoogleButton onClick={start} loading={busy} label={t("google_continue")} testId={testId} />;
 }
 
-/** @param {{ onToken: (token: string) => (void | Promise<void>), testId: string }} props */
-export function AppleReauth({ onToken, testId }) {
+/** @param {{ onToken: (token: string) => (void | Promise<void>), onError: (message: string) => void, testId: string }} props */
+export function AppleReauth({ onToken, onError, testId }) {
   const t = useTranslations("auth.oauth");
   const whileOpen = useWhileOpen();
   const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
@@ -81,15 +82,25 @@ export function AppleReauth({ onToken, testId }) {
     document.body.append(script);
     return () => script.remove();
   }, [clientId]);
+  // A second press opens a new window and ends the first one's sign-in: only
+  // the last press has something to say.
+  const presses = useRef(0);
   const signIn = async () => {
+    presses.current += 1;
+    const mine = presses.current;
+    const failed = () => { if (mine === presses.current) whileOpen(onError)(t("apple_error")); };
+    onError("");
     let res;
     try {
       // AppleID is a global script; its sign-in result is untyped.
-      res = /** @type {any} */ (await globalThis.AppleID?.auth.signIn());
-    } catch {
-      return; // popup closed: nothing to do, the prompt stays on screen
+      res = /** @type {any} */ (await /** @type {any} */ (globalThis).AppleID?.auth.signIn());
+    } catch (error) {
+      // She left the window: nothing to say, the prompt stays on screen.
+      return leftAppleWindow(error) ? undefined : failed();
     }
-    if (res?.authorization?.id_token) await whileOpen(onToken)(res.authorization.id_token);
+    // No answer at all: Apple's script never arrived.
+    const token = res?.authorization?.id_token;
+    return token ? whileOpen(onToken)(token) : failed();
   };
   return (
     <Pressable
@@ -139,7 +150,7 @@ export function IdentityProof({ id, method, onProof, onCancel, onError, submitLa
         <div className="sm:max-w-xs">
           {method === "google"
             ? <GoogleReauth onToken={onToken} onError={onError} testId={`${id}-google`} />
-            : <AppleReauth onToken={onToken} testId={`${id}-apple`} />}
+            : <AppleReauth onToken={onToken} onError={onError} testId={`${id}-apple`} />}
         </div>
         {error && <InlineMessage size="xs">{error}</InlineMessage>}
         {cancel}

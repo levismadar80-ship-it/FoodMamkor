@@ -16,7 +16,7 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
-import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
+import { comingPricesToday, launchEndToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
@@ -104,6 +104,7 @@ export default async function PricingPage({ params }) {
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
   const coming = await comingPricesToday(bags);
+  const launchEnds = await launchEndToday();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
@@ -220,6 +221,9 @@ export default async function PricingPage({ params }) {
           <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
           <SectionHeading size="content" className="mb-2 text-primary-dark">{t("early_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
+          {launchEnds && (
+            <p className="mt-2 font-medium leading-relaxed text-text" data-testid="pricing-launch-end">{t("early_ends", { until: launchEnds })}</p>
+          )}
         </section>
 
         {/* ── Questions about being charged ── */}

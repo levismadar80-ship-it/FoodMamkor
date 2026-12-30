@@ -125,7 +125,7 @@ describe("the list of schedules", () => {
     rows = [...FOUR(), point(5, "הדוכן", null, { exact: false })];
     await openList();
     const line = screen.getByTestId("rescue-schedule-not-exact");
-    expect(line.textContent).toContain("לנקודה אחת אין כתובת מדויקת, ולכן אי אפשר לפרסם בה: הדוכן.");
+    expect(line.textContent).toContain("אי אפשר לפרסם בנקודה בלי כתובת מדויקת: הדוכן.");
     expect(within(line).getByRole("link").getAttribute("href")).toBe("/producer/dashboard/edit#locations");
   });
 

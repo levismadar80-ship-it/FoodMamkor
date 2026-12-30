@@ -228,6 +228,24 @@ def test_a_gift_whose_address_was_erased_does_not_come_back(client, db, flag_on)
     assert order.status == "no_show"
 
 
+@pytest.mark.parametrize(
+    ("days", "over"),
+    [
+        (10, {"fulfilment": "delivery"}),  # never had an address: not erased
+        (31, {"fulfilment": "pickup"}),
+        (31, {"fulfilment": "delivery", "delivery_address": "הגפן 3"}),
+    ],
+)
+def test_only_an_erased_delivery_is_kept_closed(client, db, flag_on, days, over):
+    shop = Shop(db)
+    order = _marked(client, db, shop, **over)
+    order.closed_at = utc_now() - timedelta(days=days)
+    db.commit()
+    assert _undo(client, shop, order).status_code == 200
+    db.refresh(order)
+    assert order.status != "no_show"
+
+
 def test_marking_an_old_order_again_does_not_start_the_ninety_days_over(
     client, db, flag_on
 ):

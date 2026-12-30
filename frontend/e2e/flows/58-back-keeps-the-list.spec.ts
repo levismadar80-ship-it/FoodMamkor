@@ -1045,7 +1045,7 @@ test("phone home: the category shelf ends in a tile cut at the edge", async ({ p
       return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
     }));
     expect(names, `lines per name at ${width}`).toEqual(names.map(() => 1));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
   }
 });
 

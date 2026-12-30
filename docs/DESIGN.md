@@ -73,6 +73,8 @@ colorsDark:
   control: "#8F8779"
   green-50: "#1F2E26"
   green-100: "#21322A"
+  # The fill of the contact button, under `primary-dark` ink: 5.66:1, pressed 4.53:1.
+  green-300: "#44705A"
   green-500: "#337259"
   green-700: "#2E6853"
   surface-card: "#26231F"
@@ -92,6 +94,7 @@ colorsDarkInk:
   # ink stays light while the fill turns into a dark tint (MEH-4353).
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
+  green-300: "#6FA284"
   # `text-background` / `text-surface` are the cream and white text on a green
   # band, a photo scrim or a map pin: they stay light too. A border or ring in
   # `background` is a cut-out on the page and follows the fill instead
@@ -1870,7 +1873,7 @@ stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
 Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
 md:min-h-8` (height only), not `.tap-area`, whose 44px-wide `::before` would
-overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
+overlap the neighbour. On a phone or tablet (below lg), stacked-table action cells (`.table-stack`, and
 every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
 (`globals.css`, `.leaflet-touch .leaflet-bar a`; 32px from md up, was 30). A compact
@@ -2320,8 +2323,9 @@ back as it was: a favorite with its alert settings and its place in the list, a
 product group with its hours and products, a stop in its order. What the server
 can't give back (a turn in a waiting list) asks first instead. The server's answer
 to the removal carries what the undo needs. Same as eBay's watchlist («Undo» in
-the snackbar) and Material («acknowledge, and offer undo»). A toast sits under an
-open dialog, so there «ביטול» is a line inside the dialog. `lib/offer-undo.js` ·
+the snackbar) and Material («acknowledge, and offer undo»). A toast is drawn
+above an open window (`components/Toaster.jsx`), but Tab stays inside the window, so
+there «ביטול» is a line in the window itself. `lib/offer-undo.js` ·
 `lib/use-heart-save.jsx`. Guard: `scripts/checks/undo-and-way-guard.sh`,
 `__tests__/RemovalUndo.test.jsx`.
 

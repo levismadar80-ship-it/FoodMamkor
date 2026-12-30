@@ -65,6 +65,9 @@ import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const DEFAULTS = {
   title: "",
@@ -348,6 +351,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <Input
               id="title"
+              {...serverTextLimit(FORM_SHARED.field_max.EventCreate.title)}
               label={t("field_title_label")}
               type="text"
               required
@@ -357,6 +361,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               error={fieldErrors.title}
             />
             <Select
+              size="md"
               id="category"
               label={t("field_category_label")}
               value={form.category}
@@ -380,6 +385,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
           <Textarea
             id="description"
+            {...serverTextLimit(SHARED.description_max)}
             label={<>{t("field_description_label")} <OptionalMark /></>}
             rows={4}
             value={form.description}
@@ -499,7 +505,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </FormSection>
 
         <FormSection title={tForm("sections.price_signup")}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-5 items-start">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 md:gap-5 items-start">
             <div>
               <Input
                 id="price"

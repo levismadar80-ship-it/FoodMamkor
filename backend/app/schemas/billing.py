@@ -17,6 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, StrictBool, field_validator
 
+from app import pricing
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     _min_letters_validator,  # noqa: PLC2701 — MEH-555
@@ -62,9 +63,24 @@ class BillingOverviewRowOut(BaseModel):
     months_over_in_a_row: int
     # Plain commission the month would cost, on the part above the threshold.
     would_pay_agorot: int
-    # MEH-3180: where the business stands, and the last day of its notice.
-    billing_state: BillingStateName = "launch"
-    notice_ends_on: date | None = None
+
+
+class BillingNoticeRowOut(BaseModel):
+    """MEH-3180: one live business and its written notice of business terms §4."""
+
+    producer_id: UUID
+    name: str
+    billing_state: BillingStateName
+    # The last day of the first notice; None = not sent.
+    notice_ends_on: date | None
+    # The newest notice did not reach the owner's mailbox.
+    undelivered: bool
+    # No owner with a verified email: nobody to send it to.
+    no_owner: bool
+
+
+class BillingNoticesOut(BaseModel):
+    rows: list[BillingNoticeRowOut]
 
 
 class BillingHistoryMonthOut(BaseModel):
@@ -98,10 +114,18 @@ class BillingOverviewOut(BaseModel):
     start_billing_businesses: int
     # ...and how many months in a row each of them has to reach the amount.
     start_billing_months: int
+    # ...and what the month's commission has to reach. None = not asked.
+    start_billing_min_commission_agorot: int | None
+    # The month's commission at the rate each business would really pay.
+    expected_commission_agorot: int
+    # The rule's answer: is it time to start charging?
+    start_ready: bool
     would_pay_total_agorot: int
     phase: Literal["launch", "billing"]  # "launch" = nothing is charged
     # MEH-3180: False = the notice button is not offered.
     notices_open: bool = False
+    # MEH-3180: may the admin write down what a business paid?
+    payments_open: bool = False
     # How long after the email the commission starts (business terms §4).
     notice_days: int
     year: BillingYearOut
@@ -269,6 +293,8 @@ _NO_NUL = r"^[^\x00]*$"
 class BillingReportOut(BaseModel):
     status: Literal["open", "accepted", "rejected"]
     reason: str
+    # What the business says it gave back; null = the booking did not happen.
+    refunded_agorot: int | None
     answer: str | None
 
 
@@ -293,6 +319,9 @@ class BillingStatementDetailOut(BillingStatementOut):
 
 class BillingReportIn(BaseModel):
     event_id: UUID
+    # Given back to the customer, all of it or a part. Left out = the booking
+    # did not take place.
+    refunded_agorot: int | None = Field(default=None, gt=0)
     reason: str = Field(max_length=1000, pattern=_NO_NUL)
 
     _letters = field_validator("reason")(_min_letters_validator)
@@ -310,6 +339,7 @@ class AdminBillingReportOut(BaseModel):
     name: str | None
     counted_at: datetime
     value_agorot: int
+    refunded_agorot: int | None
     reason: str
     reported_on: date
 
@@ -335,3 +365,44 @@ class AdminBillingLowerIn(BaseModel):
     seen_total_agorot: int
 
     _letters = field_validator("reason")(_min_letters_validator)
+
+
+# ---------- MEH-3180: the running account ----------
+
+
+class AdminPaymentOut(BaseModel):
+    id: UUID
+    # What arrived, as a positive sum.
+    amount_agorot: int
+    paid_on: date
+    way: str
+    reference: str
+    # Written by mistake and taken back.
+    reversed: bool
+
+
+class AdminAccountOut(BaseModel):
+    """One business that was charged, also after its page was deleted."""
+
+    producer_ref: UUID
+    business: str
+    # Negative = money in the business's favour.
+    balance_agorot: int
+    # The open bill; null = none is open, or it was not sent yet.
+    due_on: date | None
+    payments: list[AdminPaymentOut]
+
+
+class AdminPaymentIn(BaseModel):
+    amount_agorot: int = Field(gt=0, le=pricing.MAX_PAYMENT_AGOROT)
+    paid_on: date
+    way: Literal["card", "bit", "transfer", "other"]
+    # The payment's own number, so that writing it twice is one payment.
+    reference: str = Field(min_length=1, max_length=60, pattern=_NO_NUL)
+
+    @field_validator("reference")
+    @classmethod
+    def _trimmed(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("חסר מספר אסמכתא")
+        return value.strip()

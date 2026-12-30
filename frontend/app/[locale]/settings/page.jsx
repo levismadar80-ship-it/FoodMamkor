@@ -37,7 +37,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
 import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
-import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import ConnectedAiAppsCard, { useConnectedApps } from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
@@ -51,6 +51,8 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const WRONG_PASSWORD = 403;
 
@@ -330,6 +332,7 @@ export function ProfileTab() {
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
           id="profile-name"
+          {...serverTextLimit(SHARED.person_name_max)}
           type="text"
           autoComplete="name"
           label={t("field_name_label")}
@@ -431,14 +434,21 @@ export function ProfileTab() {
 function SecurityTab() {
   const { user } = useAuth();
   const isOAuth = !!user.is_oauth;
+  // MEH-4467: a list of any length. What stands under it is drawn once its
+  // height is known, so a tap never lands on a card that has just moved.
+  const { data: apps, error: appsError } = useConnectedApps();
 
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
       <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
-      <LogoutAllDevicesCard />
-      <AccountDeleteCard />
+      {(apps !== undefined || appsError) && (
+        <>
+          <LogoutAllDevicesCard />
+          <AccountDeleteCard />
+        </>
+      )}
     </div>
   );
 }

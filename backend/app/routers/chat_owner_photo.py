@@ -23,6 +23,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from limits import parse as parse_limit
 
+from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.models import User
 from app.rate_limit import limiter
@@ -38,7 +39,7 @@ from app.services import menu_reader, product_photo_reader
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/chat", tags=["chat"])
+router = APIRouter(prefix="/chat", tags=["chat"], form_limits=FORM_LIMITS)
 
 # What the model can look at; a HEIC is stored (Cloudinary converts it) but
 # not read, so its card opens with an empty name.

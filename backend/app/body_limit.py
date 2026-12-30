@@ -3,7 +3,8 @@ Module:   body_limit
 Purpose:  No request body above MAX_BODY_BYTES enters the app. A declared
           Content-Length above the cap is answered 413 before a byte is read;
           a body with no (or a wrong) Content-Length is counted as it arrives
-          and cut off with 413 when it crosses the cap.
+          and cut off with 413 when it crosses the cap. FORM_LIMITS: how many
+          parts an upload form may have.
 Touches:  nothing (pure ASGI; no DB, no threads).
 Does NOT: validate what the body IS — the 5 MB image cap and the magic-byte
           check stay in routers/upload.py; the WhatsApp webhook keeps its own
@@ -18,6 +19,7 @@ History:  MEH-3374 (creation — rulings 17/11 §א5: there was no app-level cap
 """
 
 import json
+from typing import TypedDict
 
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -25,6 +27,24 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 # 6 MB: the largest legitimate body is a 5 MB image (routers/upload.py) plus
 # its multipart envelope.
 MAX_BODY_BYTES = 6 * 1024 * 1024
+
+
+class FormLimits(TypedDict, total=False):
+    max_files: int
+    max_fields: int
+    max_part_size: int
+
+
+# MEH-4467: the parser's own default is 1,000 files and 1,000 fields, and it
+# runs before the route, sign-in included: 6 MB of tiny parts cost a temp file
+# each. Every router with a file route passes this as `form_limits`. Above any
+# real form (the menu reader takes 5 files), so a person who picks a few too
+# many still gets that route's own message.
+FORM_LIMITS: FormLimits = {
+    "max_files": 20,
+    "max_fields": 20,
+    "max_part_size": 64 * 1024,
+}
 
 TOO_LARGE_DETAIL = "Request body too large"
 # The one place a person meets this limit is a photo upload, and that route

@@ -13,14 +13,7 @@
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import { israelTime } from "@/lib/rescue";
-
-/**
- * MEH-3823: «18:00–20:00» inside Hebrew text reverses to «20:00–18:00»
- * unless it is isolated left-to-right (LRI … PDI).
- * @param {{ pickup_start: string, pickup_end: string }} o
- */
-export const pickupWindow = (o) => `\u2066${israelTime(o.pickup_start) || ""}–${israelTime(o.pickup_end) || ""}\u2069`;
+import { pickupWindow } from "@/lib/rescue";
 
 /** @typedef {{ asking: string | null, busy: string | null, ask: (id: string | null) => void, confirm: (id: string) => void }} CancelState */
 

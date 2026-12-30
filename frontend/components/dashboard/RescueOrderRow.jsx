@@ -29,21 +29,7 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
   // MEH-3702: a bag is handed over, or marked «לא הגיע», on its own day.
   const open = order.status === "reserved" && !tomorrow;
   const payment = paymentOf(order);
-  // One button per row, «אשר מסירה»; the rarer marks wait in the ⋮.
-  const menu = [
-    ...(payment
-      ? [{
-          key: "paid",
-          label: t(order.paid_at ? "unmark_paid" : payment.deposit ? "mark_deposit_paid" : "mark_paid"),
-          onSelect: () => actions.markPaid(order, !order.paid_at),
-          disabled: busy,
-          testId: order.paid_at ? "rescue-order-unpaid" : "rescue-order-mark-paid",
-        }]
-      : []),
-    ...(open && closed
-      ? [{ key: "no_show", label: t("no_show"), onSelect: () => actions.noShow(order), disabled: busy, testId: "rescue-order-noshow" }]
-      : []),
-  ];
+  const menu = rowMenu({ order, payment, busy, late: open && closed, actions, t });
   const payState = payment && (
     <span className={`block ${order.paid_at ? "text-primary" : ""}`} data-testid={order.paid_at ? "rescue-order-paid" : "rescue-order-not-paid"}>
       {t(payment.state)}
@@ -83,6 +69,28 @@ function OrderHandover({ order, open, busy, onHandOver }) {
       {t("handed_at", { time: israelTime(order.handed_at) || "" })}
     </span>
   );
+}
+
+/**
+ * One button per row, «אשר מסירה»; the rarer marks wait in the ⋮.
+ * @param {{ order: any, payment: ReturnType<typeof paymentOf>, busy: boolean, late: boolean, actions: OrderActions, t: (key: string) => string }} props
+ *   `late`: a bag of today still waiting after its window closed.
+ */
+function rowMenu({ order, payment, busy, late, actions, t }) {
+  return [
+    ...(payment
+      ? [{
+          key: "paid",
+          label: t(order.paid_at ? "unmark_paid" : payment.deposit ? "mark_deposit_paid" : "mark_paid"),
+          onSelect: () => actions.markPaid(order, !order.paid_at),
+          disabled: busy,
+          testId: order.paid_at ? "rescue-order-unpaid" : "rescue-order-mark-paid",
+        }]
+      : []),
+    ...(late
+      ? [{ key: "no_show", label: t("no_show"), onSelect: () => actions.noShow(order), disabled: busy, testId: "rescue-order-noshow" }]
+      : []),
+  ];
 }
 
 /**
