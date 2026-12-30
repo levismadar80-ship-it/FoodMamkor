@@ -56,7 +56,7 @@ MAGBENA_LD = {
         {
             "@type": "FoodEstablishment",
             "name": "מגבנא",
-            "telephone": "054-4939627",
+            "telephone": "050-1234566",
             "address": {"@type": "PostalAddress", "addressLocality": "רעננה"},
             "sameAs": ["https://www.instagram.com/magbena_greendairy/"],
             "hasOfferCatalog": {
@@ -89,7 +89,7 @@ def test_a_business_node_gives_name_phone_city_socials_and_offer_prices() -> Non
     assert scan.ok
     assert scan.value("name") == "מגבנא"
     assert scan.fields["name"].source == "json-ld"
-    assert scan.value("phone") == "0544939627"
+    assert scan.value("phone") == "0501234566"
     assert scan.value("city") == "רעננה"
     assert scan.value("instagram") == "magbena_greendairy"
     assert scan.value("products") == [

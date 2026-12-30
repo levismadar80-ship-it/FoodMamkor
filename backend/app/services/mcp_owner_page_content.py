@@ -51,7 +51,8 @@ _TOPICS = get_args(unanswered_topics.Topic)
 _VIDEO_TRIES = "10/minute"  # as the dashboard's own routes
 _ALERT = (
     "People who saved the business may get an alert about it, and an alert "
-    "that went out cannot be taken back."
+    "that went out cannot be taken back. Each person gets at most one such "
+    "alert a week from this business; another update only shows on the page."
 )
 
 
@@ -525,9 +526,9 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "Post a short update on her page, such as a new product or a "
             f"change in the week's hours. Up to {MAX_LIVE_POSTS} at a time; it "
             "comes down by itself after `days`. People who saved the business "
-            "may get an alert. A photo is added only in the dashboard, and an "
-            "update cannot be edited, only deleted. Preview first, then "
-            "confirm."
+            "may get an alert, at most one a week each. A photo is added only "
+            "in the dashboard, and an update cannot be edited, only deleted. "
+            "Preview first, then confirm."
         ),
         "inputSchema": _write_schema(
             {

@@ -126,13 +126,23 @@ jobs:
           claude="[]"
           while read -r n ref failed_before; do
             git checkout -q -f -B "sync-$n" "origin/$ref"
-            (cd backend && uv sync --frozen -q) >/dev/null 2>&1
+            # An install that failed shows up as a file merge-staging.sh could not rebuild.
+            (cd backend && uv sync --frozen -q) >/dev/null 2>&1 || true
             if bash "$RUNNER_TEMP/merge-staging.sh" > "$RUNNER_TEMP/log-$n.txt" 2>&1; then
               echo "$n $ref" >> "$RUNNER_TEMP/ready.txt"
               echo "- #$n: merged staging, generated files rebuilt" >> "$GITHUB_STEP_SUMMARY"
             else
-              git merge --abort 2>/dev/null; git reset -q --hard
               tail -15 "$RUNNER_TEMP/log-$n.txt"
+              # No merge left open: it merged, and only a generated file could not be
+              # rebuilt. Nothing for Claude to resolve, and `git merge --abort` would
+              # fail and end the run for every PR after it (30/12, #8379 then #8359).
+              if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+                echo "- #$n: merged, but a generated file could not be rebuilt; the log names it" >> "$GITHUB_STEP_SUMMARY"
+                git reset -q --hard
+                continue
+              fi
+              git merge --abort 2>/dev/null || true
+              git reset -q --hard
               # Hand-written conflict: Claude gets it, at most 2 PRs per run,
               # never a PR it already failed on (label auto-resolve-failed).
               if [ "$failed_before" != "true" ] && [ "$(jq length <<<"$claude")" -lt 2 ]; then
@@ -285,7 +295,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write # labels and one comment on the PR
+      issues: write # makes a label that does not exist yet
+      pull-requests: write # labels and one comment on the PR; issues alone gives 403 on a PR
     strategy:
       fail-fast: false
       matrix:
