@@ -302,7 +302,9 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(screen.queryAllByTestId("producers-empty-category")).toHaveLength(0);
     const empty = within(screen.getByTestId("producers-filter-empty"));
     expect(within(empty.getByRole("status")).getByRole("heading")).toBeInTheDocument();
-    const clear = empty.getByRole("button", { name: "producers.filters.clear_all" });
+    // Another category would filter an empty list, and there are no cards to view.
+    for (const id of ["producers-filter-bar", "producers-control-line"]) expect(screen.getByTestId(id)).toHaveClass("hidden");
+    const clear = empty.getByRole("button", { name: "producers.title.all" });
     expect(clear).toBeEnabled();
     fireEvent.click(clear);
     await flush();
