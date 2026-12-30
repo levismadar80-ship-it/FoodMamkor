@@ -44,8 +44,9 @@ KEEP_DELETED = timedelta(days=30)
 UNUSED_FOR = timedelta(days=30)
 # Per night. A photo takes 1-2 s to render.
 MAX_RENDERS = 100
-# DO NOT raise without a reason: it bounds what one wrong night can remove.
+# DO NOT raise without a reason: they bound what one wrong night can remove.
 MAX_FORGOTTEN = 200
+MAX_REMOVED = 200
 
 
 def _listing(client: Any, prefix: str) -> dict[str, Any]:
@@ -98,11 +99,13 @@ def _remove_unused() -> None:
         for pid in waited_long_enough(client, keys, unused, notes, UNUSED_FOR)
         if listed[photos[pid]]["LastModified"] <= old
     ]
-    if len(ready) > max(SUSPICIOUS, len(photos) // 2):
-        # Reads as a database that lost rows, not as photos nobody wanted.
-        image_mirror._report_sweep(
-            f"{len(ready)} of {len(photos)} business photos look unused, kept all"
-        )
+    if len(ready) > len(photos) // 2:
+        # Reads as a database that lost rows, not as photos nobody wanted. With
+        # few photos it can also be a few trials, so only many are reported.
+        told = f"{len(ready)} of {len(photos)} business photos look unused, kept all"
+        log.warning("[BUSINESS-PHOTOS] %s", told)
+        if len(ready) > SUSPICIOUS:
+            image_mirror._report_sweep(told)
         return
 
     def remove(pid: str) -> None:
@@ -112,7 +115,7 @@ def _remove_unused() -> None:
             if not destroy_image(url, context="unused business photo", db=db):
                 raise RuntimeError("not deleted")
 
-    removed = _each(remove, ready)
+    removed = _each(remove, ready[:MAX_REMOVED])
     log.info("[BUSINESS-PHOTOS] unused %d, removed %d", len(unused), removed)
 
 

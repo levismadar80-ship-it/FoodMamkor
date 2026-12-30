@@ -367,6 +367,51 @@ def test_when_most_photos_look_unused_none_goes(
     assert told == ["2 of 2 business photos look unused, kept all"]
 
 
+def test_a_lost_database_takes_no_photo_down_even_when_there_are_few(
+    db, bucket, cloudinary_calls, monkeypatch
+):
+    told = []
+    monkeypatch.setattr(image_mirror, "_report_sweep", told.append)
+    urls = [
+        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
+        for shade in range(0, 250, 50)
+    ]
+    make_user(db).avatar_url = urls[0]  # one of five rows is left
+    db.commit()
+    _nights_later(bucket, 31)
+    assert {url.removeprefix(HOST) for url in urls} <= set(bucket.objects)
+    assert told == []  # a few trials look the same: in the log, not an alarm
+
+
+@pytest.mark.parametrize("status", ["draft", "pending", "rejected", "paused"])
+def test_a_photo_of_a_business_that_is_not_shown_stays(
+    db, bucket, cloudinary_calls, status
+):
+    kept = upload.store_in_own_folder(_bytes(), USER)
+    unused = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
+    make_producer(db, status=status, images=[kept])
+    others = {"people/a/b.jpg", "map/tiles.bin", "o/w640/v1/c.jpg", "zz.txt"}
+    for key in others:
+        bucket.put_object(Key=key, Body=b"x")
+    _nights_later(bucket, 31)
+    assert {kept.removeprefix(HOST), *others} <= set(bucket.objects)
+    assert unused.removeprefix(HOST) not in bucket.objects
+
+
+def test_one_night_takes_down_a_bounded_number(
+    db, bucket, cloudinary_calls, monkeypatch
+):
+    monkeypatch.setattr(business_photos_nightly, "MAX_REMOVED", 1)
+    urls = [
+        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
+        for shade in range(0, 200, 50)
+    ]
+    make_producer(db, images=urls[:2])
+    _nights_later(bucket, 31)
+    down = [k for k in bucket.objects if k.startswith("deleted/")]
+    assert len(down) == 1
+
+
 def test_old_photos_are_only_counted(db, bucket, cloudinary_calls, monkeypatch, caplog):
     make_user(db).avatar_url = OLD
     db.commit()
