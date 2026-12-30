@@ -49,6 +49,7 @@ from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.services import order_destination_verify
 from app.services import product_order_arrival
+from app.services import whatsapp_template_alerts
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -345,6 +346,7 @@ def _process_one_change(db: Session, change: Any, counters: dict[str, int]) -> N
                 type(value).__name__,
             )
         return
+    whatsapp_template_alerts.on_change(change.get("field"), value)
     messages = value.get("messages")
     if messages is not None and not isinstance(messages, list):
         logger.warning(
