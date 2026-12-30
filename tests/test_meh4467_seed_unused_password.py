@@ -22,10 +22,12 @@ def test_one_hash_a_run_and_no_guessable_password():
 
 
 def test_no_seed_hashes_a_random_password_of_its_own():
+    """Seed scripts only: their accounts are disposable examples. A script that
+    gives a real person a random password hashes it on its own, as it should."""
     own = re.compile(r"hash_password\(\s*secrets\.")
     found = [
         path.name
-        for path in sorted(SCRIPTS.rglob("*.py"))
-        if path.name != "_unused_password.py" and own.search(path.read_text("utf-8"))
+        for path in sorted(SCRIPTS.rglob("*seed*.py"))
+        if own.search(path.read_text("utf-8"))
     ]
     assert found == [], "use unused_password_hash() from scripts/_unused_password.py"

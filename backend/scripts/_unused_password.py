@@ -18,5 +18,7 @@ from app.auth import hash_password
 
 @cache
 def unused_password_hash() -> str:
-    """The hash of a random password that is written nowhere, made once a run."""
+    """The hash of a random password that is written nowhere, made once a run.
+
+    For disposable example accounts of the seed only, never for a person's."""
     return hash_password(secrets.token_urlsafe(32))
