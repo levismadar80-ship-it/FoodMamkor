@@ -1156,6 +1156,7 @@ users.avatar_url	identity	a user account
 users.city	identity	a user account
 users.created_at	identity	a user account
 users.email	identity	a user account
+users.email_changed_at	technical	sign-in and security data of the account
 users.email_verified	identity	a user account
 users.email_verify_expires	technical	sign-in and security data of the account
 users.email_verify_token	technical	sign-in and security data of the account
@@ -1169,6 +1170,10 @@ users.locale	identity	the language of the site she last used while signed in (su
 users.name	identity	a user account
 users.password_changed_at	technical	sign-in and security data of the account
 users.password_hash	technical	sign-in and security data of the account
+users.pending_email	identity	a user account
+users.pending_email_expires	technical	sign-in and security data of the account
+users.pending_email_token	technical	sign-in and security data of the account
+users.pending_email_version	technical	sign-in and security data of the account
 users.phone	identity	a user account
 users.phone_verified_at	identity	a user account
 users.producer_id	identity	a user account

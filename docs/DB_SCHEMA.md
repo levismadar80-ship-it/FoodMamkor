@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1483 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -131,7 +131,7 @@
 | `social_posts` | 17 | producers |
 | `static_pages` | 5 | — |
 | `user_phone_otp_tokens` | 10 | users |
-| `users` | 32 | producers |
+| `users` | 37 | producers |
 
 ### `admin_audit_log`
 
@@ -3191,6 +3191,11 @@
 | `rescue_no_show_count` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `rescue_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `group_buy_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `pending_email` | `VARCHAR(200)` | yes |  |  | identity |
+| `pending_email_token` | `VARCHAR(64)` | yes |  |  | technical |
+| `pending_email_expires` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
+| `pending_email_version` | `INTEGER` | yes |  |  | technical |
+| `email_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 

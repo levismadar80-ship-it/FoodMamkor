@@ -21,6 +21,7 @@ from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.models import User
 from app.routers import auth as auth_router
+from app.routers import users_me
 from app.services import auth_email_copy as hebrew
 from app.services import auth_emails
 from app.services.buyer_language import account_words
@@ -101,6 +102,21 @@ def _reset(client, db, q):
     )
 
 
+def _move(client, db, q):
+    """The old address is told when the link in the new one is used."""
+    me = make_user(db, name="Dana Levi")
+    # The site writes her language down while she is signed in (users.locale).
+    me.locale = q.partition("locale=")[2] or None
+    db.commit()
+    r = client.patch(
+        f"/users/me{q}",
+        json={"email": "new@example.com", "current_password": OLD},
+        headers=auth_header(me),
+    )
+    assert r.status_code == 200, r.text
+    return client.post("/auth/verify-email", json={"token": _last_link["verify"]})
+
+
 _last_link = {}
 
 EMAILS = {
@@ -124,14 +140,7 @@ EMAILS = {
         ),
         "password_changed",
     ),
-    "address changed: old": (
-        _signed_in(
-            "PATCH",
-            "/users/me",
-            {"email": "new@example.com", "current_password": OLD},
-        ),
-        "email_changed",
-    ),
+    "address changed: old": (_move, "email_changed"),
     "address changed: new": (
         _signed_in(
             "PATCH",
@@ -162,6 +171,13 @@ def _outside(monkeypatch):
         real(email, name, link, **kwargs)
 
     monkeypatch.setattr(auth_router, "_send_reset_email", reset)
+    mail = users_me.send_verify_email
+
+    def verify(email, name, token, **kwargs):
+        _last_link["verify"] = token
+        mail(email, name, token, **kwargs)
+
+    monkeypatch.setattr(users_me, "send_verify_email", verify)
 
 
 def _ask(client, db, sent, name, query):

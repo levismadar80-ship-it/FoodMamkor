@@ -199,7 +199,7 @@ sequenceDiagram
 **`token_version` (tv) is the kill switch.** Every access and refresh token carries the user's
 `token_version`; a mismatch is the «tv drift» 401 above. Bumping it retires every session the
 account holds at once. Writers: `POST /auth/logout-all-devices`, owner-invite accept on an existing account
-(MEH-3256 D8; proved by the emailed code or, MEH-3675, a Google sign-in of the linked identity ≤ 5 min old), an email change (`PATCH /users/me`, MEH-3425), an admin adding a passkey (`POST /auth/passkey/register/verify`, MEH-3305), and admin «ניתוק בעלים» (`POST /admin/producers/{id}/detach-owner`, MEH-3256 D9).
+(MEH-3256 D8; proved by the emailed code or, MEH-3675, a Google sign-in of the linked identity ≤ 5 min old), an email change (`POST /auth/verify-email` with the link sent to the new address, MEH-3425), an admin adding a passkey (`POST /auth/passkey/register/verify`, MEH-3305), and admin «ניתוק בעלים» (`POST /admin/producers/{id}/detach-owner`, MEH-3256 D9).
 
 **`sid` ends one session (MEH-4467).** Every access and refresh token also names its
 sign-in session. `POST /auth/refresh` carries the id forward, so copies made before or after a

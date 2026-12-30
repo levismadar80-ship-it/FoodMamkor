@@ -37,6 +37,7 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
+from app.models.pending_email import PendingEmail
 from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
 from app.models.utc_datetime import false_flag
 from app.services.category_slug import _column_default as _category_slug_default
@@ -1098,7 +1099,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(SiteLanguage, UpdatedAt, Base):
+class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

@@ -1444,11 +1444,11 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 
 - **The current password is required.** A session alone cannot move the account: otherwise a stolen session could change the address, ask for a reset there and keep the account. Wrong or missing password → 403, checked before the 409 «already in use», so a session-only caller learns nothing about other addresses.
 - **Google / Apple accounts and the super-admin cannot change it** (400): the OAuth sign-in falls back to matching by email, and the owner account is protected by its exact address (`services/account_guards.is_super_admin`).
-- **The new address is unproved**: `email_verified` goes false, a new verify link goes to the NEW address only, and any pending reset link is cleared.
-- **The old address gets a notice** (masked new address, no name), queued before the verify mail, after the commit. A takeover is not silent.
+- **The address waits for its link (Sapir 30/12/2026, Refs MEH-4467; `services/email_change.py`):** the request writes `users.pending_email` and mails a link (24 hours, stored as sha256) to the NEW address only. Until it is used, sign-in, resets and every mail stay on the old address, so a typing mistake or a stolen session changes nothing. The link moves the account, marks the address verified, and clears the pending verify and reset links of the old one. A second request replaces the first, the current address sent again drops it, and «send again» mails the new address. The wish dies when the password changes or is reset, when the account signs out everywhere, when Google or Apple is linked, when the account is blocked, and when someone else holds the address by the time of the click (409; the unique index decides a race). Tests: `tests/test_meh4467_email_change_confirm.py`.
+- **The old address gets a notice** (masked new address, no name), queued after the commit that moved the account. A takeover is not silent.
 - **OAuth email match also checks the provider id** (`auth.py` Google / Apple upsert): an address that matches an account bound to a different provider id → 409, never a sign-in.
 - **Per-account cap (MEH-3425; since MEH-4900 one count for the email change, the password change, deleting the account and adding a passkey, admin included):** besides each route's limit per IP, 5 WRONG passwords an hour per account lock these steps for that account (429), even for the right password («שכחתם סיסמה?» still works); a right password spends nothing. Counter in `backend/app/services/email_change_guard.py`, fail-open like `resend_verify_cap.py`. The user row is locked (`SELECT … FOR UPDATE`) before the check, so parallel guesses are counted one at a time (measured: 10 parallel wrong guesses → 5×403, 5×429). An absent password spends nothing. Limits: the window is fixed, not moving (up to 10 guesses around a window edge), and the counter is in process memory, so a deploy resets it.
-- **Other devices signed out (MEH-3425):** a real change bumps `token_version`, as `/auth/logout-all-devices` does; the caller's device gets fresh refresh + fingerprint cookies and recovers via `/auth/refresh`.
+- **Other devices signed out (MEH-3425):** using the link bumps `token_version`, as `/auth/logout-all-devices` does. A browser that opens the link while signed in to that account gets a fresh session; any other browser is told the address is confirmed and gets no session. Asking for the change signs nobody out.
 - **No password on the account (MEH-3425):** a non-OAuth account with no `password_hash` gets its own 403, which points to «שכחתם סיסמה?», instead of «הסיסמה הנוכחית שגויה».
 
 ## 17d-1. One address in any letter case is one account (Refs MEH-4259, 09/12/2026)
@@ -1463,7 +1463,7 @@ The group-buy join confirmation (same PR) goes only to a **verified** address: w
 
 ## 17f. One-time secrets are stored as hashes (03/12/2026)
 
-Password-reset and email-verification links, owner-invite links and codes, and every
+Password-reset, email-verification and email-change links, owner-invite links and codes, and every
 phone code go through `backend/app/services/one_time_secret.py` (staff invites, share
 links, admin recovery codes and order-status links hash their own high-entropy
 tokens with sha256). A long token is stored as its

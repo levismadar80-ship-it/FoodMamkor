@@ -1436,7 +1436,8 @@ erDiagram
 
 > **One-time secrets stored as hashes (03/12/2026, migration `f2a8c4e6b9d1`):**
 > `users.reset_token` and `users.email_verify_token` hold sha256 of the token
-> (same columns, hashed in place). `phone_otp_tokens` and `user_phone_otp_tokens`
+> (same columns, hashed in place), and so does `users.pending_email_token`
+> (30/12/2026: the link that moves an account to `users.pending_email`). `phone_otp_tokens` and `user_phone_otp_tokens`
 > gain `code_hash` (HMAC of phone:code); their `code` is NULL and waits for its
 > drop; `phone_otp_tokens` gains `attempts`. One module:
 > `backend/app/services/one_time_secret.py`.

@@ -11177,7 +11177,7 @@
         "open": "Change email address",
         "new_label": "New email address",
         "save": "Save address",
-        "sent": "From now on our emails will go to {email}. To get emails about your own orders too, click the link we sent there."
+        "sent": "We sent a link to {email}. Your address will change once you click it."
       },
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",

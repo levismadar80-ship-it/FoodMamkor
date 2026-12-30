@@ -41949,6 +41949,17 @@
             ],
             "title": "Oauth Provider"
           },
+          "pending_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Email"
+          },
           "phone": {
             "anyOf": [
               {
@@ -52900,7 +52911,7 @@
     },
     "/auth/resend-verify": {
       "post": {
-        "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906, services/resend_verify_cap.py).",
+        "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906, services/resend_verify_cap.py). While a change of\naddress waits, the link goes again to the NEW address: the old one is the\none she cannot read (Refs MEH-4467).",
         "operationId": "resend_verify_auth_resend_verify_post",
         "parameters": [
           {
@@ -70363,7 +70374,7 @@
     },
     "/users/me": {
       "patch": {
-        "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- MEH-3095: a changed email is an unproved one. The account goes back to\n  unverified and a fresh link is mailed to the NEW address.\n- MEH-3104: the OLD address gets a notice that the address changed.",
+        "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- A new email waits: a link goes to it, and the account moves only when\n  that link is used (Refs MEH-4467, services/email_change.py).",
         "operationId": "update_profile_users_me_patch",
         "parameters": [
           {

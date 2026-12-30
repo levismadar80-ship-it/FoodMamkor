@@ -4,12 +4,13 @@
 /**
  * Module:   EmailChangeForm (settings › profile)
  * Purpose:  Lets an account move to a new email address itself: new address +
- *           current password, then a verification email to the new address.
+ *           current password, then a link to the new address. The account
+ *           moves when that link is used (Sapir 30/12/2026), and until then
+ *           this shows which address waits.
  *           Sapir's choice 09/12/2026 (Refs MEH-4259), after the bounce banner's
  *           «update your address» led to a locked field.
  * Touches:  PATCH /users/me {email, current_password} (users_me._change_email:
- *           password check, verify mail to the new address, notice to the old
- *           one, this device re-armed).
+ *           password check, link to the new address); user.pending_email.
  * Does NOT: show for a Google / Apple account (its address belongs to the
  *           provider; the server refuses it too). Verify the address — the
  *           emailed link does that.
@@ -26,7 +27,6 @@ import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { invalidateApi } from "@/lib/use-api";
 import { formErrorMessage } from "@/lib/errors";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
@@ -49,12 +49,12 @@ export default function EmailChangeForm({ children, onOpenChange }) {
   const tMissing = useTranslations("forms.missing");
   const tCommon = useTranslations("settings.security.common");
   const tError = useTranslations("error");
-  const { updateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
+  const waiting = user?.pending_email;
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
-  const [sentTo, setSentTo] = useState(/** @type {string|null} */ (null));
   const [error, setError] = useState(/** @type {string|null} */ (null));
   const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
   const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
@@ -116,14 +116,11 @@ export default function EmailChangeForm({ children, onOpenChange }) {
     setSaving(true);
     setError(null);
     try {
-      const saved = await updateProfile({ email: email.trim(), current_password: password });
-      setSentTo(saved?.email ?? email.trim());
+      await updateProfile({ email: email.trim(), current_password: password });
       setOpen(false);
       setEmail("");
       setPassword("");
       pendingFocus.current = "button";
-      // The bounce banner reads this; the new address has no failures.
-      invalidateApi("/users/me/email-status");
     } catch (error_) {
       setError(
         formErrorMessage(error_, tError, tProfile("save_error_fallback")),
@@ -136,10 +133,6 @@ export default function EmailChangeForm({ children, onOpenChange }) {
   if (!open) {
     return (
       <div ref={closedRef} id="email-change" data-testid="email-change">
-        {/* Always mounted, so a screen reader announces the text when it lands. */}
-        <div aria-live="polite">
-          {sentTo && <InlineMessage tone="success" className="mt-2">{t("sent", { email: sentTo })}</InlineMessage>}
-        </div>
         <div className="flex flex-wrap items-center gap-x-3">
           {children}
           <Button
@@ -156,6 +149,10 @@ export default function EmailChangeForm({ children, onOpenChange }) {
           >
             {tShort("change")}
           </Button>
+        </div>
+        {/* Always mounted, so a screen reader announces the text when it lands. */}
+        <div aria-live="polite">
+          {waiting && <InlineMessage tone="success">{t("sent", { email: waiting })}</InlineMessage>}
         </div>
       </div>
     );

@@ -49,7 +49,7 @@
 
 | טבלה (`backend/app/models/models.py`) | שדות אישיים | מי מוסר | מגולה ב-`/privacy`? |
 |---|---|---|---|
-| `users` (`:645`) | email, name, city, phone, google_id/apple_id, avatar_url, reset_token, email_verify_token, last_active_at, terms_accepted_at | המשתמשת, בהרשמה | כן — `sections.data.items.identity` |
+| `users` (`:645`) | email, pending_email, name, city, phone, google_id/apple_id, avatar_url, reset_token, email_verify_token, last_active_at, terms_accepted_at | המשתמשת, בהרשמה | כן — `sections.data.items.identity` |
 | `producers` (`:54`) | פרטי העסק: שם, תיאור, כתובת, טלפון/וואטסאפ, קישורים, מספר רישיון, הצהרות תזונה/כשרות | בעלת העסק | כן — `sections.data.items.business` **(מספר רישיון והצהרות — לא נקובים במפורש; לא אומת שהניסוח מכסה)** |
 | `contact_messages` (`:1626`) | name, email, message | הפונה | חלקית — `items.ugc` («פניות דרך טפסי יצירת קשר») |
 | `newsletter_subscribers` (`:1618`) | email, consented_at, consent_version (MEH-4210) | הנרשמת | כן — `sections.why.items.notifications` («רק אם נרשמת») |

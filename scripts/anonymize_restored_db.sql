@@ -47,7 +47,9 @@ UPDATE users SET
     apple_id = NULL,
     avatar_url = NULL,
     reset_token = NULL,
-    email_verify_token = NULL;
+    email_verify_token = NULL,
+    pending_email = NULL,
+    pending_email_token = NULL;
 
 UPDATE producers SET
     contact_name = CASE WHEN contact_name IS NULL THEN NULL ELSE 'איש קשר ' || left(id::text, 8) END,
