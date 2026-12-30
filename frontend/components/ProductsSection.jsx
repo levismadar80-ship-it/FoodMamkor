@@ -365,7 +365,8 @@ export default function ProductsSection({
   // Bound to the form it was drawn for: a photo that lands after «שכפול» goes to the draft kept aside, never to the copy.
   const copyNow = useLatestRef(copy);
   // Prices of sizes are of the old unit: with another one the server leaves them behind.
-  const sameUnit = (copy?.of.price_unit || "unit") === form.price_unit;
+  const copyOf = copy && (products?.find((p) => p.id === copy.of.id) ?? copy.of); // as it is now: she can edit it meanwhile
+  const sameUnit = (copyOf?.price_unit || "unit") === form.price_unit;
   const setAddForm = (/** @type {(f: any) => any} */ change) => {
     if (copyNow.current === copy) setForm(change);
     else if (!copy) setCopy((c) => c && { ...c, draft: change(c.draft) });
@@ -1000,7 +1001,7 @@ export default function ProductsSection({
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
           </div>
-          {copy && <ProductCopyNote product={copy.of} nameId="new-product-name" sameUnit={sameUnit} />}
+          {copyOf && <ProductCopyNote product={copyOf} nameId="new-product-name" sameUnit={sameUnit} />}
           <AlertReachLine />
           {/* MEH-4007: the photo first — it is what the owner has in hand. */}
           <div>
@@ -1080,7 +1081,7 @@ export default function ProductsSection({
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
-          <ProductMoreFields idPrefix="new-product" form={form} setForm={setAddForm} tForm={tForm} tErr={tErr} variants={sameUnit ? copy?.of.variants : undefined} />
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={setAddForm} tForm={tForm} tErr={tErr} variants={sameUnit ? copyOf?.variants : undefined} />
           {errorLine("new")}
           <div className="flex gap-2">
             <Button

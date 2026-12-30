@@ -156,7 +156,7 @@ def test_what_she_could_not_take_off_the_copy_is_not_copied(client, db, cake):
     owner, source, _ = cake
     source.is_low_carb = True
     source.source_producer_id = make_producer(db, name="המשק").id
-    source.price_range = "לפי משקל"
+    source.price_min, source.price_range = None, "לפי משקל"
     db.commit()
     res = _copy(client, owner, source.id, price_min=None)
     new = db.get(Product, uuid.UUID(res.json()["id"]))
@@ -170,6 +170,7 @@ def test_a_quantity_rule_of_her_own_is_not_mixed_with_the_source_s(client, db, c
     assert res.status_code == 201, res.text
     new = db.get(Product, uuid.UUID(res.json()["id"]))
     assert (new.min_order_qty, new.order_qty_step, new.daily_limit) == (3, None, None)
+    assert [v.daily_limit for v in new.variants] == [None, None]
 
 
 def test_another_unit_leaves_the_options_and_the_rule_behind(client, db, cake):
@@ -192,6 +193,10 @@ def test_a_new_price_leaves_the_old_label_and_a_size_without_a_price_follows_it(
     body = _copy(client, owner, source.id, price_min=95).json()
     new = db.get(Product, uuid.UUID(body["id"]))
     assert new.price_range is None
+    source.price_min, source.price_range = None, "40 לקילו"
+    db.commit()
+    other = _copy(client, owner, source.id, price_min=None, price_unit="kg").json()
+    assert db.get(Product, uuid.UUID(other["id"])).price_range is None
     assert [v.price_agorot for v in new.variants] == [18000, None]
 
 
@@ -217,7 +222,7 @@ def test_a_failure_while_copying_saves_nothing(client, db, cake, monkeypatch):
     owner, source, _ = cake
     before = db.query(Product).count()
 
-    def broken(*_):
+    def broken(*_, **__):
         raise HTTPException(status_code=409, detail="x")
 
     monkeypatch.setattr("app.services.product_copy._copy_options", broken)

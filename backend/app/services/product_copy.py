@@ -59,7 +59,8 @@ def copy_the_rest(
     # «2 units at least» or «large, 180 shekels» means something else per 100 grams.
     same_unit = bool(product.price_unit == source.price_unit)
     rule = QUANTITY_RULE if same_unit and not sent & set(QUANTITY_RULE) else ()
-    label = ("price_range",) if product.price_min is None else ()
+    no_price = product.price_min is None and source.price_min is None
+    label = ("price_range",) if same_unit and no_price else ()
     for column in (*COPIED_COLUMNS, *rule, *label):
         if column not in sent:
             setattr(product, column, getattr(source, column))
@@ -67,10 +68,13 @@ def copy_the_rest(
         product.pairs_with = own_pairs(db, source, source.pairs_with)  # type: ignore[assignment, arg-type]
     db.flush()  # the options need its id
     if same_unit:
-        _copy_options(db, source, product)
+        _copy_options(db, source, product, with_limits=bool(rule))
 
 
-def _copy_options(db: Session, source: Product, product: Product) -> None:
+def _copy_options(
+    db: Session, source: Product, product: Product, *, with_limits: bool
+) -> None:
+    """`with_limits`: a size's daily limit goes with the quantity rule."""
     for v in source.variants:
         db.add(
             ProductVariant(
@@ -78,7 +82,7 @@ def _copy_options(db: Session, source: Product, product: Product) -> None:
                 name=v.name,
                 price_agorot=v.price_agorot,
                 cost_agorot=v.cost_agorot,
-                daily_limit=v.daily_limit,
+                daily_limit=v.daily_limit if with_limits else None,
                 position=v.position,
             )
         )
