@@ -329,6 +329,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     # MEH-4425: why a synced draft waits for the admin and does not go live by
     # itself: "unit" / "price" (that cell was not understood) or "text:<sha256>" (the AI
     # did not approve that exact text, so it is not asked again until it changes).
+    # "reading:<seconds>:<sha256>": a task sent that text to the AI a moment ago.
     publish_hold = Column(String(80), nullable=True)
     # Fields the owner edited on the site after a sync; a sync never overwrites
     # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
