@@ -610,7 +610,7 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
   it("each review: initial circle, then name; its stars sit under the name", async () => {
     mockReviews([noReply]);
     render(<ReviewsSection producerId="p-1" />);
-    const name = await screen.findByText(/^לקוח/);
+    const name = (await screen.findByText(/^לקוח/)).closest("p");
     const initial = screen.getByTestId("review-initial");
     expect(initial).toHaveTextContent("ל");
     expect(following(initial, name)).toBe(true);
