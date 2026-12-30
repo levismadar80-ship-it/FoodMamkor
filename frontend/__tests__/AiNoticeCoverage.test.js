@@ -35,8 +35,8 @@ const CALLERS = {
   "routers/reviews.py": { screens: ["components/ReviewsSection.jsx"] },
   "services/review_photos.py": { screens: ["components/ReviewsSection.jsx"] },
   "services/ai_text.py": {
-    // Reply and product-description suggestions: the hint under the button names it.
-    hints: ["reviews.reply_suggest.hint", "settings.products.describe.hint"],
+    // Reply, product-description and wording suggestions: the hint under the button names it.
+    hints: ["reviews.reply_suggest.hint", "settings.products.describe.hint", "dashboard.producer.writing_help.hint"],
     why: "the search fallback (llm_query_fallback) sends search words only, named on the privacy page",
   },
   "services/group_suggester.py": { why: "product and group names only, nothing about a person" },
