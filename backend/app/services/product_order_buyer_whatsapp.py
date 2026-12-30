@@ -29,17 +29,31 @@ from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
 Templates = tuple[wt.WhatsAppTemplate, ...]
 
 
-def buyer_templates(
-    kind: str, order: ProductOrder, name: str, link: str, place: str | None
+def buyer_templates(  # noqa: PLR0913 — what a message is made of
+    kind: str,
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    *,
+    not_approved: bool = False,
 ) -> Templates:
-    """The template to send, and after it the ones to fall back on."""
-    hebrew = _in_words(kind, order, name, link, place, words_in(DEFAULT_LANGUAGE))
+    """The template to send, and after it the ones to fall back on.
+
+    not_approved: a «closed» order the business declined or left unanswered
+    (outbox._closed_variant); it was never approved, so it was not cancelled."""
+    declined = wt.ProductOrderDeclinedV1(business_name=name, link=link)
+    first = (declined,) if not_approved else ()
+    hebrew = (
+        *first,
+        *_in_words(kind, order, name, link, place, words_in(DEFAULT_LANGUAGE)),
+    )
     locale = buyer_locale(order)
     if locale == DEFAULT_LANGUAGE:
         return hebrew
     # A language with no text of its own for a template skips that template.
     held = META_BODIES_BY_LANGUAGE.get(locale, {})
-    hers = _in_words(kind, order, name, link, place, words_in(locale))
+    hers = (*first, *_in_words(kind, order, name, link, place, words_in(locale)))
     return (*(t.in_language(locale) for t in hers if t.name in held), *hebrew)
 
 
