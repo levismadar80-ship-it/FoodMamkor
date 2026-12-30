@@ -352,7 +352,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.faq_missed_a": {
     sha: "a026f97ba425",
     claims: [
-      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
@@ -363,7 +363,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.late_body": {
     sha: "fa178f0cb86b",
     claims: [
-      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
@@ -478,7 +478,7 @@ export const GUIDE_CLAIMS = {
   },
   "orders_guide.owner_wa_label": {
     sha: "6f54b1d98663",
-    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" }],
+    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" }],
   },
 
   // the presence check

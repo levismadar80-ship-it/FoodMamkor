@@ -317,10 +317,11 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     # product_order_waiting_v1, both approved by Meta 8/12/2026 (MEH-4423).
     business: tuple[str, ...] = ("whatsapp", "email")
     _owe(db, order, "new_order", business, now)
-    if order.user_id is not None:
-        # MEH-4066: the buyer hears her order went out; a guest has no
-        # address on file. Dropped in still_relevant once answered.
-        _owe(db, order, "received", ("email",), now)
+    # MEH-4066: the buyer hears her order went out, once: by email to a proven
+    # address, else by WhatsApp (MEH-4467). Dropped in still_relevant once answered.
+    buyer = db.get(User, order.user_id) if order.user_id is not None else None
+    heard_by = "email" if _buyer_address(buyer) is not None else "whatsapp"
+    _owe(db, order, "received", (heard_by,), now)
     _owe(
         db,
         order,
@@ -526,6 +527,14 @@ def _confirmed(
         total=shekels_text(_to_pay(order)),
         link=link,
     )
+
+
+def _received(
+    order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
+) -> wt.WhatsAppTemplate:
+    custom = bool(order.is_custom)  # MEH-4390: no price yet
+    of = wt.ProductOrderCustomReceivedV1 if custom else wt.ProductOrderReceivedV1
+    return of(business_name=name, link=link)
 
 
 def _change_proposed(
@@ -995,7 +1004,7 @@ KINDS: dict[str, Kind] = {
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),
     "ready": Kind(buyer_whatsapp=_ready, names_place=True, email_instead="ready_email"),
     "closed": Kind(buyer_whatsapp=_closed, email_instead="closed_email"),
-    "received": Kind(buyer_email=_received_email),
+    "received": Kind(buyer_whatsapp=_received, buyer_email=_received_email),
     "review_request": Kind(buyer_email=_review_request),
     "ready_email": Kind(buyer_email=_ready_email),
     "closed_email": Kind(buyer_email=_closed_email),
