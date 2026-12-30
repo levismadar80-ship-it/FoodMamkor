@@ -38,7 +38,7 @@ describe("/about/process: what is checked, by category", () => {
   it("only the categories have icons, not the two group titles", () => {
     render(<AboutProcessClient />);
     for (const group of ["groupA", "groupB"]) {
-      expect(screen.getByText(`process.matrix.${group}_title`).querySelector("svg")).toBeNull();
+      expect(screen.getByText(`process.matrix.${group}_title`).innerHTML).not.toContain("<svg");
     }
   });
 });
