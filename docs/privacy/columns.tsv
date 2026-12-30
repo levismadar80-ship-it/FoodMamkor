@@ -64,6 +64,7 @@ alembic_lineage.updated_at	not-personal	migration bookkeeping
 alert_log.alert_type	technical	log of the alerts a user was sent
 alert_log.channel	technical	log of the alerts a user was sent
 alert_log.id	technical	log of the alerts a user was sent
+alert_log.post_id	technical	which update of the business the alert told about
 alert_log.producer_id	technical	log of the alerts a user was sent
 alert_log.sent_at	technical	log of the alerts a user was sent
 alert_log.user_id	technical	log of the alerts a user was sent
