@@ -297,6 +297,14 @@ input[type="number"] {
   box-shadow: 0 0 0 2px theme("colors.surface"), 0 0 0 4px theme("ringColor.primary"); /* MEH-4350: ring = ink */
 }
 
+/* The same ring drawn inside the control, for one in a row that scrolls: the
+   row cuts what is drawn outside it, and on an iPhone the pressed order tab
+   kept one loose green line at its side (30/12/2026). */
+.focus-ring-inset:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px theme("ringColor.primary");
+}
+
 /* Ghost button: transparent bg, border/text from the `text` token on cream
    surfaces, from `background` on dark surfaces. */
 .action-ghost {
@@ -2510,5 +2518,8 @@ html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map])
   :root label:has(input[type="file"]:focus-visible) {
     outline: 3px solid CanvasText !important;
     outline-offset: 2px !important;
+  }
+  :root .focus-ring-inset:focus-visible {
+    outline-offset: -3px !important;
   }
 }
