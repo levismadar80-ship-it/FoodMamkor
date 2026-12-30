@@ -26,6 +26,7 @@ from app.models.models import (
 from app.models.rescue import RescueOffer, RescueOrder
 from app.services import (
     delivery_waitlist,
+    group_buy_closing,
     group_buy_expiry,
     group_buy_pickup_reminder,
     registration_reminders,
@@ -371,6 +372,7 @@ def _group_deadline(w):
     w.db.commit()
     group_buy_expiry.expire_unfunded_group_buys(w.db)
     group_buy_expiry.freeze_tier_prices(w.db)
+    group_buy_closing.close_lists_past_deadline(w.db)
 
 
 def _group_no_show(w):

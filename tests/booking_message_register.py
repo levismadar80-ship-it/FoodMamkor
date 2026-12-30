@@ -58,22 +58,15 @@ NOT_ASKED = No("nothing to do")
 NO_MONEY = No("no money moves because of it")
 NOT_PAID_YET = No("nobody pays before the goal")
 
-_NO_PRICE = Gap(
-    "a paid workshop: neither the price nor that it is paid to the business", "₪"
-)
-_NO_REFUND = Gap(
-    "the bag and the group emails say whom to ask for the money; this one does not",
-    REFUND,
-)
-_GROUP_PRICE = Gap("the price is only behind the link", "₪")
-_IF_NOT = Gap(
-    "it does not say what to do if the new time does not suit her", "אם זה כבר לא מתאים"
+_TO_THE_BUSINESS = "התשלום ישירות לבית העסק"
+_NO_INVITE = No(
+    "Sapir 05/12 (MEH-4337): an email about a sign-up has a quiet link and no invitation to cancel"
 )
 
 MESSAGES: dict[str, dict[str, Answer]] = {
     # ---------- sign-ups ----------
     "visitor_confirmation": {
-        "why": "נקלטה", "money": _NO_PRICE, "next": "ביטול ההרשמה", "until": DATE, "details": "/events/"},
+        "why": "נקלטה", "money": _TO_THE_BUSINESS, "next": "ביטול ההרשמה", "until": DATE, "details": "/events/"},
     "waitlist_confirmation": {
         "why": "אין מקומות", "money": No("she has no place yet"), "next": "אם יתפנה מקום, נשלח מייל",
         "until": DATE, "details": "/events/"},
@@ -81,11 +74,11 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "why": "התפנה מקום", "money": No("the sign-up page says it"), "next": "להירשם בהקדם",
         "until": "פתוח לכל מי שנכנס", "details": "/events/"},
     "registration_reminder": {
-        "why": "תזכורת", "money": _NO_PRICE, "next": "מחכים לכם", "until": DATE, "details": "/events/"},
+        "why": "תזכורת", "money": _TO_THE_BUSINESS, "next": "מחכים לכם", "until": DATE, "details": "/events/"},
     "moved": {
-        "why": "שינו את המועד", "money": NO_MONEY, "next": _IF_NOT, "until": DATE, "details": "/events/"},
+        "why": "שינו את המועד", "money": NO_MONEY, "next": _NO_INVITE, "until": DATE, "details": "/events/"},
     "course_changed": {
-        "why": "עדכנו את הקורס", "money": NO_MONEY, "next": _IF_NOT, "until": DATE, "details": "/events/"},
+        "why": "עדכנו את הקורס", "money": NO_MONEY, "next": _NO_INVITE, "until": DATE, "details": "/events/"},
     "details_changed": {
         "why": "עדכנו את הפרטים", "money": No("a price that changed is one of the details"),
         "next": "אם זה כבר לא מתאים", "until": No("the date did not change"), "details": "/events/"},
@@ -93,10 +86,18 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "why": "כבר לא נעשות דרך מהמקור", "money": NO_MONEY, "next": "נשארת בתוקף",
         "until": No("the date did not change"), "details": "/events/"},
     "item_cancelled": {
-        "why": "ביטלו", "money": _NO_REFUND, "next": "אין צורך להגיע", "until": DATE, "details": HOME},
+        "why": "ביטלו", "money": REFUND, "next": "אין צורך להגיע", "until": DATE, "details": HOME},
     "signup_business_left": {
-        "why": "כבר לא מופיע במהמקור", "money": _NO_REFUND, "next": "אפשר להמשיך מולו", "until": DATE,
+        "why": "כבר לא מופיע במהמקור", "money": REFUND, "next": "פנו אליהם", "until": DATE,
         "details": "/events"},
+    "signup_page_down": {
+        "why": "כבר לא באתר", "money": No("nobody knows yet if it is off"), "next": "כדאי לוודא איתם",
+        "until": "לפני שיוצאים", "details": HOME},
+    "signup_waitlist_closed": {
+        "why": "כבר לא נעשית דרך מהמקור", "money": No("she had no place"), "next": "אפשר לשאול ישירות",
+        "until": OVER, "details": HOME},
+    "signup_she_cancelled": {
+        "why": "בוטלה ההרשמה שלכם", "money": REFUND, "next": "אין צורך להגיע", "until": DATE, "details": HOME},
     "owner_new_registration": {
         "why": "הרשמה חדשה", "money": No("the business set the price"), "next": No("she is on its list"),
         "until": DATE, "details": DASHBOARD},
@@ -140,6 +141,9 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "bag_business_refund": {
         "why": "בוטל", "money": "ההחזר הוא באחריותכם", "next": "ההחזר הוא באחריותכם", "until": OVER,
         "details": DASHBOARD},
+    "bag_business_released": {
+        "why": "בוטל עכשיו", "money": No("this bag is paid for at the pickup"), "next": "אין צורך לשמור",
+        "until": OVER, "details": DASHBOARD},
     "allergens_of_a_bag": {
         "why": "עדכנו את רשימת האלרגנים", "money": NO_MONEY, "next": "כדאי לבדוק", "until": "לפני האיסוף",
         "details": "/my-orders"},
@@ -147,7 +151,7 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "group_joined": {
         "why": "נקלטה", "money": NOT_PAID_YET, "next": "נעדכן במייל", "until": "אם עד יום", "details": GROUP},
     "group_goal_reached": {
-        "why": "הגיעה ליעד", "money": _GROUP_PRICE, "next": "צרו קשר", "until": DATE, "details": GROUP},
+        "why": "הגיעה ליעד", "money": "המחיר ליחידה", "next": "צרו קשר", "until": DATE, "details": GROUP},
     "group_final_price": {
         "why": "נסגרה", "money": "המחיר הסופי", "next": "לפרטי התשלום", "until": No("the goal email says it"),
         "details": GROUP},
@@ -160,13 +164,18 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "why": "כבר לא מופיע במהמקור", "money": REFUND, "next": "פנו אליהם", "until": OVER, "details": GROUP[:-1]},
     "group_expired": {
         "why": "לא הגיעה למספר", "money": REFUND, "next": "פנו אליהם", "until": "עד המועד האחרון", "details": HOME},
+    "group_she_left": {
+        "why": "יצאתם מהקבוצה", "money": REFUND, "next": NOT_ASKED, "until": OVER, "details": HOME},
+    "group_list_closed": {
+        "why": "רשימת ההמתנה שלה נסגרה", "money": No("she had no place"), "next": NOT_ASKED,
+        "until": OVER, "details": GROUP[:-1]},
     "group_waitlist_place": {
         "why": "התפנה מקום", "money": No("the group's page says it"), "next": "להצטרפות",
         "until": "להצטרפות הראשונה", "details": GROUP},
     "group_pickup_changed": {
-        "why": "שינה את מועד האיסוף", "money": NO_MONEY, "next": _IF_NOT, "until": DATE, "details": GROUP},
+        "why": "שינה את מועד האיסוף", "money": NO_MONEY, "next": "אם המועד החדש לא מתאים לכם", "until": DATE, "details": GROUP},
     "group_pickup_reminder": {
-        "why": "תזכורת", "money": _GROUP_PRICE, "next": "איסוף מ", "until": DATE, "details": GROUP},
+        "why": "תזכורת", "money": "90 ₪", "next": "איסוף מ", "until": DATE, "details": GROUP},
     "group_allergens_changed": {
         "why": "עדכן את רשימת האלרגנים", "money": NO_MONEY, "next": "כדאי לבדוק", "until": "לפני האיסוף",
         "details": GROUP},
@@ -188,6 +197,12 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "group_business_back": {
         "why": "חזרה ליעד", "money": No("the business set the price"), "next": "להמשיך בהכנות",
         "until": No("the business set the pickup"), "details": DASHBOARD},
+    "group_business_units": {
+        "why": "השתנתה", "money": No("the business set the price"), "next": "כמה להכין",
+        "until": No("the business set the pickup"), "details": DASHBOARD},
+    "group_business_final_price": {
+        "why": "נסגרה", "money": "המחיר הסופי ליחידה", "next": "כמה להכין",
+        "until": No("the business set the pickup"), "details": DASHBOARD},
     "group_business_closed": {
         "why": "המועד האחרון להצטרפות עבר", "money": NOT_PAID_YET, "next": "אין מה להכין", "until": OVER,
         "details": No("everything is in the email")},
@@ -196,7 +211,7 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "why": "ביקשתם שנעדכן", "money": "ישירות מול בית העסק", "next": "להזמנה",
         "until": No("it stays open"), "details": HOME},
     "business_left_the_site": {
-        "why": "הוסתרה", "money": Gap("it may have to return money for what was cancelled", "אם כבר קיבלתם תשלום"),
+        "why": "הוסתרה", "money": "אם כבר קיבלתם תשלום",
         "next": "אפשר לכתוב לנו", "until": No("nobody can say when"), "details": CONTACT},
 }  # fmt: skip
 
@@ -350,20 +365,12 @@ BY_HAND: dict[str, str | No | Gap] = {
     "she signs up twice with two addresses": No(
         "two places; the cancel link is in each email"
     ),
-    "a visitor cancels her own sign-up": Gap(
-        "no written record goes to her; a cancelled bag has one"
-    ),
-    "a member leaves a group buy": Gap(
-        "no written record goes to her; a cancelled bag has one"
-    ),
     "the sign-up was made by WhatsApp or by phone": No(
         "the business wrote it down; the site has no address"
     ),
     # Found by a second reader who listed the events from the code alone,
     # without seeing this file (30/12/2026).
-    "the first in line lets her offer of a place pass": Gap(
-        "a day later the place is still free, and the next in line hears only if something else happens"
-    ),
+    "the first in line lets her offer of a place pass": "waitlist_offer, group_waitlist_place",
     "the site asks for changes in a workshop people signed up to": Gap(
         "its page is down and its reminder still goes out; nobody tells her it may change"
     ),
@@ -418,9 +425,7 @@ BY_HAND: dict[str, str | No | Gap] = {
     "a group with no point of its own, and the business moves": Gap(
         "only a group with a chosen point is on the list of order_places.py"
     ),
-    "a group ends with its price known": Gap(
-        "the members read the final price, the business does not"
-    ),
+    "a group ends with its price known": "group_final_price, group_business_final_price",
     "a list is erased long after its group closed": No("the policy says so"),
     "a town is taken off after she was told": No(
         "the page says where the business delivers"

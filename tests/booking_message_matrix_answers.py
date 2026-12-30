@@ -93,13 +93,13 @@ def _signups(date_opens: list[str]) -> dict[str, Row]:
         "more places": edit({"waitlisted": ["waitlist_offer"]}),
         "fewer places than people": edit(),
         "sign-ups leave the site": edit(
-            updated,
-            waitlisted=Gap(
-                "she was promised an email when a place frees; from now on "
-                "nobody is offered one, and she is not told"
-            ),
+            updated | {"waitlisted": ["waitlist_closed"]},
         ),
-        "she cancels her place": Row("registered", freed, {"interested": NO_DATE}),
+        "she cancels her place": Row(
+            "registered",
+            freed | {"registered": ["signup_cancel_confirmed"]},
+            {"interested": NO_DATE},
+        ),
         "she leaves the waiting list": Row(
             "waitlisted",
             {},
@@ -163,14 +163,12 @@ def _signups(date_opens: list[str]) -> dict[str, Row]:
 # ---------- surprise bags ----------
 
 _BAG_OFF = {"reserved": ["rescue_cancelled"]}
-_BAG_FREED = Gap(
-    "it got an email that a bag is kept, with the code, and none that it is not"
-)
+_BAG_FREED = {"business": ["rescue_released"]}
 
 BAG = {
     "the business cancels the offer": Row("business", _BAG_OFF),
     "another list of allergens": Row("business", {"reserved": ["pickup_updated"]}),
-    "she cancels": Row("reserved", _BAG_OFF, {"business": _BAG_FREED}),
+    "she cancels": Row("reserved", _BAG_OFF | _BAG_FREED),
     "she cancels a bag she paid for ahead": Row(
         "reserved", _BAG_OFF | {"business": ["prepay_refund"]}
     ),
@@ -207,7 +205,7 @@ BAG = {
             ),
         },
     ),
-    "she deletes her account": Row("reserved", {}, {"business": _BAG_FREED}),
+    "she deletes her account": Row("reserved", _BAG_FREED),
     "the site blocks her": Row(
         SITE,
         {
@@ -229,9 +227,7 @@ BAG = {
 
 # ---------- group buys ----------
 
-_STILL_WAITS = {
-    "waiting": Gap("she waits for a place in a group that is over, and is not told")
-}
+_LIST_CLOSED = {"waiting": ["group_buy_waitlist_closed"]}
 _NOT_IN = {"waiting": No("she is not in the group; its page says it")}
 
 
@@ -239,34 +235,28 @@ def _both(kind: str) -> dict[str, list[str]]:
     return {"joined": [kind], "joined too": [kind]}
 
 
-_OFF = _both("group_buy_cancelled")
+_OFF = _both("group_buy_cancelled") | _LIST_CLOSED
 _GROUP_ENDS = {
-    "the business cancels it": Row("business", _OFF, _STILL_WAITS),
-    "the site takes the business off": Row(
-        SITE, _OFF | {"business": ["page_hidden"]}, _STILL_WAITS
-    ),
+    "the business cancels it": Row("business", _OFF),
+    "the site takes the business off": Row(SITE, _OFF | {"business": ["page_hidden"]}),
     "the site rejects the business": Row(
-        SITE, _OFF | {"business": ["producer_rejected"]}, _STILL_WAITS
+        SITE, _OFF | {"business": ["producer_rejected"]}
     ),
-    "the site deletes the business": Row(
-        SITE, _OFF | {"business": ["page_hidden"]}, _STILL_WAITS
-    ),
-    "the owner deletes her account": Row("business", _OFF, _STILL_WAITS),
+    "the site deletes the business": Row(SITE, _OFF | {"business": ["page_hidden"]}),
+    "the owner deletes her account": Row("business", _OFF),
 }
 _PLACE = {"waiting": ["group_buy_waitlist_place"]}
 _DROPPED = _PLACE | {
     "business": ["group_buy_below_goal_business"],
     "joined too": ["group_buy_below_goal"],
 }
-_LESS_TO_MAKE = Gap(
-    "after the goal it is mailed each new join and its new total, and not a "
-    "leave or a changed quantity: the last number it read is wrong"
-)
+_NEW_COUNT = {"business": ["group_buy_units_changed"]}
+_SHE_LEFT = {"joined": ["group_buy_left"]}
 
 GROUP = {
-    "she leaves": Row("joined", _DROPPED),
+    "she leaves": Row("joined", _DROPPED | _SHE_LEFT),
     "she changes how many": Row(
-        "joined", {}, {"business": _LESS_TO_MAKE, "joined too": SAME, "waiting": SAME}
+        "joined", _NEW_COUNT, {"joined too": SAME, "waiting": SAME}
     ),
     "she leaves the waiting list": Row(
         "waiting", {}, {"business": COUNTED, "joined": SAME, "joined too": SAME}
@@ -278,23 +268,21 @@ GROUP = {
     ),
     "the business closes it as done": Row(
         "business",
-        {},
+        _LIST_CLOSED,
         {
             "joined": No("she has it already"),
             "joined too": No("she has it already"),
-            **_STILL_WAITS,
         },
     ),
     "the deadline passes": Row(
         CLOCK,
-        {},
+        _LIST_CLOSED,
         {
             "joined": No(
                 "the goal email told her it is on; only a price that moved is news (final_price)"
             ),
             "joined too": No("the same"),
             "business": No("the goal email, and one for each later join"),
-            **_STILL_WAITS,
         },
     ),
     "the evening before the pickup": Row(
@@ -328,9 +316,7 @@ GROUP = {
 }
 
 BIG_GROUP = {
-    "she leaves": Row(
-        "joined", _PLACE, {"business": _LESS_TO_MAKE, "joined too": SAME}
-    ),
+    "she leaves": Row("joined", _PLACE | _NEW_COUNT | _SHE_LEFT, {"joined too": SAME}),
     "she changes how many": GROUP["she changes how many"],
 }
 
@@ -343,13 +329,14 @@ OPEN_GROUP = {
     ),
     "she leaves": Row(
         "joined",
-        _PLACE,
+        _PLACE | _SHE_LEFT,
         {"business": No("nothing to prepare before the goal"), "joined too": SAME},
     ),
     "the deadline passes": Row(
         CLOCK,
-        _both("group_buy_expired") | {"business": ["group_buy_closed_business"]},
-        _STILL_WAITS,
+        _both("group_buy_expired")
+        | _LIST_CLOSED
+        | {"business": ["group_buy_closed_business"]},
     ),
     **_GROUP_ENDS,
 }
@@ -380,14 +367,12 @@ DELIVERY = {
 WORKSHOP = _signups(["interest_date_opened"]) | {
     "the site rejects the workshop": Row(
         SITE,
-        {"business": ["experience_rejected"]},
         {
-            "registered": Gap(
-                "its page is gone and her place with it, and nobody tells her"
-            ),
-            "waitlisted": Gap("the same, for a place that will never free"),
-            **_GONE,
+            "business": ["experience_rejected"],
+            "registered": ["signup_page_down"],
+            "waitlisted": ["waitlist_closed"],
         },
+        _GONE,
     ),
 }
 

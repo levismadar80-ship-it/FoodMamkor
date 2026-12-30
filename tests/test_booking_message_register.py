@@ -41,11 +41,16 @@ ABOUT = ("registration", "event", "experience", "group-buys", "rescue", "waitlis
 STAYS_TRUE = {
     "registration_cancelled",
     "registration_dropped",
+    "signup_cancel_confirmed",
     "rescue_cancelled",
+    "rescue_released",
     "prepay_refund",
     "group_buy_cancelled",
     "group_buy_expired",
+    "group_buy_left",
+    "group_buy_waitlist_closed",
     "group_buy_closed_business",
+    "group_buy_final_price_business",
     "pickup_updated",
     "page_hidden",
 }

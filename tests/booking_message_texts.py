@@ -32,6 +32,7 @@ DAY = date(2030, 1, 7)
 AGAIN = date(2030, 2, 6)
 PICKUP = "מועד האיסוף: יום שני, 07.01.2030, 16:00-18:00\nאיסוף מהרצל 5, חיפה"
 SELLER = "המוכר: מאפיית הגליל, ע.מ. 123456789, חיפה"
+PRICE = "120 ₪"
 LINK = "https://www.bitpay.co.il/app/me/ABCDEF"
 
 _ITEM = {
@@ -46,6 +47,7 @@ _VISITOR = signups.VisitorEmail(
     item_url=f"{SITE}/events/{ID}",
     cancel_url=f"{SITE}/registration/token",
     seller=SELLER,
+    price=PRICE,
 )
 _REGISTRANT = {
     **_ITEM,
@@ -73,7 +75,7 @@ def waitlist_offer():
 
 
 def registration_reminder():
-    signups.send_registration_reminder(HER, _registrant())
+    signups.send_registration_reminder(HER, _registrant(price=PRICE))
 
 
 def moved():
@@ -94,11 +96,23 @@ def signups_left_the_site():
 
 
 def item_cancelled():
-    signups.send_registrant_cancelled(HER, _registrant())
+    signups.send_registrant_cancelled(HER, _registrant(may_have_paid=True))
 
 
 def signup_business_left():
-    signups.send_registrant_delisted(HER, _registrant())
+    signups.send_registrant_delisted(HER, _registrant(may_have_paid=True))
+
+
+def signup_page_down():
+    signups.send_registrant_page_down(HER, _registrant())
+
+
+def signup_waitlist_closed():
+    signups.send_waitlist_closed(HER, _registrant())
+
+
+def signup_she_cancelled():
+    signups.send_own_cancel_confirmation(HER, _registrant(may_have_paid=True))
 
 
 def owner_new_registration():
@@ -246,6 +260,10 @@ def bag_business_refund():
     bags_business.send_business_refund_email(SHOP, m)
 
 
+def bag_business_released():
+    bags_business.send_business_release_email(SHOP, _business_bag())
+
+
 def allergens_of_a_bag():
     words = signups.booking_words("he")
     signups.send_pickup_updated(
@@ -267,7 +285,9 @@ def group_joined():
 
 
 def group_goal_reached():
-    groups.notify_participant_funded(*_G, ID, pickup=PICKUP, seller=SELLER)
+    groups.notify_participant_funded(
+        *_G, ID, pickup=PICKUP, seller=SELLER, price="המחיר ליחידה: 45 ₪.\n"
+    )
 
 
 def group_final_price():
@@ -296,6 +316,18 @@ def group_expired():
     )
 
 
+def group_she_left():
+    groups.send_group_left(
+        HER, "קמח בקבוצה", NAME, ID, may_have_paid=True, test_cause=False
+    )
+
+
+def group_list_closed():
+    groups.send_group_list_closed(
+        [HER], "קמח בקבוצה", NAME, off=False, test_cause=False
+    )
+
+
 def group_waitlist_place():
     groups.notify_waitlist_place(HER, "קמח בקבוצה", ID)
 
@@ -305,7 +337,14 @@ def group_pickup_changed():
 
 
 def group_pickup_reminder():
-    groups.notify_pickup_reminder(HER, "קמח בקבוצה", NAME, ID, PICKUP)
+    groups.notify_pickup_reminder(
+        HER,
+        "קמח בקבוצה",
+        NAME,
+        ID,
+        PICKUP,
+        order="ההזמנה שלכם: 2 יחידות, 90 ₪.\n",
+    )
 
 
 def group_allergens_changed():
@@ -338,6 +377,16 @@ def group_business_below():
 def group_business_back():
     news = groups.business_back_at_goal("קמח בקבוצה", 10, ID)
     groups.send_business_news([SHOP], news, group_buy_id=ID)
+
+
+def group_business_units():
+    news = groups.business_units_changed("קמח בקבוצה", 4, 7, ID)
+    groups.send_business_news([SHOP], news, group_buy_id=ID)
+
+
+def group_business_final_price():
+    news = groups.business_final_price("קמח בקבוצה", 12, "45 ₪", None, ID)
+    groups.send_business_news([SHOP], news)
 
 
 def group_business_closed():
