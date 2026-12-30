@@ -40,8 +40,8 @@ describe("status and contact", () => {
     expect(md({ opening_date: "2026-12-22" })).not.toContain("נפתח ב");
   });
   it("lists phone, website and order form", () => {
-    const body = md({ phone: "0546670415", website: "https://priteva.co.il", external_order_form: "https://priteva.co.il/shop/" });
-    expect(body).toContain("- טלפון: 0546670415\n- אתר: https://priteva.co.il\n- טופס הזמנות: https://priteva.co.il/shop/\n");
+    const body = md({ phone: "0501234564", website: "https://priteva.co.il", external_order_form: "https://priteva.co.il/shop/" });
+    expect(body).toContain("- טלפון: 0501234564\n- אתר: https://priteva.co.il\n- טופס הזמנות: https://priteva.co.il/shop/\n");
   });
   it("leaves out what an agent is not shown", () => {
     const body = md({ contact_email: "a@b.co", secondary_phone: "0501111111", contact_name: "אפרת", organic_certified: true });
@@ -238,11 +238,11 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
 
   it("1 of each: hours, delivery, a price without the description, the phone", () => {
     const groups = facts({
-      opening_hours: "Mon 08:00-16:00", phone: "0546670415", offers_delivery: true, delivery_areas: [area("חדרה", { delivery_fee: 20 })],
+      opening_hours: "Mon 08:00-16:00", phone: "0501234564", offers_delivery: true, delivery_areas: [area("חדרה", { delivery_fee: 20 })],
       products: [product({ price_min: 55, price_max: 55, description: "כתית מעולה" })],
     });
     expect(groups.map((g) => g.lines[0]?.replace(/\u00a0/g, " "))).toEqual([
-      "פתוח למבקרים: שני 08:00–16:00", expect.stringContaining("20"), expect.stringMatching(/^שמן זית: .*55/), "0546670415",
+      "פתוח למבקרים: שני 08:00–16:00", expect.stringContaining("20"), expect.stringMatching(/^שמן זית: .*55/), "0501234564",
     ]);
     expect(groups.flatMap((g) => g.lines).join()).not.toMatch(/^- |כתית/);
   });
