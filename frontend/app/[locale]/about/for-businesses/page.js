@@ -188,7 +188,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <div className="flex flex-col gap-12 md:gap-16">
           {BUSINESS_FAQ_CATEGORIES.map((cat) => (
             <section key={cat.key} className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-              <SectionHeading size="content" className="text-primary md:pt-4">
+              <SectionHeading size="content" className="md:pt-4">
                 {t(`categories.${cat.key}`)}
               </SectionHeading>
               <FaqList as="ul">
@@ -248,7 +248,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <p className="text-base">
           <Link
             href="/about/for-businesses/guides"
-            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
+            className="tap-area inline-flex items-center gap-1 text-primary no-underline hover:underline focus-visible:underline focus-ring rounded-sm"
           >
             {t("guides_link")}
             <span aria-hidden="true">←</span>
