@@ -454,7 +454,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           {t("offers_delivery")}
         </Checkbox>
         {form.offersDelivery && (
-          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
+          <div className="space-y-3 border-s-2 border-border ps-3 pt-1 md:ms-6 md:ps-4">
             <Checkbox
               className="flex items-center gap-2 text-sm"
               checked={form.nationwide}
