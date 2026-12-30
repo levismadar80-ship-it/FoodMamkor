@@ -1708,6 +1708,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-4467 — whom to ask about the money after a cancel (2026-12-24):** no schema change. `BuyerOrderOut.refund_note` is true on a cancelled order the business had confirmed when it marked or logged a payment, or asked for the money ahead when it confirmed the order (`product_orders.prepay_timing`, above) or asks for it today, with a link or without (`product_order_paid.cancelled_after_paying`). `GroupBuyDetail.refund_note` is the same for the caller's own place in a cancelled group that was funded. `RescueMyOrderOut.may_have_paid` (`GET /rescue/orders/mine`) covers a bag. The site never knows who paid: the text starts with «אם כבר שילמתם».
 
+> **MEH-4467 (2026-12-29) — what a friend who collects the order pays:** no schema change. `BuyerOrderOut.due_at_pickup_agorot` is the sum in the message «שיתוף פרטי האיסוף», on a confirmed or ready pickup only; null when the order is marked paid, a payment was logged, the business asks for money ahead, or the price is not final (`product_order_paid.due_at_pickup`).
+
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «מעבר לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
 > **MEH-4205 (2026-12-03) — the owner's view names a place only when it tells orders apart:** no schema change. `business_view` (the owner's `GET /producers/me/product-orders` and every owner action that returns an order) now returns `place_label` as null when it equals the business's only place of that kind (one `kind=pickup` point → its text; one delivery zone → its name; `order_places.only_places`, read once per list). Two or more places, or an order whose place is gone (its kept text differs from the place left), keep it. The buyer's view is unchanged. The owner's order card shows the line «נקודת איסוף / אזור משלוח: …» under the slot.
@@ -2308,7 +2310,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 
 > **MEH-3610 — group buys get what bags have (2026-11-21).** Migration `7c3e5a9b1d2f` (Expand-only, Sapir approved 21/11, decision card «כן, שתיהן») adds three nullable `group_buys` columns: `allergens` (text[]; null = not declared, the same codes and rule as `rescue_typical_items.allergens`), `pickup_location_id` (uuid FK → `producer_locations.id`, ON DELETE SET NULL, indexed: the branch to pick up from) and `pickup_reminder_sent_at` (naive UTC; set once). `GroupBuyOut` adds `allergens` and `pickup_location {id, label, city, address, lat, lng}` (address and coordinates null when the branch is approximate, `services/group_buy_pickup_place.py`). `GroupBuyCreate` and `PATCH /group-buys/{id}/settings` accept `allergens` (max `MAX_TAG_LIST`, unknown codes 422) and `pickup_location_id` (404 «נקודת האיסוף לא נמצאה» unless the branch is the business's own); settings may change both while the group runs; a real allergen change emails everyone who joined («מהמקור — האלרגנים של "{title}" עודכנו»). A delivery-only group returns `pickup_location: null` and its emails name no branch. The «reached its goal» email names the branch. A daily job at 17:00 Israel (`services/group_buy_pickup_reminder.py`, heartbeat `group-buy-pickup-reminder-daily`) emails each participant of a `funded` group of a public business whose pickup starts before the end of tomorrow «מהמקור — תזכורת לאיסוף», once per pickup time (stamped before sending; moving the pickup time in settings clears the stamp; a delivery-only group is stamped and mails nobody; someone who joins after the reminder gets none, her join email already carries the time).
 
-> **MEH-4281 — how many customers a new product reaches (2026-12-04).** No migration. 👤 `GET /producers/me/alert-reach` (120/minute) → `{new_product: n}`: the customers `fire_alerts` would send a new-product alert to right now (alert on, live business, push or WhatsApp to a verified phone with consent; the 24h cap and the city filter are not applied). One query and one channel predicate (`_opted_in_alerts`, `_whatsapp_reachable` in `routers/alerts.py`) serve both the count and the send. Shown in the add-product form (`frontend/components/producer/AlertReachLine.jsx`).
+> **MEH-4281 — how many customers a new product reaches (2026-12-04).** No migration. 👤 `GET /producers/me/alert-reach` (120/minute) → `{new_product: n}`: the customers `fire_alerts` would send a new-product alert to right now (alert on, live business, push or WhatsApp to a verified phone with consent; the 24h cap and the city filter are not applied). One query and one channel predicate (`_opted_in_alerts`, `_whatsapp_reachable` in `routers/alerts.py`) serve both the count and the send. Shown in the add-product form (`frontend/components/producer/AlertReachLine.jsx`). **MEH-4467 (2026-12-30):** the answer adds `new_post` (the same count for an update of the business) and `new_post_now` (of them, whoever is not held back by the 24h cap or by the weekly cap on updates; `alert_reach_now`), shown above «פרסום העדכון».
 
 ### Auth (`app/routers/auth.py`; `/auth/register/producer` and `/auth/register/producer/oauth` live in `app/routers/auth_register_producer.py` since MEH-3293)
 
@@ -3440,10 +3442,11 @@ Approve, reject and toggle-status of a business, and approve, request-changes an
 
 ### Producer posts — «עדכונים מבית העסק» (`app/routers/producer_posts.py` — MEH-4569)
 
-Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` → producers (CASCADE), `body` (1–300 chars, CHECK), `image_url`, `expires_at` (naive UTC; created_at + 7, 30 or 90 days), `created_at`, `updated_at`. Live = `expires_at > now`; at most `MAX_LIVE_POSTS` (10) live per business. Purged 90 days after `expires_at` (`services/retention_purge.py`). A new post on an approved business fires the follower alert type `new_post` (`favorite_alerts.notify_new_post`, NOT NULL default true: on for a new follower and for existing ones, except a row that had every other type off, which the migration set to false; no row = no alert; the MEH-1338 24-hour cap applies). `image_url` is in `services/image_refs.py` `SCALAR_URL_SOURCES`. The public page reads them as `posts` on `GET /producers/{id}` (live only, newest first).
+Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` → producers (CASCADE), `body` (1–300 chars, CHECK), `image_url`, `expires_at` (naive UTC; created_at + 7, 30 or 90 days), `created_at`, `updated_at`. Live = `expires_at > now`; at most `MAX_LIVE_POSTS` (10) live per business. Purged 90 days after `expires_at` (`services/retention_purge.py`). A new post on an approved business fires the follower alert type `new_post` (`favorite_alerts.notify_new_post`, NOT NULL default true: on for a new follower and for existing ones, except a row that had every other type off, which the migration set to false; no row = no alert; at most one a week per person and business, on top of the MEH-1338 24-hour cap over every type). `image_url` is in `services/image_refs.py` `SCALAR_URL_SOURCES`. The public page reads them as `posts` on `GET /producers/{id}` (live only, newest first).
 
 ```
-GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first
+GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first; each with `alerted` (people its alert went to, from `alert_log`, null when unknown)
+                                                             and `ordered_after` (how many of them ordered on the site in the week after; null until that week is over, and under 5; an order the weekly job made is not counted). Never on the public payload (MEH-4467)
 POST   /producers/me/posts                       producer  — require_verified_producer — 20/hr — body {body (1–300), image_url?, days (7|30|90)};
                                                              cap first (11th live → 409), image must be her own upload to our cloud (assert_own_upload, else 403),
                                                              AI check kind "post" for every business, approved or not (REJECTED → 422,
@@ -4257,7 +4260,8 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 ```
 POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → 400 person_photo_format); a daily count per account shared with /upload/image and /upload/kashrut-cert (200, MEH-4900 → 429 `owner_photo_daily`); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); stored in our R2 under people/reviews/<owner_key>/ (MEH-4837) → {url}
 POST /upload/request-photo      public — MEH-4399, 10/hour per IP, 150 a day site-wide (MEH-4900): a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
-POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
+POST /upload/image               auth — magic-byte validation; stored in our R2 under photos/<owner_key>/, re-encoded
+                                 without metadata (MEH-4225); in Cloudinary when R2 is not set or failed
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
                                  PUT /producers/me `images`, the same for owner and admin — MEH-4229);
                                  200 a day per account, admins exempt (MEH-4900)
@@ -4305,7 +4309,7 @@ POST /upload/product-image/{product_id}  admin — MEH-3456: the admin uploads o
 > overwrite: never give a staging row the id of a production row.
 >
 > **Only your own photos (MEH-3247 part 2).** `POST /upload/image` stores into
-> `mehamakor/u/<owner_key>/` and `POST /upload/kashrut-cert` into
+> `photos/<owner_key>/` in our R2 (MEH-4225; `mehamakor/u/<owner_key>/` in Cloudinary before it and as a fallback) and `POST /upload/kashrut-cert` into
 > `mehamakor/kashrut/u/<owner_key>/` (`owner_key` = HMAC of the user id, so the
 > id is not in the URL). Every non-admin write that stores an image URL
 > (gallery + owner photo on PUT /producers/me, products, events, experiences,
@@ -4416,7 +4420,7 @@ These 22 routes were served but not named in this reference; they sat in
 `scripts/checks/api-docs-baseline.txt` from the day the guard was created
 (14/11/2026). Each line below was written from the handler and its schema on
 21/11/2026. The complete route list, with who may call each route, is generated
-from the code in [release/action-map.md](./release/action-map.md).
+from the code in [ROUTE_ACCESS.md](./ROUTE_ACCESS.md).
 
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.

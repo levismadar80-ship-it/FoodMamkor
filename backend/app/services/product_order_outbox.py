@@ -189,9 +189,29 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
 def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None:
     """The buyer tapped «לא מסתדר לי» (product_order_arrival): an email to the
     business now. Once per order (the outbox key); a second «לא מסתדר לי»
-    after an «אני מגיע/ה» shows on the card only. Order destinations
+    after an «אני מגיע/ה» shows on the card only, unless the first was never
+    sent (she took it back in time): then it is owed again. Order destinations
     (MEH-4424) are not told: Remaining on the PR."""
     _owe(db, order, "buyer_cant_come", ("email",), now)
+    _owe_unsent_again(db, order, "buyer_cant_come", now)
+
+
+def _owe_unsent_again(
+    db: Session, order: ProductOrder, kind: str, now: datetime
+) -> None:
+    """A message dropped because it stopped being true, and is true again."""
+    db.query(ProductOrderNotification).filter(
+        ProductOrderNotification.order_id == order.id,
+        ProductOrderNotification.kind == kind,
+        ProductOrderNotification.last_error == "not_relevant",
+    ).update(
+        {
+            "outcome": "pending",
+            "attempts": 0,
+            "send_after": now,
+            "last_error": None,
+        }
+    )
 
 
 def owe_buyer_thanks(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -358,7 +378,7 @@ def _wa(
                 on_sent(template)
             return "sent"
         status = result.http_status or 0
-        if fallbacks and 400 <= status < 500 and status != 429:
+        if fallbacks and 400 <= status < 500 and not result.worth_retrying:
             log.warning(
                 "template %s (%s) refused (%s); sending fallback",
                 template.name,
@@ -373,10 +393,7 @@ def _wa(
             whatsapp.OUTCOME_OPTED_OUT,
         ):
             return result.outcome
-        # A 4xx from Meta (unknown template, bad number) will not get better.
-        status = result.http_status or 0
-        retryable = status == 0 or status >= 500 or status == 429
-        return "failed" if retryable else "refused"
+        return "failed" if result.worth_retrying else "refused"
 
     return send
 
@@ -1081,7 +1098,13 @@ def _compose(
     name = wa_param(str(producer.name))
     from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
 
-    template, *fallbacks = buyer_templates(str(row.kind), order, name, link, place)
+    not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
+        "declined",
+        "expired",
+    )
+    template, *fallbacks = buyer_templates(
+        str(row.kind), order, name, link, place, not_approved=not_approved
+    )
     return _Message(
         _wa(
             f"+{order.customer_phone}",

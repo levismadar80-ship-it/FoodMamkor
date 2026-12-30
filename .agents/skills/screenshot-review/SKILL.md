@@ -61,6 +61,11 @@ Staging needs the TLS cap and the bypass cookie of `.claude/rules/testing.md`
 accounts of the same section. Put the harness in a scratch directory, never in
 a test glob (workflow rule 42).
 
+A picture with an open line does not go to Sapir: fix what it names, sample data
+included, or say beside the picture why it stays. On 29/12/2026 `axe link-name`
+named a business link with no name, the picture went out anyway, and Sapir saw an
+icon with nothing beside it.
+
 What it measures, and how to read it:
 
 | Line | Meaning | How to judge it |

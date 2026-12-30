@@ -2163,7 +2163,7 @@
       "page_title": "Updates and offers",
       "tile_sub": "A short update in your shop, such as an offer for customers",
       "card_title": "Write an update",
-      "intro": "Something new customers should know? A few words are enough. It shows in your shop, and people who asked for your updates get a notification.",
+      "intro": "The update shows in your shop. A few words are enough.",
       "not_approved_note": "Your business isn't on Mehamakor yet. An update you post now shows in your shop once it's approved.",
       "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
       "body_label": "What would you like to share?",
@@ -2177,6 +2177,7 @@
       "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or <vacation>take a break</vacation>, so your shop shows when you're closed.",
       "publish_cta": "Post the update",
       "published": "The update is posted",
+      "share_line": "You can also send it to your group.",
       "list_heading": "Live updates",
       "load_error": "We couldn't load your updates.",
       "loading": "Loading updates…",
@@ -2185,7 +2186,15 @@
       "delete_confirm_cta": "Yes, delete",
       "upload_error": "The image didn't upload. Try again.",
       "publish_error": "The update wasn't posted. Try again.",
-      "delete_error": "Couldn't delete it. Try again."
+      "delete_error": "Couldn't delete it. Try again.",
+      "reach": {
+        "none": "No one has signed up for your updates yet, so no notification will go out. Customers sign up in your shop, under «Get updates».",
+        "all": "{count, plural, one {One customer} other {# customers}} will get a notification. Each customer gets one a week from you about updates at most.",
+        "part": "{now, plural, one {One customer} other {# customers}} out of {total} will get a notification. The rest already got one from you in the last week.",
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one from you in the last week."
+      },
+      "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
+      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered from you in the week after it."
     }
   },
   "recipes": {
@@ -2448,6 +2457,7 @@
         "unit_label": "Unit",
         "unit_placeholder": "e.g. box / kg / jar",
         "price_regular_label": "Regular price",
+        "price_regular_helper": "The price the product usually sells for.",
         "price_group_label": "Group price",
         "price_helper": "The group price must be lower than the regular price.",
         "min_label": "Minimum participants",
@@ -4260,6 +4270,7 @@
         "product_order_custom": "New custom request for a business",
         "product_order_change": "Business asked to change an order",
         "product_order_closed": "Order cancelled",
+        "product_order_declined": "Order not approved",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_today": "Reminder of today's pickup",
         "owner_email_failing": "Emails to the business are bouncing",
@@ -4376,6 +4387,7 @@
         "review_reply": "Business replied to a review",
         "brand_post_live": "Post about a business went live",
         "brand_post_failed": "Social post failed",
+        "whatsapp_template_alert": "WhatsApp template update from Meta, to the admin",
         "order_new_order": "New order for a business",
         "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
@@ -7313,7 +7325,7 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b>: an image storage service. We use it to store and process images uploaded to the site.",
-          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. For us it stores profile photos, photos of business owners, photos attached to reviews and order requests, and screenshots of messages. It also stores copies of the other images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
+          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. For us it stores profile photos, photos of business owners, photos attached to reviews and order requests, and screenshots of messages. It also stores the other images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b>: address search when no other provider is available, and the site's maps when our own background does not load. In that case your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, experience and event listings, reviews and replies to them, and the photos attached to reviews), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu, price list or catalogue a business uploads: to read its products and prices; (5) what is written, pasted or attached in the helper tools in the business dashboard and in the pricing calculator, and what those tools read in order to answer the business: its page details, reviews of it without the reviewer's name, and order details (what was ordered, when, the total and the delivery city) without the customer's name, phone, address or notes: to fill in forms, suggest wording and answer. If a customer's message was pasted or attached there, it is sent too. The same goes for what we paste or attach when we prepare a page for a business; (6) a review a business asks us to suggest a reply to; (7) a photo of a certificate a business uploads, such as a kashrut certificate, or of a kashrut stamp on a package: to read what is printed on it; (8) search words that found no results: to find related words. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
@@ -11181,6 +11193,19 @@
       }
     },
     "products": {
+      "diet_offers": {
+        "found": "{count, plural, one {One product} other {# products}} may be missing a tag.",
+        "open": "Show suggestions",
+        "note": "Going by what you wrote. Tick only what is true.",
+        "quote": "“{words}”",
+        "tick": "Tick",
+        "tick_aria": "Tick “{tag}”: {name}",
+        "not_right": "Doesn’t fit",
+        "not_right_aria": "The tag “{tag}” doesn’t fit: {name}",
+        "ticked": "The product is tagged “{tag}”.",
+        "turned_down": "Suggestion removed.",
+        "all_done": "You’ve gone through all the suggestions."
+      },
       "sale": {
         "running": "Sale: {price} instead of {regular}, until {date}",
         "running_percent": "Sale: {percent}% off every option, until {date}",
@@ -11234,8 +11259,8 @@
       "edit_legacy_price_note": "Existing price: {range} (not in the new format; enter a numeric price to update)",
       "add_heading": "New product",
       "alert_reach": {
-        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day per channel).",
-        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day per channel)."
+        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day).",
+        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day)."
       },
       "cancel_aria": "Cancel",
       "form": {
@@ -12818,7 +12843,7 @@
       "bad_qty": "The number of bags is a whole number, 1 to {max}."
     },
     "share": {
-      "button": "Send to a friend",
+      "button": "Share pickup details",
       "line_code_at": "Pickup code for the bag at {business}: {code}",
       "line_code": "Bag pickup code: {code}",
       "line_say": "Say the code at pickup to collect the bag",
@@ -13449,7 +13474,7 @@
       },
       "posts": {
         "label": "Short updates in your shop",
-        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get an update."
+        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get a notification about it, at most one a week."
       },
       "group_buys": {
         "label": "Group buys",
@@ -14020,6 +14045,9 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "share": {
+      "line_code_at": "Pickup code for the order at {business}: {code}"
+    },
     "gift": {
       "for": "A gift for {name}",
       "deliver_to": "Gift · Deliver to: {name}, {phone}",
@@ -14058,7 +14086,6 @@
     "sent_to_business": "Your request went straight to the business",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
-    "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
     "when_pickup_no_address": "Pickup on {day}, {from}–{until}",
     "pickup_note": "Pickup instructions: {note}",
     "when_delivery": "Delivery on {day}, {from}–{until}",
@@ -14173,7 +14200,7 @@
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business.",
+    "your_items": "What you ordered",
     "cancel_until": "You can cancel until {cutoff}.",
     "cancel_until_after_confirm": "You can still cancel after the order is confirmed, until {cutoff}.",
     "was_for": "The order was for {day}.",
@@ -15196,7 +15223,7 @@
         "reviews": "Reviews in your shop, and a review-request link you send to customers",
         "replies": "You reply to every review in your Mehamakor shop, with a ready reply you can edit",
         "mentions": "A Mehamakor shop is one more place that mentions you, with a short link to share in groups",
-        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications"
+        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications, at most once a week"
       },
       "strengths_heading": "What already works for you",
       "works": {
@@ -15309,6 +15336,7 @@
     "duplicate_option": "Two add-ons have the same name. Change one of them.",
     "range_invalid": "The minimum is more than can be picked. Lower it or add add-ons.",
     "too_many_defaults": "More add-ons are pre-selected than the group allows.",
+    "paid_default": "A paid add-on can't be pre-selected.",
     "dish_legend": "Add-ons for this dish",
     "dish_hint": "Tick the groups shown when this dish is ordered. New groups are added below the product list.",
     "dish_none": "No add-on groups yet. Add them under «Set up dish add-ons», below the product list.",

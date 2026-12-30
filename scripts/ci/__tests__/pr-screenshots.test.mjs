@@ -56,12 +56,13 @@ const browser = (name) => ({
                   await h({
                     request: () => ({ method: () => "GET" }),
                     fetch: async () => ({ status: () => status, headers: () => ({ "x-own": "1" }) }),
+                    fallback: () => log("server " + status + " passed on"),
                     fulfill: async ({ response, body, headers }) => log("server " + status + " -> " + (response ? "its own answer" : body) + (headers ? " " + JSON.stringify(headers) : "")),
                   });
                 }
               }
               // The two reads by POST (an order's page, a cart's price), a write beside them, and an ordinary path, each asked by POST.
-              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/new"] : []) {
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote", "/api/new"] : []) {
                 if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
                 await h({
                   request: () => ({ method: () => "POST" }),
@@ -104,7 +105,7 @@ const browser = (name) => ({
               text = "loading";
               const answer = async () => { text = "loaded"; };
               const held = routes.find(([m]) => typeof m === "function" && m(new URL("/api/list", url)));
-              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; } });
+              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; }, fulfill: ({ status, body }) => { text = "refused " + status + " " + body; } });
               else await answer();
               return { status: () => 200 };
             },
@@ -257,13 +258,31 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
-test("the two reads that ask by POST (an order's page, a cart's price) are pretended; a write and any other POST are not", (t) => {
+test("the reads that ask by POST (an order's page, the price of a cart and of an order the owner adds) are pretended; a write and any other POST are not", (t) => {
   const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
   assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/product-orders/quote"), ['post /api/product-orders/quote -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producers/me/product-orders/manual/quote"), ['post /api/producers/me/product-orders/manual/quote -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
   assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
   assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
+});
+
+test("a pretended send is answered in the browser, only on its own path, and every other write is stopped", (t) => {
+  const run = (line, extra = { STUB_POST: "1" }) => runState(t, `/map ${line} click #go`, extra);
+  const { shots, steps } = run('pretend POST /api/new with `{"id":"1"}`');
+  assert.deepEqual([shots[0].state, shots[0].error, shots[0].sent], ['pretend POST /api/new with {"id":"1"} click #go', null, true]);
+  assert.deepEqual(steps.filter((s) => s.startsWith("post")), ['post /api/new -> {"id":"1"}']);
+  assert.deepEqual(steps.filter((s) => s.startsWith("net POST 127.0.0.1")), ["net POST 127.0.0.1:3000 stopped", "net POST 127.0.0.1:3000 goes out"]); // the second is the price of a cart, a read
+  // A read of the same path keeps the server's own answer.
+  assert.deepEqual(run('pretend POST /api/new with {"id":"1"}', { STUB_ANSWER: "1" }).steps.filter((s) => s.startsWith("server")), ["server 404 passed on", "server 200 passed on"]);
+});
+
+test("a pretended send that never happened, a sign-in path and a broken answer fail the state", (t) => {
+  const error = (line) => runState(t, `/map ${line} click #go`).shots[0].error;
+  assert.match(error('pretend POST /api/new with {"id":"1"}'), /never sent anything to \/api\/new/);
+  for (const bad of ['/api/auth/login with {"a":1}', "/api/new with {bad}", "/api/new"]) assert.match(error(`pretend POST ${bad}`), /cannot read this part/);
+  assert.equal(runState(t, "/map click #go").shots[0].sent, false);
 });
 
 test("a pretended answer may stand in a code span", (t) => {
@@ -306,6 +325,11 @@ test("a `fail` path gets no answer, ends with its shot, and one nobody asked for
   assert.deepEqual([failed.state, failed.error, failed.failed], ["fail /api/list show .retry", null, true]);
   assert.match(failed.shot, /:did not load$/);
   assert.match(after.shot, /:loaded$/);
+  const [refused, next] = run('/map fail /api/list with 422 `{"detail":[{"type":"bad"}]}` click #go');
+  assert.deepEqual([refused.state, refused.error, refused.failed], ['fail /api/list with 422 {"detail":[{"type":"bad"}]} click #go', null, true]);
+  assert.match(refused.shot, /refused 422 \{"detail":\[\{"type":"bad"\}\]\}$/);
+  assert.match(next.shot, /:loaded$/);
+  for (const bad of ["/api/list with 200 {}", "/api/list with 422 {bad}", "/api/auth/me with 401 {}"]) assert.match(run(`/map fail ${bad} show .retry`)[0].error, /cannot read this part/);
   assert.match(run("/map fail /api/other show .retry")[0].error, /never asked for \/api\/other/);
   assert.match(run("/map fail /api/auth/me show .retry")[0].error, /cannot read this part/);
 });

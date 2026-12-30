@@ -80,6 +80,15 @@ ARRAY_URL_SOURCES: tuple[Any, ...] = (
 JSONB_URL_SOURCES: tuple[Any, ...] = (Producer.testimonial_images,)
 
 
+def still_needed(column: Any) -> tuple[Any, ...]:
+    """Extra conditions for a row to count as using its photo. A social post
+    needs it until it is published: rows of past posts are never deleted, so
+    counting them kept a photo its owner had deleted on the site for good."""
+    if column.class_ is SocialPost:
+        return (SocialPost.status == "queued",)
+    return ()
+
+
 def jsonb_urls(value: object) -> list[object]:
     """The "url" of every object in a JSONB_URL_SOURCES value."""
     if not isinstance(value, list):
@@ -111,7 +120,10 @@ def _referenced_in_column(
     )
     patterns = [text_expr.like(f"%{_escape_like(pid)}%", escape="\\") for pid in wanted]
     hits: set[str] = set()
-    for (value,) in db.query(column).filter(column.isnot(None), or_(*patterns)):
+    rows = db.query(column).filter(
+        column.isnot(None), or_(*patterns), *still_needed(column)
+    )
+    for (value,) in rows:
         values: Iterable[object] = (
             value
             if kind == "array"
