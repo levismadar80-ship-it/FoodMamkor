@@ -38685,7 +38685,7 @@
         "type": "object"
       },
       "RescueRatingsOut": {
-        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names, no\ndates and no words, so a number is never tied to a person.",
+        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names, no\ndates and no words. With one rating the sum is that rating, and a business\nthat handed over one bag can guess whose: the form says «without your\nname», not that it cannot be guessed.",
         "properties": {
           "average": {
             "anyOf": [
