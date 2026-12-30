@@ -13,7 +13,7 @@
 * `frontend/components/ReadingProgress.jsx` — קו ירוק דק בראש המסך שמתמלא לאורך הכתבה, ומלא בסוף הטקסט ולא בסוף הדף. CSS בלבד (`frontend/app/globals.css`); גם במדריכים לבתי עסק וב«למה מקומי». זה לא זמן קריאה ולא תאריך.
 * `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
 
-**איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary, ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.
+**איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary (לא כתובת `img.…/photos/`: תמונה שרק הקוד משתמש בה יורדת אחרי 30 יום, MEH-4225), ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.
 
 **Sitemap.** כל סיפור מפורסם נכנס ל-sitemap דרך `storySitemapPages` ב-`frontend/lib/stories.js`, שנקרא מ-`frontend/app/sitemap.js`. טיוטה לא נכנסת.
 
