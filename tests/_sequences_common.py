@@ -14,6 +14,7 @@ from itertools import count
 import pytest
 from anyio.from_thread import start_blocking_portal
 from hypothesis import HealthCheck, Phase, seed, settings
+from hypothesis.internal.conjecture.providers import HypothesisProvider
 from hypothesis.stateful import run_state_machine_as_test
 
 import app.services.email as email_module
@@ -44,7 +45,14 @@ reached: Counter = Counter()  # what the played sequences got to, per test
 def play_part(machine, part):
     """One part's share of the sequences."""
     share = settings(RUNS, max_examples=RUNS.max_examples // len(PARTS))
-    run_state_machine_as_test(seed(part)(machine), settings=share)
+    with pytest.MonkeyPatch.context() as patch:
+        # Hypothesis also draws numbers it finds in the source of every loaded
+        # module of the project, so a seed played other sequences after other
+        # tests: on CI a part that had always passed never reached a situation
+        # it must reach (30/12). It has no public switch for this. If an upgrade
+        # renames the method, setattr fails here and says so.
+        patch.setattr(HypothesisProvider, "_maybe_draw_constant", lambda *_, **__: None)
+        run_state_machine_as_test(seed(part)(machine), settings=share)
 
 
 @pytest.fixture
