@@ -254,6 +254,7 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
+  "components/dashboard/BulkPricePanel.jsx": "two steps: the first only shows the new prices, and the second changes every marked product of the example shop; __tests__/BulkPricePanel.test.jsx sends it empty and right",
   "components/dashboard/ProductSaleField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductSaleField.test.jsx)",
   "components/dashboard/ProductQtyPercentField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductQtyPercentField.test.jsx)",
   "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",

@@ -11421,7 +11421,7 @@
         "today": "(today {price})",
         "own_price": "Product price",
         "problem_no_price": "Stays as it is: it has no price.",
-        "problem_out_of_range": "Stays as it is: a price must be between {min, number} and {max, number} ₪.",
+        "problem_out_of_range": "Stays as it is: a price must be between {min, number} and {max, number} ₪.",
         "problem_same": "Stays as it is: the change is less than 10 agorot.",
         "ends_sale": "The sale on this product ends. Another sale can open only after 30 days at the new price.",
         "hides_deal": "The quantity discount is not shown in your shop, because it is no longer cheaper than buying one by one.",
