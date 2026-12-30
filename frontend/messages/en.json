@@ -583,6 +583,7 @@
       }
     },
     "api": {
+      "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
@@ -6493,7 +6494,7 @@
   },
   "share_page": {
     "h1": "Share Mehamakor",
-    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover local food businesses.",
+    "intro": "Every share helps another reader discover local food businesses.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -7580,13 +7581,13 @@
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
         "title": "Five varieties, one olive press",
-        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. This year the oil comes from five varieties.",
+        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. In the 2026 harvest the oil came from five varieties.",
         "cover_alt": "Crates full of olives beside the trees, Gindi Farm",
         "producer_name": "Gindi Farm",
         "body": {
-          "b0": "It is olive harvest season. At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
+          "b0": "At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
           "h1": "From the tree to the press",
-          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
+          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. In the 2026 harvest there was oil from five varieties:",
           "varieties": {
             "i0": "Arbequina",
             "i1": "Souri-Barnea",
@@ -9758,6 +9759,12 @@
           }
         }
       },
+      "writing_help": {
+        "cta": "Suggest wording",
+        "hint": "Write a few words and we'll suggest wording, with Anthropic's AI.",
+        "choose": "Choose one of the two to go on.",
+        "no_name": "Write a few words first."
+      },
       "owner_story": {
         "heading": "Behind the business",
         "intro": "A photo and a few personal words, shown on the \"Behind the business\" card in your shop. People buy from people.",
@@ -11530,6 +11537,9 @@
         "suggest_undo": "Restore the previous order",
         "suggest_failed": "We couldn't suggest groups this time. You can create groups above."
       },
+      "copied_from": "We copied the details from “{name}”. The new product is not in your shop yet. Update whatever is different, including ingredients and allergens, and press “Add product”.",
+      "copied_options": "The options and add-ons of “{name}” are copied with their prices, and you can change them in edit after adding.",
+      "copied_other_unit": "“{name}” is priced by another unit, so its options and add-ons are not copied. You can add them in edit after adding.",
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
         "confirm": "Add anyway",
