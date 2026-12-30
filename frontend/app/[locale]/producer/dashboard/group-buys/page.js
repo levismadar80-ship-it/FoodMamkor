@@ -41,7 +41,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
-import GroupBuyOutsideCounts from "@/components/group-buy/GroupBuyOutsideCounts";
+import GroupBuyOutsideCounts, { OUTSIDE_HINT_ID } from "@/components/group-buy/GroupBuyOutsideCounts";
 import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -731,7 +731,7 @@ export default function ProducerGroupBuysPage() {
         .filter((a) => a !== nextStep)
         .map((a) => ({ key: a, label: tActions(a), onSelect: () => openAction(gb, a), tone: /** @type {"danger"} */ ("danger"), testId: `group-buy-action-${a}` })),
     ];
-    const showSettings = (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date();
+    const showSettings = isRunning(gb, now);
     const showPickups =
       (gb.status === "funded" || gb.status === "fulfilled") &&
       !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
@@ -934,7 +934,13 @@ export default function ProducerGroupBuysPage() {
           />
         )
       ) : (
-        <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
+        <>
+          {/* Once above the list, not on every card (as in experiences/page.js). */}
+          {items.some((gb) => isRunning(gb, now)) && (
+            <p id={OUTSIDE_HINT_ID} className="text-xs text-fg-muted mb-2">{t("outside.hint")}</p>
+          )}
+          <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
+        </>
       )}
 
       {pending && (
@@ -949,6 +955,12 @@ export default function ProducerGroupBuysPage() {
       )}
     </div>
   );
+}
+
+/** Still takes people: its card has the fields and the settings.
+ * @param {{ status: string, deadline: string }} gb @param {Date} now */
+function isRunning(gb, now) {
+  return (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= now;
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.
