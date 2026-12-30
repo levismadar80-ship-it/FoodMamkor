@@ -145,7 +145,8 @@ def test_a_custom_request_says_until_when_too(db, monkeypatch):
         guests=30,
         expires_at=utc_now() + timedelta(hours=20),
     )
-    assert re.search(r"אם לא תגיע תשובה עד .+, הבקשה תתבטל\.\n", body)
+    # Before the price: after «תוכלו לאשר אותו» it read as the buyer's date.
+    assert re.search(r"אם לא תגיע תשובה עד .+, הבקשה תתבטל\. בית העסק יחזור", body)
 
 
 @pytest.mark.parametrize(
