@@ -60,6 +60,7 @@ test.describe("Search results: product row", () => {
     const filters = page.locator(':is([data-testid="header-filters-button"],[data-testid="header-discovery-filters"]):visible');
     // The demo bakery: a challah at 25 ₪ and cookies at 30 ₪.
     for (const [order, first] of [["מחיר: מהגבוה לנמוך", "עוגיות"], ["מחיר: מהנמוך לגבוה", "חלת"]]) {
+      await expect(filters).toBeInViewport();
       await filters.click();
       await page.getByRole("dialog").getByRole("radio", { name: order }).click();
       await page.getByTestId("filter-sheet-apply-footer").getByRole("button").first().click();
