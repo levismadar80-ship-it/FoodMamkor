@@ -45,7 +45,7 @@ from app.models.product_orders import (
 )
 from app.routers.business_suggestions import _update_existing_for_own_request
 from app.schemas.schemas import BusinessSuggestionCreate
-from app.services import retention_purge
+from app.services import retention_messages, retention_purge
 from app.services.analytics import israel_day_of
 from app.services.analytics_rollup import rollup_watermark, run_rollup
 from app.services.retention_purge import run_purge
@@ -621,3 +621,27 @@ def test_an_unanswered_staff_invitation_goes_a_year_after_it_expired(db):
         "member@example.com",
         "left@example.com",
     }
+
+
+def test_a_night_that_would_empty_either_table_is_held(db, monkeypatch):
+    """A wrong clock makes every row look old; both ask the ceiling first."""
+    monkeypatch.setattr(retention_messages, "CEILING_ROWS", 1)
+    monkeypatch.setattr(retention_messages, "report_ops_alert", lambda *a: None)
+    shop = make_producer(db)
+    repeat = _repeat(db, shop, stopped_days_ago=900)
+    db.add(
+        ProducerStaff(
+            producer_id=shop.id,
+            invited_email="old@example.com",
+            status="pending",
+            expires_at=NOW - timedelta(days=900),
+        )
+    )
+    db.commit()
+
+    result = run_purge(db, today=ANCHOR, now=NOW)
+
+    assert (result.stopped_repeats_erased, result.staff_invites_deleted) == (0, 0)
+    db.refresh(repeat)
+    assert repeat.customer_name == "דנה כהן"
+    assert db.query(ProducerStaff).count() == 1
