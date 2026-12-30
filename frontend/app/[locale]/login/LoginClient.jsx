@@ -31,6 +31,9 @@ import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 
+/** What the browser shows in the field, an autofill React has not seen included. @param {string} id */
+const fieldValue = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value ?? "";
+
 /**
  * Module:   LoginClient
  * Purpose:  /login surface — S9 "Two Doors" (Direction C) editorial port.
@@ -53,9 +56,6 @@ import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
  * email + password (eye toggle + adjacent forgot link) → green submit →
  * understated register text link. Brand mood lives in the image overlay.
  */
-/** What the browser shows in the field, an autofill React has not seen included. @param {string} id */
-const fieldValue = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value ?? "";
-
 export default function LoginClient() {
   return (
     <Suspense fallback={<LoginPageFallback />}>
