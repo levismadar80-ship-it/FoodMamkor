@@ -31,7 +31,7 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   when the WhatsApp cannot reach her (opted out, not set up, refused by Meta,
   failed for good). «אושרה» keeps its email.
   `tests/test_meh4345_whatsapp_only_ready_closed.py` holds it.
-- **«נשלחה» goes once (MEH-4467, Sapir 28/12/2026):** by email to a verified
+- **«נשלחה» goes once (MEH-4467, Sapir 28/12/2026):** email to a verified
   address, else WhatsApp (`tests/test_meh4066_buyer_order_emails.py`).
 - **Admin alerts are email only.** Meta reads an internal message to the
   admin as Marketing, because it is not about the recipient's own order or
