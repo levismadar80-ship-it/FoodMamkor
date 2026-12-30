@@ -8304,7 +8304,8 @@
         },
         "titles": {
           "v1_5_55": {
-            "i0": "Duplicate a product"
+            "i0": "Duplicate a product",
+            "i1": "Marketing without struggling over the wording"
           },
           "v1_5_54": {
             "i0": "A punch card for returning customers",
@@ -8330,7 +8331,8 @@
         },
         "releases": {
           "v1_5_55": {
-            "i0": "Adding a product that is close to one you already have? In the existing product's menu choose “Duplicate”, change only what is different, and choose “Add product”."
+            "i0": "Adding a product that is close to one you already have? In the existing product's menu choose “Duplicate”, change only what is different, and choose “Add product”.",
+            "i1": "For customers to order, they need to know what is new, what is special and until when they can order. No time to word it? Write just a few words, for example “Challah for Friday, order by Thursday”, and get a suggestion for a tidy text, only with the details you wrote. It works in updates to customers, in your business story and in answers to questions."
           },
           "v1_5_54": {
             "i0": "Want customers to come back? Set up a punch card under “Tools”: after how many orders a customer gets a gift, and what it is. Customers see how many are left, and the order shows you who has earned the gift.",
