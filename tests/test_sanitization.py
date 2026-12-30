@@ -125,12 +125,30 @@ def test_markup_around_a_short_value_still_leaves_the_value():
         ("&notit; R&D; &copy; &#8362;", "&notit; R&D; © ₪"),
         ('<a title="א>ב">דבש</a>', "דבש"),
         ("<!-- הערה > כאן -->דבש", "דבש"),
+        (
+            "<!--[if gte mso 9]><xml><w:View>Normal</w:View></xml><![endif]--><p>לחם</p>",
+            "לחם",  # a paste from Word
+        ),
+        ("א<br>ב<div>ג</div><li>ד</li>", "א\nב\nג\nד"),
+        ('<a title="א>דבש', "דבש"),  # a quote that never closes
+        ("&amp;amp;lt;b&amp;amp;gt;דבש", "דבש"),
         ("<scr<b>ipt>alert(1)</scr</b>ipt>", "alert(1)"),  # rebuilt by stripping
         ("10<20, לחם <3", "10<20, לחם <3"),
     ],
 )
 def test_what_is_kept_of_what_was_typed(typed, kept):
     assert sanitize_text(typed) == kept
+
+
+def test_an_entity_of_thousands_of_digits_is_plain_text():
+    typed = "&#" + "9" * 4400 + ";"
+    assert sanitize_text(typed, max_length=10_000) == typed
+
+
+def test_text_that_never_settles_is_kept_encoded():
+    typed = "&" + "amp;" * 9 + "lt;b&" + "amp;" * 9 + "gt;"
+    out = sanitize_text(typed)
+    assert out is not None and out.startswith("&amp;")
 
 
 def test_no_mix_of_pieces_ever_starts_a_tag():
