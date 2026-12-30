@@ -129,7 +129,7 @@ def visible_experiences_query(db: Session) -> Query[Experience]:
     Two conditions, and the second is what MEH-1749 added:
 
     1. ``Experience.status == "approved"`` — admin moderation passed.
-    2. **The host's business is approved.** LOCK (בעלי עסק מורשים בלבד):
+    2. **The host's business is approved.** LOCK (אישור ידני לכל בית עסק):
        content reaches the public only from an approved business. Experiences
        were the only surface without this — events (``events.py:167``),
        recipes (``producer_recipes.py:335-345``) were already gated; group

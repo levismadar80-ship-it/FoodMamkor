@@ -9,6 +9,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { axeScan } from "./_axe-scan.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
+import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
@@ -1458,6 +1459,7 @@ export async function screenChecks(page, label = "") {
   const placement = await placementChecks(page);
   const numberRows = await numberRowChecks(page);
   const loneButtons = await loneButtonChecks(page);
+  const lonePlace = await loneButtonPlaceChecks(page);
   const buttonGroups = await buttonGroupChecks(page);
   const navRows = await navRowChecks(page);
   const repeatedFacts = await repeatedFactChecks(page);
@@ -1471,10 +1473,11 @@ export async function screenChecks(page, label = "") {
     ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lonePlace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, headingSpace };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, headingSpace };
 }

@@ -411,7 +411,7 @@ class Producer(ProducerNotificationColumns, Base):
     # via ProducerAdminOut.
     producer_license_number = Column(String(20), nullable=True)
     # MEH-2072: the licence's expiry date, read off the document by the admin
-    # at approval. Without it the "licensed businesses only" promise is checked
+    # at approval. Without it the licence behind the «מאומת» badge is checked
     # once, on day one, and never again — a lapsed licence is indistinguishable
     # from a current one in the data.
     #

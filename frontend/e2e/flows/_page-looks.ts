@@ -3,8 +3,9 @@
  * Purpose:  How a loaded page looks to someone on a phone, measured in one
  *           visit: controls a finger can hit, whole words, room above each
  *           heading, no sideways scroll on a tablet, text that can be read in
- *           dark mode, no sentence said on every row, and the boxes of one row
- *           of a form on one line. One visit for all,
+ *           dark mode, no sentence said on every row, the boxes of one row of
+ *           a form on one line, and on the public and owner pages a button
+ *           alone under a text in its place (DESIGN.md «A button alone»). One visit for all,
  *           because opening the page is what costs the time.
  * How:      94-every-page-big-text.spec.ts opens every page of ../axe-routes.ts
  *           at 375px and calls expectLooks() before it enlarges the text. A page
@@ -19,18 +20,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import type { ScanEntry, SweepRole } from "../axe-routes";
-import { LOOKS, opens } from "../sweep-pages";
+import { LOOKS, opens, sweepPages } from "../sweep-pages";
 import { axeScan } from "../_axe-scan.mjs";
+import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { blockCounts, repeats, textStill } from "./_repeated-copy";
 import { unevenFields } from "./_uneven-fields";
 import { iconAlone } from "./_icon-alone";
+import { FLAGGED, PAGES, staysOpen } from "./_owner-sweep";
 
 export const PHONE_WIDTHS = [375, 360, 320];
 const TABLET = { width: 768, height: 1024 };
 /** The header, the side columns and the tables of a computer have words of their own. */
 const COMPUTER = { width: 1280, height: 800 };
+
+/** The pages the rule of a lone button is held on (Sapir 30/12/2026); the admin screens are not among them. */
+const LONE_BUTTON_PAGES = new Set([...sweepPages("small-targets"), ...PAGES.filter((p) => staysOpen(p) && !FLAGGED[p])]);
 
 export type Looks = {
   /** How much there was to measure: 0 means the finder is dead, not that the page is clean. */
@@ -46,6 +52,8 @@ export type Looks = {
   "uneven-fields": string[];
   /** An icon left on a line of its own, above its sentence. */
   "icon-alone": string[];
+  /** A main button alone under a text that is not full width, or a lone button on the other side. */
+  loneButtons: string[];
 };
 
 /** The new width is laid out and painted. */
@@ -107,6 +115,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
   const spaces = (await headingSpaceChecks(page)).out.map((f) => f.detail);
   const uneven = (await page.evaluate(unevenFields)).uneven;
   const { alone } = await page.evaluate(iconAlone);
+  const loneButtons = (await loneButtonPlaceChecks(page)).out.map((f) => `${f.checkName}: ${f.detail}`);
   const labels = await cutAt(page, PHONE_WIDTHS);
   await resize(page, TABLET);
   const wide = await sidewaysOverflow(page, "tablet");
@@ -128,6 +137,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
     "dark-contrast": [...desk.faint.map((f) => `1280px: ${f}`), ...phone.faint.map((f) => `${before.width}px: ${f}`)],
     "repeated-copy": [...said, ...saidWide.map((s) => `${COMPUTER.width}px: ${s}`)],
     "icon-alone": alone,
+    loneButtons,
     "uneven-fields": [...uneven, ...unevenWide.map((s) => `${COMPUTER.width}px: ${s}`)],
   };
 }
@@ -137,6 +147,7 @@ export async function expectLooks(page: Page, role: SweepRole, { route, noContro
   const looks = await pageLooks(page);
   expect(looks.read.labels, `control: ${route} has labels to measure`).toBeGreaterThan(noControls ? -1 : 3);
   expect(looks.read.darkTexts, `control: ${route} has text to measure in dark mode`).toBeGreaterThan(5);
+  if (LONE_BUTTON_PAGES.has(route)) expect.soft(looks.loneButtons, `buttons alone under a text on ${route}`).toEqual([]);
   for (const look of LOOKS) {
     if (opens(look, role, route)) expect.soft(looks[look], `${look} on ${route}`).toEqual([]);
   }

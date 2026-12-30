@@ -9942,6 +9942,7 @@
         "last_7d": "7 ימים",
         "last_30d": "30 ימים",
         "total": "הכול",
+        "counted_since": "צפיות ולחיצות נספרות כאן מ-{date}",
         "compare": {
           "up": "<num>+{percent, number}%</num> לעומת {span}",
           "down": "<num>−{percent, number}%</num> לעומת {span}",

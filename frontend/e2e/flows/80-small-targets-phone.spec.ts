@@ -16,6 +16,7 @@
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
+import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { runLayoutChecks } from "../_screen-checks.mjs";
 import { barePath, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
@@ -33,6 +34,11 @@ async function expectNoSmallTarget(page: Page, path: string, baseURL: string | u
   expect(failed, `control: every read answered on ${path}`).toEqual([]);
   const { out } = await runLayoutChecks(page, "mobile");
   expect(out.filter((f) => f.check === 3).map((f) => f.detail), `small targets on ${path}`).toEqual([]);
+}
+
+async function expectLoneButtonsInPlace(page: Page, path: string): Promise<void> {
+  const { out } = await loneButtonPlaceChecks(page);
+  expect(out.map((f) => `${f.checkName}: ${f.detail}`), `buttons alone under a text on ${path}`).toEqual([]);
 }
 
 /** How tall the unbroken strip through the link's middle is where a finger hits the link itself. */
@@ -60,6 +66,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
   for (const slug of LOCAL_BACKEND ? [MANY.slug] : []) {
     test(`/${slug}: a business with many pickup points`, async ({ page, baseURL }) => {
       await expectNoSmallTarget(page, `/${slug}`, baseURL);
+      await expectLoneButtonsInPlace(page, `/${slug}`);
     });
   }
 

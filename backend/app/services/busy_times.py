@@ -29,6 +29,7 @@ from app.market import MARKET
 from app.models.utc_datetime import market_wall_clock
 from app.models import ContactClick, ProducerPageView, ProducerWhatsAppClick
 from app.services.analytics import israel_day_of, skip_insight, unique_views_count
+from app.services.count_start import comparable  # MEH-4467
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 # Four whole weeks, so every weekday is counted the same number of times
@@ -77,9 +78,14 @@ def best_span(hourly: dict[int, int], span: int = SPAN_HOURS) -> int:
 
 
 def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
-    """None under MIN_VIEWS views in the window (the card hides)."""
+    """None under MIN_VIEWS views in the window, or while the window reaches
+    back before the clean count (the card hides)."""
     try:
         since = _window_start_utc()
+        # MEH-4467: with part of the four weeks not counted, the weekday the
+        # count began on would come up more often and win.
+        if not comparable(since):
+            return None
         day = israel_day_of(ProducerPageView.created_at)
         dow = extract("dow", _israel_wall_clock(ProducerPageView.created_at))
         hour = extract("hour", _israel_wall_clock(ProducerPageView.created_at))

@@ -174,7 +174,7 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         )}
       </div>
       {!open && (
-        <Button id={CHANGE_ID} variant="outlined" size="sm" className="mt-3" onClick={() => turn(true)}>{t("change")}</Button>
+        <Button id={CHANGE_ID} variant="text" size="sm" className="-ms-3 underline underline-offset-4" onClick={() => turn(true)}>{t("change")}</Button>
       )}
       {open && (
         <DetailsForm

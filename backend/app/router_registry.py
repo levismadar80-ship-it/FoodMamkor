@@ -435,7 +435,7 @@ def register_routers(app: FastAPI) -> None:
     _include_admin(app)
     app.include_router(admin_extra.router)
     # MEH-3646 (MEH-796): the home_products router was deleted. It was unmounted
-    # since MEH-1406 (brand LOCK: licensed businesses only) with two open
+    # since MEH-1406 (the brand rule of that time, changed by ADR-022) with two open
     # security defects (MEH-1739, MEH-1740; MEH-1743). Do not bring it back.
     # TestHomeProductsKillSwitch keeps every /home-products route a 404.
     app.include_router(reports.router)

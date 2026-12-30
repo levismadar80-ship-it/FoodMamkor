@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 
 from app.database import rollback_or_log
 from app.models import ProducerSearchTermMonthly
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
@@ -156,6 +157,8 @@ def _month_terms(db: Session, producer_id: UUID, month: date) -> list[dict[str, 
         .filter(
             ProducerSearchTermMonthly.producer_id == producer_id,
             ProducerSearchTermMonthly.month == month,
+            # A month that began before the clean start mixes both.
+            counted_day(ProducerSearchTermMonthly.month),
         )
         .order_by(
             ProducerSearchTermMonthly.shown.desc(), ProducerSearchTermMonthly.term

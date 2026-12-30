@@ -40,9 +40,8 @@ a PR.** Measurements and stories:
 
 ## /ultrareview gate
 
-PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · refactor של
-`main.py` / `MapClient.jsx` / `ProducerDetail.jsx` / `models.py` → `/ultrareview`
-לפני merge (ידני, CLI). אסור על PR טריוויאלי.
+Not required (Sapir 25/12): a model reviews only money, sign-in, privacy and
+data, by testing.md «Rule 5a». Sapir may still run `/ultrareview` herself.
 
 ---
 
@@ -134,8 +133,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     All five before the merge:
     1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
        green covers only the light legs («Required status checks» below).
-    2. Screenshots, phone 390×844 WebKit + desktop 1280 Chromium (375 / 1440
-       equally accepted; this is the one home of the sizes), read by CC.
+    2. Screenshots, phone 390×844 WebKit, tablet 768 and desktop 1280 Chromium
+       (375 / 1440 equally accepted; this is the one home of the sizes), read by CC.
        `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
        the PR's own build; its artifact link goes on the `Screenshots:` line.
        If it can't, one `[preview]` commit and the Vercel preview (bypass
@@ -246,8 +245,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Open as a draft; write the full body
-    (every evidence line the guards read) and add every label, `run-e2e`
-    included; then mark it ready, which starts one run (only the light legs
+    (every evidence line the guards read) and add every label except
+    `merge-queue` (rule 38: last); then mark it ready, which starts one run (only the light legs
     without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
     draft (MEH-4226), so never wait for an E2E result before marking ready; the
     rule-40 quote is a body edit after it. After that, edit the body or labels

@@ -124,11 +124,12 @@ export function BusinessNameCard({ profile }) {
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       {/* Current name is shown read-only so the comparison the owner is about
-          to request is visible without leaving the card. */}
+          to request is visible without leaving the card. Text with no box: a box above
+          the real field read as a second field (docs/DESIGN.md). */}
       <div>
         <p className="text-sm font-semibold text-text mb-1">{t("current_label")}</p>
         <p
-          className="text-base font-bold text-text bg-bg-subtle border border-border rounded-sm px-3 py-2"
+          className="break-words text-base font-bold text-text"
           data-testid="name-change-current"
         >
           {profile?.name}

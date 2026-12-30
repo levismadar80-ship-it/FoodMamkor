@@ -1194,6 +1194,9 @@ business_push_subscriptions (
 -- views_by_day, top_cities) and the admin dashboard top_cities panel.
 -- IP is HASHED (SHA-256 with a fixed salt from SECRET_KEY), never
 -- stored raw — privacy minimization per חוק הגנת הפרטיות תיקון 13.
+-- MEH-4467 (Sapir 30/12/2026): owners, their emails and the admin screens see
+-- views and clicks from COUNT_SINCE on (services/count_start.py), because most
+-- rows before it came from browsers driven by a program. The rows stay.
 producer_page_views (
   id uuid PK,
   producer_id FK producers.id ON DELETE CASCADE (indexed),
@@ -3863,9 +3866,18 @@ the five tags of `diet_tags.py`, with the same condition as the chip
 allergen of `allergens.py` (בוטנים, אגוזים, שומשום, ביצים, חלב…), = a business with a
 published product whose owner filled the allergen info and declared X in neither
 `allergens` nor `may_contain` (`natural_search.allergen_free_product`; NULL lists are
-«לא ציין» and never count). A bare «ביצים» or «חלב» stays a product word. Both are
-OR-ed with their text, and `GET /search` reads them on the product row itself, so
-«טבעוני» alone still lists products. Neither is ever dropped by the fallback below.
+«לא ציין» and never count). A bare «ביצים» or «חלב» stays a product word.
+`GET /search` reads them on the product row itself, so «טבעוני» alone still lists
+products. Neither is ever dropped by a fallback below, the meaning-based and AI ones
+included (`search_service._must_hold`). The text side (MEH-4467, `services/free_from_claim.py`):
+«טבעוני» and «צמחוני» count wherever the word is; for the others one field has to say
+«ללא / בלי / נטול X» together. «בלי מלח» on one product and «בוטנים» on another is not
+«בלי בוטנים», and a denied claim («המטבח אינו נטול גלוטן», «not gluten free»), a question
+or a claim beside its opposite («ללא בוטנים. עלול להכיל בוטנים») does not count. A product
+whose owner declared X never counts by its text. Several things avoided at once need one
+product free of all of them, or a business that says so about itself. «ללא X» for
+an X with no mark («ללא חיטה») is found only by such a claim, and «בלי גלוטן וחלב»
+avoids both.
 
 **Geresh and gershayim.** A search word holding any of `' ׳ ’ ‘` or `" ״ ” “` matches
 any one character there (`hebrew_search.token_patterns`, LIKE `_`), and is also tried without

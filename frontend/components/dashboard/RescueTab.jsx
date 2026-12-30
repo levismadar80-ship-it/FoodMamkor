@@ -50,7 +50,7 @@ import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields
 import { SkeletonRows } from "@/components/Skeleton";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
+import FieldAction from "@/components/ui/FieldAction";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SHARED from "@/lib/server-constants.json";
 
@@ -557,26 +557,22 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
                 handByCode();
               }}
             >
-              <label htmlFor="rescue-code" className="block text-sm font-medium text-text">{t("code_label")}</label>
-              <div className="flex gap-2">
-                <Input
-                  id="rescue-code"
-                  inline
-                  size="md"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={SHARED.pickup_code_digits}
-                  dir="ltr"
-                  placeholder={t("code_placeholder")}
-                  data-testid="rescue-code-input"
-                  className="flex-1 min-w-0 h-[52px] !border-primary text-center text-xl font-bold tracking-[0.3em]"
-                />
-                <Button type="submit" data-testid="rescue-code-submit" className="h-[52px]">
-                  {t("hand_over")}
-                </Button>
-              </div>
+              <FieldAction
+                id="rescue-code"
+                label={t("code_label")}
+                labelAbove
+                code
+                action={t("hand_over")}
+                actionTestId="rescue-code-submit"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={SHARED.pickup_code_digits}
+                dir="ltr"
+                placeholder={t("code_placeholder")}
+                data-testid="rescue-code-input"
+              />
               <RescueNotice notice={notice} at={AT.code} />
             </form>
           )}

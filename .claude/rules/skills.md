@@ -63,8 +63,9 @@ allowlist.
 WebFetch allowlist (parent domains; subdomain wildcards permitted):
 
 ```
-github.com  anthropic.com  npmjs.com  pypi.org
-mehamakor.co.il  vercel.com  railway.app
+github.com  anthropic.com  claude.com  npmjs.com  pypi.org
+mehamakor.online  vercel.com  railway.app  cloudinary.com
+developers.google.com  w3.org  developer.mozilla.org
 ```
 
 Any non-allowlisted host → hook exits 2 → tool call blocked regardless

@@ -102,6 +102,8 @@ export default function EmptyPageBusinesses({
           {...intent(listHref)}
           href={listHref}
           data-testid="empty-page-all"
+          // The rest of the row above it, so it stays in the middle (e2e/_lone-button-check.mjs).
+          data-list-end={room ? "" : undefined}
           className={buttonLook("primary", "md")}
         >
           {rest ? t("all_order") : t("all")}
