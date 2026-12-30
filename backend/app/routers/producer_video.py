@@ -257,7 +257,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
             notify_video_approved,
             email,
             str(p.name),
-            _page_path(p),
+            _page_path(p) if p.status == "approved" else None,
             test_cause=bool(p.is_test),
         )
     return owner_video_view(p)
