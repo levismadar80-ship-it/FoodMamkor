@@ -173,6 +173,15 @@ test.describe("control: the reader sees what does not fit", () => {
     }
   });
 
+  test("an icon that its list has scrolled under the row below is not over that row; one drawn there is", async ({ page }) => {
+    const icon = '<button aria-label="הסבר" style="display:block;padding:0;border:0"><svg width="24" height="24"></svg></button>';
+    for (const [overflow, found] of [["auto", 0], ["visible", 1]] as const) {
+      await page.setContent(html(`<div style="height:40px;overflow:${overflow}"><div style="height:28px"></div>${icon}</div><button style="display:block;padding:0;border:0">הצגה</button>`));
+      await scaleText(page, "200%");
+      expect((await readTextScale(page)).overlapping, overflow).toHaveLength(found);
+    }
+  });
+
   test("two controls drawn over each other are found; links that wrap in a sentence are not", async ({ page }) => {
     const tabs = ["סקירה", "הזמנות"].map((w) => `<a href="#" style="width:20px;white-space:nowrap">${w}</a>`).join("");
     await page.setContent(html(`<div style="display:flex">${tabs}</div>`));
