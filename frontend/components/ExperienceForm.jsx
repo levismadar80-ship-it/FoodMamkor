@@ -350,7 +350,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [ownerConsent, setOwnerConsent] = useState(false);
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
-  const changed = useChanged(form);
+  const changed = useChanged(form, seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   // MEH-4467: the last whole town she had, under which the map point stands.

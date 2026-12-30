@@ -125,7 +125,7 @@ describe("the save row of a long form", () => {
 it("a form is changed only while it differs from how it opened", () => {
   function Form() {
     const [name, setName] = useState("לחם");
-    return <><input aria-label="שם" value={name} onChange={(e) => setName(e.target.value)} /><output>{String(useChanged({ name }))}</output></>;
+    return <><input aria-label="שם" value={name} onChange={(e) => setName(e.target.value)} /><output>{String(useChanged({ name }, { name: "לחם" }))}</output></>;
   }
   render(<Form />);
   const seen = () => screen.getByRole("status").textContent;

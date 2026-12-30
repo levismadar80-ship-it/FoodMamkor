@@ -377,7 +377,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     () => Boolean(stored) && JSON.stringify(form) !== JSON.stringify(stored),
     [form, stored],
   );
-  const changed = useChanged(form); // a new business has nothing stored
+  const changed = useChanged(form, EMPTY_PRODUCER_FORM); // a new business has nothing stored
   useEffect(() => {
     reportDirty?.("form", unsaved);
   }, [reportDirty, unsaved]);
