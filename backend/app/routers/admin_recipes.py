@@ -137,7 +137,7 @@ def approve_recipe(  # noqa: PLR0913 — all FastAPI-injected
     new_recipe favorite alert fires here, on the false→true `published`
     transition. A re-approve of an already-published recipe is a no-op
     for alerts; an edit→re-approve cycle counts as newly-visible again
-    (the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).
+    (the MEH-1338 per-(user, producer) 24h cap also dedupes).
     """
     recipe = _load_or_404(db, recipe_id)
     lock_item(db, recipe)
