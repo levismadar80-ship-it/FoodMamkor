@@ -93,6 +93,9 @@ vi.mock("@/components/AccountSheet", () => ({
 // BottomNavCart.test.jsx); these cases are about the tabs.
 const tabLinks = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href") !== "/cart");
 
+const bar = () => screen.getByTestId("bottom-nav");
+const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
+
 describe("BottomNav", () => {
   beforeEach(() => {
     pathnameRef.current = "/";
@@ -354,7 +357,7 @@ describe("BottomNav", () => {
   it("targets the account affordance without changing the route selection", () => {
     tabRef.joined = true;
     render(<BottomNav />);
-    const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
+    const indicator = fill();
     fireEvent.click(screen.getByRole("button"));
     expect(indicator).toHaveAttribute("data-selected-index", "3");
     expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
@@ -363,8 +366,6 @@ describe("BottomNav", () => {
   });
 
   describe("the mark answers the tap, not the page's load (Sapir 29/12)", () => {
-    const bar = () => screen.getByTestId("bottom-nav");
-    const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
     const tab = (name) => within(bar()).getByRole("link", { name });
     const cartFill = () => bar().querySelector("[data-nav-cart-fill]");
 
@@ -418,7 +419,7 @@ describe("BottomNav", () => {
   it("does not point at a route when none is current", () => {
     pathnameRef.current = "/producers";
     render(<BottomNav />);
-    expect(screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]")).toBeNull();
+    expect(fill()).toBeNull();
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
@@ -460,7 +461,7 @@ describe("BottomNav", () => {
 // Sapir 29/12: as Framework7's bar, in both directions. The movement itself: spec 74.
 describe("the mark under a finger", () => {
   // Three tabs of 100px, from x=20.
-  const bar = { left: 20, right: 320, count: 3 };
+  const track = { left: 20, right: 320, count: 3 };
 
   it.each([
     [true, 270, 0, 0],
@@ -470,12 +471,12 @@ describe("the mark under a finger", () => {
     [false, 270, 2, 200],
     [false, 200, 1, 130],
   ])("counts from the start edge (rtl %s, finger at %i)", (rtl, x, slot, offset) => {
-    expect(fingerPlace({ ...bar, rtl, x })).toEqual({ slot, offset });
+    expect(fingerPlace({ ...track, rtl, x })).toEqual({ slot, offset });
   });
 
   it.each([true, false])("stays inside the bar when the finger leaves it (rtl %s)", (rtl) => {
-    expect(fingerPlace({ ...bar, rtl, x: -500 })).toEqual(rtl ? { slot: 2, offset: 200 } : { slot: 0, offset: 0 });
-    expect(fingerPlace({ ...bar, rtl, x: 900 })).toEqual(rtl ? { slot: 0, offset: 0 } : { slot: 2, offset: 200 });
+    expect(fingerPlace({ ...track, rtl, x: -500 })).toEqual(rtl ? { slot: 2, offset: 200 } : { slot: 0, offset: 0 });
+    expect(fingerPlace({ ...track, rtl, x: 900 })).toEqual(rtl ? { slot: 0, offset: 0 } : { slot: 2, offset: 200 });
   });
 
   const touch = (target, type, clientX, pointerId = 1, clientY = 30) => {
@@ -488,7 +489,7 @@ describe("the mark under a finger", () => {
     const { container } = render(<BottomNav />);
     const pill = container.querySelector("[data-bottom-nav-pill]");
     pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320, top: 0, bottom: 50 });
-    return { pill, slot: () => container.querySelector("[data-bottom-nav-indicator]").dataset.selectedIndex };
+    return { pill, slot: () => fill().dataset.selectedIndex };
   };
 
   it("follows the finger and opens the tab it is lifted from, not the one it landed on", () => {
@@ -524,7 +525,7 @@ describe("the mark under a finger", () => {
   it("a drag that comes back to the open tab opens nothing; a tap on it is still a tap", () => {
     const { pill } = setup();
     const opened = vi.fn();
-    pill.querySelector('a[aria-current="page"]').addEventListener("click", opened);
+    screen.getByRole("link", { current: "page" }).addEventListener("click", opened);
     touch(pill, "pointerdown", 70);
     touch(document, "pointermove", 170);
     touch(document, "pointermove", 70);
