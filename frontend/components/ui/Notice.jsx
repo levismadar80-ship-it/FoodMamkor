@@ -14,21 +14,27 @@
  *           different colours and stood one under the other (MEH-4467).
  */
 
+import { forwardRef } from "react";
+
 /**
  * @param {{ as?: any, icon?: import("react").ComponentType<any>, className?: string, children?: import("react").ReactNode, [key: string]: any }} props
  *   className  layout only: the outer spacing
+ * @param {any} ref
  */
-export default function Notice({ as: Tag = "div", icon: Icon, className = "", children, ...rest }) {
+const Notice = forwardRef(function Notice({ as: Tag = "div", icon: Icon, className = "", children, ...rest }, ref) {
   return (
     <Tag
       {...rest}
+      ref={ref}
       className={`flex items-start gap-2 bg-green-50 border border-primary/30 rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
     >
       {Icon && <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5 text-primary" />}
       <span>{children}</span>
     </Tag>
   );
-}
+});
+
+export default Notice;
 
 /** One fact in a Notice that holds more than one. @param {{ className?: string, children?: import("react").ReactNode, [key: string]: any }} props */
 export function NoticeLine({ className = "", children, ...rest }) {
