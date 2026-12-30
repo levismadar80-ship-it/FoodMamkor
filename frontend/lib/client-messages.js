@@ -99,7 +99,7 @@ export const CORE_NAMESPACES = [
   "share_page",
   "sweep_tail",
   "terms", // MEH-4815: nothing of it (CORE_SUBTREES); listed so `auth…terms.*` reads stay core
-  "terms_business", // MEH-4815: only sections.pricing (CORE_SUBTREES)
+  "terms_business", // nothing of it: the page renders on the server (CORE_SUBTREES)
   "whatsapp", // MEH-4467: one question of the site assistant (CORE_SUBTREES)
 ];
 
@@ -273,6 +273,7 @@ export const ROUTE_NAMESPACES = {
     "phone_verify",
     "place_features", // MEH-4478
     "price_unit",
+    "pricing",
     "process",
     "product_price",
     "product_variants",
@@ -407,6 +408,7 @@ export const ROUTE_NAMESPACES = {
     "phone_verify",
     "place_features", // MEH-4478
     "price_unit",
+    "pricing",
     "process",
     "product_price",
     "product_variants",
@@ -498,10 +500,12 @@ export const CORE_SUBTREES = {
   // The site layout, and the account menu (lib/nav-registry.js).
   // «ביטול» closes the phone's search screen, which opens on every page.
   sweep_tail: ["layout", "event_new.crumb_dashboard", "event_new.cancel"],
-  // MEH-4815: the pricing clauses (PRICING_COPY_KEYS) moved from terms to the
-  // business terms; the chrome reads nothing else of either.
+  // The terms pages render on the server; no client file reads either.
   terms: [],
-  terms_business: ["sections.pricing"],
+  terms_business: [],
+  // The footer link and the help topics (lib/help-topics.js). The price page
+  // itself renders on the server; the dashboard gets the whole namespace.
+  pricing: ["link_footer", "link_full"],
   // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
   whatsapp: ["question_chips.ordering_q"],
 };
@@ -557,13 +561,17 @@ export function routeScopedMessages(messages) {
 /**
  * The business page and its previews show a customer nothing of the owner's
  * screens: the rescue and group-buys dashboard strings and all of the settings
- * namespace but the product form (the allergen names, ProductFacts.jsx).
+ * namespace but the product form (the allergen names, ProductFacts.jsx). Of
+ * the price page only the draft preview's own lines (DraftPreviewClient.jsx).
  * __tests__/RouteMessagesScope.test.jsx fails when a file those routes reach
  * reads one of these.
  */
 export const CUSTOMER_PAGE_ROUTES = ["[slug]", "producer/[id]", "v/[token]", "draft-preview/[token]"];
 export const CUSTOMER_PAGE_OMITS = { group_buys: ["dashboard"], rescue: ["dashboard"] };
-export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
+export const CUSTOMER_PAGE_KEEPS = {
+  pricing: ["link_footer", "link_full", "preview"],
+  settings: ["products.form"],
+};
 
 /**
  * MEH-4467: the parts of a big namespace the home page and the listing pages
