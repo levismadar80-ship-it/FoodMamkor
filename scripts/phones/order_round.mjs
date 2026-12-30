@@ -378,6 +378,38 @@ try {
     console.log("guide tab marked after going back up:", await js(marked), "· first tab:", await js(first));
   });
 
+  // Safari's driver does not wait for a promise, so the page keeps the answer and is asked for it.
+  const first = async (path) => {
+    await js("const [path] = arguments; window.__first = null; fetch(path).then((r) => r.json()).then((d) => { window.__first = (Array.isArray(d) ? d : d.items ?? []).sort((a, b) => !!(b.image_url || b.images?.length) - !!(a.image_url || a.images?.length))[0]?.id ?? 'none'; }); return 1", path);
+    await until(`the list ${path}`, "return !!window.__first");
+    const id = await js("return window.__first");
+    return id === "none" ? null : id;
+  };
+  const spots = (...css) => js(`return JSON.stringify([innerHeight, Math.round(visualViewport.height), Math.round(visualViewport.offsetTop), ...arguments[0].map((q) => { const x = [...document.querySelectorAll(q)].find((e) => e.checkVisibility())?.getBoundingClientRect(); return x ? [Math.round(x.top), Math.round(x.bottom)] : null; })])`, css);
+  await part("the registration form with the keyboard", async () => {
+    await go("/events");
+    await go("/events/" + (await first("/api/events")));
+    await tap(`${at("registration-bar")} button`);
+    await seen(at("registration-sheet"));
+    const field = `${at("registration-sheet")} input:not([type=checkbox]):not([type=hidden])`;
+    const label = await js("return document.querySelector(arguments[0])?.labels?.[0]?.innerText.trim().split(/\\n/)[0].replace(/\\s*\\*$/, '') ?? ''", field);
+    if (!(await touchField(label))) await tap(field);
+    await pause(2_500);
+    await whole("registration-keyboard");
+    console.log(`registration («${label}»):`, await spots(at("registration-sheet-close"), field, `${at("registration-sheet")} [type=submit]`));
+  });
+  await part("the city picker with the keyboard", async () => {
+    await go("/producers");
+    await until("the city button", "const b = [...document.querySelectorAll('button')].find((e) => e.innerText.trim().startsWith('בחרו עיר') && e.checkVisibility()); b?.click(); return !!document.querySelector('[aria-labelledby=location-modal-title]')");
+    const field = "[aria-labelledby=location-modal-title] input:not([type=radio]):not([type=checkbox])";
+    await seen(field);
+    const label = await js("const e = document.querySelector(arguments[0]); return e.getAttribute('aria-label') || e.placeholder || e.labels?.[0]?.innerText.trim() || ''", field);
+    if (!(await touchField(label))) await tap(field);
+    await type(field, "חיפ");
+    await pause(2_500);
+    await whole("city-keyboard");
+    console.log(`city («${label}»):`, await spots("[aria-labelledby=location-modal-title]", field, "[aria-labelledby=location-modal-title] [role=option]"));
+  });
   if (order) await part("the buyer cancels", async () => {
     await go(order);
     await tap(at("order-cancel"));
