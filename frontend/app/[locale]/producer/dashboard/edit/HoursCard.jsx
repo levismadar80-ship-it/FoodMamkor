@@ -154,7 +154,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
 function HoursSection({ title, testId, id, children }) {
   return (
     <section id={id} className="scroll-mt-24 space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <Heading level={3} size={5} className="text-primary">{title}</Heading>
+      <Heading level={3} size={5}>{title}</Heading>
       {children}
     </section>
   );
