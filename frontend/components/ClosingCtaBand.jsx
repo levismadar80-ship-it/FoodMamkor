@@ -32,7 +32,7 @@ import { buttonLook } from "@/components/ui/button-look";
 const LOGO_MARK_PX = 56;
 
 const CTA_CLASS =
-  `${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`;
+  `${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`;
 
 const BODY_CLASS = "text-base leading-relaxed text-background max-w-[46ch] mx-auto";
 

@@ -170,7 +170,7 @@ function AboutMehamakor({ token }) {
           <NavLink
             href={`/c/${token}`}
             data-testid="draft-preview-claim-link"
-            className={`${buttonLook("primary", "sm")} mt-2`}
+            className={`${buttonLook("primary", "sm")} mt-2 w-full sm:w-auto`}
           >
             {t("claim_cta")}
           </NavLink>

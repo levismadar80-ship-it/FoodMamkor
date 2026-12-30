@@ -40,9 +40,8 @@ a PR.** Measurements and stories:
 
 ## /ultrareview gate
 
-PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · refactor של
-`main.py` / `MapClient.jsx` / `ProducerDetail.jsx` / `models.py` → `/ultrareview`
-לפני merge (ידני, CLI). אסור על PR טריוויאלי.
+Not required (Sapir 25/12): a model reviews only money, sign-in, privacy and
+data, by testing.md «Rule 5a». Sapir may still run `/ultrareview` herself.
 
 ---
 
@@ -134,8 +133,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     All five before the merge:
     1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
        green covers only the light legs («Required status checks» below).
-    2. Screenshots, phone 390×844 WebKit + desktop 1280 Chromium (375 / 1440
-       equally accepted; this is the one home of the sizes), read by CC.
+    2. Screenshots, phone 390×844 WebKit, tablet 768 and desktop 1280 Chromium
+       (375 / 1440 equally accepted; this is the one home of the sizes), read by CC.
        `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
        the PR's own build; its artifact link goes on the `Screenshots:` line.
        If it can't, one `[preview]` commit and the Vercel preview (bypass
@@ -152,7 +151,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
        - `Visual review` (`scripts/ci/visual-review.py`): a Claude that did not
          write the code reads every shot. It runs only with the
          `merge-queue` label or by hand with `pr`; until then it is pending. An
-         open finding fails it, except one it marks older than the PR. A finding
+         open finding fails it, except one it marks older than the PR, or a
+         floating button over a row another shot shows whole. A finding
          that is the design gets a `Visual review answer: <why>` body line, then
          `bash scripts/ci/reread-shots.sh <pr>`. Leave the label on: toggling it
          runs all of `PR Checks` again.
@@ -245,8 +245,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Open as a draft; write the full body
-    (every evidence line the guards read) and add every label, `run-e2e`
-    included; then mark it ready, which starts one run (only the light legs
+    (every evidence line the guards read) and add every label except
+    `merge-queue` (rule 38: last); then mark it ready, which starts one run (only the light legs
     without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
     draft (MEH-4226), so never wait for an E2E result before marking ready; the
     rule-40 quote is a body edit after it. After that, edit the body or labels
@@ -264,10 +264,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     thread runs it. Either way the check gets its row in
     `docs/ops/recurring-checks.md` in the same PR, and a check that is not
     there does not exist. A one-shot reminder for a thread's own follow-up
-    (`send_later`) is allowed. No hook blocks it. The weekly maintenance run
-    checks `recurring-checks.md` against `.github/workflows/` only; an Apps
-    Script, a Worker or a server job is matched to its row by the rule-5a
-    reviewer alone.
+    (`send_later`) is allowed. Exception (Sapir): the 06:43 fixer of red
+    nights. No hook blocks it. The weekly maintenance run checks
+    `recurring-checks.md` against `.github/workflows/` only; the rule-5a
+    reviewer matches the others.
 
 ---
 

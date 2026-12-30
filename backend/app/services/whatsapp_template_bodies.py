@@ -123,6 +123,8 @@ _HE: dict[str, str] = {
         "לפרטי השינוי ולתשובה: {{2}}\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4467: an order nobody approved was not «cancelled» (Sapir 30/12/2026).
+    "product_order_declined_v1": "ההזמנה מ{{1}} לא אושרה. פרטים: {{2}}\n" + SIGNATURE,
     "product_order_closed_v1": "ההזמנה מ{{1}} בוטלה. פרטים: {{2}}\n" + SIGNATURE,
     # MEH-4113: submitted and approved 01/12/2026 (Sapir, UTILITY).
     "product_order_ready_v1": (
@@ -263,6 +265,9 @@ _EN: dict[str, str] = {
         "The order will be confirmed after you accept the change. If the change doesn't suit you, you can cancel the order.\n"
         "See the change and answer: {{2}}\n"
         "Thank you, the Mehamakor team"
+    ),
+    "product_order_declined_v1": (
+        "Your order from {{1}} was not approved. Details: {{2}}\nThe Mehamakor team"
     ),
     "product_order_closed_v1": (
         "Your order from {{1}} was cancelled. Details: {{2}}\nThe Mehamakor team"

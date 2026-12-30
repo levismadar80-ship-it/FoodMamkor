@@ -18,7 +18,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChatCircleText } from "@phosphor-icons/react";
 import PresenceLookup from "@/components/join/PresenceLookup";
 
 /** @param {{ type: string }} props the business type she picked, or "other" */
@@ -29,7 +28,7 @@ export default function PresenceAskChatGpt({ type }) {
   const question = `${t(`q.ai.example.${type}`, { area })}?`;
   return (
     <PresenceLookup
-      label={t("ask_ai.label")} cta={t("ask_ai.cta")} icon={<ChatCircleText size={18} aria-hidden="true" />}
+      label={t("ask_ai.label")} cta={t("ask_ai.cta")}
       href={`https://chatgpt.com/?q=${encodeURIComponent(question)}`} value={city} onValue={setCity}
       testIds={{ box: "presence-ask-ai", field: "presence-ask-ai-city", open: "presence-ask-ai-open" }}
     />

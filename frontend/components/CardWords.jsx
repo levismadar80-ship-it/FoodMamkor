@@ -28,8 +28,9 @@ const DOT = "\u00a0·\u00a0";
 /** What the name leaves of the three lines: two for the description, or one.
  *  One line cuts a sentence to three words, so on a phone, where the place line
  *  names a town and no category, the category stands there whole instead.
- *  @param {{ leadText: string, category?: string, hasPlace: boolean }} props */
-function Description({ leadText, category, hasPlace }) {
+ *  `stated`: the list's title says the category, so that line stays empty.
+ *  @param {{ leadText: string, category?: string, stated: boolean, hasPlace: boolean }} props */
+function Description({ leadText, category, stated, hasPlace }) {
   const givesWay = Boolean(category && hasPlace);
   return (
     <div className="text-sm leading-snug text-fg-muted" data-card-words-room="" data-testid="card-context-zone">
@@ -41,9 +42,9 @@ function Description({ leadText, category, hasPlace }) {
             {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
             <bdi>{keepNumbersWhole(leadText)}</bdi>
           </p>
-          {givesWay && <p className="truncate" data-card-words-short="" data-testid="card-category-short">{category}</p>}
+          {givesWay && !stated && <p className="truncate" data-card-words-short="" data-testid="card-category-short">{category}</p>}
         </>
-      ) : category ? (
+      ) : category && !stated ? (
         <p className="line-clamp-2" data-testid="location-line">{category}</p>
       ) : null}
     </div>
@@ -90,14 +91,15 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
 }
 
 /**
- * @param {{ producer: any, href: string, linkProps: object, leadText: string, distanceLabel: string | null, highlightQuery?: string | null }} props
+ * @param {{ statedCategory?: number | string, producer: any, href: string, linkProps: object, leadText: string, distanceLabel: string | null, highlightQuery?: string | null }} props
  */
-export default function CardWords({ producer, href, linkProps, leadText, distanceLabel, highlightQuery = null }) {
+export default function CardWords({ producer, href, linkProps, leadText, distanceLabel, highlightQuery = null, statedCategory = undefined }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const hebrew = isDefaultLocale(useLocale());
   const first = producer.categories?.[0];
   const category = first?.name ? categoryLabel(t, first) : undefined;
+  const stated = first?.id != null && statedCategory != null && String(first.id) === String(statedCategory);
   const { glyph, isFallback } = resolveCategoryGlyph(first);
   return (
     <div className="flex min-w-0 flex-col gap-1" data-testid="card-identity" data-row-card-words="">
@@ -110,11 +112,11 @@ export default function CardWords({ producer, href, linkProps, leadText, distanc
             <bdi>{highlightQuery ? highlightMatch(producer.name, highlightQuery) : producer.name}</bdi>
           </h3>
         </Link>
-        <Description leadText={leadText} category={category} hasPlace={Boolean(producer.city || distanceLabel)} />
+        <Description leadText={leadText} category={category} stated={stated} hasPlace={Boolean(producer.city || distanceLabel)} />
       </div>
       <div className="flex h-[1lh] min-w-0 items-baseline gap-x-2 text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
         <Place
-          category={leadText ? category : undefined}
+          category={leadText && !stated ? category : undefined}
           Glyph={isFallback ? null : glyph}
           city={producer.city ? cityLabel(producer.city) : undefined}
           distanceLabel={distanceLabel}

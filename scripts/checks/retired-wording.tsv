@@ -26,3 +26,14 @@ claim-link-days	הקישור בתוקף 14 (יום|ימים)	leave the validity 
 business-was-checked	בודק כל בית עסק|בודקת כל בית עסק|בודקות כל בית עסק|שהעסק נבדק|בדקנו את העסק|נבחר ואושר ידנית|each hand-picked|checks every business	«מאשרות כל בית עסק», and name the document where one was checked	Sapir 22/12/2026, ADR-022	מישהו מהצוות בודק כל בית עסק לפני שהוא עולה לאתר	-
 find-in-business	חיפוש בעסק	«חיפוש בבית העסק»	Sapir 26/12/2026	חיפוש בעסק	-
 theme-by-device	לפי המכשיר	«אוטומטי», the word chosen 06/12/2026 (ThemePicker.jsx)	Sapir 26/12/2026: «לא מובן»	לפי המכשיר	-
+chrome-thread-name	(השרשור|thread),? «לנהל את Chrome»	«שרשור הכרום» and .claude/rules/browser.md §2, the one place with its title	Sapir 22/12/2026	רק השרשור «לנהל את Chrome» שולח	-
+ask-an-accountant	לאימות מול רואה חשבון	«לאימות מול המקור הרשמי»: there is no accountant to ask	PROJECT_INSTRUCTIONS.md, Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	מה נספר ומתי: לאימות מול רואה חשבון.	-
+approver-name	(ask|tell|surface to) Smadar|Smadar (approves|runs it|runs them|runs this)	Sapir	Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	Do not apply edits: Smadar approves per finding	^docs/EXECUTION_|^Dockerfile
+two-first-messages	שתי הודעות, בסדר הזה	one message, wording 1 of mehamakor-daily-outreach	Sapir 29/12/2026	שתי הודעות, בסדר הזה: קודם הסבר	-
+heading-weight-900	Frank Ruhl (900|black)	bold, one family (DESIGN.md «one family sets every text role»)	Sapir 15/12/2026, MEH-3080	`headline-lg`, Frank Ruhl 900, 32px	-
+no-state-colours	no state-colou?r palette|palette has no state colou?rs|add[[:space:]]+state-color tokens	error (ADR-026), danger and warning (ADR-038), nothing more	ADR-026, ADR-038	There is no state-color palette	-
+dashboard-feminine	NOT pure feminine|those keep feminine by policy	ADR-037: every reader is addressed neutrally, on every surface	ADR-037	brand voice = HYBRID, NOT pure feminine	-
+red-waits-always	RED waits for .go. per chunk	RED without a queue card waits; a queue card runs by ADR-032 §2	ADR-032, Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	(§6, ADR-016) — RED waits for `go` per chunk.	-
+workflows-off-limits	\.github/[^ ]* is off limits	a workflow change is an ordinary PR (security-code.md)	Sapir 21/12/2026, MEH-4766	`.github/**` is off limits from the shell	-
+site-is-new	האתר (שלנו )?(עוד |עדיין )?חדש|אתר צעיר	say what the site is, and what is still missing («באזור שלכם יש עדיין מעט בתי עסק»)	Sapir 24/12/2026	האתר חדש, ובתי העסק הראשונים מצטרפים	-
+commission-from-1000	הגיעו ל-?1,000|2% עם מנוי	«העמלה היא רק על החלק שמעל 500 ₪ בחודש»; 3% with a subscription (docs/PRICING.md)	Sapir 23/12/2026, 25/12/2026	ההזמנות בתשלום הגיעו ל-1,000 ₪	-

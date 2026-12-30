@@ -49,4 +49,4 @@ WHERE p.status IN ('draft', 'pending')
   AND u.created_at < p.created_at;
 ```
 
-Cross-check the returned emails against the original admin allowlist (whoever Smadar promoted manually). Any hit = an admin that lost their role via this bug and needs the recovery SQL above.
+Cross-check the returned emails against the original admin allowlist (whoever Sapir promoted manually). Any hit = an admin that lost their role via this bug and needs the recovery SQL above.

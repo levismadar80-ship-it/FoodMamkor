@@ -7,7 +7,7 @@
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.
 * `frontend/app/[locale]/admin/producers/new/` · `frontend/app/[locale]/admin/producers/[id]/edit/`
-* `frontend/app/[locale]/admin/videos/` — «סרטונים לאישור» (MEH-339): הקישור החדש של בית העסק לצד זה שבדף, נגן יוטיוב, רשימת בדיקה, אישור או דחייה עם סיבה. האישור והדחייה שולחים את הסרטון שנבדק, והשרת מסרב (409) אם הקישור הוחלף בינתיים. השרת `backend/app/routers/producer_video.py`, הטסט `tests/test_meh339_producer_video.py`.
+* `frontend/app/[locale]/admin/videos/` — «סרטונים לאישור» (MEH-339): רק סרטונים שנשלחו לפני 30/12/2026, מאז סרטון חדש עולה מיד. הקישור החדש של בית העסק לצד זה שבדף, נגן יוטיוב, רשימת בדיקה, אישור או דחייה עם סיבה. האישור והדחייה שולחים את הסרטון שנבדק, והשרת מסרב (409) אם הקישור הוחלף בינתיים. השרת `backend/app/routers/producer_video.py`, הטסט `tests/test_meh339_producer_video.py`.
 * `frontend/app/[locale]/admin/audit-log/` — מסך יומן הפעולות (MEH-3306), לקריאה בלבד.
 * `frontend/app/[locale]/admin/emails/` — מיילים שנשלחו ב-30 הימים האחרונים ו«שליחה חוזרת» (MEH-3404); הפירוט ב-`docs/features/email.md`.
 * `frontend/app/[locale]/admin/copy/` — «טקסטים באתר» (MEH-3672), לקריאה בלבד: כל טקסט ב-`frontend/messages/he.json` לפי קבוצה, עם המסכים שקוראים אותה. הרשימה נבנית ב-`frontend/scripts/build-copy-screens.mjs` אל lib/copy-screens.json בכל `npm install`, `npm run dev` ו-`npm run build`; הקובץ לא נשמר בריפו (MEH-3693).
@@ -69,7 +69,7 @@
 
 **טסטים**
 * `tests/test_admin_approval_transitions.py` · `tests/test_admin_queue_sla_aging.py` · `tests/test_admin_error_no_leak.py`
-* `tests/test_admin_producer_delete_cascade.py` — **השומר** של מחיקת בית עסק (MEH-4224): תמונות בית העסק נשארות ב-Cloudinary, רק תמונת הבעלים נמחקת; `frontend/__tests__/AdminProducerDelete.test.jsx` — הדיאלוג (`frontend/app/[locale]/admin/producers/DeleteProducerDialog.jsx`): הכפתור נעול עד שמוקלד שם בית העסק.
+* `tests/test_admin_producer_delete_cascade.py` — **השומר** של מחיקת בית עסק (MEH-4224): תמונות בית העסק נשארות (ב-Cloudinary; החדשות ב-R2, עד 60 יום, MEH-4225), רק תמונת הבעלים נמחקת; `frontend/__tests__/AdminProducerDelete.test.jsx` — הדיאלוג (`frontend/app/[locale]/admin/producers/DeleteProducerDialog.jsx`): הכפתור נעול עד שמוקלד שם בית העסק.
 * `frontend/__tests__/CopyScreensFresh.test.js` — **השומר** של «טקסטים באתר»: הרשימה השמורה שווה לבנייה טרייה מהקוד; `frontend/__tests__/AdminCopyScreen.test.jsx` — המסך (0 / 1 / רבים × סגור / פתוח, סינון לפי מסך).
 * `tests/test_meh4310_leads_sync.py` — **השומר** של סנכרון הלידים: סוד חסר / קצר / שגוי, אין מייל ושם בעלים, מצבי קישור השיוך, מספר שאילתות קבוע.
 * `tests/test_meh3306_admin_audit_log.py` — **השומר** של יומן הפעולות; `frontend/__tests__/AdminAuditLogPage.test.jsx` — המסך (0 / 1 / עמוד מלא + דפדוף). `tests/test_meh3816_admin_business_names.py` — שם בית העסק ביומן ובבקשות הקטגוריה (MEH-3816).

@@ -21,3 +21,5 @@
    (exceptions: `workflow.md` rules 4, 22). She does no checks by hand.
 8. **Every commit** ends with `Builder-Model: <model it ran as>`; it says why.
 9. **An unexpected error from a service or library:** search the exact text first.
+10. **עובדה על העסק (גודל, הכנסות, מעמד, תוכניות) נכתבת עם מקור שנבדק עכשיו.** אין
+   מקור: שואלים את ספיר, או כותבים שזו הנחה (Sapir 30/12/2026, MEH-4467).
