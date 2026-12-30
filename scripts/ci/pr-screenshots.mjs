@@ -133,6 +133,11 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   have been sent (#7597, #7678, 25/12). The request
 //                                   never leaves the browser. A path the page never
 //                                   asked for fails the state. Not for /auth/.
+//   fail <path> with <4xx|5xx> <json>   the server refuses this path with this
+//                                   answer, a send too: the sentence a form shows
+//                                   when the server will not take a value, which no
+//                                   typing reaches (#8416, 29/12: a wrong Instagram
+//                                   name). Nothing leaves the browser here either.
 //   built with NEXT_PUBLIC_X=value  as if the site was built with that public
 //                                   setting. For a part drawn only when it is set
 //                                   (#7612, 24/12: the Apple button), which no
@@ -170,6 +175,7 @@ const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
 const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
+const isJson = (text) => { try { return Boolean(JSON.parse(text)); } catch { return false; } };
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
@@ -177,6 +183,7 @@ const STEPS = [
   [`^answer\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
   [`^pretend\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
   [`^pretend\\s+(/\\S+)\\s+header\\s+(X-[A-Za-z0-9-]+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], header: m[2], json: m[3], always: true })],
+  [`^fail\\s+(/\\S+)\\s+with\\s+([45]\\d\\d)\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") || !isJson(m[3]) ? { unread: m[0] } : { fail: m[1], status: Number(m[2]), json: m[3] })],
   [`^fail\\s+(/\\S+)${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { fail: m[1] })],
   [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
   [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
@@ -198,7 +205,7 @@ function stepText(s) {
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
   if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer}${s.header ? ` header ${s.header}` : ""} with ${s.json}`;
-  if (s.fail) return `fail ${s.fail}`;
+  if (s.fail) return `fail ${s.fail}${s.status ? ` with ${s.status} ${s.json}` : ""}`;
   if (s.built) return `built with ${s.built}=${s.value}`;
   if (s.crash) return "crash frame";
   if (s.show) return `show ${s.show}`;
@@ -469,7 +476,7 @@ async function holdRequests(page, path) {
 // The reads the site sends as a POST: the buyer's order page keeps its token out
 // of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
 // nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
-const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote"]);
+const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote"]);
 async function answerRequests(page, { answer, header, json, always }) {
   const oneLine = JSON.stringify(JSON.parse(json));
   const asked = (url) => url.pathname === answer;
@@ -489,16 +496,16 @@ async function answerRequests(page, { answer, header, json, always }) {
   return () => page.unroute(asked);
 }
 
-// Leaves one path without an answer. `asked` says whether the page wanted it: without
+// Leaves one path without an answer, or refuses it with the one in the line. `asked` says whether the page wanted it: without
 // that, a misspelled path would pass a page that loaded for one that did not.
-async function failRequests(page, { fail }) {
+async function failRequests(page, { fail, status, json }) {
   let seen;
   const wanted = new Promise((resolve) => (seen = resolve));
   const isIt = (url) => url.pathname === fail;
   await page.route(isIt, (route) => {
     if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
     seen(true);
-    return route.abort();
+    return status ? route.fulfill({ status, contentType: "application/json", body: json }) : route.abort();
   });
   return {
     asked: () => Promise.race([wanted, page.waitForTimeout(1000).then(() => false)]),
