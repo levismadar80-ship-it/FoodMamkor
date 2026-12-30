@@ -79,6 +79,7 @@ from app.models.models import (  # noqa: E402  # imports must follow sys.path.in
 from app.services.analytics_rollup import rollup_watermark  # noqa: E402  # imports must follow sys.path.insert (script shim)
 from app.utils.clock import israel_today, utc_now  # noqa: E402  # imports must follow sys.path.insert (script shim)
 from scripts._seed_every_state import seed_every_state  # noqa: E402  # imports must follow sys.path.insert (script shim)
+from scripts._unused_password import unused_password_hash  # noqa: E402  # imports must follow sys.path.insert (script shim)
 
 # MEH-3542: the rest of this program lives in the parts below, moved
 # verbatim and dependencies-first; every name is re-exported here.
@@ -554,7 +555,7 @@ def _seed_followers(db, producer) -> None:
             user = User(
                 email=email,
                 name=f"עוקבת {i + 1}",
-                password_hash=hash_password(secrets.token_urlsafe(32)),
+                password_hash=unused_password_hash(),
                 role="consumer",
                 email_verified=True,
             )
@@ -869,7 +870,7 @@ def seed_demo_business(db, refresh: bool = False) -> Producer | None:
         reviewer = User(
             email=r["email"],
             name=r["user_name"],
-            password_hash=hash_password(secrets.token_urlsafe(16)),
+            password_hash=unused_password_hash(),
             role="consumer",
             email_verified=True,
         )
