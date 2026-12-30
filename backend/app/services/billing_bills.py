@@ -116,7 +116,9 @@ def _send_reminder(db: Session, bill: Any) -> bool:
     return True
 
 
-def _for_each_bill(db: Session, ids: list[Any], send: Callable[[Session, Any], bool]) -> int:
+def _for_each_bill(
+    db: Session, ids: list[Any], send: Callable[[Session, Any], bool]
+) -> int:
     sent = 0
     for bill_id in ids:
         try:
