@@ -166,8 +166,8 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^button שאלו את העוזרת$/,
-    reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it floats in the corner, and this spec skips what floats.",
+    key: /^button עוזרת$/,
+    reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
     card: "MEH-4821",
   },
   {

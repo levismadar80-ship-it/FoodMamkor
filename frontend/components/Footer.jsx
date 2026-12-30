@@ -496,8 +496,7 @@ export default function Footer({ year }) {
                 header globe is moving into the account menu (Sapir 04/12), which a
                 guest never opens, so the footer is a guest's way to /en and back
                 (MEH-1698: no page may be a one-way door). The link names the
-                target language in its own script. First in the row: the end of the
-                row sits under the floating chat launcher on desktop. */}
+                target language in its own script. */}
             <li>
               <LanguageToggle
                 variant="text"

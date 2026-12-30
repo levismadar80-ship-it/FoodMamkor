@@ -2,7 +2,7 @@
 "use client";
 
 import { useKeptDraft } from "@/lib/use-kept-draft";
-import PageTitle from "@/components/ui/PageTitle";
+import DashboardPage from "@/components/ui/DashboardPage";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -31,7 +31,6 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import ToolGuideLink from "@/components/join/ToolGuideLink";
-import BackLink from "@/components/ui/BackLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
@@ -838,47 +837,50 @@ export default function ProducerGroupBuysPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button). MEH-4821: the two explanations share one
-          row under it, and the create button has its own row. */}
-      <div className="mb-2">
-        {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
-        <BackLink href="/producer/dashboard/tools" label={t("back")} />
-        <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
-        {/* MEH-1115: what a group buy is, under the page heading. Beside it,
-            MEH-4316: how to open one, in plain words (/join/group-buys). */}
-        <WhatsThis
-          content={tWhat("group_buy")}
-          testId="whats-this-group-buy"
-          beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
-        />
-      </div>
-      {/* MEH-1420: hide the header toggle in the approved empty state so the
-          EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
-          in recipes/page.js:85). The button returns once a group exists, or
-          while the form is open (rendering as "close"). MEH-1655: also hidden
-          while loading (items === null) — it used to render then jump to the
-          EmptyState CTA on an empty result.
-          MEH-1709: notApproved is no longer the exception that kept a
-          *disabled* button + a separate aria-describedby hint (MEH-1350 /
-          MEH-1165). A muted control that does nothing is the only thing that
-          looks pressable on that screen (NN/g). The button is now absent
-          while unapproved, and the why-locked string moved into the
-          EmptyState description below — so the explanation still has a
-          home and nothing on screen invites a dead press.
-          MEH-4821: no button, no row, so nothing leaves a blank gap. */}
-      {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
-        <div className="mb-6">
+    <DashboardPage
+      template="day"
+      // The same head as the events, workshops and recipes lists: the create
+      // button ends the title's row, and goes under it when a phone has no
+      // room for both. This page had written its own (29/12/2026).
+      // MEH-999: entered from the Tools tab (tools/page.js:92).
+      back={{ href: "/producer/dashboard/tools", label: t("back") }}
+      title={t("heading")}
+      action={
+        /* MEH-1420: hide the header toggle in the approved empty state so the
+           EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
+           in recipes/page.js:85). The button returns once a group exists, or
+           while the form is open (rendering as "close"). MEH-1655: also hidden
+           while loading (items === null) — it used to render then jump to the
+           EmptyState CTA on an empty result.
+           MEH-1709: notApproved is no longer the exception that kept a
+           *disabled* button + a separate aria-describedby hint (MEH-1350 /
+           MEH-1165). A muted control that does nothing is the only thing that
+           looks pressable on that screen (NN/g). The button is now absent
+           while unapproved, and the why-locked string moved into the
+           EmptyState description below — so the explanation still has a
+           home and nothing on screen invites a dead press. */
+        items !== null && !notApproved && !(items.length === 0 && !showForm) ? (
           <Button
             onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm" className="w-full sm:w-auto"
+            variant={showForm ? "secondary" : "primary"} size="sm"
             leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}
           >
             {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
+        ) : null
+      }
+      // MEH-1115: what a group buy is. Beside it, MEH-4316: how to open one,
+      // in plain words (/join/group-buys).
+      links={
+        <div className="w-full">
+          <WhatsThis
+            content={tWhat("group_buy")}
+            testId="whats-this-group-buy"
+            beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
+          />
         </div>
-      )}
+      }
+    >
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
           dashboard/page.js:457-461).
@@ -947,7 +949,7 @@ export default function ProducerGroupBuysPage() {
           onClose={closeAction}
         />
       )}
-    </div>
+    </DashboardPage>
   );
 }
 

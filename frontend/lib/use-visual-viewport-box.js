@@ -100,3 +100,32 @@ function snapshotKey() {
     vv.scale > 1.01 || vv.offsetTop > 1 || vv.offsetLeft > 1 || vv.height < window.innerHeight - 1;
   return shifted ? `${vv.offsetTop},${vv.offsetLeft},${vv.width},${vv.height}` : "";
 }
+
+/** Taller than any toolbar, shorter than any keyboard. */
+const KEYBOARD_ROOM_PX = 120;
+const ZOOM_SLACK = 0.01;
+
+/**
+ * Whether the phone's keyboard is open. It shrinks only the visual viewport, so
+ * a `sticky` or `fixed` row at the bottom does not feel it: on a real iPhone 17
+ * Safari's own bar covered half of a form's send button (MEH-4467). A
+ * pinch-zoomed page shrinks it too, and is not a keyboard.
+ *
+ * @param {boolean} active listen only while the answer matters
+ */
+export function useKeyboardOpen(active) {
+  const subscribe = useCallback(
+    /** @param {() => void} onChange */
+    (onChange) => {
+      const vv = active ? window.visualViewport : null;
+      vv?.addEventListener("resize", onChange);
+      return () => vv?.removeEventListener("resize", onChange);
+    },
+    [active],
+  );
+  const read = () => {
+    const vv = active ? window.visualViewport : null;
+    return !!vv && Math.abs(vv.scale - 1) <= ZOOM_SLACK && window.innerHeight - vv.height > KEYBOARD_ROOM_PX;
+  };
+  return useSyncExternalStore(subscribe, read, () => false);
+}

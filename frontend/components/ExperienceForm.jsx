@@ -63,6 +63,7 @@ import ExperienceMoreFields from "@/components/ExperienceMoreFields";
 import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
 import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
+import { useChanged } from "@/lib/use-changed";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -349,6 +350,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [ownerConsent, setOwnerConsent] = useState(false);
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
+  const changed = useChanged(form, seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   // MEH-4467: the last whole town she had, under which the map point stands.
@@ -1047,6 +1049,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         disabled={submitting || uploading || verdict?.status === "REJECTED"}
         cancelLabel={t("cancel")}
         beforeCancel={forgetForm}
+        changed={changed}
         onCancel={onCancel}
         cancelHref={cancelHref}
       />

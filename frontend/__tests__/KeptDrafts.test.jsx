@@ -209,6 +209,38 @@ describe.each(WINDOWS)("%s", (_name, ui, field) => {
   });
 });
 
+// What was never saved can be saved from where she stands, also right after
+// she comes back to it.
+describe("the save row stays in reach while something is unsaved", () => {
+  const inReach = () => screen.getByTestId("submit-row").className.includes("sticky");
+
+  it.each(WINDOWS.filter(([name]) => ["event", "workshop", "recipe"].includes(name)))("%s: text kept from an earlier visit counts", (_name, ui, field) => {
+    show(ui());
+    expect(inReach()).toBe(false);
+    type(field(), "מה שכתבתי");
+    expect(inReach()).toBe(true);
+    close();
+    show(ui());
+    expect(inReach()).toBe(true);
+    type(field(), "");
+    expect(inReach()).toBe(false);
+  });
+
+  it("an event where only the weekly repeat was picked, also after coming back", () => {
+    show(<EventForm />);
+    fireEvent.click(screen.getByLabelText(he.events.form.repeat.label));
+    expect(inReach()).toBe(true);
+    close();
+    show(<EventForm />);
+    expect(inReach()).toBe(true);
+  });
+
+  it("a saved event that was only opened has nothing to save", () => {
+    show(<EventForm mode="edit" initial={{ id: "e1", title: "שוק", event_time: "10:00:00", city: "חיפה", price: 0 }} />);
+    expect(inReach()).toBe(false);
+  });
+});
+
 describe("what drops the text", () => {
   it.each([
     ["event", () => <EventForm />, () => screen.getByLabelText(/^כותרת/)],

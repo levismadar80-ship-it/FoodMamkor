@@ -115,6 +115,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
       primary={{
         label: status === "sending" ? tFresh("sending") : texts.cta,
         onClick: status === "sending" ? undefined : send,
+        danger: choice === "stop",
         testid: "holiday-hours-yes",
       }}
       secondary={choice === "stop" ? undefined : other}

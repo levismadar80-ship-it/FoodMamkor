@@ -122,7 +122,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
         <div className="flex flex-col gap-2 flex-1">
           {/* One main action; the two files wait behind «הורדת הקוד כקובץ»
               (Sapir 26/12/2026: three equal buttons read as clutter). */}
-          <LocaleLink href="/producer/dashboard/qr-card" data-testid="business-qr-print-card" className={buttonLook("primary", "sm")}>
+          <LocaleLink href="/producer/dashboard/qr-card" data-testid="business-qr-print-card" className={`${buttonLook("primary", "sm")} sm:self-start`}>
             {t("print_card")}
           </LocaleLink>
           <DisclosureRow look="inline" label={t("more_formats")} testId="business-qr-formats">

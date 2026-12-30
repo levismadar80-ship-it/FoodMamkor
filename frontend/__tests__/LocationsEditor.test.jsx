@@ -520,9 +520,12 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
       { id: "a1", kind: "branch", city: "חדרה", label: null, is_primary: true },
     ];
     render(<LocationsEditor />);
-    await waitFor(() => screen.getByLabelText("settings.locations.delete_aria"));
+    await waitFor(() => screen.getByRole("button", { name: /menu_aria/ }));
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
-    fireEvent.click(screen.getByLabelText("settings.locations.delete_aria"));
+    // Behind the ⋮ (29/12/2026), never one tap away in the row itself.
+    expect(screen.queryByText("settings.locations.delete_aria")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /menu_aria/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "settings.locations.delete_aria" }));
     confirmAsked(apiMock.delete);
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());

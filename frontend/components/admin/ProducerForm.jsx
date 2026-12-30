@@ -22,6 +22,8 @@ import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { ProducerAdminCreatedSchema } from "@/lib/api-responses";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useChanged } from "@/lib/use-changed";
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import CitySearch from "@/components/CitySearch";
@@ -44,7 +46,6 @@ import {
   requiresProducerLicense,
 } from "@/lib/license-required-categories";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
-import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -376,6 +377,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     () => Boolean(stored) && JSON.stringify(form) !== JSON.stringify(stored),
     [form, stored],
   );
+  const changed = useChanged(form, EMPTY_PRODUCER_FORM); // a new business has nothing stored
   useEffect(() => {
     reportDirty?.("form", unsaved);
   }, [reportDirty, unsaved]);
@@ -1449,30 +1451,21 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {noReach ? t("producers.form.fields.type_validation_by_save") : standsProblem?.messageKeys.map((key) => tRoot(key)).join(" ")}
         </InlineMessage>
       )}
-      <ActionRow>
-        <Button
-          type="submit"
-          disabled={
-            isBusy("producer-save") ||
-            // MEH-3915: a save mid-upload wrote the gallery without the photos
-            // still on their way and left the page.
-            gallery.busy ||
-            noReach ||
-            // MEH-4423: a stand-only business needs at least one complete stand.
-            standsProblem !== null
-          }
-          variant="primary" size="lg"
-        >
-          {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
-        </Button>
-        <Button
-          type="button"
-          onClick={() => router.push("/admin/producers")}
-          variant="outlined" size="lg"
-        >
-          {t("common.cancel")}
-        </Button>
-      </ActionRow>
+      <SubmitCancelRow
+        submitLabel={isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
+        disabled={
+          isBusy("producer-save") ||
+          // MEH-3915: a save mid-upload wrote the gallery without the photos
+          // still on their way and left the page.
+          gallery.busy ||
+          noReach ||
+          // MEH-4423: a stand-only business needs at least one complete stand.
+          standsProblem !== null
+        }
+        cancelLabel={t("common.cancel")}
+        onCancel={() => router.push("/admin/producers")}
+        changed={stored ? unsaved : changed}
+      />
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its
         own <form> per location, and nested inside this one its submit bubbled

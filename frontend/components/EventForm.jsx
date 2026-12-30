@@ -54,6 +54,7 @@ import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/Eve
 import FormSection from "@/components/ui/FormSection";
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
+import { useChanged } from "@/lib/use-changed";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -223,6 +224,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const [ownerConsent, setOwnerConsent] = useState(false);
 
   const [form, setForm, forgetForm] = useKeptDraft(draftKey, seed(initial));
+  const changed = useChanged(
+    { form, repeat, repeatUntil },
+    { form: seed(initial), repeat: false, repeatUntil: "" },
+  );
   const forget = () => {
     forgetForm();
     forgetRepeat();
@@ -596,6 +601,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           disabled={submitting || uploading}
           cancelLabel={t("cancel")}
           beforeCancel={forget}
+          changed={changed}
           onCancel={onCancel}
           cancelHref={cancelHref}
         />

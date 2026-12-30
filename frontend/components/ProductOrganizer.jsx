@@ -860,7 +860,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 data-testid="product-group-delete"
                 label={t("group_delete_aria", { name: g.name })}
                 onClick={() => onDelete(g.id)}
-                className={ICON_BTN}
+                // Apart from the arrows, which are pressed again and again (29/12).
+                className={`${ICON_BTN} ms-6`}
               >
                 <Trash size={18} aria-hidden="true" />
               </IconButton>
