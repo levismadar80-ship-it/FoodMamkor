@@ -639,12 +639,14 @@ def _run_group_buy_expiry_job() -> None:
         freeze_tier_prices,
     )
     from app.services.editor_pick_expiry import run_editor_pick_expiry
+    from app.services.group_buy_closing import close_lists_past_deadline
 
     db = SessionLocal()
     try:
         count = expire_unfunded_group_buys(db)
         # MEH-4416: same run, a funded tiered group's price becomes final.
         frozen = freeze_tier_prices(db)
+        close_lists_past_deadline(db)  # MEH-4467
         log.info(
             "[GROUP-BUY-EXPIRY] daily run complete expired=%s frozen=%s", count, frozen
         )

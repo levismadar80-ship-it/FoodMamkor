@@ -34,6 +34,7 @@ from app.services.buyer_language import (
     booking_words,
     email_language,
     language_site_url,
+    words_in,
 )
 from app.services.email_branding import BRAND, MUTED
 from app.services.email import send_email
@@ -141,6 +142,7 @@ class VisitorEmail:
     cancel_url: str
     # MEH-4467: who sells, on a paid sign-up only (seller_details.seller_line).
     seller: str = ""
+    price: str = ""  # MEH-4467: per person, on a paid sign-up only
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
     about: str | None = None  # MEH-4467: the sign-up, for a late send
@@ -149,15 +151,17 @@ class VisitorEmail:
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
     words = booking_words(m.locale)
     subject = words.SIGNUP_RECEIVED_SUBJECT.format(title=_one_line(m.title))
-    rows = _rows(m, words)
+    rows = _rows(m, words) + _price_row(m, words)
+    pay = str(words.PAY_THE_HOST) if m.price else ""
     body = (
-        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n\n"
-        f"{_event_page_line(m.item_url, words)}"
+        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n"
+        + (f"{pay}\n\n" if pay else "\n")
+        + f"{_event_page_line(m.item_url, words)}"
         f"{words.SIGNUP_CANCEL}: {m.cancel_url}\n\n"
         + (f"{m.seller}\n\n" if m.seller else "")
         + words.TEAM
     )
-    rows_html = _rows_html(rows)
+    rows_html = _rows_html(rows) + (f"<br>\n{html_escape(pay)}" if pay else "")
     if m.seller:
         rows_html += f"<br><br>\n{html_escape(m.seller)}"
     html = customer_shell(
@@ -302,6 +306,13 @@ class RegistrantEmail:
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
     about: str | None = None  # MEH-4467: the sign-up, for a late send
+    price: str = ""  # MEH-4467: per person, on a paid sign-up only
+    may_have_paid: bool = False  # MEH-4467: a paid place, now cancelled
+
+
+def _paid_line(m: RegistrantEmail) -> str:
+    """The site holds no money and does not know who paid (terms 12.3)."""
+    return str(words_in(m.locale).paid_refund_line(m.host_name))
 
 
 def _with_day(sentence: str, day: str) -> str:
@@ -322,7 +333,10 @@ def send_registrant_delisted(
             title=title,
             on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text),
         ),
-        words.DELISTED_GO_ON,
+        # The page is gone, so she also gets our own address (as in a group buy).
+        f"{_paid_line(m)} {words.OFF_SITE_CONTACT}"
+        if m.may_have_paid
+        else words.DELISTED_GO_ON,
     ]
     _send_lines(
         to,
@@ -348,7 +362,7 @@ def send_registrant_cancelled(
             title=title,
             planned_for=_with_day(words.SIGNUP_PLANNED_FOR, m.date_text),
         ),
-        words.ASK_HOST.format(host=host),
+        _paid_line(m) if m.may_have_paid else words.ASK_HOST.format(host=host),
     ]
     _send_lines(
         to,
@@ -359,6 +373,69 @@ def send_registrant_cancelled(
         test_cause=test_cause,
         contact=(host, m.host_url),
         button=_more(m.item_url, m.locale),
+    )
+
+
+def send_registrant_page_down(
+    to: str, m: RegistrantEmail, test_cause: bool = False
+) -> None:
+    """MEH-4467: the site took a workshop's page down. The sign-up is the
+    business's, and only it knows if the workshop goes on."""
+    words = booking_words(m.locale)
+    title, host = _one_line(m.title), _one_line(m.host_name)
+    _send_lines(
+        to,
+        words.PAGE_DOWN_SUBJECT.format(title=title),
+        [
+            words.PAGE_DOWN.format(title=title, host=host),
+            words.PAGE_DOWN_STANDS,
+            words.PAGE_DOWN_CHECK,
+        ],
+        m.locale,
+        kind="signup_page_down",
+        test_cause=test_cause,
+        button=(words.PAGE_OF.partition(":")[0].format(name=host), m.host_url),
+        cancel_url=m.cancel_url,
+        about=m.about,
+    )
+
+
+def send_waitlist_closed(to: str, m: RegistrantEmail, test_cause: bool = False) -> None:
+    """MEH-4467: she was promised an email when a place frees, and sign-ups
+    left the site, so none will come."""
+    words = booking_words(m.locale)
+    title, host = _one_line(m.title), _one_line(m.host_name)
+    _send_lines(
+        to,
+        words.WAITLIST_CLOSED_SUBJECT.format(title=title),
+        [words.WAITLIST_CLOSED.format(title=title), words.ASK_HOST.format(host=host)],
+        m.locale,
+        kind="waitlist_closed",
+        test_cause=test_cause,
+        contact=(host, m.host_url),
+        button=("", ""),
+        about=m.about,
+    )
+
+
+def send_own_cancel_confirmation(
+    to: str, m: RegistrantEmail, test_cause: bool = False
+) -> None:
+    """MEH-4467: she cancelled; the written record of it."""
+    words = booking_words(m.locale)
+    title, host = _one_line(m.title), _one_line(m.host_name)
+    done = words.SIGNUP_CANCELLED.format(
+        title=title, on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text)
+    )
+    _send_lines(
+        to,
+        words.SIGNUP_CANCELLED_SUBJECT.format(title=title),
+        [done, _paid_line(m)] if m.may_have_paid else [done],
+        m.locale,
+        kind="signup_cancel_confirmed",
+        test_cause=test_cause,
+        contact=(host, m.host_url) if m.may_have_paid else ("", ""),
+        button=("", ""),
     )
 
 
@@ -448,8 +525,9 @@ def send_registration_reminder(
         to,
         words.ITEM_TOMORROW_SUBJECT.format(title=title),
         m,
-        _rows(m, words),
+        _rows(m, words) + _price_row(m, words),
         intro=words.ITEM_TOMORROW.format(title=title),
+        outro=words.PAY_THE_HOST if m.price else "",
         kind="registration_reminder",
         test_cause=test_cause,
     )
@@ -622,6 +700,12 @@ def _rows(
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
     return [(k, v) for k, v in rows if v]
+
+
+def _price_row(
+    m: VisitorEmail | RegistrantEmail, words: ModuleType
+) -> list[tuple[str, str]]:
+    return [(words.PRICE_EACH, m.price)] if m.price else []
 
 
 def _rows_text(rows: list[tuple[str, str]]) -> str:

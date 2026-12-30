@@ -112,6 +112,7 @@ from app.schemas.rescue_schedule import (  # MEH-3703
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
     queue_business_refund_email,
+    queue_business_release_email,
     queue_business_reservation_email,
 )
 from app.services.edit_conflict import merge_whole  # MEH-3625
@@ -661,9 +662,11 @@ def cancel_order(
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(
+        # MEH-4467: nothing was paid ahead, so it only hears the bag is free.
+        if not queue_business_refund_email(
             background_tasks, db, offer, order, by_customer=True
-        )
+        ):
+            queue_business_release_email(background_tasks, db, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)

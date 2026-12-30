@@ -42,7 +42,7 @@ from __future__ import annotations
 from typing import Any
 
 import logging
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import datetime
 from functools import partial
 
@@ -152,11 +152,14 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     test_cause: bool = False,
     pickup: Worded = "",
     seller: Worded = "",
+    price: Worded = "",
 ) -> None:
     """Fired on the open->funded transition, once per participant.
 
     MEH-4467: `seller` = the seller's name, dealer number and town
     (seller_details.seller_line), which the law asks for in writing.
+
+    `price` = what a unit costs her (group_buy_price_text.unit_price_lines).
 
     MEH-3597: `pickup` = the group's pickup time and pickup / delivery notes
     (group_buy_pickup_text.pickup_lines), so she knows when and where.
@@ -174,6 +177,7 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     body = words.GROUP_GOAL_BODY.format(
         title=title,
         business=producer_name,
+        price=worded(price, locale),
         pickup=f"{lines}\n" if lines else "",
         group_url=_group_buy_url(group_buy_id, locale),
         # MEH-2453: the business page shows its delivery areas and pickup
@@ -205,8 +209,11 @@ def send_funded_notifications(  # noqa: PLR0913
     pickup: Worded = "",
     joined: int | None = None,
     seller: Worded = "",
+    prices: Mapping[str, Worded] | None = None,
 ) -> None:
     """BackgroundTasks entry point — dispatches both sides, never raises.
+
+    ``prices`` = each participant's price line, by her address.
 
     MEH-4802: ``joined`` = everyone in the group, off the site too, for the
     business's email; left out, it is the number of participants mailed.
@@ -257,6 +264,7 @@ def send_funded_notifications(  # noqa: PLR0913
                 test_cause=test_cause,
                 pickup=pickup,
                 seller=seller,
+                price=(prices or {}).get(participant_email, ""),
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception(
@@ -615,6 +623,101 @@ def business_closed_below_goal(
     )
 
 
+def _units_phrase(units: int) -> str:
+    if units == 1:
+        return "יחידה אחת"
+    return "שתי יחידות" if units == 2 else f"{units} יחידות"
+
+
+def business_units_changed(
+    title: str, joins: int, units: int, group_buy_id: str
+) -> BusinessNews:
+    """MEH-4467: after the goal it is mailed each new join with the new total,
+    so a leave or another quantity has to correct the number it read last."""
+    return (
+        "group_buy_units_changed",
+        f"הכמות בקבוצת הרכישה «{title}» השתנתה",
+        (
+            "שלום,\n\n"
+            f"עכשיו יש בקבוצה {_joins_phrase(joins)}, "
+            f"{_units_phrase(units)} בסך הכול.\n\n"
+            f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
+            "בברכה,\nצוות מהמקור"
+        ),
+    )
+
+
+def business_final_price(
+    title: str, units: int, price: str, bulk: tuple[int, str] | None, group_buy_id: str
+) -> BusinessNews:
+    """MEH-4467: the members are mailed the final price; so is the business."""
+    ordered = {1: "הוזמנה יחידה אחת", 2: "הוזמנו שתי יחידות"}
+    also = f", ולמי שהזמינו {bulk[0]} יחידות ומעלה {bulk[1]}" if bulk else ""
+    return (
+        "group_buy_final_price_business",
+        f"המחיר הסופי בקבוצה «{title}»",
+        (
+            "שלום,\n\n"
+            f"ההצטרפות לקבוצה «{title}» נסגרה. "
+            f"{ordered.get(units, f'הוזמנו {units} יחידות')}, "
+            f"והמחיר הסופי ליחידה הוא {price}{also}.\n\n"
+            f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
+            "בברכה,\nצוות מהמקור"
+        ),
+    )
+
+
+def send_group_list_closed(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
+    emails: list[str], title: str, producer_name: str, *, off: bool, test_cause: bool
+) -> None:
+    """MEH-4467: the group she waits for a place in is over. `off`: it was
+    cancelled; else joining closed and no place freed."""
+    for to in emails:
+        locale = email_language(to)
+        words = booking_words(locale)
+        why = words.GROUP_LIST_CLOSED_OFF if off else words.GROUP_LIST_CLOSED_FULL
+        try:
+            _tell_participant(
+                to,
+                words.GROUP_LIST_CLOSED_SUBJECT.format(title=title),
+                words.GROUP_LIST_CLOSED_BODY.format(
+                    why=why.format(title=title, business=producer_name),
+                    other_groups=_other_groups(locale),
+                ),
+                test_cause=test_cause,
+                kind="group_buy_waitlist_closed",
+            )
+        except Exception:  # noqa: BLE001 — one failure must not stop the rest
+            logger.exception("[group-buy] waiting list email failed")
+
+
+def send_group_left(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
+    to: str,
+    title: str,
+    producer_name: str,
+    producer_id: str,
+    *,
+    may_have_paid: bool,
+    test_cause: bool,
+) -> None:
+    """MEH-4467: she left; the written record of it."""
+    locale = email_language(to)
+    words = booking_words(locale)
+    refund = "\n"
+    if may_have_paid:
+        page = _business_line(producer_name, producer_id, locale)
+        refund = f"{_refund_line(producer_name, locale)}\n\n{page}"
+    _tell_participant(
+        to,
+        words.GROUP_LEFT_SUBJECT.format(title=title),
+        words.GROUP_LEFT_BODY.format(
+            title=title, business=producer_name, refund=refund
+        ),
+        test_cause=test_cause,
+        kind="group_buy_left",
+    )
+
+
 def send_business_news(
     emails: list[str],
     news: BusinessNews,
@@ -720,6 +823,7 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
     body = words.GROUP_PICKUP_BODY.format(
         news=news.format(title=title),
         facts=f"\n{facts}" if facts else "",
+        if_not=words.GROUP_PICKUP_IF_NOT if when and not first else "",
         group_url=_group_buy_url(group_buy_id, locale),
     )
     _tell_participant(
@@ -797,11 +901,13 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
     group_buy_id: str,
     pickup: Worded,
     test_cause: bool = False,
+    order: Worded = "",
 ) -> None:
     """MEH-3610: the reminder before pickup, once per group (the daily job,
     group_buy_pickup_reminder). «תזכורת», not «מחר»: a group whose pickup is
     later today gets the same mail, and «מחר» would be wrong there. `pickup` =
-    the time, the place and the notes (pickup_lines + place_line)."""
+    the time, the place and the notes (pickup_lines + place_line). `order` =
+    what she ordered (group_buy_price_text.own_order_lines)."""
     locale = email_language(email)
     words = booking_words(locale)
     lines = worded(pickup, locale)
@@ -809,6 +915,7 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
     body = words.GROUP_REMINDER_BODY.format(
         title=title,
         business=producer_name,
+        order=worded(order, locale),
         pickup=f"{lines}\n" if lines else "",
         group_url=_group_buy_url(group_buy_id, locale),
     )

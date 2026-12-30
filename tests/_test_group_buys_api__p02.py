@@ -148,6 +148,7 @@ class TestFundedNotificationDispatch:
         # (MEH-1651) is never re-armed.
         extra = sends[first_round:]
         below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
+        left = "מהמקור: יצאתם מהקבוצה «רכש קמח מלא»"
         to_business = [
             ("gbowner_flap@test.com", f'מהמקור: קבוצת הרכישה "רכש קמח מלא" {news}')
             for news in ("ירדה מתחת ליעד", "חזרה ליעד")
@@ -157,6 +158,7 @@ class TestFundedNotificationDispatch:
             [
                 ("flap_b1@test.com", below),
                 ("flap_b1@test.com", back),
+                ("flap_b2@test.com", left),
                 ("flap_b2@test.com", back),
                 *to_business,
             ]
@@ -174,7 +176,9 @@ class TestFundedNotificationDispatch:
         )
         assert again.json()["status"] == "funded"
         assert sorted((m["to"], m["subject"]) for m in sends[after_one_flap:]) == (
-            sorted([("flap_b2@test.com", back), *to_business])
+            sorted(
+                [("flap_b2@test.com", left), ("flap_b2@test.com", back), *to_business]
+            )
         )
 
         db.expire_all()

@@ -32,11 +32,13 @@ from app.services.booking_cancellations import owner_emails
 from app.services.group_buy_notifications import (
     BusinessNews,
     business_closed_below_goal,
+    business_final_price,
     notify_participant_expired,
     notify_participant_final_price,
     send_business_news,
 )
 from app.services.group_buy_pricing import (
+    bulk_of,
     committed_units,
     freeze_final_price,
     participant_unit_price,
@@ -169,6 +171,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
         .all()
     )
     outbox: list[tuple[CustomerEmail, str, str, str, str, str, bool]] = []
+    to_business: list[tuple[list[str], BusinessNews, bool]] = []  # MEH-4467
     stamped = 0
     for gb in due:
         with one_row(db, "group_buy_final_price", str(gb.id)):
@@ -196,6 +199,24 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
                 mails.append(
                     (email, str(gb.title), name, str(gb.id), own, group, test_cause)
                 )
+            if producer:
+                bulk = bulk_of(gb)
+                big = participant_unit_price(gb, units, bulk[0]) if bulk else price
+                shown = (
+                    any(int(c.quantity or 1) >= bulk[0] for c in gb.commits)
+                    if bulk
+                    else False
+                )
+                own_price = business_final_price(
+                    str(gb.title or ""),
+                    units + capacity.outside(gb)[1],
+                    format_price(price),
+                    (bulk[0], format_price(big))
+                    if bulk and shown and big != price
+                    else None,
+                    str(gb.id),
+                )
+                to_business.append((owner_emails(db, producer), own_price, test_cause))
             db.flush()
             outbox += mails
             stamped += 1
@@ -207,6 +228,8 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] final-price email to a participant failed")
+    for emails, news, test_cause in to_business:
+        send_business_news(emails, news, test_cause=test_cause)
     if stamped:
         logger.info("[group-buy] froze the final price of %d group buy(s)", stamped)
     return stamped

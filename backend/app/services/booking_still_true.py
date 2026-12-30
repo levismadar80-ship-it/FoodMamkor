@@ -78,7 +78,8 @@ def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
     Whoever is signed up was mailed the change by then (after_item_edit), with
     her cancel link, so the old one would only contradict it."""
     # Lazy: booking_cancellations reaches email_outbox.
-    from app.services.booking_cancellations import _price_in, registrant_message
+    from app.services.booking_cancellations import registrant_message
+    from app.services.signup_price import price_text
 
     m = registrant_message(reg, item)
     price: Any
@@ -96,7 +97,8 @@ def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
     if has_day:
         facts += [(words.WHEN, when), (words.ITEM_MOVED_WHEN, when)]
     if not item.price_on_request:
-        facts.append((words.PRICE, _price_in(price, words)))
+        now = price_text(price, words)
+        facts += [(words.PRICE, now), (words.PRICE_EACH, now)]
     return _says_other(row, facts, words)
 
 
@@ -125,6 +127,23 @@ def _waitlist_offer(db: Session, row: Any, now: datetime) -> bool:
     item = reg.event or reg.experience
     places = places_to_offer(db, item, reg.session_date, reg.session_time)
     return places is None or places >= int(reg.party_size or 1)
+
+
+def _still_closed(status: str) -> Check:
+    """The page did not come back, or the sign-ups, since the email was written."""
+
+    def check(db: Session, row: Any, now: datetime) -> bool:
+        if not row.about:
+            return True
+        # Lazy, as above.
+        from app.services.registration_waitlist import takes_signups
+
+        reg = _cause(db, row, "registration", Registration)
+        if reg is None or str(reg.status) != status:
+            return False
+        return not takes_signups(db, reg.event or reg.experience)
+
+    return check
 
 
 def _date_opened(db: Session, row: Any, now: datetime) -> bool:
@@ -252,6 +271,8 @@ CHECKS: dict[str, Check] = {
     "registration_reminder": _signup("registered", facts=True),
     "registration_moved": _signup("registered", facts=True),
     "registration_updated": _signup("registered", facts=True),
+    "signup_page_down": _still_closed("registered"),
+    "waitlist_closed": _still_closed("waitlisted"),
     "owner_new_registration": _signup("registered"),
     "owner_new_interest": _signup("interested"),
     "waitlist_offer": _waitlist_offer,
@@ -275,6 +296,8 @@ CHECKS: dict[str, Check] = {
     ),
     "group_buy_funded": _group_still("funded"),
     "group_buy_joined": _group_still("funded"),
+    # Joining may have closed meanwhile; the count stays the last one.
+    "group_buy_units_changed": _group_still("funded"),
     "group_buy_below_goal_business": _group_still("open"),
     "group_buy_back_at_goal_business": _group_still("funded"),
     "group_buy_waitlist_place": _group_place,

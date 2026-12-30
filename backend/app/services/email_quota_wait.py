@@ -43,6 +43,7 @@ TRUE_FOR_MINUTES = frozenset(
         # The evening reminders are stamped before the send, so nothing else
         # tries them again.
         "group_buy_pickup_reminder",
+        "group_buy_units_changed",
         "group_buy_waitlist_place",
         "page_hidden",
         "pickup_updated",
@@ -50,6 +51,8 @@ TRUE_FOR_MINUTES = frozenset(
         "registration_moved",
         "registration_reminder",
         "registration_updated",
+        "signup_page_down",
+        "waitlist_closed",
         "rescue_business",
         "rescue_cancelled",
         "rescue_reserved",

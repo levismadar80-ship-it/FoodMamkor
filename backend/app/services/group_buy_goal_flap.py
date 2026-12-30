@@ -44,9 +44,11 @@ from app.services.group_buy_notifications import (
     business_back_at_goal,
     business_below_goal,
     send_business_news,
+    business_units_changed,
     send_funded_notifications,
 )
 from app.services.group_buy_pickup_place import pickup_text
+from app.services.group_buy_price_text import unit_price_lines
 from app.utils.clock import utc_now
 
 # DO NOT interpolate a participant list, phone, or email into the body below
@@ -96,6 +98,21 @@ def _tell_business(
             test_cause=bool(gb.producer.is_test),
             group_buy_id=str(gb.id),
         )
+
+
+def tell_units_changed(
+    db: Session, gb: GroupBuy, background_tasks: BackgroundTasks
+) -> None:
+    """MEH-4467: a member of a group that stays at its goal left or changed how
+    many. Not for a drop below it, which has its own email. After the flush."""
+    if gb.status != "funded":
+        return
+    people, units = capacity.counts(db, gb.id)
+    more_people, more_units = capacity.outside(gb)
+    news = business_units_changed(
+        str(gb.title or ""), people + more_people, units + more_units, str(gb.id)
+    )
+    _tell_business(db, gb, background_tasks, news)
 
 
 def _facts(gb: GroupBuy) -> dict[str, Any]:
@@ -208,5 +225,6 @@ def notify_back_at_goal(
             str(gb.producer_id),
             test_cause=f["test_cause"],
             pickup=pickup_text(gb),  # MEH-3597
+            prices=unit_price_lines(db, gb),
         )
     return len(emails)

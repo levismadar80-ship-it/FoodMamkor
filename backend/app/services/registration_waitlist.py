@@ -241,6 +241,11 @@ def offer_next(
     return offer, int(reg.party_size or 1)
 
 
+def takes_signups(db: Session, item: Event | Experience) -> bool:
+    """The page is up and its form signs people up."""
+    return bool(item.registration_method == "site_form" and _page_up(db, item))
+
+
 def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
     """MEH-4801: offer the places an event or a workshop has open now to
     whoever is still waiting for them. A waitlist exists only because it was
@@ -250,7 +255,7 @@ def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
     same door. A place offered in the last day (OFFER_STANDS) is not offered
     again, so any edit may call this. Only while the page is up and takes
     sign-ups. The caller commits, then `queue_offers`."""
-    if item.registration_method != "site_form" or not _page_up(db, item):
+    if not takes_signups(db, item):
         return []
     if paid_stopped(db, item):  # MEH-3180: the form would refuse her
         return []

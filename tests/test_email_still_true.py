@@ -52,7 +52,9 @@ NO_CHECK = {
         brand_post_live brand_post_failed access_request blocked_orders_customer
         blocked_orders_business order_repeat_skipped_business
         order_repeat_skipped_buyer order_repeat_stopped_business
-        order_repeat_stopped_buyer""",
+        order_repeat_stopped_buyer rescue_released signup_cancel_confirmed
+        group_buy_left group_buy_waitlist_closed
+        group_buy_final_price_business""",
     "says what changed in a pickup, half an hour late at most": "pickup_updated",
     "a secret or an account notice; never waits in the queue": """
         verify_email password_reset password_changed passkey_changed email_changed
@@ -221,7 +223,7 @@ def test_she_cancelled_before_her_confirmation_left(client, db, resend, out):  #
     token = db.query(Registration).one().cancel_token
     assert client.post(f"/registrations/{token}/cancel").status_code == 200
     dropped = _later(db, hours=2)
-    assert _kinds(out) == ["registration_cancelled"]
+    assert _kinds(out) == ["registration_cancelled", "signup_cancel_confirmed"]
     assert sorted(dropped) == [
         ("owner_new_registration", "not_relevant"),
         ("visitor_confirmation", "not_relevant"),
