@@ -7,6 +7,8 @@ description: "פניות לבתי עסק בשם מהמקור (וואטסאפ, א
 
 ספיר מאשרת, Claude מכין ושולח. כל שיחה חדשה מתחילה מאפס, ולכן כל המצב נקרא מהגיליון ולא מהזיכרון.
 
+**ספיר עובדת באפליקציה «שיחות מהמקור», Claude בגיליון** (ספיר, 30/12). הם מתעדכנים זה מזה: «האפליקציה והגיליון» ב-`references/sheet.md`.
+
 ## קבצי העזר: מתי קוראים מה
 
 הקבצים נמצאים בריפו, בתיקייה `.agents/skills/mehamakor-daily-outreach/references/` בענף `staging`. בסשן בענן: `/home/user/FoodMamkor/.agents/skills/mehamakor-daily-outreach/references/`. במחשב של ספיר: `C:\Users\topaz\FoodMamkor\.agents\skills\mehamakor-daily-outreach\references\`. אם אין עותק של הריפו: `gh api "repos/levismadar80-ship-it/FoodMamkor/contents/.agents/skills/mehamakor-daily-outreach/references/<קובץ>?ref=staging" -H "Accept: application/vnd.github.raw"`.
