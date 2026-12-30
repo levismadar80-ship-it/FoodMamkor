@@ -27,6 +27,8 @@ from typing import Any
 
 from pydantic_core import PydanticCustomError
 
+from app.api_errors import api_error_detail
+
 _HEBREW = re.compile("[֐-׿]")
 
 TOO_LONG = "אפשר עד {n} תווים"
@@ -42,7 +44,11 @@ BAD_EMAIL = "כתובת המייל לא תקינה"
 BAD_LINK = "הקישור לא תקין"
 BAD_DATE = "התאריך לא תקין"
 # Approved word for word by Sapir, 27/12/2026 (MEH-4467).
-BAD_INSTAGRAM = "שם המשתמש באינסטגרם לא תקין. לדוגמה: {example}"
+INSTAGRAM_DETAIL = api_error_detail(
+    "invalid_instagram",
+    "שם המשתמש באינסטגרם לא תקין. לדוגמה: {example}",
+    example="your_business",
+)
 OTHER = "אחד הפרטים לא תקין"
 
 _NUMBER_TYPES = frozenset(
@@ -146,10 +152,9 @@ def invalid_value(reason: str) -> PydanticCustomError:
 
 
 def invalid_instagram() -> PydanticCustomError:
-    """For a validator: text that cannot be an Instagram username."""
-    return PydanticCustomError(
-        "invalid_instagram", BAD_INSTAGRAM, {"example": "your_business"}
-    )
+    """For a validator: text that cannot be an Instagram username. A visitor
+    reads it too (/recommend), so it carries the code of `error.api.<code>`."""
+    return PydanticCustomError("invalid_instagram", "{message}", dict(INSTAGRAM_DETAIL))
 
 
 def coded(detail: Mapping[str, Any]) -> PydanticCustomError:
