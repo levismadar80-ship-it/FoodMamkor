@@ -9,7 +9,7 @@ import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, isStoredPhoto, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import { clearClaimToken, readClaimToken, stashClaimToken } from "@/lib/claim-token";
@@ -494,19 +494,11 @@ function Shell({ children, testid }) {
   );
 }
 
-function isCloudinaryUrl(value) {
-  try {
-    return new URL(value).hostname === "res.cloudinary.com";
-  } catch {
-    return false;
-  }
-}
-
 function Preview({ preview, kicker }) {
   const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
-  const src = isCloudinaryUrl(preview.image)
+  const src = isStoredPhoto(preview.image)
     ? optimizeCloudinary(preview.image, { aspectRatio: IMAGE_RATIOS.banner, width: 640 })
     : null;
   return (

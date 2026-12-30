@@ -45,6 +45,15 @@ describe("dish-choice rules", () => {
     expect(defaultCounts([bread, extras])).toEqual({ "o-white": 1 });
   });
 
+  it("never starts with a paid extra picked, in a required group too", () => {
+    const ticked = (/** @type {object[]} */ options) => options.map((option) => ({ ...option, is_default: true }));
+    const bySize = { id: "o-olive", name: "זיתים", price_agorot: 0, in_stock: true, size_prices: { "גדולה": 200 } };
+    const free = { id: "o-pickle", name: "חמוצים", price_agorot: 0, in_stock: true };
+    expect(defaultCounts([{ ...extras, options: ticked([extras.options[0], bySize, free]) }])).toEqual({ "o-pickle": 1 });
+    expect(defaultCounts([{ ...bread, options: ticked([bread.options[1]]) }])).toEqual({});
+    expect(defaultCounts([{ ...bread, max_select: 2, options: ticked([bread.options[1], free]) }])).toEqual({ "o-pickle": 1 });
+  });
+
   it("names the first required group still empty", () => {
     expect(firstMissing([bread, extras], {})?.id).toBe("g-bread");
     expect(firstMissing([bread, extras], { "o-dark": 1 })).toBeNull();

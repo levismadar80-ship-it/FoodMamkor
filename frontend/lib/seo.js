@@ -245,7 +245,8 @@ export function buildDescription(producer, locale = "he") {
  * The og:image of a stored photo: our 1200x630 JPEG copy in R2 (MEH-4190), or,
  * for a Cloudinary URL with no copy (another cloud, a transformed or
  * unversioned URL), the Cloudinary 1200x630 crop as before.
- * Passes through non-Cloudinary URLs untouched.
+ * A new photo of a business has the same copy beside it (MEH-4225).
+ * Passes through other URLs untouched.
  */
 export function ogImage(url) {
   if (!url || typeof url !== "string") return null;
@@ -256,7 +257,7 @@ export function ogImage(url) {
     return url;
   }
   // MEH-3419: the host itself, not a substring anywhere in the URL.
-  if (host !== "res.cloudinary.com") return url;
+  if (host !== "res.cloudinary.com") return r2OgUrl(url) ?? url;
   return r2OgUrl(url) ?? url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
 }
 

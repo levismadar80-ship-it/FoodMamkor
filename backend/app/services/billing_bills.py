@@ -116,7 +116,7 @@ def _send_reminder(db: Session, bill: Any) -> bool:
     return True
 
 
-def _each(db: Session, ids: list[Any], send: Callable[[Session, Any], bool]) -> int:
+def _for_each_bill(db: Session, ids: list[Any], send: Callable[[Session, Any], bool]) -> int:
     sent = 0
     for bill_id in ids:
         try:
@@ -138,7 +138,7 @@ def send_bills(db: Session) -> int:
         BillingPaymentRequest.sent_at.is_(None),
         BillingPaymentRequest.producer_id.isnot(None),
     )
-    return _each(db, [bill_id for (bill_id,) in waiting], _send_bill)
+    return _for_each_bill(db, [bill_id for (bill_id,) in waiting], _send_bill)
 
 
 def send_reminders(db: Session) -> int:
@@ -146,4 +146,4 @@ def send_reminders(db: Session) -> int:
     if not pricing.payments_are_open() or REMINDER_WORDS is None:
         return 0
     late = [bill.id for bill in billing_debt.reminders_due(db)]
-    return _each(db, late, _send_reminder)
+    return _for_each_bill(db, late, _send_reminder)

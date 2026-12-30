@@ -295,6 +295,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           startAdornment={MARKET.currencySymbol}
           className="text-end"
           dir="ltr"
+          helperText={t("price_regular_helper")}
         />
         <div>
           <Input

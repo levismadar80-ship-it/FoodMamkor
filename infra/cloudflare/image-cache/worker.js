@@ -24,10 +24,14 @@
  *           /people/<reviews|avatars|owners|praise|orders|consent>/<20 hex>/<32 hex>[-320].jpg  →  the same
  *           R2 key: a photo of a person, or a screenshot of what one wrote. It exists nowhere else, so a missing
  *           one is a 404. Staging's photos are under /people/test/. Written by backend/app/services/people_photos.py.
+ *           /photos/<20 hex>/<32 hex>.<jpg|png>  →  a new photo of a business, and
+ *           /photos/<20 hex>/<32 hex>/<crop>-w<width>.webp | og.jpg | post.jpg  →  one size of it. A size not
+ *           rendered yet is answered with the photo itself. Staging's are under /photos/test/. Written by
+ *           backend/app/services/business_photos.py. Nothing under deleted/ is ever served.
  * History:  MEH-4190 (02/12 a Cloudinary proxy, never used by the site; 03/12
  *           replaced by this R2 reader; 14/12 the og crop); MEH-953 (map tiles);
  *           MEH-4837, MEH-4839 (photos of people); 26/12 a missing w1920 is
- *           answered with our w1200.
+ *           answered with our w1200; MEH-4225 (new photos of businesses).
  */
 const CLOUD = "dfzpscjks";
 const CLOUDINARY = `https://res.cloudinary.com/${CLOUD}/image/upload`;
@@ -172,6 +176,39 @@ async function servePerson(request, key, env) {
   });
 }
 
+// A new photo of a business (MEH-4225), or one size of it.
+const PHOTO = /^\/(photos\/(?:test\/)?[0-9a-f]{20}\/[0-9a-f]{32})(\.jpg|\.png|\/(?:(?:o|4x3|16x10|1x1|16x9)-w(?:320|640|1200|1920)\.webp|og\.jpg|post\.jpg))$/;
+const PHOTO_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+async function servePhoto(request, [, id, name], env) {
+  let key = id + name;
+  let obj;
+  try {
+    obj = await env.IMAGES.get(key);
+    // A photo up to 1200 wide has no w1920. Then the photo itself, while its
+    // sizes are being made: right after an upload.
+    const next = name.startsWith("/") ? [name.replace("-w1920.", "-w1200."), ".jpg", ".png"] : [];
+    for (const other of next) {
+      if (obj) break;
+      key = id + other;
+      obj = await env.IMAGES.get(key);
+    }
+  } catch {
+    return new Response("Storage error", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  // DO NOT redirect to Cloudinary here: these photos are never there.
+  if (!obj) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  return new Response(request.method === "HEAD" ? null : obj.body, {
+    headers: {
+      "Content-Type": PHOTO_TYPES[key.slice(key.lastIndexOf(".") + 1)],
+      "X-Content-Type-Options": "nosniff",
+      ETag: obj.httpEtag,
+      "Cache-Control": key === id + name ? `public, max-age=${ONE_YEAR}, immutable` : "public, max-age=60",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -182,6 +219,8 @@ export default {
     if (asTile) return serveTile(request, asTile, env, ctx);
     const person = PERSON.exec(pathname);
     if (person) return servePerson(request, person[1], env);
+    const photo = PHOTO.exec(pathname);
+    if (photo) return servePhoto(request, photo, env);
     const k = parse(pathname);
     if (!k) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
