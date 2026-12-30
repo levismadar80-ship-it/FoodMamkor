@@ -18,6 +18,8 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import AiTextSuggest from "@/components/AiTextSuggest";
 
+const OWN_WORDS = new Set(["cta", "hint", "no_name", "choose"]);
+
 /**
  * @param {{
  *   kind: "update" | "faq" | "story",
@@ -31,7 +33,14 @@ import AiTextSuggest from "@/components/AiTextSuggest";
  *   onOpenChange: a preview is waiting, so the form holds its own save
  */
 export default function WritingHelp({ kind, text, question = "", onUse, fieldId, maxLength, onOpenChange }) {
-  const t = useTranslations("dashboard.producer.writing_help");
+  const own = useTranslations("dashboard.producer.writing_help");
+  const shared = useTranslations("settings.products.describe");
+  const errors = useTranslations("error.api");
+  // The words every AI suggestion shares live once, with the product description.
+  const t = (/** @type {string} */ key) => {
+    if (key === "failed") return errors("writing_help_unavailable");
+    return OWN_WORDS.has(key) ? own(key) : shared(key);
+  };
   return (
     <AiTextSuggest
       t={t}

@@ -15,7 +15,11 @@ import { OwnerStoryCard } from "@/app/[locale]/producer/dashboard/edit/cards/Own
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
 
-const W = he.dashboard.producer.writing_help;
+const W = {
+  ...he.settings.products.describe,
+  ...he.dashboard.producer.writing_help,
+  failed: he.error.api.writing_help_unavailable,
+};
 const URL = "/producers/me/writing-help";
 const PLACES = {
   update: { ui: () => <PostsCard approved />, field: "posts-body" },
