@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import { UserCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
@@ -308,6 +309,15 @@ describe("MEH-4138 upgrade banner: registering leaves the team", () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(/upgrade_banner\.attached_to_account/);
     expect(screen.queryByTestId("register-upgrade-leaves-staff")).toBeNull();
+  });
+
+  // Sapir 30/12: a leaf beside words it has nothing to do with.
+  it("the account line has the account icon", async () => {
+    authState.user = { email: "dana@example.com", staff_of: null };
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    const line = await screen.findByText(/upgrade_banner\.attached_to_account/);
+    const { container } = render(<UserCircle />);
+    expect(line.closest("div").querySelector("svg").innerHTML).toBe(container.querySelector("svg").innerHTML);
   });
 });
 
