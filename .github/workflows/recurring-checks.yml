@@ -105,18 +105,22 @@ jobs:
           bash scripts/checks/run-all.sh > "$RUNNER_TEMP/guards.txt" 2>&1
           guards=$?
           grep -E '^───── (WARN|FAIL)' "$RUNNER_TEMP/guards.txt" >> "$out"
+          # A broken run-all.sh with no WARN/FAIL line still says why.
+          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
           python3 scripts/ops/recurring_checks_drift.py > "$RUNNER_TEMP/drift.txt" 2>&1
           drift=$?
           grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
           # Exit 2 = the drift check could not run (register or folder gone).
           if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
-          # docs/ACCESS.md §9: domains, tokens, yearly figures, API versions.
-          # Exit 2 = the table was not found, so nothing was checked.
-          bash scripts/checks/expiry-register-check.sh > "$RUNNER_TEMP/expiry.txt" 2>&1
-          if [ "$?" != "0" ]; then { echo "expiry check did not run:"; tail -5 "$RUNNER_TEMP/expiry.txt"; } >> "$out"; fi
-          grep -E '^EXPIRY (WARN|UNKNOWN)' "$RUNNER_TEMP/expiry.txt" >> "$out"
-          # A broken run-all.sh with no WARN/FAIL line still says why.
-          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
+          # What runs out on a date: docs/ACCESS.md §9 (domains, tokens, yearly
+          # figures, API versions), its rows not looked at for 120 days, and
+          # folders kept «for now». A check that could not run says so.
+          for check in scripts/checks/expiry-register-check.sh scripts/checks/access-staleness.sh scripts/health/recheck-date-scan.sh; do
+            bash "$check" > "$RUNNER_TEMP/dates.txt" 2>&1
+            code=$?
+            if [ "$code" != "0" ]; then { echo "$check did not run (exit $code):"; tail -5 "$RUNNER_TEMP/dates.txt"; } >> "$out"; fi
+            grep -E '^(EXPIRY (WARN|UNKNOWN)|ACCESS STALE|RECHECK)' "$RUNNER_TEMP/dates.txt" >> "$out"
+          done
           if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
           cat "$out"
       - name: Open or update the issue
