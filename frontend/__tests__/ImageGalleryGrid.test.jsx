@@ -174,9 +174,7 @@ describe("ImageGallery hero size — MEH-2593", () => {
   it("the carousel is ~4:3 on phones and as tall as the page says from md", () => {
     render(<ImageGallery images={urls(1)} producerId="p1" producerName="X" />);
     const carousel = screen.getByTestId("gallery-carousel");
-    expect(carousel.className).toContain("h-[min(60vw,340px)]");
-    // The floor in rem: at 200% text the small photos must leave the middle of the photo free.
-    expect(carousel.className).toContain("min-h-[13rem]");
+    expect(carousel.className).toContain("h-[max(13rem,min(60vw,340px))]");
     expect(carousel.className).toContain("md:h-[var(--cover-h,20rem)]");
     expect(carousel.className).not.toContain("h-52");
   });

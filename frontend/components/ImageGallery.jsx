@@ -296,11 +296,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge. 28/12 (Sapir): from md one photo as wide as the
       // screen, with the name on it; the rest are behind «כל התמונות».
-      // 13rem at least: the small photos grow with the visitor's text size, and
-      // at 200% they stood over the middle of a 234px photo, so a tap there
-      // changed the photo instead of opening it. At 100% only a phone narrower
-      // than 347px sees it (192 → 208px at 320).
-      className="relative h-[min(60vw,340px)] min-h-[13rem] md:min-h-0 md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
+      // 13rem at least: the small photos sit 3.5rem up and are 2.75rem high,
+      // and at 200% text (or 320px) they covered the middle of the photo,
+      // where a tap opens it (71-big-text spec, 30/12).
+      className="relative h-[max(13rem,min(60vw,340px))] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
       style={landing.src && current === 0 ? photoBackground(landing.src) : previewBackground(images[current])}
       data-testid="gallery-carousel"
       {...swipe}
