@@ -7,12 +7,15 @@ Cells: 0 / 1 / many conflicted reviews × owner / competitor / cross-category,
 plus the conflict lifting by itself, and each recompute trigger.
 """
 
+import threading
 from datetime import timedelta
 
 import pytest
 
 from conftest import auth_header, make_category, make_producer, make_user
+from test_producer_claim import _wait_until_a_backend_queues_on_a_lock
 from app.auth import create_producer_claim_token
+from app.database import SessionLocal
 from app.models import Producer, ProducerCategory, ProducerReview, User
 from app.models.producer_staff import ProducerStaff
 from app.services.review_conflicts import (
@@ -424,3 +427,33 @@ class TestStaff:
         )
         assert r.status_code == 403, r.text
         assert "שעובדים בו" in str(r.json()["detail"])
+
+
+def test_two_reviews_in_the_same_moment_are_both_in_the_rating(db):
+    """MEH-4467: the second count waits for the first review to be saved. Without
+    the wait it counted one review, and wrote that over the right answer."""
+    shop = make_producer(db)
+    first, second = make_user(db), make_user(db)
+    _review(db, shop, first, 5)
+    shop_id = shop.id
+    # This session is the second reviewer: the business row held, not saved yet.
+    held = db.query(Producer).filter(Producer.id == shop_id).with_for_update().one()
+    db.add(ProducerReview(producer_id=shop_id, user_id=second.id, stars=1, body=BODY))
+    held.avg_rating, held.reviews_count = 3.0, 2
+    db.flush()
+
+    def count_for_the_first():
+        own = SessionLocal()
+        try:
+            recompute_producer_rating(shop_id, own)
+        finally:
+            own.close()
+
+    worker = threading.Thread(target=count_for_the_first)
+    worker.start()
+    try:
+        assert _wait_until_a_backend_queues_on_a_lock()
+    finally:
+        db.commit()
+        worker.join(timeout=15)
+    assert _rating(db, shop) == (3.0, 2)
