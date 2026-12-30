@@ -21,6 +21,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.services.whatsapp_template_lint import lint
+from app.utils.clock import utc_now
 
 from tests.test_meh3263_order_route import Shop, flag_on, stored_order  # noqa: F401
 from tests.test_meh3296_order_notifications import (
@@ -230,6 +231,22 @@ def test_the_latest_tap_wins(db, monkeypatch):
     assert order.arrival_cant_at is None and order.arrival_confirmed_at is not None
 
 
+def test_the_business_hears_the_last_tap_only(db, monkeypatch):
+    """MEH-4467: taken back before the email left, it is not sent; tapped again
+    after that, it is owed again."""
+    _texts(monkeypatch)
+    wire = Wire(monkeypatch)
+    order = due_order(db, Shop(db), "confirmed")
+    cant = arrival.cant_payload_for(order)
+    arrival.confirm_from_tap(db, _tap(cant))
+    arrival.confirm_from_tap(db, _tap(order, message_id="wamid.back"))
+    outbox.dispatch_due(db)
+    assert wire.mail == []
+    arrival.confirm_from_tap(db, _tap(cant, message_id="wamid.again"))
+    outbox.dispatch_due(db)
+    assert len(wire.mail) == 1
+
+
 @pytest.mark.parametrize("status", ["cancelled", "handed"])
 def test_cant_on_a_closed_order_marks_nothing_and_emails_no_one(
     db, monkeypatch, status
@@ -269,7 +286,8 @@ def test_a_broken_cant_payload_is_ignored(db, monkeypatch):
 def test_the_business_email_asks_to_call_back(db, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)
-    owe_now(db, due_order(db, shop, "confirmed"), "buyer_cant_come", "email")
+    order = due_order(db, shop, "confirmed", arrival_cant_at=utc_now())
+    owe_now(db, order, "buyer_cant_come", "email")
     outbox.dispatch_due(db)
     ((to, subject, body, _),) = wire.mail
     assert to == shop.owner.email
