@@ -275,6 +275,7 @@ export const EDITOR_FILES_WITHOUT_TOOL = {
   "frontend/app/[locale]/producer/dashboard/edit/OrganizerCityCard.jsx": "organizers only, not shown to a business",
   "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx": "UI helper: the no-certificate switch inside KashrutCard (MEH-4476); feeds a filter, not a tool of its own",
   "frontend/app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx": "UI helper: the save button the edit cards share, with its working and saved states",
+  "frontend/app/[locale]/producer/dashboard/edit/ProfileNotReady.jsx": "not an editor: what the page shows while the shop's details load, or when that read failed (MEH-4406)",
 };
 
 /** The four cards above the tabs. */
