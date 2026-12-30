@@ -342,8 +342,11 @@ test.describe("/admin/approvals", () => {
     await page.route(/\/api\/admin\/producers\/[^/]+\/approve/, (r) => { rec(r, writes); approvals.shift(); return json(r, {}); });
     await page.goto("/he/admin/approvals");
     await expect(page.getByRole("heading", { level: 1, name: "עסק ממתין" })).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("approval-approve").click();
-    await expect(page.getByRole("heading", { level: 1, name: "חוות האגס" })).toBeVisible();
+    // A press in the first moment of an item is ignored, so it is pressed until it counts.
+    await expect(async () => {
+      await page.getByTestId("approval-approve").click();
+      await expect(page.getByRole("heading", { level: 1, name: "חוות האגס" })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await expect(page.getByTestId("approvals-left")).toHaveText("נשאר אחד");
     expect(writes, "nothing is sent while «ביטול» is on screen").toEqual([]);
     await expect.poll(() => writes.length, { timeout: 15_000 }).toBe(1);

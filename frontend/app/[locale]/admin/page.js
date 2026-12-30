@@ -11,6 +11,10 @@ import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
+// On a phone the layout's way back to the site sits right under the page: with a
+// height of its own the page does not push it down when the list arrives.
+const HOME = "space-y-6 max-w-3xl min-h-96 md:min-h-0";
+
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
  *
@@ -48,7 +52,7 @@ export default function AdminHome() {
   );
   if (error || !data) {
     return (
-      <div className="space-y-6 max-w-3xl">
+      <div className={HOME}>
         {header}
         {error ? (
           <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />
@@ -60,7 +64,7 @@ export default function AdminHome() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className={HOME}>
       {header}
 
       {/* 1 + 2. What waits for a decision, and what waits of each kind. */}
