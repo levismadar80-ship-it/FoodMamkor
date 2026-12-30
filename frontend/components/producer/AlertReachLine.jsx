@@ -37,11 +37,11 @@ export default function AlertReachLine({ kind = "product" }) {
  * Who a new update reaches: nobody signed up · all heard from the business
  * lately · some of them · all of them.
  * @param {(key: string, values?: Record<string, number>) => string} t
- * @param {{ new_post: number, new_post_now: number }} reach
+ * @param {{ new_post: number, new_post_now: number, new_post_waiting?: boolean }} reach
  */
-function postLine(t, { new_post: total, new_post_now: now }) {
+function postLine(t, { new_post: total, new_post_now: now, new_post_waiting: waiting }) {
   if (total === 0) return t("none");
-  if (now === 0) return t("all_capped");
+  if (now === 0) return t(waiting ? "waiting" : "all_capped");
   return now < total ? t("part", { now, total }) : t("all", { count: total });
 }
 

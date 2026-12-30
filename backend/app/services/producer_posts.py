@@ -86,7 +86,35 @@ def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
     ):
         sends.setdefault(post_id, {})[user_id] = first_sent
     orders = _orders_of(db, producer_id, {u for sent in sends.values() for u in sent})
-    return [_with_results(post, sends.get(post.id, {}), orders) for post in posts]
+    out = [_with_results(post, sends.get(post.id, {}), orders) for post in posts]
+    held = held_alert(db, producer_id)
+    for post in out:
+        if held and post.id == held.id and _reach_at(db, held):
+            post.alert_at = cast(datetime, held.alert_due_at)
+    return out
+
+
+def held_alert(db: Session, producer_id: Any) -> ProducerPost | None:
+    """The update whose alert waits for the morning. Of several, the oldest:
+    it goes first, and the weekly cap then holds back the ones after it."""
+    query = live_posts_query(db, producer_id).filter(
+        ProducerPost.alert_due_at.isnot(None), ProducerPost.alert_sent_at.is_(None)
+    )
+    return cast(
+        "ProducerPost | None",
+        query.order_by(None).order_by(ProducerPost.created_at).first(),
+    )
+
+
+def _reach_at(db: Session, post: ProducerPost) -> int:
+    from app.routers.alerts import alert_reach_now
+
+    return alert_reach_now(
+        db,
+        cast(UUID, post.producer_id),
+        "new_post",
+        cast("datetime | None", post.alert_due_at),
+    )
 
 
 def _orders_of(
@@ -112,18 +140,15 @@ def _orders_of(
     return [(user_id, created_at) for user_id, created_at in rows]
 
 
-def owner_post(post: ProducerPost) -> OwnerPostOut:
-    """One post as its owner sees it, before anyone was told."""
-    out = OwnerPostOut.model_validate(post)
-    if post.alert_sent_at is None:
-        out.alert_at = cast("datetime | None", post.alert_due_at)
-    return out
+def owner_post(db: Session, post: ProducerPost) -> OwnerPostOut:
+    """One live post as its owner sees it in the list."""
+    return next(p for p in owner_posts(db, post.producer_id) if p.id == post.id)
 
 
 def _with_results(
     post: ProducerPost, sent_to: dict[Any, datetime], orders: Any
 ) -> OwnerPostOut:
-    out = owner_post(post)
+    out = OwnerPostOut.model_validate(post)
     if not sent_to:
         return out
     out.alerted = len(sent_to)

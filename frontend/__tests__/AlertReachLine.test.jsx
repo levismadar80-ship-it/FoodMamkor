@@ -114,13 +114,23 @@ describe("AlertReachLine for an update (MEH-4467)", () => {
     const at = "2027-01-03T06:00:00Z";
     view({ new_post: 12, new_post_now: 12, new_post_at: at }, { kind: "post" });
     expect(screen.getByTestId("alert-held-line").textContent).toBe(
-      "לא שולחים התראות בלילה, בשבת ובחג. ההתראה תישלח ביום ראשון ב-08:00."
+      "התראות על עדכונים לא נשלחות בלילה, בשבת ובחג. ההתראה תישלח ביום ראשון ב-08:00."
     );
   });
 
   it("nobody to tell at night: no morning is promised", () => {
     view({ new_post: 12, new_post_now: 0, new_post_at: "2027-01-03T06:00:00Z" }, { kind: "post" });
     expect(screen.queryByTestId("alert-held-line")).toBeNull();
+  });
+
+  it("an earlier update still waits for the morning: this one has no alert, and why", () => {
+    view(
+      { new_post: 12, new_post_now: 0, new_post_waiting: true, new_post_at: "2027-01-03T06:00:00Z" },
+      { kind: "post" }
+    );
+    expect(screen.getByTestId("alert-reach-line").textContent).toBe(
+      "העדכון יופיע בחנות בלי התראה, כי ההתראה על עדכון קודם שלכם עוד לא יצאה."
+    );
   });
 
   it("everybody heard lately: no alert goes out, and why", () => {

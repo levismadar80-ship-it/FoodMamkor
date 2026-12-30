@@ -76,5 +76,6 @@ class OwnerPostOut(ProducerPostOut):
     # How many of them ordered in the week after; null until that week is
     # over, and null under RARE_BELOW.
     ordered_after: int | None = None
-    # When a held alert goes out (night, Shabbat, a holiday); null once it went.
+    # When a held alert goes out (night, Shabbat, a holiday); null once it went,
+    # or when nobody would get it then (services/producer_posts.py held_alert).
     alert_at: datetime | None = None

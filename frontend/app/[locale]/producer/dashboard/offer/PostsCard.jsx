@@ -139,6 +139,11 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
     try {
       await api.delete(`/producers/me/posts/${id}`);
       setPosts((list) => (list || []).filter((p) => p.id !== id));
+      // MEH-4467: with the waiting update gone, the next one may be told instead.
+      if (posts?.some((p) => p.id === id && p.alert_at)) {
+        invalidateApi("/producers/me/alert-reach");
+        load();
+      }
       setConfirmId(null);
     } catch (error_) {
       setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("delete_error"));
