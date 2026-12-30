@@ -17,8 +17,8 @@ back; seed_data.py goes back in the same revert.
 Rolling back only the image: the older seed inserts by name, does not find its
 own and adds an empty second row, `herbs-2`. Businesses stay on this row. So the
 rename steps aside when the target name is already taken, in both directions,
-instead of failing the boot on the unique name; the empty row is then removed
-from the admin or in a revision of its own.
+instead of failing the boot on the unique name; removing the empty
+row needs a revision of its own (the admin does not delete a seeded row).
 """
 
 # squawk-ok: updates-rows — one row, only while it holds the old name; way back: alembic downgrade writes the old name to the same row
