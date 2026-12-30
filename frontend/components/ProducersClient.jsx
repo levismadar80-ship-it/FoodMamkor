@@ -12,6 +12,7 @@ import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
+import { ProductSortChoice } from "@/components/public/ProductPriceFilter";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
 import ChipScrollRow from "@/components/ChipScrollRow";
@@ -60,6 +61,7 @@ import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
 import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
+import SHARED from "@/lib/server-constants.json";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
@@ -1019,7 +1021,10 @@ export default function ProducersClient({
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  const products = useSearchProducts(searchQ); // drawn with the list, never after it
+  const [productSort, setProductSort] = useState(/** @type {import("@/lib/product-price-order").ProductSort} */ ("default"));
+  // «מוצר עד 30 ₪» narrows the products too; with both limits lit, the lower one.
+  const productUpTo = SHARED.price_limits.find((limit) => chips[`price_${limit}`]) ?? null;
+  const products = useSearchProducts(searchQ, false, { sort: productSort, upTo: productUpTo }); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
@@ -1028,8 +1033,13 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
+  // Sapir 30/12: the products of a search, by price, in the one «סינון» panel. Nothing to sort under two.
+  const productSortChoice = searchQ && (products.cards.length > 1 || productSort !== "default") ? (
+    <ProductSortChoice from="search" value={productSort}
+      onChange={(sort) => { trackEvent("product_price_filter", { from: "search", sort }); setProductSort(sort); }} />
+  ) : null;
   const renderSort = (testId, inSheet = false) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
+    <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
@@ -1279,7 +1289,7 @@ export default function ProducersClient({
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
             optionCountsSettled={optionCountsSettled}
-            leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
+            leading={headerConnected && <><div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>{productSortChoice}</>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}

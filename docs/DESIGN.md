@@ -983,6 +983,10 @@ city and its panel (`frontend/lib/mobile-discovery-toolbar.ts`) and draws no but
 its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel opens
 under the box, below that it is a bottom sheet. Words with no room are left out
 whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
+A shop with 12 products or more has the same button, without a city (Sapir, 30/12/2026): the
+page registers `onOpen`, and the panel (`components/public/ProductPriceFilter.jsx`) sorts and
+filters its products by price. No second row above the products. In a search the same panel also
+sorts the found products («מיון מוצרים»); businesses are never ranked by price.
 
 **The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
 both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long

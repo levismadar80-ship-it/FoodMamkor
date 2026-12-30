@@ -44,8 +44,10 @@ from app.schemas.schemas import (
 )
 from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
+from app.services.producer_catalog import check_price_limit
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
+    ProductSort,
     is_in_stock,
     card_photo_products,
     matching_products,
@@ -155,11 +157,13 @@ def list_card_products(
 
 @router.get("/search/products", response_model=list[ProductCardOut])
 @limiter.limit("60/minute")
-def search_products(
+def search_products(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     q: str = Query("", max_length=200),
     limit: int = Query(CARDS_MAX, ge=1, le=CARDS_MAX),
     as_typed: bool = Query(False),
+    sort: ProductSort = Query(ProductSort.best_match),
+    price_up_to: int | None = Query(None),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Products across businesses for the results page (14/12/2026).
@@ -168,17 +172,21 @@ def search_products(
     `can_add` when one tap can put it in its business's cart. A query that
     finds nothing as typed is retried the way GET /search retries it (other
     keyboard layout, spelling, one word less), unless `as_typed`.
+    `sort` and `price_up_to` (the listing's own limits) go over every match,
+    before the cap (30/12/2026).
     """
+    check_price_limit(price_up_to)
     q_clean = search_text(q)
     if not q_clean:
         return []
-    cards = product_cards(db, parse_query(q_clean), q_clean, limit)
-    if cards or as_typed:
-        return cards
+    cards_for = partial(product_cards, sort=sort, up_to=price_up_to)
+    cards = cards_for(db, parse_query(q_clean), q_clean, limit)
+    if cards is not None or as_typed:
+        return cards or []
     spell = partial(correct_query, db)
     for alternative in fallback_queries(q_clean, spell):
-        cards = product_cards(db, parse_query(alternative), alternative, limit)
-        if cards:
+        cards = cards_for(db, parse_query(alternative), alternative, limit)
+        if cards is not None:
             return cards
     return []
 

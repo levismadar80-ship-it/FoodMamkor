@@ -12030,6 +12030,7 @@
       "apply_events": "{count, plural, one {הצגת אירוע אחד} two {הצגת שני אירועים} other {הצגת # אירועים}}",
       "apply_experiences": "{count, plural, one {הצגת חוויה אחת} two {הצגת שתי חוויות} other {הצגת # חוויות}}",
       "apply_bags": "{count, plural, one {הצגת סל אחד} two {הצגת שני סלים} other {הצגת # סלים}}",
+      "apply_products": "{count, plural, one {הצגת מוצר אחד} two {הצגת שני מוצרים} other {הצגת # מוצרים}}",
       "clear": "ניקוי הכול",
       "group_offers": "מה קורה אצל בתי העסק",
       "group_supervisor": "השגחה של בד״ץ או רב",
@@ -14259,6 +14260,21 @@
     "line_many": "זמין בימים {days}",
     "lead_line": "צריך להזמין לפחות {n, plural, one {יום אחד} two {יומיים} other {# ימים}} מראש",
     "hours_line": "מוגש בין {start} ל-{end}"
+  },
+  "product_price_filter": {
+    "title": "מיון וסינון",
+    "sort": "מיון",
+    "search_sort": "מיון מוצרים",
+    "shop_order": "הסדר של בית העסק",
+    "best_match": "הכי מתאימים",
+    "price_asc": "מחיר: מהנמוך לגבוה",
+    "price_desc": "מחיר: מהגבוה לנמוך",
+    "price": "מחיר",
+    "any_price": "הכול",
+    "up_to": "עד {price}",
+    "unit_note": "לפי המחיר ליחידה או לקילו",
+    "empty": "אין כאן מוצרים עד {price}.",
+    "empty_clear": "ניקוי הסינון"
   },
   "price_unit": {
     "unit": "ליחידה",

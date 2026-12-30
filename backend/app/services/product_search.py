@@ -23,6 +23,8 @@ History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
 from __future__ import annotations
 
 from collections import Counter
+from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import and_, func, not_, or_, select
@@ -62,6 +64,16 @@ CARD_PRODUCTS = 2
 CARD_CANDIDATES = 10
 # Rows read before the per-business cap thins them.
 _READ_FACTOR = 4
+# An order by price is over every match, not the first few; this many at most.
+_SORT_READ_MAX = 500
+
+
+class ProductSort(StrEnum):
+    """How the results page orders its product cards."""
+
+    best_match = "best_match"
+    price_asc = "price_asc"
+    price_desc = "price_desc"
 
 
 def token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
@@ -165,6 +177,20 @@ def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
     return out
 
 
+def by_price(
+    rows: list[Product], sort: ProductSort, up_to: int | None, now: datetime
+) -> list[Product]:
+    """The rows up to `up_to` shekels, in the order asked. No price: last in
+    both directions, and never under a ceiling. Equal prices keep their order."""
+    priced = [(row, product_sale.compare_agorot(row, now)) for row in rows]
+    if up_to is not None:
+        priced = [(r, p) for r, p in priced if p is not None and p <= up_to * 100]
+    if sort is not ProductSort.best_match:
+        way = 1 if sort is ProductSort.price_asc else -1
+        priced.sort(key=lambda pair: (pair[1] is None, way * (pair[1] or 0)))
+    return [row for row, _ in priced]
+
+
 def is_in_stock(product: Product) -> bool:
     """False = «אזל»: the rule of the business page's order menu
     (services/product_order_menu_view.py)."""
@@ -194,11 +220,26 @@ def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
     )
 
 
-def product_cards(
-    db: Session, parsed: ParsedQuery, q_clean: str, limit: int = CARDS_MAX
-) -> list[dict[str, Any]]:
-    """The product cards of the results page, spread over the businesses."""
-    rows = matching_products(db, parsed, q_clean, limit * _READ_FACTOR)
+def product_cards(  # noqa: PLR0913 — the search and its order, the last two by name
+    db: Session,
+    parsed: ParsedQuery,
+    q_clean: str,
+    limit: int = CARDS_MAX,
+    *,
+    sort: ProductSort = ProductSort.best_match,
+    up_to: int | None = None,
+) -> list[dict[str, Any]] | None:
+    """The product cards of the results page, spread over the businesses.
+    None when no product matches the words at all; [] when some do, but none
+    is priced up to `up_to`."""
+    now = utc_now()  # one moment for the order, the sale and the deal
+    by_the_price = sort is not ProductSort.best_match or up_to is not None
+    read = _SORT_READ_MAX if by_the_price else limit * _READ_FACTOR
+    rows = matching_products(db, parsed, q_clean, read)
+    if not rows:
+        return None
+    if by_the_price:
+        rows = by_price(rows, sort, up_to, now)
     rows = spread_over_businesses(rows, limit)
     if not rows:
         return []
@@ -206,7 +247,6 @@ def product_cards(
     attach_takes_site_orders_list(producers, db)
     takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
     cards = []
-    now = utc_now()  # one moment for the sale and the deal
     for product in rows:
         producer = product.producer
         cards.append(

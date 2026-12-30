@@ -30,7 +30,7 @@ import BusinessInfo from "./BusinessInfo";
 import OwnerCard from "./OwnerCard";
 import { infoRowsOf } from "../lib/info-rows";
 import { revealSection } from "../lib/reveal-section";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 import { MenuFailed } from "@/components/public/OrderErrors";
@@ -51,6 +51,8 @@ import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/Produ
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { POPULAR_MIN, SEARCH_FROM, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
+import { ProductPriceEmpty, ProductPriceSheet, useProductPriceFilter } from "@/components/public/ProductPriceFilter";
+import { arrangeByPrice } from "@/lib/product-price-order";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -215,7 +217,15 @@ export default function ProducerSections({
     popularId: POPULAR,
     ungroupedId: UNGROUPED,
   };
-  const gridProducts = visibleProducts(gridAll, { ...filters, popular });
+  // Sapir 30/12: sorted or filtered by price, the leading product is one of
+  // the list, in its own place by price.
+  const now = useNow();
+  const allProducts = signatureProduct ? [signatureProduct, ...gridAll] : gridAll;
+  const price = useProductPriceFilter(allProducts, now, () =>
+    requestAnimationFrame(() => productsSectionRef.current?.scrollIntoView({ block: "start" })));
+  const gridProducts = price.on
+    ? arrangeByPrice(visibleProducts(allProducts, { ...filters, popular: popularProducts(allProducts, producer.popular_product_ids) }), price.choice, now)
+    : visibleProducts(gridAll, { ...filters, popular });
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
@@ -224,7 +234,7 @@ export default function ProducerSections({
   const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
   // Sapir 30/12: among rows the leading product is the first row, so a chip or
   // a search filters it like the rest. Above photos it always stands.
-  const leading = signatureProduct ? [signatureProduct] : [];
+  const leading = signatureProduct && !price.on ? [signatureProduct] : [];
   const leadShown = photoGrid ? leading : visibleProducts(leading, { ...filters, popular: popularProducts(leading, producer.popular_product_ids) });
 
   // MEH-2045: the list the sheet pages through — the products this section
@@ -233,6 +243,7 @@ export default function ProducerSections({
   const sheetProducts = [...leadShown, ...gridProducts];
   const listRows = photoGrid ? gridProducts : sheetProducts;
   const searchFoundNothing = showSearch && listRows.length === 0 && productQuery.trim() !== "";
+  const priceFoundNothing = price.choice.upTo !== null && listRows.length === 0 && !searchFoundNothing;
   const collapsible = listRows.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
   const productsCollapsed = collapsible && !showAllProducts;
   const sheetTotal = sheetProducts.length;
@@ -259,6 +270,7 @@ export default function ProducerSections({
     if (index < 0) return;
     setActiveGroup(null);
     setProductQuery("");
+    price.clear();
     setOpenIndex(index);
   };
   const assistant = useBusinessChatEntry(producer, finderEnabled ? signatureProduct : null);
@@ -267,6 +279,10 @@ export default function ProducerSections({
     enabled: Boolean(route && finderEnabled),
     searchLabel: finderEnabled ? t("chat.business.find_label") : undefined,
     askBusiness: (from) => assistant.open(undefined, from),
+    filterLabel: t("filters.button"),
+    open: price.open,
+    onOpen: price.offered ? price.show : undefined,
+    count: Number(price.choice.upTo !== null),
     scopedSearch: ({ close, searchSite }) => {
       const afterClose = (action) => {
         close();
@@ -334,6 +350,7 @@ export default function ProducerSections({
     const i = wanted ? productIds.split(",").indexOf(wanted) : -1;
     if (i >= 0) {
       setActiveGroup(null);
+      price.clear();
       // MEH-3021: a deep link to a product that sits in the collapsed part of
       // the list opens the list too, so closing the sheet lands next to it.
       const gridPos = photoGrid && signatureProduct ? i - 1 : i;
@@ -392,7 +409,7 @@ export default function ProducerSections({
               no product stands behind it, so nothing opens and nothing is
               ordered. A leading product that IS one of the products is the
               first row of the list below (Sapir 30/12), or the large photo. */}
-          {signatureCard && !signatureProduct && (
+          {signatureCard && !signatureProduct && !price.on && (
             <div className={`${listRows.length > 0 && !photoGrid ? "border-t border-border" : ""} py-3`} data-testid="signature-text">
               {producer.top_product_name && (
                 <p className="font-medium text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
@@ -402,7 +419,7 @@ export default function ProducerSections({
             </div>
           )}
 
-          {photoGrid && signatureProduct && (
+          {photoGrid && leadShown.length > 0 && (
             <ProductPhotoGrid
               {...photoCard}
               lead={signatureProduct}
@@ -447,6 +464,8 @@ export default function ProducerSections({
           {searchFoundNothing && (
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
+          <ProductPriceSheet filter={price} products={allProducts} now={now} resultCount={listRows.length} />
+          {priceFoundNothing && <ProductPriceEmpty upTo={price.choice.upTo} onClear={price.clear} />}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
           {listRows.length > 0 && ownerTakesOrders && (

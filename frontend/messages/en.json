@@ -12036,6 +12036,7 @@
       "apply_events": "{count, plural, one {Show # event} other {Show # events}}",
       "apply_experiences": "{count, plural, one {Show # experience} other {Show # experiences}}",
       "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
+      "apply_products": "{count, plural, one {Show 1 product} other {Show # products}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
       "group_supervisor": "Supervised by a badatz or a rabbi",
@@ -14269,6 +14270,21 @@
     "line_many": "Available on {days}",
     "lead_line": "Order at least {n, plural, one {# day} other {# days}} ahead",
     "hours_line": "Served {start}–{end}"
+  },
+  "product_price_filter": {
+    "title": "Sort and filter",
+    "sort": "Sort",
+    "search_sort": "Sort products",
+    "shop_order": "The shop's order",
+    "best_match": "Best match",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low",
+    "price": "Price",
+    "any_price": "All",
+    "up_to": "Up to {price}",
+    "unit_note": "By the price per item or per kilo",
+    "empty": "No products here up to {price}.",
+    "empty_clear": "Clear filter"
   },
   "price_unit": {
     "unit": "per unit",

@@ -140,6 +140,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
+| Sorting and filtering products by price, in the header's «סינון» panel (a shop, a search) | `public/ProductPriceFilter.jsx`, `lib/product-price-order.js` | `ProductPriceFilter` |
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
 | One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |

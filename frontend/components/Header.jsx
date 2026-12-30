@@ -451,6 +451,8 @@ export default function Header() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  // A page with a panel for «סינון» gets it in the search box, also without a city (a shop, MEH-4467).
+  const barInBox = (hasDiscoveryArea || Boolean(mobileToolbar?.onOpen)) && !noShopperSearch;
   // The one city · search · «סינון» bar, the same on a phone and on a computer.
   const listBar = {
     showLocation: hasDiscoveryArea,
@@ -648,11 +650,11 @@ export default function Header() {
               HeaderSearchSheet. */}
           {/* With enlarged text the box takes a row of its own under the logo and
               the account: squeezed between them its buttons lay over each other. */}
-          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${hasDiscoveryArea && !noShopperSearch ? BAR_ROW_IF_BIG_TEXT : ""}`}>
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""}`}>
           {/* On a list page and the map it is home's own bar, city · search ·
               «סינון» in one box (Sapir 26/12: one component on every page), so
               the page under it keeps only its categories. */}
-          {hasDiscoveryArea && !noShopperSearch ? <>
+          {barInBox ? <>
             <DiscoverySearchBar wide className="w-full" {...listBar}
               locationTestId="header-bar-location"
               searchTestId="header-search"

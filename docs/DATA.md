@@ -3773,7 +3773,8 @@ GET  /search/card-products public — no parameters
                                  returns [CardProductsOut]: producer_id, products (at most 2: the photos
                                  a visitor swipes to on the large phone card, with name and price)
                                  rate-limited 60/minute per IP
-GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool),
+                                 sort (best_match | price_asc | price_desc), price_up_to (30 | 50)
                                  returns [ProductCardOut]: id, name, image_url, price_min, price_max,
                                  price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
                                  rate-limited 60/minute per IP
@@ -3793,7 +3794,11 @@ finds only offers is not «nothing found»: it runs no spelling correction and d
 `GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
 all, and retries a miss the same way (other keyboard layout, spelling, one word less)
 unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
-then a match in the description only. `can_add` is true only when the business takes site orders
+then a match in the description only. `sort` and `price_up_to` (30/12/2026) are applied to every
+match (up to 500) before the 2-per-business and the 8: the price is the lowest one the page shows (a running
+sale, else the cheapest size in stock, else `price_min`), a price for 100 g counted for the kilo; no price goes last in
+both directions and never passes `price_up_to` (`compare_agorot`, twin of `frontend/lib/product-price-order.js`, one case file
+`tests/fixtures/product_compare_price_cases.json`). Another `price_up_to` is 422. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
 priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
 tap adds it to the business's saved cart in the browser (`addToSavedCart` in `lib/order-cart-saved.js`), which the header badge and `/cart` read.

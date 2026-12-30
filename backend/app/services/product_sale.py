@@ -145,6 +145,31 @@ def sizes_now(product: Product, now: datetime | None = None) -> dict[Any, int] |
     return {size: after_percent(price, percent) for size, price in prices.items()}
 
 
+def compare_agorot(product: Product, now: datetime | None = None) -> int | None:
+    """The one price a product is sorted by: the lowest the page shows, a price
+    for 100 grams counted for the kilo. None = no price. The browser's twin is
+    comparePrice in frontend/lib/product-price-order.js; both read
+    tests/fixtures/product_compare_price_cases.json."""
+    sale = public_sale(product, now)
+    if sale is not None:
+        price = int(sale["price_agorot"])
+    else:
+        low = product.price_min
+        own = 0 if low is None else agorot_from_shekels(low)  # type: ignore[arg-type]
+        sizes = product_variants.variants_of(product)
+        shown = [s for s in sizes if s.in_stock] or sizes
+        if any(s.price_agorot is not None for s in shown):
+            prices = [
+                own if s.price_agorot is None else int(s.price_agorot) for s in shown
+            ]
+            price = min((p for p in prices if p > 0), default=0)
+        else:
+            price = own
+    if price <= 0:
+        return None
+    return price * 10 if product.price_unit == "100g" else price
+
+
 def regular_since(product: Product) -> datetime | None:
     """Since when the regular price has stood with no sale on it. An unknown
     change date (rows from before this column) reads as the last edit."""

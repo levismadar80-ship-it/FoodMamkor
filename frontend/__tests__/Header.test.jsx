@@ -247,6 +247,23 @@ describe("Header", () => {
     localStorage.removeItem("user_city");
   });
 
+  it("a shop with a filter for its products has the one button in the box, on a computer too, and no city", () => {
+    pathnameRef.current = "/producer/1";
+    const onOpen = vi.fn();
+    function PageToolbar({ offered = true }) {
+      useMobileDiscoveryToolbar({ route: "/producer/1", filterLabel: "סינון", open: false, count: 0, onOpen: offered ? onOpen : undefined });
+      return null;
+    }
+    const { rerender } = render(<><Header /><PageToolbar /></>);
+    fireEvent.click(screen.getByTestId("header-filters-button"));
+    fireEvent.click(screen.getByTestId("header-discovery-filters"));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("header-bar-location")).toBeNull();
+    rerender(<><Header /><PageToolbar offered={false} /></>);
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
+    expect(screen.getByTestId("header-search")).toBeInTheDocument();
+  });
+
   it("renders the business assistant button once, for every width", () => {
     // MEH-3080 review: it was rendered twice (one copy per breakpoint).
     pathnameRef.current = "/producer/1";

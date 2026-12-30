@@ -52,4 +52,20 @@ test.describe("Search results: product row", () => {
     expect(saved).toHaveLength(1);
     expect(Object.values(saved[0])).toEqual([1]);
   });
+
+  test("«סינון» orders the products by price, both ways", async ({ page }) => {
+    await page.goto(`/producers?q=${encodeURIComponent(QUERY)}`);
+    const bakery = page.getByTestId("search-product-card").filter({ hasText: "מאפיית הזמנות דמו" });
+    await expect(bakery).toHaveCount(2);
+    const filters = page.locator(':is([data-testid="header-filters-button"],[data-testid="header-discovery-filters"]):visible');
+    // The demo bakery: a challah at 25 ₪ and cookies at 30 ₪.
+    for (const [order, first] of [["מחיר: מהגבוה לנמוך", "עוגיות"], ["מחיר: מהנמוך לגבוה", "חלת"]]) {
+      await filters.click();
+      await page.getByRole("dialog").getByRole("radio", { name: order }).click();
+      await page.getByTestId("filter-sheet-apply-footer").getByRole("button").first().click();
+      await expect(bakery.first()).toContainText(first);
+      // The row starts from its first card again, wherever it stood before.
+      await expect(page.getByTestId("search-product-card").first()).toBeInViewport();
+    }
+  });
 });

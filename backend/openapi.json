@@ -34946,6 +34946,16 @@
         "title": "ProductSaleOut",
         "type": "object"
       },
+      "ProductSort": {
+        "description": "How the results page orders its product cards.",
+        "enum": [
+          "best_match",
+          "price_asc",
+          "price_desc"
+        ],
+        "title": "ProductSort",
+        "type": "string"
+      },
       "ProductSourceOut": {
         "description": "MEH-3977: the business a product comes from, as the page links to it.",
         "properties": {
@@ -69556,7 +69566,7 @@
     },
     "/search/products": {
       "get": {
-        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.\n`sort` and `price_up_to` (the listing's own limits) go over every match,\nbefore the cap (30/12/2026).",
         "operationId": "search_products_search_products_get",
         "parameters": [
           {
@@ -69590,6 +69600,31 @@
               "default": false,
               "title": "As Typed",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProductSort",
+              "default": "best_match"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_up_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Up To"
             }
           }
         ],

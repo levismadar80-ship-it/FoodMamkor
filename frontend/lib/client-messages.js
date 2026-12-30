@@ -164,6 +164,7 @@ export const ROUTE_NAMESPACES = {
     "events",
     "experiences",
     "favorites",
+    "filters",
     "forms",
     "gallery",
     "group_buys",
@@ -178,6 +179,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
     "process",
     "product_price",
+    "product_price_filter",
     "product_variants",
     "dish_choice", // MEH-4572
     "product_weekdays",
@@ -255,6 +257,8 @@ export const ROUTE_NAMESPACES = {
     "badges",
     "cart",
     "common",
+    "filters",
+    "product_price_filter",
     "directory",
     "draft_preview",
     "events",
@@ -322,6 +326,7 @@ export const ROUTE_NAMESPACES = {
     "events",
     "experiences",
     "favorites",
+    "filters",
     "forms",
     "gallery",
     "group_buys",
@@ -336,6 +341,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
     "process",
     "product_price",
+    "product_price_filter",
     "product_variants",
     "dish_choice", // MEH-4572
     "product_weekdays",
@@ -351,7 +357,7 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_price_filter", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
@@ -390,6 +396,8 @@ export const ROUTE_NAMESPACES = {
     "badges",
     "cart",
     "common",
+    "filters",
+    "product_price_filter",
     "directory",
     "draft_preview",
     "events",
