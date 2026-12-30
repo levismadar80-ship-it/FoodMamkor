@@ -90,7 +90,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                 <p className="text-sm whitespace-pre-line break-words">{p.body}</p>
                 <p className="text-xs text-text-muted mt-1">
                   {t("dates", {
-                    from: formatDate(parseNaiveUtc(p.created_at), locale, "dayMonth"),
+                    from: formatDate(parseNaiveUtc(p.publish_at || p.created_at), locale, "dayMonth"),
                     to: formatDate(parseNaiveUtc(p.expires_at), locale, "dayMonth"),
                   })}
                 </p>

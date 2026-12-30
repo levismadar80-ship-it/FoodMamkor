@@ -18,7 +18,8 @@ History:  refs MEH-2109 (27/12/2026)
 
 from __future__ import annotations
 
-from typing import Any, Callable, get_args
+from datetime import datetime
+from typing import Any, Callable, cast, get_args
 from uuid import UUID
 
 from fastapi import BackgroundTasks
@@ -46,6 +47,7 @@ from app.services.producer_faqs import confirm_faq, faqs_query, stale_query
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_posts import live_post_count, live_posts_query
 from app.services.producer_video import MAX_URL_LENGTH
+from app.utils.clock import israel_iso
 
 _TOPICS = get_args(unanswered_topics.Topic)
 _VIDEO_TRIES = "10/minute"  # as the dashboard's own routes
@@ -266,12 +268,15 @@ def tool_delete_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _update_view(post: ProducerPost) -> dict[str, Any]:
+    # MEH-4467: one that waits for the time she chose is not on the page yet.
+    waits = cast(datetime | None, post.publish_at)
+    up = {"goes_up_at": waits} if waits else {"posted_at": post.created_at}
     return {
         "update_id": str(post.id),
         "text": post.body,
         "has_photo": bool(post.image_url),
-        "posted_at": post.created_at.isoformat(timespec="minutes"),
-        "comes_down_at": post.expires_at.isoformat(timespec="minutes"),
+        **{k: israel_iso(cast(datetime, at)) for k, at in up.items()},
+        "comes_down_at": israel_iso(cast(datetime, post.expires_at)),
     }
 
 

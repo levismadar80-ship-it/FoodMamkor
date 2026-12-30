@@ -84,6 +84,7 @@ def build() -> dict[str, object]:
     from app.schemas import producer as producer_schema
     from app.schemas import product_orders as order_settings
     from app.schemas import rescue_schedule, schemas
+    from app.schemas.producer_posts import POST_MAX_AHEAD_DAYS
     from app.services import (
         listing_extra_filters,
         category_slug,
@@ -124,6 +125,7 @@ def build() -> dict[str, object]:
         # last caps the dashboard kept as its own named copies).
         "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
         "post_max_chars": producer_posts.POST_MAX_CHARS,
+        "post_max_ahead_days": POST_MAX_AHEAD_DAYS,
         "max_live_posts": limits.MAX_LIVE_POSTS,
         # «כרטיסייה ללקוחות»: orders to a gift, and the gift's text.
         "punch_card_min_needed": product_orders.PUNCH_CARD_MIN_NEEDED,

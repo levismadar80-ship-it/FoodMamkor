@@ -18,7 +18,7 @@
  *           MAX_LIVE_POSTS · backend/app/schemas/producer_posts.py
  *           POST_DURATION_DAYS.
  * History:  MEH-4569 (creation). MEH-4467 (who the alert reaches, and what it
- *           did, 30/12/2026).
+ *           did, 30/12/2026; «מתי לפרסם?», the same day).
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
@@ -29,8 +29,11 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { formatDate } from "@/lib/format-date";
-import { parseNaiveUtc } from "@/lib/dates";
+import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
+import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
+import DateTimeField from "@/components/ui/DateTimeField";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
@@ -53,7 +56,7 @@ const DURATIONS = /** @type {const} */ ([7, 30, 90]);
 const DEFAULT_DAYS = 30;
 
 /**
- * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null }} Post
+ * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, publish_at?: string | null, alerted?: number | null, ordered_after?: number | null }} Post
  */
 
 /** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -70,7 +73,12 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
   const [imageUrl, setImageUrl] = useState("");
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(false);
+  // MEH-4467: "" is at once; a time she chose waits there, also when she goes
+  // back to «עכשיו» and changes her mind again.
+  const [later, setLater] = useState(false);
+  const [publishAt, setPublishAt] = useState("");
+  const [timeMissing, setTimeMissing] = useState(false);
+  const [published, setPublished] = useState(/** @type {Post | null} */ (null));
   const [error, setError] = useState("");
   const [confirmId, setConfirmId] = useState(/** @type {string | null} */ (null));
   const [deletingId, setDeletingId] = useState(/** @type {string | null} */ (null));
@@ -102,6 +110,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
     if (published) invalidateApi("/producers/me/alert-reach");
   }, [published]);
 
+  const when = (/** @type {string} */ at) => formatDate(parseNaiveUtc(at), locale, "dateTime");
+  const waiting = (posts || []).filter((p) => p.publish_at);
+  const live = (posts || []).filter((p) => !p.publish_at);
   const full = (posts?.length ?? 0) >= MAX_LIVE_POSTS;
   const length = body.trim().length;
   const tooLong = length > POST_MAX_CHARS;
@@ -111,20 +122,28 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
 
   const publish = async () => {
     if (!length || tooLong || full) return;
+    setPublished(null);
+    if (later && !publishAt) {
+      setError("");
+      setTimeMissing(true);
+      return;
+    }
     setError("");
-    setPublished(false);
     setPublishing(true);
     try {
       const r = await api.post("/producers/me/posts", {
         body: body.trim(),
         image_url: imageUrl || null,
         days,
+        ...(later && { publish_at: israelWallClockToIso(publishAt) }),
       });
       setPosts((list) => [r.data, ...(list || [])]);
       setBody("");
       setImageUrl("");
       setDays(DEFAULT_DAYS);
-      setPublished(true);
+      setLater(false);
+      setPublishAt("");
+      setPublished(r.data);
     } catch (error_) {
       setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("publish_error"));
     } finally {
@@ -134,7 +153,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
 
   const remove = async (/** @type {string} */ id) => {
     setError("");
-    setPublished(false);
+    setPublished(null);
     setDeletingId(id);
     try {
       await api.delete(`/producers/me/posts/${id}`);
@@ -146,6 +165,63 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       setDeletingId(null);
     }
   };
+
+  const item = (/** @type {Post} */ post) => (
+    <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
+      {post.image_url && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+      )}
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
+        {post.publish_at && (
+          <p className="text-xs font-medium text-text mt-1" data-testid="posts-item-waiting">
+            {t("goes_up", { date: when(post.publish_at) })}
+          </p>
+        )}
+        <p className="text-xs text-fg-muted mt-1">
+          {t(post.publish_at ? "will_show_until" : "shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
+        </p>
+        {(post.alerted ?? 0) > 0 && (
+          <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
+            {t("alerted", { count: post.alerted ?? 0 })}
+            {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
+          </p>
+        )}
+      </div>
+      <div className="ms-auto flex flex-col items-end gap-1">
+        {confirmId === post.id ? (
+          <>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => remove(post.id)}
+              loading={deletingId === post.id}
+              data-testid="posts-delete-confirm"
+            >
+              {t("delete_confirm_cta")}
+            </Button>
+            <Pressable
+              type="button"
+              onClick={() => setConfirmId(null)}
+              className="text-xs text-fg-muted underline min-h-touch min-w-touch"
+            >
+              {tCancel("cancel")}
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            type="button"
+            onClick={() => setConfirmId(post.id)}
+            className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
+            data-testid="posts-delete"
+          >
+            {tDash("manage_events.action_delete")}
+          </Pressable>
+        )}
+      </div>
+    </li>
+  );
 
   return (
     <div className="space-y-4" data-testid="posts-card">
@@ -175,7 +251,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               value={body}
               onChange={(e) => {
                 setBody(e.target.value);
-                setPublished(false);
+                setPublished(null);
               }}
               placeholder={t("body_placeholder")}
               data-testid="posts-body"
@@ -235,6 +311,39 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             testId="posts-days"
           />
 
+          <PillChoice
+            label={t("when_label")}
+            value={later ? "later" : "now"}
+            options={[{ value: "now", label: t("when_now") }, { value: "later", label: t("when_later") }]}
+            onChange={(v) => {
+              setLater(v === "later");
+              setTimeMissing(false);
+              setError("");
+            }}
+            testId="posts-when"
+          />
+          {later && (
+            <div className="sm:max-w-md">
+              <DateTimeField
+                label={t("publish_at_label")}
+                ariaLabel={t("publish_at_label")}
+                value={publishAt}
+                onChange={(v) => {
+                  setPublishAt(v);
+                  setTimeMissing(false);
+                  setError("");
+                }}
+                required
+                min={israelToday()}
+                // The server counts to the minute, so its last day is only partly open.
+                max={addDays(israelToday(), SHARED.post_max_ahead_days - 1)}
+                helperText={t("publish_at_hint")}
+                error={timeMissing ? t("publish_at_missing") : undefined}
+                testId="posts-publish-at"
+              />
+            </div>
+          )}
+
           {/* The vacation switch shows on the dashboard only once the business is
               approved, so the hint waits for approval too. */}
           {approved && (
@@ -255,7 +364,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           )}
 
           {/* Before approval nobody is alerted, and the note above says so. */}
-          {approved && reachShown && <AlertReachLine kind="post" />}
+          {approved && reachShown && !later && <AlertReachLine kind="post" />}
 
           <div className="flex items-center gap-3">
             <Button
@@ -265,7 +374,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               disabled={!length || tooLong || uploading}
               data-testid="posts-publish"
             >
-              {t("publish_cta")}
+              {t(later ? "schedule_cta" : "publish_cta")}
             </Button>
           </div>
         </div>
@@ -275,7 +384,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           gets its confirmation. */}
       {published && (
         <InlineMessage tone="success" size="xs" data-testid="posts-published">
-          {t("published")}
+          {published.publish_at ? t("scheduled", { date: when(published.publish_at) }) : t("published")}
         </InlineMessage>
       )}
 
@@ -287,7 +396,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       )}
 
       <div className="pt-2 border-t border-border">
-        <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
+        {(live.length > 0 || waiting.length === 0) && (
+          <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
+        )}
         {loadError && (
           <div className="flex items-center gap-3" data-testid="posts-load-error">
             <p className="text-sm text-fg-muted">{t("load_error")}</p>
@@ -302,60 +413,16 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             {t("empty")}
           </p>
         )}
-        {!loadError && posts && posts.length > 0 && (
-          <ul className="divide-y divide-border" data-testid="posts-list">
-            {posts.map((post) => (
-              <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
-                {post.image_url && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
-                )}
-                <div className="min-w-0 flex-1 basis-32">
-                  <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
-                  <p className="text-xs text-fg-muted mt-1">
-                    {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
-                  </p>
-                  {(post.alerted ?? 0) > 0 && (
-                    <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
-                      {t("alerted", { count: post.alerted ?? 0 })}
-                      {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
-                    </p>
-                  )}
-                </div>
-                <div className="ms-auto flex flex-col items-end gap-1">
-                  {confirmId === post.id ? (
-                    <>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => remove(post.id)}
-                        loading={deletingId === post.id}
-                        data-testid="posts-delete-confirm"
-                      >
-                        {t("delete_confirm_cta")}
-                      </Button>
-                      <Pressable
-                        type="button"
-                        onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
-                      >
-                        {tCancel("cancel")}
-                      </Pressable>
-                    </>
-                  ) : (
-                    <Pressable
-                      type="button"
-                      onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
-                      data-testid="posts-delete"
-                    >
-                      {tDash("manage_events.action_delete")}
-                    </Pressable>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+        {!loadError && live.length > 0 && (
+          <ul className="divide-y divide-border" data-testid="posts-list">{live.map(item)}</ul>
+        )}
+        {/* MEH-4467: apart from the live ones, or a waiting update reads as one
+            that customers already see. */}
+        {!loadError && waiting.length > 0 && (
+          <div className={live.length > 0 ? "pt-3 border-t border-border" : ""}>
+            <Heading level={3} size={4} className="mb-2">{t("scheduled_heading")}</Heading>
+            <ul className="divide-y divide-border" data-testid="posts-waiting-list">{waiting.map(item)}</ul>
+          </div>
         )}
       </div>
     </div>

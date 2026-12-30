@@ -20837,7 +20837,7 @@
         "type": "object"
       },
       "OwnerPostOut": {
-        "description": "MEH-4467: the owner's own list also says what the alert did. Never on\nthe public page: `ProducerPostOut` stays without these two.",
+        "description": "MEH-4467: the owner's own list also says what waits for its time and\nwhat the alert did. Never on the public page: `ProducerPostOut` stays\nwithout these.",
         "properties": {
           "alerted": {
             "anyOf": [
@@ -20890,6 +20890,18 @@
               }
             ],
             "title": "Ordered After"
+          },
+          "publish_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish At"
           }
         },
         "required": [
@@ -30998,6 +31010,18 @@
               }
             ],
             "title": "Image Url"
+          },
+          "publish_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish At"
           }
         },
         "required": [
@@ -47476,7 +47500,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProducerPostOut"
+                    "$ref": "#/components/schemas/OwnerPostOut"
                   },
                   "title": "Response Admin List Posts Admin Producers  Producer Id  Posts Get",
                   "type": "array"
@@ -61780,7 +61804,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProducerPostOut"
+                  "$ref": "#/components/schemas/OwnerPostOut"
                 }
               }
             },

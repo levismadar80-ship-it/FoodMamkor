@@ -2,7 +2,8 @@
 Module:   producer_posts (model)
 Purpose:  A short update a business writes on its own page (MEH-4569), like the
           posts on a Google Business Profile: up to 300 characters, one optional
-          photo, shown until `expires_at` (7, 30 or 90 days).
+          photo, shown until `expires_at` (7, 30 or 90 days). One with a
+          `publish_at` waits for that time (services/producer_posts_job.py).
 Touches:  DB table producer_posts.
 Does NOT: hold opening-hour changes or a holiday closure (special_hours and
           vacation_until on producers do that) or a deal (producer_offers).
@@ -12,13 +13,23 @@ Related:  app/routers/producer_posts.py (owner + admin writes) ·
           app/services/producer_posts.py (the public read on the business page) ·
           app/services/retention_purge.py (deletes rows 90 days past expiry) ·
           backend/alembic/versions/20261210_2100_f3a8c5e1d7b9_meh4569_producer_posts.py
-History:  MEH-4569 (creation).
+History:  MEH-4569 (creation); MEH-4467 (publish_at, 30/12/2026).
 """
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Text, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Index,
+    Text,
+    false,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
@@ -52,6 +63,10 @@ class ProducerPost(Base):
     image_url = Column(Text, nullable=True)
     # Naive UTC, like every other expiry here (utc_now).
     expires_at = Column(UtcDateTime, nullable=False)
+    # MEH-4467: the time she chose for it to go up; NULL once it is on the page.
+    publish_at = Column(UtcDateTime, nullable=True)
+    # The AI check was unsure about a waiting update: it goes up with no alert.
+    alert_held = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
@@ -62,3 +77,5 @@ class ProducerPost(Base):
         onupdate=utc_now,
         server_default=text("now()"),
     )
+
+    producer = relationship("Producer")

@@ -10,7 +10,7 @@
  * alert did (nothing known · alerted only · alerted and ordered).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -167,5 +167,51 @@ describe("PostsCard (MEH-4569)", () => {
     renderCard();
     await screen.findByTestId("posts-item");
     expect(screen.queryByTestId("posts-item-alerted")?.textContent ?? null).toBe(said);
+  });
+
+  describe("«מתי לפרסם?» (MEH-4467)", () => {
+    const later = () => fireEvent.click(screen.getByRole("radio", { name: T.when_later }));
+
+    it("«עכשיו» is chosen, asks nothing more and sends no time", async () => {
+      api.get.mockResolvedValue({ data: [] });
+      api.post.mockResolvedValue({ data: post(9) });
+      renderCard();
+      expect(screen.getByRole("radio", { name: T.when_now })).toBeChecked();
+      expect(screen.queryByTestId("posts-publish-at")).toBeNull();
+      fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "חלות" } });
+      fireEvent.click(screen.getByTestId("posts-publish"));
+      expect((await screen.findByTestId("posts-published")).textContent).toContain(T.published);
+      expect(api.post.mock.calls[0][1]).not.toHaveProperty("publish_at");
+    });
+
+    it("another time with no time chosen says so and sends nothing", async () => {
+      api.get.mockResolvedValue({ data: [] });
+      renderCard();
+      fireEvent.change(screen.getByTestId("posts-body"), { target: { value: "חלות" } });
+      later();
+      expect(screen.getByTestId("posts-publish").textContent).toContain(T.schedule_cta);
+      expect(screen.queryByTestId("alert-reach-line")).toBeNull();
+      fireEvent.click(screen.getByTestId("posts-publish"));
+      expect(await screen.findByText(T.publish_at_missing)).toBeInTheDocument();
+      expect(api.post).not.toHaveBeenCalled();
+    });
+
+    it("a waiting update is listed with the time it goes up, on the Israel clock", async () => {
+      api.get.mockResolvedValue({ data: [{ ...post(1), publish_at: "2027-01-02T08:30:00" }, post(2)] });
+      renderCard();
+      const waiting = await screen.findByTestId("posts-waiting-list");
+      expect(waiting.textContent).toMatch(/יעלה לחנות ב-.*10:30/);
+      expect(waiting.textContent).not.toContain("מוצג עד");
+      expect(within(waiting).getAllByTestId("posts-item")).toHaveLength(1);
+      expect(screen.getByTestId("posts-list").textContent).not.toContain("יעלה לחנות");
+    });
+
+    it("only waiting updates: no «עדכונים פעילים» above an empty list", async () => {
+      api.get.mockResolvedValue({ data: [{ ...post(1), publish_at: "2027-01-02T08:30:00" }] });
+      renderCard();
+      await screen.findByTestId("posts-waiting-list");
+      expect(screen.queryByText(T.list_heading)).toBeNull();
+      expect(screen.queryByTestId("posts-empty")).toBeNull();
+    });
   });
 });

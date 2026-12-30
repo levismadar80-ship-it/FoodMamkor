@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -89,7 +89,7 @@
 | `producer_order_settings` | 28 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
-| `producer_posts` | 7 | producers |
+| `producer_posts` | 9 | producers |
 | `producer_recipe_products` | 4 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 8 | admin_checklist_items, producers, users |
@@ -1841,6 +1841,8 @@
 | `body` | `TEXT` | NOT NULL |  |  | business |
 | `image_url` | `TEXT` | yes |  |  | business |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `publish_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `alert_held` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 

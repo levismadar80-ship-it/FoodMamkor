@@ -958,6 +958,7 @@ _UPDATE: Docs = {
     "text": "The update (Hebrew).",
     "has_photo": "True when it has a photo.",
     "posted_at": "When it went up.",
+    "goes_up_at": "Waits, not on her page yet: when it goes up.",
     "comes_down_at": "When it comes down by itself.",
 }
 _VIDEO: Docs = {

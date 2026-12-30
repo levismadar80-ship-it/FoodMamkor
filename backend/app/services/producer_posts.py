@@ -14,7 +14,7 @@ History:  MEH-4569 (creation); MEH-4467 (owner_posts, 30/12/2026).
 """
 
 from datetime import datetime, timedelta
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from fastapi import BackgroundTasks
@@ -29,9 +29,14 @@ from app.services.kashrut_claim_words import kashrut_gated, text_claims
 from app.services.search_terms import RARE_BELOW
 from app.utils.clock import utc_now
 
+if TYPE_CHECKING:
+    from app.routers.alerts import AlertContent
+
 
 def live_posts_query(db: Session, producer_id: Any, now: datetime | None = None) -> Any:
-    """Posts of one business that have not expired, newest first."""
+    """Posts of one business that have not expired, newest first. MEH-4467:
+    also those that wait for their time, so not what a visitor sees: that is
+    `public_posts`."""
     moment = now or utc_now()
     return (
         db.query(ProducerPost)
@@ -44,7 +49,8 @@ def live_posts_query(db: Session, producer_id: Any, now: datetime | None = None)
 
 
 def live_post_count(db: Session, producer_id: Any) -> int:
-    """What the cap counts: an expired post does not hold a slot."""
+    """What the cap counts: an expired post does not hold a slot, a waiting
+    one does."""
     return int(live_posts_query(db, producer_id).count())
 
 
@@ -52,7 +58,10 @@ def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
     """The live posts the business page shows. Bounded by MAX_LIVE_POSTS,
     which the create route enforces on the same set."""
     return [
-        ProducerPostOut.model_validate(p) for p in live_posts_query(db, producer_id)
+        ProducerPostOut.model_validate(p)
+        for p in live_posts_query(db, producer_id).filter(
+            ProducerPost.publish_at.is_(None)
+        )
     ]
 
 
@@ -136,24 +145,29 @@ def fire_new_post_alert(
     three posts in one week send one message."""
     # REUSES: services/content_publish.py _fire_new_recipe_alert — lazy import
     # + BackgroundTasks fan-out; fire_alerts is fail-open end to end.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.routers.alerts import fire_alerts
+
+    content = post_alert(producer, post)
+    if content is not None:
+        background_tasks.add_task(
+            fire_alerts, db, cast(UUID, post.producer_id), "new_post", content
+        )
+
+
+def post_alert(producer: Any, post: ProducerPost) -> "AlertContent | None":
+    """What the alert of this post says; None when nobody is to be sent to it."""
+    from app.routers.alerts import AlertContent
 
     # MEH-2572: the page does not show this post, so nobody is sent to it.
     if kashrut_gated(producer) and text_claims(str(post.body)):
-        return
+        return None
     name = str(producer.name or "")
     slug = getattr(producer, "slug", None)
-    background_tasks.add_task(
-        fire_alerts,
-        db,
-        cast(UUID, post.producer_id),
-        "new_post",
-        AlertContent(
-            title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
-            body=_first_line_preview(str(post.body)),
-            url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
-            post_id=cast(UUID, post.id),
-        ),
+    return AlertContent(
+        title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
+        body=_first_line_preview(str(post.body)),
+        url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
+        post_id=cast(UUID, post.id),
     )
 
 

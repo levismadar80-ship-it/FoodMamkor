@@ -30,6 +30,7 @@ from app.services import (
     social_publisher,
     holiday_campaigns_job,
     image_mirror,
+    producer_posts_job,
     product_order_repeat_job,
 )
 
@@ -317,6 +318,13 @@ JOBS = [
         "crontab",
         holiday_campaigns_job.CAMPAIGN_CRON,
     ),
+    # MEH-4467: own module, always registered (nothing due is a no-op).
+    (
+        "run_scheduled_posts",
+        "scheduled-posts",
+        "crontab",
+        producer_posts_job.PUBLISH_CRON,
+    ),
     # MEH-4190: own module, production only; R2 unset here, so a no-op run.
     (
         "run_image_mirror_sweep",
@@ -347,6 +355,7 @@ def _job(func_name: str):
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         image_mirror,
+        producer_posts_job,
         registration_reminders,
         request_photo_purge,
         social_publisher,

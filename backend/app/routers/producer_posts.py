@@ -29,7 +29,7 @@ from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_posts import ProducerPost
 from app.rate_limit import limiter
-from app.schemas.producer_posts import OwnerPostOut, ProducerPostCreate, ProducerPostOut
+from app.schemas.producer_posts import OwnerPostOut, ProducerPostCreate
 import app.services.approved_edit_moderation as moderation
 from app.services.image_ownership import assert_own_upload
 from app.services.producer_posts import (
@@ -93,7 +93,7 @@ def list_my_posts(
     return owner_posts(db, producer.id)
 
 
-@router.post("/producers/me/posts", response_model=ProducerPostOut, status_code=201)
+@router.post("/producers/me/posts", response_model=OwnerPostOut, status_code=201)
 @limiter.limit("20/hour")
 def create_my_post(
     request: Request,  # required by slowapi
@@ -153,7 +153,10 @@ def add_post(
         producer_id=producer.id,
         body=data.body,
         image_url=data.image_url,
-        expires_at=now + timedelta(days=data.days),
+        expires_at=(data.publish_at or now) + timedelta(days=data.days),
+        publish_at=data.publish_at,
+        # Kept for the job: it has no verdict of its own when the time comes.
+        alert_held=data.publish_at is not None and verdict == "FLAGGED",
         created_at=now,
         updated_at=now,
     )
@@ -162,7 +165,12 @@ def add_post(
     db.refresh(post)
     # A borderline post waits for the admin's look before it reaches anyone's
     # phone: a sent alert cannot be taken back by a delete.
-    if producer.status == "approved" and verdict != "FLAGGED":
+    # MEH-4467: one that waits for its time alerts then (producer_posts_job.py).
+    if (
+        post.publish_at is None
+        and producer.status == "approved"
+        and verdict != "FLAGGED"
+    ):
         fire_new_post_alert(background_tasks, db, producer, post)
     return post
 
@@ -184,9 +192,7 @@ def delete_my_post(
 # ---------- Admin: take an update down on any business ----------
 
 
-@router.get(
-    "/admin/producers/{producer_id}/posts", response_model=list[ProducerPostOut]
-)
+@router.get("/admin/producers/{producer_id}/posts", response_model=list[OwnerPostOut])
 def admin_list_posts(
     producer_id: UUID,
     _admin: User = Depends(require_admin),
