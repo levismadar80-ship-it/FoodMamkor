@@ -168,6 +168,35 @@ describe("OwnBusinessRequestClient", () => {
     );
   });
 
+  it.each([
+    ["he", "כתובת המייל לא תקינה"],
+    ["en", "recommend.error_generic"], // the server has this one in Hebrew only
+  ])("MEH-4467: a refused field is named, in the page's language only (%s)", async (lang, shown) => {
+    document.documentElement.lang = lang;
+    try {
+      api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "value_error", loc: ["body", "suggester_email"], msg: "כתובת המייל לא תקינה" }] } } });
+      render(<OwnBusinessRequestClient />);
+      fill();
+      fireEvent.click(screen.getByTestId("own-request-submit"));
+      expect(await screen.findByTestId("own-request-error")).toHaveTextContent(shown);
+    } finally {
+      document.documentElement.removeAttribute("lang");
+    }
+  });
+
+  it("MEH-4467: a wrong Instagram username is said at its field, which takes the focus", async () => {
+    const ctx = { code: "invalid_instagram", params: { example: "your_business" } };
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "invalid_instagram", loc: ["body", "instagram"], msg: "the server's sentence", ctx }] } } });
+    render(<OwnBusinessRequestClient />);
+    fill();
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    expect(await screen.findByText("the server's sentence")).toBeInTheDocument();
+    const field = screen.getByRole("textbox", { name: /field_instagram/ });
+    expect(field).toBeInvalid();
+    expect(field).toHaveFocus();
+    expect(screen.queryByTestId("own-request-error")).toBeNull();
+  });
+
   it("a failed post keeps the form and shows the error", async () => {
     api.post.mockRejectedValueOnce({ response: { status: 422 } });
     render(<OwnBusinessRequestClient />);
