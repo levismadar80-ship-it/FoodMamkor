@@ -48,4 +48,5 @@ scripts/ops/passive_scan_accepted.tsv	note	kinds of finding on the live site, re
 scripts/checks/coverage-ratchet-baseline.json	note	one number, not a list of exceptions
 scripts/checks/page-weight-baseline.json	note	a measured size per page, not a list of exceptions
 scripts/checks/maxlength-literal-baseline.txt	note	one number, not a list of exceptions
+scripts/checks/time-words.tsv	probe	scripts/checks/time-words-guard.sh	gone.key{TAB}a reason	-
 backend/scripts/seed_column_baseline.txt	note	backend/scripts/_seed_column_coverage.py fails on a stale line, in the CI seed-coverage job (needs a seeded DB, so no probe here)
