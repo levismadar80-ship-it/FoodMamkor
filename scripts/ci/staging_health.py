@@ -159,14 +159,33 @@ def _was_going_at(run: dict, short: dict) -> bool:
     return run.get("event") != "push" and (run.get("updated_at") or "") > (short.get("created_at") or "")
 
 
-def after_landing(verdict: Verdict, listed: str) -> str:
+def last_whole_run_unfinished(runs: list[dict], jobs_of) -> bool:
+    """The newest whole run was cut: part of it passed or failed, part never ran.
+
+    The verdict passes over such a run, and a short green after it would leave
+    what failed in it untested until the next night.
+    """
+    for run in runs:
+        if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
+            continue
+        votes = [j for j in jobs_of(run)
+                 if (j.get("name") or "").startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX))]
+        ends = {j.get("conclusion") for j in votes} - {None, "skipped"}
+        if any(_is_short(j) for j in votes) or not ends or (run.get("event") == "push" and ends == {"cancelled"}):
+            continue
+        return "cancelled" in ends
+    return False
+
+
+def after_landing(verdict: Verdict, listed: str, *, unfinished: bool = False) -> str:
     """The outputs of e2e.yml's `landing` step: which specs a push runs.
 
-    The main paths only while staging is green. Otherwise the whole suite, so
-    that what turns staging green again has run what was red.
+    The main paths only while staging is green and its last whole run ended.
+    Otherwise the whole suite, so that what turns staging green again has run
+    what was red.
     """
     specs = [line.strip() for line in listed.splitlines() if line.strip() and not line.strip().startswith("#")]
-    if verdict.state != "green" or not specs:
+    if verdict.state != "green" or unfinished or not specs:
         return "mode=full"
     return f"mode=selected\nspecs={' '.join(specs)}\nshards=[1]\nshard_total=1"
 
@@ -472,7 +491,8 @@ def main(argv: list[str]) -> int:
     verdict = read_verdict(repo)
     if cmd == "after-landing":
         with open(AFTER_LANDING_LIST, encoding="utf-8") as f:
-            print(after_landing(verdict, f.read()))
+            unfinished = verdict.state == "green" and last_whole_run_unfinished(staging_runs(repo), live_jobs(repo))
+            print(after_landing(verdict, f.read(), unfinished=unfinished))
         print(f"staging was {verdict.state} before this push: {verdict.detail}", file=sys.stderr)
         return 0
     print(f"staging health: {verdict.state} — {verdict.detail} {verdict.url}")
@@ -550,9 +570,10 @@ def _last_green_self_test() -> int:
     # The workflow half: no baseline must start the suite, not compare with the parent.
     text = open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
                 encoding="utf-8").read()
-    ok = "github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true'" in text
+    ok = ("(github.event_name == 'push' && (steps.last_green.outputs.sha == ''"
+          " || steps.landing.outputs.mode == 'full') && 'true')") in text
     status |= not ok
-    print(f"  [{'ok' if ok else 'XX'}] {E2E_WORKFLOW} runs the suite on a push with no baseline")
+    print(f"  [{'ok' if ok else 'XX'}] {E2E_WORKFLOW} runs the suite on a push with no baseline, or on a staging that is not green")
     return status
 
 
@@ -680,6 +701,21 @@ def _short_run_self_test() -> int:
         ok = after_landing(Verdict(state, "x"), text) == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] a push on a staging that is {name}")
+    cut = [{"name": f"{PLAYWRIGHT_PREFIX} 1/3", "conclusion": "failure"},
+           {"name": f"{PLAYWRIGHT_PREFIX} 2/3", "conclusion": "cancelled"}]
+    for name, newer_jobs, older_jobs, want in [
+        ("a night cut in the middle, then a short green", jobs("success", True), cut, True),
+        ("a whole night, then a short green", jobs("success", True), jobs("success", False), False),
+        ("a whole push after a cut night", jobs("success", False), cut, False),
+        ("a push replaced before it began", jobs("cancelled", False, "cancelled"), jobs("success", False), False),
+    ]:
+        by_id = {2: newer_jobs, 1: older_jobs}
+        got = last_whole_run_unfinished([run(2), night], lambda r, by_id=by_id: by_id[r["id"]])
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] whole suite next because the last one was cut: {name} → {got}")
+    ok = after_landing(Verdict("green", "x"), listed, unfinished=True) == "mode=full"
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] a push on a green staging whose last whole run was cut runs everything")
     # The workflow half: both voting jobs carry the mark, and only on a push.
     with open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
               encoding="utf-8") as f:

@@ -117,8 +117,9 @@ jobs:
       outputs:
         # MEH-3694: on a PR, a frontend diff made only of unit tests is not a
         # frontend change for this suite (it neither runs nor ships them).
-        # MEH-4467: a push with no known green before it runs the whole suite.
-        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true') || steps.filter.outputs.frontend }}
+        # MEH-4467: a push with no known green before it runs the whole suite, and
+        # so does a push on a staging that is not green, whatever files it changed.
+        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && (steps.last_green.outputs.sha == '' || steps.landing.outputs.mode == 'full') && 'true') || steps.filter.outputs.frontend }}
         backend: ${{ steps.filter.outputs.backend }}
         nightly_unchanged: ${{ steps.nightly.outputs.unchanged }}
         # MEH-4467 (Sapir 15/12 «smart tests only»): on a PR, which specs run.
@@ -177,7 +178,9 @@ jobs:
                     continue
                 # MEH-4467: the forms and the whole orders run in a job of
                 # their own; a red one there runs again the next night.
-                own = [j for j in jobs if j["name"] == "Every form (nightly)"
+                # WebKit core votes at night too: its red also runs again.
+                own = [j for j in jobs
+                       if j["name"].startswith(("Every form (nightly)", "Playwright E2E (WebKit core"))
                        and j["conclusion"] != "skipped"]
                 ok = all(j["conclusion"] == "success" for j in pw + own)
                 verdict = "true" if ok else "false"
