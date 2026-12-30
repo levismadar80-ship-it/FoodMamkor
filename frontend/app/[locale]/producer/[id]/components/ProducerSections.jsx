@@ -13,6 +13,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
@@ -472,6 +473,7 @@ export default function ProducerSections({
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
+          <AlcoholWarning products={producer.products ?? []} className="mb-4" />
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
               MEH-1233 B4: rendered as a real highlight CARD (thumbnail + name +

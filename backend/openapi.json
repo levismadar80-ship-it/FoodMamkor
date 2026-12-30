@@ -1815,6 +1815,11 @@
       "AdminProductOut": {
         "description": "MEH-3926: a product as the admin edit page lists it, with whether the\nadmin hid it. Admin routes only.",
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -1863,6 +1868,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "description": {
             "anyOf": [
@@ -14746,6 +14756,17 @@
       },
       "MenuProductIn": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -14795,6 +14816,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -20904,6 +20936,11 @@
       "OwnerProductOut": {
         "description": "MEH-4254: the owner's own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.",
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -20952,6 +20989,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -33108,6 +33150,17 @@
       },
       "ProductCreate": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -33157,6 +33210,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -34510,6 +34574,11 @@
       },
       "ProductOut": {
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -34558,6 +34627,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "description": {
             "anyOf": [
@@ -35006,6 +35080,17 @@
       },
       "ProductUpdate": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -35055,6 +35140,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [

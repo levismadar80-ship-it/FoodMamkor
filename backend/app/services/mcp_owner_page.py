@@ -185,6 +185,8 @@ def _product_view(product: Product) -> dict[str, Any]:
         "allergens": list(product.allergens or []),
         "may_contain": list(product.may_contain or []),
         "no_allergens": bool(product.no_allergens),
+        "contains_alcohol": bool(product.contains_alcohol),
+        "alcohol_strong": bool(product.alcohol_strong),
         "storage_info": product.storage_info,
         "sold_from": _season_day(product.available_from),
         "sold_until": _season_day(product.available_until),

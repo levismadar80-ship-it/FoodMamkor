@@ -37,6 +37,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 def build() -> dict[str, object]:
     from app import (
+        alcohol_names,
         allergens,
         auth,
         constants,
@@ -163,6 +164,12 @@ def build() -> dict[str, object]:
         "site_pages": {
             path: key
             for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+        },
+        # MEH-3218: the words that mark a product as an alcoholic drink.
+        "alcohol_words": {
+            "strong": alcohol_names.STRONG_DRINKS,
+            "mild": alcohol_names.MILD_DRINKS,
+            "not_drinks": alcohol_names.NOT_DRINKS,
         },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),

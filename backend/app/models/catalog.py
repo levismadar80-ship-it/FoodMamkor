@@ -209,7 +209,12 @@ class Product(CreatedAt, UpdatedAt, Base):
     in_stock = Column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
+    # MEH-3218: an alcoholic drink. Left unset, the name answers (product_alcohol.py).
     contains_alcohol = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    # Above 15.5% alcohol: the law has another warning text for it.
+    alcohol_strong = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-3618: the days the product is made — a bitmask, Sunday = 1 …

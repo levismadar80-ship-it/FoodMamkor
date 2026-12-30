@@ -991,6 +991,7 @@ products.order_qty_step	business	a product a business lists
 products.pairs_with	business	a product a business lists
 products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
+products.alcohol_strong	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
 products.group_id	business	a product a business lists

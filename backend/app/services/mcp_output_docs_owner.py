@@ -52,6 +52,8 @@ _PRODUCT_FIELDS: Docs = {
     "allergens": "Allergen codes it contains.",
     "may_contain": "Allergen codes it may contain (cross-contact).",
     "no_allergens": "True = she stated it has none of the listed allergens.",
+    "contains_alcohol": "True = an alcoholic drink: age 18, legal warning on the page.",
+    "alcohol_strong": "True = that drink is above 15.5% alcohol.",
     "storage_info": "Storage and shelf life (Hebrew).",
     "sold_from": "First pickup day it is sold (YYYY-MM-DD); null = no start date.",
     "sold_until": "Last pickup day it is sold (YYYY-MM-DD); past = off the page. Null = no end date.",

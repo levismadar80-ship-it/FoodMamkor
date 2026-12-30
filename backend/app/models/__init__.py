@@ -121,6 +121,9 @@ import app.models.saved_carts  # noqa: E402,F401
 # MEH-4650: a business's browsers that hear a new order (Web Push).
 import app.models.business_push  # noqa: E402,F401
 
+# MEH-3218: marks a drink by its name when a product is written (ORM events).
+import app.models.product_alcohol  # noqa: E402,F401
+
 __all__ = [
     "BillableEvent",
     "HolidayHoursReminder",

@@ -498,7 +498,8 @@ products       (id, producer_id FK, name, description,
                 source_producer_id UUID NULL FK producers(id) ON DELETE SET NULL, -- MEH-3977: «מבית», the business on the site that makes it; public only while that business is live
                 is_orderable Boolean NOT NULL DEFAULT TRUE,      -- MEH-3218: the opt-in is per BUSINESS (producer_order_settings.enabled); the owner can take a single product out
                 in_stock Boolean NOT NULL DEFAULT TRUE,          -- MEH-3218
-                contains_alcohol Boolean NOT NULL DEFAULT FALSE, -- MEH-3218
+                contains_alcohol Boolean NOT NULL DEFAULT FALSE, -- MEH-3218: an alcoholic drink; unset on create = by its name (app/alcohol_names.py), the owner corrects it in the product form
+                alcohol_strong Boolean NOT NULL DEFAULT false,   -- MEH-3218: that drink is above 15.5% alcohol (the other legal warning text); never true while contains_alcohol is false
                 available_weekdays SmallInteger NULL,            -- MEH-3618: the days the product is made, bitmask Sun=1 … Sat=64; NULL = every day; CHECK 1..127 (products_available_weekdays_check). Migration d6a8b0c2e4f5
                 daily_limit SmallInteger NULL,                   -- daily stock (27/11/2026): how many units can be ordered for one pickup day, summed over the product's variants; NULL = no limit; CHECK 1..999 (products_daily_limit_check). Migration c6e2a4f8b1d9
                 ships Boolean NOT NULL DEFAULT false,            -- MEH-4293: can go in a «משלוח לכל הארץ» parcel. Migration e5c1a7f3b9d4

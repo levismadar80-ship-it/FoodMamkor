@@ -1641,6 +1641,10 @@
             "lactose_free": "Lactose-free",
             "no_added_sugar": "No added sugar"
           },
+          "alcohol_warning": {
+            "mild": "Warning: contains alcohol – it is recommended to avoid excessive drinking",
+            "strong": "Warning: excessive consumption of alcohol is life-threatening and harmful to health!"
+          },
           "facts": {
             "details_heading": "Product details",
             "ingredients_heading": "Ingredients",
@@ -11281,6 +11285,9 @@
         "diet_def_no_added_sugar": "No sugar was added during production, including honey, silan, syrups, and fruit concentrates. The product may contain naturally occurring sugars, so this is not \"sugar-free\".",
         "ingredients_label": "Ingredients",
         "ingredients_placeholder": "e.g. whole spelt flour, water, sourdough, salt",
+        "alcohol_label": "Alcoholic drink",
+        "alcohol_helper": "The product page will show the warning the law requires, and only customers aged 18 or older can order it. Don't mark food made with alcohol.",
+        "alcohol_strong_label": "It has more than 15.5% alcohol",
         "allergens_heading": "Allergens",
         "allergens_helper": "Mark what the product contains. It will show in the product window in your shop.",
         "allergen_gluten": "Gluten",

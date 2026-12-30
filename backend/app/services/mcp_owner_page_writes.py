@@ -39,6 +39,7 @@ from limits import parse as parse_limit
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
+from app.alcohol_names import is_alcoholic_name, is_strong_name
 from app.limits import enforce_cap
 from app.models import Product
 from app.rate_limit import limiter
@@ -122,6 +123,8 @@ PRODUCT_FIELDS = {
     "allergens": "allergens",
     "may_contain": "may_contain",
     "no_allergens": "no_allergens",
+    "contains_alcohol": "contains_alcohol",
+    "alcohol_strong": "alcohol_strong",
     "storage_info": "storage_info",
     "sold_from": "available_from",
     "sold_until": "available_until",
@@ -841,6 +844,10 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     db: Session = ctx.db
     producer = ctx.session.producer
     _refuse_diet_conflict(args)
+    if validated.contains_alcohol is None and is_alcoholic_name(validated.name):
+        # MEH-3218: the save marks it by its name; she sees that before her yes.
+        args["contains_alcohol"] = True
+        args["alcohol_strong"] = is_strong_name(validated.name)
     tool = "create_product"
     action = f"Add a new product «{validated.name}» to the page (no photo yet)"
 
@@ -966,6 +973,14 @@ def _product_props() -> dict[str, Any]:
         "no_allergens": {
             "type": "boolean",
             "description": "She states none of the listed allergens.",
+        },
+        "contains_alcohol": {
+            "type": "boolean",
+            "description": "An alcoholic drink (not food made with it). Unset = by name.",
+        },
+        "alcohol_strong": {
+            "type": "boolean",
+            "description": "The drink is above 15.5% alcohol.",
         },
         "storage_info": {"type": "string", "maxLength": 300},
         "sold_from": {

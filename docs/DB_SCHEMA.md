@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+113 tables, 1479 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -114,7 +114,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 11 | products |
-| `products` | 60 | catalog_connections, producers |
+| `products` | 61 | catalog_connections, producers |
 | `registrations` | 19 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2710,6 +2710,7 @@
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `contains_alcohol` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `alcohol_strong` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |

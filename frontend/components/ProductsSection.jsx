@@ -71,6 +71,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { alcoholFormFields, alcoholPayload } from "@/lib/alcohol-name"; // MEH-3218
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
@@ -423,6 +424,7 @@ export default function ProductsSection({
         ...costPayload(form), // MEH-3962
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
+        ...alcoholPayload(form), // MEH-3218
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
         ...seasonPayload(form),
       };
@@ -470,6 +472,7 @@ export default function ProductsSection({
       gluten_detail: product.gluten_detail || "", // MEH-3442
       nuts_detail: product.nuts_detail || "",
       no_allergens: !!product.no_allergens, // MEH-3445
+      ...alcoholFormFields(product), // MEH-3218
       available_weekdays: product.available_weekdays ?? null, // MEH-3618
       ...seasonPayload(product),
       ...costFormFields(product), // MEH-3962
@@ -557,6 +560,7 @@ export default function ProductsSection({
         ...costPayload(editForm), // MEH-3962
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
+        ...alcoholPayload(editForm), // MEH-3218
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
         ...seasonPayload(editForm),
       };
