@@ -76,7 +76,7 @@ export default function GroupBuyListRow({ gb, lead = false }) {
       below={<GroupBuyFacts gb={gb} />}
     >
       <Heading level={2} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
-        {title}
+        <bdi>{title}</bdi>
       </Heading>
       <p className="text-sm text-fg-muted mt-1 line-clamp-2">
         {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
@@ -158,7 +158,7 @@ function GroupBuyFacts({ gb }) {
           <span key={kind} className="inline-flex items-start gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
             <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
             {/* Two lines, not one: a pickup note usually ends with its hours. */}
-            <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
+            <span className="line-clamp-2" lang={hebrewLang(note)}><bdi>{keepNumbersWhole(note)}</bdi></span>
           </span>
         ))}
       </div>
