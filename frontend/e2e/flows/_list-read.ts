@@ -1,8 +1,9 @@
 /**
  * Module:   _list-read
- * Purpose:  Read the public list of businesses from a test, and wait out the
- *           backend's per-address limit when it answers 429, or a full server
- *           when it answers 503 with `Retry-After`.
+ * Purpose:  A test's own reads (the public list, and through the shared page
+ *           fixture any other address): wait out the backend's per-address
+ *           limit when it answers 429, or a full server when it answers 503
+ *           with `Retry-After`.
  * Does NOT: hide any other answer. Another 5xx, a 404 or an empty list comes back on
  *           the first try, and a page that shows a 429 to a visitor is the
  *           page's own test, not this one.
@@ -23,13 +24,14 @@ import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { withRateLimitRetry } from "../login-retry";
 import { noteListRead } from "./_list-budget";
 
-export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
+/** Run one read again while the server turns it away, and give the test that time. */
+async function waitingOut(url: string, read: () => Promise<APIResponse>): Promise<APIResponse> {
   const info = test.info();
   // Read once: in a `beforeAll` hook setTimeout changes the hook's time, while
   // `timeout` keeps answering with the test's, so a second wait adds to a sum.
   const own = info.timeout;
   let waited = 0;
-  const { response } = await withRateLimitRetry(() => request.get(url), {
+  const { response } = await withRateLimitRetry(read, {
     onRetry: ({ waitMs }) => {
       waited += waitMs;
       // 0 means no limit, and must stay 0.
@@ -37,6 +39,27 @@ export async function readList(request: APIRequestContext, url: string): Promise
       info.annotations.push({ type: "rate-limited", description: `${url}: turned away, waited ${Math.round(waitMs / 1000)} s` });
     },
   });
+  return response;
+}
+
+/** Request objects whose `get` already waits, so no read waits twice over. */
+const waiting = new WeakSet<APIRequestContext>();
+
+export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
+  const read = () => request.get(url);
+  const response = waiting.has(request) ? await read() : await waitingOut(url, read);
   noteListRead();
   return response;
+}
+
+/**
+ * Make every `get` of a test's own request object wait out a refusal, so a
+ * spec that reads data directly needs no helper of its own. The shared page
+ * fixture calls it (_cloudinary-stub.ts). Only `get`: a write is never sent twice.
+ */
+export function waitOutRefusals(request: APIRequestContext): void {
+  if (waiting.has(request)) return;
+  waiting.add(request);
+  const get = request.get.bind(request);
+  request.get = (url, options) => waitingOut(url, () => get(url, options));
 }
