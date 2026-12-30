@@ -2,10 +2,11 @@
 /**
  * Module:   human-check
  * Purpose:  The hidden robot check of the public forms (Cloudflare Turnstile):
- *           gets a one-time token when a person presses send, as the extra
- *           argument the form passes to `api.post`.
- * Touches:  loads challenges.cloudflare.com's script, on the first send only
- *           (in the business sign-up, once a phone is typed: the duplicate check).
+ *           gets a one-time token, as the extra argument the form passes to
+ *           `api.post`. The check takes seconds, so it starts with the first
+ *           character typed (`startHumanCheck`) and is ready by the send.
+ * Touches:  loads challenges.cloudflare.com's script, once a person types in a
+ *           form (in the business sign-up, once a phone is typed: the duplicate check).
  *           Never on page load: the newsletter form is in every page's footer.
  * Does NOT: decide anything. The server does; with no token it refuses, in
  *           Hebrew, and the form shows that line · run without
@@ -22,11 +23,15 @@ import { detailToMessage } from "@/lib/errors";
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const HEADER = "X-Human-Check";
-// Long enough for a slow phone. Once Cloudflare asks the person to tick a box,
-// the wait is hers, not the network's.
-const QUIET_WAIT_MS = 12000;
+const SCRIPT_WAIT_MS = 12000;
+// The check took 7-8 s in desktop Chrome on the live site (30/12/2026), so a slow
+// phone needs far more: giving up early refuses a real person. Once Cloudflare
+// asks the person to tick a box, the wait is hers, not the network's.
+const QUIET_WAIT_MS = 40000;
 const PERSON_WAIT_MS = 120000;
 const LEFT_POLL_MS = 500;
+// Cloudflare refuses a token older than 5 minutes; this leaves a minute to send.
+const TOKEN_FRESH_MS = 240000;
 
 /** @type {Promise<any> | null} */
 let loading = null;
@@ -45,7 +50,7 @@ function loadTurnstile() {
       script.remove();
       reject(new Error("turnstile script blocked"));
     };
-    const timer = setTimeout(blocked, QUIET_WAIT_MS);
+    const timer = setTimeout(blocked, SCRIPT_WAIT_MS);
     script.onload = () => {
       clearTimeout(timer);
       const turnstile = /** @type {any} */ (window).turnstile;
@@ -66,9 +71,10 @@ function loadTurnstile() {
  * `box` is inside the form (or the sheet), so a tick box, in the rare case
  * Cloudflare shows one, is in front of the person and not behind a sheet.
  * @param {any} turnstile @param {HTMLElement} box @param {HumanForm} form
+ * @param {boolean} [early] she is still typing: a check that needs her is dropped, and the send asks again
  * @returns {Promise<string | null>}
  */
-function tokenFrom(turnstile, box, form) {
+function tokenFrom(turnstile, box, form, early = false) {
   return new Promise((resolve) => {
     /** @type {ReturnType<typeof setTimeout>} */
     let timer;
@@ -98,12 +104,48 @@ function tokenFrom(turnstile, box, form) {
       "error-callback": () => done(null),
       "unsupported-callback": () => done(null),
       "before-interactive-callback": () => {
+        if (early) return done(null);
         wait(PERSON_WAIT_MS);
         // The tick box may open below the fold of a long form or sheet.
         box.scrollIntoView?.({ block: "center" });
       },
     });
   });
+}
+
+/** @type {Map<HumanForm, { token: Promise<string | null>, at: number }>} */
+const started = new Map();
+
+/**
+ * Start the check while the person fills the form: `<form
+ * onChange={() => startHumanCheck("contact")}>`. Safe on every keystroke: one
+ * check runs, and a new one only once its token is too old to send. The widget
+ * sits outside the form, so nothing moves under the person's hands.
+ * @param {HumanForm} form
+ */
+export function startHumanCheck(form) {
+  if (!env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) return;
+  const last = started.get(form);
+  if (last && Date.now() - last.at < TOKEN_FRESH_MS) return;
+  const box = document.createElement("div");
+  box.style.position = "fixed";
+  box.style.bottom = "0";
+  document.body.appendChild(box);
+  const token = loadTurnstile()
+    .then((turnstile) => tokenFrom(turnstile, box, form, true))
+    .catch(() => null)
+    .finally(() => box.remove());
+  started.set(form, { token, at: Date.now() });
+}
+
+/**
+ * The token the typing started, once: a token is good for one send.
+ * @param {HumanForm} form @returns {Promise<string | null>}
+ */
+async function startedToken(form) {
+  const early = started.get(form);
+  started.delete(form);
+  return early && Date.now() - early.at < TOKEN_FRESH_MS ? early.token : null;
 }
 
 /**
@@ -122,9 +164,9 @@ export async function humanCheck(form, host) {
   box.style.margin = "0"; // a form's own row spacing must not move while we wait
   host?.appendChild(box);
   try {
-    const token = await loadTurnstile()
+    const token = (await startedToken(form)) ?? (await loadTurnstile()
       .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form) : null))
-      .catch(() => null);
+      .catch(() => null));
     if (!box.isConnected) throw new Error("the form closed before the robot check ended");
     return token ? [{ headers: { [HEADER]: token } }] : [];
   } finally {

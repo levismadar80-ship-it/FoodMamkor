@@ -43,7 +43,7 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { tooLongRefusal } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
@@ -276,7 +276,7 @@ export default function RecommendClient() {
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} noValidate data-testid="recommend-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
             <RequiredNote className="mb-3" />
             <Input
               id="recommend-name"

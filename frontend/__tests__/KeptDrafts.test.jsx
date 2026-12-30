@@ -16,7 +16,7 @@ const { api, push } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []), robotRefusal: () => null }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck: vi.fn(async () => []), robotRefusal: () => null }));
 const session = vi.hoisted(() => ({ user: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => session, useOptionalAuth: () => session }));
 vi.mock("@/i18n/navigation", async () => {
