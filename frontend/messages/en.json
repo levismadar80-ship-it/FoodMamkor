@@ -2166,6 +2166,7 @@
       "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or <vacation>take a break</vacation>, so your shop shows when you're closed.",
       "publish_cta": "Post the update",
       "published": "The update is posted",
+      "share_line": "You can also send it to your group.",
       "list_heading": "Live updates",
       "load_error": "We couldn't load your updates.",
       "loading": "Loading updates…",
