@@ -8,6 +8,8 @@
 # BrowserStack's video. The keys come from repo secrets and are never printed.
 # Prepared in docs/ci/iphone-real-device.yml; applied by the web editor.
 name: Real iPhone check (BrowserStack)
+# scripts/release/release.py finds the order round by this name.
+run-name: ${{ inputs.what == 'order' && 'Whole order on two real phones' || 'Real iPhone check (BrowserStack)' }}
 
 on:
   # A push of the script on the MEH-4167 branch runs it before the file is on
@@ -29,6 +31,11 @@ on:
         description: "iOS version"
         default: "26"
         required: true
+      what:
+        description: "swipe: Back on the site above. order: a whole order on an iPhone and an Android, on a site of the run"
+        type: choice
+        options: [swipe, order]
+        default: swipe
 
 permissions:
   contents: read
@@ -39,6 +46,7 @@ concurrency:
 
 jobs:
   real-iphone:
+    if: ${{ inputs.what != 'order' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -64,4 +72,170 @@ jobs:
         with:
           name: real-iphone-check
           path: bs-out/
+          retention-days: 14
+
+  # MEH-4467: one whole order on a real iPhone and a real Android, on a site and
+  # a database of this run only. The live site has no business to order from
+  # without a real order, and staging needs a secret BrowserStack must not hold.
+  whole-order:
+    if: ${{ inputs.what == 'order' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BrowserStack keeps what is typed on its phones, so no password of ours
+      # is used: these live as long as this run's own database.
+      - name: Make passwords and a signing key for this run
+        id: key
+        run: |
+          for who in OWNER CONSUMER ADMIN; do
+            word="Aa1-$(openssl rand -hex 12)"
+            echo "::add-mask::$word"
+            echo "DEMO_${who}_PASSWORD=$word" >> "$GITHUB_ENV"
+          done
+          key="e2e-$(openssl rand -hex 24)"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Start local backend (background)
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          BACKEND_LOG: /tmp/backend.log
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts && npm run postinstall
+        working-directory: frontend
+
+      - name: Wait for local backend
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (${i}s)"
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Start Next.js server (background)
+        run: nohup npm run start > /tmp/next-start.log 2>&1 &
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Wait for localhost readiness
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)
+            if [ "$code" = "200" ]; then echo "server ready after ${i} attempt(s)"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::next start did not serve 200 within ~90s."
+          tail -50 /tmp/next-start.log
+          exit 1
+
+      # The sign-in cookies are Secure, and Safari drops those over plain http.
+      - name: Serve the site over https, and over http for the iPhone
+        run: |
+          nohup node frontend/e2e/tls-proxy.mjs > /tmp/tls.log 2>&1 &
+          curl -sk --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null -w '%{http_code}\n' https://localhost:3443/
+          nohup node scripts/phones/plain_proxy.mjs > /tmp/plain.log 2>&1 &
+          curl -s --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null -w '%{http_code}\n' http://localhost:3080/
+
+      - name: Let the phones reach this machine
+        env:
+          KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          curl -sSfLo "$RUNNER_TEMP/local.zip" https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
+          unzip -q "$RUNNER_TEMP/local.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/BrowserStackLocal" --key "$KEY" --local-identifier "$GITHUB_RUN_ID" --daemon start
+
+      - name: Walk the order on both phones
+        timeout-minutes: 25
+        env:
+          BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          export HUB="https://$BS_USER:$BS_KEY@hub-cloud.browserstack.com/wd/hub"
+          options() { printf '"deviceName":"%s","osVersion":"%s","realMobile":"true","local":"true","localIdentifier":"%s","video":"false","projectName":"whole order","sessionName":"%s"' "$1" "$2" "$GITHUB_RUN_ID" "$1"; }
+          BASE=http://bs-local.com:3080 OUT=phones-out/iphone PHONE_NUMBER=0500000091 \
+            CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"bstack:options\":{$(options "iPhone 17" 26),\"appiumVersion\":\"2.6.0\"}}" \
+            node scripts/phones/order_round.mjs > iphone.log 2>&1 & iphone=$!
+          BASE=https://localhost:3443 OUT=phones-out/android PHONE_NUMBER=0500000092 \
+            CAPS="{\"browserName\":\"chrome\",\"acceptInsecureCerts\":true,\"bstack:options\":{$(options "Samsung Galaxy S25" 15.0)}}" \
+            node scripts/phones/order_round.mjs > android.log 2>&1 & android=$!
+          code=0; wait $iphone || code=1; wait $android || code=1
+          echo "— iPhone"; cat iphone.log; echo "— Android"; cat android.log
+          exit $code
+
+      # A cloud session can read a job's log and not its artifacts.
+      - name: Print the pictures, small
+        if: always()
+        working-directory: frontend # sharp comes with Next
+        run: node ../scripts/phones/print-pictures.mjs ../phones-out
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: whole-order-on-phones
+          path: phones-out/
           retention-days: 14
