@@ -319,7 +319,7 @@ describe("MEH-4138 upgrade banner: registering leaves the team", () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     const line = await screen.findByText(/upgrade_banner\.attached_to_account/);
     const { container } = render(<UserCircle />);
-    expect(line.closest("div").querySelector("svg").innerHTML).toBe(container.querySelector("svg").innerHTML);
+    expect(line.closest("div:has(> svg)").querySelector("svg").innerHTML).toBe(container.querySelector("svg").innerHTML);
   });
 });
 
