@@ -16,7 +16,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), i
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/my-orders" }));
 const authRef = { current: null };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => authRef.current }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => authRef.current, useOptionalAuth: () => authRef.current }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
