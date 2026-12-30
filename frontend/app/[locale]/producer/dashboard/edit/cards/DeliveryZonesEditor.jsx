@@ -254,7 +254,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
           </li>
         ))}
       </ul>
-      <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} onUndo={removed.putBack} />
+      <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} row={removed.gone} onUndo={removed.putBack} />
       <Button
         size="sm"
         variant="outlined"
