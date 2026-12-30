@@ -47,6 +47,7 @@ import { useFold } from "@/lib/fold-limit";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
+import RatingDistribution from "@/components/ui/RatingDistribution";
 
 /** The login return path: this page, at its reviews. */
 const readLoginNext = () => `${window.location.pathname}${window.location.search}#reviews`;
@@ -182,42 +183,6 @@ export function shiftRatingCounts(counts, fromStars, toStars) {
   if (fromStars >= 1 && fromStars <= 5) bump(fromStars, -1);
   if (toStars >= 1 && toStars <= 5) bump(toStars, 1);
   return next;
-}
-
-function RatingDistribution({ counts, total, t }) {
-  // MEH-4452: null = the counts are still on their way; the rows hold their
-  // place unseen (the same five rows, so the same height).
-  const pending = counts === null;
-  return (
-    <ul
-      className={`flex-1 min-w-0 max-w-xs space-y-1${pending ? " invisible" : ""}`}
-      aria-hidden={pending || undefined}
-      data-testid="rating-distribution"
-    >
-      {[5, 4, 3, 2, 1].map((n) => {
-        const c = pending ? 0 : Number(counts[String(n)]) || 0;
-        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
-        return (
-          <li
-            key={n}
-            data-star={n}
-            className="flex items-center gap-2 text-xs text-fg-muted"
-            aria-label={`${t("star_aria", { value: n })} · ${t("summary_count", { count: c })}`}
-          >
-            <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
-            <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-              <span
-                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
-                data-testid={`rating-bar-fill-${n}`}
-                style={{ width: `${pct}%` }}
-              />
-            </span>
-            <span className="w-5 text-end tabular-nums" aria-hidden="true" data-testid="rating-bar-count">{c}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
 }
 
 /**
@@ -766,7 +731,7 @@ export default function ReviewsSection({
             />
             <p className="text-fg-muted text-sm">{t("summary_count", { count: total })}</p>
           </div>
-          {showDistribution && <RatingDistribution counts={ratingCounts} total={total} t={t} />}
+          {showDistribution && <RatingDistribution counts={ratingCounts} total={total} rowLabel={(n, c) => `${t("star_aria", { value: n })} · ${t("summary_count", { count: c })}`} />}
         </div>
       )}
 

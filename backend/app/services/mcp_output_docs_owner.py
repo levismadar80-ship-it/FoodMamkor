@@ -624,6 +624,11 @@ OUTPUT_DOCS.update(
         "list_my_rescue_bags": {
             "rescue_bags": "Her bags for today and tomorrow.",
             **_under("rescue_bags[].", _RESCUE_BAG),
+            "bag_ratings": "How buyers rated her bags, summed. No buyer is named.",
+            "bag_ratings.count": "How many ratings.",
+            "bag_ratings.average": "Their average, 1 to 5; missing when there are none.",
+            "bag_ratings.counts": "How many ratings gave each number of stars.",
+            "bag_ratings.contents": "How many buyers ticked each kind of food as in the bag.",
             "dashboard_url": "Where she manages her rescue bags herself.",
         },
         "create_rescue_bag": {

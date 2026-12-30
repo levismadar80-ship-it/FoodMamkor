@@ -17,8 +17,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import { detailToMessage, isUnverifiedEmailError, settleFailedLoad } from "@/lib/errors";
+import { detailToMessage, settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -28,7 +27,7 @@ import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpots
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
-import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
+import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses-business";
 import { SkeletonDetail } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -37,7 +36,6 @@ import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import InlineMessage from "@/components/ui/InlineMessage";
 import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
@@ -59,6 +57,7 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
+import GroupBuyJoinError, { joinErrorKind } from "@/components/group-buy/GroupBuyJoinError";
 import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
 import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
@@ -220,7 +219,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
-  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900: joining needs a verified email
+  const [errorKind, setErrorKind] = useState(/** @type {import("@/components/group-buy/GroupBuyJoinError").JoinErrorKind} */ (null));
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
@@ -356,7 +355,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
       // renders as a React child (React #31). Falls back to generic Hebrew copy.
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
-      setVerifyFirst(isUnverifiedEmailError(err));
+      setErrorKind(joinErrorKind(err));
       // MEH-3679: a join sent right after sign-in ran on the guest's copy of
       // the group (e.g. she had already joined); show the real state.
       load();
@@ -584,7 +583,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
+            <GroupBuyJoinError text={error} kind={errorKind} />
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}

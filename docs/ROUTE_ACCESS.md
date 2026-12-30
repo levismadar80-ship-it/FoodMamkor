@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-615 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
+616 routes. admin: 178 · verified business owner: 22 · business owner: 129 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -505,6 +505,7 @@
 | PUT | `/producers/me/rescue/offers/{offer_id}/donated` | business owner | 60 per 1 minute |
 | GET | `/producers/me/rescue/orders` | signed in | 120 per 1 minute |
 | GET | `/producers/me/rescue/pilot-locations` | business owner | 60 per 1 minute |
+| GET | `/producers/me/rescue/ratings` | business owner | 60 per 1 minute |
 | GET | `/producers/me/rescue/schedules` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/rescue/schedules/skip-range` | business owner | 30 per 1 minute |
 | GET | `/producers/me/rescue/typical-items` | business owner | 60 per 1 minute |

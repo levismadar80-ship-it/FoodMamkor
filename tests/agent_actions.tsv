@@ -95,6 +95,7 @@ GET /producers/me/push-subscription	owner	no: registers her phone or browser for
 GET /producers/me/recipes	owner	tool: list_my_recipes
 GET /producers/me/recipes/{recipe_id}	owner	tool: list_my_recipes
 GET /producers/me/rescue/history	owner	todo: past surprise bags
+GET /producers/me/rescue/ratings	owner	tool: list_my_rescue_bags
 GET /producers/me/rescue/offers	owner	tool: list_my_rescue_bags
 GET /producers/me/rescue/orders	owner	no: names of who reserved stay in the dashboard (decided in list_my_rescue_bags, which gives the counts)
 GET /producers/me/rescue/pilot-locations	owner	todo: places where surprise bags are open

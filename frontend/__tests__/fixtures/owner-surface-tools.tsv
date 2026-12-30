@@ -204,6 +204,7 @@ GET /producers/me/recipes/{recipe_id}	recipes
 PATCH /producers/me/recipes/{recipe_id}	recipes
 POST /producers/me/request-review	none: account or page state, not a tool: sends the page for approval
 GET /producers/me/rescue/history	rescue_bags
+GET /producers/me/rescue/ratings	rescue_bags
 DELETE /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
 DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	rescue_schedule

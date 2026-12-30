@@ -111,7 +111,11 @@ def _route_fields(dependant) -> set[str]:
         if "UploadFile" in str(ann):
             out.add(FILE_FIELD)
             continue
-        if not _models_in(ann) and _holds_free_str(ann) and bp.name not in cc.NOT_CONTENT_FIELDS:
+        if (
+            not _models_in(ann)
+            and _holds_free_str(ann)
+            and bp.name not in cc.NOT_CONTENT_FIELDS
+        ):
             out.add(bp.name)
         for m in _models_in(ann):
             out |= text_fields(m)
@@ -254,3 +258,40 @@ def test_every_declaration_says_why():
     for key, d in _entries():
         assert d.check in cc.CHECKS, f"{key}: unknown check {d.check!r}"
         assert len(d.why.strip()) >= 10, f"{key}: say why in a sentence"
+
+
+def seen_problems(entries, seen_at, root=ROOT) -> list[str]:
+    """Every `private` field whose reader is missing or no longer there."""
+    out = []
+    for key, declared in entries:
+        if declared.check != "private":
+            continue
+        for field in sorted(declared.fields):
+            place = seen_at.get(key, {}).get(field, "")
+            path, _, words = place.partition("::")
+            if place.startswith("none: ") and len(place) > len("none: ") + 10:
+                continue
+            if not words or not (root / path).is_file():
+                out.append(f"{key} {field}: no reader")
+            elif words not in (root / path).read_text(encoding="utf-8"):
+                out.append(f"{key} {field}: {words!r} is not in {path}")
+    return out
+
+
+def test_control_a_field_nobody_reads_is_found():
+    entry = [("POST /x", cc.d("private", "stars", "kept for the pilot numbers"))]
+    here = "tests/test_meh4242_content_checks.py"
+    assert seen_problems(entry, {}) == ["POST /x stars: no reader"]
+    assert seen_problems(entry, {"POST /x": {"stars": "gone.jsx::stars"}})
+    assert seen_problems(entry, {"POST /x": {"stars": f"{here}::" + "no" + "Such"}})
+    assert seen_problems(entry, {"POST /x": {"stars": f"{here}::seen_problems"}}) == []
+
+
+def test_everything_kept_private_is_read_by_someone():
+    """MEH-4467: the bag rating was kept and no screen showed it to anyone."""
+    problems = seen_problems(_entries(), cc.SEEN_AT)
+    assert problems == [], (
+        "Say in SEEN_AT (backend/app/content_checks.py) on which screen a "
+        f"person reads each of these, or do not ask for it: {problems}"
+    )
+    assert sorted(set(cc.SEEN_AT) - set(cc.ROUTES)) == []

@@ -240,6 +240,9 @@ class RescueReviewCreate(BaseModel):
     # What the form told her, so a rating promised as private never goes
     # public. Left out: a page from before the field, which promised public.
     public: bool = True
+    # The form told her that the business sees the rating, without her name
+    # (MEH-4467). Left out: a page from before that text.
+    owner_sees: bool = False
 
 
 class RescueReviewOut(BaseModel):
@@ -582,6 +585,19 @@ class RescueOwnerHistoryOut(BaseModel):
     handed: int
     no_show: int
     donated: int
+
+
+class RescueRatingsOut(BaseModel):
+    """What buyers said of this business's bags, summed (MEH-4467). Only
+    ratings whose buyer was told that the business sees them. No names, no
+    dates and no words. With one rating the sum is that rating, and a business
+    that handed over one bag can guess whose: the form says «without your
+    name», not that it cannot be guessed."""
+
+    count: int
+    average: float | None = None
+    counts: dict[str, int]
+    contents: dict[str, int]
 
 
 class RescueDonatedIn(BaseModel):

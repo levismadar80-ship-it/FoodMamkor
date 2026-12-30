@@ -1102,6 +1102,7 @@ rescue_reviews.contents_tags	ugc	a review of a surprise bag
 rescue_reviews.created_at	ugc	a review of a surprise bag
 rescue_reviews.highlight_tags	ugc	a review of a surprise bag
 rescue_reviews.id	ugc	a review of a surprise bag
+rescue_reviews.owner_sees	ugc	a review of a surprise bag
 rescue_reviews.order_id	ugc	a review of a surprise bag
 rescue_reviews.photo_url	ugc	a review of a surprise bag
 rescue_reviews.rating	ugc	a review of a surprise bag

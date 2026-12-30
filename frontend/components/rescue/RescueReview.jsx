@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
 import SHARED from "@/lib/server-constants.json";
@@ -29,7 +30,7 @@ import ToggleChips from "@/components/ui/ToggleChips";
  * History:  MEH-2648 (creation) · MEH-4467 (text and photo)
  */
 const STARS = [1, 2, 3, 4, 5];
-const CONTENT_TAGS = ["bread", "pastry", "vegetables", "dairy", "cooked", "other"];
+const CONTENT_TAGS = SHARED.rescue_content_tags;
 // The same floor as the review form of the business page.
 const MIN_WORDS = 10;
 /** @type {{ rating: number, tags: string[], comment: string, photos: string[] }} */
@@ -69,6 +70,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         rating,
         contents_tags: tags,
         public: Boolean(goesPublic), // what the note above told her
+        owner_sees: true,
         ...(comment && { comment }),
         ...(photo && { photo_url: photo }),
       });
@@ -123,7 +125,13 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       {/* Above the submit, per the canvas brief: someone with a complaint
           should find the door before they rate and leave. */}
       <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
-        {t("review.problem")}
+        {t.rich("review.problem", {
+          contact: (chunks) => (
+            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="rescue-review-contact">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
 
       {error && (

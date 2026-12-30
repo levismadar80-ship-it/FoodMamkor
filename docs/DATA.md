@@ -1362,7 +1362,8 @@ rescue_orders          (id uuid PK, offer_id uuid FK→rescue_offers CASCADE,
 rescue_reviews         (id uuid PK, order_id uuid FK→rescue_orders CASCADE UNIQUE,
                         rating (CHECK 1..5), contents_tags jsonb nullable,
                         highlight_tags jsonb nullable, photo_url nullable,
-                        comment text nullable, created_at)              -- MEH-2644; MEH-4242: `comment` written only when no producer_reviews row was written from it (she had one, or guards 1–2b refuse); otherwise it is that row's body; a comment under 10 characters stays here and the review is stars only; MEH-4467: `photo_url` the same way, and a photo that goes public must pass `review_photos.check_photos` (403, nothing written)
+                        comment text nullable, owner_sees boolean nullable,
+                        created_at)              -- MEH-4467: `owner_sees` TRUE = the buyer was told the business sees the rating, without a name; only those are summed for the owner (`GET /producers/me/rescue/ratings` 👤: count, average, per star, ticked contents). NULL = an older form, stays with us. MEH-2644; MEH-4242: `comment` written only when no producer_reviews row was written from it (she had one, or guards 1–2b refuse); otherwise it is that row's body; a comment under 10 characters stays here and the review is stars only; MEH-4467: `photo_url` the same way, and a photo that goes public must pass `review_photos.check_photos` (403, nothing written)
 rescue_typical_items   (id uuid PK, producer_id uuid FK→producers CASCADE UNIQUE,
                         items jsonb NOT NULL, allergens text[] nullable,
                         created_at, updated_at)            -- MEH-2644, MEH-2752
@@ -4416,7 +4417,7 @@ These 22 routes were served but not named in this reference; they sat in
 `scripts/checks/api-docs-baseline.txt` from the day the guard was created
 (14/11/2026). Each line below was written from the handler and its schema on
 21/11/2026. The complete route list, with who may call each route, is generated
-from the code in [release/action-map.md](./release/action-map.md).
+from the code in [ROUTE_ACCESS.md](./ROUTE_ACCESS.md).
 
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.

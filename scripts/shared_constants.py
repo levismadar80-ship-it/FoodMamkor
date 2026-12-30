@@ -184,6 +184,8 @@ def build() -> dict[str, object]:
         "max_request_photos": request_photos.MAX_REQUEST_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
+        # «מה היה בסל?» on the bag rating, form order (MEH-4467).
+        "rescue_content_tags": list(rescue.RESCUE_CONTENT_TAGS),
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),
