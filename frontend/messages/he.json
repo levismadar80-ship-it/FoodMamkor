@@ -584,6 +584,7 @@
       }
     },
     "api": {
+      "invalid_instagram": "שם המשתמש באינסטגרם לא תקין. לדוגמה: {example}",
       "writing_help_unavailable": "לא הצלחנו להציע ניסוח הפעם. אפשר לכתוב אותו ידנית.",
       "workshop_count_per_date": "בחוויה עם מועדים, כתבו ליד כל תאריך כמה נרשמו מחוץ לאתר.",
       "workshop_cancels_people": "{count, plural, one {השמירה תבטל את ההרשמה של אדם אחד למועד שהוסר. הוא יקבל מייל.} two {השמירה תבטל את ההרשמה של שני אנשים למועד שהוסר. הם יקבלו מייל.} other {השמירה תבטל את ההרשמה של # אנשים למועד שהוסר. הם יקבלו מייל.}}",
@@ -4172,7 +4173,7 @@
       "categories": {
         "name_placeholder": "שם קטגוריה",
         "slug_label": "כתובת באנגלית",
-        "slug_placeholder": "⁧כתובת באנגלית, למשל cakes-desserts⁩",
+        "slug_placeholder": "‏⁧כתובת באנגלית, למשל cakes-desserts⁩",
         "slug_invalid": "כתבו כתובת באנגלית: אותיות קטנות, מספרים ומקפים",
         "add": "+ הוסיפי",
         "empty": "אין נתונים עדיין",
@@ -14232,7 +14233,7 @@
     "name_label": "שם האפשרות",
     "name_placeholder": "למשל: גדולה",
     "price_label": "מחיר (לא חובה)",
-    "price_placeholder": "⁧למשל: 45⁩",
+    "price_placeholder": "למשל: 45",
     "in_stock": "במלאי",
     "add": "הוספת אפשרות",
     "remove": "הסרת {name}",

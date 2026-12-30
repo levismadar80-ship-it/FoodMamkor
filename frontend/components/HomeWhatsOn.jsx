@@ -566,7 +566,7 @@ function WhatsOnCard({ entry, labels, wide = false }) {
               </span>
             )}
             <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
-              {entry.title}
+              <bdi>{entry.title}</bdi>
             </span>
             {/* At the bottom of the words, so it is level across the row
                 whether a title takes one line or two. */}

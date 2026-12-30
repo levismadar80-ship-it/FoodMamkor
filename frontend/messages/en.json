@@ -586,6 +586,7 @@
       "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
+      "invalid_instagram": "This Instagram username is not valid. Example: {example}",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person for a removed date. They will get an email.} other {Saving cancels the sign-ups of # people for a removed date. They will get an email.}}",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
