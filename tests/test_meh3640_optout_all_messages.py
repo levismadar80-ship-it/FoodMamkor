@@ -64,6 +64,15 @@ def test_after_hasser_a_business_message_is_not_sent(db, graph):
     assert graph == []
 
 
+def test_a_tap_on_a_button_does_not_cancel_hasser(db, graph):
+    """The webhook stores every tap as «[button]» (MEH-4467)."""
+    _inbound(db, "הסר", minutes_ago=5)
+    _inbound(db, "[button]", minutes_ago=1)
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is False
+    _inbound(db, "אפשר להמשיך לעדכן", minutes_ago=0)
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is True
+
+
 def test_after_hasser_the_outcome_twin_reports_opted_out(db, graph):
     _inbound(db, " STOP ", minutes_ago=5)
     result = whatsapp.send_template_result(PHONE, ProducerApprovedV2(producer_name="משק"))

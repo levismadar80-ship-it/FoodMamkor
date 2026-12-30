@@ -42,7 +42,7 @@ from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQ
 from app.models.events import GroupBuy, GroupBuyWaitlist
 from app.services.delivery_waitlist import HOST_CONFIRM_TTL
 from app.services.ops_alert import report_ops_alert
-from app.services.user_phone_verify import is_optout_word
+from app.services.user_phone_verify import TAP_BODY, is_optout_word
 
 logger = logging.getLogger(__name__)
 
@@ -156,14 +156,15 @@ def _delete_or_count(
 
 
 def _purge_inbound(db: Session, cutoff: datetime) -> int:
-    """Two steps, in this order: every old message that a newer one from the
-    same phone follows, then an old message that is the phone's latest, unless
+    """Two steps, in this order: every old message that newer words from the
+    same phone follow, then an old message that is the phone's latest, unless
     it is an opt-out word. Between the steps, and after a crash between them,
     is_opted_out still answers as before."""
     newer = aliased(InboundMessage)
     followed = exists().where(
         newer.from_phone == InboundMessage.from_phone,
         newer.received_at > InboundMessage.received_at,
+        newer.body != TAP_BODY,  # is_opted_out skips it too
     )
     old = InboundMessage.received_at < cutoff
     latest = db.execute(

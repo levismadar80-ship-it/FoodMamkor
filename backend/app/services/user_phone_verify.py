@@ -66,12 +66,17 @@ def is_optout_word(body: object) -> bool:
     return str(body or "").strip().lower() in OPTOUT_KEYWORDS
 
 
+# How the webhook stores a tap on a button of one of our messages. A tap is not
+# a word from the person: it never cancels an earlier «הסר» (MEH-4467).
+TAP_BODY = "[button]"
+
+
 def is_opted_out(db: Session, canonical: str) -> bool:
     """True when the latest message from `canonical` is an opt-out word (MEH-3640:
     also read by the WhatsApp send layer before every template)."""
     latest = (
         db.query(InboundMessage)
-        .filter(InboundMessage.from_phone == canonical)
+        .filter(InboundMessage.from_phone == canonical, InboundMessage.body != TAP_BODY)
         .order_by(InboundMessage.received_at.desc())
         .first()
     )
