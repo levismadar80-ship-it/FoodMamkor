@@ -21,7 +21,7 @@
  *           did; the WhatsApp message to the owner's group, 30/12/2026).
  */
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -78,20 +78,30 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   const [imageUrl, setImageUrl] = useState("");
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(false);
+  // The id the server gave the update just published, never "the first in the list".
+  const [publishedId, setPublishedId] = useState(/** @type {string | null} */ (null));
   const [error, setError] = useState("");
   const [confirmId, setConfirmId] = useState(/** @type {string | null} */ (null));
   const [deletingId, setDeletingId] = useState(/** @type {string | null} */ (null));
 
+  // How many updates were published or deleted here. A list asked for before one
+  // of them and answered after it is old: it is asked for again, not shown.
+  const changes = useRef(0);
   const load = useCallback(() => {
-    setLoadError(false);
-    api
-      .get("/producers/me/posts")
-      .then((r) => setPosts(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setLoadError(true));
+    const read = () => {
+      const before = changes.current;
+      setLoadError(false);
+      api
+        .get("/producers/me/posts")
+        .then((r) => {
+          if (changes.current === before) setPosts(Array.isArray(r.data) ? r.data : []);
+          else read();
+        })
+        .catch(() => setLoadError(true));
+    };
+    read();
   }, []);
   // The state updates happen after the network request resolves, not during render.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- async API load updates the posts and error states on completion
   useEffect(load, [load]);
 
   // A written but unpublished update counts as an unsaved edit (the page's
@@ -105,13 +115,13 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   // MEH-4467: the alerts go out after the answer, so a count read right away is
   // the one from before them. The line leaves with the published text and is
   // read again when the next update is started.
-  const reachShown = !published || dirty;
+  const reachShown = !publishedId || dirty;
   useEffect(() => {
-    if (published) invalidateApi("/producers/me/alert-reach");
-  }, [published]);
+    if (publishedId) invalidateApi("/producers/me/alert-reach");
+  }, [publishedId]);
 
-  // The new update is the first in the list; its own share button is above it.
-  const justPublished = published ? posts?.[0] : undefined;
+  // Its share button is above the list; gone with the update if a fresh list lacks it.
+  const justPublished = publishedId ? posts?.find((p) => p.id === publishedId) : undefined;
   const full = (posts?.length ?? 0) >= MAX_LIVE_POSTS;
   const length = body.trim().length;
   const tooLong = length > POST_MAX_CHARS;
@@ -122,7 +132,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   const publish = async () => {
     if (!length || tooLong || full) return;
     setError("");
-    setPublished(false);
+    setPublishedId(null);
     setPublishing(true);
     try {
       const r = await api.post("/producers/me/posts", {
@@ -130,11 +140,13 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
         image_url: imageUrl || null,
         days,
       });
-      setPosts((list) => [r.data, ...(list || [])]);
+      changes.current += 1;
+      // A list that already has it can arrive before this answer.
+      setPosts((list) => [r.data, ...(list || []).filter((p) => p.id !== r.data.id)]);
       setBody("");
       setImageUrl("");
       setDays(DEFAULT_DAYS);
-      setPublished(true);
+      setPublishedId(r.data.id);
     } catch (error_) {
       setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("publish_error"));
     } finally {
@@ -144,10 +156,11 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
 
   const remove = async (/** @type {string} */ id) => {
     setError("");
-    setPublished(false);
+    setPublishedId(null);
     setDeletingId(id);
     try {
       await api.delete(`/producers/me/posts/${id}`);
+      changes.current += 1;
       setPosts((list) => (list || []).filter((p) => p.id !== id));
       setConfirmId(null);
     } catch (error_) {
@@ -185,7 +198,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               value={body}
               onChange={(e) => {
                 setBody(e.target.value);
-                setPublished(false);
+                setPublishedId(null);
               }}
               placeholder={t("body_placeholder")}
               data-testid="posts-body"
@@ -283,14 +296,12 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
 
       {/* Outside the full/not-full branch: the post that fills the list still
           gets its confirmation. */}
-      {published && (
+      {justPublished && (
         <div className="space-y-1">
           <InlineMessage tone="success" size="xs" data-testid="posts-published">
             {t("published")}
           </InlineMessage>
-          {justPublished && (
-            <UpdateShare body={justPublished.body} page={sharePage} takesOrders={takesOrders} place="published" />
-          )}
+          <UpdateShare body={justPublished.body} page={sharePage} takesOrders={takesOrders} place="published" />
         </div>
       )}
 
@@ -336,7 +347,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                       {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
                     </p>
                   )}
-                  {post !== justPublished && (
+                  {post.id !== justPublished?.id && (
                     <UpdateShare body={post.body} page={sharePage} takesOrders={takesOrders} place="list" describedBy={`${bodyId}-${post.id}`} />
                   )}
                 </div>
