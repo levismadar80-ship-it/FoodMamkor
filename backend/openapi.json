@@ -50158,7 +50158,7 @@
     },
     "/admin/reviews/{review_id}/clear-reply": {
       "put": {
-        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. No notification to the business in v1 (known gap).",
+        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. The business gets an email.",
         "operationId": "clear_review_reply_admin_reviews__review_id__clear_reply_put",
         "parameters": [
           {
