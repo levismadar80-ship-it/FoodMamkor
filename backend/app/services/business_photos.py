@@ -204,7 +204,7 @@ def keep_photo(contents: bytes, owner: str) -> str:
     again = key in _sources(client, pid)
     # Written again too: its date is what take_down goes by.
     put(client, bucket, key, body, {AGAIN: "1"} if again else None)
-    if not (again and _has(client, f"{pid}/{DONE}")):
+    if not (again and _is_stored(client, f"{pid}/{DONE}")):
         image_mirror._executor.submit(_render_quietly, pid, body)
     return f"{_HOST}{key}"
 
@@ -291,7 +291,7 @@ def _sources(client: Any, pid: str) -> list[str]:
     return [item["Key"] for item in listed.get("Contents", [])]
 
 
-def _has(client: Any, key: str) -> bool:
+def _is_stored(client: Any, key: str) -> bool:
     listed = client.list_objects_v2(Bucket=settings.r2_images_bucket, Prefix=key)
     return any(item["Key"] == key for item in listed.get("Contents", []))
 
