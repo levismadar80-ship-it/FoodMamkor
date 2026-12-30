@@ -20,7 +20,7 @@ const ui = (initial) => (
     <ProducerForm producerId="p-9" initial={initial} />
   </NextIntlClientProvider>
 );
-const biz = (opening_hours) => ({ name: "סנדרה", city: "פרדס חנה-כרכור", phone: "0522518862", opening_hours });
+const biz = (opening_hours) => ({ name: "סנדרה", city: "פרדס חנה-כרכור", phone: "0501234563", opening_hours });
 const save = () => fireEvent.submit(screen.getByRole("button", { name: FORM.submit_update }).closest("form"));
 const puts = () => api.put.mock.calls.filter((c) => c[0] === "/admin/producers/p-9");
 const dayToggle = (i) => within(screen.getByTestId(`location-hours-day-${i}`)).getByRole("checkbox");

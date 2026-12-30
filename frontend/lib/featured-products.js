@@ -10,7 +10,7 @@
  * History:  MEH-3080 follow-up, 23/12/2026 (moved out of HomeFeaturedProducts,
  *           a client file the server page cannot call).
  */
-import { FeaturedBusinessSchema } from "@/lib/api-responses";
+import { FeaturedBusinessSchema } from "@/lib/api-responses-business";
 import { orderProducts } from "@/lib/product-display-order";
 
 const FEATURED_PRODUCTS_MAX = 3;

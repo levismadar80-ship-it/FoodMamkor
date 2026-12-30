@@ -14,7 +14,7 @@ def test_unfavorite_deletes_alert_row_and_no_alert_fires(client, db, monkeypatch
     push_calls: list = []
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
-        lambda sub, **kw: push_calls.append(sub),
+        lambda sub, **kw: push_calls.append(sub) or "sent",
     )
     monkeypatch.setattr(
         "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True

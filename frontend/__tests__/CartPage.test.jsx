@@ -19,6 +19,7 @@ vi.mock("@/i18n/navigation", async () => {
   return {
     Link: ({ prefetch: _p, ...rest }) => <NextLink prefetch={false} {...rest} />,
     useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => "/",
   };
 });
 

@@ -191,7 +191,9 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     # MEH-4224 made the delete keep a business's images; the ones that lost
     # the merge (parked on her row by policy) are copies the page no longer
     # shows, so the merge frees them itself, after the commit.
-    losing_images = [target.logo_url, *(target.images or [])]
+    losing_images = [
+        str(url) for url in [target.logo_url, *(target.images or [])] if url
+    ]
     # Commits the merge together with the delete (one transaction).
     admin_delete_producer(body.target_producer_id, background_tasks, user, db)
     from app.cloudinary_utils import destroy_image

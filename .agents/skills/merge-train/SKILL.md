@@ -22,6 +22,24 @@ failures that no one PR had alone.
 3. Which releases and holds are open? `do-not-merge` is Sapir's to clear, and
    staging → main waits for her word.
 
+## What holds the queue: look before Sapir asks
+On 30/12/2026 Sapir asked three times what holds the PRs, and each answer was there to
+be read hours before. So at the start, and at every wait, read these three and fix the
+cause, not the case:
+
+1. **One file in many `CONFLICT PAIR` lines.** Do not settle it pair by pair: ask why
+   every PR changes it. A generated report built from the whole code should not be
+   committed at all (`action-map.md`: 17 of 28 pairs). That fix goes in first.
+2. **Checks that wait for a machine.** Count the runs: `gh api
+   "repos/<owner>/<repo>/actions/runs?status=queued&per_page=1" --jq .total_count`, and
+   `in_progress`. Many waiting: ask the threads to push once, at the end, and hold
+   what is not next in the order. An update of ten branches at once makes it worse.
+3. **A PR that starts its checks over.** Write the whole body, the `Visual review
+   answer` lines and the labels before it is marked ready. A later edit replaces a run
+   that still waits, and the PR goes to the end of the line.
+
+A new kind of delay gets its line here on the day it is found.
+
 ## 1. One snapshot, every PR in one bucket
 `gh api "repos/<owner>/<repo>/pulls?state=open&per_page=100&page=N"`, until a page
 is empty (page 2 was missed once). Then each PR goes into exactly one bucket
@@ -38,6 +56,27 @@ is empty (page 2 was missed once). Then each PR goes into exactly one bucket
 | nothing left in it: `scripts/pr/landed-check.py` plus the full original scope found in staging | close, with that evidence (rule 26). Never close unfinished work |
 
 Land the clean ones before starting on red or conflicting ones.
+
+## The order: settled before any label
+Sapir, 30/12/2026: always put PRs in the right order. The queue takes them by the
+hour of the label, so the order is made by who gets the label when. `next-prs.py`
+prints `MIGRATION CLASH` and `CONFLICT PAIR` lines; none may be left between two
+labelled PRs.
+
+1. What fixes a red staging, then security and anything with a date.
+2. A PR that others stand on, before them.
+3. Migrations one at a time, in one written chain: «A → B → C». The next gets its
+   label only after the last one is on staging, with `down_revision` set to it. Two on
+   one parent are each green alone, and failed a batch of ten on 30/12.
+4. Of two that conflict: first the one others wait for, then the one with fewer
+   checks left, then the smaller. The other loses its label until that lands, then
+   merges staging once. Three or more in one knot: step 3 below.
+5. The rest, by age.
+
+Write the chain and the held PRs in the `send_later` text, and tell each thread its
+place and what it waits for. A thread with a new migration asks for a place first.
+While PRs wait, a thread pushes once, when finished: each push stands in the same
+line for machines as the batch (30/12: a batch waited 35 minutes for one).
 
 ## 2. Clean PRs: straight to the queue
 - The `merge-queue` label, last, after the evidence of rule 38. Dated and security
@@ -60,7 +99,7 @@ More than that: two branches, one after the other.
   after joining 50 PRs takes hours to trace to its owner.
 - Alembic: one chain, one head. Never edit a revision that already ran on staging.
 - Generated files are regenerated, not merged by hand: openapi, the API schemas,
-  `docs/DB_SCHEMA.md`, `docs/CI_CATALOG.md`, `action-map.md`, shared constants, skill hashes.
+  `docs/DB_SCHEMA.md`, `docs/CI_CATALOG.md`, shared constants, skill hashes.
 - Open the PR at once, as a stacked PR without `merge-queue` when it waits for
   another train: its checks then run in the meantime.
 

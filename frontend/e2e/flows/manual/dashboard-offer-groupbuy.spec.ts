@@ -90,6 +90,7 @@ async function stubEdit(page: Page, opts: { profile?: Record<string, unknown>; w
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
   // The child cards each read their own endpoint; unstubbed they 401 and bounce the tab to /login.
+  await page.route("**/producers/me/alert-reach", (r) => json(r, 200, { new_product: 0, new_post: 0, new_post_now: 0 }));
   await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
   await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["products", "locations", "name-change-requests", "kashrut-requests", "group-buys"]) {
