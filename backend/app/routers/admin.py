@@ -362,7 +362,9 @@ def admin_delete_producer(
     indexnow.schedule(background_tasks, removed_urls)  # MEH-2852
 
     # MEH-4224: the business's own images (gallery, products, story card,
-    # logo) are KEPT in Cloudinary. The rows come back from the daily R2
+    # logo) are KEPT here: at Cloudinary for good, new ones in our own bucket
+    # until the nightly clean-up (30 unused days, then 30 more under deleted/,
+    # MEH-4225), longer than the backups live. The rows come back from the daily R2
     # backup; the images have no backup, so destroying them made a mistaken
     # delete unrecoverable. The cost is a few orphans per (rare) delete.
     # The owner photo is personal data, not business content, and still goes.
