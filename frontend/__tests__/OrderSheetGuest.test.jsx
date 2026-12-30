@@ -27,6 +27,7 @@ const show = (Wrap = ({ children }) => children) =>
     </NextIntlClientProvider>,
   );
 const Manual = ({ children }) => <PreviewModeProvider ownerOrderMenu manualOrder>{children}</PreviewModeProvider>;
+const Practice = ({ children }) => <PreviewModeProvider ownerOrderMenu practiceOrder>{children}</PreviewModeProvider>;
 const line = () => screen.queryByTestId("order-sheet-guest");
 
 beforeEach(() => {
@@ -52,9 +53,9 @@ describe("a guest is told that no account is needed", () => {
     show(Manual);
     expect(line()).not.toBeInTheDocument();
   });
-  it("the owner's preview, signed in as she is: the line, as a visitor sees it", () => {
+  it.each([["preview", PreviewModeProvider], ["practice order", Practice]])("the owner's %s, signed in as she is: the line, as a visitor sees it", (_name, Wrap) => {
     auth.value = { user: { id: "u1", name: "דנה" }, loading: false };
-    show(PreviewModeProvider);
+    show(Wrap);
     expect(line()).toBeInTheDocument();
   });
   it("a phone does not correct the town, the street or the name", () => {

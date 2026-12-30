@@ -552,8 +552,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
         {/* MEH-4467 (Baymard): said once it is known that she is not signed in, never before.
-            The owner's preview shows what a visitor gets, so it is there too. */}
-        {!manual && (inert || (!signedIn && auth?.loading === false)) && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
+            The owner's preview and practice order show what a visitor gets, so it is there too. */}
+        {!manual && (inert || practice || (!signedIn && auth?.loading === false)) && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
@@ -708,7 +708,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {/* MEH-4467: the terms she orders under; who gives the receipt is behind «פרטי המוכר». */}
       {!manual && (
         <p data-testid="order-sheet-site-terms">
-          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="tap-area text-primary underline">{chunks}</Link> })}
         </p>
       )}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
