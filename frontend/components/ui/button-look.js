@@ -15,8 +15,12 @@ const VARIANT_CLASSES = {
   // comes out grey and reads as a disabled button.
   contact:
     "bg-[color-mix(in_srgb,theme(colors.green-300)_35%,white)] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,white)] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,white)] text-primary-dark border border-transparent",
+  // Beige with no drawn edge (Sapir 29/12/2026: the green outline crowded the
+  // page). The name stays: every caller and guard uses it. `.quiet-fill`
+  // (app/globals.css) picks the fill by the ground, so it never sinks into a
+  // beige box or the night page.
   outlined:
-    "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
+    "quiet-fill text-text border border-transparent",
   ghost:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-text border border-transparent",
   text:

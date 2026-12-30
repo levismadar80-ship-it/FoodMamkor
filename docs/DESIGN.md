@@ -12,6 +12,7 @@ colors:
   primary-dark: "#2E4A2E"
   background: "#FBF8F2"
   background-alt: "#EDE4D2"
+  button-quiet: "#DBCEB4"
   surface: "#FFFFFF"
   text: "#1C1A17"
   muted: "#545048"
@@ -64,6 +65,7 @@ colorsDark:
   primary: "#337259"
   background: "#1A1815"
   background-alt: "#221F1B"
+  button-quiet: "#3D3831"
   surface: "#26231F"
   text: "#3A352E"
   muted: "#BCB6AA"
@@ -272,6 +274,9 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   prohibition on darker/lighter background tokens applies to component *states*
   (selected/loading/vacation), which still use opacity on cream. Both tones keep
   AA: `text`/`fg-muted` pass ≥ 4.5:1 on `background-alt` as well as `background`.
+- **Button-quiet (`#DBCEB4`):** The fill of the quiet button, and only of it
+  (`.quiet-fill`, «The quiet button» below). A step deeper than `background-alt`,
+  so the button shows on cream (1.48:1; `background-alt` gave 1.19:1).
 - **Surface (`#FFFFFF`):** Pure white, allowed **only** for content that sits
   on top of the cream page — cards, modals, inputs. Never the page itself.
 - **Text (`#1C1A17`):** Warm near-black for body copy and headings. Not
@@ -1018,6 +1023,16 @@ primary, destructive or outlined action is `components/ui/Button.jsx`
 hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 `className`. `ButtonPrimitiveGuard.test.js` ratchets the hand-styled remainder.
 
+**The quiet button is beige, with no edge (Sapir 29/12/2026).** `variant="outlined"`
+keeps its name and lost its green outline: a beige fill, dark words (11:1), beside
+the one filled green button. The fill is the token `button-quiet`, deeper than the beige
+of a box: at 1.19:1 on cream the first shade looked faded (Sapir 30/12/2026). The class `.quiet-fill` (`globals.css`) takes the fill
+from the ground: beige on white and cream, white on a `background-alt` box, and at
+night one lighter tone on every ground, because beige sinks into the night
+page. A pill that cannot take `buttonLook()` wears `quiet-fill text-text border
+border-transparent`. The red `dangerOutlined`, the round contact icons, `ShowMore`
+and the sign-in buttons keep their own look. Guard: `ButtonQuietFill.test.js`.
+
 **Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
 that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
 `globals.css`); under reduced motion it does not. While it works, the logo's
@@ -1043,9 +1058,8 @@ chevron at the logical end (`.select-caret`, one drawing per theme) in place of
 the browser's, which differs between iPhone, Android and desktop.
 
 **Every action is a pill, on every element (MEH-3058, 13/11/2026).** A `<Link>` or
-`<a>` that looks like an action (green fill + white text, or green outline + green
-text) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions
-next to a primary one (copy link, email) are outlined pills, not cards.
+`<a>` that looks like an action (green fill + white text, or the quiet beige) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions
+next to a primary one (copy link, email) are quiet beige pills, not cards.
 `ActionShapeGuard.test.js` reds a new off-shape action written as a class string on `<button>`, `<Link>`
 or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the existing ones (shrink only).
 A quiet button (grey hairline or a tint around one short line) is an action too, in the
