@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from app.cloudinary_utils import UPLOADS_NAMESPACE, extract_public_id
 from app.config import settings
 from app.market import MARKET
+from app.services import business_photos  # MEH-4225
 from app.services import people_photos  # MEH-4837
 
 # Every upload lives under this namespace.
@@ -67,10 +68,14 @@ def owner_key(user_id: object) -> str:
 REPLACED_IN_PLACE = ("mehamakor/avatars/user_", "mehamakor/owner/owner_")
 
 
-def _upload_folders(user: Any) -> tuple[str, str]:
+def _upload_folders(user: Any) -> tuple[str, ...]:
     """Her folders of one-time uploads: each file has a random id of its own."""
     key = owner_key(user.id)
-    return f"mehamakor/u/{key}/", f"mehamakor/kashrut/u/{key}/"
+    return (
+        f"mehamakor/u/{key}/",
+        f"mehamakor/kashrut/u/{key}/",
+        business_photos.folder_of(key),
+    )
 
 
 def own_prefixes(user: Any) -> tuple[str, ...]:
@@ -113,6 +118,11 @@ def _mentions_people_photo(url: str) -> bool:
     return f"img.{MARKET.site_domain}" in folded and "people" in folded
 
 
+def _mentions_business_photo(url: str) -> bool:
+    folded = _folded(url)
+    return f"img.{MARKET.site_domain}" in folded and "photos" in folded
+
+
 def is_own_person_photo(user: Any, url: object, kind: str) -> bool:
     """MEH-4837: exactly a photo she uploaded, of this kind
     (people_photos.KINDS), in our R2 bucket."""
@@ -121,11 +131,24 @@ def is_own_person_photo(user: Any, url: object, kind: str) -> bool:
     return pid is not None and pid.startswith(folder)
 
 
-def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
-    if isinstance(url, str) and _mentions_people_photo(url):
+def _allowed_from_our_bucket(user: Any, url: str, kind: str | None) -> bool | None:
+    """None: the address is not in our own bucket."""
+    if _mentions_people_photo(url):
         # Only hers, and only in the field of its kind: a photo of a person
         # never moves to a gallery or a product.
         return kind is not None and is_own_person_photo(user, url, kind)
+    if _mentions_business_photo(url):  # MEH-4225
+        folder = business_photos.folder_of(owner_key(user.id))
+        pid = business_photos.business_photo_id(url)
+        return kind is None and pid is not None and pid.startswith(folder)
+    return None
+
+
+def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
+    if isinstance(url, str):
+        ours = _allowed_from_our_bucket(user, url, kind)
+        if ours is not None:
+            return ours
     if not isinstance(url, str) or not _mentions_cloudinary(url):
         return True  # not a Cloudinary asset: today's behaviour
     match = _CANONICAL.match(url)
@@ -160,6 +183,11 @@ def strict_upload_pid(url: object) -> str | None:
     """
     if not isinstance(url, str):
         return None
+    ours = business_photos.business_photo_id(
+        url
+    )  # MEH-4225: our bucket, one exact shape
+    if ours is not None:
+        return ours
     match = _CANONICAL.match(url)
     if match is None:
         return None
@@ -191,6 +219,14 @@ def is_own_upload(user: Any, url: object) -> bool:
     """
     pid = strict_upload_pid(url)
     return pid is not None and pid.startswith(_upload_folders(user))
+
+
+def assert_own_certificate(user: Any, url: str) -> None:
+    """A certificate is evidence and stays off the public path (MEH-3247), so a
+    photo uploaded for the page does not count as one."""
+    if business_photos.photo_shown_by(url) is not None:
+        raise _not_hers()
+    assert_own_upload(user, url)
 
 
 def assert_own_upload(user: Any, new: object, old: object = None) -> None:

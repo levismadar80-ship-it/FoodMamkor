@@ -266,7 +266,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         setErrorMsg(uploadMsg);
         return;
       }
-      const next = [...images, ...uploaded];
+      // The same file gets the same address back (MEH-4225): shown once.
+      const next = [...images, ...uploaded.filter((u, i) => !images.includes(u) && uploaded.indexOf(u) === i)];
       // MEH-2911: the note told her to add a photo first; she has.
       setLastPhotoBlocked(false);
       setImages(next);

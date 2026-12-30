@@ -10,7 +10,8 @@
 // were updated in place — they encoded the uncapped default that caused
 // the suspension, not a behaviour worth preserving.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary, previewPhotoUrl } from "@/lib/cloudinary";
+import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, isStoredPhoto, optimizeCloudinary, previewPhotoUrl } from "@/lib/cloudinary";
+import { ogImage } from "@/lib/seo";
 
 const BASE = "https://res.cloudinary.com/demo/image/upload/v1/foo.jpg";
 const CAPPED =
@@ -258,5 +259,38 @@ describe("photos of people (MEH-4837)", () => {
   it("a profile photo and an already small address stay as they are", () => {
     expect(optimizeCloudinary(avatar, { width: 68 })).toBe(avatar);
     expect(optimizeCloudinary(`${review}-320.jpg`, { width: 128 })).toBe(`${review}-320.jpg`);
+  });
+});
+
+// MEH-4225: a new photo of a business is in our own bucket, its sizes beside it.
+describe("new photos of businesses (MEH-4225)", () => {
+  const PHOTO = "https://img.mehamakor.co.il/photos/0123456789abcdef0123/0123456789abcdef0123456789abcdef";
+
+  it("each shape and width is one of the sizes written beside the photo", () => {
+    expect(optimizeCloudinary(`${PHOTO}.jpg`, { width: 640, aspectRatio: "4:3" })).toBe(`${PHOTO}/4x3-w640.webp`);
+    expect(optimizeCloudinary(`${PHOTO}.png`, { width: 100, aspectRatio: "1:1" })).toBe(`${PHOTO}/1x1-w320.webp`);
+    expect(optimizeCloudinary(`${PHOTO}.jpg`)).toBe(`${PHOTO}/o-w1200.webp`);
+    expect(optimizeCloudinary(`${PHOTO}.jpg`, { width: 1920, aspectRatio: "4:3" })).toBe(`${PHOTO}/4x3-w1200.webp`);
+    expect(optimizeCloudinary(`${PHOTO.replace("/photos/", "/photos/test/")}.jpg`, { width: 320 })).toBe(
+      `${PHOTO.replace("/photos/", "/photos/test/")}/o-w320.webp`
+    );
+  });
+
+  it("a link shared on WhatsApp shows its wide JPEG", () => {
+    expect(ogImage(`${PHOTO}.jpg`)).toBe(`${PHOTO}/og.jpg`);
+  });
+
+  it("counts as a photo we store; an address that only looks like it does not", () => {
+    expect(isStoredPhoto(`${PHOTO}.jpg`)).toBe(true);
+    expect(isStoredPhoto(BASE)).toBe(true);
+    for (const other of [
+      `${PHOTO}.jpg?x=1`,
+      `${PHOTO}.html`,
+      `https://evil.example/${PHOTO}.jpg`,
+      PHOTO.replace("mehamakor.co.il", "mehamakor.co.il.evil.example") + ".jpg",
+      null,
+    ]) {
+      expect(isStoredPhoto(other)).toBe(false);
+    }
   });
 });
