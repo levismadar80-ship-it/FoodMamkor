@@ -106,7 +106,7 @@ def build_email(m: ReviewReportMail) -> tuple[str, str, str]:
         f"לטיפול: {m.admin_url}"
     )
 
-    def p(content: str, size: int = 15, color: str = TEXT) -> str:
+    def p(content: str, size: int = 16, color: str = TEXT) -> str:
         return (
             f'<p style="color:{color};font-size:{size}px;line-height:1.7;'
             f'margin:0 0 8px;">{content}</p>'

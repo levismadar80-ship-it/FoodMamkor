@@ -4,6 +4,7 @@ onto email_layout.frame(): an empty body cell, a footer line, a note row.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from app.services.email_layout import button, frame, note_row
@@ -133,7 +134,6 @@ def test_running_text_is_16px_in_every_email() -> None:
     """MEH-4069 (Sapir 30/12/2026): 16 is the size phones read without zoom.
     Small print (11 to 14) and headings keep theirs."""
     app = Path(__file__).resolve().parents[1] / "backend/app"
-    small = [
-        p.name for p in app.rglob("*.py") if "font-size:15px" in p.read_text("utf-8")
-    ]
+    fifteen = re.compile(r"font-size:15px|size: int = 15\b")  # typed, or a default
+    small = [p.name for p in app.rglob("*.py") if fifteen.search(p.read_text("utf-8"))]
     assert small == []

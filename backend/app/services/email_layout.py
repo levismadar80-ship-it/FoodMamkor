@@ -96,13 +96,14 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
     Hour ranges are kept in reading order here, for every email (MEH-4467).
     A document name, a heading and a second dir/lang are for screen readers and
-    for mail apps that drop <html> and <body> (MEH-4069).
+    for mail apps that drop the outer tags (MEH-4069).
     A `lang` read from the left turns the whole document (_left_to_right).
     """
     heading, rows_html, button_html, footer_html = (
         keep_prices(html_ranges_ltr(part))
         for part in (heading, rows_html, button_html, footer_html)
     )
+    name = text_ranges_ltr(TAG.sub("", heading)).strip()
     # Nothing under the text (no button): it keeps its distance from the card's edge.
     below = 6 if button_html else 22
     body_row = (
@@ -114,7 +115,7 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     page = f"""\
 <!DOCTYPE html>
 <html dir="rtl" lang="{lang}">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>{TAG.sub("", heading).strip()}</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>{name}</title></head>
 <body style="margin:0;padding:0;background:{PAGE_BG};direction:rtl;font-family:Arial,Helvetica,sans-serif;">
 <div dir="rtl" lang="{lang}">{_preheader_html(preheader)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
