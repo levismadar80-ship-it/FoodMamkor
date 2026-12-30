@@ -43,6 +43,8 @@ import {
   SignOut,
   Basket,
 } from "@phosphor-icons/react";
+import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
+import { useMarkedPath } from "@/lib/use-marked-path";
 import { useOrdersTab } from "@/lib/use-orders-tab";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
@@ -206,6 +208,7 @@ export default function ProducerDashboardLayout({ children }) {
   const newTools = useNewTools();
   const router = useRouter();
   const pathname = usePathname();
+  const markedPath = useMarkedPath(pathname, isOwnerDashboardRoute);
   const { user, loading: authLoading, logout, authUnreachable } = useAuth();
   // MEH-3191: each screen gets its own <title> — the active tab's label.
   const locale = useLocale();
@@ -301,7 +304,6 @@ export default function ProducerDashboardLayout({ children }) {
     );
   }
 
-  const isActive = (tab) => tabIsActive(tab, pathname);
   const tabs = tabsFor(user, orders.visible);
   const isOrganizer = user.producer_kind === "organizer";
   // MEH-3723: the dot goes on the tab that holds the new tool (registry
@@ -332,12 +334,13 @@ export default function ProducerDashboardLayout({ children }) {
             horizontal scroll. sm+ keeps the original inline row. */}
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {tabs.map((tab) => {
-            const active = isActive(tab);
+            // Marked from the tap on; `aria-current` waits for the page itself.
+            const active = tabIsActive(tab, markedPath);
             return (
               <Link
                 key={tab.key}
                 href={tab.href}
-                aria-current={active ? "page" : undefined}
+                aria-current={tabIsActive(tab, pathname) ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
                 className={`${ROW_ITEM} ${
                   active

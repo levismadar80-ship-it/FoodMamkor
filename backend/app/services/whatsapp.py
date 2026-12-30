@@ -114,6 +114,10 @@ def undelivered_predicate(model: Any, now: datetime) -> Any:
 # 470 (legacy re-engagement), 131047 (re-engagement message), 131051
 # (unsupported message type inside an expired window).
 _WINDOW_EXPIRED_ERROR_CODES = frozenset({470, 131047, 131051})
+# MEH-4467: «too many messages», which Meta answers with a 400, not a 429:
+# the number's own rate (130429, 80007) or one recipient's (131056). The same
+# message goes through a minute later.
+_TOO_MANY_ERROR_CODES = frozenset({80007, 130429, 131056})
 
 
 @dataclass(frozen=True)
@@ -132,6 +136,17 @@ class WhatsAppSendResult:
     error_code: int | None = None
     error_message: str | None = None
     http_status: int | None = None
+
+    @property
+    def worth_retrying(self) -> bool:
+        """The send may pass later: Meta did not answer, broke, or said «too
+        many». Any other refusal (unknown template, bad number) stays one."""
+        status = self.http_status or 0
+        return (
+            status in (0, 429)
+            or status >= 500
+            or self.error_code in _TOO_MANY_ERROR_CODES
+        )
 
 
 def _graph_api_base() -> str:

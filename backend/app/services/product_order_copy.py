@@ -57,6 +57,8 @@ ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 # MEH-3593: the place's «הוראות איסוף», in the rescue email's words
 # (rescue_emails.py), under the address it explains.
 PICKUP_NOTE_LINE = "הוראות איסוף: {note}\n"
+# MEH-4467: the same words as the WhatsApp messages of the order.
+PICKUP_CODE_LINE = "המספר שאומרים באיסוף: {code}\n"
 GIFT_LINE = "מתנה עבור: {name}\n"  # MEH-4876
 DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
 FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"

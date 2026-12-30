@@ -64,6 +64,7 @@ ARRIVAL_NOT_OPEN = (
 
 ADDRESS_LINE = "Pickup address: {address}\n"
 PICKUP_NOTE_LINE = "Pickup instructions: {note}\n"
+PICKUP_CODE_LINE = "The number to say at pickup: {code}\n"
 GIFT_LINE = "A gift for: {name}\n"
 DELIVERY_ADDRESS_LINE = "Delivery address: {address}\n"
 FEE_LINE = "Delivery fee: " + _SUM + "{fee}\n"
