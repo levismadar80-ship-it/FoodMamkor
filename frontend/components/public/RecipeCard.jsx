@@ -91,7 +91,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
           then the business and the time, level across a row. */}
       <div className="pt-2" data-row-card-body="">
       <Heading level={3} size={3} className="line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
-        {recipe.title}
+        <bdi>{recipe.title}</bdi>
       </Heading>
       <div>
       {/* MEH-4447: on the home page the card names its business. */}

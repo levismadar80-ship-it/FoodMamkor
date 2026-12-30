@@ -617,7 +617,7 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
     const stars = screen.getByRole("img");
     expect(following(name, stars)).toBe(true);
     // the stars share the name's column, not a far-edge sibling of it
-    expect(name.parentElement).toContainElement(stars);
+    expect(name.closest("div")).toContainElement(stars);
   });
 
   it("business reply is a side rule, not a green box", async () => {

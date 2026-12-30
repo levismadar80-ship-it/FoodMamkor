@@ -401,7 +401,7 @@ export default function ProducerHeader({
         {hasImages && (
           // Two lines on the photo, then «…»; the phone's card grows.
           <PageTitle kind="card" tone="onPhoto" className="md:line-clamp-2" lang={hebrewLang(producer.name)}>
-            {producer.name}
+            <bdi>{producer.name}</bdi>
           </PageTitle>
         )}
       </div>
