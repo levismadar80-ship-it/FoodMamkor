@@ -103,3 +103,44 @@ the old ones, their originals stay in Cloudinary with no database row pointing
 at them, so a dry run lists them as orphans and `--apply` **deletes them for
 good**. Deleting those originals waits for Sapir's decision; do not run
 `--apply` before it.
+
+New photos of businesses (MEH-4225) are not in Cloudinary either, under
+`photos/`, and this script does not see them.
+
+---
+
+## Unneeded photos: what is there, and what stops them piling up (MEH-4225)
+
+Measured on 30/12/2026:
+
+- Cloudinary held 2,077 images. All of its storage is about 3% of the monthly
+  quota; what fills the quota is people viewing photos. Removing photos frees
+  almost nothing.
+- 58 of them were Cloudinary's own sample photos (`samples/`, `cld-sample*`,
+  `main-sample`). 56 were removed that day at Sapir's request, after a copy of
+  each went to the project files (`cloudinary-removed-2026-12-30/`). Two stay:
+  `samples/food/dessert` and `samples/food/spices`, which
+  `scripts/product-shots/proxy.mjs` shows. The four sample videos (125 MB) went
+  the same day, the same way.
+- 67 are exact copies of another image, 17 MB together. Most came from sending
+  the same photo again to the same business within minutes or hours. Some may be
+  in use, and which one of a pair is shown only the database knows.
+- How many no row uses is known only from the production database. The nightly
+  image job counts it (`business_photos_nightly.py`, log line
+  «old photos at Cloudinary: N, unused M», with a count per folder, then the
+  names of the unused ones). A photo in
+  a draft or on a hidden business counts as used.
+
+Sapir asked on 30/12/2026 to clear the unneeded photos. The rest waits for that
+count: remove only what no row and no code uses, copy each file out first, and
+tell Sapir what went. The moved originals of photos of people (above) are a
+separate question.
+
+A new photo cannot pile up as copies: its name is a fingerprint of the file, so
+the same file sent again by the same owner gets the photo that is there, with the
+same address (`business_photos.keep_photo`). A file that was cropped or saved
+again is a different file and is stored.
+
+New photos of businesses clean up after themselves: one that no row used for 30
+days comes off the site at night, and is gone for good 30 days later. Until then,
+copy it back from `deleted/photos/` to `photos/` in the bucket.
