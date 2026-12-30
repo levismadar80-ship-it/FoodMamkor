@@ -20901,6 +20901,341 @@
         "title": "OwnerPostOut",
         "type": "object"
       },
+      "OwnerProductCreate": {
+        "description": "The owner's own «הוספת מוצר».",
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
+          "available_weekdays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Weekdays"
+          },
+          "copy_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Of"
+          },
+          "cost_labour_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Labour Agorot"
+          },
+          "cost_materials_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Materials Agorot"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_low_carb": {
+            "default": false,
+            "title": "Is Low Carb",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
+          "packaging_stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Url"
+          },
+          "packaging_supervisor": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Supervisor"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Range"
+          },
+          "price_unit": {
+            "default": "unit",
+            "enum": [
+              "unit",
+              "kg",
+              "100g",
+              "bottle",
+              "box",
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
+            ],
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "storage_info": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Info"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OwnerProductCreate",
+        "type": "object"
+      },
       "OwnerProductOut": {
         "description": "MEH-4254: the owner's own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.",
         "properties": {
@@ -63824,7 +64159,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductCreate"
+                "$ref": "#/components/schemas/OwnerProductCreate"
               }
             }
           },

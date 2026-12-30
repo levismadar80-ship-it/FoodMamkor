@@ -1070,6 +1070,14 @@ class ProductCreate(BaseModel):
         return self
 
 
+class OwnerProductCreate(ProductCreate):
+    """The owner's own «הוספת מוצר»."""
+
+    # «שכפול»: the id of her product this one was started from. The create also
+    # takes its options, add-ons and ordering rules (services/product_copy.py).
+    copy_of: UUID | None = None
+
+
 class ProductUpdate(SeenMixin):
     name: SanitizedLabelField | None = None
     # MEH-3962: what one unit costs her, agorot (materials and packaging, and

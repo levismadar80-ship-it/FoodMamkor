@@ -11523,6 +11523,8 @@
         "suggest_undo": "Restore the previous order",
         "suggest_failed": "We couldn't suggest groups this time. You can create groups above."
       },
+      "copied_from": "Details copied from “{name}”. Before adding, update whatever is different in the new product, including ingredients and allergens.",
+      "copied_options": "The product's options and add-ons are copied too. You can change them in edit after adding.",
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
         "confirm": "Add anyway",

@@ -38,7 +38,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
-from app.schemas.catalog import OwnerProductOut
+from app.schemas.catalog import OwnerProductCreate, OwnerProductOut
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     AvailabilityStateUpdate,
@@ -57,6 +57,7 @@ from app.services.owner_products import (
     apply_product_update,
     clear_featured,
     own_pairs,
+    own_product_or_404,
     product_count,
     remove_synced_product,
     synced_from_live_source,
@@ -69,6 +70,7 @@ from app.services.packaging_stamp import (
 )
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
+from app.services.product_copy import copy_hidden_fields, copy_options
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
@@ -83,20 +85,35 @@ def create_owner_product(
         product_count(db, user.producer_id),
         "products",
     )
-    assert_own_new_images(user, data.image_url)  # MEH-3247
+    # «שכפול»: started from one of her products (services/product_copy.py).
+    copy_of = data.copy_of if isinstance(data, OwnerProductCreate) else None
+    source = (
+        own_product_or_404(db, user.producer_id, copy_of)  # type: ignore[arg-type]
+        if copy_of
+        else None
+    )
+    fields = data.model_dump(exclude={"copy_of"})
+    # The photo of the first product is already hers to show, also when the
+    # admin uploaded it.
+    assert_own_new_images(user, data.image_url, source and source.image_url)  # MEH-3247
     assert_own_upload(user, data.packaging_stamp_url)  # MEH-4254: strict, ours only
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     approved_edit.check_product(  # MEH-3261
         background_tasks,
         producer,
         None,
-        data.model_dump(),
+        fields,
         bool(producer and _test_cause(producer, user)),
     )
-    product = Product(producer_id=user.producer_id, **data.model_dump())
+    product = Product(producer_id=user.producer_id, **fields)
+    if source:
+        copy_hidden_fields(source, product, data.model_fields_set)
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
     sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
+    if source:
+        db.flush()
+        copy_options(db, source, product)
     db.commit()
     db.refresh(product)
     _queue_stamp_review(background_tasks, product, stamp_snapshot(None))

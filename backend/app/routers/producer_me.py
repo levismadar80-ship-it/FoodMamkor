@@ -35,7 +35,6 @@ from app.schemas.schemas import (
     BioGenerateIn,
     ProducerOwnerOut,
     ProducerUpdate,
-    ProductCreate,
     ProductOut,
     ProductUpdate,
 )
@@ -51,7 +50,7 @@ from app.services.customer_questions import (
 )  # MEH-4463
 from app.services.dismissed_hints import set_dismissed  # MEH-4463
 from app.services.producer_faqs import attach_faqs  # MEH-3506
-from app.schemas.catalog import OwnerProductOut  # MEH-4254
+from app.schemas.catalog import OwnerProductCreate, OwnerProductOut  # MEH-4254
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -421,7 +420,7 @@ def list_my_products(
 @limiter.limit("60/hour")
 def create_my_product(
     request: Request,
-    data: ProductCreate,
+    data: OwnerProductCreate,
     background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
