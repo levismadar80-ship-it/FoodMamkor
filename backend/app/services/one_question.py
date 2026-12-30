@@ -18,7 +18,7 @@ PLACES = {
 }
 
 
-def _line(place: str, text: str, shop: str | None) -> str:
+def _answer_line(place: str, text: str, shop: str | None) -> str:
     who = f" ({shop})" if shop else ""
     return f"{PLACES[place]}{who}: {text}"
 
@@ -26,11 +26,13 @@ def _line(place: str, text: str, shop: str | None) -> str:
 def keep_answer(db: Session, place: str, text: str, shop: str | None = None) -> None:
     """Queue one line in the caller's transaction."""
     if text:  # nothing but spaces or tags is no answer
-        admin_digest.defer_in(db, admin_digest.CHECK, _line(place, text, shop))
+        admin_digest.defer_in(db, admin_digest.CHECK, _answer_line(place, text, shop))
 
 
 def keep_reason_for_leaving(text: str | None) -> None:
     """After the account is gone: its own session, and never raises, so a lost
     answer cannot make a finished deletion look failed. No name goes in."""
     if text:
-        admin_digest.defer(admin_digest.CHECK, _line("account_deleted", text, None))
+        admin_digest.defer(
+            admin_digest.CHECK, _answer_line("account_deleted", text, None)
+        )

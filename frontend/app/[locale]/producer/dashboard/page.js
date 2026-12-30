@@ -873,9 +873,6 @@ export default function ProducerDashboardPage() {
       {openedOnBreak && availability}
       {!isApproved && !nothingToFix && setup}
 
-      {/* MEH-4467: one optional question once the shop was sent for approval. */}
-      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
-
       {/* MEH-3108: what is waiting for the owner; nothing when nothing is. */}
       <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
       <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
@@ -897,6 +894,10 @@ export default function ProducerDashboardPage() {
       )}
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval, under
+          what waits for the owner. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {numbers}
 

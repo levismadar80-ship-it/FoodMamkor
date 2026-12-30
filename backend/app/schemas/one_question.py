@@ -9,11 +9,13 @@ from app.services.sanitization import sanitize_text
 ANSWER_MAX_LENGTH = 500
 
 
-def _clean(value: str) -> str:
+def _clean_answer(value: str) -> str:
     return (sanitize_text(value, max_length=ANSWER_MAX_LENGTH) or "").strip()
 
 
-Answer = Annotated[str, Field(max_length=ANSWER_MAX_LENGTH), AfterValidator(_clean)]
+Answer = Annotated[
+    str, Field(max_length=ANSWER_MAX_LENGTH), AfterValidator(_clean_answer)
+]
 
 
 class AnswerIn(BaseModel):
