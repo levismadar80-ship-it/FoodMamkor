@@ -91,6 +91,24 @@ export default function RegisterProducerPage({ kind = "producer" }) {
   );
 }
 
+/** The account the business joins, and what a personal link filled in. */
+function AccountNotice({ user, filledIn }) {
+  const t = useTranslations();
+  return (
+    <Notice icon={UserCircle} className="mb-4" data-testid="register-account-notice">
+      <NoticeLine>{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</NoticeLine>
+      <NoticeLine>{t("auth.register.producer.upgrade_banner.attached_to_account")}</NoticeLine>
+      {/* MEH-4138: registering ends a staff membership; say so before submit. */}
+      {user.staff_of?.name && (
+        <NoticeLine className="mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
+          {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
+        </NoticeLine>
+      )}
+      {filledIn && <NoticeLine className="mt-1">{t("auth.register.producer.prefill_notice")}</NoticeLine>}
+    </Notice>
+  );
+}
+
 function RegisterProducerPageBody({ routeKind }) {
   const routeIsOrganizer = routeKind === "organizer";
   const routePath = routeIsOrganizer ? "/register/organizer" : "/register/producer";
@@ -981,9 +999,6 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-2565: below md the form sits on the page, not in a white card — the
   // card's padding plus the inner boxes cost ~60px of a 375px screen.
   // MEH-4467: the answer after sending sits on the page too, like every other one.
-  // MEH-3026 (F10): the notice is about the form; once it is sent there is no form.
-  const showPrefillNotice = prefillFilled && !submitted;
-
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className={step < STEP.CONFIRM ? "md:bg-surface md:rounded-md md:p-8" : ""}>
@@ -1007,17 +1022,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-143: which account the business joins. A personal link's notice
             joins this box, so the two never stand one under the other (MEH-4467). */}
         {isUpgrade && step < STEP.CONFIRM && (
-          <Notice icon={UserCircle} className="mb-4">
-            <NoticeLine>{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</NoticeLine>
-            <NoticeLine>{t("auth.register.producer.upgrade_banner.attached_to_account")}</NoticeLine>
-            {/* MEH-4138: registering ends a staff membership; say so before submit. */}
-            {user.staff_of?.name && (
-              <NoticeLine className="mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
-                {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
-              </NoticeLine>
-            )}
-            {showPrefillNotice && <NoticeLine className="mt-1">{t("auth.register.producer.prefill_notice")}</NoticeLine>}
-          </Notice>
+          <AccountNotice user={user} filledIn={prefillFilled} />
         )}
 
         {showDraftBanner && step < STEP.CONFIRM && (
@@ -1097,8 +1102,8 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
 
         {/* MEH-3026 (F10): the notice is about the form; once it is sent there is no form. */}
-        {showPrefillNotice && !isUpgrade && (
-          <Notice icon={Info} className="mb-4">{t("auth.register.producer.prefill_notice")}</Notice>
+        {prefillFilled && !submitted && !isUpgrade && (
+          <Notice icon={Info} className="mb-4" data-testid="register-prefill-notice">{t("auth.register.producer.prefill_notice")}</Notice>
         )}
 
         {/* MEH-297: the way into the import opener, on the first step she sees */}

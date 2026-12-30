@@ -20,6 +20,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { Heart } from "@phosphor-icons/react";
 import he from "../messages/he.json";
+import { iconPaths } from "./helpers/icon-paths";
 import api from "@/lib/api";
 import { SITE_URL } from "@/lib/env";
 import InsightsPage from "@/app/[locale]/producer/dashboard/insights/page";
@@ -89,8 +90,7 @@ describe("insights followers card, no share sheet (MEH-2884 item 9)", () => {
     mockApi(APPROVED, 12);
     renderPage();
     const card = await screen.findByTestId("insights-audience");
-    const { container } = render(<Heart />);
-    expect(card.querySelector("svg").innerHTML).toBe(container.querySelector("svg").innerHTML);
+    expect(card.innerHTML).toContain(iconPaths(Heart));
   });
 
   it("the tap copies /p/{slug} instead", async () => {
