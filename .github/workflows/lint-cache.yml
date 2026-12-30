@@ -1,14 +1,15 @@
 # ESLint results of staging, kept for PRs (MEH-4467).
 #
-# The «Frontend Knip» job of a PR lints about 4,500 files, 5 to 8 minutes
-# (measured 30/12/2026), and keeps its results in a cache that only the same PR
-# can read: GitHub shares a cache with a PR only from its base branch, and
+# Two jobs of a PR run ESLint: «Frontend Knip» (pr-checks.yml) with the ratchet's
+# rules, and «Frontend lint» (deploy.yml) with the everyday ones. Each took 4 to
+# 6 minutes on a PR's first run (measured 30/12/2026) and kept its results in a
+# cache that only the same PR can read: GitHub shares a cache with a PR only from its base branch, and
 # nothing on staging saved one. So the first run of every PR started from
 # nothing. This job lints staging after a merge and saves the results; a PR
 # then lints only the files that differ.
 #
 # It decides nothing about a PR. A merge-queue batch still lints every file
-# from scratch, with no cache (pr-checks.yml, MEH-4764).
+# from scratch, with no cache (pr-checks.yml, deploy.yml, MEH-4764).
 name: Lint results for PRs
 
 on:
@@ -17,6 +18,7 @@ on:
     paths:
       - "frontend/**"
       - "scripts/checks/eslint-ratchet*"
+      - "scripts/checks/one-owner-per-job.json"
       - ".github/workflows/lint-cache.yml"
 
 permissions:
@@ -31,7 +33,7 @@ jobs:
   lint-cache:
     name: Save ESLint results of staging
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -71,3 +73,25 @@ jobs:
         with:
           path: frontend/node_modules/.cache/eslint-ratchet
           key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
+
+      # The everyday rules, over all of frontend/. The same key and path as
+      # «Restore ESLint cache» in deploy.yml. It comes after the ratchet, whose
+      # runs without a cache delete a file named .eslintcache.
+      - name: Restore the everyday results of the last merge
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.eslintcache
+          key: eslint-all-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**', 'scripts/checks/one-owner-per-job.json') }}-${{ github.sha }}
+          restore-keys: eslint-all-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**', 'scripts/checks/one-owner-per-job.json') }}-
+
+      - name: Lint what changed, everyday rules
+        if: ${{ !cancelled() }}
+        run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
+
+      - name: Save the everyday results
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.eslintcache
+          key: eslint-all-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**', 'scripts/checks/one-owner-per-job.json') }}-${{ github.sha }}

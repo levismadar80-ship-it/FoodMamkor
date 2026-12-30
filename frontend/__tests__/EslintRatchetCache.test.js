@@ -19,11 +19,15 @@ it("refuses to keep its results under ESLint's default name", () => {
 
 it("a PR reads the results where the staging job saves them, under the same key", () => {
   const read = (name) => readFileSync(root(`.github/workflows/${name}`), "utf8");
-  const [pr, staging] = [read("pr-checks.yml"), read("lint-cache.yml")];
-  const key = "eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-";
-  const path = "path: frontend/node_modules/.cache/eslint-ratchet";
-  for (const file of [pr, staging]) {
-    expect(file).toContain(`key: ${key}`);
-    expect(file).toContain(path);
+  const staging = read("lint-cache.yml");
+  const rules = "'frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**'";
+  const jobs = [
+    ["pr-checks.yml", `eslint-\${{ hashFiles(${rules}) }}-`, "frontend/node_modules/.cache/eslint-ratchet"],
+    ["deploy.yml", `eslint-all-\${{ hashFiles(${rules}, 'scripts/checks/one-owner-per-job.json') }}-`, "frontend/.eslintcache"],
+  ];
+  for (const [name, key, path] of jobs) {
+    for (const file of [read(name), staging]) {
+      expect(file).toContain(`path: ${path}\n          key: ${key}\${{ github.sha }}`);
+    }
   }
 });

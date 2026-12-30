@@ -140,12 +140,46 @@ if [ ${#guards[@]} -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Run: every guard, unconditionally. Output is captured and echoed for failures
-# and for warnings, so a genuinely clean run stays quiet while anything that
-# has something to say shows the reason inline. See WARN SURFACING above.
+# Run: every guard, unconditionally, as many at a time as the machine has cores
+# (one by one, 136 guards took 201 s; measured 30/12/2026, MEH-4467). Each one
+# writes to files of its own, and the results are read below in the order of the
+# list, so the report is the same whichever guard ended first. Output is
+# captured and echoed for failures and for warnings, so a genuinely clean run
+# stays quiet while anything that has something to say shows the reason inline.
+# See WARN SURFACING above. GUARD_JOBS=1 runs them one by one.
 # ---------------------------------------------------------------------------
-out_file="$(mktemp)"
-trap 'rm -f "$out_file"' EXIT
+RUN_ALL_OUT="$(mktemp -d)"
+trap 'rm -rf "$RUN_ALL_OUT"' EXIT
+export RUN_ALL_OUT
+
+# Two fetches into one shallow clone at the same time fail on git's own lock,
+# and some guards go on without the history they asked for. One at a time.
+git() {
+  if [ "${1:-}" = "fetch" ] && command -v flock >/dev/null 2>&1; then
+    flock "$RUN_ALL_OUT/fetch.lock" git "$@"
+  else
+    command git "$@"
+  fi
+}
+export -f git
+
+run_guard() {
+  local name started status
+  name="$(basename "$1" .sh)"
+  # Emit the start before running so a timeout still identifies the active guard.
+  started=$SECONDS
+  printf '  START %s\n' "$name"
+  bash "$1" >"$RUN_ALL_OUT/$name.out" 2>&1
+  status=$?
+  printf '  TIME  %s  %ss\n' "$name" "$(( SECONDS - started ))"
+  # Written last: a guard with no status here did not finish, and fails below.
+  printf '%s' "$status" >"$RUN_ALL_OUT/$name.status"
+}
+export -f run_guard
+
+printf '%s\0' "${guards[@]}" |
+  xargs -0 -n 1 -P "${GUARD_JOBS:-$(nproc 2>/dev/null || echo 2)}" bash -c 'run_guard "$1"' run-guard
+echo
 
 # Whole-word, case-sensitive. Deliberately does NOT match `WARN-ONLY`, which
 # builder-model-guard prints on clean runs too — see WARN SURFACING above.
@@ -159,18 +193,14 @@ for path in "${guards[@]}"; do
   name="$(basename "$path" .sh)"
   rel="${path#"$REPO_ROOT"/}"
 
-  # Emit the start before running so a timeout still identifies the active guard.
-  guard_started=$SECONDS
-  printf '  START %s\n' "$name"
-  bash "$path" >"$out_file" 2>&1
-  status=$?
-  printf '  TIME  %s  %ss\n' "$name" "$(( SECONDS - guard_started ))"
+  out_file="$RUN_ALL_OUT/$name.out"
+  status="$(cat "$RUN_ALL_OUT/$name.status" 2>/dev/null || echo "no result")"
 
-  if [ "$status" -ne 0 ]; then
+  if [ "$status" != "0" ]; then
     failed=$(( failed + 1 ))
     summary+=("  FAIL  $name  (exit $status)")
     echo "───── FAIL: $rel (exit $status) ─────"
-    cat "$out_file"
+    cat "$out_file" 2>/dev/null
     echo "───── end $rel ─────"
     echo
   elif grep -qE "$WARN_TOKEN" "$out_file"; then

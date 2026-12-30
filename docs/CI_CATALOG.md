@@ -66,7 +66,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `changelog.yml` | Update CHANGELOG | עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31). | push → staging רק כשקבצים מסוימים השתנו | 1 | — | לא | — | כבוי ב-GitHub |
-| `lint-cache.yml` | Lint results for PRs | בודק את הקוד של staging ב-ESLint ושומר את התוצאות, כדי ש-PR יבדוק רק את הקבצים ששינה (5 עד 8 דקות פחות). | push → staging רק כשקבצים מסוימים השתנו | 1 | לא | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
+| `lint-cache.yml` | Lint results for PRs | בודק את הקוד של staging ב-ESLint ושומר את התוצאות, כדי ש-PR יבדוק רק את הקבצים ששינה (בערך 10 דקות פחות). | push → staging רק כשקבצים מסוימים השתנו | 1 | לא | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `release-check.yml` | Release check | כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה. | תזמון `37 * * * *` UTC<br>ידני | 1 | לא | לא | ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת | פעיל |
