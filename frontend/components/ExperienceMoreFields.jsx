@@ -21,6 +21,8 @@ import AllergenPicker from "@/components/AllergenPicker";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const PANEL_ID = "experience-more-fields";
 
@@ -39,6 +41,7 @@ const PANEL_ID = "experience-more-fields";
  */
 export default function ExperienceMoreFields({ included, onIncluded, allergens, onAllergens, requirements, onRequirements, minimum, onMinimum, error }) {
   const t = useTranslations("experiences.new");
+  const tProducts = useTranslations("settings.products.form");
   const filled = [included, requirements, minimum].some((v) => String(v ?? "").trim() !== "") || allergens.length > 0;
   const [userOpen, setUserOpen] = useState(filled);
   // A value that arrives later (a pasted post) opens the row; clearing it does
@@ -67,11 +70,11 @@ export default function ExperienceMoreFields({ included, onIncluded, allergens, 
             value={included}
             onChange={onIncluded}
             rows={3}
-            maxLength={1000}
+            {...serverTextLimit(SHARED.field_max.ExperienceCreate.included)}
             placeholder={t("field_included_placeholder")}
           />
           <div>
-            <p id="experience-allergens-heading" className="text-sm text-text font-medium">{t("allergens_title")}</p>
+            <p id="experience-allergens-heading" className="text-sm text-text font-medium">{tProducts("allergens_heading")}</p>
             <p className="text-xs text-fg-muted mb-2">{t("allergens_help")}</p>
             <AllergenPicker value={allergens} onChange={onAllergens} labelledBy="experience-allergens-heading" testId="experience-allergen" groupTestId="experience-allergens" />
           </div>

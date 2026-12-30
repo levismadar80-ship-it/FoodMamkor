@@ -262,7 +262,7 @@ class ExperienceCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
     price_on_request: bool = False
     requirements: str | None = None
-    included: str | None = None  # MEH-4467: what the price covers
+    included: str | None = Field(None, max_length=1000)  # MEH-4467: what the price covers
     allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool = False
     recurring_schedule: str | None = Field(None, max_length=1000)
@@ -385,7 +385,7 @@ class ExperienceUpdate(SeenMixin):
     price_per_person: Decimal | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
-    included: str | None = None  # MEH-4467
+    included: str | None = Field(None, max_length=1000)  # MEH-4467
     allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged

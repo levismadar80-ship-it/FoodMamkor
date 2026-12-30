@@ -34,7 +34,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 const MORE_SHOWN = 3;
 
 /** The host's free text as a checklist: one item per line, or per comma. */
-function Checklist({ title, items, headingId, testId }) {
+function HostTextChecklist({ title, items, headingId, testId }) {
   if (!items.length) return null;
   return (
     <section aria-labelledby={headingId} data-testid={testId}>
@@ -122,11 +122,11 @@ export default function ExperienceBody({ ex, hostBiz, today, canSignUp, interest
 
       {(included.length > 0 || showAllergens || bring.length > 0) && (
         <div className="bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5" data-testid="experience-details">
-          <Checklist title={t("included_title")} items={included} headingId="experience-included-title" testId="experience-included" />
+          <HostTextChecklist title={t("included_title")} items={included} headingId="experience-included-title" testId="experience-included" />
           {showAllergens && (
             <AllergenSection allergens={ex.allergens} headingId="experience-allergens-title" testId="experience-allergens" beforeSignup />
           )}
-          <Checklist title={t("requirements_title")} items={bring} headingId="experience-bring-title" testId="experience-bring" />
+          <HostTextChecklist title={t("requirements_title")} items={bring} headingId="experience-bring-title" testId="experience-bring" />
         </div>
       )}
 
