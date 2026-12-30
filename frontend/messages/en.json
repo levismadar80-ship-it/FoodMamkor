@@ -2163,7 +2163,7 @@
       "page_title": "Updates and offers",
       "tile_sub": "A short update in your shop, such as an offer for customers",
       "card_title": "Write an update",
-      "intro": "Something new customers should know? A few words are enough. It shows in your shop, and people who asked for your updates get a notification.",
+      "intro": "The update shows in your shop. A few words are enough.",
       "not_approved_note": "Your business isn't on Mehamakor yet. An update you post now shows in your shop once it's approved.",
       "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
       "body_label": "What would you like to share?",
@@ -2185,7 +2185,15 @@
       "delete_confirm_cta": "Yes, delete",
       "upload_error": "The image didn't upload. Try again.",
       "publish_error": "The update wasn't posted. Try again.",
-      "delete_error": "Couldn't delete it. Try again."
+      "delete_error": "Couldn't delete it. Try again.",
+      "reach": {
+        "none": "No one has signed up for your updates yet, so no notification will go out. Customers sign up in your shop, under «Get updates».",
+        "all": "{count, plural, one {One customer} other {# customers}} will get a notification. Each customer gets one a week from you about updates at most.",
+        "part": "{now, plural, one {One customer} other {# customers}} out of {total} will get a notification. The rest already got one from you in the last week.",
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one from you in the last week."
+      },
+      "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
+      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered from you in the week after it."
     }
   },
   "recipes": {
@@ -4376,6 +4384,7 @@
         "review_reply": "Business replied to a review",
         "brand_post_live": "Post about a business went live",
         "brand_post_failed": "Social post failed",
+        "whatsapp_template_alert": "WhatsApp template update from Meta, to the admin",
         "order_new_order": "New order for a business",
         "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
@@ -11178,6 +11187,20 @@
       }
     },
     "products": {
+      "diet_offers": {
+        "found": "Going by what you wrote, {count, plural, one {one product} other {# products}} may be missing a tag.",
+        "open": "Show suggestions",
+        "note": "The tag appears next to the product, and your business is included in the matching search filter. Tick only what is true of the product.",
+        "you_wrote": "You wrote: “{words}”",
+        "means": "The tag means: {meaning}",
+        "tick": "Tick “{tag}”",
+        "tick_aria": "Tick “{tag}”: {name}",
+        "not_right": "Doesn’t fit",
+        "not_right_aria": "The tag “{tag}” doesn’t fit: {name}",
+        "ticked": "The product is tagged “{tag}”.",
+        "turned_down": "Suggestion removed.",
+        "all_done": "You’ve gone through all the suggestions."
+      },
       "sale": {
         "running": "Sale: {price} instead of {regular}, until {date}",
         "running_percent": "Sale: {percent}% off every option, until {date}",
@@ -11231,8 +11254,8 @@
       "edit_legacy_price_note": "Existing price: {range} (not in the new format; enter a numeric price to update)",
       "add_heading": "New product",
       "alert_reach": {
-        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day per channel).",
-        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day per channel)."
+        "none": "Customers who tap «Get updates» in your shop get a message when you add a new product (at most one message a day).",
+        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day)."
       },
       "cancel_aria": "Cancel",
       "form": {
@@ -13446,7 +13469,7 @@
       },
       "posts": {
         "label": "Short updates in your shop",
-        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get an update."
+        "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get a notification about it, at most one a week."
       },
       "group_buys": {
         "label": "Group buys",
@@ -15193,7 +15216,7 @@
         "reviews": "Reviews in your shop, and a review-request link you send to customers",
         "replies": "You reply to every review in your Mehamakor shop, with a ready reply you can edit",
         "mentions": "A Mehamakor shop is one more place that mentions you, with a short link to share in groups",
-        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications"
+        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications, at most once a week"
       },
       "strengths_heading": "What already works for you",
       "works": {
