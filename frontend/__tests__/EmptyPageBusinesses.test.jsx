@@ -230,6 +230,8 @@ describe("«צפית לאחרונה» above the row (`recent`)", () => {
     show(cart);
     await waitFor(() => expect(recent()).toEqual(slugs(1, 2, 3)));
     expect(row()).toEqual([]);
+    // In the middle, as under the other row (30/12).
+    expect(screen.getByTestId("empty-page-all").parentElement).toHaveClass("justify-center");
   });
 
   it("three views, all gone from the site: the row leaves", async () => {
@@ -239,6 +241,7 @@ describe("«צפית לאחרונה» above the row (`recent`)", () => {
     expect(screen.getByTestId("recent-strip-loading")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("צפית לאחרונה")).toBeNull());
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([]);
+    expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
   });
 });
 

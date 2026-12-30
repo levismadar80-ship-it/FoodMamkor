@@ -77,6 +77,7 @@ export default function EmptyPageBusinesses({
   const loading = read.data === undefined && !read.error;
   const found = qualifyingBusinesses(read.data ?? [], { today, exclude });
   const cards = found.slice(0, cols);
+  const viewed = useRecentRow(recent, cards);
   const look = {
     order: { heading: t("order_heading"), sub: null },
     season: { heading: tRoot("home.seasonal.heading"), sub: null },
@@ -90,11 +91,22 @@ export default function EmptyPageBusinesses({
   const listHref = rest ? "/producers?site_orders=true" : "/producers";
   // With no row, the empty state above already leaves its own room, and the
   // button starts where its text does: alone in the middle it belonged to nothing.
-  const room = more || loading || found.length > 0;
+  // Either row counts: under «צפית לאחרונה» alone it is in the middle too.
+  const room = more || loading || found.length > 0 || Boolean(viewed);
 
   return (
     <div className={className} data-testid="empty-page-businesses">
-      {recent && <RecentlyViewedStrip className="mb-9" elsewhere={cards} />}
+      {viewed && (
+        <ProducerStrip
+          layout="grid"
+          cols={RECENT_COLS}
+          className={loading || cards.length > 0 ? "mb-9" : ""}
+          items={viewed.items}
+          heading={tRoot("home.recent.heading")}
+          placeholderCount={viewed.loading ? RECENT_COLS : 0}
+          testIds={testIds("recent")}
+        />
+      )}
       <ProducerStrip
         layout="grid"
         cols={cols}
@@ -123,13 +135,14 @@ export default function EmptyPageBusinesses({
  * «צפית לאחרונה», from three recent views up (as on home). Not exported: a
  * page that drew it beside another row would have to remember to leave out
  * what that row shows.
- * @param {{ elsewhere: Array<{ id?: string | number }>, className?: string }} props
- *   `elsewhere`: the cards of the row below; fewer than three left, no row.
+ * @param {boolean} asked
+ * @param {Array<{ id?: string | number }>} elsewhere the cards of the row below
+ * @returns {{ items: any[], loading: boolean } | null} null: no row (not asked
+ *   for, or fewer than three are left)
  */
-function RecentlyViewedStrip({ elsewhere, className = "" }) {
-  const t = useTranslations("home.recent");
+function useRecentRow(asked, elsewhere) {
   const now = useNow();
-  const [stored] = useState(() => getRecentlyViewedIds(now.getTime()));
+  const [stored] = useState(() => (asked ? getRecentlyViewedIds(now.getTime()) : []));
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
   // Filtered on every render: the row below may change when its read comes back.
   const taken = new Set(elsewhere.map((p) => String(p.id)));
@@ -144,16 +157,7 @@ function RecentlyViewedStrip({ elsewhere, className = "" }) {
     };
   }, [stored, wanted]);
   if (!wanted) return null;
-  const left = (rows ?? []).filter((p) => isLeft(p.id));
-  return (
-    <ProducerStrip
-      layout="grid"
-      cols={RECENT_COLS}
-      className={className}
-      items={left.length >= EMPTY_PAGE_MIN ? left.slice(0, RECENT_COLS) : []}
-      heading={t("heading")}
-      placeholderCount={rows ? 0 : RECENT_COLS}
-      testIds={testIds("recent")}
-    />
-  );
+  if (!rows) return { items: [], loading: true };
+  const left = rows.filter((p) => isLeft(p.id));
+  return left.length < EMPTY_PAGE_MIN ? null : { items: left.slice(0, RECENT_COLS), loading: false };
 }
