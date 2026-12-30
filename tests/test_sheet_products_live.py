@@ -208,7 +208,7 @@ def test_a_task_that_died_gives_the_draft_back(db, ai):
     product = db.query(Product).filter_by(producer_id=producer.id).one()
     for minutes, live in ((1, []), (20, ["לחם"])):
         then = utc_now() - timedelta(minutes=minutes)
-        product.publish_hold = catalog_ingest._claim("לחם", then)
+        product.publish_hold = catalog_ingest._reading_mark("לחם", then)
         db.commit()
         publish_approved_drafts(db, conn.id)
         assert _live(db, producer) == live
