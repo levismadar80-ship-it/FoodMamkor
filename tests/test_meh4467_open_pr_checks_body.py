@@ -49,7 +49,7 @@ def open_pr(tmp_path):
         'case "$*" in *--jq\\ .number*) echo 7 ;; *state=open*) echo "null null" ;; esac',
     )
 
-    def run(report: str, code: int):
+    def run(report: str, code: int, *more: str):
         (tmp_path / "report").write_text(report)
         _script(
             repo / "scripts/pr/check-body.sh",
@@ -57,7 +57,7 @@ def open_pr(tmp_path):
         )
         done = subprocess.run(
             ["bash", "scripts/pr/open-pr.sh", "--title", "fix: x", "--body-file", "body.md"]
-            + ["--label", "one", "--label", "two"],
+            + ["--label", "one", "--label", "two", *more],
             cwd=repo, env=env, capture_output=True, text=True, check=False,
         )  # fmt: skip
         return done, calls.read_text()
@@ -86,3 +86,11 @@ def test_a_good_body_is_checked_with_its_title_and_labels_and_then_opened(open_p
     assert "check body.md --title fix: x --labels one,two" in calls
     assert calls.index("check ") < calls.index("draft=true")
     assert "ready_for_review" in calls
+
+
+def test_a_pr_into_another_base_is_opened_and_says_it_was_not_checked(open_pr):
+    done, calls = open_pr(FAILED, 1, "--base", "feature/meh-2-below")
+    assert done.returncode == 0, done.stderr
+    assert "check body.md" not in calls
+    assert "-f base=feature/meh-2-below" in calls
+    assert "NOT checked" in done.stderr and "feature/meh-2-below" in done.stderr

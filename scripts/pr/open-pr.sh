@@ -4,7 +4,8 @@
 # Purpose:  Open a PR the way workflow rule 46 asks, in one command: check the
 #           body with check-body.sh, open a draft with its whole body and every
 #           label, then mark it ready once (one full CI run, E2E included).
-#           A body a guard would refuse opens nothing (exit 1).
+#           A body a guard would refuse opens nothing (exit 1); for a base
+#           other than staging the body is not checked, and it says so.
 # Touches:  GitHub REST API (pulls, issue labels, ccr ready_for_review).
 # Does NOT: push (push first, after scripts/merge-staging.sh), subscribe the
 #           thread to PR activity (no subscriptions: one scheduled CI check per
@@ -51,7 +52,10 @@ if [ -n "$existing" ] && [ "$existing" != "null null" ]; then
 else
   # The guards that read the body, before CI does: between 29/12 and 30/12/2026
   # Repo guards turned 50 PR runs red, most of them on a line of the body.
-  if ! body_report="$(bash "$(dirname "$0")/check-body.sh" "$body_file" --title "$title" \
+  # check-body.sh compares with staging only, so for another base it proves nothing.
+  if [ "$base" != staging ]; then
+    echo "open-pr: the body was NOT checked: check-body.sh knows only PRs into staging, this one goes into $base" >&2
+  elif ! body_report="$(bash "$(dirname "$0")/check-body.sh" "$body_file" --title "$title" \
                        --labels "$(IFS=,; echo "${labels[*]-}")" 2>&1)"; then
     awk '/^FAIL /{f=1} /^(PASS|WARN|SKIP) /{f=0} f' <<<"$body_report" >&2
     [ -n "$(grep -m1 '^FAIL ' <<<"$body_report")" ] || tail -n 5 <<<"$body_report" >&2
