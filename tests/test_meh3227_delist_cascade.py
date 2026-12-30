@@ -15,6 +15,7 @@ History:  MEH-3227 (creation)
 """
 
 from datetime import time, timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -448,7 +449,7 @@ class TestCopy:
         out = []
         monkeypatch.setattr(bc, "send_email", lambda *a, **k: out.append(a))
         bc.send_owner_delisted(
-            "o@example.com", "מאפיית הגליל", deleted=False, cancelled_any=True
+            "o@example.com", "מאפיית הגליל", producer_id=uuid4(), deleted=False, cancelled_any=True
         )
         to, subject, body = out[0]
         assert subject == "החנות של מאפיית הגליל לא מוצגת כרגע במהמקור"
@@ -462,7 +463,7 @@ class TestCopy:
         out = []
         monkeypatch.setattr(bc, "send_email", lambda *a, **k: out.append(a))
         bc.send_owner_delisted(
-            "o@example.com", "מאפיית הגליל", deleted=True, cancelled_any=False
+            "o@example.com", "מאפיית הגליל", producer_id=uuid4(), deleted=True, cancelled_any=False
         )
         _, subject, body = out[0]
         assert subject == "החנות של מאפיית הגליל הוסרה ממהמקור"

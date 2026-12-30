@@ -97,6 +97,7 @@ from app.services.claim_phone_code import (  # MEH-4370
     phone_hint,
     spend_claim_code,
 )
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.owner_products import clear_featured, product_count
@@ -663,6 +664,7 @@ def claim_producer(
             html=_producer_approved_html(p_name, producer.slug),  # type: ignore[arg-type]
             test_cause=p_test,
             kind="producer_approved",
+            about=cause_ref("producer", p_id),
         )
         return ProducerClaimOut(producer_id=p_id, status=producer.status)
     background_tasks.add_task(

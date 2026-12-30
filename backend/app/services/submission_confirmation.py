@@ -41,8 +41,10 @@ MEH-2123, not this change.
 from __future__ import annotations
 
 from datetime import datetime
+from uuid import UUID
 
 from app.config import settings
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -92,6 +94,8 @@ def send_submission_confirmation(
     business_name: str,
     submitted_at: datetime,
     test_cause: bool = False,
+    *,
+    producer_id: UUID,
 ) -> None:
     """Email the owner that her profile is in the review queue.
 
@@ -108,4 +112,5 @@ def send_submission_confirmation(
         body,
         test_cause=test_cause,
         kind="submission_received",
+        about=cause_ref("producer", producer_id),
     )

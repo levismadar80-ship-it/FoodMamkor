@@ -473,6 +473,7 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     to: str,
     producer_name: str,
     *,
+    producer_id: Any,
     deleted: bool,
     cancelled_any: bool,
     test_cause: bool = False,
@@ -509,7 +510,14 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
         )
     lines.append(f"לשאלות אפשר לכתוב לנו: {contact}")
     body = "שלום,\n\n" + "\n".join(lines) + "\n\nבברכה,\nצוות מהמקור"
-    send_email(to, subject, body, test_cause=test_cause, kind="page_hidden")
+    send_email(
+        to,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="page_hidden",
+        about=cause_ref("producer", producer_id),
+    )
 
 
 def queue_owner_delisted(  # noqa: PLR0913 — the email's flags, passed through (MEH-3768)
@@ -527,6 +535,7 @@ def queue_owner_delisted(  # noqa: PLR0913 — the email's flags, passed through
             send_owner_delisted,
             email,
             str(producer.name or ""),
+            producer_id=producer.id,
             deleted=deleted,
             cancelled_any=cancelled_any,
             test_cause=bool(producer.is_test),

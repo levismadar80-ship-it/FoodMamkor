@@ -72,6 +72,8 @@ masculine address to the reader* — and that is the only thing asserted here.
 
 import re
 
+from uuid import uuid4
+
 import pytest
 
 from app.config import settings
@@ -89,6 +91,10 @@ from app.services import changes_reminder, pending_nudge
 # `from app.services.email import send_email` at import time, so the symbol
 # has to be patched in the CALLER's namespace — patching app.services.email
 # would not be seen by any of them.
+
+def _decision_email(*args, **kwargs):
+    return admin._send_notification_email(*args, producer_id=uuid4(), **kwargs)
+
 
 _CORPUS = [
     ("reset-password", auth_emails, lambda: auth_emails.send_reset_email(
@@ -159,21 +165,21 @@ _CORPUS = [
     # block), and a corpus carrying only the happy case would leave the
     # no-slug body — the one a producer without a minted slug receives —
     # unasserted while the file list said "approved is covered".
-    ("producer-approved", admin, lambda: admin._send_notification_email(
+    ("producer-approved", admin, lambda: _decision_email(
         _NoDb(), "corpus", "her@example.com", "subject-not-asserted",
         admin._producer_approved_body("חוות הבר", "havat-habar"),
         html=admin._producer_approved_html("חוות הבר", "havat-habar"))),
-    ("producer-approved-no-slug", admin, lambda: admin._send_notification_email(
+    ("producer-approved-no-slug", admin, lambda: _decision_email(
         _NoDb(), "corpus", "her@example.com", "subject-not-asserted",
         admin._producer_approved_body("חוות הבר", None),
         html=admin._producer_approved_html("חוות הבר", None))),
-    ("producer-rejected-with-reason", admin, lambda: admin._send_notification_email(
+    ("producer-rejected-with-reason", admin, lambda: _decision_email(
         _NoDb(), "corpus", "her@example.com", "subject-not-asserted",
         admin._producer_rejected_body("מאפיית הדגן", "חסר רישיון עסק"))),
-    ("producer-rejected-no-reason", admin, lambda: admin._send_notification_email(
+    ("producer-rejected-no-reason", admin, lambda: _decision_email(
         _NoDb(), "corpus", "her@example.com", "subject-not-asserted",
         admin._producer_rejected_body("מאפיית הדגן", ""))),
-    ("producer-changes-requested", admin, lambda: admin._send_notification_email(
+    ("producer-changes-requested", admin, lambda: _decision_email(
         _NoDb(), "corpus", "her@example.com", "subject-not-asserted",
         admin._producer_changes_requested_body(
             "משק הזית", "נא להוסיף תמונה של הרישיון",
@@ -269,7 +275,7 @@ def rendered(monkeypatch):
         def _capture(to, subject, body, html=None, test_cause=False, _c=captured, **_kw):
             _c["subject"], _c["text"], _c["html"] = subject, body, html
 
-        def _capture_queued(db, kind, to, subject, body, html=None, test_cause=False, _c=captured):
+        def _capture_queued(db, kind, to, subject, body, html=None, test_cause=False, _c=captured, **_kw):
             _c["subject"], _c["text"], _c["html"] = subject, body, html
 
         # MEH-3535: the admin -> producer emails are queued (email_outbox), not

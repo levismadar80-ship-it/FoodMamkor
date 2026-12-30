@@ -32,7 +32,7 @@ from app.services.email_log import EMAIL_KINDS
 from app.services.group_buy_pickup_text import pickup_lines
 from app.utils.clock import israel_today, utc_now
 
-from tests.conftest import auth_header, make_user
+from tests.conftest import auth_header, make_submit_ready_producer, make_user
 from tests.test_email_quota_wait import DOWN, QUOTA, resend  # noqa: F401 — a fixture
 from tests.test_meh3227_delist_cascade import _business, _event, _signup
 from tests.test_meh3610_group_buy_bag_parity import _make_group_buy, _producer_user
@@ -76,9 +76,6 @@ NO_CHECK = {
         admin_report admin_new_business admin_business_ready
         admin_business_resubmitted admin_sensitive_edit admin_claim_link_request
         admin_ops_alert admin_stale_pages admin_digest""",
-    "not decided yet: a business's page, being built in its own PR": """
-        submission_received producer_approved producer_changes_requested
-        producer_rejected page_hidden""",
     "not decided yet: a late one can still contradict what happened since": """
         owner_document_expiry recipe_approved recipe_changes recipe_rejected
         experience_approved experience_changes experience_rejected
@@ -179,11 +176,14 @@ def test_an_email_queued_before_the_column_goes_out(db, resend, out, kind):  # n
 @pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
 def test_the_cause_was_deleted(db, resend, out, kind):  # noqa: F811
     causes = ("registration", "rescue_order", "group_buy", "group_buy_commit")
-    for what in (*causes, "delivery_waitlist"):
+    for what in (*causes, "delivery_waitlist", "producer"):
         about = f"{what}:00000000-0000-4000-8000-000000000000"
         email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף", about=about)
     db.commit()
     dropped = _later(db)
+    if kind == "page_hidden":  # «your page was removed» is true of a deleted one
+        assert not dropped and len(out) == 6
+        return
     # One cause is this kind's own; about any other the check raises, and the
     # email goes out (test_a_check_that_breaks_never_costs_the_email).
     assert dropped == [(kind, "not_relevant")]
@@ -411,3 +411,77 @@ def test_the_business_delivers_to_her_town(db, resend, out, happened):  # noqa: 
     db.commit()
     _later(db)
     assert _kinds(out) == (["delivery_city_opened"] if happened == "nothing" else [])
+
+
+# ---------- a business's page ----------
+
+
+@pytest.fixture()
+def decide(client, db, monkeypatch):
+    """The admin decides about one business through the real routes."""
+    monkeypatch.setattr(
+        "app.routers.admin_decisions.notify_producer_approved", lambda *a, **k: True
+    )
+    monkeypatch.setattr(
+        "app.routers.admin_decisions.notify_producer_changes_requested",
+        lambda *a, **k: True,
+    )
+    producer, owner = make_submit_ready_producer(db, status="pending")
+    admin = make_user(db, role="admin")
+
+    def act(action, by=None, **sent):
+        url = f"/admin/producers/{producer.id}/{action}" if by is None else action
+        r = client.post(url, headers=auth_header(by or admin), **sent)
+        assert r.status_code == 200, r.text
+
+    act.owner = owner
+    return act
+
+
+REFUSE = ("reject", {"json": {"reason": "חסרה תמונה"}})
+REFUSE_OTHER = ("reject", {"json": {"reason": "חסרה תמונה ברורה"}})
+APPROVE = ("approve", {"params": {"slug": "sample-farm"}})
+ASK = ("request-changes", {"json": {"feedback": "חסרה תמונה"}})
+ASK_OTHER = ("request-changes", {"json": {"feedback": "חסרים מחירים"}})
+PAUSE = ("toggle-status", {})
+AGAIN = "/producers/me/request-review"
+
+
+@pytest.mark.parametrize(
+    ("moves", "left"),
+    [
+        ([REFUSE], ["producer_rejected"]),
+        ([REFUSE, APPROVE], ["producer_approved"]),
+        ([REFUSE, REFUSE_OTHER], ["producer_rejected"]),
+        ([ASK], ["producer_changes_requested"]),
+        ([ASK, APPROVE], ["producer_approved"]),
+        ([ASK, REFUSE], ["producer_rejected"]),
+        ([ASK, ASK_OTHER], ["producer_changes_requested"]),
+        # She saw the request on the dashboard and answered before the email came.
+        ([ASK, AGAIN], []),
+        ([ASK, AGAIN, ASK_OTHER], ["producer_changes_requested"]),
+        ([APPROVE], ["producer_approved"]),
+        ([APPROVE, REFUSE], ["producer_rejected"]),
+        ([REFUSE, AGAIN], ["submission_received"]),
+        ([REFUSE, AGAIN, ASK], ["producer_changes_requested"]),
+        ([REFUSE, AGAIN, APPROVE], ["producer_approved"]),
+        ([APPROVE, PAUSE], ["page_hidden"]),
+        # Paused by mistake and brought back: she hears only the approval.
+        ([APPROVE, PAUSE, PAUSE], ["producer_approved"]),
+    ],
+)
+def test_only_the_decision_that_stands_leaves(db, resend, out, decide, moves, left):  # noqa: F811
+    for move in moves:
+        resend["answers"] = [DOWN]  # what the site sends at once also fails
+        if move == AGAIN:
+            decide(AGAIN, by=decide.owner)
+        else:
+            decide(move[0], **move[1])
+    resend["answers"] = []
+    out.clear()
+    _later(db)
+    # The admin's own email about the repeated request is not the owner's.
+    assert [k for k in _kinds(out) if not k.startswith("admin_")] == left
+    text = "".join(text for _, text in out)
+    assert "חסרה תמונה ברורה" in text or REFUSE_OTHER not in moves
+    assert "חסרים מחירים" in text or ASK_OTHER not in moves

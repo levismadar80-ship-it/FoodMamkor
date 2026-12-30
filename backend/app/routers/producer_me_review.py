@@ -581,6 +581,7 @@ def request_producer_review(
         producer_name = producer.name
         producer_city = producer.city
         producer_is_test = _test_cause(producer, user)  # MEH-2952
+        producer_id = producer.id
         producer.status = "pending"  # type: ignore[assignment]
         producer.resubmission_count = new_count  # type: ignore[assignment]
         resubmitted_at = datetime.now(timezone.utc)
@@ -595,6 +596,7 @@ def request_producer_review(
             producer_name,  # type: ignore[arg-type]
             resubmitted_at,
             test_cause=producer_is_test,
+            producer_id=producer_id,
         )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
@@ -751,6 +753,7 @@ def submit_for_review(
         p_name,  # type: ignore[arg-type]
         submitted_at,  # type: ignore[arg-type]
         test_cause=p_test,
+        producer_id=p_id,
     )
     # MEH-3865: a draft the admin prepared for this same business, with no
     # owner yet → the admin hears now, with the reasons. The submission itself

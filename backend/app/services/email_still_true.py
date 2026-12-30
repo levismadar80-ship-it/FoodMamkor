@@ -10,6 +10,7 @@ Does NOT: cover an order's messages (product_order_news.still_relevant), or
           say that an email is too old (email_outbox._is_stale).
 Related:  email_outbox.py::_handle (the one caller) ·
           booking_still_true.py (sign-ups, bags, group buys, waiting lists) ·
+          joining_still_true.py (a business's page) ·
           models/email_outbox.py `about` (what the email is about).
 History:  MEH-4467 (creation)
 """
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.sentry import capture_background_exception
-from app.services import booking_still_true
+from app.services import booking_still_true, joining_still_true
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ Check = Callable[[Session, Any, datetime], bool]
 
 # kind → «still true?», asked on every attempt. A kind with no line here goes
 # out as it is; tests/test_email_still_true.py makes each one say why.
-CHECKS: dict[str, Check] = {**booking_still_true.CHECKS}
+CHECKS: dict[str, Check] = {**booking_still_true.CHECKS, **joining_still_true.CHECKS}
 
 
 def still_true(db: Session, row: EmailOutbox, now: datetime) -> bool:

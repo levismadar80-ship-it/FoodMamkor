@@ -87,6 +87,7 @@ from app.schemas.schemas import Token
 from app.services import indexnow
 from app.services.auth_emails import send_owner_invite_code_email
 from app.services.auth_notifications import notify_admin_owner_invite_accepted
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services.owner_invite_google import (  # MEH-3675
     fresh_google_signin_matches,
@@ -298,6 +299,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
             kind="producer_approved",
+            about=cause_ref("producer", p_id),
         )
 
     db.refresh(locked)

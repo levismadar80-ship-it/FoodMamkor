@@ -49,6 +49,7 @@ from app.services.auth_notifications import (
 )
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email  # MEH-3535
+from app.services.booking_still_true import cause_ref
 from app.services.booking_cancellations import delist_business  # MEH-2498, MEH-3227
 from app.services.producer_approval import (
     ApprovalOverrides,
@@ -365,6 +366,7 @@ def reject_producer(
                 may_resend=may_resend,
             ),
             test_cause=p_test,
+            producer_id=producer.id,  # type: ignore[arg-type]
         )
 
     db.commit()
@@ -447,6 +449,7 @@ def request_producer_changes(
             f'מהמקור: נשארו פרטים להשלמה לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
+            producer_id=producer.id,  # type: ignore[arg-type]
         )
 
     # MEH-3535: the email above is queued in this same commit.
@@ -560,10 +563,11 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
         _producer_approved_body(producer.name, producer.slug),  # type: ignore[arg-type]
         html=_producer_approved_html(producer.name, producer.slug),  # type: ignore[arg-type]
         test_cause=test_cause,
+        producer_id=producer.id,  # type: ignore[arg-type]
     )
 
 
-def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
+def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535), +producer_id
     db: Session,
     kind: str,
     to_email: str,
@@ -571,6 +575,8 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     body: str,
     html: str | None = None,
     test_cause: bool = False,
+    *,
+    producer_id: UUID,
 ) -> None:
     """MEH-2151: `html` is OPTIONAL and defaults to None.
 
@@ -585,13 +591,21 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     # email land together or not at all; the outbox dispatcher sends it with
     # retries. (Approve: via _persist_approval's before_commit, which re-queues
     # on the slug-collision retry, so the email carries the slug that won.)
+    # MEH-4467: `about` — asked again before it leaves (joining_still_true.py).
     # MEH-2952: `test_cause` — the business the mail is about is a test row;
     # nothing is queued.
     # Composing or queueing must not turn the decision into a 500: an error
     # here is reported and the decision commits without the email.
     try:
         enqueue_email(
-            db, kind, to_email, subject, body, html=html, test_cause=test_cause
+            db,
+            kind,
+            to_email,
+            subject,
+            body,
+            html=html,
+            test_cause=test_cause,
+            about=cause_ref("producer", producer_id),
         )
     except Exception as exc:  # noqa: BLE001 — reported, never raised
         capture_background_exception(exc, task="email_outbox_enqueue")
