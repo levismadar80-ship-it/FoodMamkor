@@ -28,7 +28,7 @@ from app.services import writing_helper
 router = APIRouter(tags=["producer-management"])
 
 
-def _mark_business(request: Request, user: User = Depends(require_producer)) -> User:
+def _mark_writer(request: Request, user: User = Depends(require_producer)) -> User:
     # Read by _business_key: the daily cap counts per business, not per IP.
     request.state.ai_key = f"writing:{user.producer_id or user.id}"
     return user
@@ -40,9 +40,9 @@ def _mark_business(request: Request, user: User = Depends(require_producer)) -> 
 def suggest_wording(
     request: Request,
     body: WritingHelpIn,
-    user: User = Depends(_mark_business),
+    user: User = Depends(_mark_writer),
 ) -> WritingHelpOut:
-    text = writing_helper.suggest(body.kind, body.text, body.question)
+    text = writing_helper.reword(body.kind, body.text, body.question)
     if text is None:
         raise HTTPException(
             status_code=503,

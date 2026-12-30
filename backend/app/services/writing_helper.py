@@ -111,7 +111,7 @@ def _term(term: str) -> re.Pattern[str]:
 _CLAIMS = tuple(_term(t) for t in _TERMS + _PROMISES + _MORE_TERMS)
 
 
-def _numbers(text: str) -> set[str]:
+def _plain_numbers(text: str) -> set[str]:
     text = _PHONE.sub(r"\1\2\3", _THOUSANDS.sub("", text))
     text = _CENTS.sub(
         lambda m: f".{m.group(1)}" if m.group(1) else "", _ROUND_HOUR.sub(r"\1", text)
@@ -122,7 +122,7 @@ def _numbers(text: str) -> set[str]:
 def _all_numbers(text: str, *, strict: bool) -> set[str]:
     """The numbers in digits and in words, an hour («תשע וחצי») and a duration
     («שעתיים») included. `strict`: «שני» and «אחת» alone are not numbers."""
-    return _numbers(digitize(text, strict=strict, clock=True)) | _numbers(
+    return _plain_numbers(digitize(text, strict=strict, clock=True)) | _plain_numbers(
         digitize(text, strict=strict)
     )
 
@@ -146,7 +146,7 @@ def _invents(sentence: str, source: str) -> bool:
     return any(c.search(said) and not c.search(hers) for c in _CLAIMS)
 
 
-def _fit(text: str, limit: int) -> str:
+def _fit_sentences(text: str, limit: int) -> str:
     """The whole sentences that fit; a cut one could lose half a fact."""
     out = ""
     for sentence in ai_text.split_sentences(text):
@@ -157,24 +157,24 @@ def _fit(text: str, limit: int) -> str:
     return out
 
 
-def clean(answer: str, source: str, limit: int) -> str | None:
+def clean_wording(answer: str, source: str, limit: int) -> str | None:
     """The answer with every sentence the owner's words do not back dropped,
     or None when nothing is left or one of the owner's numbers is gone."""
     text = _plain_marks(_RANGE_DASH.sub("-", answer.strip()))
     kept = " ".join(s for s in ai_text.split_sentences(text) if not _invents(s, source))
-    text = _fit(kept.strip('"«» '), limit)
+    text = _fit_sentences(kept.strip('"«» '), limit)
     # Her price or closing time is the one thing a rewrite may not lose.
-    hers = _numbers(digitize(source, strict=True, clock=True))
+    hers = _plain_numbers(digitize(source, strict=True, clock=True))
     if not text or hers - _all_numbers(text, strict=False):
         return None
     return text
 
 
-def _ask(prompt: str) -> str | None:
+def _ask_wording(prompt: str) -> str | None:
     return ai_text.ask(prompt, tag="writing")
 
 
-def suggest(kind: str, text: str, question: str | None = None) -> str | None:
+def reword(kind: str, text: str, question: str | None = None) -> str | None:
     """None = could not ask, or nothing usable came back."""
     limit = LIMITS[kind]
     asked = (
@@ -182,7 +182,7 @@ def suggest(kind: str, text: str, question: str | None = None) -> str | None:
         if kind == "faq" and question
         else ""
     )
-    answer = _ask(
+    answer = _ask_wording(
         _PROMPT.format(
             task=_TASKS[kind],
             question=asked,
@@ -190,4 +190,4 @@ def suggest(kind: str, text: str, question: str | None = None) -> str | None:
             limit=limit,
         )
     )
-    return clean(answer, text, limit) if answer else None
+    return clean_wording(answer, text, limit) if answer else None
