@@ -194,6 +194,7 @@ def search_result(
     *,
     as_typed: bool = False,
     ai_fallbacks: bool = True,
+    log_search: bool = True,
 ) -> SearchResult:
     """The public business list for these filters, and the corrected query
     when the rows are for one.
@@ -208,6 +209,8 @@ def search_result(
     stops before the last two steps: they send the words to Google and to a
     second paid model call. WORDS_ONLY (the site chat) does the same and also
     leaves the words out of the search report: the chat keeps no questions.
+    `log_search=False` only leaves them out of the report: a bot or our own
+    browser tests, which are not customers (MEH-4467).
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
@@ -215,7 +218,7 @@ def search_result(
     """
     words_only = WORDS_ONLY.get()
     rows, total = build_producers_query(
-        db, log_search=not words_only, **filters.as_kwargs()
+        db, log_search=log_search and not words_only, **filters.as_kwargs()
     )
     text = (filters.search_q or "").strip()
     if total or not text:
