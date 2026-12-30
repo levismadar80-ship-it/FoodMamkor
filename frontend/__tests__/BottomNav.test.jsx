@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
-import { fingerPlace } from "@/lib/use-bar-mark";
+import { fingerPlace } from "@/lib/bar-finger";
 import { offerListMap } from "@/lib/card-view";
 
 const pathnameRef = { current: "/" };
@@ -484,16 +484,18 @@ describe("the mark under a finger", () => {
     Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: pointerId } });
     act(() => { target.dispatchEvent(event); });
   };
-  const setup = () => {
+  const setup = async () => {
     pathnameRef.current = "/";
     const { container } = render(<BottomNav />);
+    // The finger's code comes after the page.
+    await act(() => vi.dynamicImportSettled());
     const pill = container.querySelector("[data-bottom-nav-pill]");
     pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320, top: 0, bottom: 50 });
     return { pill, slot: () => fill().dataset.selectedIndex };
   };
 
-  it("follows the finger and opens the tab it is lifted from, not the one it landed on", () => {
-    const { pill, slot } = setup();
+  it("follows the finger and opens the tab it is lifted from, not the one it landed on", async () => {
+    const { pill, slot } = await setup();
     touch(pill, "pointerdown", 70);
     expect(pill).toHaveAttribute("data-held");
     touch(document, "pointermove", 170);
@@ -508,8 +510,8 @@ describe("the mark under a finger", () => {
     expect(pill.style.getPropertyValue("--finger")).toBe("");
   });
 
-  it("lets go when the finger leaves the bar, takes hold again when it returns, and opens nothing off the bar", () => {
-    const { pill, slot } = setup();
+  it("lets go when the finger leaves the bar, takes hold again when it returns, and opens nothing off the bar", async () => {
+    const { pill, slot } = await setup();
     touch(pill, "pointerdown", 270);
     touch(document, "pointermove", 270, 1, -150);
     expect(slot()).toBe("0");
@@ -522,8 +524,8 @@ describe("the mark under a finger", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("a drag that comes back to the open tab opens nothing; a tap on it is still a tap", () => {
-    const { pill } = setup();
+  it("a drag that comes back to the open tab opens nothing; a tap on it is still a tap", async () => {
+    const { pill } = await setup();
     const opened = vi.fn();
     screen.getByRole("link", { current: "page" }).addEventListener("click", opened);
     touch(pill, "pointerdown", 70);
@@ -536,8 +538,8 @@ describe("the mark under a finger", () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it("returns to the open tab when the touch is cancelled, and opens nothing", () => {
-    const { pill, slot } = setup();
+  it("returns to the open tab when the touch is cancelled, and opens nothing", async () => {
+    const { pill, slot } = await setup();
     touch(pill, "pointerdown", 270);
     expect(slot()).toBe("2");
     touch(document, "pointercancel", 270);
