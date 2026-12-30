@@ -85,6 +85,16 @@ describe("DishChoiceBlock", () => {
     expect(screen.getByLabelText("מלא")).not.toBeChecked();
   });
 
+  it("a press that adds nothing takes away the «נוסף» of the dish before it", () => {
+    renderBlock();
+    fireEvent.click(screen.getByLabelText("מלא"));
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(screen.getByTestId("dish-added")).toHaveTextContent("כריך");
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(screen.getByTestId("dish-group-missing")).toBeInTheDocument();
+    expect(screen.getByTestId("dish-added")).not.toHaveTextContent("כריך");
+  });
+
   it("stops a group at its maximum and keeps a sold-out option off", () => {
     renderBlock();
     fireEvent.click(screen.getByLabelText("עמבה")); // tahini + amba = 2 of 2
