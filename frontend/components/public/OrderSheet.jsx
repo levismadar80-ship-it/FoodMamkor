@@ -202,7 +202,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;
-  useLatestPhoneProof(auth, !manual && !practice && !inert);
+  useLatestPhoneProof(auth, [manual, practice, inert].every((mode) => !mode));
   // A sheet left open past the end of the rest wakes on the next render.
   const resting = !manual && !inert && Boolean(menu?.resting_until) && new Date(menu.resting_until) > now;
   const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";

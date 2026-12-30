@@ -76,6 +76,16 @@ const hasAnyBusiness = (user) => Boolean(user && (user.producer_id || user.is_pr
 const isClaimSessionUnknown = (user, unreachable, view) =>
   !user && unreachable && [VIEW.CLAIMED, VIEW.READY].includes(view);
 
+/**
+ * MEH-4467: whether a code is needed depends on who asks (an account that
+ * already proved this number needs none), so the preview waits for the sign-in
+ * state and is read again when she signs in on this page. Waiting also means
+ * an expired session is refreshed or dropped first, never answered with a 401.
+ * @param {{ token: string | null, authLoading: boolean, user: any, attempt: number }} read
+ */
+const previewKeyOf = ({ token, authLoading, user, attempt }) =>
+  token && !authLoading ? `${attempt}|${user?.id ?? "guest"}|${token}` : null;
+
 export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
@@ -148,11 +158,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
     }
   }, [tokenFromPath]);
 
-  // MEH-4467: whether a code is needed depends on who asks (an account that
-  // already proved this number needs none), so the read waits for the sign-in
-  // state and runs again when she signs in on this page. Waiting also means an
-  // expired session is refreshed or dropped first, never answered with a 401.
-  const previewKey = token && !authLoading ? `${attempt}|${user?.id ?? "guest"}|${token}` : null;
+  const previewKey = previewKeyOf({ token, authLoading, user, attempt });
   useEffect(() => {
     if (!previewKey) return undefined;
     let cancelled = false;
