@@ -47,7 +47,7 @@ describe("admin queues ↔ /admin/dashboard stats contract (MEH-2359)", () => {
     expect(new Set(waitingKeys).size).toBe(waitingKeys.length);
   });
 
-  it.each(QUEUES.map((q) => [q.key, q.stat]))(
+  it.each(QUEUES.flatMap((q) => [q.stat, q.alsoStat].filter(Boolean).map((stat) => [q.key, stat])))(
     "queue %s reads a stat key the backend ships (%s)",
     (_key, stat) => {
       expect(waitingKeys.includes(stat) || statsBlock.includes(`"${stat}":`), stat).toBe(true);

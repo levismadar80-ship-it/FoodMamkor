@@ -110,6 +110,9 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       total_experiences: 8,
       pending_moderation_count: 4,
       pending_kashrut_requests: 0,
+      pending_packaging_stamps: 0,
+      requests_awaiting_answer: 0,
+      whatsapp_awaiting_answer: 0,
       pending_category_requests: 0,
       pending_name_change_requests: 0,
       pending_videos: 0,
@@ -506,7 +509,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await expect(navLink(nav, "דיווחים")).toBeVisible();
     await expect(navLink(nav, "מתכונים")).toBeVisible();
     await expect(pill(nav, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
-    for (const label of ["תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
+    for (const label of ["פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
       await expect(navLink(nav, label), `«${label}» is hidden at 0`).toHaveCount(0);
     }
   });
@@ -519,7 +522,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     const unknown = nav.locator('[aria-label="לא הצלחנו לטעון את המידע."]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
-    for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
+    for (const label of ["דיווחים", "פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
       await expect(navLink(nav, label), `«${label}» stays listed`).toBeVisible();
     }
     await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);

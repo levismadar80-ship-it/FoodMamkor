@@ -14,6 +14,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CheckCircle: (p) => <span {...p} />,
   CookingPot: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
+  EnvelopeSimple: (p) => <span {...p} />,
   Heart: (p) => <span {...p} />,
   HourglassSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
