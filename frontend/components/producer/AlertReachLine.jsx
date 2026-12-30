@@ -15,11 +15,14 @@
  * History:  MEH-4281 (creation); MEH-4467 (kind "post", 30/12/2026).
  */
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Bell } from "@phosphor-icons/react";
 import { useUserApi } from "@/lib/use-api";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { AlertReachSchema } from "@/lib/api-responses";
+import { formatEventDate } from "@/lib/format-date";
+import { parseNaiveUtc } from "@/lib/dates";
+import { israelHhmm } from "@/lib/product-weekdays";
 
 /**
  * Outside an AuthProvider (unit tests that mount ProductsSection bare) the
@@ -43,21 +46,44 @@ function postLine(t, { new_post: total, new_post_now: now }) {
 }
 
 /**
+ * MEH-4467: when an alert held for the morning goes out, as the words of
+ * producer.posts.alert_at: «ההתראה תישלח ביום ראשון ב-08:00.»
+ * @param {string} iso @param {string} locale
+ */
+export function alertAtWords(iso, locale) {
+  const at = parseNaiveUtc(iso);
+  return {
+    day: formatEventDate(at, locale, { weekday: "long" }),
+    time: israelHhmm(at.toISOString()),
+  };
+}
+
+/**
  * 0 → how it works; 1 / many → the count. Loading or a bad answer → nothing.
  * @param {{ kind: "product" | "post" }} props
  */
 function ReachLine({ kind }) {
   const t = useTranslations("settings.products.alert_reach");
   const tPost = useTranslations("producer.posts.reach");
+  const tPosts = useTranslations("producer.posts");
+  const locale = useLocale();
   const { data } = useUserApi("/producers/me/alert-reach");
   const parsed = data === undefined ? null : AlertReachSchema.safeParse(data); // rule 19
   if (!parsed?.success) return null;
   const count = parsed.data.new_product;
+  const { new_post_now: hearNow, new_post_at: heldUntil } = parsed.data;
   const productLine = count > 0 ? t("some", { count }) : t("none");
   return (
     <p className="flex items-start gap-2 text-sm text-fg-muted" data-testid="alert-reach-line">
       <Bell size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span>{kind === "post" ? postLine(tPost, parsed.data) : productLine}</span>
+      <span>
+        {kind === "post" ? postLine(tPost, parsed.data) : productLine}
+        {kind === "post" && hearNow > 0 && heldUntil && (
+          <span className="block mt-1" data-testid="alert-held-line">
+            {tPost("rest")} {tPosts("alert_at", alertAtWords(heldUntil, locale))}
+          </span>
+        )}
+      </span>
     </p>
   );
 }

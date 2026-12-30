@@ -52,7 +52,9 @@ _VIDEO_TRIES = "10/minute"  # as the dashboard's own routes
 _ALERT = (
     "People who saved the business may get an alert about it, and an alert "
     "that went out cannot be taken back. Each person gets at most one such "
-    "alert a week from this business; another update only shows on the page."
+    "alert a week from this business; another update only shows on the page. "
+    "An alert written at night, on Shabbat or on a holiday goes out at 08:00 "
+    "Israel time after it; deleting the update before then cancels the alert."
 )
 
 

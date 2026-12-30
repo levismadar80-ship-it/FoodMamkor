@@ -154,6 +154,12 @@ describe("PostsCard (MEH-4569)", () => {
     expect(useApi.invalidateApi).toHaveBeenCalledWith("/producers/me/alert-reach");
   });
 
+  it("an update whose alert waits for the morning says when", async () => {
+    api.get.mockResolvedValue({ data: [{ ...post(1), alert_at: "2027-01-03T06:00:00Z" }] });
+    renderCard();
+    expect((await screen.findByTestId("posts-item-alert-at")).textContent).toBe("ההתראה תישלח ביום ראשון ב-08:00.");
+  });
+
   it.each([
     ["nothing known", { alerted: null, ordered_after: null }, null],
     ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],

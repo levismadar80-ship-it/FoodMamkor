@@ -75,3 +75,5 @@ class OwnerPostOut(ProducerPostOut):
     alerted: int | None = None
     # How many of them ordered in the week after; null under MIN_ALERTED_SHOWN.
     ordered_after: int | None = None
+    # When a held alert goes out (night, Shabbat, a holiday); null once it went.
+    alert_at: datetime | None = None

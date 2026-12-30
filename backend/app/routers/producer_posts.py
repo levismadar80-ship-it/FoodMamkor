@@ -36,6 +36,8 @@ from app.services.producer_posts import (
     fire_new_post_alert,
     live_post_count,
     live_posts_query,
+    new_post_hold,
+    owner_post,
     owner_posts,
 )
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
@@ -93,7 +95,7 @@ def list_my_posts(
     return owner_posts(db, producer.id)
 
 
-@router.post("/producers/me/posts", response_model=ProducerPostOut, status_code=201)
+@router.post("/producers/me/posts", response_model=OwnerPostOut, status_code=201)
 @limiter.limit("20/hour")
 def create_my_post(
     request: Request,  # required by slowapi
@@ -101,7 +103,7 @@ def create_my_post(
     background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
-) -> ProducerPost:
+) -> OwnerPostOut:
     producer = updates_business(db, user)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(live_post_count(db, producer.id), "posts")
@@ -109,7 +111,7 @@ def create_my_post(
     # cloud. A link to another host could change after it is shown.
     assert_own_upload(user, data.image_url)
     verdict = check_post_text(background_tasks, producer, user, data)
-    return add_post(db, producer, data, verdict, background_tasks)
+    return owner_post(add_post(db, producer, data, verdict, background_tasks))
 
 
 def check_post_text(
@@ -149,6 +151,9 @@ def add_post(
     db.query(Producer).filter(Producer.id == producer.id).with_for_update().first()
     enforce_cap(live_post_count(db, producer.id), "posts")
     now = utc_now()
+    # A borderline post waits for the admin's look before it reaches anyone's
+    # phone: a sent alert cannot be taken back by a delete.
+    tells = producer.status == "approved" and verdict != "FLAGGED"
     post = ProducerPost(
         producer_id=producer.id,
         body=data.body,
@@ -156,13 +161,12 @@ def add_post(
         expires_at=now + timedelta(days=data.days),
         created_at=now,
         updated_at=now,
+        alert_due_at=new_post_hold(producer, data.body, now) if tells else None,
     )
     db.add(post)
     db.commit()
     db.refresh(post)
-    # A borderline post waits for the admin's look before it reaches anyone's
-    # phone: a sent alert cannot be taken back by a delete.
-    if producer.status == "approved" and verdict != "FLAGGED":
+    if tells:
         fire_new_post_alert(background_tasks, db, producer, post)
     return post
 

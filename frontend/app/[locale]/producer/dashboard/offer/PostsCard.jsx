@@ -39,7 +39,7 @@ import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
-import AlertReachLine from "@/components/producer/AlertReachLine";
+import AlertReachLine, { alertAtWords } from "@/components/producer/AlertReachLine";
 import { invalidateApi } from "@/lib/use-api";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
@@ -53,7 +53,7 @@ const DURATIONS = /** @type {const} */ ([7, 30, 90]);
 const DEFAULT_DAYS = 30;
 
 /**
- * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null }} Post
+ * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null, alert_at?: string | null }} Post
  */
 
 /** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -309,6 +309,11 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                   <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
+                  {post.alert_at && (
+                    <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alert-at">
+                      {t("alert_at", alertAtWords(post.alert_at, locale))}
+                    </p>
+                  )}
                   {(post.alerted ?? 0) > 0 && (
                     <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
                       {t("alerted", { count: post.alerted ?? 0 })}

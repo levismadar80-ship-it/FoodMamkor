@@ -3,17 +3,19 @@ Module:   producer_posts (service)
 Purpose:  Which of a business's updates are live, newest first (MEH-4569): the
           one read the business page, the owner's screen, the cap and the
           follower alert share.
-          Also what each update's alert did, for the owner (MEH-4467).
-Touches:  DB tables producer_posts, alert_log, product_orders (read);
-          BackgroundTasks (the follower alert).
+          Also what each update's alert did, for the owner, and the morning
+          job that sends an alert held overnight (MEH-4467).
+Touches:  DB tables producer_posts (alert_sent_at written by the job),
+          alert_log, product_orders (read); BackgroundTasks (the follower alert).
 Does NOT: write or moderate a post (routers/producer_posts.py) or delete
           expired rows (services/retention_purge.py).
 Related:  app/services/producer_detail.py detail_payload (puts the live posts
           on the public page payload) · app/routers/alerts.py fire_alerts.
-History:  MEH-4569 (creation); MEH-4467 (owner_posts, 30/12/2026).
+History:  MEH-4569 (creation); MEH-4467 (owner_posts, the morning hold, 30/12/2026).
 """
 
-from datetime import datetime, timedelta
+import logging
+from datetime import datetime, time, timedelta
 from typing import Any, cast
 from uuid import UUID
 
@@ -23,9 +25,15 @@ from sqlalchemy.orm import Session
 from app.models.engagement import AlertLog
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import NOT_A_SALE, ProductOrder
+from app.models.utc_datetime import as_utc
 from app.schemas.producer_posts import OwnerPostOut, ProducerPostOut
+from app.sentry import capture_background_exception
+from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
-from app.utils.clock import utc_now
+from app.services.product_order_clock import rest_end_if_inside
+from app.utils.clock import ISRAEL_TZ, utc_now
+
+log = logging.getLogger(__name__)
 
 
 def live_posts_query(db: Session, producer_id: Any, now: datetime | None = None) -> Any:
@@ -54,8 +62,8 @@ def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
     ]
 
 
-# The fan-out runs right after the post is saved, so its ledger rows sit
-# within minutes of `created_at`; the type's weekly cap keeps two posts apart.
+# The fan-out runs right after the post is saved, or in the morning at
+# `alert_sent_at`, so its ledger rows sit within minutes of that; the type's weekly cap keeps two posts apart.
 _FAN_OUT_WINDOW = timedelta(hours=1)
 _ORDERED_WITHIN = timedelta(days=7)
 # Under five people «how many ordered» points at a person who follows the
@@ -92,12 +100,21 @@ def _orders_of(
     return [(user_id, created_at) for user_id, created_at in rows]
 
 
-def _with_results(post: ProducerPost, sends: Any, orders: Any) -> OwnerPostOut:
+def owner_post(post: ProducerPost) -> OwnerPostOut:
+    """One post as its owner sees it, before anyone was told."""
     out = OwnerPostOut.model_validate(post)
+    if post.alert_sent_at is None:
+        out.alert_at = cast("datetime | None", post.alert_due_at)
+    return out
+
+
+def _with_results(post: ProducerPost, sends: Any, orders: Any) -> OwnerPostOut:
+    out = owner_post(post)
+    fanned_out = cast("datetime | None", post.alert_sent_at) or out.created_at
     sent_to = {
         user_id: sent_at
         for user_id, sent_at in sends
-        if out.created_at <= sent_at < out.created_at + _FAN_OUT_WINDOW
+        if fanned_out <= sent_at < fanned_out + _FAN_OUT_WINDOW
     }
     if not sent_to:
         return out
@@ -114,34 +131,157 @@ def _with_results(post: ProducerPost, sends: Any, orders: Any) -> OwnerPostOut:
     return out
 
 
+# Sapir 30/12/2026: an update never wakes anyone, and none goes out on Shabbat
+# or a holiday, whoever posted it.
+_MORNING = time(8, 0)
+_NIGHT = time(21, 0)
+
+
+def alert_hold_until(now: datetime) -> datetime | None:
+    """None: tell the followers now. Else the first 08:00 Israel outside
+    Shabbat and the festivals."""
+    local = as_utc(now).astimezone(ISRAEL_TZ)
+    awake = _MORNING <= local.time() < _NIGHT
+    if awake and rest_end_if_inside(now) is None:
+        return None
+    day = local.date() if local.time() < _MORNING else local.date() + timedelta(days=1)
+    while True:
+        morning = datetime.combine(day, _MORNING, ISRAEL_TZ)
+        if rest_end_if_inside(morning) is None:
+            return as_utc(morning)
+        day += timedelta(days=1)
+
+
+def _hidden_claim(producer: Any, body: str) -> bool:
+    """MEH-2572: the page does not show this post, so nobody is sent to it."""
+    return bool(kashrut_gated(producer) and text_claims(body))
+
+
+def new_post_hold(producer: Any, body: str, now: datetime) -> datetime | None:
+    """When a new update's alert waits until; None when it goes now or never."""
+    return None if _hidden_claim(producer, body) else alert_hold_until(now)
+
+
+def _alert_content(producer: Any, post: ProducerPost) -> Any:
+    from app.schemas.schemas import AlertContent
+
+    name = str(producer.name or "")
+    slug = getattr(producer, "slug", None)
+    return AlertContent(
+        title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
+        body=_first_line_preview(str(post.body)),
+        url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
+    )
+
+
 def fire_new_post_alert(
     background_tasks: BackgroundTasks, db: Session, producer: Any, post: ProducerPost
 ) -> None:
     """Tell the people who saved the business, through the same bell as a new
     product or event (MEH-4569, Sapir 10/12: one place, not a second one).
-    The caps per (user, business, channel) apply inside fire_alerts: 24 hours
+    An update held for the morning is left to `send_held_alerts`.
+    The caps per (user, business) apply inside fire_alerts: 24 hours
     over every alert type (MEH-1338) and a week over updates (MEH-4467), so
     three posts in one week send one message."""
     # REUSES: services/content_publish.py _fire_new_recipe_alert — lazy import
     # + BackgroundTasks fan-out; fire_alerts is fail-open end to end.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.routers.alerts import fire_alerts
 
-    # MEH-2572: the page does not show this post, so nobody is sent to it.
-    if kashrut_gated(producer) and text_claims(str(post.body)):
+    if post.alert_due_at is not None or _hidden_claim(producer, str(post.body)):
         return
-    name = str(producer.name or "")
-    slug = getattr(producer, "slug", None)
     background_tasks.add_task(
         fire_alerts,
         db,
         cast(UUID, post.producer_id),
         "new_post",
-        AlertContent(
-            title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
-            body=_first_line_preview(str(post.body)),
-            url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
-        ),
+        _alert_content(producer, post),
     )
+
+
+# Every held alert is due at 08:00; the later runs are for a server that was
+# down at eight, and stop before noon.
+HELD_ALERTS_CRON = "0,30 8-11 * * *"
+
+
+def send_held_alerts(db: Session, now: datetime | None = None) -> int:
+    """Send the alerts whose morning came, oldest update first. A deleted
+    update has no row, so its alert is never sent."""
+    from app.models import Producer
+    from app.routers.alerts import fire_alerts
+
+    moment = now or utc_now()
+    due = (
+        db.query(ProducerPost.id)
+        .filter(
+            ProducerPost.alert_due_at <= moment,
+            ProducerPost.alert_sent_at.is_(None),
+        )
+        .order_by(ProducerPost.created_at)
+        .all()
+    )
+    sent = 0
+    for (post_id,) in due:
+        # Taken before the send, so two servers during a release, or a crash
+        # half way, never tell the same people twice.
+        taken = (
+            db.query(ProducerPost)
+            .filter(ProducerPost.id == post_id, ProducerPost.alert_sent_at.is_(None))
+            .update({ProducerPost.alert_sent_at: utc_now()}, synchronize_session=False)
+        )
+        db.commit()
+        post = db.get(ProducerPost, post_id) if taken else None
+        producer = db.get(Producer, post.producer_id) if post else None
+        if post is None or producer is None or producer.status != "approved":
+            continue
+        if _hidden_claim(producer, str(post.body)):
+            continue
+        fire_alerts(
+            db,
+            cast(UUID, post.producer_id),
+            "new_post",
+            _alert_content(producer, post),
+        )
+        sent += 1
+    return sent
+
+
+# REUSES: app/services/cart_reminder_job.py — heartbeat + fresh session, never
+# raises into the scheduler thread.
+@heartbeat(
+    "held-post-alerts-morning",
+    cron_monitor_config(HELD_ALERTS_CRON, timezone=str(ISRAEL_TZ)),
+)
+def run_held_post_alerts() -> None:
+    """Send the alerts of updates posted at night, on Shabbat or a holiday."""
+    from app.database import SessionLocal
+
+    # An alert a stopped server missed on Friday must not go out on Shabbat.
+    if alert_hold_until(utc_now()) is not None:
+        return
+    db = SessionLocal()
+    try:
+        log.info("[POST-ALERTS] held alerts sent: %s", send_held_alerts(db))
+    except Exception as exc:
+        capture_background_exception(exc, task="held_post_alerts")
+        log.error("[POST-ALERTS] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_held_post_alerts(scheduler: Any) -> bool:
+    """The alerts of updates posted at night, on Shabbat or a holiday."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_held_post_alerts,
+        CronTrigger.from_crontab(HELD_ALERTS_CRON, timezone=ISRAEL_TZ),
+        id="meh_4467_held_post_alerts",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=1800,
+    )
+    return True
 
 
 _PREVIEW_CHARS = 120

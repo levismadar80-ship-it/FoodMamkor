@@ -224,6 +224,8 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4467: the daily «we deliver to your town now» catch-up. Same plan
         # limit (MEH-3332).
         "delivery-waitlist-daily",
+        # MEH-4467: the updates held for the morning. Same plan limit (MEH-3332).
+        "held-post-alerts-morning",
     }
 )
 

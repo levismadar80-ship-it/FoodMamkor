@@ -390,6 +390,7 @@ def my_alert_reach(
     from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
     from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.producer_posts import alert_hold_until
 
     if user.producer_id is None:
         return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
@@ -397,6 +398,7 @@ def my_alert_reach(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
         new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
         new_post_now=alert_reach_now(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_post_at=alert_hold_until(utc_now()),
     )
 
 

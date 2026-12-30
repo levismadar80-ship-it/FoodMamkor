@@ -2684,6 +2684,18 @@
             "title": "New Post",
             "type": "integer"
           },
+          "new_post_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Post At"
+          },
           "new_post_now": {
             "title": "New Post Now",
             "type": "integer"
@@ -20817,6 +20829,18 @@
       "OwnerPostOut": {
         "description": "MEH-4467: the owner's own list also says what the alert did. Never on\nthe public page: `ProducerPostOut` stays without these two.",
         "properties": {
+          "alert_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert At"
+          },
           "alerted": {
             "anyOf": [
               {
@@ -61758,7 +61782,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProducerPostOut"
+                  "$ref": "#/components/schemas/OwnerPostOut"
                 }
               }
             },

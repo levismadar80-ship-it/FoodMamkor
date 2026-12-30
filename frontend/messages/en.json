@@ -2190,8 +2190,10 @@
         "none": "No one has signed up for updates yet. They do it with «Get updates» in your shop.",
         "all": "A notification will go to {count, plural, one {one customer} other {# customers}}. Each customer gets one a week at most about updates.",
         "part": "A notification will go to {now, plural, one {one customer} other {# customers}} out of {total}. The rest already got one from you in the last week.",
-        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one in the last week."
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one in the last week.",
+        "rest": "No notifications go out at night, on Shabbat or on holidays."
       },
+      "alert_at": "The notification goes out on {day} at {time}.",
       "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
       "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered within a week."
     }

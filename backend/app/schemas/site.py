@@ -373,6 +373,8 @@ class AlertReachOut(BaseModel):
     # already heard from it lately (the day and week caps in routers/alerts.py).
     new_post: int
     new_post_now: int
+    # Null: an update posted now tells them now. Else the morning it waits for.
+    new_post_at: datetime | None = None
 
 
 class AlertContent(BaseModel):

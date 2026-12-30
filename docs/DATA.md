@@ -1099,6 +1099,8 @@ producer_posts (
   body text NOT NULL,                -- 1–300 chars (CHECK), markup stripped
   image_url text,                    -- Cloudinary, her own upload
   expires_at timestamp NOT NULL,     -- naive UTC; created_at + 7, 30 or 90 days
+  alert_due_at timestamptz,          -- the 08:00 a held alert waits for; NULL = told at once, or nobody to tell (MEH-4467)
+  alert_sent_at timestamptz,         -- when the morning job took it
   created_at, updated_at
   -- Indexes: (producer_id, expires_at) for the page read and the cap;
   -- expires_at for the retention purge (90 days after expiry).
@@ -3439,7 +3441,8 @@ Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` →
 
 ```
 GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first; each with `alerted` (people its alert went to, from `alert_log`, null when unknown)
-                                                             and `ordered_after` (how many of them ordered on the site in the week after; null when alerted < 5). Never on the public payload (MEH-4467)
+                                                             and `ordered_after` (how many of them ordered on the site in the week after; null when alerted < 5),
+                                                             `alert_at` while its alert waits for the morning. Never on the public payload (MEH-4467)
 POST   /producers/me/posts                       producer  — require_verified_producer — 20/hr — body {body (1–300), image_url?, days (7|30|90)};
                                                              cap first (11th live → 409), image must be her own upload to our cloud (assert_own_upload, else 403),
                                                              AI check kind "post" for every business, approved or not (REJECTED → 422,
