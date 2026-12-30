@@ -12,7 +12,6 @@ import CollectionNotice from "@/components/CollectionNotice";
 import { usePathname } from "@/i18n/navigation";
 import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat-prompts";
 import ChatMessageText from "@/components/ChatMessageText";
-import { trackEvent } from "@/lib/analytics";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import AssistantQuestions from "@/components/AssistantQuestions";
