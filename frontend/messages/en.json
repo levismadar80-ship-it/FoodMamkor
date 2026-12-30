@@ -2187,13 +2187,13 @@
       "publish_error": "The update wasn't posted. Try again.",
       "delete_error": "Couldn't delete it. Try again.",
       "reach": {
-        "none": "No one has signed up for updates yet. They do it with «Get updates» in your shop.",
-        "all": "A notification will go to {count, plural, one {one customer} other {# customers}}. Each customer gets one a week at most about updates.",
-        "part": "A notification will go to {now, plural, one {one customer} other {# customers}} out of {total}. The rest already got one from you in the last week.",
-        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one in the last week."
+        "none": "No one has signed up for your updates yet, so no notification will go out. Customers sign up in your shop, under «Get updates».",
+        "all": "{count, plural, one {One customer} other {# customers}} will get a notification. Each customer gets one a week from you about updates at most.",
+        "part": "{now, plural, one {One customer} other {# customers}} out of {total} will get a notification. The rest already got one from you in the last week.",
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one from you in the last week."
       },
       "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
-      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered within a week."
+      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered from you in the week after it."
     }
   },
   "recipes": {
