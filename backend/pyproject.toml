@@ -603,6 +603,7 @@ files = [
     "app/services/signup_fill_digest.py",
     "app/services/password_policy.py",
     "app/services/pending_nudge.py",
+    "app/services/people_count_alert.py",
     "app/services/phone_reverify.py",
     "app/services/producer_approval.py",
     "app/services/producer_duplicates.py",
