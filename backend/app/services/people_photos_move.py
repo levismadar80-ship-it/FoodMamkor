@@ -69,9 +69,8 @@ def _to_move() -> list[Move]:
 
 
 def _clean_photo(kind: str, url: str) -> bytes:
-    path = image_mirror.mirror_path(url) or ""
     source = httpx.get(
-        image_mirror._source_url(url, path), timeout=image_mirror.DOWNLOAD_TIMEOUT_S
+        image_mirror.source_url(url), timeout=image_mirror.DOWNLOAD_TIMEOUT_S
     )
     source.raise_for_status()
     jpeg = people_photos.clean_photo(source.content, "stored", kind)
