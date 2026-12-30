@@ -12,6 +12,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { openSiteChat } from "@/lib/business-chat";
 import { popularSearchCategories } from "@/lib/home-categories";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
@@ -90,9 +91,8 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           outlined: it may help, and its own button is on every page. Without a
           search it is the one button. It says what she gets, not what is erased
           (Sapir 30/12, on every empty screen). */}
-      <div className="mx-auto flex max-w-sm flex-col gap-2 sm:max-w-none sm:flex-row sm:justify-center">
-        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg"
-          variant="primary" className={searchQ ? "" : "self-center"}>
+      <ActionRow className={`mx-auto max-w-sm sm:max-w-none ${searchQ ? "" : "justify-items-center"}`}>
+        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg" variant="primary">
           {t("title.all")}
         </Button>
         {searchQ && (
@@ -102,7 +102,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
             {tRoot("chat.launcher_open_label")}
           </Button>
         )}
-      </div>
+      </ActionRow>
       {searchQ && (
         <div className="mt-4">
           <Link
