@@ -120,6 +120,20 @@ def test_an_update_goes_to_a_person_once_a_week(db, shop, sent, days, goes_out):
     assert bool(sent) is goes_out
 
 
+def test_last_weeks_morning_alert_does_not_hold_this_weeks_back(db, shop, sent):
+    """Last Monday's alert went out some seconds after 08:00, and this Monday's
+    is sent at 08:00 sharp: less than seven days apart."""
+    producer, _ = shop
+    _heard(
+        db,
+        _follower(db, producer),
+        producer,
+        ago=timedelta(days=7) - timedelta(seconds=40),
+    )
+    _fire(db, producer)
+    assert sent == ["push"]
+
+
 def test_a_new_product_three_days_ago_does_not_hold_an_update_back(db, shop, sent):
     producer, _ = shop
     user = _follower(db, producer)
@@ -247,7 +261,9 @@ def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
 
 
 @pytest.mark.parametrize(("last_told", "shown"), [(6, None), (8, 5)])
-def test_orders_are_counted_once_the_whole_week_is_over(client, db, shop, last_told, shown):
+def test_orders_are_counted_once_the_whole_week_is_over(
+    client, db, shop, last_told, shown
+):
     """A count that grows while people order names the one who just did."""
     producer, headers = shop
     post = _post(db, producer, ago=timedelta(days=8))
@@ -411,7 +427,9 @@ def test_only_a_rescue_alert_is_never_delivered_late(
     assert [ttl > 0 for ttl in ttls] == [waits]
 
 
-def test_a_failed_write_does_not_silence_the_people_after_it(db, shop, sent, monkeypatch):
+def test_a_failed_write_does_not_silence_the_people_after_it(
+    db, shop, sent, monkeypatch
+):
     producer, _ = shop
     for _ in range(3):
         _follower(db, producer)
@@ -450,6 +468,7 @@ def _il(*parts):
             _il(2026, 12, 30, 8, 0),
         ),  # after midnight: the same day
         (_il(2027, 1, 1, 10, 0), None),  # Friday morning
+        (_il(2027, 1, 1, 17, 0), _il(2027, 1, 3, 8, 0)),  # Shabbat came in
         (
             _il(2027, 1, 1, 22, 0),
             _il(2027, 1, 3, 8, 0),
@@ -537,6 +556,70 @@ def test_a_borderline_update_is_not_promised_an_alert(
     )
     _follower(db, shop[0])
     assert _publish(client, shop[1])["alert_at"] is None
+    assert send_held_alerts(db, night) == 0
+    assert sent == []
+
+
+def _alert_ats(client, headers):
+    """Newest first, as the owner's list."""
+    rows = client.get("/producers/me/posts", headers=headers).json()
+    return [bool(row["alert_at"]) for row in rows]
+
+
+def test_of_two_updates_in_one_night_only_the_first_is_promised_an_alert(
+    client, db, shop, sent, night
+):
+    producer, headers = shop
+    _follower(db, producer)
+    first = _publish(client, headers)
+    reach = client.get("/producers/me/alert-reach", headers=headers).json()
+    assert (reach["new_post_now"], reach["new_post_waiting"]) == (0, True)
+
+    assert _publish(client, headers, "עוגה חדשה")["alert_at"] is None
+    assert _alert_ats(client, headers) == [False, True]
+    # Without the first, the second is the one that goes out.
+    client.delete(f"/producers/me/posts/{first['id']}", headers=headers)
+    assert _alert_ats(client, headers) == [True]
+    assert send_held_alerts(db, night) == 1
+    assert sent == ["push"]
+
+
+def test_no_morning_is_promised_when_nobody_would_hear(client, db, shop, night):
+    producer, headers = shop
+    _heard(db, _follower(db, producer), producer, ago=timedelta(days=2))
+    assert _publish(client, headers)["alert_at"] is None
+    reach = client.get("/producers/me/alert-reach", headers=headers).json()
+    assert (reach["new_post_now"], reach["new_post_waiting"]) == (0, False)
+
+
+def test_the_number_at_night_is_for_the_morning(client, db, shop, night):
+    """Heard 6 days and 20 hours ago: capped now, not ten hours from now."""
+    producer, headers = shop
+    ago = timedelta(days=6, hours=20)
+    _heard(db, _follower(db, producer), producer, ago=ago)
+    assert _reach(client, headers) == (1, 1)
+
+
+def test_a_business_suspended_before_the_morning_tells_nobody(
+    client, db, shop, sent, night
+):
+    producer, headers = shop
+    _follower(db, producer)
+    _publish(client, headers)
+    producer.status = "suspended"
+    db.commit()
+    assert send_held_alerts(db, night) == 0
+    assert sent == []
+
+
+def test_a_claim_hidden_before_the_morning_is_not_announced(
+    client, db, shop, sent, night, monkeypatch
+):
+    """The certificate ran out overnight, so the page hides the update."""
+    producer, headers = shop
+    _follower(db, producer)
+    _publish(client, headers)
+    monkeypatch.setattr(posts_svc, "_hidden_claim", lambda *a: True)
     assert send_held_alerts(db, night) == 0
     assert sent == []
 

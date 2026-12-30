@@ -375,6 +375,9 @@ class AlertReachOut(BaseModel):
     new_post_now: int
     # Null: an update posted now tells them now. Else the morning it waits for.
     new_post_at: datetime | None = None
+    # An earlier update's alert already waits for that morning and takes
+    # everyone's one a week, so `new_post_now` is 0.
+    new_post_waiting: bool = False
 
 
 class AlertContent(BaseModel):

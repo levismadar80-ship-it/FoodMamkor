@@ -111,7 +111,7 @@ def create_my_post(
     # cloud. A link to another host could change after it is shown.
     assert_own_upload(user, data.image_url)
     verdict = check_post_text(background_tasks, producer, user, data)
-    return owner_post(add_post(db, producer, data, verdict, background_tasks))
+    return owner_post(db, add_post(db, producer, data, verdict, background_tasks))
 
 
 def check_post_text(

@@ -2700,6 +2700,11 @@
             "title": "New Post Now",
             "type": "integer"
           },
+          "new_post_waiting": {
+            "default": false,
+            "title": "New Post Waiting",
+            "type": "boolean"
+          },
           "new_product": {
             "title": "New Product",
             "type": "integer"
