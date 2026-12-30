@@ -217,9 +217,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
       specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
       PR starts no suite and no `E2E gate`. A batch, a release PR, the nightly
-      and a manual run always run it whole. A landing on staging runs search,
-      order, login and dashboard only (`frontend/e2e/after-landing.txt`, Sapir
-      30/12), or the whole suite while staging is not green.
+      and a manual run always run it whole. After a landing: only
+      `frontend/e2e/after-landing.txt` (search, order, login, dashboard), or the
+      whole suite while staging is not green.
     - When a batch is red, quote each shard's `N passed` / `N failed` /
       `N flaky`, or the `✘` lines, never "E2E gate: success".
     - **A gate that aggregated a SKIPPED run is not evidence**. Read
@@ -236,10 +236,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it.
     **Deciding whether staging is red:** `scripts/ci/staging_health.py decide`.
-    It reads back through the staging runs to the last one whose `Playwright E2E`
-    jobs EXECUTED: a run that skipped them says `E2E gate: success` and proves
-    nothing, and what can't be read is not a green. The required `Staging health` status posts it on
-    every PR. `pending` (the fix's run is going): PRs are tested, none merges.
+    It takes the last staging run whose `Playwright E2E` jobs EXECUTED: a run
+    that skipped them says `E2E gate: success` and proves nothing, and what can't
+    be read is not a green. The required `Staging health` posts it on every PR.
+    `pending` (the fix's run is going): PRs are tested, none merges.
 
 ---
 
