@@ -331,7 +331,8 @@ When an item is renewed, change its date here in a docs-only PR.
 | Claude model `claude-opus-5-5` (`AI_MENU_MODEL` in `config.py`; the CI visual reviewer) | 2027-09-22 (the earliest date, same page) | Claude | Same |
 | Claude model `claude-opus-4-6` (`anthropic_model` in `config.py`; no code calls it) | 2027-02-05 (the earliest date, same page) | Claude | Delete the unused setting |
 | GitHub REST API version `2022-11-28` (`infra/cloudflare/uptime-probe/worker.js`, `scripts/ci/staging_health.py`) | 2028-03-10 (docs.github.com, API versions, 30/12/2026) | Claude | Change the header to a newer version |
-| Node 22 (`frontend/Dockerfile`, workflows) | 2027-04-30 (the Node.js release schedule) | Claude | Move to the next long-term version in the Dockerfile and every workflow together |
+| Node 22 (`frontend/Dockerfile`, workflows) | 2027-04-30 (the Node.js release schedule) | Claude | Move to the next long-term version in the Dockerfile, every workflow and Vercel's project setting together. Vercel had set no end date for 22 (its docs, 30/12/2026) |
+| Outside services with no end date known: Google Places `v1`, Google and Apple sign-in scripts, Cloudinary `v1_1`, Turnstile `v0`, data.gov.il `api/3` | 2027-05-30 (our own re-check, warned about from the end of March; no end date was found on 30/12/2026, by search) | Claude | Read each vendor's deprecations page again; give a service that has a date a row of its own, then move this date a year on |
 | Python 3.11 (some workflows) | 2027-10-31 (PEP 664: October 2027) | Claude | Move those workflows to the version the backend runs |
 | Python 3.12 (`Dockerfile`, workflows) | 2028-10-31 (PEP 693: October 2028) | Claude | Move the Dockerfile and workflows together |
 <!-- expiry-register:end -->
