@@ -70,6 +70,17 @@ import { useHistoryStep } from "@/lib/use-history-step";
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
 
+/**
+ * Start the robot check on the steps that can end with the send; the tick
+ * renews one gone old. @param {boolean} isUpgrade @param {number} step @param {boolean} agreed
+ */
+function useEarlyRobotCheck(isUpgrade, step, agreed) {
+  const nearSend = !isUpgrade && (step === STEP.CATEGORY || step === STEP.STORY);
+  useEffect(() => {
+    if (nearSend) startHumanCheck("business_signup");
+  }, [nearSend, agreed]);
+}
+
 function RegisterProducerPageFallback() {
   const t = useTranslations();
   return <BrandLoader label={t("auth.register.producer.loading_form")} className="max-w-2xl mx-auto px-4 py-12" />;
@@ -210,11 +221,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // ("הועברתם לשדה") would be a false statement there.
   const [submitBounced, setSubmitBounced] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  // On the steps that can end with the send. The tick renews a check gone old.
-  const nearSend = !isUpgrade && (step === STEP.CATEGORY || step === STEP.STORY);
-  useEffect(() => {
-    if (nearSend) startHumanCheck("business_signup");
-  }, [nearSend, agreedToTerms]);
+  useEarlyRobotCheck(isUpgrade, step, agreedToTerms);
   // MEH-759 Chunk C (ADR-022 gate 2): the binding licensing declaration and
   // the conditional grower declaration are separate affirmative acts from the
   // ToS/privacy consent above (ADR-014 voice: first-person legal vs plural
