@@ -33,4 +33,12 @@ describe("/about/process: what is checked, by category", () => {
     expect(drawn.length).toBeGreaterThanOrEqual(rows.length);
     expect(drawn.filter((glyph) => glyph.isFallback)).toEqual([]);
   });
+
+  // Sapir 30/12: a leaf stood by «קטגוריות אחרות» and belonged to no category under it.
+  it("only the categories have icons, not the two group titles", () => {
+    render(<AboutProcessClient />);
+    for (const group of ["groupA", "groupB"]) {
+      expect(screen.getByText(`process.matrix.${group}_title`).querySelector("svg")).toBeNull();
+    }
+  });
 });

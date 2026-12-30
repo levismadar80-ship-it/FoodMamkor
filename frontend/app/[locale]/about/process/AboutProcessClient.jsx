@@ -17,8 +17,6 @@
 
 import {
   SealCheck,
-  Certificate,
-  Leaf,
   Note,
   HandHeart,
   Cursor,
@@ -282,8 +280,7 @@ export default function AboutProcessClient() {
           {/* GROUP A — license required */}
           <div data-testid="process-matrix-a" className="mt-9">
             <div className="mb-4">
-              <div className="flex items-center gap-2.5 font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
-                <Certificate size={18} className="text-accent shrink-0" aria-hidden />
+              <div className="font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
                 {t("matrix.groupA_title")}
               </div>
               <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
@@ -311,8 +308,7 @@ export default function AboutProcessClient() {
           {/* GROUP B — exempt */}
           <div data-testid="process-matrix-b" className="mt-9">
             <div className="mb-4">
-              <div className="flex items-center gap-2.5 font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
-                <Leaf size={18} className="text-accent shrink-0" aria-hidden />
+              <div className="font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
                 {t("matrix.groupB_title")}
               </div>
               <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
