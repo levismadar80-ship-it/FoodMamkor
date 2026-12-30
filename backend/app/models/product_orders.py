@@ -45,6 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
+from app.models.product_order_move_columns import OrderMoveColumns
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
@@ -481,7 +482,7 @@ class OrderBuyerColumns:
     delivery_zone_name = Column(String(40), nullable=True)
 
 
-class ProductOrder(OrderBuyerColumns, Base):
+class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
     """One buyer's order request to one business.
 
     Money is integers in agorot. `estimated_total_agorot` is what the buyer saw
@@ -760,20 +761,6 @@ class ProductOrder(OrderBuyerColumns, Base):
     # The buyer sees it on her order page and in the «shipped» email. Written
     # only by services/product_order_parcel.py; erased with the buyer's details.
     tracking_number = Column(String(TRACKING_NUMBER_MAX), nullable=True)
-    # MEH-4467: the buyer asked, after the confirmation, for another time (in
-    # her site's slots) or another address in the same city. While
-    # change_asked_at is set the request waits; the order itself has not moved.
-    # Written only by services/product_order_move_request.py, and dropped when
-    # the order leaves «confirmed» (services/product_order_moved.py::forget).
-    asked_slot_start = Column(UtcDateTime, nullable=True)
-    asked_slot_end = Column(UtcDateTime, nullable=True)
-    asked_address = Column(String(300), nullable=True)
-    change_asked_at = Column(UtcDateTime, nullable=True)
-    # What the business answered to the last request; NULL = none yet.
-    change_accepted = Column(Boolean, nullable=True)
-    change_asks = Column(
-        SmallInteger, default=0, nullable=False, server_default=text("0")
-    )
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].
     # NULL = nothing. Written only by services/product_order_sold_out.py; the
