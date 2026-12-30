@@ -17,7 +17,7 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { producerPath } from "@/lib/producer-path";
-import { ProducerClaimLinkSchema } from "@/lib/api-responses";
+import { ProducerClaimLinkSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import { useTestBusinessIds } from "@/lib/use-test-business-ids";
 import Pressable from "@/components/ui/Pressable";

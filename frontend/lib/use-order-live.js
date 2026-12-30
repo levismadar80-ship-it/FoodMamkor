@@ -18,6 +18,7 @@
 import { useEffect, useRef } from "react";
 import { isOpenOrder, readStatus } from "@/lib/buyer-order";
 import { dialogOpen } from "@/lib/dialog-open";
+import { markOrderRead } from "@/lib/order-read-age";
 
 const CHECK_EVERY_MS = 30_000;
 const TOO_MANY = 429;
@@ -65,11 +66,14 @@ export default function useOrderLive(order, refOf, onFresh) {
       if (!live || busy || !ref || document.visibilityState !== "visible" || dialogOpen()) return;
       busy = true;
       const started = epoch.current;
+      const asked = Date.now();
       try {
         const read = await readStatus(ref);
         failures = 0;
         if (!live || epoch.current !== started || dialogOpen()) return;
-        if (JSON.stringify(read) !== JSON.stringify(latest.current.order)) latest.current.onFresh(read);
+        const shown = latest.current.order;
+        if (JSON.stringify(read) === JSON.stringify(shown)) markOrderRead(shown, asked);
+        else latest.current.onFresh(markOrderRead(read, asked));
       } catch (err) {
         if (isFinal(err)) live = false;
         failures += 1;

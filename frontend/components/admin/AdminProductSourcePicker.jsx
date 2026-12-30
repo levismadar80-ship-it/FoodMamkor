@@ -23,11 +23,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import {
-  AdminProductSourceSchema,
-  AdminProductSourceSuggestionsSchema,
-  SiteSearchSchema,
-} from "@/lib/api-responses";
+import { AdminProductSourceSchema, AdminProductSourceSuggestionsSchema, SiteSearchSchema } from "@/lib/api-responses-admin";
 import { useUserApi } from "@/lib/use-api";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
