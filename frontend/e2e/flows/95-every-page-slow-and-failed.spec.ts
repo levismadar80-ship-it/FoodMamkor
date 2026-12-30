@@ -54,17 +54,19 @@ const isChrome = (read: string, route: string) => read in CHROME && !CHROME[read
 
 const FROM_SERVER = "the server drew this part with the page; the read only refreshes it";
 const EXTRA = "a side block that is left out; the page's own subject is on screen";
+/** The home page, and the copy of it at a set width. The grid has the «סינון» panel too; same decision as /producers below. */
+const HOME: Array<[read: RegExp, why: string]> = [
+  [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+  [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+];
+
 /**
  * Page → the reads it may lose without a word, and why. A read that is not
  * here and shows no message fails, so a new read on a listed page is seen.
  */
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/dev/viewport-home": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/": [
-    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
-    // The home grid has the same «סינון» panel; same decision as /producers below.
-    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
-  ],
+  "/dev/viewport-home": HOME,
+  "/": HOME,
   "/producers": [
     [/^\/api\/categories$/, FROM_SERVER],
     // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»

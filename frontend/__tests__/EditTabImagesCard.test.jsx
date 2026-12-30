@@ -208,7 +208,19 @@ describe("Edit-tab ImagesCard (isolation)", () => {
 const urls = (n) => Array.from({ length: n }, (_, i) => `https://cdn/${i}.jpg`);
 
 describe("ImagesCard gallery cap UI (MEH-4229)", () => {
+  it("the same file picked again is shown once: it gets the same address back (MEH-4225)", async () => {
+    const [mine] = urls(1);
+    api.post.mockResolvedValue({ data: { url: mine } });
+    const { container } = renderCard([mine]);
+    const files = [new File(["x"], "a.png", { type: "image/png" })];
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files } });
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", expect.objectContaining({ images: [mine] })));
+    expect(screen.getByTestId("images-cap-counter").textContent).toContain(`1/${GALLERY_MAX}`);
+  });
+
   it("a multi-pick past the cap uploads only what fits (18 + 5 → 2)", async () => {
+    let n = 0;
+    api.post.mockImplementation(async () => ({ data: { url: `https://res.cloudinary.com/x/new-${n++}.jpg` } }));
     const { container } = renderCard(urls(GALLERY_MAX - 2));
     const files = Array.from({ length: 5 }, (_, i) => new File(["x"], `n${i}.png`, { type: "image/png" }));
     fireEvent.change(container.querySelector('input[type="file"]'), { target: { files } });

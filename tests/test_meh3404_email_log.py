@@ -550,6 +550,7 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "review_reply",
         "brand_post_live",
         "brand_post_failed",
+        "whatsapp_template_alert",
         "order_received",
         "order_confirmed",
         "order_closed",

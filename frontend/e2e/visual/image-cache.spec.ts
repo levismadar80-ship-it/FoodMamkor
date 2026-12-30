@@ -90,6 +90,16 @@ test.describe("VRT image cache", () => {
     expect(Object.fromEntries(calls)).toEqual({ [R2]: 1, [CLOUDINARY]: 1 });
   });
 
+  test("a resized photo of the app's own server is answered with its source", async ({ page }) => {
+    const { fetcher, calls } = fakeNetwork();
+    const path = `/_next/image?url=${encodeURIComponent(R2)}&w=1080&q=75`;
+    await serveImagesFromCache(page, fetcher, { [path]: R2 });
+    await page.setContent(`<!doctype html><img id="own" src="http://localhost:3000${path.replace(/&/g, "&amp;")}">`);
+    expect(await page.evaluate(() => document.images[0].naturalWidth)).toBe(3);
+    expect(imageRouteStats(page).served).toEqual([R2]);
+    expect(Object.fromEntries(calls)).toEqual({ [R2]: 1 });
+  });
+
   test("an attempt that times out is retried, and the page still loads", async ({ page }) => {
     const { fetcher, calls } = fakeNetwork(ATTEMPTS - 1);
     await serveImagesFromCache(page, fetcher);

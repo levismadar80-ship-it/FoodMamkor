@@ -8,6 +8,7 @@
  */
 import { parseNaiveUtc } from "@/lib/dates";
 import { formatEventDate } from "@/lib/format-date";
+import { railWeekday } from "@/lib/rail-weekday";
 import { MARKET_TIME_ZONE } from "@/lib/site-region";
 
 /**
@@ -34,7 +35,7 @@ export function groupBuyDeadlineParts(value, locale) {
   const at = parseNaiveUtc(value) ?? "";
   // guard-ok: the configured display zone, not a clock read.
   const part = (/** @type {Intl.DateTimeFormatOptions} */ options) => formatEventDate(at, locale, { ...options, timeZone: MARKET_TIME_ZONE });
-  return { day: part({ day: "2-digit" }), weekday: part({ weekday: "long" }), month: part({ month: "long" }) };
+  return { day: part({ day: "2-digit" }), weekday: part({ weekday: railWeekday(locale) }), month: part({ month: "long" }) };
 }
 
 const DAY_MS = 86400000;
