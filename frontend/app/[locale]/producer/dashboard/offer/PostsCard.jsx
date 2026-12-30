@@ -224,7 +224,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               onOpenChange={setChoosing}
               onUse={(text) => {
                 setBody(text);
-                setPublished(false);
+                setPublishedId(null);
               }}
             />
           </div>
