@@ -11174,17 +11174,16 @@
     },
     "products": {
       "diet_offers": {
-        "heading": "Dietary labels",
-        "found": "Going by what you wrote, {count, plural, one {one product} other {# products}} may be missing a label.",
+        "found": "Going by what you wrote, {count, plural, one {one product} other {# products}} may be missing a tag.",
         "open": "Show suggestions",
-        "note": "The label appears next to the product, and your business is included in the matching search filter. Tick only what is true of the product.",
+        "note": "The tag appears next to the product, and your business is included in the matching search filter. Tick only what is true of the product.",
         "you_wrote": "You wrote: “{words}”",
-        "means": "The label means: {meaning}",
+        "means": "The tag means: {meaning}",
         "tick": "Tick “{tag}”",
         "tick_aria": "Tick “{tag}”: {name}",
         "not_right": "Doesn’t fit",
-        "not_right_aria": "The label “{tag}” doesn’t fit: {name}",
-        "ticked": "The product is labelled “{tag}”.",
+        "not_right_aria": "The tag “{tag}” doesn’t fit: {name}",
+        "ticked": "The product is tagged “{tag}”.",
         "turned_down": "Suggestion removed.",
         "all_done": "You’ve gone through all the suggestions."
       },
