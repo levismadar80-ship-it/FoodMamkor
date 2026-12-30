@@ -1218,6 +1218,7 @@ erDiagram
         string channel "push|whatsapp (16)"
         string alert_type "new_event|new_product|delivery_area (32)"
         timestamp sent_at "indexed (user,producer,channel,sent_at)"
+        uuid post_id "nullable, no FK: the update it told about (MEH-4467)"
     }
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"

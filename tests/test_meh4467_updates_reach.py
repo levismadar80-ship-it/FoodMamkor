@@ -10,12 +10,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from conftest import auth_header, make_producer, make_user, verify_phone
+from fastapi import BackgroundTasks
 
 from app.models import AlertLog, FavoriteAlert
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
 from app.routers.alerts import alert_reach, fire_alerts
 from app.schemas.schemas import AlertContent
+from app.services.producer_posts import fire_new_post_alert
 from app.utils.clock import utc_now
 
 PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
@@ -65,7 +67,9 @@ def _follower(db, producer, *, push=True, whatsapp=False, wants=True):
     return user
 
 
-def _heard(db, user, producer, *, alert_type="new_post", channel="push", ago):
+def _heard(  # noqa: PLR0913 — one argument per ledger column
+    db, user, producer, *, alert_type="new_post", channel="push", ago, post=None
+):
     db.add(
         AlertLog(
             user_id=user.id,
@@ -73,6 +77,7 @@ def _heard(db, user, producer, *, alert_type="new_post", channel="push", ago):
             channel=channel,
             alert_type=alert_type,
             sent_at=utc_now() - ago,
+            post_id=post.id if post else None,
         )
     )
     db.commit()
@@ -80,6 +85,14 @@ def _heard(db, user, producer, *, alert_type="new_post", channel="push", ago):
 
 def _fire(db, producer):
     fire_alerts(db, producer.id, "new_post", CONTENT)
+
+
+def _publish_alert(db, producer, post):
+    """The alert of a post, through the function the create route calls."""
+    tasks = BackgroundTasks()
+    fire_new_post_alert(tasks, db, producer, post)
+    for task in tasks.tasks:
+        task.func(*task.args, **task.kwargs)
 
 
 def _reach(client, headers):
@@ -190,10 +203,10 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
 
 def test_under_five_people_only_the_first_number_shows(client, db, shop):
     producer, headers = shop
-    _post(db, producer)
+    post = _post(db, producer)
     for _ in range(4):
         user = _follower(db, producer)
-        _heard(db, user, producer, ago=timedelta(days=2) - timedelta(minutes=1))
+        _heard(db, user, producer, ago=timedelta(days=2), post=post)
         _order(db, producer, user)
     assert _listed(client, headers) == [(4, None)]
 
@@ -202,11 +215,11 @@ def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
     producer, headers = shop
     other = make_producer(db, name="עסק שכן", status="approved")
     sent_ago = timedelta(days=9) - timedelta(minutes=1)
-    _post(db, producer, ago=timedelta(days=9))
+    post = _post(db, producer, ago=timedelta(days=9))
     people = [_follower(db, producer) for _ in range(6)]
     for user in people:
-        _heard(db, user, producer, ago=sent_ago)
-    _heard(db, people[0], producer, channel="whatsapp", ago=sent_ago)
+        _heard(db, user, producer, ago=sent_ago, post=post)
+    _heard(db, people[0], producer, channel="whatsapp", ago=sent_ago, post=post)
     in_week = timedelta(days=5)
     _order(db, producer, people[0], ago=in_week)
     _order(db, producer, people[0], ago=in_week)  # the same person again
@@ -218,13 +231,38 @@ def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
     assert _listed(client, headers) == [(6, 1)]
 
 
-def test_each_update_gets_its_own_numbers(client, db, shop):
+def test_two_updates_minutes_apart_keep_their_own_numbers(client, db, shop, sent):
+    """The first went to nobody, the second to one person, 20 minutes later:
+    the time of a message does not say which update it told about."""
     producer, headers = shop
-    user = _follower(db, producer)
-    _post(db, producer, ago=timedelta(days=9))
-    _heard(db, user, producer, ago=timedelta(days=9) - timedelta(minutes=1))
-    _post(db, producer, ago=timedelta(days=1))  # newest first, sent to nobody
-    assert _listed(client, headers) == [(None, None), (1, None)]
+    _post(db, producer, ago=timedelta(minutes=20))
+    second = _post(db, producer, ago=timedelta(minutes=1))
+    _follower(db, producer)
+    _publish_alert(db, producer, second)
+    assert sent == ["push"]
+    assert _listed(client, headers) == [(1, None), (None, None)]
+
+
+def test_a_message_that_names_no_update_is_not_guessed(client, db, shop):
+    """Ledger rows from before the column."""
+    producer, headers = shop
+    _post(db, producer)
+    _heard(db, _follower(db, producer), producer, ago=timedelta(days=2))
+    assert _listed(client, headers) == [(None, None)]
+
+
+@pytest.mark.parametrize("first, second", [("push", "whatsapp"), ("whatsapp", "push")])
+def test_the_week_starts_at_the_first_message(client, db, shop, first, second):
+    """Two channels, two hours apart: an order between them counts, whichever
+    row the database hands over first."""
+    producer, headers = shop
+    post = _post(db, producer)
+    people = [_follower(db, producer) for _ in range(5)]
+    for user in people:
+        _heard(db, user, producer, channel=second, ago=timedelta(hours=40), post=post)
+        _heard(db, user, producer, channel=first, ago=timedelta(hours=42), post=post)
+    _order(db, producer, people[0], ago=timedelta(hours=41))
+    assert _listed(client, headers) == [(5, 1)]
 
 
 def test_the_public_page_never_carries_the_numbers(client, db, shop):

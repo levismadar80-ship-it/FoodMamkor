@@ -260,8 +260,13 @@ def _sent_since(  # noqa: PLR0913 — the cap key, one argument per column
     return cast(bool, db.query(query.exists()).scalar())
 
 
-def _record_alert_send(
-    db: Session, user_id: UUID, producer_id: UUID, channel: str, alert_type: str
+def _record_alert_send(  # noqa: PLR0913 — one argument per ledger column
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    alert_type: str,
+    post_id: UUID | None = None,
 ) -> None:
     """Append an AlertLog row so the next same-channel event within 24h is capped."""
     db.add(
@@ -270,6 +275,7 @@ def _record_alert_send(
             producer_id=producer_id,
             channel=channel,
             alert_type=alert_type,
+            post_id=post_id,
         )
     )
     db.commit()
@@ -520,7 +526,12 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             try:
                 if _push_alert(db, alert, alert_type, content, body):
                     _record_alert_send(
-                        db, user_id, producer_id, _CHANNEL_PUSH, alert_type
+                        db,
+                        user_id,
+                        producer_id,
+                        _CHANNEL_PUSH,
+                        alert_type,
+                        content.post_id,
                     )
             except Exception as exc:
                 log.warning("push failed for user %s: %s", user_id, exc)
@@ -546,7 +557,12 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                     ),
                 ):
                     _record_alert_send(
-                        db, user_id, producer_id, _CHANNEL_WHATSAPP, alert_type
+                        db,
+                        user_id,
+                        producer_id,
+                        _CHANNEL_WHATSAPP,
+                        alert_type,
+                        content.post_id,
                     )
             except Exception as exc:
                 log.warning("whatsapp alert failed for user %s: %s", user_id, exc)

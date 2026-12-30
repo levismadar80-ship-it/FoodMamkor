@@ -282,6 +282,11 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
         String(32), nullable=False
     )  # new_event|new_product|delivery_area
     sent_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    # MEH-4467: the update (producer_posts.id) this alert told about; NULL for
+    # every other type and for rows from before the column. No foreign key on
+    # purpose: a post deleted while its alerts are going out must not fail the
+    # insert, or a message that went out would be missing from the cap.
+    post_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must

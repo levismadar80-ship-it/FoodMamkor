@@ -18,6 +18,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import BackgroundTasks
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.engagement import AlertLog
@@ -54,9 +55,6 @@ def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
     ]
 
 
-# The fan-out runs right after the post is saved, so its ledger rows sit
-# within minutes of `created_at`; the type's weekly cap keeps two posts apart.
-_FAN_OUT_WINDOW = timedelta(hours=1)
 _ORDERED_WITHIN = timedelta(days=7)
 # Under five people «how many ordered» points at a person who follows the
 # business (REUSES: the «פחות מ-5» rule of services/search_terms.py).
@@ -65,17 +63,24 @@ MIN_ALERTED_SHOWN = 5
 
 def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
     """MEH-4467: the owner's live posts, each with how many people its alert
-    went to and how many of them ordered in the week after."""
+    went to and how many of them ordered in the week after. A ledger row counts
+    for the post it names; one that names none is not guessed from its time."""
     posts = list(live_posts_query(db, producer_id))
     if not posts:
         return []
-    sends = (
-        db.query(AlertLog.user_id, AlertLog.sent_at)
-        .filter(AlertLog.producer_id == producer_id, AlertLog.alert_type == "new_post")
-        .all()
-    )
-    orders = _orders_of(db, producer_id, {user_id for user_id, _ in sends})
-    return [_with_results(post, sends, orders) for post in posts]
+    # One row per person and post: the first message, when two channels sent.
+    sends: dict[Any, dict[Any, datetime]] = {}
+    for post_id, user_id, first_sent in (
+        db.query(AlertLog.post_id, AlertLog.user_id, func.min(AlertLog.sent_at))
+        .filter(
+            AlertLog.producer_id == producer_id,
+            AlertLog.post_id.in_([post.id for post in posts]),
+        )
+        .group_by(AlertLog.post_id, AlertLog.user_id)
+    ):
+        sends.setdefault(post_id, {})[user_id] = first_sent
+    orders = _orders_of(db, producer_id, {u for sent in sends.values() for u in sent})
+    return [_with_results(post, sends.get(post.id, {}), orders) for post in posts]
 
 
 def _orders_of(
@@ -92,13 +97,10 @@ def _orders_of(
     return [(user_id, created_at) for user_id, created_at in rows]
 
 
-def _with_results(post: ProducerPost, sends: Any, orders: Any) -> OwnerPostOut:
+def _with_results(
+    post: ProducerPost, sent_to: dict[Any, datetime], orders: Any
+) -> OwnerPostOut:
     out = OwnerPostOut.model_validate(post)
-    sent_to = {
-        user_id: sent_at
-        for user_id, sent_at in sends
-        if out.created_at <= sent_at < out.created_at + _FAN_OUT_WINDOW
-    }
     if not sent_to:
         return out
     out.alerted = len(sent_to)
@@ -140,6 +142,7 @@ def fire_new_post_alert(
             title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
             body=_first_line_preview(str(post.body)),
             url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
+            post_id=cast(UUID, post.id),
         ),
     )
 
