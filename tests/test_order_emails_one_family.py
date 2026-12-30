@@ -77,6 +77,8 @@ def _send(db, monkeypatch, kind, **over):
         over.setdefault("expires_at", utc_now() + timedelta(hours=5))
     if kind == "buyer_thanks":  # MEH-4867: not sent once the thank-you is erased
         over.setdefault("thanked_at", utc_now())
+    if kind == "buyer_cant_come":
+        over["arrival_cant_at"] = utc_now()  # taken back: not sent (MEH-4467)
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
