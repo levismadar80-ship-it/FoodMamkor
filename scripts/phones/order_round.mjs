@@ -63,7 +63,7 @@ async function finger(css) {
   const web = await call("GET", `${S}/context`).catch(() => null);
   if (!web) return tap(css); // chromedriver on a computer
   const spot = await js(`const r = arguments[0].getBoundingClientRect(), v = visualViewport;
-    return { words: arguments[0].innerText.trim().split(/\\n/)[0].trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
+    return { words: arguments[0].innerText.trim().split(/\\n/)[0].trim() || arguments[0].getAttribute('aria-label') || '-', x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
     if (JSON.parse(CAPS).platformName === "iOS") {
@@ -89,7 +89,11 @@ async function finger(css) {
         throw e;
       });
     const box = await call("GET", `${S}/element/${bar[ELEMENT]}/rect`);
+    const source = await call("GET", `${S}/source`);
+    console.log("the phone's own buttons:", [...source.matchAll(/<android\.widget\.(?:Button|EditText)[^>]*?text="([^"]*)"[^>]*?bounds="([^"]*)"/g)].map((m) => `${m[1].slice(0, 25)} ${m[2]}`).join(" · ").slice(0, 1500), "| bar", JSON.stringify(box));
+    await screen("before-touch");
     await touchAt(spot.x, box.y + box.height + spot.y);
+    await screen("after-touch");
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
@@ -100,7 +104,7 @@ async function touchField(label) {
   const web = await call("GET", `${S}/context`);
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
-    const field = await call("POST", `${S}/element`, { using: "xpath", value: `//XCUIElementTypeTextField[contains(@label,'${label}') or contains(@name,'${label}')]` });
+    const field = await call("POST", `${S}/element`, { using: "xpath", value: `//*[self::XCUIElementTypeTextField or self::XCUIElementTypeTextView][contains(@label,'${label}') or contains(@name,'${label}') or contains(@value,'${label}') or contains(@placeholderValue,'${label}')]` });
     await call("POST", `${S}/element/${field[ELEMENT]}/click`, {});
     return true;
   } catch (e) {
@@ -109,6 +113,22 @@ async function touchField(label) {
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
+}
+/** The whole screen, the keyboard included. Called while the phone's own context is on. */
+async function screen(name) {
+  fs.writeFileSync(`${OUT}/${String(++shots).padStart(2, "0")}-${name}.png`, Buffer.from(await call("GET", `${S}/screenshot`), "base64"));
+}
+/** The whole screen, from the page's side. */
+async function whole(name) {
+  const web = await call("GET", `${S}/context`).catch(() => null);
+  if (!web) return look(name);
+  await call("POST", `${S}/context`, { name: "NATIVE_APP" });
+  try { await screen(name); } finally { await call("POST", `${S}/context`, { name: web }); }
+}
+/** Away with the keyboard, as the phone's own back key does. */
+async function closeKeyboard() {
+  await js("document.activeElement?.blur()");
+  await pause(1_200);
 }
 /** One finger, down and up, in the phone's own coordinates. */
 async function touchAt(x, y) {
@@ -132,7 +152,7 @@ async function until(what, script, ...args) {
 /** Notes what the page itself saw, for a press that led nowhere. */
 const watch = () => js(`if (window.__seen) return; const seen = (window.__seen = []);
   const note = (x) => seen.length < 60 && seen.push(x);
-  for (const type of ["touchend", "pointercancel", "click", "submit", "invalid"]) addEventListener(type, (e) => {
+  for (const type of ["pointerdown", "touchend", "pointercancel", "click", "submit", "invalid"]) addEventListener(type, (e) => {
     const at = e.target?.closest?.("[data-testid]")?.dataset.testid ?? e.target?.tagName;
     note(type + "@" + at); setTimeout(() => e.defaultPrevented && note(type + " held"));
   }, true);
@@ -183,6 +203,7 @@ const buyer = `אורחת ${Date.now()}`;
 let order = null;
 /** One part of the round. A part that stops is a problem, and the next ones still run. */
 async function part(name, work) {
+  if (process.env.PARTS && !new RegExp(process.env.PARTS).test(name)) return;
   try {
     await work();
   } catch (error) {
@@ -207,6 +228,17 @@ async function numberField(name) {
   const label = await js("return arguments[0].labels?.[0]?.innerText.trim().split(/\\n/)[0] ?? ''", there);
   if (!(await touchField(label))) await call("POST", `${S}/element/${there[ELEMENT]}/click`, {});
   await pause(2_000);
+  if (JSON.parse(CAPS).platformName === "iOS") {
+    // Safari 26 leaves visualViewport.offsetTop behind, so the phone itself says where the two stand.
+    const web = await call("GET", `${S}/context`);
+    await call("POST", `${S}/context`, { name: "NATIVE_APP" });
+    const place = (xpath) => call("POST", `${S}/element`, { using: "xpath", value: xpath }).then((e) => call("GET", `${S}/element/${e[ELEMENT]}/rect`)).catch(() => null);
+    const [field, keys] = [await place(`//XCUIElementTypeTextField[contains(@label,'${label}') or contains(@name,'${label}')]`), await place("//XCUIElementTypeKeyboard")];
+    await call("POST", `${S}/context`, { name: web });
+    console.log(`${name}: field ${JSON.stringify(field)} keyboard ${JSON.stringify(keys)}`);
+    if (!field || !keys || field.y < 0 || field.y + field.height > keys.y) problems.push(`${name}: the number field is not above the keyboard`);
+    return look(`${name}-number`);
+  }
   const at = await js("const r = document.activeElement.getBoundingClientRect(), v = visualViewport; return { field: document.activeElement.tagName, top: Math.round(r.top - v.offsetTop), bottom: Math.round(r.bottom - v.offsetTop), sight: Math.round(v.height), scale: v.scale }");
   console.log(`${name}: ${JSON.stringify(at)}`);
   if (at.field !== "INPUT" || at.top < 0 || at.bottom > at.sight) problems.push(`${name}: the number field is out of sight`);
@@ -229,6 +261,13 @@ try {
     await tap("[aria-haspopup=dialog][aria-label='עוזרת'], header [aria-haspopup=dialog][title]");
     await pause(2_000);
     await look("assistant-open");
+    const close = "[role=dialog] button[aria-label*='סג']", field = "[role=dialog] :is(input, textarea)";
+    console.log("assistant: close", await box(close), "field", await box(field));
+    const label = await js("const e = document.querySelector(arguments[0]); return e?.getAttribute('aria-label') || e?.placeholder || ''", field);
+    await touchField(label);
+    await pause(2_500);
+    await whole("assistant-keyboard");
+    console.log(`assistant with the keyboard («${label}»): close`, await box(close), "field", await box(field), "sizes", await js("const v = visualViewport; return JSON.stringify([innerHeight, v.height, v.offsetTop, scrollY, document.documentElement.clientHeight])"));
   });
   for (const [name, list, page] of [["workshop", "/api/experiences", "/experiences/"], ["event", "/api/events", "/events/"]]) await part(`${name} page`, async () => {
     const id = await first(list);
@@ -289,7 +328,7 @@ try {
     await watch();
     await finger(at("share-overlay"));
     await pause(2_500);
-    await look("share-sheet");
+    await whole("share-sheet");
     await tell();
   });
 } finally {
