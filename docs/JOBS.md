@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-34 server jobs · 22 GitHub Actions schedules.
+35 server jobs · 22 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -71,6 +71,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4399_request_photo_purge` | `run_request_photo_purge` | cron `0 4 * * sun` (`PURGE_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | request-photo-purge-weekly | backend/app/services/request_photo_purge.py · register_request_photo_purge | The weekly job. |
 | `meh_4406_document_expiry_daily` | `run_document_expiry_job` | cron `0 9 * * *` (`DOCUMENT_EXPIRY_TZ`) | תמיד | document-expiry-daily | backend/app/services/document_expiry_email.py · register_document_expiry | MEH-4406: email the owner 30 and 7 days before a licence or kashrut certificate expires. |
 | `meh_4467_delivery_waitlist_daily` | `run_delivery_waitlist_catchup` | cron `20 10 * * *` (`WAITLIST_CATCHUP_TZ`) | תמיד | delivery-waitlist-daily | backend/app/services/delivery_waitlist.py · register_delivery_waitlist_catchup | MEH-4467: daily at 10:20 Israel. |
+| `meh_4467_order_check` | `run_order_check` | cron `40 * * * *` (`ORDER_CHECK_TZ`) | `is_production() and product_orders_enabled()` (app.services.outbound_guard.is_production, app.services.product_order_guards.product_orders_enabled) | order-check-hourly | backend/app/services/product_order_practice.py · register_order_check | Add the job on the live site while on-site ordering is on. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 

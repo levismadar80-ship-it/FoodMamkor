@@ -7,10 +7,16 @@ The promise under test is the banner's: «היא לא נשמרת, ושום הו�
 import uuid
 
 import pytest
+from fastapi import HTTPException
 
-from app.models.models import Product
-from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.models import Producer, Product
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.rate_limit import limiter
+from app.services import product_order_practice as check
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -219,3 +225,81 @@ def test_the_quote_is_the_buyers_and_works_while_ordering_is_off(client, db):
     assert quote(2).json()["total_agorot"] == 5_600
     assert quote(1).status_code == 409, "her own minimum, as a customer meets it"
     assert quote(2, Shop(db)).status_code == 404
+
+
+# MEH-4467: the hourly check of the live site, on the hidden test business.
+
+
+def _hidden_shop(db, **settings):
+    db.query(Producer).filter(Producer.is_test.is_(True)).update({"is_test": False})
+    shop = Shop(db, **settings)
+    shop.producer.is_test = True
+    db.commit()
+    return shop
+
+
+@pytest.mark.parametrize("auto_confirm", [False, True])
+def test_the_hourly_check_walks_a_whole_order_and_keeps_nothing(db, auto_confirm):
+    _hidden_shop(db, auto_confirm=auto_confirm)
+    before = table_counts(db)
+    assert check.check_test_business(db) == "ok"
+    assert table_counts(db) == before
+
+
+def test_the_hourly_check_skips_a_shop_that_is_not_set_up(db):
+    empty = _hidden_shop(db)
+    db.query(ProducerOrderWindow).filter_by(producer_id=empty.producer.id).delete()
+    db.commit()
+    missing = "no test business has a product and a pickup time to order"
+    assert check.check_test_business(db) == missing
+    ready = Shop(db)
+    ready.producer.is_test = True
+    db.commit()
+    assert check.check_test_business(db) == "ok"
+
+
+def test_the_hourly_check_names_a_side_that_shows_another_status(db, monkeypatch):
+    _hidden_shop(db)
+    real = check.buyer_view
+    monkeypatch.setattr(
+        check, "buyer_view", lambda db, order: {**real(db, order), "status": "pending"}
+    )
+    assert check.check_test_business(db) == "after handed: business handed, buyer pending"
+
+
+def test_the_hourly_check_reports_a_fault_and_a_crash(db, monkeypatch):
+    alerts, crashes = [], []
+    monkeypatch.setattr(check, "report_ops_alert", lambda *a: alerts.append(a))
+    monkeypatch.setattr(
+        check, "capture_background_exception", lambda exc, task: crashes.append(task)
+    )
+    monkeypatch.setattr(check, "check_test_business", lambda db: "ok")
+    check.run_order_check()
+    assert (alerts, crashes) == ([], [])
+
+    monkeypatch.setattr(check, "check_test_business", lambda db: "no product")
+    check.run_order_check()
+    assert alerts[0][3] == {"result": "no product"}
+
+    def refused(db):
+        raise HTTPException(status_code=409, detail="x")
+
+    monkeypatch.setattr(check, "check_test_business", refused)
+    check.run_order_check()
+    assert crashes == ["order_check"]
+
+
+@pytest.mark.parametrize(("live", "ordering", "added"), [(1, 1, 1), (0, 1, 0), (1, 0, 0)])
+def test_the_hourly_check_runs_only_on_the_live_site(monkeypatch, live, ordering, added):
+    monkeypatch.setattr("app.services.outbound_guard.is_production", lambda: bool(live))
+    monkeypatch.setattr(
+        "app.services.product_order_guards.product_orders_enabled", lambda: bool(ordering)
+    )
+    jobs = []
+
+    class Scheduler:
+        def add_job(self, func, *_a, **kw):
+            jobs.append(kw["id"])
+
+    assert check.register_order_check(Scheduler()) is bool(added)
+    assert len(jobs) == added

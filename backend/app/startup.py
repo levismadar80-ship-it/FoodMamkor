@@ -1282,6 +1282,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
+        product_order_practice,
         registration_reminders,
     )
 
@@ -1292,6 +1293,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_notice.register_billing_notice,
         billing_month.register_billing_month,
         cart_reminder_job.register_cart_reminders,
+        product_order_practice.register_order_check,  # MEH-4467
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
     ):

@@ -30,6 +30,7 @@ from app.services import (
     social_publisher,
     holiday_campaigns_job,
     image_mirror,
+    product_order_practice,
     product_order_repeat_job,
 )
 
@@ -289,6 +290,13 @@ JOBS = [
         "crontab",
         cart_reminder_job.REMINDER_CRON,
     ),
+    # MEH-4467: the hourly test order, production only.
+    (
+        "run_order_check",
+        "order-check-hourly",
+        "crontab",
+        product_order_practice.ORDER_CHECK_CRON,
+    ),
     # MEH-4189: own module, production only.
     (
         "run_cloudinary_usage_check",
@@ -339,6 +347,7 @@ def _job(func_name: str):
         startup,
         billing_month,
         billing_notice,
+        product_order_practice,
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,
@@ -521,6 +530,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "_run_product_order_jobs" not in triggers  # MEH-3296
     assert "run_order_repeats" not in triggers  # MEH-3933
     assert "run_cart_reminders" not in triggers  # Refs MEH-4069
+    assert "run_order_check" not in triggers  # MEH-4467
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     assert "run_new_image_copies" not in triggers
@@ -537,6 +547,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "_run_product_order_jobs",
         "run_order_repeats",
         "run_cart_reminders",
+        "run_order_check",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
         "run_new_image_copies",
