@@ -412,9 +412,11 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /chat/owner/product-photo": (d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),),
     "PUT /producers/me/video": (
         d(
-            "admin_review",
+            "not_content",
             "url",
-            "a video link waits for the admin before it shows (MEH-4251)",
+            "a link to one video on YouTube, Instagram or Facebook only; it "
+            "shows at once and the admin gets a line to remove it (Sapir "
+            "30/12/2026)",
         ),
     ),
     "POST /chat/owner": (

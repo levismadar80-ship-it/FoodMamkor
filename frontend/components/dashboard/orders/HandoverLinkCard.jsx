@@ -17,17 +17,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Copy, WhatsappLogo } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import CopyLine from "@/components/ui/CopyLine";
 import Heading from "@/components/ui/Heading";
-import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { createHandoverLink, deleteHandoverLink, loadHandoverLink } from "@/lib/order-handover";
 import { dayLabel, hhmm } from "@/lib/product-orders";
 import { useAskFirst } from "@/lib/use-ask-first";
-import { showToast } from "@/lib/toast";
 import { getWhatsAppHref } from "@/lib/utils";
 
 /** @typedef {import("@/lib/order-handover").HandoverList} HandoverList */
@@ -40,20 +39,12 @@ function NewHandoverLink({ url, list }) {
   // The date, never «היום»: the message is read later too.
   const values = { day: dayLabel(`${list.day}T12:00:00Z`, locale), link: url };
   const text = t(list.fulfilment === "pickup" ? "message_pickup" : "message_delivery", values);
-  const copy = async () => {
-    if (await copyText(url)) showToast.success(t("copied"));
-    else showToast.error(tShare("copy_failed"));
-  };
   return (
     <div className="space-y-3" data-testid="handover-link-fresh">
-      {/* The link opens buyers' details: Clarity records page text unless told not to. */}
-      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="handover-link-url">{url}</p>
+      <CopyLine value={url} testId="handover-link" labels={{ copy: t("copy"), copied: t("copied"), copyFailed: tShare("copy_failed") }} />
       <ActionRow>
         <Button size="sm" onClick={() => window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer")} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid="handover-link-whatsapp">
           {tShare("send")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="handover-link-copy">
-          {t("copy")}
         </Button>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("once")}</p>
@@ -115,7 +106,7 @@ export default function HandoverLinkCard({ list }) {
           {!url && <p className="text-xs text-fg-muted">{t("replace_note")}</p>}
         </div>
       ) : (
-        <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button>
+        <Button size="sm" onClick={make} busy={busy} className="w-full sm:w-auto" data-testid="handover-link-make">{t("make")}</Button>
       )}
       {question}
     </Card>

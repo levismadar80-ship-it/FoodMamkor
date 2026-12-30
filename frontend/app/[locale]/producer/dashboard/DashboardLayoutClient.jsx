@@ -427,12 +427,12 @@ export default function ProducerDashboardLayout({ children }) {
       {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
       {(pathname === "/producer/dashboard" || staff) && (
         // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
-        <div className="md:hidden print:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
+        <div className="md:hidden print:hidden px-4 pt-2 pb-6" data-after-page="">
           <Pressable
             type="button"
             data-testid="dashboard-mobile-logout"
             onClick={logout}
-            className="inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
+            className="-ms-4 inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
           >
             <SignOut size={18} aria-hidden="true" />
             {tAccount("logout")}

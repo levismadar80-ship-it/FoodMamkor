@@ -184,6 +184,15 @@ def buyer_link(order: ProductOrder) -> str | None:
     return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
 
 
+def deadline_sentence(order: ProductOrder, sentence: str, words: ModuleType) -> str:
+    """`sentence` with the hour the business has to answer by; "" without one."""
+    if not isinstance(order.expires_at, datetime):
+        return ""
+    at = as_utc(order.expires_at)
+    by = words.DEADLINE.format(day=_day(at, words), time=_hhmm(at))
+    return sentence.format(deadline=by)
+
+
 def business_link() -> str:
     return f"{settings.frontend_url}/he/producer/dashboard/orders"
 

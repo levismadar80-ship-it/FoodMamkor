@@ -1074,7 +1074,7 @@ function WeekWhatsappNudge({ count }) {
         href={getWhatsAppChatHref()}
         newTab
         data-testid="week-whatsapp-cta"
-        className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
+        className="btn-whatsapp w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}

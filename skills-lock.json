@@ -334,7 +334,7 @@
     "backlog-groom": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "c1cb3492578ca7b093e40f9f36b3d73195d33e14f7775ea2273b62c0c2af1eee"
+      "computedHash": "8adc2e9a753e21eb0f39a6f12fc4b754e72e049da3dcd0f0d9a43bd9676d697e"
     },
     "grilling": {
       "source": "mattpocock/skills",
@@ -349,7 +349,7 @@
     "mehamakor-dod": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "25e2bf1c7621c28f1208713f37327ace9de57474f984a1a46997062ff3f0e590"
+      "computedHash": "56208a873a46928be38fa88f33ac35d6bc76698d6dd6f2ac3a8053f7782ebeef"
     },
     "last30days": {
       "source": "local",
@@ -359,7 +359,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "39bd0cba7b6deac389445f5ddcdf25b0311075e74b2f65095acc4c5bce8b52ee"
+      "computedHash": "ac71cf44d8a657ab7ef27a60d6f32161b44f066f221831c3340f019a0761df2c"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -369,7 +369,7 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "9acc1013accd1bab688d89afc785f7be4444d6d8fb1df8a636f3a9b98b64f6d5"
+      "computedHash": "02e395299026af97c4b99caf3b466e74e74baca9fb47262ada7855413294e6f5"
     },
     "mehamakor-business-photos": {
       "source": "local",
@@ -379,7 +379,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "c8d2c3116d87eb0b0ac7f3a80d5e1a1626f5a9b04abeee351e1f221b00a904c7"
+      "computedHash": "123b224fbbaa44d08df2c36fab08aa67dae2cb76918c4c2a8f7a84557ec0a43d"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "ac8df54b886a310a402ddcd413280caaa44f22837254a5973a2bf9884b49ac57"
+      "computedHash": "72e3672c877b33be9cc2089db491337e292caff71c1abb5a4613f12cb154daba"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -419,7 +419,7 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "91801325ac949f33b75f50e5faac71cbc0ff7ee7d0eca4fb83c50c06c5d35159"
+      "computedHash": "52d4b71bff937a12812e436051984aeadd31f5e766650aa393208b7440704906"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
@@ -429,7 +429,7 @@
     "israeli-billing-receipts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
+      "computedHash": "aba8f274e4722363dc1bb122e7156cfc0365c45db4f33619ba69513b72d37855"
     },
     "mehamakor-past-bugs": {
       "source": "local",
@@ -449,7 +449,7 @@
     "mehamakor-whatsapp-messages": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "29f465f349551396973ae5ab22e5181bdf2835741d80b7c813db001cb0943620"
+      "computedHash": "f2493a90d43bc6a49911ecc535e74076217d05c4f20c86275a73c1b222fbb45e"
     }
   }
 }

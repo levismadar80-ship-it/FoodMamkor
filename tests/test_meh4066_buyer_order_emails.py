@@ -191,6 +191,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     start=None,
     actor=None,
     payment_info=None,
+    **over,
 ):
     # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
     wire = Wire(monkeypatch, wa_outcome=outbox.whatsapp.OUTCOME_OPTED_OUT)
@@ -201,7 +202,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     shop.producer.payment_info = payment_info
     # stored_order writes the status alone; the real move stamps the time.
     agreed = {"confirmed_at": outbox.utc_now()} if start == "confirmed" else {}
-    order = due_order(db, shop, start, user_id=buyer.id, **agreed)
+    order = due_order(db, shop, start, user_id=buyer.id, **agreed, **over)
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
     db.commit()
@@ -281,15 +282,32 @@ def test_the_expired_email_says_the_business_did_not_answer(db, monkeypatch):
     assert body.startswith("בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.")
 
 
-def test_an_order_expired_on_the_buyers_own_answer_is_not_blamed_on_the_business(
-    db, monkeypatch
+@pytest.mark.parametrize(
+    ("custom", "subject", "opening"),
+    [
+        (
+            False,
+            "ההזמנה מ{name} בוטלה",
+            "לא התקבלה תשובה לשינוי שבית העסק הציע, ולכן ההזמנה ליום ",
+        ),
+        (
+            True,
+            "הבקשה מ{name} בוטלה",
+            "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ליום ",
+        ),
+    ],
+)
+def test_an_order_expired_on_the_buyers_own_answer_says_so(
+    db, monkeypatch, custom, subject, opening
 ):
     # The business proposed a change and the BUYER did not answer it in time.
-    name, (_, subject, body, _) = _closed_mail(
-        db, monkeypatch, "expired", start="change_proposed"
+    asked = {"is_custom": True, "guests": 12} if custom else {}
+    name, (_, sent_subject, body, _) = _closed_mail(
+        db, monkeypatch, "expired", start="change_proposed", **asked
     )
-    assert subject == f"ההזמנה מ{name} בוטלה"
-    assert body.startswith(f"ההזמנה שלכם מ{name} ליום ")
+    assert sent_subject == subject.format(name=name)
+    assert body.startswith(opening)
+    assert "בוטלה. לא חויבתם.\n" in body
     assert "לא ענה" not in body
 
 

@@ -77,9 +77,9 @@ Pick the first that can do the job:
 
 ## 2. Only the keeper thread touches Chrome (Sapir 04/12)
 
-One thread, «לנהל את Chrome», is the only one that calls
-`mcp__claude-in-chrome__*` or drives her Chrome in any other way. Project
-memory (`chrome-keeper`) names its thread.
+One thread, "Collect everything needing Sapir's Chrome" (since 22/12), is the
+only one that calls `mcp__claude-in-chrome__*` or drives her Chrome in any other
+way. Project memory (`chrome-keeper`) has its id. Other files say «שרשור הכרום».
 
 - Any other thread sends the keeper the task with `message_thread`: the URL,
   what to do, what to read back. Then it waits for the answer. It never opens
