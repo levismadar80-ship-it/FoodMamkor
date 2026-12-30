@@ -184,7 +184,7 @@ def buyer_link(order: ProductOrder) -> str | None:
     return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
 
 
-def answer_by(order: ProductOrder, sentence: str, words: ModuleType) -> str:
+def deadline_sentence(order: ProductOrder, sentence: str, words: ModuleType) -> str:
     """`sentence` with the hour the business has to answer by; "" without one."""
     if not isinstance(order.expires_at, datetime):
         return ""

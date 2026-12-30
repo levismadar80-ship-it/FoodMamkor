@@ -92,9 +92,9 @@ from app.services.product_order_facts import (
     _shipping,
     _to_pay,
     _when_day,
-    answer_by,
     business_pickup_place,
     buyer_link,
+    deadline_sentence,
     order_facts,
     pickup_facts,
     pickup_place,
@@ -641,7 +641,7 @@ def received_body(order: ProductOrder, name: str, link: str) -> str:
             business_name=name,
             facts=order_facts(order, words=words),
             link=link,
-            until=answer_by(order, words.RECEIVED_UNTIL, words),
+            until=deadline_sentence(order, words.RECEIVED_UNTIL, words),
         )
     )
 
@@ -689,7 +689,7 @@ def _received_email(
             day=_day(order.slot_start, words),
             guests=order.guests,
             link=link,
-            until=answer_by(order, words.CUSTOM_RECEIVED_UNTIL, words),
+            until=deadline_sentence(order, words.CUSTOM_RECEIVED_UNTIL, words),
         )
         subject = words.CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _buyer_mail(order, address, (subject, body), test, "order_received")
