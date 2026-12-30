@@ -110,6 +110,11 @@ jobs:
           grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
           # Exit 2 = the drift check could not run (register or folder gone).
           if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
+          # docs/ACCESS.md §9: domains, tokens, yearly figures, API versions.
+          # Exit 2 = the table was not found, so nothing was checked.
+          bash scripts/checks/expiry-register-check.sh > "$RUNNER_TEMP/expiry.txt" 2>&1
+          if [ "$?" != "0" ]; then { echo "expiry check did not run:"; tail -5 "$RUNNER_TEMP/expiry.txt"; } >> "$out"; fi
+          grep -E '^EXPIRY (WARN|UNKNOWN)' "$RUNNER_TEMP/expiry.txt" >> "$out"
           # A broken run-all.sh with no WARN/FAIL line still says why.
           if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
           if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
@@ -123,7 +128,7 @@ jobs:
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/report.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await upsert(github, context, 'בדיקה שבועית: אזהרות בריפו',
-              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, ו-workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
+              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`, ומה שפג או יפוג ב-60 הימים הקרובים לפי `docs/ACCESS.md` §9.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
             async function upsert(github, context, title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
               const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');

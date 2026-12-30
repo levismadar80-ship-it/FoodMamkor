@@ -296,11 +296,11 @@ changes: <https://github.com/settings/security-log?q=action%3Arepo.access>.
 Claude Code cannot read it (account-level), and the repo events API records only
 the private → public direction.
 
-## 9. Expiry dates (read by the weekly health scan)
+## 9. Expiry dates (read by the weekly maintenance job)
 
-Everything that stops working on a date unless someone acts. The weekly repo
-health scan (Thursdays) runs `scripts/checks/expiry-register-check.sh`, which
-reads the table between the two markers and warns **60 days ahead**, and also
+Everything that stops working on a date unless someone acts. The job
+`weekly` of `recurring-checks.yml` (Mondays) runs
+`scripts/checks/expiry-register-check.sh`, which reads the table between the two markers and warns **60 days ahead**, and also
 warns about every row whose date is still `unknown`. A date is `YYYY-MM-DD`.
 When an item is renewed, change its date here in a docs-only PR.
 
@@ -323,6 +323,9 @@ When an item is renewed, change its date here in a docs-only PR.
 | `META_PUBLISH_TOKEN` (Railway production; system-user token, 16/12/2026) | none (a system-user token does not expire; it can be revoked) | Sapir (Business settings › System users › «Mehamakor API») | Regenerate and replace it in Railway only if it leaks or the system user changes. Never put the value in the repo |
 | Anthropic plan credit, org «Smadar's Individual Org» (§5c) | 2026-12-29 | Sapir (claude.ai → Billing) | The site's credit. A new monthly grant arrives with the plan cycle; if it does not, the site's AI answers fail open (no moderation, offline chat). Check the balance in the Console, never click Add funds |
 | Anthropic plan credit, org «Mehamakor» (§5c) | 2027-01-16 | Sapir | $100 granted 16/12; key `topaz-api-key` burns it. No card on the org, so nothing can be charged |
+| WhatsApp API version `v21.0` (`backend/app/config.py` `whatsapp_api_version`, or `WHATSAPP_API_VERSION` in Railway) | 2027-01-21 (from vendor calendars, 30/12/2026; Meta's own page was not reachable) | Claude | Move to the version `services/social_publisher.py` uses, send one message of each kind on staging, then put the new version and its end date here. After the date Meta answers with the next version by itself |
+| Graph API version `v26.0` of the social posts (`services/social_publisher.py` `GRAPH`) | unknown: Meta had not set an end date for it (30/12/2026) | Claude | Read Meta's version table each quarter and write the date here once it exists |
+| Gemini model `gemini-2.5-flash` (`services/ai_visibility_runner.py`, the monthly AI-visibility test) | unknown: Google's page showed 2026-10-16 in some copies and no date in others; the model still answered on 30/12/2026 | Claude | When it stops, the test says so; move `GEMINI_MODEL` to the replacement Google names |
 <!-- expiry-register:end -->
 
 ## 10. How this file stays current (20/12/2026, Sapir: «שנהיה בבקרה על זה»)
