@@ -16,7 +16,8 @@
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
  * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx)
  *           · a line under an answer that contradicts the page (FaqConflict.jsx)
- *           · a line under one not gone over for half a year (FaqStale.jsx)
+ *           · a question over the list on those not gone over for half a year,
+ *           with a button in each (FaqStale.jsx)
  *           · questions brought from her own website (FaqFromSite.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
@@ -167,11 +168,11 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
  * One saved question: its text, and edit / delete, which asks once.
  *
  * `locked`: another form here holds unsaved text, and opening this one would
- * close it and lose what she wrote.
+ * close it and lose what she wrote. `action`: a button after «מחיקה», so both links stay in line in every row.
  *
- * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, children?: import("react").ReactNode }} props
+ * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, action?: import("react").ReactNode, children?: import("react").ReactNode }} props
  */
-function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
+function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children = null }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
@@ -217,7 +218,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
           </Button>
         </ActionRow>
       ) : (
-        <div className="flex gap-4">
+        <div className="flex flex-wrap items-center gap-x-4">
           <Pressable
             tapArea
             onClick={onEdit}
@@ -239,6 +240,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
           >
             {tEvents("action_delete")}
           </Pressable>
+          {action}
         </div>
       )}
     </div>
@@ -280,6 +282,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
     return () => reportDirty("faq", false);
   }, [dirty, reportDirty]);
 
+  // A contradiction with the page wins over «is it still right?».
+  const asksStale = (/** @type {string} */ id) => stale.includes(id) && !conflicts.subjectOf(id) && editing !== id;
+  const staleCount = faqs.filter((faq) => asksStale(faq.id)).length;
   const empty = faqs.length === 0;
   const full = faqs.length >= SHARED.max_faqs;
   const adding = !full && (editing === NEW || empty);
@@ -324,6 +329,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
         onAnswer={(/** @type {string} */ key) => open(NEW, key)}
       />
 
+      {staleCount > 0 && (
+        <InlineMessage tone="info" size="xs" className="mb-3" data-testid="faq-stale-note">{t("stale", { count: staleCount })}</InlineMessage>
+      )}
       {!empty && (
         <ul className="divide-y divide-border border-y border-border mb-3" data-testid="faq-list">
           {faqs.map((faq) => (
@@ -336,6 +344,15 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
                 <OwnerFaqRow
                   faq={faq}
                   locked={dirty}
+                  action={asksStale(faq.id) && (
+                    <FaqStale
+                      faq={faq}
+                      onConfirmed={() => {
+                        onStillRight(faq.id);
+                        focusNext(`edit-${faq.id}`);
+                      }}
+                    />
+                  )}
                   onEdit={() => open(faq.id)}
                   onDeleted={() => {
                     setSaved(false);
@@ -343,18 +360,8 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
                     focusNext("add", "question");
                   }}
                 >
-                  {conflicts.subjectOf(faq.id) ? (
+                  {conflicts.subjectOf(faq.id) && (
                     <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
-                  ) : (
-                    stale.includes(faq.id) && (
-                      <FaqStale
-                        faq={faq}
-                        onConfirmed={() => {
-                          onStillRight(faq.id);
-                          focusNext(`edit-${faq.id}`);
-                        }}
-                      />
-                    )
                   )}
                 </OwnerFaqRow>
               )}

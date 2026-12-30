@@ -3,8 +3,9 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/FaqStale
- * Purpose:  One line under an answer she has not gone over for half a year,
- *           with «כן, עדיין נכונה». Changing it is the row's own «עריכה».
+ * Purpose:  «כן, עדיין נכונה» after «עריכה» and «מחיקה», on an answer she has not gone over for half a
+ *           year. The question itself stands once over the list (FaqCard.jsx).
+ *           Changing the answer is the row's own «עריכה».
  * Touches:  POST /producers/me/faqs/{id}/confirm (moves its date, not the text).
  * Does NOT: decide what is old: the ids come with /producers/me
  *           (`stale_faq_ids`, backend/app/services/producer_faqs.py FAQ_STALE_AFTER).
@@ -12,7 +13,7 @@
  *           this line) · backend/app/services/page_freshness.py (the monthly email).
  * History:  MEH-3506 (creation).
  *
- * States: asking · sending · failed (the line stays, with an error).
+ * States: asking · sending · failed (the button stays, with an error).
  */
 
 import { useState } from "react";
@@ -38,12 +39,10 @@ export default function FaqStale({ faq, onConfirmed }) {
   };
 
   return (
-    <div className="mt-2" data-testid="faq-stale">
-      <InlineMessage tone="info" size="xs">{t("stale")}</InlineMessage>
+    <div className="my-2" data-testid="faq-stale">
       <Button
         variant="outlined"
         size="sm"
-        className="mt-2"
         onClick={yes}
         loading={state === "sending"}
         aria-label={t("stale_yes_aria", { question: faq.question })}
