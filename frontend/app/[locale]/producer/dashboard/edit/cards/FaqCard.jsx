@@ -168,11 +168,11 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
  * One saved question: its text, and edit / delete, which asks once.
  *
  * `locked`: another form here holds unsaved text, and opening this one would
- * close it and lose what she wrote.
+ * close it and lose what she wrote. `action`: a button before «עריכה», in its row.
  *
- * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, children?: import("react").ReactNode }} props
+ * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, action?: import("react").ReactNode, children?: import("react").ReactNode }} props
  */
-function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
+function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children = null }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
@@ -218,7 +218,8 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
           </Button>
         </ActionRow>
       ) : (
-        <div className="flex gap-4">
+        <div className="flex flex-wrap items-center gap-x-4">
+          {action}
           <Pressable
             tapArea
             onClick={onEdit}
@@ -343,6 +344,15 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
                 <OwnerFaqRow
                   faq={faq}
                   locked={dirty}
+                  action={asksStale(faq.id) && (
+                    <FaqStale
+                      faq={faq}
+                      onConfirmed={() => {
+                        onStillRight(faq.id);
+                        focusNext(`edit-${faq.id}`);
+                      }}
+                    />
+                  )}
                   onEdit={() => open(faq.id)}
                   onDeleted={() => {
                     setSaved(false);
@@ -350,18 +360,8 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
                     focusNext("add", "question");
                   }}
                 >
-                  {conflicts.subjectOf(faq.id) ? (
+                  {conflicts.subjectOf(faq.id) && (
                     <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
-                  ) : (
-                    asksStale(faq.id) && (
-                      <FaqStale
-                        faq={faq}
-                        onConfirmed={() => {
-                          onStillRight(faq.id);
-                          focusNext(`edit-${faq.id}`);
-                        }}
-                      />
-                    )
                   )}
                 </OwnerFaqRow>
               )}
