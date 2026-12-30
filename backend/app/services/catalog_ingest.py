@@ -6,12 +6,14 @@ Purpose:  The one pipeline of ADR-044: apply a snapshot of a catalog source
           policy of ADR-044 §4, and log the run. Every door calls this.
 Touches:  products (insert drafts; price, stock and text of synced rows),
           catalog_sync_runs (one row per run), catalog_connections (run
-          times, status on the shrink guard).
+          times, status on the shrink guard); Anthropic and a line in the
+          admin's morning email (publish_approved_drafts).
 Does NOT: Fetch anything (each door reads its source and builds the items),
           route, schedule, or commit a partial run (one commit at the end).
           A door whose read fails calls record_failure instead.
           Never writes kashrut, allergens, diet flags, alcohol or other
           claims (admin-approved facts). Never deletes or hides a product.
+          A draft goes live only through publish_approved_drafts (or the admin).
           Holds no proposals: a change that needs review is skipped and
           counted until the proposals table of phase 3.
 Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
@@ -20,7 +22,8 @@ Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
           owed after a run) · services/owner_products.py mark_owner_edits (the
           locks it reads, written on a person's edit) ·
           docs/decisions/ADR-044-catalog-sync-open-api.md §4.
-History:  MEH-4425 (creation, 08/12/2026).
+History:  MEH-4425 (creation, 08/12/2026); new products go live once the AI
+          approves them (Sapir 30/12/2026, publish_approved_drafts).
 """
 
 import hashlib
@@ -31,13 +34,19 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, cast
+from uuid import UUID
 
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
+from app.config import settings
 from app.limits import MAX_PRODUCTS
-from app.models import Product
+from app.models import Producer, Product
+from app.services import admin_digest, approved_edit_moderation
+from app.services.auth_notifications import _sanitize_wa_param
+from app.services.kashrut_claim_words import kashrut_gated, text_claims
+from app.services.producer_listing import is_live_owner_row
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
@@ -522,3 +531,92 @@ def record_failure(
     if conn.failure_count >= FAILURES_BEFORE_ERROR and conn.status == "active":
         conn.status = "error"  # type: ignore[assignment]
     db.commit()
+
+
+def _waiting_drafts(db: Session, conn: CatalogConnection) -> Query[Product]:
+    return db.query(Product).filter(
+        Product.connection_id == conn.id,
+        Product.producer_id == conn.producer_id,
+        Product.is_draft.is_(True),
+        not_owner_removed(),
+    )
+
+
+def _public_text(product: Product) -> str:
+    return f"{product.name}\n{product.description or ''}".strip()
+
+
+def _source_of_a_live_page(
+    db: Session, connection_id: UUID
+) -> tuple[CatalogConnection, Producer] | None:
+    """The connection and its business, when its new products may go live. A
+    page not approved yet waits whole for the admin; a paused one was."""
+    conn = db.get(CatalogConnection, connection_id)
+    if conn is None or conn.status != "active" or not conn.is_primary:
+        return None
+    producer = db.get(Producer, conn.producer_id)
+    if producer is None or not approved_edit_moderation._is_checked(producer):
+        return None
+    return conn, producer
+
+
+def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
+    """Put this source's new products on the page once the AI approved their
+    name and description (Sapir 30/12/2026), with one line in the admin's
+    morning email. Runs after a run was saved; commits.
+
+    Everything else stays a draft for the admin: a doubt, a no, no answer, a
+    kashrut claim with no certificate behind it, a text that changed while the
+    AI read it. A draft that got no answer is read again on the next run."""
+    found = _source_of_a_live_page(db, connection_id)
+    if found is None:
+        return 0
+    conn, producer = found
+    gated = kashrut_gated(producer)
+    texts = {str(p.id): _public_text(p) for p in _waiting_drafts(db, conn)}
+    texts = {k: v for k, v in texts.items() if not (gated and text_claims(v))}
+    db.rollback()  # the AI takes seconds: no connection and no lock meanwhile
+    approved = approved_edit_moderation.approved_entries(texts, "product_content")
+    if not approved:
+        return 0
+    found = _source_of_a_live_page(db, connection_id)  # it may have changed
+    if found is None:
+        return 0
+    conn, producer = found
+    rows = (
+        _waiting_drafts(db, conn)
+        .filter(Product.id.in_([UUID(k) for k in approved]))
+        .order_by(Product.id)
+        .populate_existing()
+        .with_for_update()
+        .all()
+    )
+    live = [p for p in rows if _public_text(p) == texts[str(p.id)]]
+    for product in live:
+        product.is_draft = False  # type: ignore[assignment]
+    if live and is_live_owner_row(producer):
+        edit = f"{settings.frontend_url.rstrip('/')}/admin/producers/{producer.id}/edit"
+        # Wording: Sapir 30/12/2026, word for word.
+        admin_digest.defer_in(
+            db,
+            admin_digest.AUTO,
+            f"מוצרים חדשים מגיליון: {len(live)} של "
+            f"{_sanitize_wa_param(str(producer.name))}. להסתרה: {edit}",
+        )
+    db.commit()
+    return len(live)
+
+
+def publish_approved_drafts_task(connection_id: UUID) -> None:
+    """`publish_approved_drafts` after the response, on its own session. A
+    failure leaves the drafts waiting, as before; it never raises."""
+    from app.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        publish_approved_drafts(db, connection_id)
+    except Exception:  # noqa: BLE001 — the drafts wait for the admin
+        db.rollback()
+        log.exception("[CATALOG] publishing new products failed")
+    finally:
+        db.close()

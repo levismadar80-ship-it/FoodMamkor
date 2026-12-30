@@ -269,6 +269,39 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         return None
 
 
+# One call per half when a list is not approved whole: enough to find a few bad
+# rows in a full catalog (MAX_PRODUCTS), and a bad list never runs for minutes.
+_MAX_LIST_CALLS = 24
+
+
+def approved_entries(texts: dict[str, str], surface: str) -> set[str]:
+    """The keys of `texts` the AI really answered APPROVED for (Sapir
+    30/12/2026: products from a sheet go live after the check). One call reads
+    the whole list; a list with a doubt in it is split in half and read again,
+    so one bad row does not hold the others. No answer at all (no key, a
+    timeout) ends the reading: DO NOT treat the fail-open None as a yes."""
+    yes: set[str] = set()
+    waiting = [list(texts)] if texts else []
+    for _ in range(_MAX_LIST_CALLS):
+        if not waiting:
+            break
+        keys = waiting.pop(0)
+        if sum(len(texts[k]) for k in keys) > _MAX_CHECKED_CHARS:
+            status: str | None = "FLAGGED"
+        else:
+            status = moderate(
+                {f"פריט {i}": texts[k] for i, k in enumerate(keys, 1)}, surface
+            )
+        if status is None:
+            break
+        if status == "APPROVED":
+            yes.update(keys)
+        elif len(keys) > 1:
+            half = len(keys) // 2
+            waiting += [keys[:half], keys[half:]]
+    return yes
+
+
 def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
     """Run `moderate`; a REJECTED verdict refuses the whole save with a 422,
     raised before any attribute is written. No changed text → no AI call."""
