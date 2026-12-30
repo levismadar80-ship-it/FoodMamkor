@@ -108,7 +108,7 @@ const VISITOR: FormEntry[] = [
 const OWNER: FormEntry[] = [
   { file: `${CARDS}/DescriptionCard.jsx`, role: "producer", at: `${EDIT}#bio`, send: "שמרו", optional: "nothing in it is required" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, send: "שמרו", values: { "שנת הקמה": "2015" }, optional: "nothing in it is required" },
-  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "בקשת שינוי שם", notSeen: "it goes to the team" },
+  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "החלפת השם", notSeen: "with no AI key in the tests it waits for the team, and the card shows the waiting name instead of the form" },
   { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שליחה לאישור", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },

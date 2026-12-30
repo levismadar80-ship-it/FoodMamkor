@@ -44789,7 +44789,7 @@
     },
     "/admin/name-change-requests/{request_id}": {
       "patch": {
-        "description": "Approve (the name moves) or reject (it does not). The only writer of\n`producers.name` outside the admin producer form.",
+        "description": "Approve (the name moves) or reject (it does not). With `_publish_name`,\nthe only writers of `producers.name` outside the admin producer form.",
         "operationId": "review_name_change_request_admin_name_change_requests__request_id__patch",
         "parameters": [
           {
@@ -60628,7 +60628,7 @@
         ]
       },
       "post": {
-        "description": "File a name-change request. The public name does not move here.",
+        "description": "Change the business name. `status` in the answer says which: `approved`\nmeans the new name is on the site now, `pending` means it waits for an\nadmin and the public name did not move.",
         "operationId": "request_name_change_producers_me_name_change_requests_post",
         "requestBody": {
           "content": {

@@ -1,16 +1,21 @@
 """
 Module:   producer_name_requests
-Purpose:  The re-moderated route for changing a business name — owner files a
-          request, the public name holds still, an admin approves or rejects.
+Purpose:  The re-moderated route for changing a business name. A name the AI
+          approves is on the site at once; any other waits, the public name
+          holds still, and an admin approves or rejects.
 Touches:  producer_name_change_requests (read/write), producers.name (write,
-          ONLY inside an admin approval). Emails the owner the decision.
+          ONLY for a name the AI approved or inside an admin approval),
+          Anthropic (one call per request), the admin morning digest. Emails
+          the owner the admin's decision.
 Does NOT: expose `name` on the owner's ordinary edit path. That was removed in
           MEH-1851 and stays removed — see producer_me.py
           `_PRODUCER_WRITABLE_FIELDS`. Nothing here re-opens it.
 Related:  app/routers/category_requests.py (the request/review idiom this
           mirrors), app/models/models.py `ProducerNameChangeRequest`.
 History:  MEH-1872 (creation) — reopens the gap MEH-1851 left when it closed
-          the unmoderated setattr path.
+          the unmoderated setattr path. 30/12/2026: Sapir chose that a name
+          the AI approves goes up at once, except for a business with a
+          verified badge.
 """
 
 import logging
@@ -20,7 +25,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
+from app.config import settings
 from app.database import get_db
+from app.limits import enforce_cap
 from app.models.models import Producer, ProducerNameChangeRequest, User
 from app.rate_limit import limiter
 from app.schemas.schemas import (
@@ -29,11 +36,18 @@ from app.schemas.schemas import (
     ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate,
 )
+from app.services import admin_digest
+from app.services.approved_edit_moderation import name_reads_as_same_business
+from app.services.auth_notifications import _sanitize_wa_param
+from app.services.cert_badges import attach_cert_badges
 from app.services.content_notifications import (
     notify_name_approved,
     notify_name_rejected,
 )
 from app.services.business_owner import owner_email
+from app.services.kashrut_claim_words import kashrut_gated, text_claims
+from app.services.producer_duplicates import name_key
+from app.services.producer_listing import is_live_owner_row
 from app.services.submission_gate import is_host_page
 from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
@@ -50,22 +64,7 @@ def _own_producer(user: User, db: Session) -> Producer:
     return get_producer_or_404(db, producer_id)
 
 
-@router.post(
-    "/producers/me/name-change-requests",
-    response_model=ProducerNameChangeRequestOwnerOut,
-    status_code=201,
-)
-@limiter.limit("5/hour")
-def request_name_change(
-    request: Request,
-    body: ProducerNameChangeRequestCreate,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> ProducerNameChangeRequestOwnerOut | ProducerNameChangeRequest:
-    """File a name-change request. The public name does not move here."""
-    producer = _own_producer(user, db)
-
-    requested = body.requested_name.strip()
+def _refuse_if_not_open(db: Session, producer: Producer, requested: str) -> None:
     if requested == (producer.name or "").strip():
         raise HTTPException(status_code=400, detail="השם המבוקש זהה לשם הנוכחי")
 
@@ -84,6 +83,82 @@ def request_name_change(
         raise HTTPException(
             status_code=409, detail="כבר קיימת בקשת שינוי שם שממתינה לאישור"
         )
+    enforce_cap(
+        db.query(ProducerNameChangeRequest)
+        .filter(ProducerNameChangeRequest.producer_id == producer.id)
+        .count(),
+        "name_changes",
+    )
+
+
+def _needs_a_person(db: Session, producer: Producer, requested: str) -> bool:
+    """What no AI answer can settle. A page that is not up is read whole by the
+    admin. A checked document (the verified badge, any certificate badge) names
+    the business, so its name does not move without her. A name that says
+    «כשר», or that another business already has, is hers too."""
+    if producer.status != "approved" or producer.verified_at is not None:
+        return True
+    attach_cert_badges([producer], db)
+    certified = producer.cert_badges or producer.kashrut_supervision
+    if certified or not kashrut_gated(producer) or text_claims(requested):
+        return True
+    key = name_key(requested)
+    others = db.query(Producer.name).filter(Producer.id != producer.id)
+    return any(name_key(name) == key for (name,) in others)
+
+
+def _publish_name(
+    db: Session, producer: Producer, row: ProducerNameChangeRequest
+) -> None:
+    """The AI approved it: the name moves now, in the caller's transaction,
+    with one line in the admin's morning email (wording: Sapir 30/12/2026)."""
+    row.status = "approved"  # type: ignore[assignment]
+    row.reviewed_at = utc_now()  # type: ignore[assignment]
+    producer.name = row.requested_name
+    if not is_live_owner_row(producer):  # a test business
+        return
+    edit = f"{settings.frontend_url.rstrip('/')}/admin/producers/{producer.id}/edit"
+    old, new = (
+        _sanitize_wa_param(str(n)) for n in (row.current_name, row.requested_name)
+    )
+    admin_digest.defer_in(
+        db, admin_digest.AUTO, f"שם חדש: {old} נקראת עכשיו {new}. לשינוי: {edit}"
+    )
+
+
+@router.post(
+    "/producers/me/name-change-requests",
+    response_model=ProducerNameChangeRequestOwnerOut,
+    status_code=201,
+)
+@limiter.limit("5/hour")
+def request_name_change(
+    request: Request,
+    body: ProducerNameChangeRequestCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProducerNameChangeRequestOwnerOut | ProducerNameChangeRequest:
+    """Change the business name. `status` in the answer says which: `approved`
+    means the new name is on the site now, `pending` means it waits for an
+    admin and the public name did not move."""
+    producer = _own_producer(user, db)
+    requested = body.requested_name.strip()
+    _refuse_if_not_open(db, producer, requested)
+    seen = (producer.name, producer.description, producer.short_description)
+    ai_approved = not _needs_a_person(
+        db, producer, requested
+    ) and name_reads_as_same_business(producer, requested)
+
+    # The AI call takes seconds: read the business again under a lock, so a
+    # badge, a pause or another change made meanwhile still counts. A yes given
+    # against words that are no longer hers is not a yes for this name.
+    db.refresh(producer, with_for_update=True)
+    ai_approved = ai_approved and seen == (
+        producer.name,
+        producer.description,
+        producer.short_description,
+    )
+    _refuse_if_not_open(db, producer, requested)
 
     row = ProducerNameChangeRequest(
         producer_id=producer.id,
@@ -93,6 +168,8 @@ def request_name_change(
         status="pending",
     )
     db.add(row)
+    if ai_approved and not _needs_a_person(db, producer, requested):
+        _publish_name(db, producer, row)
     db.commit()
     db.refresh(row)
     return row
@@ -194,8 +271,8 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> ProducerNameChangeRequestOut | ProducerNameChangeRequest:
-    """Approve (the name moves) or reject (it does not). The only writer of
-    `producers.name` outside the admin producer form."""
+    """Approve (the name moves) or reject (it does not). With `_publish_name`,
+    the only writers of `producers.name` outside the admin producer form."""
     row = db.get(ProducerNameChangeRequest, request_id)
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")

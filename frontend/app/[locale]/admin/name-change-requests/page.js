@@ -7,8 +7,9 @@
  *           name and requested name side by side, approve or reject, with an
  *           optional reason that the business reads in the email (MEH-4467).
  * Touches:  GET /admin/name-change-requests?status=pending (read);
- *           PATCH /admin/name-change-requests/{id} (write — the ONLY path that
- *           moves producers.name).
+ *           PATCH /admin/name-change-requests/{id} (write: moves
+ *           producers.name on approve). A name the AI approved never waits
+ *           here (MEH-1872, 30/12/2026).
  * Does NOT: edit the name directly, or expose any other producer field. The
  *           owner-facing filing form is BusinessNameCard in
  *           producer/dashboard/edit/cards.jsx.

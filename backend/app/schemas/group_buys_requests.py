@@ -18,6 +18,7 @@ from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
     BUSINESS_NAME_MAX,
+    SanitizedBusinessNameField,
     SanitizedLabelField,
     SanitizedTitleField,
     _LETTER_REGEX,
@@ -502,16 +503,12 @@ class CategoryRequestUpdate(BaseModel):
 
 class ProducerNameChangeRequestCreate(BaseModel):
     # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
-    # the producers table would reject on approval.
-    requested_name: str = Field(..., min_length=2, max_length=BUSINESS_NAME_MAX)
+    # the producers table would reject on approval. The same cleaning too: since
+    # 30/12/2026 the name can go live with no person reading it first.
+    requested_name: SanitizedBusinessNameField = Field(
+        ..., min_length=2, max_length=BUSINESS_NAME_MAX
+    )
     reason: str | None = Field(None, max_length=500)
-
-    @field_validator("requested_name")
-    @classmethod
-    def _validate_letters(cls, v: str) -> str:
-        # MEH-555: punctuation-only names ("???") reach an admin queue and a
-        # public surface. Same guard the sibling free-text fields carry.
-        return _min_letters_validator(v)
 
     @field_validator("reason")
     @classmethod

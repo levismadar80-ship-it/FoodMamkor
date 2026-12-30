@@ -3,12 +3,13 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/BusinessNameCard
- * Purpose:  Business-name change REQUEST form (admin approves; not a direct save).
+ * Purpose:  Business-name change form: a name the AI approves is live at once, any other waits for an admin.
  * Does NOT: write `name` directly: the backend removed it from the writable fields (MEH-1851).
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
- *           its own file; the per-change history is in the comments below.
+ *           its own file; the per-change history is in the comments below. MEH-1872 (30/12/2026): the server's
+ *           `status` says whether the name is live or waits.
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -30,15 +31,16 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 // MEH-1872 — business-name editor with re-moderation.
 //
 // The ONLY card here that does not write its field. Every sibling PUTs to
-// /producers/me and the value moves; this one POSTs a REQUEST and the public
-// name stays exactly where it was until an admin approves.
+// /producers/me and the value moves; this one POSTs a request, and the server
+// answers `approved` (the AI approved, the name is live: Sapir 30/12/2026) or
+// `pending` (the public name stays where it was until an admin approves).
 //
 // That difference is the feature, not an implementation detail: MEH-1851
 // removed `name` from _PRODUCER_WRITABLE_FIELDS because a plain setattr let an
 // approved business silently become a different business, against the DNA-LOCK
-// "every business is approved by hand". So the copy has to make "you filed a
-// request" unmistakable — an owner who reads this as "saved" will think the
-// rename already happened and go looking for it on her public page.
+// "every business is approved by hand". So the two answers must not look alike:
+// an owner whose name waits and who reads "saved" will go looking for it on
+// her public page.
 //
 // One open request at a time (the backend returns 409); when one is pending we
 // render the pending state and no form, so the 409 is unreachable from the UI
@@ -46,7 +48,8 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 //
 // Touches: POST + GET /producers/me/name-change-requests.
 // ============================================================
-export function BusinessNameCard({ profile }) {
+/** @param {{ profile: any, onRenamed?: (name: string) => void }} props */
+export function BusinessNameCard({ profile, onRenamed }) {
   const t = useTranslations("dashboard.producer.name_change");
   const tMissing = useTranslations("forms.missing");
   const [requestedName, setRequestedName] = useState("");
@@ -57,6 +60,8 @@ export function BusinessNameCard({ profile }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [justSent, setJustSent] = useState(false);
+  // The name that just went live, "" when none did.
+  const [liveName, setLiveName] = useState("");
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -104,12 +109,15 @@ export function BusinessNameCard({ profile }) {
         requested_name: trimmed,
         reason: reason.trim() || null,
       });
-      setPending(r.data);
+      const live = r.data?.status === "approved";
+      setPending(live ? null : r.data);
       setRefused(null);
-      setJustSent(true);
+      setJustSent(!live);
+      setLiveName(live ? r.data.requested_name : "");
+      if (live) onRenamed?.(r.data.requested_name);
       setRequestedName("");
       setReason("");
-      showToast.success(t("sent_toast"));
+      showToast.success(t(live ? "live_toast" : "sent_toast"));
     } catch (err) {
       setError(detailToMessage(err.response?.data?.detail) || t("submit_error"));
     } finally {
@@ -135,13 +143,13 @@ export function BusinessNameCard({ profile }) {
         </p>
       </div>
 
-      {justSent && (
+      {(justSent || liveName) && (
         <div
           className="bg-green-50 border border-primary rounded-md p-4 text-sm text-text"
           role="status"
-          data-testid="name-change-sent"
+          data-testid={liveName ? "name-change-live" : "name-change-sent"}
         >
-          {t("sent_confirmation")}
+          {liveName ? t("live_confirmation", { name: liveName }) : t("sent_confirmation")}
         </div>
       )}
 

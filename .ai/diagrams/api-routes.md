@@ -75,7 +75,7 @@ graph LR
     App --> BusinessPush[business_push.router<br/>/producers/me/push-subscription GET·POST·DELETE 👤 owner or active order staff, POST/DELETE 30/hour · /test POST 5/hour<br/>MEH-4650 new-order Web Push: one row per browser, max 20 per business. The outbox pushes on the first attempt of the new_order email row; 404/410 deletes the row. MEH-4882 /test: one trial push to the calling browser. 404 while the flag is off]
     App --> ProductOrderNotes[product_order_notes.router<br/>/producers/me/product-orders/:id/owner-note PUT · /producers/me/product-orders/customers/note PUT<br/>MEH-4038 the business's private notes: owner or staff on an order, owner only on a customer; never in a buyer view. 404 while the flag is off]
     App --> ProductOrderPayments[product_order_payments.router<br/>/producers/me/product-orders/:id/payments POST · /producers/me/product-orders/:id/payments/:payment_id DELETE<br/>MEH-3962 the business's payment log (deposit, balance), owner or staff, 240/hour; paid in full sets paid_at. 404 while the flag is off]
-    App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
+    App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests (live at once when the AI approves)<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> FavoritesShare[favorites_share.router<br/>/users/me/favorites-share, /shared-favorites/token, MEH-4783]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]

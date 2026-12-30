@@ -953,7 +953,7 @@ function EditPageInner() {
           open={openKey === "businessName"}
           onToggle={() => toggleKey("businessName")}
         >
-          <BusinessNameCard profile={profile} />
+          <BusinessNameCard profile={profile} onRenamed={(name) => setProfile((p) => (p ? { ...p, name } : p))} />
         </EditAccordionCard>
       </div>
 
