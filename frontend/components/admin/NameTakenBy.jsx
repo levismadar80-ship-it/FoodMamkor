@@ -22,7 +22,6 @@ const SHOWN = 3;
  */
 export default function NameTakenBy({ businesses = [] }) {
   const t = useTranslations("admin.name_change_requests");
-  const tMore = useTranslations("admin.producers.form.duplicate");
   const tStatus = useTranslations("admin.producers.status_label");
   if (!businesses.length) return null;
   const taken = businesses.filter((b) => b.same);
@@ -43,7 +42,7 @@ export default function NameTakenBy({ businesses = [] }) {
           </li>
         ))}
       </ul>
-      {more > 0 && <p className="text-sm text-muted">{tMore("more", { count: more })}</p>}
+      {more > 0 && <p className="text-sm text-muted">{t("taken_more", { count: more })}</p>}
     </div>
   );
 }

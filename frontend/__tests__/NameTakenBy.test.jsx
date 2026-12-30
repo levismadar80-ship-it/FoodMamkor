@@ -37,8 +37,8 @@ describe("who has the requested name", () => {
 
   it("says «similar» when no name is the same, and counts the ones past three", () => {
     show([1, 2, 3, 4, 5].map((n) => business(n)));
-    expect(screen.getByText("שם דומה יש אצל")).toBeInTheDocument();
+    expect(screen.getByText("יש שם דומה אצל")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(3);
-    expect(screen.getByText(/ועוד שני/)).toBeInTheDocument();
+    expect(screen.getByText("ועוד שני בתי עסק")).toBeInTheDocument();
   });
 });

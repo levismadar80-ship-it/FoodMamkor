@@ -5001,6 +5001,7 @@
       "requested_label": "Requested name",
       "taken_label": "The name is already used by",
       "similar_label": "A similar name is used by",
+      "taken_more": "and {count, plural, one {# more business} other {# more businesses}}",
       "reason_label": "Reason from the owner",
       "reject_reason_label": "Reason for rejecting (optional). The business reads it in the email",
       "approve": "Approve",
