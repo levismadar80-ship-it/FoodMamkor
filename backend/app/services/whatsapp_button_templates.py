@@ -25,7 +25,7 @@ _REPLIES = ("payload", "cant_payload")
 
 class OrderButtonTemplate(WhatsAppTemplate):
     """An order message with buttons. `page` is what follows
-    https://mehamakor.co.il/ in the link, which Meta holds as the base."""
+    the site's address in the link; Meta holds the address itself."""
 
     meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, 30/12/2026
     # The button fields, in the order of the buttons in the message.

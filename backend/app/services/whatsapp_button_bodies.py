@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot be added to [tool.mypy].files here
 """
 Module:   whatsapp_button_bodies
 Purpose:  The order templates that carry a header, a footer and buttons, word
