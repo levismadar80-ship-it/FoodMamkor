@@ -35,7 +35,9 @@ from app.models.models import (
     ProducerPageView,
     ProducerWhatsAppClick,
 )
+from app.models.producer_staff import ProducerStaff
 from app.models.product_order_notes import ProducerCustomerNote
+from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
@@ -552,4 +554,70 @@ def test_a_lead_that_never_joined_goes_two_years_after_the_last_update(db):
         "found recently",
         "asked us to stop",
         "joined",
+    }
+
+
+def _repeat(db, shop, *, stopped_days_ago=None):
+    """A weekly repeat. `stopped_days_ago=None` = still active."""
+    stopped = stopped_days_ago is not None
+    row = ProductOrderRepeat(
+        producer_id=shop.id,
+        customer_name="דנה כהן",
+        customer_phone="972501234567",
+        fulfilment="pickup",
+        items=[{"product_id": str(uuid.uuid4()), "variant_id": None, "qty": 1}],
+        last_slot_start=NOW - timedelta(days=900),
+        state="stopped" if stopped else "active",
+        stopped_by="customer" if stopped else None,
+        stopped_at=NOW - timedelta(days=stopped_days_ago) if stopped else None,
+        created_at=NOW - timedelta(days=1000),
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def test_a_repeat_stopped_two_years_ago_loses_the_person(db):
+    shop = make_producer(db)
+    old = _repeat(db, shop, stopped_days_ago=731)
+    kept = [_repeat(db, shop, stopped_days_ago=729), _repeat(db, shop)]
+
+    assert run_purge(db, today=ANCHOR, now=NOW).stopped_repeats_erased == 1
+
+    db.expire_all()
+    assert (old.customer_name, old.customer_phone) == (DELETED_BUYER_NAME, "")
+    assert (old.state, len(old.items)) == ("stopped", 1)
+    assert {(r.customer_name, r.customer_phone) for r in kept} == {
+        ("דנה כהן", "972501234567")
+    }
+    # The second night finds nothing: an erased one is not taken again.
+    assert run_purge(db, today=ANCHOR, now=NOW).stopped_repeats_erased == 0
+
+
+def test_an_unanswered_staff_invitation_goes_a_year_after_it_expired(db):
+    shop = make_producer(db)
+
+    def invite(email, status, expired_days_ago):
+        row = ProducerStaff(
+            producer_id=shop.id,
+            invited_email=email,
+            status=status,
+            expires_at=NOW - timedelta(days=expired_days_ago),
+        )
+        db.add(row)
+
+    invite("old@example.com", "pending", 366)
+    invite("recent@example.com", "pending", 364)
+    invite("open@example.com", "pending", -5)
+    # Who could see the orders is a record, whatever the link's age.
+    invite("member@example.com", "active", 800)
+    invite("left@example.com", "revoked", 800)
+    db.commit()
+
+    assert run_purge(db, today=ANCHOR, now=NOW).staff_invites_deleted == 1
+    assert {email for (email,) in db.query(ProducerStaff.invited_email)} == {
+        "recent@example.com",
+        "open@example.com",
+        "member@example.com",
+        "left@example.com",
     }

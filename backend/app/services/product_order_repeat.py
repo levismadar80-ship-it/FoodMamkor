@@ -490,7 +490,7 @@ def _stop(
     repeat.stopped_by = by  # type: ignore[assignment]
     repeat.stopped_at = now  # type: ignore[assignment]
     # Nothing reads these once it is stopped (review M4); the name and the
-    # phone stay for the orders board and go with the account.
+    # phone go two years later (retention_purge) or with the account.
     repeat.delivery_address = None  # type: ignore[assignment]
     repeat.note = None  # type: ignore[assignment]
     # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column

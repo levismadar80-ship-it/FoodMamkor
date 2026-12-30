@@ -36,11 +36,15 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           `expires_at` (a spent code when its 30-day device proof ends),
           and the seven tables of retention_messages.py.
           MEH-4467: also `newsletter_past_consents`, 7 years after ended_at.
+          MEH-4467 (30/12/2026): `product_order_repeats` stopped two years ago
+          lose the buyer's name and phone (UPDATE); a `producer_staff`
+          invitation nobody accepted goes a year after its link expired.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
-          MEH-4467 (27/12/2026): sign-ups, guest orders, leads and their
-          suggesters are left alone on a night that passes the ceiling
-          (retention_messages.held_by_ceiling), and an ops alert goes out.
+          MEH-4467 (27/12/2026): sign-ups, guest orders, stopped repeats, staff
+          invitations, leads and their suggesters are left alone on a night that
+          passes the ceiling (retention_messages.held_by_ceiling), and an ops
+          alert goes out.
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
           run (the CronTrigger in startup.py owns timing); touch the
           aggregate table, which is anonymous and kept unbounded.
@@ -101,6 +105,8 @@ from app.models.producer_posts import ProducerPost  # MEH-4569
 from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.saved_carts import SavedCart  # Refs MEH-4069
 from app.models.product_order_notes import ProducerCustomerNote  # MEH-4841
+from app.models.producer_staff import ProducerStaff  # MEH-4467
+from app.models.product_order_repeats import ProductOrderRepeat  # MEH-4467
 from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
 from app.models.models import (
     AlertLog,
@@ -174,6 +180,10 @@ POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 PAST_CONSENT_RETENTION = timedelta(days=7 * 365 + 2)
 GUEST_ORDER_RETENTION = timedelta(days=730)
 LEAD_RETENTION = timedelta(days=730)
+# MEH-4467 (Sapir 30/12/2026): a stopped weekly repeat, and an invitation to
+# handle orders that nobody accepted, counted from the day its link expired.
+STOPPED_REPEAT_RETENTION = timedelta(days=730)
+STAFF_INVITE_RETENTION = timedelta(days=365)
 #: A registered lead is a business on the site. A declined one is the only
 #: record that it asked not to be approached.
 # DO NOT purge `declined`: the next search would find it and write to it again.
@@ -211,6 +221,8 @@ class PurgeResult:
     guest_orders_erased: int = 0
     gift_recipients_erased: int = 0
     leads_deleted: int = 0
+    stopped_repeats_erased: int = 0
+    staff_invites_deleted: int = 0
     messages: MessagesPurge = MessagesPurge()
 
 
@@ -512,6 +524,49 @@ def _erase_guest_orders(db: Session, now: datetime) -> int:
             return total
 
 
+def _erase_stopped_repeats(db: Session, now: datetime) -> int:
+    """MEH-4467: a weekly repeat stopped longer ago than
+    STOPPED_REPEAT_RETENTION loses the buyer's name and phone (the address and
+    notes went when it stopped). The row stays: her orders point at it. An
+    active repeat is never touched, and a stopped one never starts again. One
+    small table, one statement; rolls back and re-raises."""
+    old = and_(
+        ProductOrderRepeat.state == "stopped",
+        ProductOrderRepeat.stopped_at < now - STOPPED_REPEAT_RETENTION,
+        or_(
+            ProductOrderRepeat.customer_name != DELETED_BUYER_NAME,
+            ProductOrderRepeat.customer_phone != "",
+        ),
+    )
+    if held_by_ceiling(db, ProductOrderRepeat, old):
+        return 0
+    try:
+        result = db.execute(
+            update(ProductOrderRepeat)
+            .where(old)
+            .values(customer_name=DELETED_BUYER_NAME, customer_phone="")
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cast("CursorResult[Any]", result).rowcount or 0
+
+
+def _purge_staff_invites(db: Session, now: datetime) -> int:
+    """MEH-4467: an invitation nobody accepted. Sending it again moves
+    expires_at, so the year starts over. `active` and `revoked` rows are the
+    record of who could see the orders, and stay."""
+    old = and_(
+        ProducerStaff.status == "pending",
+        ProducerStaff.expires_at < now - STAFF_INVITE_RETENTION,
+    )
+    if held_by_ceiling(db, ProducerStaff, old):
+        return 0
+    return delete_where_in_batches(db, ProducerStaff, old)
+
+
 def _erase_gift_recipients(db: Session, now: datetime) -> int:
     """MEH-4876: a gift order closed longer ago than GIFT_RECIPIENT_RETENTION
     forgets who received it; the buyer and the sale stay. One the business
@@ -741,6 +796,8 @@ def run_purge(
         guest_orders_erased=_erase_guest_orders(db, now),
         gift_recipients_erased=_erase_gift_recipients(db, now),
         leads_deleted=_purge_old_leads(db, now),
+        stopped_repeats_erased=_erase_stopped_repeats(db, now),
+        staff_invites_deleted=_purge_staff_invites(db, now),
         messages=purge_messages(db, now),
     )
     logger.info("[RETENTION-PURGE] %s", result)
