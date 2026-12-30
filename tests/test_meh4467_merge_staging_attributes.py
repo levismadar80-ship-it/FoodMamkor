@@ -81,6 +81,43 @@ def test_a_branch_older_than_the_driver_merges(tmp_path: Path) -> None:
     assert len(_git(work, "log", "-1", "--format=%P").split()) == 2
 
 
+def test_a_plain_merge_does_not_drop_what_staging_added(tmp_path: Path) -> None:
+    """30/12/2026: four PRs were merged by hand and kept their own old copy."""
+    origin = tmp_path / "origin"
+    (origin / "docs").mkdir(parents=True)
+    (origin / "scripts").mkdir()
+    _git(origin, "init", "-q", "-b", "staging")
+    shutil.copy(SCRIPT, origin / "scripts" / "merge-staging.sh")
+    (origin / DOC).write_text("count 1\n", encoding="utf-8")
+    (origin / ".gitattributes").write_text(f"{DOC} merge=regen\n", encoding="utf-8")
+    _git(origin, "add", ".")
+    _git(origin, "commit", "-qm", "base")
+
+    work = tmp_path / "work"
+    _git(tmp_path, "clone", "-q", str(origin), str(work))
+    _git(work, "config", "user.name", "t")
+    _git(work, "config", "user.email", "t@example.com")
+    _git(work, "checkout", "-qb", "feature")
+    # The clone learns its drivers from the script's first run.
+    subprocess.run(["bash", "scripts/merge-staging.sh"], cwd=work, capture_output=True, timeout=120, check=False)
+    (work / DOC).write_text("count 2\n", encoding="utf-8")
+    _git(work, "commit", "-qam", "branch")
+    (origin / DOC).write_text("count 3\n", encoding="utf-8")
+    _git(origin, "commit", "-qam", "staging moves")
+    _git(work, "fetch", "-q", "origin")
+
+    run = subprocess.run(
+        ["git", "merge", "--no-edit", "origin/staging"],
+        cwd=work,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode != 0
+    assert _git(work, "diff", "--name-only", "--diff-filter=U").split() == [DOC]
+    assert "bash scripts/merge-staging.sh" in run.stderr
+
+
 def test_a_file_staging_stopped_keeping_is_dropped(tmp_path: Path) -> None:
     """docs/release/action-map.md left the repo while ~25 open PRs had changed it."""
     gone = re.search(r"^retired=\(([^\s)]+)", SCRIPT.read_text(encoding="utf-8"), re.M)

@@ -42,7 +42,11 @@ esac
 git config merge.json3.name "three-way JSON merge by key (MEH-4440)"
 git config merge.json3.driver "node scripts/git-json-merge.mjs %O %A %B"
 git config merge.regen.name "keep ours, regenerate after the merge (MEH-4440)"
-git config merge.regen.driver "true"
+# Kept as ours only inside this script, which rebuilds the file afterwards. In a
+# plain `git merge` nothing rebuilds it, and on 30/12/2026 four PRs lost what
+# staging had added to it without a word; so there it stops as a conflict.
+git config merge.regen.driver \
+  "echo 'A generated file changed on both sides: git merge --abort, then bash scripts/merge-staging.sh' >&2; false"
 
 git fetch origin staging || { echo "merge-staging: fetch failed" >&2; exit 2; }
 
@@ -54,7 +58,7 @@ staging_attrs="$(mktemp)"
 git show origin/staging:.gitattributes >"$staging_attrs" 2>/dev/null || true
 
 before="$(git rev-parse HEAD)"
-git -c core.attributesFile="$staging_attrs" merge --no-edit origin/staging
+git -c core.attributesFile="$staging_attrs" -c merge.regen.driver=true merge --no-edit origin/staging
 merge_rc=$?
 
 # A generated file that staging stopped committing (now in .gitignore) and this
