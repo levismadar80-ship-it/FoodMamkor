@@ -22,6 +22,7 @@ USAGE
   staging_health.py decide             # print the verdict, exit 0 green / 1 not
   staging_health.py post --sha <sha> --labels "<a,b>"   # one PR (pull_request event)
   staging_health.py post-all           # every open PR into staging (workflow_run)
+  staging_health.py post-all --started # the same, when a staging run starts; nothing to post on a green staging
   staging_health.py last-green         # the commit staging's suite last passed on
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
@@ -78,6 +79,8 @@ class Verdict:
     state: str  # "green" | "red" | "unknown"
     detail: str
     url: str = ""
+    # Not green, and a newer staging run with no failure so far is still going.
+    rechecking: bool = False
 
 
 def decide(runs: list[dict], jobs_of) -> Verdict:
@@ -122,6 +125,21 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
             return Verdict("red", f"staging {sha}: {names}", url)
         return Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
     return Verdict("unknown", f"no staging E2E run in the last {len(runs)} executed Playwright")
+
+
+def being_rechecked(runs: list[dict], jobs_of, verdict: Verdict) -> bool:
+    """A staging run newer than the one that decided is still going, and none of
+    its voting jobs failed so far: usually the fix, on its way to a green."""
+    for run in runs:
+        if verdict.url and run.get("html_url") == verdict.url:
+            return False
+        if run.get("status") == "completed" or run.get("event") not in STAGING_EVENTS:
+            continue
+        votes = [j for j in jobs_of(run)
+                 if (j.get("name") or "").startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX))]
+        if all(j.get("conclusion") in (None, "success", "skipped") for j in votes):
+            return True
+    return False
 
 
 def _suite_passed_whole(jobs: list[dict]) -> bool:
@@ -170,11 +188,19 @@ def is_ancestor_of_head(sha: str) -> bool:
         ["git", "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True, check=False).returncode == 0
 
 
-def status_for(verdict: Verdict, labels: list[str]) -> tuple[str, str]:
+def status_for(verdict: Verdict, labels: list[str], *, batch: bool = False) -> tuple[str, str]:
+    """`success` is the only state that merges (.mergify.yml, merge_conditions).
+
+    `pending` (Sapir 30/12/2026) lets the tests run ahead: a PR may enter the
+    queue while staging's own run on the fix is going, and a Mergify batch waits
+    for the green instead of being thrown out with everything in it.
+    """
     if verdict.state == "green":
         return "success", verdict.detail
     if FIX_LABEL in labels:
         return "success", f"staging is {verdict.state}; this PR carries {FIX_LABEL} (rule 41)"
+    if batch or verdict.rechecking:
+        return "pending", f"staging is {verdict.state}: tests go on, the merge waits for a green (rule 41)"
     if verdict.state == "red":
         return "failure", f"staging is red — {verdict.detail}. Merge waits (rule 41)"
     return "failure", f"staging state unknown — {verdict.detail}. Not a green (rule 41)"
@@ -194,6 +220,12 @@ def batch_members(body: str) -> list[int]:
     return [int(n) for n in re.findall(r"-[ \t]+number:[ \t]*(\d+)", block.group(1))] if block else []
 
 
+def is_batch(pr: dict) -> bool:
+    """A draft PR that Mergify opened to test a batch."""
+    return ((pr.get("user") or {}).get("login") == QUEUE_BOT
+            and ((pr.get("head") or {}).get("ref") or "").startswith(QUEUE_BRANCH))
+
+
 def effective_labels(pr: dict, labels_of) -> list[str]:
     """The PR's own labels; on a Mergify batch draft, FIX_LABEL when EVERY member has it.
 
@@ -205,9 +237,7 @@ def effective_labels(pr: dict, labels_of) -> list[str]:
     labels_of(number) -> label names. An unreadable member means no label.
     """
     own = [l["name"] for l in pr.get("labels") or []]
-    is_batch = ((pr.get("user") or {}).get("login") == QUEUE_BOT
-                and ((pr.get("head") or {}).get("ref") or "").startswith(QUEUE_BRANCH))
-    if not is_batch or FIX_LABEL in own:
+    if not is_batch(pr) or FIX_LABEL in own:
         return own
     members = batch_members(pr.get("body") or "")
     try:
@@ -291,7 +321,11 @@ def live_jobs(repo: str):
 
 
 def live_verdict(repo: str) -> Verdict:
-    return decide(staging_runs(repo), live_jobs(repo))
+    runs, jobs_of = staging_runs(repo), live_jobs(repo)
+    verdict = decide(runs, jobs_of)
+    if verdict.state != "green":
+        verdict.rechecking = being_rechecked(runs, jobs_of, verdict)
+    return verdict
 
 
 def pr_labels(repo: str, number: int) -> list[str]:
@@ -319,8 +353,8 @@ def open_prs(repo: str) -> list[dict]:
     return sorted(unique, key=lambda pr: QUEUE_LABEL not in [l["name"] for l in pr.get("labels") or []])
 
 
-def post(repo: str, sha: str, verdict: Verdict, labels: list[str]) -> None:
-    state, desc = status_for(verdict, labels)
+def post(repo: str, sha: str, verdict: Verdict, labels: list[str], *, batch: bool = False) -> None:
+    state, desc = status_for(verdict, labels, batch=batch)
     _req("POST", f"/repos/{repo}/statuses/{sha}", {
         "state": state, "context": CONTEXT, "description": desc[:140],
         "target_url": verdict.url or None,
@@ -353,6 +387,7 @@ def main(argv: list[str]) -> int:
         sha = argv[argv.index("--sha") + 1]
         labels = argv[argv.index("--labels") + 1].split(",") if "--labels" in argv else []
         labels = [l.strip() for l in labels if l.strip()]
+        batch = False
         pr = event_pr()
         if pr and (pr.get("head") or {}).get("sha") == sha:
             if (pr["head"].get("ref") or "").startswith(QUEUE_BRANCH):
@@ -361,16 +396,20 @@ def main(argv: list[str]) -> int:
                     pr = _req("GET", f"/repos/{repo}/pulls/{pr['number']}")
                 except Exception as exc:  # noqa: BLE001 — keep the event's copy
                     print(f"draft body unreadable ({type(exc).__name__}), using the event's")
-            labels = effective_labels(pr, lambda n: pr_labels(repo, n))
-        post(repo, sha, verdict, labels)
+            labels, batch = effective_labels(pr, lambda n: pr_labels(repo, n)), is_batch(pr)
+        post(repo, sha, verdict, labels, batch=batch)
         return 0
     if cmd == "post-all":
+        # A run of staging that only started changes nothing on a green staging.
+        if "--started" in argv and verdict.state == "green":
+            return 0
         prs = open_prs(repo)
         failed = []
         for pr in prs:
             # One refused write must not leave every later PR on its old status.
             try:
-                post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
+                labels = effective_labels(pr, lambda n: pr_labels(repo, n))
+                post(repo, pr["head"]["sha"], verdict, labels, batch=is_batch(pr))
             except urllib.error.URLError as exc:
                 failed.append(pr["number"])
                 print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
@@ -482,6 +521,7 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _pending_self_test()
     status |= _last_green_self_test()
     status |= _batch_self_test()
     status |= _retry_self_test()
@@ -493,6 +533,44 @@ def self_test() -> int:
         anchored = prefix in text
         status |= not anchored
         print(f"  [{'ok' if anchored else 'XX'}] job-name prefix «{prefix}» present in .github/workflows/{E2E_WORKFLOW}")
+    return status
+
+
+def _pending_self_test() -> int:
+    """Tests may run ahead of a green staging; only `success` ever merges."""
+    status = 0
+    red = Verdict("red", "x")
+    going = Verdict("red", "x", rechecking=True)
+    for name, verdict, labels, batch, want in [
+        ("a PR on a red staging", red, [], False, "failure"),
+        ("a PR while the fix is being checked", going, [], False, "pending"),
+        ("a batch on a red staging waits, it is not thrown out", red, [], True, "pending"),
+        ("a batch when the runs can't be read", Verdict("unknown", "x"), [], True, "pending"),
+        ("a batch of the fix", red, [FIX_LABEL], True, "success"),
+        ("a batch on a green staging", Verdict("green", "x"), [], True, "success"),
+    ]:
+        got = status_for(verdict, labels, batch=batch)[0]
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] pending: {name} → {got}")
+
+    def run(i, status="completed", event="push"):
+        return {"id": i, "status": status, "event": event, "html_url": f"u{i}"}
+
+    def job(conclusion, name=PLAYWRIGHT_PREFIX):
+        return {"name": f"{name} 1/3", "conclusion": conclusion}
+
+    for name, runs, jobs, want in [
+        ("the fix's run is going", [run(2, "in_progress"), run(1)], [job(None), job("success")], True),
+        ("it is queued, no job yet", [run(2, "queued"), run(1)], [], True),
+        ("one of its shards already failed", [run(2, "in_progress"), run(1)], [job("failure"), job(None)], False),
+        ("its WebKit core already failed", [run(2, "in_progress"), run(1)], [job("failure", WEBKIT_CORE_PREFIX)], False),
+        ("no newer run", [run(1)], [], False),
+        ("only an older run is going", [run(1), run(0, "in_progress")], [], False),
+        ("a release PR's run is not staging's", [run(2, "in_progress", "pull_request"), run(1)], [], False),
+    ]:
+        got = being_rechecked(runs, lambda r, jobs=jobs: jobs, Verdict("red", "x", "u1"))
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] being rechecked: {name} → {got}")
     return status
 
 

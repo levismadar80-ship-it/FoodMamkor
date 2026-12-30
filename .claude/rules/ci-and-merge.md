@@ -238,8 +238,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     one whose `Playwright E2E` jobs actually EXECUTED, and use that conclusion.
     A gap of skips leaves the question open, and an open question, like a run
     whose jobs can't be read, is not a green. `scripts/ci/staging_health.py
-    decide` answers it this way, and the required `Staging health` status posts
-    it on every PR to staging.
+    decide` answers it this way; the required `Staging health` status posts it on
+    every PR. `pending` (the fix's run is going): PRs are tested, none merges.
 
 ---
 

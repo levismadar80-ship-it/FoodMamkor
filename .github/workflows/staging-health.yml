@@ -14,13 +14,15 @@ on:
   # E2E run's head) and posts statuses from staging's own script.
   workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: ["E2E Tests"]
-    types: [completed]
+    # `requested`: a red staging that is being checked again turns the statuses to
+    # pending, so PRs are tested meanwhile (Sapir 30/12/2026).
+    types: [requested, completed]
     branches: [staging]
 
 permissions: {}
 
 concurrency:
-  group: staging-health-${{ github.event.pull_request.number || 'all' }}
+  group: staging-health-${{ github.event.pull_request.number || github.event.action }}
   cancel-in-progress: true
 
 jobs:
@@ -44,9 +46,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             python3 scripts/ci/staging_health.py post --sha "$SHA" --labels "$LABELS"
+          elif [ "$ACTION" = "requested" ]; then
+            python3 scripts/ci/staging_health.py post-all --started
           else
             python3 scripts/ci/staging_health.py post-all
           fi
