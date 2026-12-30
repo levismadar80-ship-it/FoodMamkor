@@ -50,7 +50,7 @@ const CONTRADICTED = {
 
 /** The words before or after the tag deny it, or make it an option. */
 const DENIED =
-  /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s+(?:[א-ת]+\s+)?$|(?:\b(?:not|non|never|cannot)|n[’']t)[ -](?:[a-z]+ )?$/i;
+  /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s[א-ת]{0,12}\s?$|(?:\b(?:not|non|never|cannot)|n[’']t)[ -][a-z]{0,12} ?$/i;
 const OPTION_BEFORE =
   /(?<![א-ת])(?:אפשר|אפשרות|אופציה|אופציות|ניתן|גרסה|גם)[^.,;!?\n]{0,12}$|\b(?:can be|ask for|also|option|options|available)\b[^.,;!?\n]{0,12}$/i;
 const OPTION_AFTER =
