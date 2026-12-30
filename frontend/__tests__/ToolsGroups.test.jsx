@@ -264,7 +264,8 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
       "/producer/dashboard/offer", // MEH-3785
       "/producer/dashboard/punch-card",
     ]));
-    for (const spoke of spokes) {
+    // Opened from «שיתוף», one step further in.
+    for (const spoke of [...spokes, "/producer/dashboard/qr-card"]) {
       NAV.pathname = spoke;
       const view = render(<DashboardLayout><div /></DashboardLayout>);
       expect(screen.getByTestId("dashboard-tab-tools").getAttribute("aria-current"), spoke).toBe("page");

@@ -651,6 +651,14 @@ describe("RegisterProducerClient — MEH-2183 locked copy placement", () => {
     expect(screen.queryByTestId("register-account-reassurance")).not.toBeInTheDocument();
   });
 
+  it("ACCOUNT lets the owner see the password typed, as the customer sign-up does", async () => {
+    await renderWizard();
+    const password = screen.getByTestId("register-account-password");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "forms.password.toggle_show" }));
+    expect(password).toHaveAttribute("type", "text");
+  });
+
   // MEH-3656: the free-forever line left DETAILS with the other helper lines
   // («חינם להצטרף» stays in the page subtitle). Absence is asserted so it does
   // not creep back onto the crowded frame.

@@ -9,6 +9,7 @@ import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
+import PasswordField from "@/components/ui/PasswordField";
 import Heading from "@/components/ui/Heading";
 import { passwordValid, validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
@@ -133,20 +134,16 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
             *
           </span>
         </label>
-        <Input
+        <PasswordField
           id="producer-account-password"
-          type="password"
+          showLabel={t("forms.password.toggle_show")}
+          hideLabel={t("forms.password.toggle_hide")}
           data-testid="register-account-password"
           placeholder={t("forms.password.placeholder_default")}
           value={form.password}
           onChange={set("password")}
           error={passwordError}
           required
-          dir="ltr"
-          // MEH-3663: on a Hebrew page the placeholder text sits on the right
-          // like the other fields; the caret and the typed password stay ltr.
-          // (text-end of an ltr input is its right edge.)
-          className="rtl:placeholder:text-end"
           minLength={12}
           autoComplete="new-password"
         />

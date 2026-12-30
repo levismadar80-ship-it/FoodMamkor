@@ -13,6 +13,7 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { CaretDown } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -102,10 +103,11 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
+        className="inline-flex items-center gap-1 min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}
+        <CaretDown aria-hidden="true" size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </Pressable>
       {open && (
         <div className="mt-3 space-y-3">
