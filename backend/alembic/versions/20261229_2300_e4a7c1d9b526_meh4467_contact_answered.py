@@ -1,7 +1,7 @@
 """what is written to us can be marked as answered
 
 Revision ID: e4a7c1d9b526
-Revises: c5b9e3a7f2d8
+Revises: b8d2f6a4c1e7
 Create Date: 2026-12-29 23:00:00.000000+00:00
 
 MEH-4467 (Sapir 29/12/2026: one admin screen, «פניות», with a «נענה» button).
@@ -24,7 +24,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "e4a7c1d9b526"
-down_revision: Union[str, None] = "c5b9e3a7f2d8"
+down_revision: Union[str, None] = "b8d2f6a4c1e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
