@@ -33,6 +33,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import EmailStops from "@/components/admin/EmailStops";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 
 const PAGE_SIZE = 50;
@@ -176,6 +177,8 @@ function useSentEmails(search) {
 
   return {
     rows,
+    /** @type {import("@/components/admin/EmailStops").StopRow[] | null} */
+    stops: /** @type {any} */ (list.data)?.stops ?? null,
     loading: list.loading,
     error: list.error,
     retry: list.reload,
@@ -274,6 +277,8 @@ export default function AdminEmailsPage() {
           <PageTitle kind="tool">{t("emails.title")}</PageTitle>
           <p className="text-muted text-sm mt-1">{t("emails.subtitle")}</p>
         </div>
+
+        <EmailStops rows={emails.stops} loading={emails.loading && !search.q && search.status === "all"} />
 
         <EmailFilters search={search} onSearch={setSearch} />
 

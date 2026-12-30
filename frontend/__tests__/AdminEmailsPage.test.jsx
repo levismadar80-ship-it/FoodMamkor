@@ -73,6 +73,33 @@ describe("admin sent emails", () => {
     expect(screen.queryByTestId("emails-more")).toBeNull();
   });
 
+  it("MEH-4069: how many people stopped, zeros included, and nothing without the counts", async () => {
+    const stops = [
+      { kind: "review_request", sent: 12, stopped: null, spam: 0 },
+      { kind: "cart_reminder", sent: 7, stopped: 2, spam: 1 },
+      { kind: "campaign", sent: 0, stopped: 0, spam: 0 },
+    ];
+    apiMock.get.mockResolvedValueOnce({ data: { items: [], stops } });
+    const { unmount } = renderPage();
+    // The table stands before its numbers, so the search under it does not move.
+    expect(screen.getByRole("region", { name: M.stops.title }).getAttribute("aria-busy")).toBe("true");
+    await screen.findByRole("cell", { name: "12" });
+    const table = within(screen.getByRole("region", { name: M.stops.title }));
+    const line = (kind) =>
+      within(table.getByRole("row", { name: new RegExp(M.stops.kinds[kind]) }))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(line("review_request")).toEqual(["12", M.stops.not_counted, "0"]);
+    expect(line("cart_reminder")).toEqual(["7", "2", "1"]);
+    expect(line("campaign")).toEqual(["0", "0", "0"]);
+    unmount();
+
+    apiMock.get.mockResolvedValueOnce({ data: { items: [], stops: null } });
+    renderPage();
+    expect(await screen.findByText(M.empty)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: M.stops.title })).toBeNull();
+  });
+
   it("a kind with no name reads «מייל אחר», never a raw key", async () => {
     answer([row(1, { kind: "brand_new_kind" })]);
     renderPage();

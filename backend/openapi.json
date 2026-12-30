@@ -8096,6 +8096,20 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EmailStopsOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
           }
         },
         "required": [
@@ -8198,6 +8212,41 @@
           "can_change"
         ],
         "title": "EmailStatusOut",
+        "type": "object"
+      },
+      "EmailStopsOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          },
+          "spam": {
+            "title": "Spam",
+            "type": "integer"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped"
+          }
+        },
+        "required": [
+          "kind",
+          "sent",
+          "stopped",
+          "spam"
+        ],
+        "title": "EmailStopsOut",
         "type": "object"
       },
       "EventCreate": {
@@ -43478,7 +43527,7 @@
     },
     "/admin/emails": {
       "get": {
-        "description": "MEH-3404: sent emails, newest first. `q` is a full address, or part of a\nbusiness or account name. `status=problem` keeps those that failed,\nbounced or were marked as spam. `before` + `before_id` page back.",
+        "description": "MEH-3404: sent emails, newest first. `q` is a full address, or part of a\nbusiness or account name. `status=problem` keeps those that failed,\nbounced or were marked as spam. `before` + `before_id` page back.\nThe first page of the whole list also says how many people stopped the\nemails nobody waits for (MEH-4069).",
         "operationId": "list_sent_emails_admin_emails_get",
         "parameters": [
           {

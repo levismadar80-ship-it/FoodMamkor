@@ -3341,7 +3341,10 @@ GET    /admin/emails             admin — MEH-3404: the emails sent in the last
                                  at read time), can_resend, resent_at. `q` = a full
                                  address or part of a business / account name;
                                  `status=problem` = failed, bounced, spam. Pages by
-                                 `before` + `before_id`, `limit` up to 100.
+                                 `before` + `before_id`, `limit` up to 100. `stops`
+                                 (first page of the whole list, else null; MEH-4069):
+                                 sent / stopped / spam per email nobody waits for,
+                                 counts only (services/email_stops.py).
 POST   /admin/emails/{log_id}/resend  admin — send that email again to the same
                                  address (30/hour, 204). The words are read back from
                                  Resend. 404 gone · 409 a kind that may not be sent

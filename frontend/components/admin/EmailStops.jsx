@@ -1,0 +1,54 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   admin/EmailStops
+ * Purpose:  MEH-4069 — on /admin/emails: for each email nobody waits for (a
+ *           review request, a cart, a holiday), how many left in 30 days, how
+ *           many people stopped it and how many marked it as spam.
+ * Does NOT: fetch, or show a person or a percentage (few customers yet, so a
+ *           share would jump with every one of them).
+ * Related:  backend/app/services/email_stops.py (what is counted).
+ * History:  MEH-4069 (creation)
+ */
+
+import { useTranslations } from "next-intl";
+import DataTable from "@/components/ui/DataTable";
+import SectionHeading from "@/components/ui/SectionHeading";
+
+// While the counts load: the same table with empty cells, so the search under
+// it does not jump down when they arrive.
+const WAITING = ["review_request", "cart_reminder", "campaign"].map((kind) => ({
+  kind, sent: "\u00A0", stopped: "\u00A0", spam: "\u00A0",
+}));
+const COLUMNS = ["kind", "sent", "stopped", "spam"];
+
+/** @typedef {{ kind: string, sent: number, stopped: number | null, spam: number }} StopRow */
+
+/** @param {{ rows: StopRow[] | null, loading: boolean }} props */
+export default function EmailStops({ rows: counted, loading }) {
+  const t = useTranslations("admin.emails.stops");
+  const rows = loading ? WAITING : counted;
+  if (!rows?.length) return null;
+  return (
+    <section aria-labelledby="email-stops-title" aria-busy={loading} className="space-y-3">
+      <div>
+        <SectionHeading id="email-stops-title" size="tool">{t("title")}</SectionHeading>
+        <p className="text-fg-muted text-sm mt-1">{t("note")}</p>
+      </div>
+      {/* Four short columns: it stays a table on a phone too. */}
+      <DataTable className="table-keep" columns={COLUMNS.map((column) => t(`columns.${column}`))}>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.kind}>
+              <th scope="row" className="px-4 py-3 text-start font-medium">{t(`kinds.${row.kind}`)}</th>
+              <td className="px-4 py-3 tabular-nums">{row.sent}</td>
+              <td className="px-4 py-3 tabular-nums">{row.stopped ?? t("not_counted")}</td>
+              <td className="px-4 py-3 tabular-nums">{row.spam}</td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </section>
+  );
+}
