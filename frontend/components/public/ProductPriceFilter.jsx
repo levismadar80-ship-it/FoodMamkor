@@ -78,12 +78,13 @@ const SORT_WORDS = /** @type {const} */ ({
  */
 export function ProductSortChoice({ from, value, onChange }) {
   const t = useTranslations("product_price_filter");
+  const tSort = useTranslations("producers.sort"); // the words of every «מיון»
   const words = SORT_WORDS[from];
   const title = t(words.title);
   return (
     <FilterSheetSection title={title}>
       <PillChoice hideLabel label={title} value={value} testId="product-sort"
-        options={[{ value: "default", label: t(words.own) }, ...PRICE_SORTS.map((sort) => ({ value: sort, label: t(sort) }))]}
+        options={[{ value: "default", label: t(words.own) }, ...PRICE_SORTS.map((sort) => ({ value: sort, label: tSort(sort) }))]}
         onChange={(next) => onChange(/** @type {ProductSort} */ (next))} />
     </FilterSheetSection>
   );

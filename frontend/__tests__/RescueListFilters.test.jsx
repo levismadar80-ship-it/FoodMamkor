@@ -384,7 +384,7 @@ describe("shared mobile Rescue toolbar", () => {
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
     const order = () => within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { checked: true }).dataset.value;
-    fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.rescue.list.sort_cheap }));
+    fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.producers.sort.price_asc }));
     expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
     fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
     expect(screen.queryByText("עסק 2")).toBeNull();

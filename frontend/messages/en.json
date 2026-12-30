@@ -6012,6 +6012,8 @@
       "daily": "Daily order",
       "newest": "Newest",
       "top_rated": "Top rated",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
       "distance": "Distance"
     },
     "empty": {
@@ -12414,7 +12416,6 @@
       "empty_subtitle": "Worth checking again this afternoon",
       "sort_label": "Sort",
       "sort_time": "By pickup time",
-      "sort_cheap": "Cheapest",
       "filters": {
         "all": "All",
         "kosher": "Kosher",
@@ -14277,8 +14278,6 @@
     "search_sort": "Sort products",
     "shop_order": "The shop's order",
     "best_match": "Best match",
-    "price_asc": "Price: low to high",
-    "price_desc": "Price: high to low",
     "price": "Price",
     "any_price": "Any price",
     "up_to": "Up to {price}",

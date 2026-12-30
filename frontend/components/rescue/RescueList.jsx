@@ -193,9 +193,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     <DiscoveryEntryRow city={committedCity || null} showFulfillment={false}
       onPick={() => setLocationOpen(true)} testId="rescue-bar-location" chip />
   );
-  // The same «מיון» face and words as the business lists (MEH-3080); the two
-  // orders only bags have (pickup hour, price) keep their own words.
-  const sortLabels = { time: t("list.sort_time"), near: tSort("distance"), cheap: t("list.sort_cheap"), rating: tSort("top_rated") };
+  // The same «מיון» face and words as the business lists (MEH-3080); the
+  // order only bags have (pickup hour) keeps its own words.
+  const sortLabels = { time: t("list.sort_time"), near: tSort("distance"), cheap: tSort("price_asc"), rating: tSort("top_rated") };
   const sortKeys = ["time", ...(hasDistance ? ["near"] : []), "cheap", "rating"];
   const sortField = () => (
     <SortSelect label={tSort("label")} aria-label={t("list.sort_label")} value={order}
