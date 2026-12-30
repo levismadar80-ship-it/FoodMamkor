@@ -8,12 +8,7 @@
  */
 
 import api from "@/lib/api";
-import {
-  SavedEventSchema,
-  SavedExperienceSchema,
-  SavedItemsResponseSchema,
-  SavedRecipeSchema,
-} from "@/lib/api-responses";
+import { SavedEventSchema, SavedExperienceSchema, SavedItemsResponseSchema, SavedRecipeSchema } from "@/lib/api-responses-saved";
 import { eventWhen } from "@/lib/event-when";
 import { comingDate } from "@/lib/event-date-filter";
 import { israelToday } from "@/lib/israel-date";
