@@ -182,6 +182,9 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     update(i, { days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day] });
   };
 
+  // A field's hint is said once, in the first zone that has the field.
+  const daysHintAt = zones.findIndex((z) => !hourDays[z.savedName || z.name]);
+
   return (
     <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
       <FieldHelpLabel
@@ -227,7 +230,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>
+              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>}
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />
@@ -240,7 +243,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
             <OrderCutoffPicker
               day={z.cutDay}
               time={z.cutTime}
-              hint={t("zone_cutoff_hint")}
+              hint={i === 0 ? t("zone_cutoff_hint") : ""}
               testid={`delivery-zone-${i}-cutoff`}
               onChange={(p) => update(i, {
                 ...(p.order_cutoff_day !== undefined ? { cutDay: p.order_cutoff_day } : {}),
@@ -355,7 +358,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
           </label>
         ))}
       </div>
-      <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>
+      {index === 0 && <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>}
     </div>
   );
 }
