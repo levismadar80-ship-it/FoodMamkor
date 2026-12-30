@@ -25,7 +25,6 @@ js:amountOf 2
 js:cancelOrder 2
 js:clamp 2
 js:clearPendingAction 2
-js:countLetters 2
 js:dayLabel 2
 js:daysOf 2
 js:daysUntil 2

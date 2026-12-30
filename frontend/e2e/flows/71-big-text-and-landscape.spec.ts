@@ -66,7 +66,7 @@ async function settled(page: Page) {
 }
 
 async function noHorizontalScroll(page: Page, tag: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, `horizontal page scroll at ${tag} (px)`).toBeLessThanOrEqual(0);
 }
 

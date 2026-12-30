@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
@@ -141,6 +141,27 @@ describe("CitiesAutocomplete (MEH-1254)", () => {
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
     expect(input.value).toBe("");
+  });
+
+  it("the list closes when she presses elsewhere, not a moment later (MEH-4467)", async () => {
+    render(<Harness onChange={vi.fn()} />);
+    const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    fireEvent.pointerDown(document.body); // the press adds the town on its click, so the list is still there
+    fireEvent.blur(input);
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.click(document.body);
+  });
+
+  it("an answer that comes after she left does not open the list again (MEH-4467)", async () => {
+    let answer;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    render(<Harness onChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "זכרון" } });
+    await waitFor(() => expect(answer).toBeTruthy());
+    fireEvent.blur(input);
+    await act(async () => answer({ data: CITIES }));
+    expect(screen.queryByRole("option")).toBeNull();
   });
 
   it("shows the muted commit hint while typed text is uncommitted", async () => {
@@ -330,6 +351,7 @@ describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
     vi.useFakeTimers();
 
     fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
     fireEvent.blur(input);
     expect(onChange).not.toHaveBeenCalled();
 
@@ -344,6 +366,7 @@ describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
     vi.useFakeTimers();
 
     fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
     fireEvent.blur(input);
     unmount();
     vi.advanceTimersByTime(1500);

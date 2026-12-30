@@ -175,7 +175,7 @@ async function viewportText(page) {
     const out = [];
     let nodes = 0;
     const h = window.innerHeight;
-    const w = window.innerWidth;
+    const w = document.documentElement.clientWidth;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     let n;

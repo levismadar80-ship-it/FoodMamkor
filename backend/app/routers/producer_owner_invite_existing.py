@@ -84,7 +84,7 @@ from app.schemas.owner_invite_existing import (
     OwnerInviteExistingCodeRequest,
 )
 from app.schemas.schemas import Token
-from app.services import indexnow
+from app.services import billing_track, indexnow
 from app.services.auth_emails import send_owner_invite_code_email
 from app.services.auth_notifications import notify_admin_owner_invite_accepted
 from app.services.email import send_email
@@ -255,6 +255,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
     locked.role = "producer"  # type: ignore[assignment]
+    billing_track.owner_linked(producer)  # MEH-3180
     locked.producer_id = p_id
     # MEH-3526: an owner is no longer someone else's order staff.
     end_staff_membership(db, locked.id, str(locked.email))

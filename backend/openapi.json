@@ -81,6 +81,52 @@
         "title": "AccountDeleteRequest",
         "type": "object"
       },
+      "AdminAccountOut": {
+        "description": "One business that was charged, also after its page was deleted.",
+        "properties": {
+          "balance_agorot": {
+            "title": "Balance Agorot",
+            "type": "integer"
+          },
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "producer_ref": {
+            "format": "uuid",
+            "title": "Producer Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_ref",
+          "business",
+          "balance_agorot",
+          "due_on",
+          "payments"
+        ],
+        "title": "AdminAccountOut",
+        "type": "object"
+      },
       "AdminBillingAnswerIn": {
         "properties": {
           "accept": {
@@ -166,6 +212,17 @@
             "title": "Reason",
             "type": "string"
           },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
+          },
           "reported_on": {
             "format": "date",
             "title": "Reported On",
@@ -184,6 +241,7 @@
           "name",
           "counted_at",
           "value_agorot",
+          "refunded_agorot",
           "reason",
           "reported_on"
         ],
@@ -1798,6 +1856,86 @@
         "title": "AdminPackagingStampRow",
         "type": "object"
       },
+      "AdminPaymentIn": {
+        "properties": {
+          "amount_agorot": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "card",
+              "bit",
+              "transfer",
+              "other"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount_agorot",
+          "paid_on",
+          "way",
+          "reference"
+        ],
+        "title": "AdminPaymentIn",
+        "type": "object"
+      },
+      "AdminPaymentOut": {
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "way": {
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount_agorot",
+          "paid_on",
+          "way",
+          "reference",
+          "reversed"
+        ],
+        "title": "AdminPaymentOut",
+        "type": "object"
+      },
       "AdminProductHiddenIn": {
         "description": "MEH-3926: the admin hides a product from a live page (true) or shows\nit again (false), on any business, an owned one included.",
         "properties": {
@@ -3276,6 +3414,77 @@
         "title": "BillingNoticeOut",
         "type": "object"
       },
+      "BillingNoticeRowOut": {
+        "description": "MEH-3180: one live business and its written notice of business terms §4.",
+        "properties": {
+          "billing_state": {
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "Billing State",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_owner": {
+            "title": "No Owner",
+            "type": "boolean"
+          },
+          "notice_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Ends On"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "undelivered": {
+            "title": "Undelivered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "billing_state",
+          "notice_ends_on",
+          "undelivered",
+          "no_owner"
+        ],
+        "title": "BillingNoticeRowOut",
+        "type": "object"
+      },
+      "BillingNoticesOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingNoticeRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "BillingNoticesOut",
+        "type": "object"
+      },
       "BillingOverviewOut": {
         "properties": {
           "businesses_over_threshold": {
@@ -3284,6 +3493,10 @@
           },
           "businesses_over_two_months": {
             "title": "Businesses Over Two Months",
+            "type": "integer"
+          },
+          "expected_commission_agorot": {
+            "title": "Expected Commission Agorot",
             "type": "integer"
           },
           "history": {
@@ -3306,6 +3519,11 @@
             "title": "Notices Open",
             "type": "boolean"
           },
+          "payments_open": {
+            "default": false,
+            "title": "Payments Open",
+            "type": "boolean"
+          },
           "phase": {
             "enum": [
               "launch",
@@ -3325,9 +3543,24 @@
             "title": "Start Billing Businesses",
             "type": "integer"
           },
+          "start_billing_min_commission_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Billing Min Commission Agorot"
+          },
           "start_billing_months": {
             "title": "Start Billing Months",
             "type": "integer"
+          },
+          "start_ready": {
+            "title": "Start Ready",
+            "type": "boolean"
           },
           "threshold_agorot": {
             "title": "Threshold Agorot",
@@ -3348,6 +3581,9 @@
           "businesses_over_two_months",
           "start_billing_businesses",
           "start_billing_months",
+          "start_billing_min_commission_agorot",
+          "expected_commission_agorot",
+          "start_ready",
           "would_pay_total_agorot",
           "phase",
           "notice_days",
@@ -3360,18 +3596,6 @@
       },
       "BillingOverviewRowOut": {
         "properties": {
-          "billing_state": {
-            "default": "launch",
-            "enum": [
-              "launch",
-              "notice",
-              "active",
-              "page_only",
-              "unpaid"
-            ],
-            "title": "Billing State",
-            "type": "string"
-          },
           "bookings": {
             "title": "Bookings",
             "type": "integer"
@@ -3383,18 +3607,6 @@
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "notice_ends_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notice Ends On"
           },
           "over_threshold": {
             "title": "Over Threshold",
@@ -3607,6 +3819,18 @@
             "pattern": "^[^\\x00]*$",
             "title": "Reason",
             "type": "string"
+          },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
           }
         },
         "required": [
@@ -3633,6 +3857,17 @@
             "title": "Reason",
             "type": "string"
           },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
+          },
           "status": {
             "enum": [
               "open",
@@ -3646,6 +3881,7 @@
         "required": [
           "status",
           "reason",
+          "refunded_agorot",
           "answer"
         ],
         "title": "BillingReportOut",
@@ -8597,6 +8833,17 @@
             "title": "Repeat Count",
             "type": "integer"
           },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
+          },
           "spots_left": {
             "anyOf": [
               {
@@ -8840,6 +9087,17 @@
               }
             ],
             "title": "Registration Url"
+          },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
           },
           "spots_left": {
             "anyOf": [
@@ -9688,6 +9946,17 @@
             },
             "title": "Sessions",
             "type": "array"
+          },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
           },
           "spots_left": {
             "anyOf": [
@@ -13545,7 +13814,7 @@
         "type": "object"
       },
       "HolidayHoursResultOut": {
-        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set). `days` = those dates, so the screen names the orders\nof the days really closed (MEH-4467).",
+        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set). `days` = those dates, so the screen names the orders\nof the days really closed (MEH-4467). `orders`: on the email link's\n«closed», how many accepted orders still ahead fall on those days; null\nwhen they were not counted. A count only: the link is not a sign-in.",
         "properties": {
           "business_name": {
             "title": "Business Name",
@@ -13562,6 +13831,17 @@
             },
             "title": "Days",
             "type": "array"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
           },
           "written": {
             "title": "Written",
@@ -39873,6 +40153,17 @@
             "title": "Saved At",
             "type": "string"
           },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
+          },
           "spots_left": {
             "anyOf": [
               {
@@ -42799,6 +43090,115 @@
         ]
       }
     },
+    "/admin/billing/accounts": {
+      "get": {
+        "operationId": "admin_billing_accounts_admin_billing_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminAccountOut"
+                  },
+                  "title": "Response Admin Billing Accounts Admin Billing Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Accounts",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/accounts/{producer_ref}/payments": {
+      "post": {
+        "description": "Write down a payment that arrived. The same one again changes nothing,\nand the answer says so.",
+        "operationId": "admin_record_billing_payment_admin_billing_accounts__producer_ref__payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_ref",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Record Billing Payment",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/notices": {
+      "get": {
+        "description": "Every live business, with or without a booking: who was told about the\ncommission, who was not, and whose email did not arrive.",
+        "operationId": "admin_billing_notices_admin_billing_notices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingNoticesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Notices",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/billing/overview": {
       "get": {
         "operationId": "admin_billing_overview_admin_billing_overview_get",
@@ -42851,6 +43251,48 @@
           }
         ],
         "summary": "Admin Billing Overview",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/payments/{payment_id}/reverse": {
+      "post": {
+        "description": "Take back a payment that was written by mistake. Its row stays.",
+        "operationId": "admin_reverse_billing_payment_admin_billing_payments__payment_id__reverse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Reverse Billing Payment",
         "tags": [
           "billing"
         ]
@@ -59143,7 +59585,7 @@
     },
     "/producers/me/billing/statements/{statement_id}/reports": {
       "post": {
-        "description": "Report a booking that did not take place. Once per booking.",
+        "description": "Report a booking that did not take place, or money given back for it.\nOnce per booking.",
         "operationId": "report_billed_booking_producers_me_billing_statements__statement_id__reports_post",
         "parameters": [
           {

@@ -52,6 +52,7 @@ MenuProductIn	price_range	on-purpose	backend/app/schemas/catalog.py
 ProductUpdate	price_range	on-purpose	backend/app/schemas/catalog.py
 ProducerUpdate	delivery_cities	on-purpose	frontend/components/admin/ProducerForm.jsx
 ProductImportRow	price,source_image_url	on-purpose	scripts/import/mypips-extract.mjs
+BillingReportIn	refunded_agorot	on-purpose	backend/app/routers/billing_statements.py
 # --- the browser's own object (PushSubscription.toJSON)
 PushKeys	p256dh	on-purpose	backend/app/schemas/business_push.py
 PushSubscriptionIn	expirationTime,keys	on-purpose	backend/app/schemas/business_push.py

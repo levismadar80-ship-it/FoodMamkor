@@ -33,6 +33,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.services.ai_client import log_stopped
 from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
 from app.services import ai_budget
 from app.services.moderation_common import make_anthropic_client
@@ -222,7 +223,7 @@ def read_certificate(
         logger.warning("[kashrut-cert] read failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[kashrut-cert] read stopped: %s", response.stop_reason)
+        log_stopped("kashrut-cert read", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

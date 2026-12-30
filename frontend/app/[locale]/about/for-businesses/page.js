@@ -10,16 +10,15 @@ import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
-import { brandNameFor } from "@/lib/constants";
 import { SITE_URL, serializeJsonLd } from "@/lib/seo";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 // MEH-1113: unify inbound routing — the bottom line points business owners at
 // the contact form + email instead of an Instagram DM (untracked, no record).
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
@@ -37,22 +36,13 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("meta_title"),
     description: t("meta_description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
+      path: "/about/for-businesses",
+      locale,
       type: "article",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    // MEH-1060 (SEO-10): explicit Twitter card mirroring og (was inheriting the
-    // layout's generic site card).
-    twitter: {
-      card: "summary_large_image",
-      title: buildEntityTitle(t("og_title"), locale),
-      description: t("og_description"),
-      images: [siteOgImageUrl(locale)],
-    },
+    }),
     alternates: buildAlternates("/about/for-businesses", locale),
   };
 }

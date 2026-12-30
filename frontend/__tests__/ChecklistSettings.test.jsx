@@ -196,7 +196,7 @@ describe("ChecklistSettings", () => {
   it("offers a retry when the list fails to load", async () => {
     api.get.mockRejectedValueOnce(new Error("boom"));
     render(<ChecklistSettings />);
-    await screen.findByText("טעינת הרשימה נכשלה.");
+    await screen.findByText("לא הצלחנו לטעון את הרשימה.");
 
     api.get.mockResolvedValue({ data: ITEMS });
     fireEvent.click(screen.getByText("נסי שוב"));

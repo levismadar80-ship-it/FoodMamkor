@@ -197,7 +197,7 @@ def test_a_booking_is_disputed_once_and_only_lowers_the_charge(db, producer):
         return BillingAdjustment(**{**values, **over})
 
     save(db, dispute())
-    refused(db, "uq_billing_adjustments_event_kind", dispute())
+    refused(db, "uq_billing_adjustments_event_kind_live", dispute())
     refused(db, "ck_billing_adjustments_dispute", dispute(billable_event_id=None))
     refused(db, "ck_billing_adjustments_dispute", dispute(amount_agorot=1))
     refused(

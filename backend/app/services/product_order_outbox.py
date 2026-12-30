@@ -52,6 +52,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.sentry import capture_background_exception
 from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_order_business_text as business_text
@@ -658,7 +659,9 @@ def _order_html(
     from the text) if anything here fails, so a photo never costs the email."""
     try:
         return email_layout.text_to_html(subject, body, _item_images(order), lang)
-    except Exception:  # noqa: BLE001 — fail open, as email._branded_html does
+    except Exception as exc:  # noqa: BLE001 — fail open, as email._branded_html does
+        capture_background_exception(exc, task="order_email_html")
+        log.warning("[ORDER-OUTBOX] email built without photos: %s", type(exc).__name__)
         return None
 
 
@@ -1173,9 +1176,15 @@ def _push_new_order_once(
     if row.last_error == "quota":  # held by email_quota_wait: already pushed
         return
     try:
-        business_push.push_new_order(db, order, producer)
-    except Exception:  # noqa: BLE001 — a push never costs the email
-        log.warning("[PRODUCT-ORDERS] new-order push failed (non-fatal)")
+        # A savepoint: a failed statement here must not abort the transaction
+        # that still has to send the email and hold the row's lock.
+        with db.begin_nested():
+            business_push.push_new_order(db, order, producer)
+    except Exception as exc:  # noqa: BLE001 — a push never costs the email
+        log.warning(
+            "[PRODUCT-ORDERS] new-order push failed (non-fatal): %s",
+            type(exc).__name__,
+        )
 
 
 # A buyer with an account still hears by email when the WhatsApp will not reach
