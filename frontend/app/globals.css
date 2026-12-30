@@ -2217,13 +2217,17 @@ body:has([aria-modal="true"]:not(
    (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»). The row over it is
    `relative`, so it paints above the fade with no z-index.
    Kept solid: a top row with no floating shape, where bare text would run
-   behind the logo (MEH-947), and one with the section tabs under it, whose
-   band is solid. */
+   behind the logo (MEH-947), and one with a solid row stuck under it
+   (`data-solid-under-header`: the section tabs, the dashboard tabs), or a
+   title that scrolls away stands half seen between the two (30/12). A page
+   kept hidden for Back does not count. */
 .floating-fade-bottom {
   background: linear-gradient(to top, theme("colors.background"), theme("colors.background / 80%"), transparent);
 }
 @media (max-width: 767.98px) {
-  body:not(:has([data-testid="section-anchor-nav"])) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
+  body:not(:has([data-solid-under-header]:not(
+    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+  ))) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
     background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
   }
   .floating-fade-under { background: none; }

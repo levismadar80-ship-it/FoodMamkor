@@ -22,7 +22,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
-import { PendingVideosSchema } from "@/lib/api-responses";
+import { PendingVideosSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";

@@ -19,7 +19,7 @@ import useGalleryUpload from "@/components/admin/useGalleryUpload";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
-import { ProducerAdminCreatedSchema } from "@/lib/api-responses";
+import { ProducerAdminCreatedSchema } from "@/lib/api-responses-admin";
 import useIsraelToday from "@/lib/use-israel-today";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";

@@ -22,7 +22,7 @@ import api from "@/lib/api";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import { PendingProductStampsSchema } from "@/lib/api-responses";
+import { PendingProductStampsSchema } from "@/lib/api-responses-admin";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";

@@ -300,7 +300,7 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +5 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |
 | `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |

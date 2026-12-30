@@ -92,7 +92,8 @@ function valueFor(field: { type: string; words: string; mode: string }, kind: Ki
   if (type === "email") return right ? `form-check-${Date.now()}@example.com` : "form-check@";
   if (type === "tel" || /phone|טלפון|whatsapp|וואטסאפ/i.test(words)) return right ? "0501234567" : "12";
   if (type === "url" || /https?:|website|link|url|קישור/i.test(words)) return right ? "https://example.com/form-check" : "http//x";
-  if (right && /instagram|אינסטגרם/i.test(words)) return "form.check"; // a name, not a sentence: the server refuses one
+  // The server takes a username only (backend/app/schemas/schemas.py `_normalize_instagram`).
+  if (/instagram|אינסטגרם/i.test(words)) return right ? "form_check" : "לא שם משתמש";
   if (type === "password") return right ? "Form-check-12345!" : "1";
   if (type === "date" || type === "datetime-local") {
     const day = new Date(Date.now() + (right ? 30 : -400) * 86_400_000).toISOString().slice(0, 10);
@@ -120,6 +121,7 @@ class FormOnPage {
   private readonly reads: () => string[];
   private readonly answers: Response[] = [];
   private failing: Trouble | false = false;
+  private fills = 0;
   /** The menu the last step opened. */
   private menu: Locator | null = null;
   /** Fields the last wrong round really filled wrong. */
@@ -288,9 +290,16 @@ class FormOnPage {
     let blank = kind === "wrong" && !wrongCanBe;
     this.wrongs = wrongCanBe ? 1 : 0;
     let [words, times, days] = [0, 0, 0];
-    for (const field of await form.locator(FIELDS).filter({ visible: true }).all()) {
-      if (!(await field.isEditable().catch(() => false))) continue;
+    // Each field gets a mark of its own. By its place among the visible ones, every step measured all of
+    // them again: the 82 of the admin's business form took 84 to 90 of the test's 90 seconds (MEH-4883).
+    const marks = await form.locator(FIELDS).filter({ visible: true }).evaluateAll((all, round) => all.map((el, i) => {
+      el.setAttribute("data-form-check", `${round}-${i}`);
+      return `${round}-${i}`;
+    }), ++this.fills);
+    for (const mark of marks) {
+      const field = this.page.locator(`[data-form-check="${mark}"]`);
       const about = await field.evaluate((el: HTMLInputElement | HTMLSelectElement) => ({
+        open: el.checkVisibility({ visibilityProperty: true }) && !el.matches(":disabled, :read-only:not(select, [type=checkbox], [type=radio])"),
         type: el instanceof HTMLSelectElement ? "select" : el.type,
         mode: el.inputMode,
         checked: el instanceof HTMLInputElement && el.checked,
@@ -298,7 +307,8 @@ class FormOnPage {
         words: [el.id, el.name, el.dataset.testid, el.getAttribute("aria-label"), el.labels?.[0]?.innerText, el.getAttribute("placeholder")].filter(Boolean).join(" "),
         max: el instanceof HTMLInputElement ? el.maxLength : -1,
         options: el instanceof HTMLSelectElement ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : [],
-      }));
+      }), undefined, { timeout: 1000 }).catch(() => null);
+      if (!about?.open) continue; // a choice above may have closed it since
       const given = Object.entries(this.entry.values ?? {}).find(([key]) => about.words.includes(key))?.[1];
       const own = /^DEMO_\w+_PASSWORD$/.test(given ?? "") ? (process.env[given!] ?? "") : given;
       if (about.type === "radio") continue;

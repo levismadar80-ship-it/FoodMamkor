@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import revealOnMount from "@/lib/reveal-on-mount";
-import { DraftProductSchema } from "@/lib/api-responses";
+import { DraftProductSchema } from "@/lib/api-responses-admin";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
