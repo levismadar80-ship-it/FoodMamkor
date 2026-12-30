@@ -5,19 +5,24 @@
 #           product code says three things in its body: that its test fails
 #           without the fix, what stops the same bug from coming back, and
 #           where else the same bug was looked for (`Siblings:`, 24/12/2026).
+#           Since 30/12/2026 also which type of bug it was (`Pattern:`), so
+#           that docs/bug-history.tsv stays sorted without reading each PR.
 #           Sapir 23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר»,
 #           then «תאמץ את מה שגוגל עושה» (Google's post-mortem practice: a
 #           mitigation alone is not enough, name the preventive action).
 # Touches:  nothing; reads the PR event and the changed-file list, writes stdout.
 # Does NOT: run the tests (scripts/pr/fix-proof.py does, and prints the line) or
 #           judge whether the named cause is the real one, or whether the
-#           sibling search was wide enough (rule-5a reviewer).
+#           sibling search was wide enough (rule-5a reviewer), or ask for the
+#           skill mehamakor-past-bugs: in its trial (docs/audits/
+#           past-bugs-2026-12-27.md) it found no more than a good reviewer.
 # Related:  scripts/pr/variant-hunt.py, .claude/rules/code-change.md rule 50, docs/INCIDENTS/TEMPLATE.md,
 #           business-types-guard.sh (same reader).
 # History:  23/12/2026 (creation). Warns until BLOCK_FROM, then blocks.
 #           24/12/2026 `Siblings:`, warns until SIBLINGS_FROM, then blocks;
 #           the same day a second form of it, for a fault no regex finds
 #           (Sapir's card: design and wording too, from 30/12).
+#           30/12/2026 `Pattern:`, warns until PATTERN_FROM.
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -30,11 +35,14 @@
 #   Siblings: looked at 40 of 52 screens (states after an action included), found 6, fixed 4, left 2: #7540, not seen: 12 admin screens
 #   Siblings: looked at 9100 of 9100 strings, found 27, fixed 27, left 0, not seen: none
 #   Siblings: one of a kind, the only place that reads this webhook
+#   Pattern: state-gap        (a key from the third column of docs/bug-history.tsv)
+#   Pattern: new, two carts in one tab
 
 set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
 SIBLINGS_FROM="2026-12-30"
+PATTERN_FROM="2027-01-06"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -123,14 +131,26 @@ siblings_problem() {
   fi
 }
 
+# pattern_problem <Pattern: value>: what is missing, or nothing.
+pattern_problem() {
+  local key
+  key="$(printf '%s' "$1" | grep -oiE '^[a-z0-9][a-z0-9-]*' | tr '[:upper:]' '[:lower:]')"
+  if [ "$key" = new ]; then
+    printf '%s' "$1" | grep -qiE '^new, *[^<[:space:]].{4,}' || echo " 'Pattern: new' needs a few words: 'Pattern: new, <what kind of bug>'."
+  elif [ -z "$key" ] || ! awk -F'\t' -v key="$key" 'NR > 1 && $3 == key { found = 1 } END { exit !found }' "$here/../../docs/bug-history.tsv"; then
+    echo " No 'Pattern:' line with a known type: use a key from the third column of docs/bug-history.tsv, or 'Pattern: new, <a few words>'."
+  fi
+}
+
 # blocks_from <check rc>: the first day that finding fails a PR; empty = never.
-blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; esac; }
+blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; 4) echo "$PATTERN_FROM" ;; esac; }
 # blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR that day.
 blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 
-# check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing.
+# check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing,
+# 4 only `Pattern:` is missing.
 check() {
-  local title body files f product="" proof prevents problems="" siblings
+  local title body files f product="" proof prevents problems="" siblings pattern
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
   if ! printf '%s' "$title" | grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)'; then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
@@ -154,10 +174,12 @@ check() {
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
   siblings="$(siblings_problem "$(printf '%s\n' "$body" | line_value 'siblings')")"
-  [ -z "$problems$siblings" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat and where else it looked."; return 0; }
-  echo "$problems$siblings (.claude/rules/code-change.md rule 50)"
+  pattern="$(pattern_problem "$(printf '%s\n' "$body" | line_value 'pattern')")"
+  [ -z "$problems$siblings$pattern" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat, where else it looked and which type of bug it was."; return 0; }
+  echo "$problems$siblings$pattern (.claude/rules/code-change.md rule 50)"
   [ -n "$problems" ] && return 1
-  return 3
+  [ -n "$siblings" ] && return 3
+  return 4
 }
 
 self_test() {
@@ -165,10 +187,12 @@ self_test() {
   run_case() { # name, expected rc, title, changed, body
     local rc
     cases=$(( cases + 1 ))
-    FIX_PROOF_PR_TITLE="$3" FIX_PROOF_CHANGED="$4" FIX_PROOF_PR_BODY="$5" check >/dev/null 2>&1; rc=$?
+    FIX_PROOF_PR_TITLE="$3" FIX_PROOF_CHANGED="$4" FIX_PROOF_PR_BODY="$5$type_line" check >/dev/null 2>&1; rc=$?
     if [ "$rc" -eq "$2" ]; then echo "  [ok] $1 -> $rc"; else echo "  [XX] $1 -> $rc, expected $2"; status=1; fi
   }
   local code="backend/app/services/listing_cache.py"
+  # Every case below carries the type, but for the cases that test it.
+  local type_line=$'\nPattern: state-gap\n'
   echo "fix-proof-guard --self-test"
   run_case "both lines"                      0 "fix(api): x" "$code" "$good"
   run_case "bold bullets"                    0 "fix: x" "$code" $'- **Fix proof:** PROVEN at 1\n- **Prevents:** a closed list\nSiblings: one of a kind, the only reader of it\n'
@@ -234,6 +258,15 @@ self_test() {
   run_case "a design fix in Tailwind only"   3 "fix(design): x" "frontend/tailwind.config.js" "$two"
   day_case "no Siblings, the day before"     warn  3 2026-12-29
   day_case "no Siblings, the day itself"     block 3 "$SIBLINGS_FROM"
+  type_line=""
+  run_case "no Pattern"                      4 "fix: x" "$code" "$good"
+  run_case "a type nobody listed"            4 "fix: x" "$code" "$good"$'Pattern: oops\n'
+  run_case "Pattern: ?"                      4 "fix: x" "$code" "$good"$'Pattern: ?\n'
+  run_case "Pattern: new, no words"          4 "fix: x" "$code" "$good"$'Pattern: new\n'
+  run_case "Pattern: new, with words"        0 "fix: x" "$code" "$good"$'Pattern: new, two carts in one tab\n'
+  run_case "a key in backticks, then words"  0 "fix: x" "$code" "$good"$'- **Pattern:** `state-gap` (a paused shop)\n'
+  day_case "no type, the day before"         warn  4 2027-01-05
+  day_case "no type, the day itself"         block 4 "$PATTERN_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''
   run_case "a fix in tests and docs only"    0 "fix: x" $'tests/test_api.py\nfrontend/__tests__/a.test.js\ndocs/DATA.md' ''

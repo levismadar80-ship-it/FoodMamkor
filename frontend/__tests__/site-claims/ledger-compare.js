@@ -278,6 +278,17 @@ export const COMPARE_CLAIMS = {
       { says: "the map draws the business", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::draws one pin per business: the branch, or the first point of a pickup-only business" },
     ],
   },
+  "join.compare_page.site.rows.orders.topic": { sha: "9768efca1d4a", noClaim: "a table heading" },
+  "join.compare_page.site.rows.orders.other": { sha: "7e3232044103", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare_page.site.rows.orders.ours": {
+    sha: "145e92852035",
+    claims: [
+      { says: "a product marked sold out cannot be ordered", check: "pytest:tests/test_meh3216_order_quote.py::test_below_the_minimum_and_a_gone_product_answer_as_the_order_route_does" },
+      { says: "with the setting on, no hour on Shabbat is offered", check: "pytest:tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business" },
+      { says: "a holiday closes the same way", check: "pytest:tests/test_meh3296_order_notifications.py::test_rosh_hashana_into_shabbat_is_one_closed_stretch" },
+      { says: "an order nobody answered brings the business a reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+    ],
+  },
   "join.compare_page.site.rows.payment.topic": { sha: "85184e631918", noClaim: "a table heading" },
   "join.compare_page.site.rows.payment.other": { sha: "f91d8ceba820", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.site.rows.payment.ours": {

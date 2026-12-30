@@ -24,11 +24,13 @@ Example:
 "Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
 "Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
 no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
-or "Siblings: one of a kind, <why>". -->
+or "Siblings: one of a kind, <why>".
+"Pattern: <type of bug>": a key from the third column of docs/bug-history.tsv (state-gap, failed-read, promise…), or "new, <a few words>" (blocks from 6/1/2027). -->
 
 Fix proof:
 Prevents:
 Siblings:
+Pattern:
 
 ## Guardrail change
 

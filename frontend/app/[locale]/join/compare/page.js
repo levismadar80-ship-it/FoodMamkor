@@ -72,7 +72,7 @@ const COMPARISONS = [
     Scene: HandoffScene,
     lines: ["found", "main", "stays"],
     steps: ["import", "photos", "main_link"],
-    rows: { found: "ours", payment: "other", design: "other", cost: null },
+    rows: { found: "ours", orders: null, payment: "other", design: "other", cost: null },
     faq: ["system", "google", "stock", "shipping"],
   },
 ];

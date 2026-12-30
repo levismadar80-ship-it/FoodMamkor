@@ -125,9 +125,8 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 ---
 
 50. **A bug fix is proven, and says what prevents the next one (Sapir
-    23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן
-    ותאמץ את מה שגוגל עושה»).** A PR whose title starts with `fix` or `hotfix`
-    and changes product code carries three lines:
+    23/12/2026).** A PR whose title starts with `fix` or `hotfix`
+    and changes product code carries four lines:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
@@ -146,9 +145,10 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
       `messages/*.json`, and write `looked at N of M screens (states after an
       action included), found X, fixed Y, left Z: <why or #PR>, not seen:
       <which, or none>`. A case that cannot repeat says `one of a kind, <why>`.
+    - `Pattern:` the type of bug: a key from the third column of
+      `docs/bug-history.tsv`, or `new, <a few words>` (blocks from 6/1/2027).
 
-    **The order for a fix (Sapir 24/12/2026: «לאמץ את השילוב של מיקרוסופט
-    וגיטהאב ואת גוגל»):** a test that fails, the cause, the fix, the search for
+    **The order for a fix (Sapir 24/12/2026):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.
     Prefer a lint rule or a type over a sentence in a rule file. The PR reports
     found, fixed and left, and what the guard cannot see, never «there are no
@@ -160,11 +160,12 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 
     **A post-mortem** ([docs/INCIDENTS/TEMPLATE.md](../../docs/INCIDENTS/TEMPLATE.md))
     is written the same day when users saw it on production: the site or
-    sign-in down, data lost or shown to the wrong person, an order or a
-    message lost, or a release rolled back or hotfixed. Its actions are sorted
+    sign-in down, data lost or shown to the wrong person, an order, a
+    message or money lost, or a release rolled back or hotfixed; also when it was
+    stopped just before it reached anyone. How to get in, or whose data it was,
+    goes only in Sapir's private Drive folder. Its actions are sorted
     into Mitigate, Repair, Prevent and Detect, each with an owner and a card or PR.
-    `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12. It reads the lines; the rule-5a reviewer judges the
+    `scripts/checks/fix-proof-guard.sh` (Repo guards) reads the lines; the rule-5a reviewer judges the
     cause and the search.
 
 ---
