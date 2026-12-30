@@ -113,7 +113,14 @@ def test_zero_for_a_business_nobody_follows(client, db):
     owner = _owner(db, make_producer(db, name="Quiet Farm"))
     r = client.get(URL, headers=auth_header(owner))
     assert r.status_code == 200
-    assert r.json() == {"new_product": 0, "new_post": 0, "new_post_now": 0}
+    # new_post_at depends on the hour the test runs, so it is not named here.
+    got = {k: v for k, v in r.json().items() if k != "new_post_at"}
+    assert got == {
+        "new_product": 0,
+        "new_post": 0,
+        "new_post_now": 0,
+        "new_post_waiting": False,
+    }
 
 
 def test_zero_while_the_business_is_not_live(client, db):

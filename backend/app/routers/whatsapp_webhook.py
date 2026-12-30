@@ -50,6 +50,7 @@ from app.services.whatsapp import send_text
 from app.routers.alerts import stop_from_tap
 from app.services import order_destination_verify
 from app.services import product_order_arrival
+from app.services import whatsapp_template_alerts
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -346,6 +347,7 @@ def _process_one_change(db: Session, change: Any, counters: dict[str, int]) -> N
                 type(value).__name__,
             )
         return
+    whatsapp_template_alerts.on_change(change.get("field"), value)
     messages = value.get("messages")
     if messages is not None and not isinstance(messages, list):
         logger.warning(
@@ -401,10 +403,15 @@ def _process_messages(
 _OPTOUT_KEYWORDS = frozenset({"הסר", "הסרה", "עצור", "stop", "unsubscribe"})
 # MEH-3640: «הסר» now stops every template except a requested code (the send
 # layer checks it), so the reply says exactly that. Sapir approved, 21/11.
+# MEH-4467: it names the orders, because a person who wanted to stop one
+# business's updates did not expect to lose those. Any later message lifts the
+# block for orders only (is_opted_out reads the LATEST one, updates stay off);
+# «הזמנות» is just the word we offer.
 _OPTOUT_CONFIRMATION = (
-    "הפסקנו לשלוח לכם הודעות בוואטסאפ, חוץ מקודי אימות שתבקשו. "
-    "כדי לקבל שוב הודעות, שלחו לנו כאן כל הודעה. "
-    "את העדכונים מבתי עסק ששמרתם מפעילים מחדש בעמוד המועדפים."
+    "הפסקנו לשלוח לכם הודעות בוואטסאפ, גם על הזמנות. "
+    "מעכשיו נשלח רק קודי אימות שתבקשו. "
+    "כדי לקבל שוב הודעות על הזמנות, השיבו «הזמנות». "
+    "עדכונים מבתי עסק אפשר להפעיל שוב באתר, בעמוד «המועדפים שלי»."
 )
 
 

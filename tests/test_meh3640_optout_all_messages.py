@@ -87,9 +87,13 @@ def test_after_hasser_a_code_she_asked_for_still_goes(db, graph):
     assert graph == ["producer_otp_v1"]
 
 
-def test_a_later_message_clears_the_stop(db, graph):
+@pytest.mark.parametrize(
+    "later",
+    ["שלום, יש לי שאלה", "הזמנות"],  # «הזמנות»: what the reply to «הסר» offers
+)
+def test_a_later_message_clears_the_stop(db, graph, later):
     _inbound(db, "הסר", minutes_ago=10)
-    _inbound(db, "שלום, יש לי שאלה", minutes_ago=1)
+    _inbound(db, later, minutes_ago=1)
     assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is True
     assert graph == ["producer_approved_v2"]
 

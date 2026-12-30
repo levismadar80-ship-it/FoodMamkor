@@ -12,12 +12,12 @@ Related:  app/routers/producer_posts.py (owner + admin writes) ·
           app/services/producer_posts.py (the public read on the business page) ·
           app/services/retention_purge.py (deletes rows 90 days past expiry) ·
           backend/alembic/versions/20261210_2100_f3a8c5e1d7b9_meh4569_producer_posts.py
-History:  MEH-4569 (creation); MEH-4467 (alert_due_at, 30/12/2026).
+History:  MEH-4569 (creation); MEH-4467 (the alert columns, 30/12/2026).
 """
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Text, text
+from sqlalchemy import Boolean, CheckConstraint, Column, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UtcDateTime
@@ -53,10 +53,12 @@ class ProducerPost(Base):
     # Naive UTC, like every other expiry here (utc_now).
     expires_at = Column(UtcDateTime, nullable=False)
     # MEH-4467: an update posted at night or on a rest day tells its followers
-    # at 08:00. due NULL: told at once, or nobody to tell; sent: when its
-    # alert was handled (services/producer_posts.py).
+    # at 08:00. due NULL: told at once, or nobody to tell; taken: when the
+    # morning job took it, before its messages (services/producer_posts.py).
     alert_due_at = Column(UtcDateTime, nullable=True)
-    alert_sent_at = Column(UtcDateTime, nullable=True)
+    alert_taken_at = Column(UtcDateTime, nullable=True)
+    # True only when it is certain that nobody got its alert; else NULL.
+    alert_told_nobody = Column(Boolean, nullable=True)
     created_at = Column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )

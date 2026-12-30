@@ -224,11 +224,12 @@ _CAP_WINDOW = timedelta(hours=24)
 # and leftover items at most once a week, on top of the 24h cap above. Keyed
 # on the alert type, so a new product the same week still gets through.
 # MEH-4467: the same week for the business's own updates (Sapir 30/12).
-# A week less an hour for updates: a business that posts every Monday night has
-# its alerts out at 08:00 and a few seconds, and the next check runs at 08:00.
+# A week less two hours for updates: a business that posts every Monday night
+# has its alerts out at 08:00 and a few seconds, and the next check runs at
+# 08:00, an hour sooner in the week the clock moves forward.
 _TYPE_CAP_WINDOWS = {
     "new_rescue": timedelta(days=7),
-    "new_post": timedelta(days=7) - timedelta(hours=1),
+    "new_post": timedelta(days=7) - timedelta(hours=2),
 }
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
@@ -346,8 +347,11 @@ def fire_alerts(
     alert_type: str,
     content: AlertContent,
     target_cities: list[str] | None = None,
-) -> None:
+) -> bool:
     """Background-task entry point: fan out, then give the connection back.
+
+    MEH-4467: True only when it is certain that nobody got a message: there was
+    no one to tell. A failed read, send or write is not certain, so it is False.
 
     MEH-2889: callers hand this the REQUEST's session. The fan-out opens a
     transaction with its query and commits only inside `_record_alert_send`,
@@ -358,7 +362,7 @@ def fire_alerts(
     (a test, or a later task reading `producer.id`).
     """
     try:
-        _fan_out_alerts(db, producer_id, alert_type, content, target_cities)
+        return _fan_out_alerts(db, producer_id, alert_type, content, target_cities)
     finally:
         end_transaction(db)
 
@@ -369,7 +373,7 @@ def _fan_out_alerts(
     alert_type: str,
     content: AlertContent,
     target_cities: list[str] | None = None,
-) -> None:
+) -> bool:
     """Fan-out notifications to all users who opted in for alert_type on producer_id.
 
     Sends:
@@ -392,15 +396,15 @@ def _fan_out_alerts(
     col_name = _ALERT_COL.get(alert_type)
     if not col_name:
         log.warning("fire_alerts: unknown alert_type=%s", alert_type)
-        return
+        return False
 
     try:
         alerts = _opted_in_alerts(db, producer_id, col_name)
     except Exception as exc:
         log.error("fire_alerts: DB query failed: %s", exc)
-        return
+        return False
 
-    _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
+    return _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
 
 
 def _opted_in_alerts(
@@ -469,8 +473,9 @@ def alert_reach_now(
     db: Session, producer_id: UUID, alert_type: str, at: datetime | None = None
 ) -> int:
     """MEH-4467: of `alert_reach`, the people a message sent this minute, or
-    at the morning `at` it is held for, would really go to: not capped. One query for the whole ledger window and not
-    one per person; `_in_cap_window` is the rule of the send itself."""
+    at the morning `at` it is held for, would really go to: not capped. One
+    query for the whole ledger window and not one per person; `_in_cap_window`
+    is the rule of the send itself."""
     told = {
         user_id
         for (user_id,) in db.query(AlertLog.user_id).filter(
@@ -492,7 +497,8 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     content: AlertContent,
     alerts: list[FavoriteAlert],
     target_cities: list[str] | None,
-) -> None:
+) -> bool:
+    """True only when nobody had a message to get (see `fire_alerts`)."""
     producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
 
     targets = _normalize_targets(target_cities)
@@ -500,6 +506,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     # Read before the first send: each one ends a transaction, and a person who
     # leaves the business in the middle has no row left to read.
     people = [(cast(UUID, alert.user_id), alert) for alert in alerts]
+    nobody = True
     for user_id, alert in people:
         try:
             # MEH-1360: None → geo-filtered, skip this recipient entirely
@@ -517,14 +524,19 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             # Only a message that really went out is recorded (MEH-4467): a
             # failed one must not use up the cap or be counted to the owner.
             if channel:
+                nobody = False
                 _record_alert_send(
                     db, user_id, producer_id, channel, alert_type, content.post_id
                 )
+            elif _alert_has_channel(alert):
+                nobody = False  # tried, and a refusal may be a late answer
         except Exception as exc:
             # Without the rollback one failed write refuses every query after
             # it, and nobody further down the list is told.
+            nobody = False
             db.rollback()
             log.warning("alert failed for user %s: %s", user_id, exc)
+    return nobody
 
 
 def _send_once(  # noqa: PLR0913 — one recipient's row and message
