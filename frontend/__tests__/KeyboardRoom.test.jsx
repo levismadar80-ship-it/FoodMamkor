@@ -1,6 +1,9 @@
 // MEH-4467: on a real Galaxy S25 the keyboard covered the order's send button,
 // and the assistant's X stood above the screen. A window now stands in what the
 // keyboard leaves in sight. jsdom has no keyboard, so its viewport is given.
+import fs from "node:fs";
+import path from "node:path";
+
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,4 +61,27 @@ describe("a window while the phone's keyboard is open", () => {
     set(next);
     expect(screen.getByTestId("panel").style.bottom).toBe("");
   });
+});
+
+// A new window drawn by hand gets the same room, or says why it needs none.
+describe("every full-screen window", () => {
+  const NOTHING_TO_TYPE = {
+    "components/AccountSheet.jsx": "links",
+    "components/FilterSheet.jsx": "choices",
+    "components/Lightbox.jsx": "photos",
+    "components/public/ProductSheet.jsx": "choices",
+    "components/ui/Popover.jsx": "a short explanation",
+    "app/[locale]/producer/[id]/components/ProducerHeader.jsx": "choices",
+    "components/HeaderSearchSheet.jsx": "its one field is the top row",
+    "components/auth/SignInAgain.jsx": "one long page that scrolls",
+    "components/MiniMap.jsx": "a map, with its own box",
+  };
+  const files = ["components", "app"].flatMap((dir) => fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).map((f) => path.posix.join(dir, f)))
+    .filter((f) => /\.jsx?$/.test(f) && fs.readFileSync(f, "utf8").split("\n").some((line) => !/^(\/\/|\*)/.test(line.trim()) && line.includes("fixed inset-0 ")));
+
+  it("finds the windows", () => expect(files).toContain("components/ui/Dialog.jsx"));
+  it.each(files.filter((f) => !(f in NOTHING_TO_TYPE)))("%s makes room for the keyboard", (file) => {
+    expect(fs.readFileSync(file, "utf8")).toContain("useKeyboardRoom(");
+  });
+  it("lists no window that is gone", () => expect(files).toEqual(expect.arrayContaining(Object.keys(NOTHING_TO_TYPE))));
 });
