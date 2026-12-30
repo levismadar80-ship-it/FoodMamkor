@@ -34,6 +34,8 @@ describe("category requests badge", () => {
     );
     const badge = await screen.findByText("1 ממתינה");
     expect(badge).toBeInTheDocument();
+    // A name that ends in a digit or a dash must not trade places with the count.
+    expect(screen.getAllByText("חליטות").every((el) => el.tagName === "BDI")).toBe(true);
   });
 
   it("folds the decided rows of a waiting category, and a reset brings one back once", async () => {

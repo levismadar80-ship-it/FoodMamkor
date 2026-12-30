@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 
+from app.services.ai_client import log_stopped
 from app.config import ai_fast_request_kwargs
 from app.services import ai_budget
 from app.services.menu_reader import (
@@ -123,7 +124,7 @@ def ask(
         logger.warning("[%s] suggest failed: %s", tag, type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[%s] suggest stopped: %s", tag, response.stop_reason)
+        log_stopped(f"{tag} suggest", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), None

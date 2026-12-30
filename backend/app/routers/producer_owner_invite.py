@@ -113,7 +113,7 @@ from app.services.invite_gate import (  # MEH-3246
     assert_invitable_content,
     content_gaps,
 )
-from app.services import indexnow  # MEH-2852
+from app.services import billing_track, indexnow  # MEH-3180, MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services import one_time_secret
 from app.services.email import send_email
@@ -995,6 +995,7 @@ def _claim_and_create(
         db.rollback()
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
+    billing_track.owner_linked(producer)  # MEH-3180
     user = User(
         email=invited_email,
         name=invited_name or invited_email,

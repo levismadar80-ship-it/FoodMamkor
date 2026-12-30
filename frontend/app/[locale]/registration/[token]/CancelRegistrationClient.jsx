@@ -62,6 +62,12 @@ function ButtonShape({ children }) {
   );
 }
 
+/** The link to the event or the workshop itself. */
+function backTo(info, t) {
+  if (info.kind === "event") return { href: `/events/${info.item_id}`, label: t("back_event") };
+  return { href: `/experiences/${info.item_id}`, label: t("back_experience") };
+}
+
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
   const tDetail = useTranslations("experiences.detail"); // MEH-4020
@@ -125,8 +131,6 @@ export default function CancelRegistrationClient({ token }) {
     }
   };
 
-  const itemHref = info ? `/${info.kind === "event" ? "events" : "experiences"}/${info.item_id}` : null;
-
   // A dead link reads like every other link page (claim, unsubscribe,
   // draft preview): icon, one line, a way on. It used to be a bare sentence
   // at the top of an empty page (design pass 3, 10/12).
@@ -165,7 +169,7 @@ export default function CancelRegistrationClient({ token }) {
     info.status === "interested" || leftInterest
       ? tDetail("by_arrangement")
       : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const back = { href: itemHref, label: info.kind === "event" ? t("back_event") : t("back_experience") };
+  const back = backTo(info, t);
 
   if (info.status === "cancelled") {
     let done = "done";

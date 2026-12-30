@@ -26,7 +26,6 @@ const SANCTIONED = [
   // MEH-1557 — same metric, two surfaces (see above).
   ["kpi.contact_clicks", "windowed.contact_clicks"],
   // Pre-existing baseline (2026-07-26).
-  ["hero.views_week_sub", "hero.whatsapp_clicks_sub", "kpi.window_7d"],
   ["hero.whatsapp_clicks_label", "windowed.whatsapp_clicks"],
   ["hero.whatsapp_clicks_label", "kpi.whatsapp_leads", "windowed.whatsapp_clicks"],
 ].map((group) => group.join(" | "));

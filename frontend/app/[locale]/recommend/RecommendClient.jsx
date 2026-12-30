@@ -57,6 +57,7 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 // The recommender's own fields → account field (MEH-3112). Never the
@@ -291,7 +292,7 @@ export default function RecommendClient() {
               value={form.name}
               onChange={set("name")}
               error={missing.name ? t("error_name_missing") : undefined}
-              {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
+              {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
 
@@ -353,7 +354,7 @@ export default function RecommendClient() {
                   onChange={set("website")}
                   error={badSite ? t("error_website_invalid") : undefined}
                   // Room for the «https://» added on send.
-                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
+                  maxLength={FORM_SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
                 />
               </div>
               {/* The rule is about the GROUP — any one of the three satisfies
@@ -381,7 +382,7 @@ export default function RecommendClient() {
                 label={t("field_reason_label")}
                 value={form.reason}
                 onChange={set("reason")}
-                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.reason)}
+                {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.reason)}
               />
             </div>
             <div className="mt-4">
@@ -391,7 +392,7 @@ export default function RecommendClient() {
                 label={t("field_suggester_name_label")}
                 value={form.suggester_name}
                 onChange={set("suggester_name")}
-                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
+                {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
               />
             </div>
             {/* MEH-2642 (Sapir 14/11, option 2): no email field. A typed

@@ -94,10 +94,6 @@ export default function AdminRecipesPage() {
 
   const submitModal = async () => {
     if (!modalRecipe || !modalAction) return;
-    if (!feedback.trim()) {
-      showToast.error(t("recipes.validate_feedback"));
-      return;
-    }
     setBusy(true);
     try {
       const endpoint =

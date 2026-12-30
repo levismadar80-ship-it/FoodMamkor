@@ -57,7 +57,7 @@ def _not_configured() -> Result:
     return 200, {"status": "disabled"}
 
 
-def _json_dict(resp: httpx.Response) -> dict[str, Any] | None:
+def json_dict(resp: httpx.Response) -> dict[str, Any] | None:
     """The JSON object in the body, or None (not JSON, or not an object).
 
     A 2xx with no JSON object is not the provider: a captive page or a proxy
@@ -94,7 +94,7 @@ def whatsapp_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    body = _json_dict(resp) or {}
+    body = json_dict(resp) or {}
     error = body.get("error")
     if 200 <= resp.status_code < 300 and not isinstance(error, dict) and body.get("id"):
         return 200, {"status": "ok"}
@@ -133,7 +133,7 @@ def email_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    body = _json_dict(resp)
+    body = json_dict(resp)
     if 200 <= resp.status_code < 300 and body is not None:
         return 200, {"status": "ok"}
     if resp.status_code == 429:

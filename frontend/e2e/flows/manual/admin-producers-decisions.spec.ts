@@ -260,7 +260,7 @@ const approveBtn = (page: Page, name: string) => rowOf(page, name).getByRole("bu
 const modal = (page: Page) => page.getByTestId("decision-modal");
 const checklistToggle = (page: Page) => page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ });
 const itemBox = (page: Page, label: string) => page.getByRole("checkbox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
-const approveDialog = (page: Page) => page.getByRole("dialog", { name: /סעיפים לא מסומנים|רשימת הבדיקה לא נטענה/ });
+const approveDialog = (page: Page) => page.getByRole("dialog", { name: /סעיפים לא מסומנים|לא הצלחנו לטעון את רשימת הבדיקה/ });
 const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method === "POST" && w.url.endsWith(tail));
 
 async function openQueue(page: Page): Promise<void> {

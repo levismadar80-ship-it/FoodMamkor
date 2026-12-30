@@ -44,6 +44,7 @@ import { styleForProducer } from "@/lib/category-registry";
 import { discHtml, pinIcon } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { primaryPoint } from "@/lib/producer-points";
+import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { MARKET } from "@/lib/site-region";
@@ -167,6 +168,8 @@ export default function HomepageMiniMap() {
   }, [router]);
   const [shouldLoad, setShouldLoad] = useState(false);
   const [producers, setProducers] = useState(null); // null = not yet fetched
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // MEH-604: setTimeout(200) enforces the floor — Leaflet bundle eval does
   // NOT start before 200ms post-FCP. requestIdleCallback chained after the
@@ -199,12 +202,17 @@ export default function HomepageMiniMap() {
         if (!cancelled) setProducers(Array.isArray(catalog) ? catalog : []);
       })
       .catch(() => {
-        if (!cancelled) setProducers([]);
+        if (!cancelled) setLoadFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [shouldLoad]);
+  }, [shouldLoad, attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   // Q4: "plottable" = producer has a usable point. Empty state shows when
   // zero plottable markers (not when zero producers, since a producer
@@ -259,7 +267,11 @@ export default function HomepageMiniMap() {
             stacking context of their own the pins drew over the floating
             «מפה» button and took its tap (71-big-text-and-landscape F). */}
         <div className="isolate rounded-md overflow-hidden border border-border h-[320px] md:h-[420px] relative">
-          {!shouldLoad || plottable === null ? (
+          {loadFailed ? (
+            <div className="grid h-full place-items-center bg-green-50 px-4">
+              <ListLoadError message={t("pre_launch_hint")} onRetry={retry} testId="home-minimap-load-error" className="" />
+            </div>
+          ) : !shouldLoad || plottable === null ? (
             <PreviewSkeleton />
           ) : plottable.length === 0 ? (
             <PreviewEmpty />

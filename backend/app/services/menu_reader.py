@@ -46,7 +46,12 @@ from app.models.catalog import VARIANT_NAME_MAX
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget
-from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
+from app.services.ai_client import (
+    FAST_MAX_RETRIES,
+    FAST_TIMEOUT_S,
+    build_client,
+    log_stopped,
+)
 from app.services.product_import import _name_key
 
 logger = logging.getLogger(__name__)
@@ -377,7 +382,7 @@ def read_menu(
         return None
     if response.stop_reason != "end_turn":
         # refusal, or max_tokens with a half-written JSON
-        logger.warning("[menu] read stopped: %s", response.stop_reason)
+        log_stopped("menu read", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""
@@ -428,7 +433,7 @@ def read_menu_text(text: str) -> list[MenuRow] | None:
         logger.warning("[menu] text read failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[menu] text read stopped: %s", response.stop_reason)
+        log_stopped("menu text read", response.stop_reason)
         return None
     raw = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

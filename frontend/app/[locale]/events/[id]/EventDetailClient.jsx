@@ -78,11 +78,25 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
+/** Whether the places ran out, or only a few are left. An event with no limit has neither. */
+function placesOf(event) {
+  if (event.max_participants == null) return { isFull: false, few: false };
+  const isFull = event.spots_left === 0;
+  return { isFull, few: !isFull && event.spots_left != null && event.spots_left <= FEW_SPOTS };
+}
+
+/** As on a workshop page: the free places are named only when few are left. */
+function PlacesLine({ event, fewLeft }) {
+  const t = useTranslations("events.detail");
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
+  if (fewLeft) return <p className="font-semibold text-text">{tWorkshop("spots_left_few", { n: event.spots_left })}</p>;
+  return <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>;
+}
+
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
-  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -191,8 +205,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
-  const isFull = event.max_participants != null && event.spots_left === 0;
-  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
+  const { isFull, few } = placesOf(event);
+  const fewLeft = !isOver && few;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
@@ -210,6 +224,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         producerName={event.producer_name}
         url={event.registration_url}
         isFull={isFull}
+        closed={Boolean(event.signup_closed)}
         paid={Boolean(event.price_on_request || event.price > 0)}
         barNote={barNote}
       />
@@ -317,10 +332,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
                 <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
-                <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
-                  {/* As on a workshop page: the free places are named only when few are left. */}
-                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
-                </p>
+                <PlacesLine event={event} fewLeft={fewLeft} />
               </div>
             )}
             {/* MEH-4821: the phone's chat button steps aside for the sign-up. */}

@@ -7,6 +7,7 @@
 //
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
+import { axeScan } from "./_axe-scan.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
@@ -55,7 +56,9 @@ export async function waitForLoadedState(page, timeout = 10_000) {
 export async function runLayoutChecks(page, viewportName) {
   return page.evaluate(({ vp, loadingSource }) => {
     const out = [];
-    const W = window.innerWidth;
+    // The screen's own width. Never innerWidth: a phone browser grows it to fit
+    // a page that is too wide, so CHECK 1 found nothing on any phone (MEH-4467).
+    const W = document.documentElement.clientWidth;
     const H = window.innerHeight;
 
     const isVisible = (el) => {
@@ -220,6 +223,7 @@ export async function runLayoutChecks(page, viewportName) {
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
       const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
+      const sentenceBeside = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => (c.textContent || "").trim()).join(" ").length >= 25;
       let p = el.parentElement;
       let words = !!p && hasOwnWords(p);
       // The sentence is the block around it: a link wrapped in its own <span>
@@ -229,7 +233,9 @@ export async function runLayoutChecks(page, viewportName) {
         p = p.parentElement;
         words ||= hasOwnWords(p);
       }
-      if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // A <div> is a sentence only when it holds a sentence of its own beside the
+      // link (a clause of /terms); a label or boxes beside it are a row of controls.
+      if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD", ...(sentenceBeside(p) ? ["DIV"] : [])].includes(p.tagName)) return false;
       // Climbed past boxes that hold only the link: a row's name beside a
       // second <span> of details, not a sentence.
       if (p !== el.parentElement && !words) return false;
@@ -411,10 +417,10 @@ export async function imageChecks(page) {
  * @param {import("@playwright/test").Page} page
  */
 export async function axeChecks(page) {
-  const res = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .exclude(".leaflet-marker-icon")
-    .analyze();
+  const res = await axeScan(
+    page,
+    new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude(".leaflet-marker-icon"),
+  );
   return res.violations
     .filter((v) => v.impact === "critical" || v.impact === "serious")
     .map((v) => ({
@@ -713,7 +719,7 @@ export async function discoveryChecks(page) {
  */
 export async function placementChecks(page) {
   return page.evaluate(() => {
-    const W = window.innerWidth;
+    const W = document.documentElement.clientWidth;
     const H = window.innerHeight;
     const MIN_DESKTOP = 1024;
     const MIN_GAP = 120;

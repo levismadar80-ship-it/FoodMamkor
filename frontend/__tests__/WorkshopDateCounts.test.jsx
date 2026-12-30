@@ -26,6 +26,7 @@ vi.mock("@/lib/auth-context", () => {
 });
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() }, dismissToast: vi.fn() }));
 
+import { dismissToast } from "@/lib/toast";
 import ManageExperiencesPage from "@/app/[locale]/producer/dashboard/experiences/page";
 
 const M = he.dashboard.producer.manage_experiences;
@@ -197,6 +198,19 @@ describe("a number kept from before the dates", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     expect(api.put).toHaveBeenCalledWith("/experiences/x-1", { participants_count: 0, seen: { participants_count: 5 } });
     expect(screen.queryByTestId("experience-old-count")).toBeNull();
+  });
+
+  it("a refused removal puts it back and says why; the message leaves when she removes it again (MEH-4467)", async () => {
+    await dash({ sessions: [day(1)], participants_count: 5 });
+    api.put.mockRejectedValue({ response: { status: 500, data: {} } });
+    fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(await screen.findByTestId("experience-old-count")).toBeInTheDocument();
+    expect(showToast.error).toHaveBeenCalledTimes(1);
+    const [why, { id }] = showToast.error.mock.calls[0];
+    expect(why).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
+    expect(dismissToast).toHaveBeenCalledWith(id);
   });
 
   it("«ביטול» keeps it and sends nothing", async () => {

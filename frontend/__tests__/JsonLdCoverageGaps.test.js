@@ -123,6 +123,12 @@ describe("event capacity (MEH-3348)", () => {
     expect(ev.offers.availability).toBe("https://schema.org/SoldOut");
   });
 
+  it("sign-up is closed (MEH-3180) → the places left are not offered", () => {
+    const ev = node(buildEventJsonLd({ ...EVENT, max_participants: 40, spots_left: 7, signup_closed: true }), "Event");
+    expect(ev).not.toHaveProperty("remainingAttendeeCapacity");
+    expect(ev.offers?.availability).not.toBe("https://schema.org/InStock");
+  });
+
   it("no cap → no capacity or availability claim", () => {
     const ev = node(buildEventJsonLd({ ...EVENT, max_participants: null, spots_left: null }), "Event");
     expect(ev).not.toHaveProperty("maximumAttendeeCapacity");

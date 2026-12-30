@@ -320,5 +320,6 @@ export const NOT_FORMS: Record<string, string> = {
   "components/AlertPrefsPanel.jsx": "switches, and a phone number that opens the code step; __tests__/AlertPrefs*.test.jsx",
   "components/admin/AdminKashrutPanel.jsx": "it is sent only with a photo; the photo is checked in UPLOADS",
   "components/admin/AdminProductSourcePicker.jsx": "saves on the choice, with no send button",
+  "components/admin/BillingPayments.jsx": "drawn once PAYMENT_REQUESTS_OPEN is on; off today (backend/app/pricing.py); __tests__/BillingPayments.test.jsx",
   "components/admin/BillingStatementsAdmin.jsx": "not drawn until charging starts (state «launch», backend/app/pricing.py); __tests__/BillingStatements*.test.jsx",
 };

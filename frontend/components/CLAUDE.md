@@ -187,7 +187,7 @@ when the line is missing.
 
 ## Conventions specific to this dir
 - **Text limits come from the server, counted the way it counts**.
-  A free-text field takes its cap from `lib/server-constants.json`
+  A free-text field takes its cap from `lib/server-form-constants.json`
   (`SHARED.field_max.<Schema>.<field>`, or a named scalar such as
   `product_group_name_max`), never a number of its own, and spreads
   `serverTextLimit(max)` from `lib/server-text-limit.js` instead of

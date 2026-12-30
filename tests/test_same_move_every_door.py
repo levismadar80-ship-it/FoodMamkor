@@ -554,8 +554,9 @@ HELD_ELSEWHERE = {
 }
 # Rows of another kind: billing, sign-ups, catalog links, social posts, a business's offer line.
 OTHER_ROWS = """
-    ai_visibility_runner.running_run billing_ledger.void_reported billing_month._fill_statement
-    billing_month.close_summaries billing_report.lower_statement
+    ai_visibility_runner.running_run billing_ledger.void_reported billing_month.fill_statement
+    billing_month.told billing_closing._forgive billing_objection.answer_objection
+    billing_month.close_summaries billing_report.lower_statement billing_report.accept_open
     booking_cancellations._cancel_and_queue booking_cancellations._retire_past_signups
     catalog_connections.revoke_catalog_connection
     catalog_connections.run_catalog_connection oauth_server.__init__

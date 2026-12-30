@@ -50,6 +50,8 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  CheckCircle: (p) => <span {...p} />, // StepMark
+  Circle: (p) => <span {...p} />, // StepMark
   ChatText: (p) => <span {...p} />,
   CaretLeft: (p) => <span {...p} />, // MEH-3745: completeness link rows
   PencilSimple: (p) => <span {...p} />,

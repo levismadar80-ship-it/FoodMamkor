@@ -361,13 +361,13 @@ describe("the days line on the business page (MEH-3618)", () => {
   it("the signature card carries its product's line", () => {
     renderLimited();
     const card = screen.getByTestId("signature-product-trigger");
-    expect(card.querySelectorAll('[data-testid="product-weekdays-line"]')).toHaveLength(1);
+    expect(within(card).queryAllByTestId("product-weekdays-line")).toHaveLength(1);
   });
 
   it("a limited grid row carries the line, an every-day row does not", () => {
     renderLimited();
     const rows = screen.getAllByTestId("product-row");
-    const lines = rows.map((r) => r.querySelectorAll('[data-testid="product-weekdays-line"]').length);
+    const lines = rows.map((r) => within(r).queryAllByTestId("product-weekdays-line").length);
     expect(lines).toEqual([1, 0]); // עוגה (Thursday), יין (every day)
   });
 });

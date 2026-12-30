@@ -37,21 +37,6 @@ except ImportError:  # pragma: no cover
 log = structlog.get_logger("mehamakor.middleware")
 
 
-def _redact_email(addr: str | None) -> str:
-    """MEH-493: PII-safe email redaction for Sentry user context.
-
-    `'alice@gmail.com'` → `'a***@gmail.com'`. Empty / None / no-`@`
-    inputs return `'<no-email>'` so Sentry never sees a half-redacted
-    address.
-    """
-    if not addr or "@" not in addr:
-        return "<no-email>"
-    local, _, domain = addr.partition("@")
-    if not local:
-        return "<no-email>"
-    return f"{local[0]}***@{domain}"
-
-
 # DO NOT treat a card asking to "add security headers" or "ship CSP in
 # Report-Only" as green-field work without reading this function (and its
 # frontend twin, next.config.js's securityHeaders) first. This baseline has
@@ -308,7 +293,7 @@ def _try_extract_user_id(request: Request) -> str | None:
         )
         sub = token_obj.claims.get("sub")
         return str(sub) if sub else None
-    except Exception:  # JoseError, ImportError, anything — fail-open
+    except Exception:  # noqa: BLE001 — no log: every expired token lands here
         return None
 
 
