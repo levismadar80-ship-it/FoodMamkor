@@ -1,7 +1,9 @@
 // @ts-check
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+
+import { isTextEntry } from "@/lib/text-entry";
 
 /**
  * Module:   use-visual-viewport-box
@@ -10,7 +12,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
  * Does NOT: decide anything about layout; the caller applies the box as an
  *           inline style. Not a fix for the iOS 26 fixed-bottom drift on the
  *           rest of the site (that is components/IosViewportPin.jsx).
- * Related:  components/MiniMap.jsx (fullscreen overlay).
+ * Related:  components/MiniMap.jsx (fullscreen overlay); useKeyboardRoom below:
+ *           ui/Dialog.jsx, ChatWidget.jsx, OwnerAssistantPanel.jsx.
  * History:  MEH-3509 — the MiniMap overlay was `fixed inset-0`, sized to the
  *           LAYOUT viewport. On an iPhone with the page pinch-zoomed (a pinch on
  *           the gesture-less inline map zooms the page) or with iOS 26 drift,
@@ -57,6 +60,48 @@ export function useVisualViewportBox(active) {
     const [top, left, width, height] = key.split(",").map(Number);
     return { top, left, width, height };
   }, [key]);
+}
+
+/** The on-screen keyboard is never shorter than this; a toolbar is never taller. */
+export const KEYBOARD_MIN_PX = 120;
+
+/**
+ * Where a window stands while the phone's keyboard is open, null while it is
+ * closed (MEH-4467, a real Galaxy S25: the order's send button and the
+ * assistant's X were behind the keyboard or above the screen). A keyboard
+ * shrinks only the visual viewport; `fixed`, `vh` and `dvh` do not feel it.
+ * `overlay` is for a full-screen backdrop (it still dims all of the page: the
+ * iPhone shows a strip of it between the window and the keys), `panel` for a bar fixed to the
+ * bottom. A page that is pinch-zoomed is left alone: a window squeezed into
+ * the zoomed part could not be read.
+ *
+ * @param {boolean} open
+ * @param {import("react").RefObject<HTMLElement | null>} [ref] a window whose
+ *   fields scroll: the one being typed in is brought to its middle
+ */
+export function useKeyboardRoom(open, ref) {
+  const box = useVisualViewportBox(open);
+  const up = box !== null && window.visualViewport?.scale !== undefined
+    && Math.abs(window.visualViewport.scale - 1) <= 0.01
+    && window.innerHeight - box.height > KEYBOARD_MIN_PX;
+  const height = up ? box.height : 0;
+  useEffect(() => {
+    const panel = ref?.current;
+    if (!height || !panel) return undefined;
+    // Fields only: a button that moved under the finger would lose the press.
+    const show = () => {
+      const field = document.activeElement;
+      if (panel.contains(field) && isTextEntry(field)) field?.scrollIntoView?.({ block: "center" });
+    };
+    show();
+    // «Next», or a refused send. A real iPhone 17 scrolls for the caret alone,
+    // and left the field's top edge and its name above the window.
+    panel.addEventListener("focusin", show);
+    return () => panel.removeEventListener("focusin", show);
+  }, [height, ref]);
+  return up
+    ? { overlay: { paddingTop: box.top, paddingBottom: Math.max(0, window.innerHeight - box.top - height) }, panel: { bottom: `calc(100% - ${box.top + height}px)`, maxHeight: height } }
+    : null;
 }
 
 /** "" when there is nothing to correct, else "top,left,width,height". */
