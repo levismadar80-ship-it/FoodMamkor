@@ -104,7 +104,7 @@ const browser = (name) => ({
               text = "loading";
               const answer = async () => { text = "loaded"; };
               const held = routes.find(([m]) => typeof m === "function" && m(new URL("/api/list", url)));
-              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; } });
+              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; }, fulfill: ({ status, body }) => { text = "refused " + status + " " + body; } });
               else await answer();
               return { status: () => 200 };
             },
@@ -306,6 +306,11 @@ test("a `fail` path gets no answer, ends with its shot, and one nobody asked for
   assert.deepEqual([failed.state, failed.error, failed.failed], ["fail /api/list show .retry", null, true]);
   assert.match(failed.shot, /:did not load$/);
   assert.match(after.shot, /:loaded$/);
+  const [refused, next] = run('/map fail /api/list with 422 `{"detail":[{"type":"bad"}]}` click #go');
+  assert.deepEqual([refused.state, refused.error, refused.failed], ['fail /api/list with 422 {"detail":[{"type":"bad"}]} click #go', null, true]);
+  assert.match(refused.shot, /refused 422 \{"detail":\[\{"type":"bad"\}\]\}$/);
+  assert.match(next.shot, /:loaded$/);
+  for (const bad of ["/api/list with 200 {}", "/api/list with 422 {bad}", "/api/auth/me with 401 {}"]) assert.match(run(`/map fail ${bad} show .retry`)[0].error, /cannot read this part/);
   assert.match(run("/map fail /api/other show .retry")[0].error, /never asked for \/api\/other/);
   assert.match(run("/map fail /api/auth/me show .retry")[0].error, /cannot read this part/);
 });
