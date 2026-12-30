@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models import Registration
+from app.schemas.schemas import RegistrationCreate
 from app.utils.clock import israel_today
 from app.utils.phone import canonical_il_msisdn
 
@@ -154,3 +155,12 @@ def method_problem(
             "message": "צריך להוסיף קישור הרשמה",
         }
     return None
+
+
+def add_missing_note(row: Registration, data: RegistrationCreate) -> None:
+    """MEH-4467: she signed up, then sends the form again to add an allergy.
+
+    A row with no note takes it. A written one never changes, and the phone has
+    to match: the form needs no sign-in, so an address alone proves nothing."""
+    if data.note and not row.note and row.phone == data.phone:
+        row.note = data.note  # type: ignore[assignment]

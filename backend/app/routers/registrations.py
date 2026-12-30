@@ -68,6 +68,7 @@ from app.services.registration_emails import (
 from app.services.email_outbox import enqueue_email  # MEH-3535
 from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
+from app.services.registrations import add_missing_note
 from app.services.human_check import require_human  # MEH-4467
 from app.services.registration_cancel import (  # MEH-4467
     cancel_signup,
@@ -257,7 +258,8 @@ def _take_details(row: Registration, data: RegistrationCreate) -> None:
     row.name = data.name  # type: ignore[assignment]
     row.phone = data.phone  # type: ignore[assignment]
     row.party_size = data.party_size  # type: ignore[assignment]
-    row.note = data.note  # type: ignore[assignment]
+    # An empty line in a second form is not «delete what I wrote before».
+    row.note = data.note or row.note  # type: ignore[assignment]
 
 
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
@@ -298,6 +300,7 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         return None
     if existing is not None and (full or existing.status == "registered"):
         # MEH-4467: nothing new, but her emails follow the site she used last.
+        add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None

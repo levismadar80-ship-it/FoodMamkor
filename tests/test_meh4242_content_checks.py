@@ -322,6 +322,7 @@ OWNER_FORMS = {
     "PUT /products/{product_id}/option-groups",
     "PUT /products/{product_id}/variants",
     "POST /rescue/offers",
+    "POST /rescue/orders/{order_id}/paid",  # the business marks a prepayment
 }
 IDS = re.compile(r"(^|_)(id|token|key)$|^phone$")
 
@@ -336,10 +337,14 @@ def customer_forms(spec) -> dict[str, set[str]]:
             body = op.get("requestBody") if method in ("post", "put", "patch") else None
             if not body or f"{method.upper()} {path}" in OWNER_FORMS:
                 continue
-            schema = body["content"].get("application/json", {}).get("schema", {})
-            name = schema.get("$ref", "").rpartition("/")[2]
-            row = spec["components"]["schemas"].get(name, schema)
-            fields = set(row.get("properties", {}))
+            # JSON or a form with a file; an optional body is anyOf [it, null].
+            fields: set[str] = set()
+            for content in body["content"].values():
+                schema = content.get("schema", {})
+                for part in schema.get("anyOf", [schema]):
+                    name = part.get("$ref", "").rpartition("/")[2]
+                    row = spec["components"]["schemas"].get(name, part)
+                    fields |= set(row.get("properties", {}))
             if any(not IDS.search(f) for f in fields):
                 out[f"{method.upper()} {path}"] = fields
     return out
@@ -380,6 +385,21 @@ def test_control_a_form_with_ticks_alone_is_found():
     assert own_words_problems(forms, {key: "note"}) == [f"{key}: no field 'note'"]
     assert own_words_problems(forms, {key: "none: x"})
     assert own_words_problems(forms, {key: "none: " + "y" * 20}) == []
+
+
+def test_control_an_optional_body_and_a_form_with_a_file_are_found():
+    ref = {"$ref": "#/components/schemas/Rate"}
+    content = {
+        "/a": {"application/json": {"schema": {"anyOf": [ref, {"type": "null"}]}}},
+        "/b": {"multipart/form-data": {"schema": ref}},
+    }
+    spec = {
+        "paths": {
+            p: {"post": {"requestBody": {"content": c}}} for p, c in content.items()
+        },
+        "components": {"schemas": {"Rate": {"properties": {"tags": {}}}}},
+    }
+    assert set(customer_forms(spec)) == {"POST /a", "POST /b"}
 
 
 def test_every_form_to_a_business_has_a_line_to_write_in():

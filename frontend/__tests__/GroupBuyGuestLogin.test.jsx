@@ -104,6 +104,17 @@ describe("GroupBuyDetailClient — guest join (MEH-2982)", () => {
 
 // MEH-3130: the quantity chosen before «כניסה להצטרפות» survives the trip.
 describe("GroupBuyDetailClient — guest quantity kept across sign-in (MEH-3130)", () => {
+  it("closing the window without signing in leaves no note for the next person", async () => {
+    sessionStorage.clear();
+    render(<GroupBuyDetailClient id="gb-1" />);
+    fireEvent.change(await screen.findByTestId("group-buy-note"), { target: { value: "אלרגיה" } });
+    fireEvent.click(screen.getByRole("button", { name: "submit_login" }));
+    await screen.findByRole("link", { name: "login_cta" });
+    expect(sessionStorage.getItem("group_buy_draft_note_gb-1")).toBe("אלרגיה");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(sessionStorage.getItem("group_buy_draft_note_gb-1")).toBeNull());
+  });
+
   it("a guest's quantity is kept, and restored (then cleared) once signed in", async () => {
     mockPush.mockClear();
     sessionStorage.clear();

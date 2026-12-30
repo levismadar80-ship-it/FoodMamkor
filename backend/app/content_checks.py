@@ -955,9 +955,8 @@ OWN_WORDS: dict[str, str] = {
     "POST /group-buys/{group_buy_id}/waitlist": "none: holds no place; she "
     "writes when she joins",
     "POST /rescue/orders": "none: a bag is ready as it is and nothing in it "
-    "can be changed; its page shows how to reach the business",
+    "can be changed; its page links to the business",
     "POST /rescue/orders/{order_id}/review": "contents_text",
-    "POST /rescue/orders/{order_id}/paid": "none: one tap, «שילמתי»",
     "POST /producers/{producer_id}/reviews": "body",
     "POST /producers/{producer_id}/report": "reason",
     "POST /reports/{kind}/{item_id}": "reason",
@@ -977,4 +976,5 @@ OWN_WORDS: dict[str, str] = {
     "POST /producers/{producer_id}/item-click": _CLICK,
     "POST /producers/{producer_id}/view": _CLICK,
     "POST /producers/{producer_id}/contact-click": _CLICK,
+    "POST /producers/{producer_id}/whatsapp-click": _CLICK,
 }

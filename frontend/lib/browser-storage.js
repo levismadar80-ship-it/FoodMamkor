@@ -34,6 +34,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
   "group_buy_draft_qty_*",
+  "group_buy_draft_note_*",
   "review_draft_stars_*",
   "contact_history",
   "wa_clicked_*",

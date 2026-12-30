@@ -2,6 +2,7 @@
 "use client";
 
 import { distinctFrom } from "@/lib/distinct-text";
+import CollectionNotice from "@/components/CollectionNotice";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -138,6 +139,9 @@ function clearDrafts(gbId) {
   } catch {}
 }
 
+/** @param {any} gb No pickup at all, so no pickup code either. */
+const isDeliveryOnly = (gb) => Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+
 /**
  * MEH-4847: where and when to collect, out of the component so it stays
  * readable (sonarjs/cognitive-complexity). Pure: the same group, business and
@@ -164,7 +168,7 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
       : [];
   // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
   // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnly(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
@@ -193,7 +197,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const cityLabel = useCityLabel();
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
-  const tSignup = useTranslations("registration.signup"); // MEH-4467: one «הערה לבית העסק»
+  const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
   const tForm = useTranslations("group_buys.dashboard.form");
@@ -612,7 +616,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            <Textarea label={tSignup("note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
+            {/* MEH-4467: the business reads the note beside the pickup code. A
+                delivery-only group has no code, so a note there had no reader. */}
+            {!isDeliveryOnly(gb) && (
+              <>
+                <Textarea label={t("note_label")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
+                <CollectionNotice message={t("note_privacy")} linkLabel={tPrivacyLink("privacy_link")} testId="group-buy-note-notice" />
+              </>
+            )}
             <GroupBuyJoinError text={error} kind={errorKind} />
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
@@ -868,7 +879,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           setJoinPending(true);
           setShowLoginModal(false);
         }}
-        onClose={() => setShowLoginModal(false)}
+        onClose={() => {
+          setShowLoginModal(false);
+          // MEH-4467: closed without signing in, so nothing waits for whoever signs in next in this tab.
+          clearDrafts(id);
+        }}
       />
 
       {confirmCancelOpen && (

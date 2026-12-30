@@ -29,6 +29,7 @@ from html import escape as html_escape
 from types import ModuleType
 from typing import NamedTuple
 
+from app.services.sanitization import unlinked
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.services.buyer_language import (
     booking_words,
@@ -206,7 +207,7 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         lines.append(("המועד", m.session_text))
     if m.note:
         # One line, so her words cannot pose as another line of this email.
-        lines.append(("הערה", _one_line(m.note)))
+        lines.append(("הערה", unlinked(_one_line(m.note))))
     spots = (
         ""
         if m.spots_left is None

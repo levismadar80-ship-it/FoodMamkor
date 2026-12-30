@@ -46,6 +46,8 @@ from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
 from app.services.registration_emails import Mail, _button, customer_shell
+from app.services.registrations import add_missing_note
+from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
 INTEREST_LIST_LABEL = "לרשימת המתעניינים"
@@ -117,7 +119,7 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
     if m.note:
-        lines.append(("הערה", " ".join(m.note.split())))
+        lines.append(("הערה", unlinked(" ".join(m.note.split()))))
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
@@ -143,6 +145,7 @@ def sign_up(
     waiting = _waiting_row(db, ex, str(data.email))
     if waiting is not None:
         # MEH-4467: nothing new, but her email follows the site she used last.
+        add_missing_note(waiting, data)
         waiting.buyer_locale = locale  # type: ignore[assignment]
         db.commit()
         return INTERESTED

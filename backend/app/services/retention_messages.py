@@ -35,6 +35,7 @@ from datetime import datetime, timedelta
 from typing import Any, cast
 
 from sqlalchemy import (
+    or_,
     ColumnElement,
     CursorResult,
     delete,
@@ -107,9 +108,13 @@ class MessagesPurge:
 def _clear_commit_notes(db: Session, ended_before: datetime) -> int:
     """MEH-4467: what a member wrote to the business (an allergy, say) goes 30
     days after the group ended: its pickup, or its deadline with no pickup. The
-    join itself stays. Rolls back and re-raises on failure."""
+    join itself stays. A cancelled group has nothing left to prepare, and its
+    deadline can be months away, so its notes go the same night. Rolls back and re-raises on failure."""
     over = select(GroupBuy.id).where(
-        func.greatest(GroupBuy.deadline, GroupBuy.pickup_ends_at) < ended_before
+        or_(
+            GroupBuy.status == "cancelled",
+            func.greatest(GroupBuy.deadline, GroupBuy.pickup_ends_at) < ended_before,
+        )
     )
     try:
         result = db.execute(

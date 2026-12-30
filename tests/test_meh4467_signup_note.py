@@ -14,6 +14,8 @@ from app.services.registration_emails import (
     OwnerNewEmail,
     compose_owner_new_registration,
 )
+from app.schemas.schemas import RegistrationCreate
+from app.services.registrations import add_missing_note
 from app.services.retention_messages import purge_messages
 from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_user
@@ -73,8 +75,54 @@ def test_a_waitlisted_visitor_who_signs_up_again_sends_her_new_note(
     assert (row.status, row.note) == ("registered", NOTE)
 
 
+def test_an_empty_line_on_the_way_out_of_the_waitlist_keeps_the_note(
+    client, db, sent, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.routers.registrations.send_waitlist_confirmation", lambda *a, **k: None
+    )
+    item = _event(db, _owner(db), max_participants=1)
+    url = f"/events/{item.id}/registrations"
+    assert client.post(url, json={**WHO, "email": "a@example.com"}).status_code == 201
+    client.post(url, json={**WHO, "waitlist": True, "note": NOTE})
+    db.query(Registration).filter_by(email="a@example.com").one().status = "cancelled"
+    db.commit()
+    assert client.post(url, json=WHO).status_code == 201
+    row = db.query(Registration).filter_by(email=WHO["email"]).one()
+    db.refresh(row)
+    assert (row.status, row.note) == ("registered", NOTE)
+    assert [m.note for k, _, m in sent if k == "owner_new"][-1] == NOTE
+
+
+@pytest.mark.parametrize("arranged", [False, True])
+def test_a_second_form_adds_a_missing_note_and_never_changes_one(
+    client, db, sent, monkeypatch, arranged
+):
+    monkeypatch.setattr(interest, "enqueue_email", lambda *a, **k: None)
+    extra = (
+        {"is_recurring": True, "by_arrangement": True, "event_date": israel_today()}
+        if arranged
+        else {}
+    )
+    item = _experience(db, _owner(db), **extra)
+    url = f"/experiences/{item.id}/registrations"
+
+    def note_after(**body):
+        assert client.post(url, json={**WHO, **body}).status_code == 201
+        db.expire_all()
+        return db.query(Registration).one().note
+
+    assert note_after() is None
+    assert note_after(note="זר", phone="052-7654321") is None  # not her phone
+    assert note_after(note=NOTE) == NOTE
+    # The route allows three sends a minute, so the fourth asks the rule itself.
+    row = db.query(Registration).one()
+    add_missing_note(row, RegistrationCreate(**WHO, note="אחר"))
+    assert row.note == NOTE
+
+
 def test_the_emails_keep_her_words_on_one_escaped_line():
-    forged = "<b>x</b>\nטלפון: 050-0000000"
+    forged = "<b>x</b>\nטלפון: 050-0000000 https://bad.example"
     common = {"title": "סדנה", "manage_url": "https://x", "party_size": 1, **WHO}
     for mail in (
         compose_owner_new_registration(
@@ -84,7 +132,7 @@ def test_the_emails_keep_her_words_on_one_escaped_line():
             interest.OwnerInterestEmail(note=forged, **common)
         ),
     ):
-        assert "\nהערה: <b>x</b> טלפון: 050-0000000\n" in mail.body
+        assert "\nהערה: <b>x</b> טלפון: 050-0000000 bad.example\n" in mail.body
         assert "<b>x</b>" not in mail.html
     bare = compose_owner_new_registration(OwnerNewEmail(spots_left=None, **common))
     assert "הערה" not in bare.body
@@ -151,3 +199,5 @@ def test_the_note_goes_30_days_after_the_end_and_the_join_stays(client, db):
     assert note_after(40, 29) == NOTE  # the pickup counts, not the deadline
     assert note_after(31, None) is None
     assert note_after(40, 31) is None
+    gb.status = "cancelled"  # its deadline can be months away
+    assert note_after(-90, None) is None
