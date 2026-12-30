@@ -73,6 +73,7 @@ is_screen_file() {
 }
 
 # skeletons_missed FILES — the skeletons of the pages these files draw, that the PR did not touch.
+# A change in components/ is not seen here: the visual review compares its pictures with the skeleton.
 skeletons_missed() {
   python3 -c '
 import re, sys
@@ -81,20 +82,23 @@ files = sys.stdin.read().split("\n")
 app = Path("frontend/app/[locale]")
 owner = {}
 for doc in Path("docs/page-skeletons").glob("*.md"):
-    line = re.search(r"^Routes:(.*)$", doc.read_text(encoding="utf-8"), re.M)
+    line = re.search(r"^Routes:(.*)$", doc.read_text(encoding="utf-8", errors="replace"), re.M) if doc.is_file() else None
     if line and doc.name != "README.md":
         owner.update(dict.fromkeys(re.findall(r"`(/[^`]*)`", line[1]), str(doc)))
 missed = set()
 for f in files:
-    if not f.startswith(str(app) + "/") or "__tests__" in f:
+    if not f.startswith(str(app) + "/") or re.match(r"(layout|template|loading|error|not-found)\.", Path(f).name):
         continue
     # The page a file belongs to is the nearest folder that has one.
-    page = next((d for d in Path(f).parents if (d / "page.js").exists()), None)
+    page = next((d for d in Path(f).parents if any(d.glob("page.[jt]s*"))), None)
     if page and app in (page, *page.parents):
-        route = page.relative_to(app).as_posix()
-        missed.add(owner.get("/" if route == "." else "/" + route))
+        # A folder in round brackets is not part of the address.
+        parts = [p for p in page.relative_to(app).parts if not p.startswith("(")]
+        missed.add(owner.get("/" + "/".join(parts)))
 print(" ".join(sorted(missed - {None} - set(files))))
-' <<<"$1"
+' <<<"$(while IFS= read -r f; do
+    case "$f" in docs/page-skeletons/*) echo "$f" ;; *) is_screen_file "$f" && echo "$f" ;; esac
+  done <<<"$1")"
 }
 
 # problems BODY MISSED — one line per thing that is missing; nothing when all is there.
@@ -258,6 +262,7 @@ self_test() {
   check "a reason not to change it → ok"     "OK — the PR body" "$good"$'\n'"Skeleton: unchanged — it already has this order" "$order_page"
   check "«unchanged» with no reason → warns" "change $skel first" "$good"$'\n'"Skeleton: unchanged" "$order_page"
   check "nothing moved → ok"                 "OK — the PR body" "Screen order: n/a — only a colour changed" "$order_page"
+  check "a helper beside the page → ok"      "OK — the PR body" "$good" "$ui"$'\n'"${order_page%/*}/helper.js"
   check "a page with no skeleton → ok"       "OK — the PR body" "$good" "frontend/app/[locale]/order/layout.js"
   # anchored to a real repo file, as testing.md asks
   if [ -f "$ui" ]; then echo "  ok   the file used above exists"; else echo "  FAIL real-file anchor missing"; fails=$((fails+1)); fi

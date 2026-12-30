@@ -16,6 +16,11 @@ APP = ROOT / "frontend/app/[locale]"
 FILES = sorted(
     p for p in (ROOT / "docs/page-skeletons").glob("*.md") if p.name != "README.md"
 )
+PAGES = {
+    # A folder in round brackets is not part of the address.
+    "/" + "/".join(d for d in p.relative_to(APP).parts[:-1] if not d.startswith("("))
+    for p in APP.rglob("page.[jt]s*")
+}
 CAP = 4000  # what visual-review.py reads of one file
 
 
@@ -33,7 +38,7 @@ def test_a_skeleton_names_real_pages_and_numbers_its_parts(path):
     text = path.read_text(encoding="utf-8")
     assert len(text) <= CAP, "longer than the reviewer reads"
     assert routes(path), "no `Routes:` line"
-    missing = [r for r in routes(path) if not (APP / r.strip("/") / "page.js").exists()]
+    missing = [r for r in routes(path) if r not in PAGES]
     assert not missing, f"no such page: {missing}"
     parts = re.findall(r"^## (\d+)\. .+\n(.*)$", text, re.M)
     assert [int(n) for n, _ in parts] == list(range(1, len(parts) + 1)) and len(
