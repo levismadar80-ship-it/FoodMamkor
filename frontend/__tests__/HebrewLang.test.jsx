@@ -25,16 +25,22 @@ describe("hebrewLang", () => {
 
 describe("a text cut to a few lines keeps its own direction", () => {
   const root = path.resolve(__dirname, "..");
-  // The opening tag up to its lang mark, then the first thing inside it.
-  const CLAMPED = /className=(?:"[^"]*|\{`[^`]*)line-clamp-\d[^\n]*?lang=\{hebrewLang\([^\n]*?\)\}>\s*((?:\{\/\*[\s\S]*?\*\/\}\s*)?<?\{?[\w.]+)/g;
+  /** What stands first inside every tag that is cut to lines and marked by hebrewLang (its tag is one line). @param {string} source */
+  const clampedStarts = (source) => {
+    const lines = source.split("\n").map((line) => line.trim()).filter((line) => !line.startsWith("{/*"));
+    return lines.flatMap((line, i) => {
+      if (!/line-clamp-\d/.test(line) || !line.includes("lang={hebrewLang(")) return [];
+      return [line.split("lang={hebrewLang(")[1].split(")}>")[1] || lines[i + 1]];
+    });
+  };
   const found = ["app", "components"].flatMap((dir) =>
     /** @type {string[]} */ (fs.readdirSync(path.join(root, dir), { recursive: true }))
       .filter((f) => /\.jsx?$/.test(f))
-      .flatMap((f) => [...fs.readFileSync(path.join(root, dir, f), "utf8").matchAll(CLAMPED)].map((m) => ({ file: `${dir}/${f}`, first: m[1] }))));
+      .flatMap((f) => clampedStarts(fs.readFileSync(path.join(root, dir, f), "utf8")).map((first) => ({ file: `${dir}/${f}`, first }))));
 
   it("finds the texts it guards", () => expect(found.length).toBeGreaterThan(8));
 
   it("puts the words in a <bdi>", () => {
-    expect(found.filter((hit) => !hit.first.endsWith("<bdi")).map((hit) => `${hit.file}: ${hit.first}`)).toEqual([]);
+    expect(found.filter((hit) => !hit.first.startsWith("<bdi>")).map((hit) => `${hit.file}: ${hit.first}`)).toEqual([]);
   });
 });

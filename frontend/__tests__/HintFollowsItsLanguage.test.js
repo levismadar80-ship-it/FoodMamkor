@@ -25,13 +25,15 @@ const strings = (node, path = "") =>
     ? [[path.slice(1), node]]
     : Object.entries(node).flatMap(([key, value]) => strings(value, `${path}.${key}`));
 
-const ISOLATE = /[\u2066-\u2068][^\u2069]*\u2069/g;
+/** The text without its isolated parts. @param {string} text */
+const outsideIsolates = (text) =>
+  text.split(/[\u2066-\u2068]/).map((part, i) => (i ? part.slice(part.indexOf("\u2069") + 1) : part)).join("");
 /** The browser takes the side from the first letter outside an isolate; without one it is left. @param {string} text */
-const losesItsSide = (text) => /[א-ת]/.test(text) && !/[A-Za-zא-ת\u200f]/.test(text.replace(ISOLATE, ""));
+const losesItsSide = (text) => /[א-ת]/.test(text) && !/[A-Za-zא-ת\u200f]/.test(outsideIsolates(text));
 
 /** Field tags with a constant dir="ltr"/"auto" whose own text sits at `text-end`. @param {string} source */
 const endAlignedLtr = (source) =>
-  (source.match(/<(?:input|textarea|Input|Textarea)\b(?:[^{}>]|=>|\{(?:[^{}]|\{[^{}]*\})*\})*>/g) ?? []).filter(
+  source.split(/<(?=(?:input|textarea|Input|Textarea)\b)/).slice(1).map((rest) => rest.split("/>")[0]).filter(
     (tag) => /\bdir="(?:ltr|auto)"/.test(tag) && /(?<![\w:-])text-end\b/.test(tag) && /placeholder=\{/.test(tag),
   );
 
