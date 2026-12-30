@@ -19,7 +19,7 @@ import { detailToMessage, errorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
+import FieldAction from "@/components/ui/FieldAction";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 
@@ -90,27 +90,26 @@ export default function GoogleProfileLink({ linked, onChange }) {
         <>
           <p data-testid="google-profile-not-linked" className="text-sm text-fg-muted mb-4">{t("not_linked")}</p>
           <form
-            className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               search();
             }}
           >
-            <div className="flex-1 min-w-[min(12rem,100%)]">
-              <Input
-                label={t("search_label")}
-                aria-describedby="google-profile-query-hint"
-                value={query}
-                maxLength={SHARED.google_search_query_max}
-                onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
-                data-testid="google-profile-query"
-              />
-            </div>
-            <Button type="submit" loading={busy} className="w-full sm:w-auto" data-testid="google-profile-search">
-              {t("search")}
-            </Button>
-            {/* Not the field's own helper text: from sm the button lines up with the box. */}
-            <p id="google-profile-query-hint" className="basis-full text-xs text-fg-muted">{t("search_helper")}</p>
+            <FieldAction
+              id="google-profile-query"
+              label={t("search_label")}
+              labelAbove
+              action={t("search")}
+              actionTestId="google-profile-search"
+              loading={busy}
+              aria-describedby="google-profile-query-hint"
+              value={query}
+              maxLength={SHARED.google_search_query_max}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              data-testid="google-profile-query"
+            />
+            <p id="google-profile-query-hint" className="mt-2 text-xs text-fg-muted">{t("search_helper")}</p>
           </form>
           {found && found.length === 0 && (
             <p data-testid="google-profile-none" className="mt-4 text-sm text-fg-muted">{t("none")}</p>

@@ -43,4 +43,19 @@ describe("FieldAction", () => {
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("חיפוש")).toHaveFocus();
   });
+
+  // Sapir 30/12/2026: the pickup code, the search in Google and the presence check.
+  it("labelAbove: the name is seen over the field, not written inside it", () => {
+    setup({ labelAbove: true });
+    expect(screen.getByLabelText("כתובת מייל")).not.toHaveAttribute("placeholder");
+    expect(screen.getByText("כתובת מייל")).not.toHaveClass("sr-only");
+  });
+
+  it("actionHref: the action is a link that opens the address in a new tab", () => {
+    setup({ actionHref: "https://www.google.com/maps", actionTestId: "go" });
+    const link = screen.getByRole("link", { name: "להירשם" });
+    expect(link).toHaveAttribute("href", "https://www.google.com/maps");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });

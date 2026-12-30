@@ -163,11 +163,11 @@ function PunchCardEditor({ saved, name, onSaved }) {
             <p className="text-sm font-medium text-text" data-testid="punch-card-owed">{t("gifts_owed", { count: saved.gifts_owed })}</p>
           )}
           {error && <InlineMessage tone="error" data-testid="punch-card-error">{error}</InlineMessage>}
-          <div className="flex items-center gap-3">
-            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && !isNew)} data-testid="punch-card-save">
+          <div className="flex flex-col gap-x-3 sm:flex-row sm:items-center">
+            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && !isNew)} className="w-full sm:w-auto" data-testid="punch-card-save">
               {isNew ? t("turn_on") : tSettings("save")}
             </Button>
-            <span aria-live="polite" className="text-sm text-primary">{done ? tSettings("saved") : ""}</span>
+            <span aria-live="polite" className="mt-2 text-sm text-primary empty:mt-0 sm:mt-0">{done ? tSettings("saved") : ""}</span>
           </div>
         </form>
       </Card>

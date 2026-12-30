@@ -263,6 +263,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               onClick={publish}
               loading={publishing}
               disabled={!length || tooLong || uploading}
+              className="w-full sm:w-auto"
               data-testid="posts-publish"
             >
               {t("publish_cta")}

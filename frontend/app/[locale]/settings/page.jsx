@@ -415,7 +415,7 @@ export function ProfileTab() {
         <Button
           type="submit"
           disabled={!canSave || saving}
-          variant="primary" size="lg"
+          variant="primary" size="lg" className="w-full sm:w-auto"
         >
           {saving ? tCommon("saving") : tCommon("save_cta")}
         </Button>
