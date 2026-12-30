@@ -20,7 +20,7 @@ import {
   consumePendingAction,
   setPendingAction,
 } from "@/lib/pending-action";
-import { QUIET_ROW_CTA, QUIET_ROW_SHAPE } from "@/components/quiet-row-button";
+import { QUIET_ROW_CTA } from "@/components/quiet-row-button";
 import LoginPromptModal from "./LoginPromptModal";
 import {
   BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
@@ -81,9 +81,9 @@ const VARIANT_CLASS = {
         ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
         : "bg-surface text-text border-border hover:bg-green-50"
     }`,
-  // MEH-4467: under the contact button on the order page, the same look.
+  // MEH-4467: a row of the order page's business card, like the rows above it.
   row: (on) =>
-    `disabled:opacity-50 ${on ? `${QUIET_ROW_SHAPE} bg-primary/10 text-primary border-primary/30 hover:bg-primary/15` : QUIET_ROW_CTA}`,
+    on ? `${QUIET_ROW_CTA} text-primary` : QUIET_ROW_CTA,
   // MEH-3115: the shared photo-button anatomy; the face is drawn inside.
   gallery: () => OVERLAY_ICON_BUTTON,
   quiet: (on) =>

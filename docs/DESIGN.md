@@ -1489,11 +1489,12 @@ WhatsApp too. The full green is kept for one thing, «להזמנה» on the site
 fill is opaque, because on a phone the button floats over photos.
 
 On the order page (`/order/[id]`) the business card's contact button is quiet
-(`<PrimaryContactButton quiet>`): white, neutral border, full width, only the
-icon coloured (`QUIET_ROW_CTA`). That page has a filled main action of its own
+(`<PrimaryContactButton quiet>`): a row of a list, only the icon coloured, and the
+other parts of the card are rows of the same look (`QUIET_ROW_CTA`): icon, words,
+an arrow at the end of a row that opens, a hairline between rows. That page has a filled main action of its own
 (Sapir 25/12/2026, MEH-4467). What is about this order comes first (write to them,
-a problem, the seller's details); «קבלת עדכונים» is about later, so it is a quiet
-line, last, under a rule (Sapir 30/12/2026).
+a problem, the seller's details); «קבלת עדכונים» is about later, so it is
+the last row (Sapir 30/12/2026).
 
 ### Chrome budget — at most one top + one bottom sticky layer (MEH-1202)
 

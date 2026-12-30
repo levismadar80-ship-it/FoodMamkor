@@ -21,6 +21,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SkeletonRows } from "@/components/Skeleton";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
@@ -30,13 +31,15 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode, rowIcon?: import("react").ReactNode }} props
  *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.
+ *   rowIcon: a row of a card's list with this icon, always from `number`
+ *   and never `load` (the order page).
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
+export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller", children = null, rowIcon = null }) {
   const t = useTranslations("directory.seller");
   const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
@@ -66,6 +69,14 @@ export default function SellerDetails({ name = "", number, city, load = null, in
   else if (failed) panel = <ListLoadError inline message={t("failed")} onRetry={loadSeller} testId={`${testId}-error`} />;
   else panel = <SkeletonRows lines={2} label={tA11y("loading")} testId={`${testId}-loading`} />;
 
+  if (rowIcon) {
+    return (
+      <DisclosureRow look="row" icon={rowIcon} label={t("link")} testId={testId} className={className}>
+        {panel}
+        {children}
+      </DisclosureRow>
+    );
+  }
   return (
     <div data-testid={testId} className={className}>
       {/* The toggle stands under the sentence: beside its last words, its tap

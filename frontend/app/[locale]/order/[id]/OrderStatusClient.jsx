@@ -31,6 +31,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { IdentificationCard } from "@phosphor-icons/react";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Card from "@/components/ui/Card";
@@ -635,7 +636,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         <OrderProblemHelp producerId={order.producer_id} />
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
         {order.seller_id_number && (
-          <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller">
+          <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller" rowIcon={<IdentificationCard size={20} className="shrink-0 text-primary" aria-hidden="true" />}>
             <p>{tSeller("not_a_party")}</p>
           </SellerDetails>
         )}

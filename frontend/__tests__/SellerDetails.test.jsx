@@ -90,9 +90,10 @@ describe("the buyer's order page", () => {
   it("carries «פרטי המוכר» with the number behind it", () => {
     wrap(<OrderStatusView order={order({ seller_id_number: NUMBER })} onChange={() => {}} refOf={() => ({})} />);
     const box = screen.getByTestId("order-seller");
-    expect(visibleText(box)).not.toContain(NUMBER);
-    fireEvent.click(screen.getByTestId("order-seller-toggle"));
-    expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
+    expect(screen.getByText(new RegExp(NUMBER))).not.toBeVisible();
+    fireEvent.click(box.querySelector("summary"));
+    expect(screen.getByText(new RegExp(NUMBER))).toBeVisible();
+    expect(box.textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
   });
 
   it("an order with no number on file shows no seller block", () => {
