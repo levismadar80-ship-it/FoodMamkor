@@ -12,7 +12,11 @@ How far: /health/readiness asks the database a few times and /health/liveness
 asks nothing, so the difference between the two, call by call, is the way to
 the database. Measured from outside on a near server: 4 ms.
 
+One slow measurement proves nothing (the network between here and there shakes),
+so a far one is taken again after a pause and the smaller of the two counts.
+
 Too far: the same build is deployed again, twice at most, and measured again.
+Any other deployment that shows up on the way, a newer push above all, ends it.
 With --only-warn (the live site) it only says so: a restart there is a person's
 decision. Never red: a far server is slow, not broken.
 
@@ -35,6 +39,8 @@ MOVES = 2
 UP_SECONDS = 180  # a redeploy of a built image took 35 seconds
 POLL_SECONDS = 10
 SETTLE_SECONDS = 20  # the old server still answers for a moment
+AGAIN_SECONDS = 30  # between the two measurements of a far server
+LAST_MOVE_SECONDS = 360  # no move starts later: the job stops at 20 minutes
 
 
 def answer_ms(url: str) -> float:
@@ -56,6 +62,17 @@ def distance_ms(site: str) -> float:
     )
 
 
+def steady_distance_ms(site: str) -> float:
+    """The distance; a far one is measured again, and the smaller counts."""
+    first = distance_ms(site)
+    if first < FAR_MS:
+        return first
+    time.sleep(AGAIN_SECONDS)
+    second = distance_ms(site)
+    print(f"far, so measured twice: {first:.1f} ms, {second:.1f} ms")
+    return min(first, second)
+
+
 def move(sha: str, service: str) -> str | None:
     """Deploy the same build again. The reason it was not done, or None when it is up."""
     before = railway.newest_deployment(service)
@@ -63,22 +80,31 @@ def move(sha: str, service: str) -> str | None:
         return "a newer push is on its way"
     railway.run("railway", "redeploy", "--service", service, "--yes")
     start = time.monotonic()
+    moved_to = None
     while time.monotonic() - start < UP_SECONDS:
         time.sleep(POLL_SECONDS)
         row = railway.newest_deployment(service)
-        if row and row["id"] != before["id"] and row["status"] in railway.UP:
+        if not row or row["id"] == before["id"]:
+            continue
+        moved_to = moved_to or row["id"]
+        if railway.commit_of(row) != sha or row["id"] != moved_to:
+            return "another deployment took its place"
+        if row["status"] in railway.UP:
             time.sleep(SETTLE_SECONDS)
             return None
     return f"the new deployment is not up after {UP_SECONDS} seconds"
 
 
 def keep_near(sha: str, service: str, site: str, only_warn: bool) -> None:
+    start = time.monotonic()
     for left in range(MOVES, -1, -1):
-        far = distance_ms(site)
+        far = steady_distance_ms(site)
         print(f"{service}: the database adds {far:.1f} ms to an answer (far: {FAR_MS})")
         if far < FAR_MS:
             return
-        stop = "only a warning here" if only_warn else None if left else "still far"
+        late = time.monotonic() - start > LAST_MOVE_SECONDS
+        stop = "only a warning here" if only_warn else None
+        stop = stop or ("still far" if late or not left else None)
         stop = stop or move(sha, service)
         if stop:
             print(

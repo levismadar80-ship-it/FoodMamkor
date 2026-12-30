@@ -1,7 +1,9 @@
 """scripts/ci/railway_server_near_db.py: a server that landed far from its database is moved.
 
-States: near · far then near · far every time · a newer push came · the new
-deployment never comes up · the live site, which is only told.
+States: near · far once, then near a moment later · far then near after a move ·
+far every time · a newer push before the move, or while the move is on its way ·
+a second deployment of the same commit · the new deployment never comes up ·
+out of time · the live site, which is only told.
 """
 
 import importlib.util
@@ -28,7 +30,14 @@ def near(monkeypatch):
     )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    state = {"far": [], "moves": 0, "head": SHA, "comes_up": True, "now": 0.0}
+    state = {
+        "far": [],
+        "moves": 0,
+        "head": SHA,
+        "comes_up": True,
+        "now": 0.0,
+        "rows": [],
+    }
     mod.state = state
 
     def run(*cmd):
@@ -39,6 +48,9 @@ def near(monkeypatch):
             state["moves"] += 1
             return ""
         moved = state["moves"]
+        if moved and state["rows"]:
+            row = state["rows"].pop(0) if len(state["rows"]) > 1 else state["rows"][0]
+            return json.dumps([row])
         status = "SUCCESS" if state["comes_up"] or not moved else "BUILDING"
         return json.dumps(
             [{"id": f"d{moved}", "status": status, "meta": {"commitHash": SHA}}]
@@ -63,36 +75,73 @@ def test_a_near_server_is_left_alone(near, capsys):
 
 
 def test_a_far_server_is_moved_and_measured_again(near, capsys):
-    near.state["far"] = [60.0, 4.0]
+    near.state["far"] = [60.0, 55.0, 4.0]
     near.keep_near(SHA, "web", SITE, only_warn=False)
     assert near.state["moves"] == 1
     assert "::warning" not in capsys.readouterr().out
 
 
 def test_it_gives_up_after_two_moves_and_says_so(near, capsys):
-    near.state["far"] = [60.0, 50.0, 40.0]
+    near.state["far"] = [60.0, 60.0, 50.0, 50.0, 40.0, 41.0]
     near.keep_near(SHA, "web", SITE, only_warn=False)
     assert near.state["moves"] == near.MOVES
     assert "40 ms, still far" in capsys.readouterr().out
 
 
 def test_the_live_site_is_only_told(near, capsys):
-    near.state["far"] = [60.0]
+    near.state["far"] = [60.0, 60.0]
     near.keep_near(SHA, "web", SITE, only_warn=True)
     assert near.state["moves"] == 0
     assert "::warning" in capsys.readouterr().out
 
 
 def test_an_older_commit_never_replaces_a_newer_one(near, capsys):
-    near.state["far"] = [60.0]
+    near.state["far"] = [60.0, 60.0]
     near.state["head"] = "c" * 40
     near.keep_near(SHA, "web", SITE, only_warn=False)
     assert near.state["moves"] == 0
     assert "newer push" in capsys.readouterr().out
 
 
+def test_one_slow_measurement_moves_nothing(near, capsys):
+    near.state["far"] = [60.0, 4.0]
+    near.keep_near(SHA, "web", SITE, only_warn=False)
+    assert near.state["moves"] == 0
+    assert near.state["now"] == near.AGAIN_SECONDS
+    assert "::warning" not in capsys.readouterr().out
+
+
+def row(name, status, commit=SHA):
+    return {"id": name, "status": status, "meta": {"commitHash": commit}}
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [row("newer", "SUCCESS", "c" * 40)],
+        [row("d1", "BUILDING"), row("newer", "SUCCESS", "c" * 40)],
+        [row("d1", "BUILDING"), row("d2", "SUCCESS")],
+    ],
+    ids=["a newer push first", "a newer push while building", "deployed again"],
+)
+def test_another_deployment_on_the_way_ends_it(near, capsys, rows):
+    near.state["far"] = [60.0, 60.0]
+    near.state["rows"] = rows
+    near.keep_near(SHA, "web", SITE, only_warn=False)
+    assert near.state["moves"] == 1
+    assert "another deployment took its place" in capsys.readouterr().out
+
+
+def test_no_move_starts_when_time_is_up(near, capsys, monkeypatch):
+    near.state["far"] = [60.0, 60.0]
+    monkeypatch.setattr(near, "LAST_MOVE_SECONDS", near.AGAIN_SECONDS - 1)
+    near.keep_near(SHA, "web", SITE, only_warn=False)
+    assert near.state["moves"] == 0
+    assert "still far" in capsys.readouterr().out
+
+
 def test_a_move_that_never_comes_up_is_said(near, capsys):
-    near.state["far"] = [60.0]
+    near.state["far"] = [60.0, 60.0]
     near.state["comes_up"] = False
     near.keep_near(SHA, "web", SITE, only_warn=False)
     assert near.state["moves"] == 1
