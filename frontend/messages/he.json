@@ -1066,7 +1066,6 @@
       "empty_subtext": "נסו לשנות את הסינון, או גלו בתי עסק על המפה",
       "empty_heading_filters": "לא נמצאו בתי עסק שמתאימים לסינון",
       "empty_heading_category": "עדיין לא מצאנו בתי עסק בקטגוריה הזו",
-      "empty_subtext_category": "נסו קטגוריה אחרת",
       "explore_map": "גלו על המפה",
       "load_more": "{count, plural, one {עוד בית עסק אחד} two {עוד שני בתי עסק} other {עוד # בתי עסק}}",
       "all_businesses": "לכל בתי העסק ←",

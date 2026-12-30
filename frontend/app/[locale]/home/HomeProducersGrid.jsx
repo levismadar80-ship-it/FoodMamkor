@@ -101,7 +101,7 @@ function deliveryDaysForCity(producer, city) {
  * @param {{ t: any, byCategory: boolean, onAllCategories: () => void, onAllDays: () => void }} props */
 function EmptyWayOut({ t, byCategory, onAllCategories, onAllDays }) {
   return (
-    <Button type="button" variant="primary" size="lg" onClick={byCategory ? onAllCategories : onAllDays}>
+    <Button type="button" variant="primary" size="lg" className="mt-3" onClick={byCategory ? onAllCategories : onAllDays}>
       {t(byCategory ? "producers.filters.category_all" : "home.producers.day_empty_clear_cta")}
     </Button>
   );
@@ -774,19 +774,19 @@ export function HomeProducersGrid({
               <Heading level={3} size={3} className="mb-2">
                 {t(filters.category.length ? "home.producers.empty_heading_category" : filters.available_on ? "producers.empty.no_open_on_date" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </Heading>
-              {/* The date's heading already says what to do. */}
-              {(filters.category.length > 0 || !filters.available_on) && <p className="text-fg-muted mb-5 max-w-md mx-auto">
-                {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
-              </p>}
+              {/* A category's or a date's heading and its button say it all. */}
               {filters.category.length || filters.available_on ? (
                 <EmptyWayOut t={t} byCategory={filters.category.length > 0} onAllCategories={onClearCategory} onAllDays={() => onWhen("")} />
               ) : (
-                <Link
-                  href={geoActive ? "/map" : scopedMapHref}
-                  className={buttonLook("primary", "lg")}
-                >
-                  {t("home.producers.explore_map")}
-                </Link>
+                <>
+                  <p className="text-fg-muted mb-5 max-w-md mx-auto">{t("home.producers.empty_subtext")}</p>
+                  <Link
+                    href={geoActive ? "/map" : scopedMapHref}
+                    className={buttonLook("primary", "lg")}
+                  >
+                    {t("home.producers.explore_map")}
+                  </Link>
+                </>
               )}
               {/* MEH-2827 PR 4: nothing here → someone may know a business that
                   belongs here. Carries the active city so the form starts there. */}

@@ -52,7 +52,6 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
       />,
     );
     expect(screen.getByText("home.producers.empty_heading_category")).toBeInTheDocument();
-    expect(screen.getByText("home.producers.empty_subtext_category")).toBeInTheDocument();
     const cta = within(screen.getByTestId("empty-generic")).getByRole("button", { name: "producers.filters.category_all" });
     fireEvent.click(cta);
     expect(onClearCategory).toHaveBeenCalledTimes(1);

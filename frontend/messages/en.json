@@ -1066,7 +1066,6 @@
       "empty_subtext": "Try changing the filter, or explore businesses on the map",
       "empty_heading_filters": "No businesses match these filters",
       "empty_heading_category": "No businesses found in this category yet",
-      "empty_subtext_category": "Try another category",
       "explore_map": "Explore on map",
       "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
       "all_businesses": "All businesses →",
