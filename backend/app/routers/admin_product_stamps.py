@@ -15,7 +15,7 @@ History:  MEH-4254 (creation).
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 
 from app.api_errors import api_error_detail
@@ -30,6 +30,8 @@ from app.schemas.packaging_stamp import (
     AdminPackagingStampRow,
 )
 from app.services.image_ownership import fixed_upload_pid
+from app.services.owner_notices import stamp_approved, stamp_rejected, tell_owner
+from app.services.producer_listing import is_live_owner_row
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -93,10 +95,11 @@ def list_pending_product_stamps(
     "/product-stamps/{product_id}/approve", response_model=AdminPackagingStampRow
 )
 @limiter.limit("120/hour")
-def approve_product_stamp(
+def approve_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     product_id: UUID,
     body: AdminPackagingStampApproveIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
@@ -125,6 +128,20 @@ def approve_product_stamp(
     product.packaging_stamp_status = "approved"  # type: ignore[assignment]
     db.commit()
     db.refresh(product)
+    producer = product.producer
+    on_page = (
+        db.query(Product.id)
+        .filter(Product.id == product_id, Product.on_public_page())
+        .first()
+    )
+    path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+    shown = on_page is not None and is_live_owner_row(producer)
+    tell_owner(
+        db,
+        background_tasks,
+        producer,
+        stamp_approved(str(product.name), body.supervisor, path if shown else None),
+    )
     return _row(product)
 
 
@@ -135,6 +152,7 @@ def approve_product_stamp(
 def reject_product_stamp(
     request: Request,
     product_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
@@ -144,4 +162,7 @@ def reject_product_stamp(
     admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()
     db.refresh(product)
+    tell_owner(
+        db, background_tasks, product.producer, stamp_rejected(str(product.name))
+    )
     return _row(product)

@@ -1139,6 +1139,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test",
     ),
+    ("services/owner_notices.py", "tell_owner", "add_task(send_email)"): (
+        1,
+        OWN,
+        "producer.is_test (test_cause)",
+    ),
+    ("services/owner_notices.py", "owe_owner", "enqueue_email"): (
+        1,
+        OWN,
+        "producer.is_test or owner.is_test",
+    ),
     ("services/content_notifications.py", "notify_name_approved", "send_email"): (
         1,
         OWN,
