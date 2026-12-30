@@ -14,6 +14,10 @@ train (the `## Members` of its body) are counted, not listed. Whether a PR
 conflicts is GitHub's answer, not a local merge: a local merge settles
 docs/CHANGELOG.md by `.gitattributes`, GitHub does not (#8119).
 
+Two PRs whose new migrations stand on the same revision, or one whose migration
+stands on a revision staging has already built on, are named at the end: each is
+green alone, and together they fail a whole batch (30/12/2026, #8438 with #8467).
+
 Reads only: it changes no label and merges nothing. GitHub works out
 `mergeable` on demand, so a PR it has not answered for says so; run it again.
 Needs gh (REST only). Exit 0, or 1 when GitHub could not be read.
@@ -30,6 +34,7 @@ HEALTH = "Staging health"
 # What the queue's first door reads on every PR (.mergify.yml, queue_conditions).
 # Missing or cancelled is not green. `Full checks` starts only with the label.
 DOOR = (GATE, "Deploy gate (required)", "Repo guards")
+VERSIONS = "backend/alembic/versions/"
 GREEN = {"success", "skipped", "neutral"}
 ORDER = ["QUEUE NOW", "FIX CONFLICT", "FIX RED", "ASK GITHUB AGAIN", "CHECKS RUNNING",
          "DRAFT", "IN QUEUE", "NOT QUEUED YET", "STAGING RED", "HELD"]
@@ -109,6 +114,41 @@ def judge(pr, runs):
     return "QUEUE NOW", "green and no conflict: check rule 38, then the merge-queue label"
 
 
+def migration(patch):
+    """(revision, the revisions it stands on) of a new migration file's diff."""
+    rev = re.search(r'^\+revision\b[^=]*=\s*"([0-9a-z_]+)"', patch or "", re.M)
+    down = re.search(r"^\+down_revision\b[^=]*=\s*(.+)$", patch or "", re.M)
+    return (rev.group(1), re.findall(r'"([0-9a-z_]+)"', down.group(1))) if rev and down else None
+
+
+def clashes(chains, merged):
+    """One line per revision that more than one migration stands on.
+
+    chains: {PR: [(revision, parents)]}. merged: [(revision, parents)] on staging.
+    """
+    on = {}
+    for n, chain in sorted(chains.items()):
+        for _, parents in chain:
+            for p in parents:
+                on.setdefault(p, []).append(f"#{n}")
+    taken = {p for _, parents in merged for p in parents}
+    return [f"{p}: {', '.join(who)}{' and staging itself' if p in taken else ''}"
+            for p, who in on.items() if len(who) > 1 or p in taken]
+
+
+def new_migrations(number):
+    files = pages(f"pulls/{number}/files")
+    return [m for f in files if f["status"] == "added" and f["filename"].startswith(VERSIONS)
+            if (m := migration(f.get("patch")))]
+
+
+def merged_migrations():
+    """The migrations of the checked-out staging, read from origin/staging."""
+    r = subprocess.run(["git", "grep", "-hE", "^(down_)?revision\\b.*=", "origin/staging", "--", VERSIONS],
+                       capture_output=True, text=True)
+    return [(None, re.findall(r'"([0-9a-z_]+)"', x)) for x in r.stdout.splitlines() if x.startswith("down_")]
+
+
 def look(number):
     full = api(f"pulls/{number}")
     sha = full["head"]["sha"]
@@ -126,6 +166,12 @@ def main():
         for b, why, p in rows:
             if b == bucket:
                 print(f"{b:17} #{p['number']}  {p['title'][:70]}  | {why}")
+    waiting = [p["number"] for b, _, p in rows
+               if b == "QUEUE NOW" or b != "HELD" and "merge-queue" in {x["name"] for x in p["labels"]}]
+    with ThreadPoolExecutor(8) as pool:
+        chains = {n: c for n, c in zip(waiting, pool.map(new_migrations, waiting)) if c}
+    for line in clashes(chains, merged_migrations()):
+        print(f"MIGRATION CLASH   {line}  | put them in one after the other, each on the last one's revision")
     print(f"{len(rows)} PRs, and {len(listed) - len(rows)} more inside an open train")
 
 
@@ -178,7 +224,19 @@ def self_test():
     body = "x #1\n## Members\n- #22 @abc\n- #33 @def\n\n## Mutation\n#44"
     if members(body) != {22, 33} or members(None) != set():
         bad.append(f"members: {members(body)}")
-    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 2} cases)")
+    patch = '+revision: str = "b1"\n+down_revision: Union[str, None] = "a0"\n'
+    chains = {8: [("b1", ["a0"]), ("c2", ["b1"])], 9: [("d3", ["a0"])]}
+    for name, got, want in [
+        ("a migration's diff", migration(patch), ("b1", ["a0"])),
+        ("no migration", migration("+x = 1"), None),
+        ("two on one revision", clashes(chains, []), ["a0: #8, #9"]),
+        ("staging built on it first", clashes({9: chains[9]}, [(None, ["a0"])]), ["a0: #9 and staging itself"]),
+        ("one chain of its own", clashes({8: chains[8]}, []), []),
+        ("no migration at all", clashes({}, [(None, ["a0"])]), []),
+    ]:
+        if got != want:
+            bad.append(f"{name}: {got}, expected {want}")
+    print("\n".join(bad) or f"next-prs self-test OK ({len(cases) + 8} cases)")
     return bool(bad)
 
 
