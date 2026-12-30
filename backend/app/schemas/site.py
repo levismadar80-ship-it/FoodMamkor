@@ -369,6 +369,10 @@ class AlertReachOut(BaseModel):
     """MEH-4281: how many customers a new item of each kind would reach now."""
 
     new_product: int
+    # MEH-4467: an update of the business. `new_post_now` leaves out whoever
+    # already heard from it lately (the day and week caps in routers/alerts.py).
+    new_post: int
+    new_post_now: int
 
 
 class AlertContent(BaseModel):

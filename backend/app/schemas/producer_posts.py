@@ -64,3 +64,14 @@ class ProducerPostOut(BaseModel):
     image_url: str | None = None
     created_at: datetime
     expires_at: datetime
+
+
+class OwnerPostOut(ProducerPostOut):
+    """MEH-4467: the owner's own list also says what the alert did. Never on
+    the public page: `ProducerPostOut` stays without these two."""
+
+    # People the alert went to; null when nothing is known (none sent, or the
+    # ledger row is past its 30 days).
+    alerted: int | None = None
+    # How many of them ordered in the week after; null under MIN_ALERTED_SHOWN.
+    ordered_after: int | None = None

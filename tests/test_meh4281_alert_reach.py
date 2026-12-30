@@ -112,7 +112,7 @@ def test_zero_for_a_business_nobody_follows(client, db):
     owner = _owner(db, make_producer(db, name="Quiet Farm"))
     r = client.get(URL, headers=auth_header(owner))
     assert r.status_code == 200
-    assert r.json() == {"new_product": 0}
+    assert r.json() == {"new_product": 0, "new_post": 0, "new_post_now": 0}
 
 
 def test_zero_while_the_business_is_not_live(client, db):

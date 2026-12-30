@@ -1,0 +1,237 @@
+"""MEH-4467 (Sapir 30/12): the update of a business reaches a person at most
+once a week, the owner sees who it would reach now, and afterwards how many it
+went to and how many of them ordered.
+
+The number before publishing is held to the real fan-out: the same seed goes
+through `fire_alerts` with the send functions patched.
+"""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from conftest import auth_header, make_producer, make_user, verify_phone
+
+from app.models import AlertLog, FavoriteAlert
+from app.models.producer_posts import ProducerPost
+from app.models.product_orders import ProductOrder
+from app.routers.alerts import fire_alerts
+from app.schemas.schemas import AlertContent
+from app.utils.clock import utc_now
+
+PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
+
+
+@pytest.fixture
+def shop(db):
+    producer = make_producer(db, name="מאפיית השבוע", status="approved")
+    owner = make_user(db, role="producer", email="owner-reach@example.com")
+    owner.producer_id = producer.id
+    db.commit()
+    return producer, auth_header(owner)
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification", lambda *a, **k: calls.append("push")
+    )
+    monkeypatch.setattr(
+        "app.routers.alerts._send_whatsapp_alert", lambda *a, **k: calls.append("wa")
+    )
+    return calls
+
+
+_COUNTER = iter(range(10_000))
+
+
+def _follower(db, producer, *, push=True, whatsapp=False, wants=True):
+    n = next(_COUNTER)
+    user = make_user(db, email=f"reach-{n}@example.com")
+    if whatsapp:
+        user.phone = f"050{n:07d}"
+        verify_phone(user)
+    db.add(
+        FavoriteAlert(
+            user_id=user.id,
+            producer_id=producer.id,
+            notify_new_post=wants,
+            push_subscription=PUSH if push else None,
+            whatsapp_opt_in=whatsapp,
+        )
+    )
+    db.commit()
+    return user
+
+
+def _heard(db, user, producer, *, alert_type="new_post", channel="push", ago):
+    db.add(
+        AlertLog(
+            user_id=user.id,
+            producer_id=producer.id,
+            channel=channel,
+            alert_type=alert_type,
+            sent_at=utc_now() - ago,
+        )
+    )
+    db.commit()
+
+
+def _fire(db, producer):
+    fire_alerts(
+        db, producer.id, "new_post", AlertContent(title="t", body="b", url="/x")
+    )
+
+
+def _reach(client, headers):
+    out = client.get("/producers/me/alert-reach", headers=headers).json()
+    return out["new_post"], out["new_post_now"]
+
+
+# ---------- once a week ----------
+
+
+@pytest.mark.parametrize(("days", "goes_out"), [(3, False), (6, False), (8, True)])
+def test_an_update_goes_to_a_person_once_a_week(db, shop, sent, days, goes_out):
+    producer, _ = shop
+    _heard(db, _follower(db, producer), producer, ago=timedelta(days=days))
+    _fire(db, producer)
+    assert bool(sent) is goes_out
+
+
+def test_a_new_product_three_days_ago_does_not_hold_an_update_back(db, shop, sent):
+    producer, _ = shop
+    user = _follower(db, producer)
+    _heard(db, user, producer, alert_type="new_product", ago=timedelta(days=3))
+    _fire(db, producer)
+    assert sent == ["push"]
+
+
+# ---------- what the owner sees before publishing ----------
+
+
+def test_nobody_signed_up(client, shop):
+    assert _reach(client, shop[1]) == (0, 0)
+
+
+def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
+    producer, headers = shop
+    other = make_producer(db, name="עסק אחר", status="approved")
+    day, week = timedelta(days=1), timedelta(days=7)
+    _follower(db, producer)  # free
+    _follower(db, producer, wants=False)  # never asked for updates
+    _follower(db, producer, push=False)  # no channel
+    _heard(db, _follower(db, producer), producer, ago=3 * day)  # this week's update
+    _heard(db, _follower(db, producer), producer, ago=week + day)  # last week's
+    _heard(  # a product message this morning caps every type
+        db, _follower(db, producer), producer, alert_type="new_product", ago=day / 4
+    )
+    _heard(  # an older product message caps nothing
+        db, _follower(db, producer), producer, alert_type="new_product", ago=3 * day
+    )
+    both = _follower(db, producer, whatsapp=True)  # push capped, WhatsApp free
+    _heard(db, both, producer, ago=3 * day)
+    _heard(db, _follower(db, producer), other, ago=3 * day)  # another business's
+
+    total, now = _reach(client, headers)
+    before = {row.id for row in db.query(AlertLog)}
+    _fire(db, producer)
+    went_to = {r.user_id for r in db.query(AlertLog) if r.id not in before}
+
+    assert total == 7
+    assert now == len(went_to) == 5
+    assert _reach(client, headers) == (7, 0)
+
+
+# ---------- what the owner sees after ----------
+
+
+def _post(db, producer, ago=timedelta(days=2)):
+    now = utc_now()
+    post = ProducerPost(
+        producer_id=producer.id,
+        body="לחם חדש",
+        created_at=now - ago,
+        updated_at=now,
+        expires_at=now + timedelta(days=20),
+    )
+    db.add(post)
+    db.commit()
+    return post
+
+
+def _order(db, producer, user, *, ago=timedelta(days=1), **over):
+    slot = datetime.now(timezone.utc) + timedelta(days=5)
+    fields = {
+        "customer_name": "דנה",
+        "customer_phone": "0501234567",
+        "fulfilment": "pickup",
+        "status": "confirmed",
+        "source": "site",
+        "estimated_total_agorot": 1000,
+        "delivery_fee_agorot": 0,
+        "slot_start": slot,
+        "slot_end": slot + timedelta(hours=1),
+        "created_at": utc_now() - ago,
+    } | over
+    db.add(ProductOrder(producer_id=producer.id, user_id=user.id, **fields))
+    db.commit()
+
+
+def _listed(client, headers):
+    r = client.get("/producers/me/posts", headers=headers)
+    assert r.status_code == 200, r.text
+    return [(p["alerted"], p["ordered_after"]) for p in r.json()]
+
+
+def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
+    _post(db, shop[0])
+    assert _listed(client, shop[1]) == [(None, None)]
+
+
+def test_under_five_people_only_the_first_number_shows(client, db, shop):
+    producer, headers = shop
+    _post(db, producer)
+    for _ in range(4):
+        user = _follower(db, producer)
+        _heard(db, user, producer, ago=timedelta(days=2) - timedelta(minutes=1))
+        _order(db, producer, user)
+    assert _listed(client, headers) == [(4, None)]
+
+
+def test_counts_people_once_and_only_real_orders_of_that_week(client, db, shop):
+    producer, headers = shop
+    other = make_producer(db, name="עסק שכן", status="approved")
+    sent_ago = timedelta(days=9) - timedelta(minutes=1)
+    _post(db, producer, ago=timedelta(days=9))
+    people = [_follower(db, producer) for _ in range(6)]
+    for user in people:
+        _heard(db, user, producer, ago=sent_ago)
+    _heard(db, people[0], producer, channel="whatsapp", ago=sent_ago)
+    in_week = timedelta(days=5)
+    _order(db, producer, people[0], ago=in_week)
+    _order(db, producer, people[0], ago=in_week)  # the same person again
+    _order(db, producer, people[1], ago=timedelta(days=1))  # after the week
+    _order(db, producer, people[2], ago=timedelta(days=12))  # before it
+    _order(db, producer, people[3], ago=in_week, status="cancelled")
+    _order(db, other, people[4], ago=in_week)
+    _order(db, producer, people[5], ago=in_week, source="owner")
+    assert _listed(client, headers) == [(6, 1)]
+
+
+def test_each_update_gets_its_own_numbers(client, db, shop):
+    producer, headers = shop
+    user = _follower(db, producer)
+    _post(db, producer, ago=timedelta(days=9))
+    _heard(db, user, producer, ago=timedelta(days=9) - timedelta(minutes=1))
+    _post(db, producer, ago=timedelta(days=1))  # newest first, sent to nobody
+    assert _listed(client, headers) == [(None, None), (1, None)]
+
+
+def test_the_public_page_never_carries_the_numbers(client, db, shop):
+    producer, _ = shop
+    _post(db, producer)
+    _heard(db, _follower(db, producer), producer, ago=timedelta(days=2))
+    posts = client.get(f"/producers/{producer.id}").json()["posts"]
+    assert len(posts) == 1
+    assert not {"alerted", "ordered_after"} & posts[0].keys()

@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
@@ -210,13 +211,14 @@ def _pref_on(value: bool | None) -> bool:
 # MEH-1338: frequency cap — at most one message per (user, producer, channel)
 # in a rolling 24h window (a producer adding 5 products in a row sends ONE
 # message per channel, not 5). alert_type is not part of this 24h key (but see
-# _TYPE_CAP_WINDOWS below for new_rescue's own week). Blocked
+# _TYPE_CAP_WINDOWS below for the types with their own week). Blocked
 # alerts are dropped in v1 — a digest is a follow-up.
 _CAP_WINDOW = timedelta(hours=24)
 # «טוב שנשאר» (Sapir 13/12): a follower hears about a business's rescue bags
 # and leftover items at most once a week, on top of the 24h cap above. Keyed
 # on the alert type, so a new product the same week still gets through.
-_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7)}
+# MEH-4467: the same week for the business's own updates (Sapir 30/12).
+_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7), "new_post": timedelta(days=7)}
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
 
@@ -441,7 +443,43 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     return sum(
         1
         for alert in _opted_in_alerts(db, producer_id, col_name)
-        if alert.push_subscription or _alert_whatsapp_reachable(alert)
+        if _reachable_channels(alert)
+    )
+
+
+def _reachable_channels(alert: FavoriteAlert) -> list[str]:
+    """The channels a message to this row can go out on, caps aside."""
+    channels = [_CHANNEL_PUSH] if alert.push_subscription else []
+    if _alert_whatsapp_reachable(alert):
+        channels.append(_CHANNEL_WHATSAPP)
+    return channels
+
+
+def alert_reach_now(db: Session, producer_id: UUID, alert_type: str) -> int:
+    """MEH-4467: of `alert_reach`, the people a message sent this minute would
+    really go to: at least one of their channels is not capped. One query for
+    the whole ledger window and not one per person (`_recently_sent`);
+    tests/test_meh4467_updates_reach.py holds the two to the same answer."""
+    now = utc_now()
+    day_ago = now - _CAP_WINDOW
+    type_cutoff = now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW)
+    capped = {
+        (user_id, channel)
+        for user_id, channel in db.query(AlertLog.user_id, AlertLog.channel).filter(
+            AlertLog.producer_id == producer_id,
+            or_(
+                AlertLog.sent_at >= day_ago,
+                and_(
+                    AlertLog.alert_type == alert_type,
+                    AlertLog.sent_at >= type_cutoff,
+                ),
+            ),
+        )
+    }
+    return sum(
+        1
+        for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
+        if any((alert.user_id, c) not in capped for c in _reachable_channels(alert))
     )
 
 

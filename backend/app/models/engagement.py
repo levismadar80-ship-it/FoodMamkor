@@ -247,8 +247,9 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
     below serves exactly that lookup. `alert_type` is recorded but is NOT part
     of the cap key (a new_product and a new_event from the same producer on the
     same channel within 24h still collapse to one send). It IS read for one
-    longer, per-type window: new_rescue, at most once a week per (user,
-    producer, channel) («טוב שנשאר», `_TYPE_CAP_WINDOWS` in routers/alerts.py).
+    longer, per-type window: new_rescue and new_post, at most once a week per
+    (user, producer, channel) (`_TYPE_CAP_WINDOWS` in routers/alerts.py). It is
+    also read for the owner's «how many got it» (services/producer_posts.py).
 
     Append-only from the request path; rows older than 30 days are deleted by
     the daily retention purge (services/retention_purge.py, MEH-2303). Rows

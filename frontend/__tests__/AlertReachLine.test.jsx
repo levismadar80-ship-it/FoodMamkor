@@ -6,17 +6,20 @@ import AlertReachLine from "@/components/producer/AlertReachLine";
 
 // MEH-4281 — the add-product form says who hears about a new product.
 // States: loading / bad answer (nothing) · 0 (how it works) · 1 · many.
+// MEH-4467 — the same line for an update: 0 · 1 · 2 · many · only some of them
+// can hear now · none of them can.
 
 const apiMock = vi.hoisted(() => ({ useUserApi: vi.fn() }));
 vi.mock("@/lib/use-api", () => apiMock);
 const authMock = vi.hoisted(() => ({ useOptionalAuth: vi.fn(() => ({ user: { id: "u1" } })) }));
 vi.mock("@/lib/auth-context", () => authMock);
 
-const view = (data) => {
+const view = (reach, props = {}) => {
+  const data = reach && { new_product: 0, new_post: 0, new_post_now: 0, ...reach };
   apiMock.useUserApi.mockReturnValue({ data });
   return render(
     <NextIntlClientProvider locale="he" messages={he}>
-      <AlertReachLine />
+      <AlertReachLine {...props} />
     </NextIntlClientProvider>
   );
 };
@@ -68,5 +71,42 @@ describe("AlertReachLine", () => {
     const text = screen.getByTestId("alert-reach-line").textContent;
     expect(text).toContain("12 לקוחות נרשמו לעדכונים מכם, והם יקבלו הודעה");
     expect(text).toContain("עד הודעה אחת ביום");
+  });
+});
+
+describe("AlertReachLine for an update (MEH-4467)", () => {
+  const line = (total, now) => {
+    view({ new_product: 40, new_post: total, new_post_now: now }, { kind: "post" });
+    return screen.getByTestId("alert-reach-line").textContent;
+  };
+
+  it("nobody signed up: how it works, with no number", () => {
+    const text = line(0, 0);
+    expect(text).toContain("«קבלת עדכונים»");
+    expect(text).not.toMatch(/\d/);
+  });
+
+  it.each([
+    [1, "לקוח אחד יקבל התראה על העדכון"],
+    [2, "שני לקוחות יקבלו התראה על העדכון"],
+    [12, "12 לקוחות יקבלו התראה על העדכון"],
+  ])("%i signed up and all can hear now", (count, said) => {
+    expect(line(count, count)).toContain(said);
+  });
+
+  it.each([
+    [1, "לקוח אחד מתוך 12 יקבל התראה"],
+    [2, "שני לקוחות מתוך 12 יקבלו התראה"],
+    [5, "5 לקוחות מתוך 12 יקבלו התראה"],
+  ])("only %i of 12 can hear now: both numbers, and why", (now, said) => {
+    const text = line(12, now);
+    expect(text).toContain(said);
+    expect(text).toContain("לשאר כבר נשלחה מכם הודעה לאחרונה");
+  });
+
+  it("everybody heard lately: no alert goes out, and why", () => {
+    const text = line(12, 0);
+    expect(text).toContain("לא תישלח התראה");
+    expect(text).toContain("כבר נשלחה מכם הודעה לאחרונה");
   });
 });
