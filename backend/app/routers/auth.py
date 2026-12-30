@@ -59,6 +59,7 @@ from app.services.account_guards import (  # MEH-3248
     verify_deletion_credentials,
 )
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
+from app.services.admin_digest import defer_reason_for_leaving  # MEH-4467
 from app.services import resend_verify_cap  # MEH-2906
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
@@ -1134,6 +1135,8 @@ def delete_account(
     # confirmation is dropped and logged like every other send it causes.
     user_is_test = bool(user.is_test)
     delete_user_and_data(db, user, background_tasks, context="auth.delete_account")
+    if not user_is_test:
+        defer_reason_for_leaving(body.reason)
 
     # Send confirmation email
     _send_deletion_email(

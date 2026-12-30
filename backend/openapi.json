@@ -76,6 +76,18 @@
               }
             ],
             "title": "Password"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "title": "AccountDeleteRequest",
@@ -41486,6 +41498,28 @@
         "title": "StatsOut",
         "type": "object"
       },
+      "StepAnswerIn": {
+        "description": "Body of POST /producers/me/answer: «מה היה קשה או לא ברור?».",
+        "properties": {
+          "place": {
+            "const": "shop_opened",
+            "title": "Place",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "text"
+        ],
+        "title": "StepAnswerIn",
+        "type": "object"
+      },
       "StepUp": {
         "description": "Proof that the person at the keyboard is the account holder, asked\nbefore a passkey is added or removed. Which proof counts depends on the\naccount: one of its passkeys if it has any (ticket + credential from\n/auth/passkey/step-up/options), or one of its recovery codes; otherwise its\npassword; an account with no password and no passkey has only its session.",
         "properties": {
@@ -58934,6 +58968,46 @@
           }
         ],
         "summary": "Producer Analytics",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/answer": {
+      "post": {
+        "description": "MEH-4467: «מה היה קשה או לא ברור?», one line in the admin's morning email.",
+        "operationId": "send_step_answer_producers_me_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Step Answer",
         "tags": [
           "producer-management"
         ]

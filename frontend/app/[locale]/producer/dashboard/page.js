@@ -25,6 +25,7 @@ import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
+import OpeningQuestion from "@/components/producer/OpeningQuestion";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
@@ -893,6 +894,10 @@ export default function ProducerDashboardPage() {
       )}
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval, under
+          what waits for the owner. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {numbers}
 
