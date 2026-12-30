@@ -12,7 +12,7 @@ Execute the 5 steps below in order. Do not skip steps, do not invent extra bucke
 
 Scan the current session transcript (user turns + tool results + your own messages) for findings in exactly three buckets. Skip anything outside these three:
 
-1. **Corrections** — moments Smadar explicitly corrected behavior. Trigger phrases: *"don't do X"*, *"לא ככה"*, *"use Y instead"*, *"you missed Z"*, *"STOP"*, *"זה לא מה שביקשתי"*. One correction = one finding.
+1. **Corrections** — moments Sapir explicitly corrected behavior. Trigger phrases: *"don't do X"*, *"לא ככה"*, *"use Y instead"*, *"you missed Z"*, *"STOP"*, *"זה לא מה שביקשתי"*. One correction = one finding.
 2. **Preferences** — stated stylistic / process preferences that should apply to future sessions, not just this one. Trigger phrases: *"I prefer …"*, *"תמיד …"*, *"מעכשיו …"*, *"when X happens, do Y"*, *"by default …"*. Reject one-off context.
 3. **Self-critique** — moments you (Claude) noticed your own miss: wrong file edited, scope creep, skipped a rule, hallucinated a path, ran the wrong tool, ignored a STOP condition, drifted from spec. Be honest — if you noticed it mid-session, surface it; if you didn't notice but the diff/output proves it, surface it.
 
@@ -65,7 +65,7 @@ After emitting all blocks, print exactly this line and stop:
 
 > *"Retro extracted N findings across <comma-separated target files>. Waiting for `go <N>` to apply, `skip <N>` to drop, or `edit <N>` to revise."*
 
-Do **not** apply any edits autonomously. The retro proposes; Smadar approves per finding. On `go <N>`, run the matching `Edit` call. On `skip <N>`, drop the finding. On `edit <N>`, revise the block and re-emit it, then return to WAIT.
+Do **not** apply any edits autonomously. The retro proposes; Sapir approves per finding. On `go <N>`, run the matching `Edit` call. On `skip <N>`, drop the finding. On `edit <N>`, revise the block and re-emit it, then return to WAIT.
 
 `go all` applies every emitted finding in order. `skip all` drops everything and ends the retro.
 

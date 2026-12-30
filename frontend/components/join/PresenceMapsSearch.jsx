@@ -13,7 +13,6 @@
  */
 
 import { useTranslations } from "next-intl";
-import { MagnifyingGlass } from "@phosphor-icons/react";
 import { addressNavLinks } from "@/lib/nav-links";
 import PresenceLookup from "@/components/join/PresenceLookup";
 
@@ -25,7 +24,7 @@ export default function PresenceMapsSearch({ name, onName }) {
   const href = addressNavLinks(name)?.google ?? MAPS_HOME;
   return (
     <PresenceLookup
-      label={t("label")} cta={t("cta")} icon={<MagnifyingGlass size={18} aria-hidden="true" />}
+      label={t("label")} cta={t("cta")}
       href={href} value={name} onValue={onName}
       testIds={{ box: "presence-maps-search", field: "presence-maps-name", open: "presence-maps-open" }}
     />

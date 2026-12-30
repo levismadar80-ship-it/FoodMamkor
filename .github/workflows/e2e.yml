@@ -109,7 +109,7 @@ jobs:
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
       # set for this job only (this job comments on nothing). pull-requests:
-      # read stays: dorny/paths-filter lists a PR's files through the API.
+      # read was for dorny/paths-filter, which compares in git since MEH-4467.
       permissions:
         contents: read
         actions: read
@@ -201,10 +201,20 @@ jobs:
           env:
             GITHUB_TOKEN: ${{ github.token }}
           run: echo "sha=$(python3 scripts/ci/staging_health.py last-green)" >> "$GITHUB_OUTPUT"
+        # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+        # API. The API read broke off mid-page («other side closed», 30/12) and
+        # turned a whole batch red. HEAD is the merge commit, so its first parent
+        # is the base this PR is measured against; same list as the API gives.
+        - name: Base commit of this PR
+          id: base
+          if: github.event_name == 'pull_request'
+          run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
         - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
           id: filter
           with:
-            base: ${{ steps.last_green.outputs.sha }}
+            # empty on a PR = compare in git, no network
+            token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+            base: ${{ steps.base.outputs.sha || steps.last_green.outputs.sha }}
             filters: |
               frontend:
                 - 'frontend/**'

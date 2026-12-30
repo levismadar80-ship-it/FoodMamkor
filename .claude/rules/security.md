@@ -10,7 +10,7 @@ code (sign-in, ownership checks, limits, uploads, workflows) are in
 ## When a PR touches `auth.py` / `upload.py` / permissions
 → security-code.md: a web-search CVE check and `/security-review`, before the review.
 ## Production safety — deny-list (MEH-408)
-Forbidden inside any Claude Code session; Smadar runs them herself in her own
+Forbidden inside any Claude Code session; Sapir runs them herself in her own
 terminal. Blocked by `.claude/hooks/check-bash-safety.sh` (PreToolUse: Bash).
 
 | Pattern | Why blocked |
@@ -85,5 +85,5 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   repo is public: never put opt-out names or approvals in it. Hand-editing the
   ledger is a rule-32 violation.
 
-If one of these is genuinely needed, Smadar runs it in Git Bash; Claude does
+If one of these is genuinely needed, Sapir runs it in Git Bash; Claude does
 not route around the hook. How to extend it: `.claude/hooks/README.md`.

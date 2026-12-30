@@ -80,8 +80,7 @@ The reviewer is rule 5a.
    Read HANDOFF.md first, this file, DESIGN.md/DATA.md; list feature branches,
    open PRs and `origin/staging..origin/main`; report what you found, then
    start on the queue or the task you were given, without waiting for a reply
-   (ADR-032). Evidence of a parallel session, or an open PR on the same card →
-   stop and report. PR given by number → check out its head branch first.
+   (ADR-032). An open PR on the same card → stop and report. PR given by number → check out its head branch first.
 2. **Branch from `staging`** — never from `main`. See
    [deployment.md](./deployment.md).
 3. **Name branches `feature/*`** — no `claude/*` or other prefixes, a
@@ -138,7 +137,7 @@ The reviewer is rule 5a.
 13. **End of session protocol (MANDATORY — same priority as Rule 1).** Update
     HANDOFF.md (last PR, branch state, next task + first step, decisions,
     unfiled issues) **in its own docs-only PR** (rule 31), then run `/retro`
-    (proposes; Smadar approves `go <N>`; an empty retro is valid).
+    (proposes; Sapir approves `go <N>`; an empty retro is valid).
 14. **Context reset protocol.** When the context fills up, or at a natural
     boundary → dump plan + todos, then `/compact`, or `/session-save`,
     `/clear`, `/session-resume`.
@@ -256,7 +255,7 @@ PR type (this table is its one home):
 | PR type | Check |
 |---|---|
 | docs-only / infra-only | Read the diff |
-| UI change | phone + desktop evidence (rule 23) |
+| UI change | phone, tablet, desktop evidence (rule 23) |
 | Backend change | Affected endpoint |
 | Hotfix | Only the broken thing |
 
@@ -320,7 +319,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 ---
 
 22. **Copy approval gate before Linear issue creation (MEH-579 lesson, May 14 2026).**
-    User-facing copy is approved verbatim by Smadar in conversation before it
+    User-facing copy is approved verbatim by Sapir in conversation before it
     goes into an issue (draft → explicit approval per string → then the issue).
     Exception (Sapir 09/12): generic UI copy in the wording big sites use
     (labels, buttons, empty states, field names, errors) is approved without
@@ -333,7 +332,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     ### Amendment 2026-10-22 (MEH-2302) — there is no human mobile-QA pass. CC owns UI QA end to end
 
     Never wait for or report "waiting on Sapir's mobile check". Before merging
-    UI: both gates green on the head · phone + desktop screenshots (rule 38
+    UI: both gates green on the head · phone, tablet, desktop screenshots (rule 38
     sizes), compressed, **read** by CC, linked with a `Screenshots:` line (the
     `PR screenshots` artifact link counts) and never committed (testing.md «QA
     screenshots live outside the repo») · VRT clean (`run-e2e` label to get the
