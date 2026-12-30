@@ -831,7 +831,7 @@ def _confirmed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    seller = seller_line(db, producer, words)
+    seller = words.RETURN_TERMS + seller_line(db, producer, words)
     facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
     body = confirmed_body(name, link, seller, facts, cancel, words)
     body = price_line(db, order, body, "buyer")

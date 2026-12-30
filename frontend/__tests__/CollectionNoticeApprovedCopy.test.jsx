@@ -107,7 +107,9 @@ const APPROVED = {
   category_request: "הבקשה נשלחת אלינו לעיון ואינה מתפרסמת באתר.",
   newsletter:
     "כולל פרסומת. אפשר לבטל בכל עת.",
-  contact: "ההודעה נשלחת אלינו כדי שנוכל לחזור עם תשובה, ואינה מתפרסמת באתר.",
+  // MEH-4467: §11 also asks to say it is not a duty, and what happens without it.
+  // Sapir left the decision and the words to the thread (30/12).
+  contact: "ההודעה נשלחת אלינו כדי שנוכל לחזור עם תשובה, ואינה מתפרסמת באתר. לא חובה למסור פרטים, אבל בלעדיהם לא נוכל לענות.",
   business_suggestion:
     "נשתמש במייל רק כדי לעדכן אתכם על ההמלצה הזו. הוא לא עובר לבית העסק ולא משמש לשיווק.",
   // MEH-4013: the owner's dashboard assistant also takes attached photos, so

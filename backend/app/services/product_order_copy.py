@@ -196,6 +196,14 @@ CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 # nothing in the email should say so (Sapir 28/12/2026).
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
+# MEH-4467: how to cancel, in the buyer's written document (Consumer Protection
+# Law s.14ג(ב)(3)). The same words as he.json order_status.return_terms. No
+# colon: the email frame would draw the line as a table row.
+RETURN_TERMS = (
+    "מוצר ארוז שאינו מתקלקל אפשר לבטל עד 14 יום מהקבלה, בהודעה לבית העסק. "
+    "מזון טרי או מוצר בהכנה אישית אי אפשר להחזיר אחרי הקבלה, "
+    "אלא אם הגיע פגום או שונה ממה שהזמנתם.\n"
+)
 
 # Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
 # under the email's opening. No colon: «label: value» would become a table row.

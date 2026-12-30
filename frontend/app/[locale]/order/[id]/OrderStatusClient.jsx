@@ -583,6 +583,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           customerName={order.customer_name}
           day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
         />
+        {/* MEH-4467: how to cancel after receiving, in writing (Consumer Protection Law s.14ג(ב)).
+            Once the business took the order; the confirmation email says the same words. */}
+        {["confirmed", "ready", "handed"].includes(order.status) && (
+          <p className="text-sm text-fg-muted" data-testid="order-return-terms">{t("return_terms")}</p>
+        )}
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
         {order.seller_id_number && (
           <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller">

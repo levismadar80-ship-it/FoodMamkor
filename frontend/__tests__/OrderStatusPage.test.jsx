@@ -404,6 +404,19 @@ describe("what each status shows", () => {
       expect(statusView(order({ status })).cancel).toBeNull();
     }
   });
+
+  it("says how to cancel after receiving, only once the business took the order (MEH-4467)", () => {
+    for (const status of ["confirmed", "ready", "handed"]) {
+      const { unmount } = show(order({ status }));
+      expect(screen.getByTestId("order-return-terms")).toHaveTextContent(he.order_status.return_terms);
+      unmount();
+    }
+    for (const status of ["pending", "declined", "cancelled", "expired"]) {
+      const { unmount } = show(order({ status }));
+      expect(screen.queryByTestId("order-return-terms")).toBeNull();
+      unmount();
+    }
+  });
 });
 
 describe("the account offer (MEH-4005)", () => {

@@ -186,6 +186,12 @@ SELLER_LINE = (
 SELLER_LINE_NO_NUMBER = (
     "Seller: {name}{city}. Mehamakor is not the seller and not a party to the sale."
 )
+RETURN_TERMS = (
+    "A packaged product that keeps can be cancelled up to 14 days after you "
+    "receive it, by writing to the business. Fresh food or a made-for-you product "
+    "can't be returned once received, unless it arrived damaged or different from what "
+    "you ordered.\n"
+)
 
 REVIEW_REQUEST_SUBJECT = "How was your order from {business_name}?"
 REVIEW_REQUEST_BODY = (

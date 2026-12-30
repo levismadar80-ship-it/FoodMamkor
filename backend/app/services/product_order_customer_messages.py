@@ -141,7 +141,10 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    seller = product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    seller = (
+        product_order_copy.RETURN_TERMS
+        + product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    )
     received = text_ranges_ltr(outbox.received_body(order, name, link))
     # MEH-4467: a buyer with an account gets the confirmation by email as well.
     confirmed = text_ranges_ltr(
