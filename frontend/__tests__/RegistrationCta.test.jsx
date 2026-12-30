@@ -115,9 +115,9 @@ describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
     api.post.mockResolvedValue({ data: { status: "registered" } });
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
-    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.name)), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.phone)), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
     fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());

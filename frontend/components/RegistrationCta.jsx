@@ -84,6 +84,8 @@ const LETTERS_RE = /\p{L}/gu;
 
 // MEH-4467: «הערה לבית העסק», as the server cuts it.
 const NOTE_MAX = SHARED.field_max.RegistrationCreate.note;
+/** @param {string} text undefined is left out of the request */
+const typedOrNothing = (text) => text.trim() || undefined;
 
 /** Which form fields a FastAPI 422 body names: [{loc: [..., "email"]}] → ["email"].
  * The server's own text is Hebrew whatever the page language, so the caller
@@ -157,7 +159,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         email: form.email.trim(),
         party_size: Number(form.party),
         // MEH-4467: only the business reads it.
-        ...(form.note.trim() ? { note: form.note.trim() } : {}),
+        note: typedOrNothing(form.note),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
