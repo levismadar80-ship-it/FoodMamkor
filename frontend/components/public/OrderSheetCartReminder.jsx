@@ -33,13 +33,16 @@ import { mirrorCart } from "@/lib/saved-cart-server";
 import SHARED from "@/lib/server-constants.json";
 import { useApi } from "@/lib/use-api";
 
+// The reminder is about a cart changed in the last two days (backend
+// services/cart_reminder.py TOO_OLD), so an older one on /cart is not sent.
+const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
 const CART_REMINDER_PATH = "/users/me/cart-reminder";
 // The key of the wording below: the server records only what this page showed.
 const WORDING = SHARED.cart_reminder_consent_versions.order_sheet;
 
 /**
  * The same box and wording in both places, so one consent version.
- * @param {{ carts: { producerId: string, picks: Record<string, number> }[], place: "order_sheet" | "cart" }} props
+ * @param {{ carts: { producerId: string, picks: Record<string, number>, at?: number }[], place: "order_sheet" | "cart" }} props
  */
 export default function OrderSheetCartReminder({ carts, place }) {
   const t = useTranslations("producer.detail.order_sheet");
@@ -63,7 +66,8 @@ export default function OrderSheetCartReminder({ carts, place }) {
     setFailed("");
     const call = on
       ? api.put(`${CART_REMINDER_PATH}?wording=${WORDING}`).then(() => {
-        carts.forEach(({ producerId, picks }) => mirrorCart(producerId, picks));
+        const since = Date.now() - TWO_DAYS_MS;
+        carts.filter(({ at }) => at === undefined || at > since).forEach(({ producerId, picks }) => mirrorCart(producerId, picks));
         trackEvent("cart_reminder_ticked", { place });
       })
       : api.delete(CART_REMINDER_PATH);

@@ -144,9 +144,10 @@ ALERT_LOG_RETENTION_DAYS = 30
 EMAIL_OUTBOX_RETENTION_DAYS = 30  # MEH-3535
 EMAIL_EVENTS_RETENTION_DAYS = 30  # MEH-3839
 EMAIL_LOG_RETENTION_DAYS = 30  # MEH-3404: the window /privacy promises
-# Refs MEH-4069: a signed-in buyer's server cart, 14 days after her last
-# change. The reminder reads 3-48 h and the browser forgets after 7 days.
-SAVED_CART_RETENTION_DAYS = 14
+# Refs MEH-4069: a signed-in buyer's server cart. /privacy promises 14 days
+# from her last change; the browser may send a cart up to 7 days after it (the
+# tick on /cart), so 7 more here keep the promise. The reminder reads 3-48 h.
+SAVED_CART_RETENTION_DAYS = 7
 #: MEH-3896: a short link is dead at expires_at, but the «send me a new link»
 #: request still reads it for PRODUCER_CLAIM_RENEW_GRACE_DAYS (90) after.
 SHARE_LINK_RETENTION_AFTER_EXPIRY = timedelta(days=90)

@@ -142,6 +142,19 @@ describe("OrderSheetCartReminder", () => {
     }, { timeout: 3000 });
   });
 
+  it("on /cart a cart too old for the reminder is not sent to the server", async () => {
+    auth.value = { user: { email_verified: true } };
+    const OLD = "7e57a6f0-0000-4000-8000-000000000009";
+    const picks = { [BREAD]: 1 };
+    const now = Date.now(); // guard-ok: both ages are counted from the same moment, no calendar day involved
+    renderBox(false, { carts: [{ producerId: OLD, picks, at: now - 49 * 3600_000 }, { producerId: PRODUCER, picks, at: now - 47 * 3600_000 }], place: "cart" });
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    localStorage.setItem("token", "x");
+    fireEvent.click(box);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, { picks }), { timeout: 3000 });
+    expect(api.put).not.toHaveBeenCalledWith(`/users/me/saved-carts/${OLD}`, expect.anything());
+  });
+
   it("a save that failed is not counted", async () => {
     auth.value = { user: { email_verified: true } };
     renderBox(false);

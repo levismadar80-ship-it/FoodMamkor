@@ -301,8 +301,8 @@ export function fromTag(referrer) {
   return FROM_TAG.test(referrer) ? referrer : "other";
 }
 
-/** Refs MEH-4069: an order left the order form. Only the page's `?from=` tag,
- * never the order, the business or the sum. */
+/** Refs MEH-4069: an order left the order form. Only the page's `?from=` tag:
+ * no order, business or sum of its own (PostHog adds the page's address). */
 export function trackOrderSent() {
   trackEvent("order_sent", { from: fromTag(new URLSearchParams(globalThis.location.search).get("from")) });
 }

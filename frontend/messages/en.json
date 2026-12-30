@@ -1120,8 +1120,7 @@
       "heading": "Recently viewed"
     },
     "open_cart": {
-      "text": "You have items in your cart at {name}",
-      "button": "Continue the order"
+      "text": "You have items in your cart at {name}"
     },
     "order_again": {
       "all": "All orders"
@@ -1235,6 +1234,7 @@
     }
   },
   "common": {
+    "continue_order": "Continue the order",
     "add_to_google_calendar": "Add to Google Calendar",
     "add_to_iphone_calendar": "Add to iPhone calendar",
     "required_note": "Required field",
@@ -15382,7 +15382,6 @@
     "some_gone": "Some products can no longer be ordered, so they are not shown here.",
     "all_gone": "The products in this cart can no longer be ordered.",
     "not_taking": "This business is not taking orders on the site right now.",
-    "continue": "Continue the order",
     "clear": "Empty the cart",
     "clear_confirm_title": "Empty the cart of «{name}»?",
     "clear_confirm_body": "This action cannot be undone.",

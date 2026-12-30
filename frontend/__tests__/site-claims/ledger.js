@@ -206,7 +206,7 @@ export const SITE_CLAIMS = {
     sha: "7840e5a2a724",
     claims: [{ says: "the row names the business whose cart was changed last", check: "vitest:__tests__/HomeOpenCart.test.jsx::many carts: only the one changed last" }],
   },
-  "home.open_cart.button": {
+  "common.continue_order": {
     sha: "b3c24f4af858",
     claims: [{ says: "it opens the order window on the saved cart", check: "vitest:__tests__/HomeOpenCart.test.jsx::1 cart: the room while the name loads, then the row, its link and both events" }],
   },

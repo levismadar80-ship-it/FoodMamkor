@@ -15,7 +15,7 @@ contact_clicked	a visitor tapped a contact channel of a business (the channel on
 customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
 delivery_days_filter	the delivery-days filter was used, on the home page or the business list
 home_cart_clicked	«להמשך ההזמנה» was clicked in the home page row about a cart that was not sent (MEH-4069)
-home_cart_shown	the home page showed the row about a cart that was not sent, once per page load; never the business (MEH-4069)
+home_cart_shown	the home page showed the row about a cart that was not sent, once each time the home page opens; no business in it (MEH-4069)
 home_category_filter	a category was picked on the home page
 home_chip_navigate	a home-page chip that leads to the business list was tapped
 home_chip_toggle	a home-page filter chip was switched on or off
@@ -34,7 +34,7 @@ map_pin_opened	a business pin was opened on the map (phone or desktop)
 order_again_clicked	«order again» was clicked on an order's status page
 order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
 order_form_opened	a buyer opened the order form on a business page (no business, no products, never the owner's preview)
-order_sent	a buyer sent an order from the order form: from (the ?from= tag of the page; cart-reminder = the reminder email). Never the order, the business or the sum; not the owner's own or practice orders (MEH-4069)
+order_sent	a buyer sent an order from the order form: from (the ?from= tag of the page; cart-reminder = the reminder email). No order, business or sum in it (the page's own address goes with every event); not the owner's own or practice orders (MEH-4069)
 order_shabbat_reminder_added	a weekly calendar entry to order for Shabbat was downloaded from an order's status page (the weekday only, Sunday = 0; never the business) (MEH-4871)
 order_weekly_shown	the order form showed «order this again every week», once per open form; only a signed-in buyer gets it
 order_weekly_ticked	a buyer ticked «order this again every week» (each tick; a tick is not yet a sent order)

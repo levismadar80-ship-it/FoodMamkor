@@ -35,6 +35,7 @@ from app.services import (
     product_weekdays,
 )
 from app.services.holiday_order_by import _priced_cities, site_deadlines
+from app.services.product_order_clock import last_open_moment
 from app.services.product_order_guards import order_settings
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_slots import Slot
@@ -136,9 +137,10 @@ def cart_order_by(
     first = min(deadlines, default=None)
     # With no notice asked, a deadline equal to a slot's own start is not a
     # closing time anybody stated.
-    if first is None or first < now + TIME_TO_ACT:
+    if first is None or (lead_hours == 0 and first in {s.start for s in slots}):
         return None
-    if lead_hours == 0 and first in {slot.start for slot in slots}:
+    first = last_open_moment(bool(row.shabbat_observant), first)
+    if first < now + TIME_TO_ACT:
         return None
     local = first.astimezone(ISRAEL_TZ)
     # «until midnight» of a day reads as the evening before it.

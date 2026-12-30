@@ -13,6 +13,7 @@ from app.models.catalog import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.services import cart_reminder as svc
 from app.services.cart_order_by import cart_order_by
+from tests.conftest import add_main_address
 from tests.test_meh4069_cart_reminder import (  # noqa: F401 — fixtures
     WEEKDAY_NOON,
     _business,
@@ -26,23 +27,13 @@ from tests.test_meh4069_cart_reminder import (  # noqa: F401 — fixtures
 SUNDAY = date(2027, 1, 10)
 
 
-def _shop(db, *, lead_hours=0, cutoff=None, **product):
+def _shop(db, *, lead_hours=0, observant=False, **product):
     producer, products = _business(db)
     settings = db.get(ProducerOrderSettings, producer.id) or (
         db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
     )
     settings.lead_time_hours = lead_hours
-    if cutoff:
-        producer.delivery_zones = [
-            {
-                "name": "מרכז",
-                "cities": [],
-                "order_cutoff_day": cutoff[0],
-                "order_cutoff_time": cutoff[1],
-            }
-        ]
-        for window in db.query(ProducerOrderWindow).filter_by(producer_id=producer.id):
-            window.zone_name = "מרכז"
+    settings.shabbat_observant = observant
     for key, value in product.items():
         setattr(products[0], key, value)
     db.commit()
@@ -75,6 +66,27 @@ def test_days_ahead_of_a_product_read_as_the_evening_before(db):
 def test_the_first_of_two_closing_times_wins(db):
     producer, products = _shop(db, lead_hours=24, lead_days=3)
     assert _by(db, producer, products) == datetime(2027, 1, 7, 23, 59)
+
+
+@pytest.mark.parametrize("notice", [{"lead_days": 2}, {"lead_hours": 24}])
+def test_a_closing_time_on_shabbat_is_the_moment_shabbat_begins(db, notice):
+    """An observant business refuses an order placed on Shabbat, so the email
+    may not promise Friday 23:59 or Shabbat 11:00."""
+    producer, products = _shop(db, observant=True, **notice)
+    got = _by(db, producer, products)
+    assert got is not None and got.date() == date(2027, 1, 8)
+    assert time(13, 0) <= got.time() <= time(17, 0)
+
+
+def test_the_weekly_closing_time_of_a_pickup_point(db):
+    producer, products = _shop(db)
+    point = add_main_address(db, producer)
+    point.kind = "pickup"
+    point.order_cutoff_day, point.order_cutoff_time = "חמישי", "18:00"
+    for window in db.query(ProducerOrderWindow).filter_by(producer_id=producer.id):
+        window.fulfilment, window.location_id = "pickup", point.id
+    db.commit()
+    assert _by(db, producer, products) == datetime(2027, 1, 7, 18, 0)
 
 
 def test_a_day_the_product_is_not_sold_is_skipped(db):

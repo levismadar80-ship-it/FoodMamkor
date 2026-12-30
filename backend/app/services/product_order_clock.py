@@ -62,6 +62,21 @@ def business_rest_end(observant: bool, at_utc: datetime) -> datetime | None:
     return rest_end_if_inside(at_utc) if observant else None
 
 
+def last_open_moment(observant: bool, at_utc: datetime) -> datetime:
+    """Refs MEH-4069: the last moment before `at_utc` when a business takes an
+    order: an observant one takes none on Shabbat or a festival, so a closing
+    time that falls there is really the moment the rest begins."""
+    at_utc = as_utc(at_utc)
+    if not observant:
+        return at_utc
+    # A closing time at the very end of the rest leaves no moment after it.
+    just_before = at_utc - timedelta(microseconds=1)
+    for opens, closes in _windows_from(just_before, timedelta(days=4)):
+        if opens <= just_before < closes:
+            return opens
+    return at_utc
+
+
 def active_deadline(start_utc: datetime, hours: float) -> datetime:
     """`start_utc` plus `hours` of time outside every rest window.
 
