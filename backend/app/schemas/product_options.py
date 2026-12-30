@@ -42,6 +42,7 @@ GROUP_RANGE_DETAIL = "מספר הבחירות בקבוצה לא מתאים למ�
 TOO_MANY_GROUPS_DETAIL = f"אפשר עד {MAX_OPTION_GROUPS} קבוצות תוספות למנה"
 TOO_MANY_OPTIONS_DETAIL = f"אפשר עד {MAX_OPTIONS_PER_GROUP} תוספות בקבוצה"
 TOO_MANY_DEFAULTS_DETAIL = "סומנו מראש יותר תוספות ממה שאפשר לבחור בקבוצה"
+PAID_DEFAULT_DETAIL = "אי אפשר לסמן מראש תוספת בתשלום"
 SIZE_PRICES_DETAIL = "צריך לבחור גודל מהרשימה לכל מחיר לפי גודל"
 TOO_MANY_SIZES_DETAIL = f"אפשר עד {MAX_SIZE_PRICES} מחירים לפי גודל לתוספת"
 TOO_MANY_PRODUCTS_DETAIL = f"אפשר לחבר עד {MAX_LINKED_PRODUCTS} מוצרים בבת אחת"
@@ -131,6 +132,13 @@ class ProductOptionGroupIn(SeenMixin):
             raise ValueError(GROUP_RANGE_DETAIL)
         if sum(o.is_default for o in self.options) > self.max_select:
             raise ValueError(TOO_MANY_DEFAULTS_DETAIL)
+        # MEH-4467: nobody pays for what she did not pick, in a required group
+        # too: a choice she owes is not a price she agreed to.
+        if any(
+            o.is_default and (o.price_agorot or any(o.size_prices.values()))
+            for o in self.options
+        ):
+            raise ValueError(PAID_DEFAULT_DETAIL)
         return self
 
 

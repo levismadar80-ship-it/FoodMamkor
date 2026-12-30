@@ -4266,7 +4266,8 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 ```
 POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → 400 person_photo_format); a daily count per account shared with /upload/image and /upload/kashrut-cert (200, MEH-4900 → 429 `owner_photo_daily`); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); stored in our R2 under people/reviews/<owner_key>/ (MEH-4837) → {url}
 POST /upload/request-photo      public — MEH-4399, 10/hour per IP, 150 a day site-wide (MEH-4900): a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
-POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
+POST /upload/image               auth — magic-byte validation; stored in our R2 under photos/<owner_key>/, re-encoded
+                                 without metadata (MEH-4225); in Cloudinary when R2 is not set or failed
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
                                  PUT /producers/me `images`, the same for owner and admin — MEH-4229);
                                  200 a day per account, admins exempt (MEH-4900)
@@ -4314,7 +4315,7 @@ POST /upload/product-image/{product_id}  admin — MEH-3456: the admin uploads o
 > overwrite: never give a staging row the id of a production row.
 >
 > **Only your own photos (MEH-3247 part 2).** `POST /upload/image` stores into
-> `mehamakor/u/<owner_key>/` and `POST /upload/kashrut-cert` into
+> `photos/<owner_key>/` in our R2 (MEH-4225; `mehamakor/u/<owner_key>/` in Cloudinary before it and as a fallback) and `POST /upload/kashrut-cert` into
 > `mehamakor/kashrut/u/<owner_key>/` (`owner_key` = HMAC of the user id, so the
 > id is not in the URL). Every non-admin write that stores an image URL
 > (gallery + owner photo on PUT /producers/me, products, events, experiences,
