@@ -87,26 +87,26 @@ describe("AlertReachLine for an update (MEH-4467)", () => {
   });
 
   it.each([
-    [1, "לקוח אחד יקבל התראה על העדכון"],
-    [2, "שני לקוחות יקבלו התראה על העדכון"],
-    [12, "12 לקוחות יקבלו התראה על העדכון"],
+    [1, "התראה תישלח ללקוח אחד."],
+    [2, "התראה תישלח לשני לקוחות."],
+    [12, "התראה תישלח ל-12 לקוחות."],
   ])("%i signed up and all can hear now", (count, said) => {
     expect(line(count, count)).toContain(said);
   });
 
   it.each([
-    [1, "לקוח אחד מתוך 12 יקבל התראה"],
-    [2, "שני לקוחות מתוך 12 יקבלו התראה"],
-    [5, "5 לקוחות מתוך 12 יקבלו התראה"],
+    [1, "התראה תישלח ללקוח אחד מתוך 12"],
+    [2, "התראה תישלח לשני לקוחות מתוך 12"],
+    [5, "התראה תישלח ל-5 לקוחות מתוך 12"],
   ])("only %i of 12 can hear now: both numbers, and why", (now, said) => {
     const text = line(12, now);
     expect(text).toContain(said);
-    expect(text).toContain("לשאר כבר נשלחה מכם הודעה לאחרונה");
+    expect(text).toContain("לשאר כבר נשלחה מכם התראה בשבוע האחרון");
   });
 
   it("everybody heard lately: no alert goes out, and why", () => {
     const text = line(12, 0);
-    expect(text).toContain("לא תישלח התראה");
-    expect(text).toContain("כבר נשלחה מכם הודעה לאחרונה");
+    expect(text).toContain("יופיע בחנות בלי התראה");
+    expect(text).toContain("כבר נשלחה מכם אחת בשבוע האחרון");
   });
 });

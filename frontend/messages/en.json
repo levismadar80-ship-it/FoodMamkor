@@ -2163,7 +2163,7 @@
       "page_title": "Updates and offers",
       "tile_sub": "A short update in your shop, such as an offer for customers",
       "card_title": "Write an update",
-      "intro": "Something new customers should know? A few words are enough, and they show in your shop.",
+      "intro": "The update shows in your shop. A few words are enough.",
       "not_approved_note": "Your business isn't on Mehamakor yet. An update you post now shows in your shop once it's approved.",
       "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
       "body_label": "What would you like to share?",
@@ -2187,13 +2187,13 @@
       "publish_error": "The update wasn't posted. Try again.",
       "delete_error": "Couldn't delete it. Try again.",
       "reach": {
-        "none": "No customers have asked for updates yet. They do it with «Get updates» in your shop.",
-        "all": "{count, plural, one {One customer will get} other {# customers will get}} a notification about this update. Each customer gets one a week at most.",
-        "part": "{now, plural, one {One of {total} customers will get} other {# of {total} customers will get}} a notification about this update. The rest heard from you recently.",
-        "all_capped": "No notification will be sent: everyone who asked for updates heard from you recently."
+        "none": "No one has signed up for updates yet. They do it with «Get updates» in your shop.",
+        "all": "A notification will go to {count, plural, one {one customer} other {# customers}}. Each customer gets one a week at most about updates.",
+        "part": "A notification will go to {now, plural, one {one customer} other {# customers}} out of {total}. The rest already got one from you in the last week.",
+        "all_capped": "The update will show in your shop without a notification. Everyone signed up already got one in the last week."
       },
       "alerted": "{count, plural, one {One customer was notified.} other {# customers were notified.}}",
-      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered in the following week."
+      "ordered_after": "{count, plural, one {One of them} other {# of them}} ordered within a week."
     }
   },
   "recipes": {

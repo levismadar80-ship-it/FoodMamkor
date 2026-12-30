@@ -158,8 +158,8 @@ describe("PostsCard (MEH-4569)", () => {
     ["nothing known", { alerted: null, ordered_after: null }, null],
     ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],
     ["many, nobody ordered", { alerted: 8, ordered_after: 0 }, "נשלחה התראה ל-8 לקוחות."],
-    ["many, one ordered", { alerted: 8, ordered_after: 1 }, "נשלחה התראה ל-8 לקוחות. אחד מהם הזמין בשבוע שאחרי."],
-    ["many, some ordered", { alerted: 8, ordered_after: 3 }, "נשלחה התראה ל-8 לקוחות. 3 מהם הזמינו בשבוע שאחרי."],
+    ["many, one ordered", { alerted: 8, ordered_after: 1 }, "נשלחה התראה ל-8 לקוחות. אחד מהם הזמין תוך שבוע."],
+    ["many, some ordered", { alerted: 8, ordered_after: 3 }, "נשלחה התראה ל-8 לקוחות. 3 מהם הזמינו תוך שבוע."],
   ])("what the alert did: %s", async (_name, results, said) => {
     api.get.mockResolvedValue({ data: [{ ...post(1), ...results }] });
     renderCard();
