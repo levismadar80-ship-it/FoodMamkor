@@ -160,7 +160,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Admin line about another business with the same phone / email / site / social — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |
 | AI suggestion button + editable preview that hands text to a field (product description, review reply) | `AiTextSuggest.jsx` | — |
-| Offer page blocks (group buy, bag): pickup time · «איפה ומתי» with the map · allergens · steps | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` · `offer-detail/MoreFromBusiness.jsx` | `GroupBuyBagParity` |
+| Offer page blocks (group buy, bag): pickup time · «איפה ומתי», map · allergens · steps | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` · `offer-detail/MoreFromBusiness.jsx` | `GroupBuyBagParity` |
 
 **When none fits:** extend the owner with a prop before writing a sibling.
 Copying 8+ lines from another file fails `scripts/checks/clone-ratchet.sh`. A
