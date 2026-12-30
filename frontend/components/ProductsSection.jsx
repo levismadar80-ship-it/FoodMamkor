@@ -55,6 +55,7 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821
 import MenuImport, { STRIP_UNTIL } from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
+import BulkPricePanel from "@/components/dashboard/BulkPricePanel";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
@@ -985,6 +986,7 @@ export default function ProductsSection({
       {products && !adding && editingId == null && (
         <ProductOrganizer products={products} onProductsChange={setProducts} beforeOrder={undoDelete.flush} />
       )}
+      {products && !adding && editingId == null && <BulkPricePanel products={products} onProductsChange={setProducts} />}
       {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (

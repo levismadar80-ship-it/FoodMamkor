@@ -487,6 +487,7 @@ FIELD_RANGE_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "outside_units",
         ),
     },
+    "app.schemas.product_bulk_price": {"BulkPriceIn": ("percent",)},
     "app.schemas.product_order_buy": {"BuyerRefIn": ("token",)},
     "app.schemas.product_sale": {
         "MultiBuyIn": ("qty", "price_agorot"),

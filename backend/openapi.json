@@ -4671,6 +4671,193 @@
         "title": "BulkOfferOut",
         "type": "object"
       },
+      "BulkPriceIn": {
+        "additionalProperties": false,
+        "description": "One change for every product named: an amount or a percent.",
+        "properties": {
+          "amount_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Agorot"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids",
+          "direction"
+        ],
+        "title": "BulkPriceIn",
+        "type": "object"
+      },
+      "BulkPricePreviewOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BulkPriceRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "seen"
+        ],
+        "title": "BulkPricePreviewOut",
+        "type": "object"
+      },
+      "BulkPriceRow": {
+        "properties": {
+          "ends_sale": {
+            "default": false,
+            "title": "Ends Sale",
+            "type": "boolean"
+          },
+          "hides_deal": {
+            "default": false,
+            "title": "Hides Deal",
+            "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PriceStep"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_price",
+                  "out_of_range",
+                  "same"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "prices"
+        ],
+        "title": "BulkPriceRow",
+        "type": "object"
+      },
+      "BulkPriceSaveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Agorot"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "seen": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_ids",
+          "direction",
+          "seen"
+        ],
+        "title": "BulkPriceSaveIn",
+        "type": "object"
+      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -22346,6 +22533,41 @@
           "days"
         ],
         "title": "PrepListOut",
+        "type": "object"
+      },
+      "PriceStep": {
+        "description": "One price of the product. `name`: the size it belongs to, None for the\nproduct's own; `up_to`: the «עד» of a price range.",
+        "properties": {
+          "after_agorot": {
+            "title": "After Agorot",
+            "type": "integer"
+          },
+          "before_agorot": {
+            "title": "Before Agorot",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "up_to": {
+            "default": false,
+            "title": "Up To",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before_agorot",
+          "after_agorot"
+        ],
+        "title": "PriceStep",
         "type": "object"
       },
       "PriceTierIn": {
@@ -63786,6 +64008,104 @@
         "summary": "Undo No Show",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-prices": {
+      "put": {
+        "description": "The products that changed. 409 when a price is not what `seen` showed.",
+        "operationId": "put_product_prices_producers_me_product_prices_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPriceSaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerProductOut"
+                  },
+                  "title": "Response Put Product Prices Producers Me Product Prices Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Prices",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/product-prices/preview": {
+      "post": {
+        "description": "Each price before and after; saves nothing.",
+        "operationId": "preview_product_prices_producers_me_product_prices_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPriceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkPricePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Preview Product Prices",
+        "tags": [
+          "producer-management"
         ]
       }
     },
