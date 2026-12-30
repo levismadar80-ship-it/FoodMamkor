@@ -4246,6 +4246,7 @@
         "product_order_custom": "בקשה אישית חדשה, לעסק",
         "product_order_change": "בית העסק ביקש לשנות הזמנה, ללקוח",
         "product_order_closed": "ההזמנה בוטלה, ללקוח",
+        "product_order_declined": "ההזמנה לא אושרה, ללקוח",
         "product_order_tomorrow": "תזכורת להזמנה של מחר, ללקוח",
         "product_order_today": "תזכורת לאיסוף היום, ללקוח",
         "owner_email_failing": "הודעה שהמיילים לא מגיעים, לעסק",
