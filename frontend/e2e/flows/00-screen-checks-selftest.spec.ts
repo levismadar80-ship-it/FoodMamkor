@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -661,6 +661,37 @@ test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}<section>${SUMMARY}<p>משלוח ל-3 יישובים</p></section>`));
     expect((await screenChecks(page, "facts")).problems.join("\n")).toContain("Same fact twice");
+  });
+});
+
+/** Sapir 29/12, the empty cart: «אתה רואה כאן כפילויות?». */
+test.describe("repeatedCardChecks self-test (MEH-4467)", () => {
+  const card = (n: number, line = "", town = `עיר ${n}`) =>
+    `<div data-card-action-surface=""><a href="https://x.test/b${n}"><p>עסק ${n}</p><p data-card-place="">${town}</p>${line && `<p>${line}</p>`}</a></div>`;
+  const row = (title: string, cards: string[]) => `<section><h2>${title}</h2><div>${cards.join("")}</div></section>`;
+  const three = [1, 2, 3];
+  for (const [what, body, found] of [
+    ["the same businesses in two rows", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", three.map((n) => card(n))), 3],
+    ["one business in two rows", row("צפית לאחרונה", [1, 2, 3].map((n) => card(n))) + row("עוד", [3, 4, 5].map((n) => card(n))), 1],
+    ["different businesses", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", [4, 5, 6].map((n) => card(n))), 0],
+    ["one business on its own in a second row", row("צפית לאחרונה", three.map((n) => card(n))) + row("הכירו", [card(3)]), 1],
+    ["a shelf beside the page's own list", `<section><h2>הכול</h2><div data-card-grid="">${three.map((n) => card(n)).join("")}</div></section>` + row("עוד", three.map((n) => card(n))), 0],
+    ["a short line on every card", row("עוד", three.map((n) => card(n, "חנות"))), 1],
+    ["a line on two of three cards", row("עוד", [card(1, "חנות"), card(2, "חנות"), card(3)]), 0],
+    ["two cards are not a row", row("עוד", [card(1, "חנות"), card(2, "חנות")]), 0],
+    ["the same town", row("עוד", three.map((n) => card(n, "", "חיפה"))), 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      const r = await repeatedCardChecks(page);
+      expect(r.metrics.cards, "no card was read").toBeGreaterThan(0);
+      expect(r.out.map((f) => f.detail)).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(CLEAN + row("עוד", three.map((n) => card(n, "חנות")))));
+    expect((await screenChecks(page, "cards")).problems.join("\n")).toContain("Same line on every card");
   });
 });
 

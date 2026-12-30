@@ -3,7 +3,8 @@ import path from "path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
-import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { discoveryChecks, repeatedCardChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4451 — a sentence of ours is said once on a page, not on every row.
@@ -38,8 +39,13 @@ import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
  * A TAB'S NAME AGAIN AS THE HEADING UNDER IT («מוצרים», 28/12): discoveryChecks
  * finds it; the last test here blocks on it, at the three widths of a page.
  *
- * NOT COVERED: a repeat shorter than MIN_CHARS and with no number in it, a
- * sentence said twice (not three times), pages
+ * ONE BUSINESS IN TWO ROWS, OR ONE SHORT LINE ON EVERY SMALL CARD (the empty
+ * cart, Sapir 29/12): repeatedCardChecks, on the pages that draw such rows. A
+ * row appears only from three businesses up, so a page can pass because it had
+ * none: the cart test brings its own three and requires the row to be there.
+ *
+ * NOT COVERED: a repeat shorter than MIN_CHARS outside a row of small cards and
+ * with no number in it, a sentence said twice (not three times), pages
  * outside PAGES, text inside a closed card of an edit group, and the same
  * words reached through two different keys.
  * The heading-vs-intro and in-sentence repeats are the static guard's job.
@@ -202,7 +208,7 @@ test.describe("repeated copy — control (MEH-4451)", () => {
 const PASSWORD_ENV = { producer: "DEMO_OWNER_PASSWORD", admin: "DEMO_ADMIN_PASSWORD" } as const;
 
 const PAGES = {
-  anon: ["/", "/events", "/experiences", "/group-buys", "/producers", "/about", "/join"],
+  anon: ["/", "/events", "/experiences", "/group-buys", "/producers", "/about", "/join", "/cart", "/favorites"],
   producer: [
     "/producer/dashboard",
     "/producer/dashboard/orders",
@@ -285,6 +291,50 @@ for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024
         await expect(page.getByTestId("section-nav-row"), `no tab row on ${route}`).toBeVisible();
         const said = (await discoveryChecks(page)).out.filter((f) => f.checkName === "Tab name repeated as heading");
         expect(said.map((f) => f.detail), `a tab's name twice on ${route}`).toEqual([]);
+      });
+    }
+  });
+}
+
+const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.E2E_API_URL || "http://localhost:8000");
+const CARD_PAGES = ["/cart", "/", "/events", "/experiences", "/group-buys", "/favorites"];
+
+for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]] as const) {
+  test.describe(`a business once on a page — ${device} (MEH-4467)`, () => {
+    test.use({ viewport: { width, height } });
+    // The first three order businesses are the row on /cart, so a visitor who
+    // opened them last had the same three cards twice.
+    for (const [seen, left, pick] of [
+      ["the ones that take orders", 0, (order: string[]) => order.slice(0, 3)],
+      ["some of them and others", 3, (order: string[], others: string[]) => [...order.slice(0, 2), ...others.slice(0, 3)]],
+    ] as const) {
+      test(`an empty cart after visiting ${seen}`, async ({ page, request }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page: staging has no three businesses that take orders
+        test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL): staging has fewer than three businesses that take orders");
+        const read = async (url: string) => ((await (await readList(request, url)).json()) as { id: string }[]).map((p) => String(p.id));
+        const order = await read("/api/producers?site_orders=true&limit=12");
+        const others = (await read("/api/producers")).filter((id) => !order.includes(id));
+        expect(order.length, "the seed must have three businesses that take orders").toBeGreaterThanOrEqual(3);
+        expect(others.length, "and three that do not").toBeGreaterThanOrEqual(3);
+        const ids = pick(order, others);
+        await page.addInitScript((viewed) => {
+          localStorage.setItem("cookieConsent", "essential");
+          localStorage.setItem("recently_viewed", JSON.stringify(viewed.map((id) => ({ id, viewedAt: Date.now() }))));
+        }, ids);
+        await open(page, "/cart");
+        await expect(page.getByTestId("empty-page-strip-card"), "the row of businesses that take orders").toHaveCount(3);
+        await expect(page.getByTestId("recent-strip-loading")).toHaveCount(0);
+        expect((await repeatedCardChecks(page)).out.map((f) => f.detail)).toEqual([]);
+        await expect(page.getByTestId("recent-strip-card"), "«צפית לאחרונה»: what is left, from three up").toHaveCount(left);
+      });
+    }
+
+    for (const route of CARD_PAGES) {
+      test(route, async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+        await open(page, route);
+        await expect(page.getByText(he.errors.boundary.heading), `${route} crashed`).toHaveCount(0);
+        expect((await repeatedCardChecks(page)).out.map((f) => f.detail), `a repeat on ${route}`).toEqual([]);
       });
     }
   });
