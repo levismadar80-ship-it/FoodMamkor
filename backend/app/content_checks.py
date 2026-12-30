@@ -292,15 +292,17 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     # ── catalog sync (ADR-044) ──────────────────────────────────────────
     "POST /producers/me/catalog-connections/sheet": (
-        d("not_content", "url", CITY_ETC),
+        d("not_content", "url", CITY_ETC),  # its rows: the csv route below
     ),
     "POST /producers/me/catalog-connections/csv": (
         d(
-            "admin_review",
+            "ai_text",
             "<file>",
-            "rows become draft products that an admin approves before they are "
-            "public; on an approved product only price and stock change, and a "
-            "rename is skipped (services/catalog_ingest.py)",
+            "rows become draft products; on an approved page the AI reads each "
+            "name and description and only what it approved goes live, the rest "
+            "waits for an admin; on a live product only price and stock change, "
+            "and a rename is skipped (services/catalog_ingest.py)",
+            "app.services.catalog_ingest.publish_approved_drafts",
         ),
     ),
     "PUT /products/{product_id}/variants": (

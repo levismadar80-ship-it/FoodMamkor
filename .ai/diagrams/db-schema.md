@@ -230,6 +230,7 @@ erDiagram
         jsonb qty_discounts "percent off from a quantity, up to 3 steps [min_qty, percent]; NULL = none, never with multi_buy_qty"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
+        string publish_hold "MEH-4425: why a synced draft waits for the admin"
         string source_hash "MEH-4422: hash of the last synced values"
         text_array owner_edited_fields "MEH-4422: fields the owner edited; a sync never overwrites them"
         timestamptz source_seen_at "MEH-4422: last run that saw the item"

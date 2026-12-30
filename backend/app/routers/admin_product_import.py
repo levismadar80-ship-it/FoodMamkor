@@ -31,7 +31,10 @@ from app.schemas.catalog import (
     ProductImportResult,
 )
 from app.services.catalog_platform import detect_platform
-from app.services.owner_products import not_owner_removed  # ADR-044 §7
+from app.services.owner_products import (  # ADR-044 §7
+    not_owner_removed,
+    remove_synced_product,
+)
 from app.services.product_import import import_drafts
 from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
@@ -146,6 +149,7 @@ def admin_delete_product_draft(
             Product.is_draft.is_(True),
             not_owner_removed(),  # ADR-044 §7: deleting it would let a sync re-create it
         )
+        .with_for_update()  # it may be going live right now
         .first()
     )
     if draft is None:
@@ -153,7 +157,13 @@ def admin_delete_product_draft(
             status_code=404,
             detail=api_error_detail("admin_import_draft_not_found", "טיוטה לא נמצאה"),
         )
-    db.delete(draft)
+    if draft.connection_id is not None:
+        # Her no holds: a deleted row would come back with the next read of the
+        # sheet (or once the owner connects it again) and could go live without
+        # her (publish_approved_drafts).
+        remove_synced_product(draft)
+    else:
+        db.delete(draft)
     db.commit()
     logger.info(
         "product draft deleted: producer=%s product=%s admin=%s",

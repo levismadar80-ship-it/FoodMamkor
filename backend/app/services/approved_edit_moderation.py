@@ -299,6 +299,46 @@ def name_reads_as_same_business(producer: Any, requested: str) -> bool:
     return moderate(texts, "business_name", _NAME_SYSTEM) == "APPROVED"
 
 
+# A list is read this many entries at a time, and a part that is not approved
+# whole is halved: enough calls to find a few bad rows in a full catalog
+# (MAX_PRODUCTS), and a bad list never runs for minutes.
+_LIST_PART = 25
+_MAX_LIST_CALLS = 24
+
+
+def approved_entries(texts: dict[str, str], surface: str) -> tuple[set[str], set[str]]:
+    """(yes, no): the keys of `texts` the AI really answered APPROVED for, and
+    the ones it read alone and did not approve (Sapir 30/12/2026: products from
+    a sheet go live after the check). A part with a doubt in it is split in
+    half and read again, so one bad row does not hold the others. No answer at
+    all (no key, a timeout) ends the reading, and a key in neither set was not
+    decided: DO NOT treat the fail-open None as a yes."""
+    yes: set[str] = set()
+    no: set[str] = set()
+    every = list(texts)
+    waiting = [every[i : i + _LIST_PART] for i in range(0, len(every), _LIST_PART)]
+    for _ in range(_MAX_LIST_CALLS):
+        if not waiting:
+            break
+        keys = waiting.pop(0)
+        if sum(len(texts[k]) for k in keys) > _MAX_CHECKED_CHARS:
+            status: str | None = "FLAGGED"
+        else:
+            status = moderate(
+                {f"פריט {i}": texts[k] for i, k in enumerate(keys, 1)}, surface
+            )
+        if status is None:
+            break
+        if status == "APPROVED":
+            yes.update(keys)
+        elif len(keys) > 1:
+            half = len(keys) // 2
+            waiting += [keys[:half], keys[half:]]
+        else:
+            no.update(keys)
+    return yes, no
+
+
 def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
     """Run `moderate`; a REJECTED verdict refuses the whole save with a 422,
     raised before any attribute is written. No changed text → no AI call."""
