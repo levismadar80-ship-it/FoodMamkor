@@ -122,6 +122,7 @@ from app.routers import (
     reports,
     reviews,
     review_reply_suggest,
+    writing_help,
     saved_items,
     search,
     system,
@@ -151,6 +152,8 @@ def _include_producer_me(app: FastAPI) -> None:
     # MEH-3480: owner «הצעת תשובה» to a review (/reviews/{id}/reply/suggest),
     # here beside its sibling AI suggestion to keep register_routers short.
     app.include_router(review_reply_suggest.router)
+    # MEH-4467: owner «הצעת ניסוח» for an update, an answer and the owner story
+    app.include_router(writing_help.router)
     # MEH-3483: «ספרו לנו על העסק» — owner + admin draft of the page fields
     app.include_router(page_fill.router)
     # MEH-4271: praise screenshots, owner (/producers/me/testimonials) + admin

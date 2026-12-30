@@ -169,3 +169,58 @@ describe("image-cache Worker, photos of people (MEH-4837)", () => {
     expect(env.seen).toEqual([]);
   });
 });
+
+// MEH-4225: new photos of businesses. They exist only in R2 too.
+describe("image-cache Worker, new photos of businesses (MEH-4225)", () => {
+  const PHOTO = `photos/${"b".repeat(20)}/${"4".repeat(32)}`;
+  const YEAR = "public, max-age=31536000, immutable";
+
+  it.each([
+    [`${PHOTO}.jpg`, "image/jpeg"],
+    [`${PHOTO}.png`, "image/png"],
+    [`${PHOTO}/4x3-w640.webp`, "image/webp"],
+    [`${PHOTO}/og.jpg`, "image/jpeg"],
+    [`${PHOTO}/post.jpg`, "image/jpeg"],
+    [`${PHOTO.replace("photos/", "photos/test/")}.jpg`, "image/jpeg"],
+  ])("serves %s for a year, with its own type", async (key, type) => {
+    const res = await call(`/${key}`, bucket([key]));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe(type);
+    expect(res.headers.get("Cache-Control")).toBe(YEAR);
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  });
+
+  it.each([".jpg", ".png"])("a size not made yet is the %s itself, and only for a minute", async (ext) => {
+    const res = await call(`/${PHOTO}/4x3-w640.webp`, bucket([`${PHOTO}${ext}`]));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe(ext === ".jpg" ? "image/jpeg" : "image/png");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+  });
+
+  it("a photo with no w1920 gets its w1200, not the heavy original", async () => {
+    const env = bucket([`${PHOTO}/16x9-w1200.webp`, `${PHOTO}.jpg`]);
+    await call(`/${PHOTO}/16x9-w1920.webp`, env);
+    expect(env.seen.at(-1)).toBe(`${PHOTO}/16x9-w1200.webp`);
+  });
+
+  it("a deleted photo is a 404 that nobody caches, never a redirect", async () => {
+    const res = await call(`/${PHOTO}/4x3-w640.webp`, bucket([`deleted/${PHOTO}.jpg`]));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("R2 down is a 503 that nobody caches", async () => {
+    const res = await call(`/${PHOTO}.jpg`, bucket([], { fail: true }));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it.each([`deleted/${PHOTO}.jpg`, `${PHOTO}/done`, `${PHOTO}/4x3-w999.webp`, `${PHOTO}.html`, `${PHOTO}`])(
+    "never reads the bucket for /%s",
+    async (key) => {
+      const env = bucket([key]);
+      expect((await call(`/${key}`, env)).status).toBe(404);
+      expect(env.seen).toEqual([]);
+    }
+  );
+});
