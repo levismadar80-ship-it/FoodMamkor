@@ -732,7 +732,7 @@ def _product_after(
         raise ToolInputError(_http_message(exc)) from None
     if stock is not None:
         copy.in_stock = stock  # type: ignore[assignment]
-    # The save marks a drink by its name (models/product_alcohol.py): say so.
+    # MEH-3218: the save marks a drink by its name; she sees it before her yes.
     settle_alcohol(copy, str(product.name), bool(product.contains_alcohol))
     view = _product_view(copy)
     marks = ("contains_alcohol", "alcohol_strong")
@@ -851,7 +851,6 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     producer = ctx.session.producer
     _refuse_diet_conflict(args)
     if validated.contains_alcohol is None and is_alcoholic_name(validated.name):
-        # MEH-3218: the save marks it by its name; she sees that before her yes.
         args["contains_alcohol"] = True
         args["alcohol_strong"] = is_strong_name(validated.name)
     tool = "create_product"

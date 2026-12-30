@@ -17,7 +17,7 @@ const STRONG = new Set(SHARED.alcohol_words.strong);
 const MILD = new Set(SHARED.alcohol_words.mild);
 const NOT_DRINKS = new Set(SHARED.alcohol_words.not_drinks);
 const PACKAGES = new Set(SHARED.alcohol_words.packages);
-const FREE = /(?:ללא|בלי|נטול|נטולת|לא)\s+אלכוהול|\bnon[- ]?alcoholic\b|\balcohol[- ]free\b|\bno alcohol\b|(?:^|[^\d.,])0(?:[.,]0+)?\s*%/i;
+const FREE = /(?:ללא|בלי|נטול|נטולת|לא)\s+אלכוהול|\bnon[- ]?alcoholic\b|\balcohol[- ]free\b|\bno alcohol\b|(?:^|[^\d.,])0[.,0]*\s*%/i;
 // «היין» and «ויין» are the drink. «ביין», «לבירה» are not, and «מרום» is a name.
 const DRINK_PREFIXES = ["", "ה", "ו", "וה"];
 const FOOD_PREFIXES = "והבלמ";
