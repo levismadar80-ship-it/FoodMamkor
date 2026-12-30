@@ -1394,7 +1394,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   together with its products; no rows when none has a photo) → one 14px line on
   how to get the food (delivery, the pickup city, or both; no line when the
   business set neither) → "להכיר את {name}" as the green `primary` pill, full
-  width on a phone. No sub-heading, no long description (the producer page owns
+  width on a phone and in the middle of the panel from `md` (Sapir
+  30/12/2026). No sub-heading, no long description (the producer page owns
   the story). Missing photo or a failed load → a `primary-dark` tonal plate.
 - **Category grid:** layout A — 2 large + 8 small on desktop, the phone rail
   unchanged (MEH-2412). Photos stay. The two large tiles are **ירקות** and

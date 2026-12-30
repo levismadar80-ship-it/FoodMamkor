@@ -256,7 +256,8 @@ export function HomeFeaturedProducer({ featured }) {
             <HomeFeaturedProducts href={featured.href} products={featured.products} />
             <FeaturedHandover handover={featured.handover} />
             {(featured.href || featured.writeHref) && (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              // In the middle of the panel at every width (Sapir 30/12/2026).
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                 {featured.href && (
                   // The panel's one clear action; full width on a phone.
                   <BusinessLink
