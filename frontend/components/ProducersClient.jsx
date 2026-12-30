@@ -27,6 +27,7 @@ import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import BackToTop from "@/components/BackToTop";
 import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
+import { useAnsweredSearch } from "@/lib/use-answered-search";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
 import {
@@ -1024,10 +1025,7 @@ export default function ProducersClient({
   const hydrated = useHydrated();
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);
-  // The words whose list has answered once: from then on the rows above it stay put.
-  const [answeredQ, setAnsweredQ] = useState("");
-  if (!listLoading && answeredQ !== searchQ) setAnsweredQ(searchQ);
-  const rowsStay = Boolean(searchQ) && answeredQ === searchQ && !products.pending && !offers.pending;
+  const rowsStay = useAnsweredSearch(searchQ, listLoading, products.pending, offers.pending);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
