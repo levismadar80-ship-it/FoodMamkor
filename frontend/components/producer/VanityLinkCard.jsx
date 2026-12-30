@@ -14,7 +14,8 @@
  *           with one line under it, the same for every business since MEH-4467);
  *           MEH-4459 (a «?» next to the title says why sharing the link
  *           helps, with Google's own explanation as the source); MEH-4467
- *           (copying is the icon at the end of the link, Sapir 30/12).
+ *           (copying is the icon at the end of the link, Sapir 30/12; shown
+ *           without https://, copied whole).
  */
 
 import { useTranslations } from "next-intl";
@@ -40,6 +41,8 @@ const GOOGLE_HOW_SEARCH_WORKS =
 export default function VanityLinkCard({ slug }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
+  // Shown without the scheme so it fits one line of a phone; copied whole.
+  const shown = url.replace(/^https?:\/\//, "");
   const tFollowers = useTranslations("sweep_tail.followers");
   const tShare = useTranslations("share");
 
@@ -65,7 +68,7 @@ export default function VanityLinkCard({ slug }) {
         {t("hint")}
       </p>
       <div className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-green-50 ps-3">
-        <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary font-mono [overflow-wrap:anywhere]" dir="ltr"><LinkText url={url} /></span>
+        <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary [overflow-wrap:anywhere]" dir="ltr"><LinkText url={shown} /></span>
         <CopyButton
           value={url}
           testId="vanity"
