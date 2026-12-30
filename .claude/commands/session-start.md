@@ -18,7 +18,7 @@ Execute these steps in order:
    git log --oneline origin/staging..origin/main
    git log --oneline origin/main..origin/staging
    ```
-5. **Single-session check** — scan the branch list for evidence of a parallel session: `claude/*` prefixed branches, branches with timestamps within the last hour that you didn't create, or conflicting work in flight. If any: **stop and report to the user before proceeding** (per the Single Session Rule). Parallel sessions caused PRs #71/#72/#77 to be re-applied.
-6. **Report findings to the user** in a concise summary: open PRs + their state, feature branches that look stale or continuable, any drift between staging and main, any parallel-session red flags.
+5. **Same-card check** — several threads work in parallel, and that is normal. Look for an open PR or a `feature/meh-<N>-*` branch on the card you are about to take. If there is one: **stop and report before proceeding**. Otherwise go on.
+6. **Report findings to the user** in a concise summary: open PRs + their state, feature branches that look stale or continuable, any drift between staging and main, any open PR on the same card.
 
-Then start on the queue or the task you were given; the report does not wait for a reply (ADR-032). The one exception is step 5: on evidence of a parallel session, or an open PR on the same card, stop and wait. Never skip this audit even if the user jumps straight to a task description.
+Then start on the queue or the task you were given; the report does not wait for a reply (ADR-032). The one exception is step 5: on an open PR on the same card, stop and wait. Never skip this audit even if the user jumps straight to a task description.
