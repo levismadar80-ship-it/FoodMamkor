@@ -469,7 +469,7 @@ async function holdRequests(page, path) {
 // The reads the site sends as a POST: the buyer's order page keeps its token out
 // of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
 // nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
-const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote"]);
+const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote"]);
 async function answerRequests(page, { answer, header, json, always }) {
   const oneLine = JSON.stringify(JSON.parse(json));
   const asked = (url) => url.pathname === answer;
