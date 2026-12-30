@@ -337,7 +337,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
   ];
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-3">
         {fields.map(([field, label, min]) => (
           <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
             {label}
