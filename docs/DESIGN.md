@@ -1449,8 +1449,13 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
    `Screen order: 1 <part>: <question>; 2 …; said twice: <what, or none>; removed: <what, or none>`.
    A change that adds and moves nothing: `Screen order: n/a — <reason>`.
 
+A page with a skeleton keeps this list in its file, `docs/page-skeletons/`:
+change the skeleton first, then build (Sapir 30/12/2026). A page that gets a new
+part and has none gets its file in the same PR.
+
 `scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
-without that line (warns until 04/01/2027).
+without that line, or a page's order without its skeleton (warns until
+04/01/2027).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
