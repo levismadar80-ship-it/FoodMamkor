@@ -22,6 +22,7 @@ from conftest import auth_header, make_user
 from app.models.models import Producer, ProducerReview, RescueReview
 from app.models.product_orders import ProductOrder
 from app.utils.clock import utc_now
+from app.routers import rescue as rescue_mod
 from app.routers import reviews as reviews_mod
 
 # Fixtures and the seed helper of the rescue suite, reused rather than copied.
@@ -387,6 +388,7 @@ def test_a_review_that_won_the_race_gets_nothing_from_the_bag(
     db.commit()
     # The check, before the row was there, said the review is hers to write.
     monkeypatch.setattr(reviews_mod, "bag_review_goes_public", lambda *_a: True)
+    monkeypatch.setattr(rescue_mod, "bag_review_goes_public", lambda *_a: True)
     url = _own_photo(buyer)
     r = _rate(client, buyer, order, comment="טקסט שנכתב על הסל", photo_url=url)
     assert r.status_code == 201, r.text
