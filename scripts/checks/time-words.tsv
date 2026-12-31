@@ -11,6 +11,7 @@ badges.in_season_oil.tooltip	the server sets the tag by month (produce_season.py
 business_features.items.vacation_mode.label	quotes the name of a status the owner turns on
 error.api.ai_visibility_over_limit_mixed	the start of any month
 error.api.ai_visibility_over_limit_month	the start of any month
+error.api.campaign_season_changed	said at the moment the next holiday's email takes the place of the one that passed
 events.detail.when_this_week	shown by the event's date
 guides.business_story.body.s2.i2	the reader's own last month
 guides.delivery_days.body.s21.i2	describes a message built from the current week
