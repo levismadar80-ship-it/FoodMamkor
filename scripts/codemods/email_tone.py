@@ -88,8 +88,17 @@ EXACT = {
 }
 
 
+CARD_LOADING = "const CARD_LOADING = '[data-testid=\"checklist-settings-loading\"]';"
 # On top of the rules, which read these files too.
 ALSO = {
+    # The page's own loader now says the same word, so the card is known by its id.
+    "frontend/__tests__/AdminSettingsShowsOnce.test.jsx": [
+        ("const CARD_LOADING = he.admin.settings.checklist.loading;", CARD_LOADING),
+        (
+            "document.body.textContent.includes(CARD_LOADING)",
+            "document.querySelector(CARD_LOADING)",
+        ),
+    ],
     "tests/test_meh4189_cloudinary_usage_alert.py": [
         ('"22/12" in body', '"22.12" in body'),
     ],
