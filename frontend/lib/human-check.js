@@ -125,9 +125,10 @@ const started = new Map();
 /**
  * Start the check while the person fills the form: on the `<form>`, `onFocus`
  * (a field is entered, so the seconds before the first key count too) and
- * `onChange` (a new check once the token is old). A field that is focused
- * without a touch, as in the chat, uses `onPointerDown` instead. Safe on every keystroke: one
- * check runs, and a new one only once its token is too old to send. The widget
+ * `onChange` (a new check once the token is old). The chat and the dialogs
+ * focus a field by themselves on opening, so they use `onPointerDown`: whoever
+ * only opens one is not checked. Safe on every keystroke: one check runs, and
+ * a new one only once its token is too old to send. The widget
  * sits outside the form, so nothing moves under the person's hands.
  * @param {HumanForm} form
  */

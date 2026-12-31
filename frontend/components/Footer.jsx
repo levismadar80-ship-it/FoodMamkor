@@ -420,7 +420,7 @@ export default function Footer({ year }) {
               <p className="text-sm text-green-50 text-balance">{t("nav.footer.newsletter_benefit")}</p>
             </div>
             <div>
-              <form onSubmit={handleSubscribe} onFocus={() => startHumanCheck("newsletter")} onChange={() => startHumanCheck("newsletter")}>
+              <form onSubmit={handleSubscribe} onChange={() => startHumanCheck("newsletter")}>
                 <FieldAction
                   id="footer-newsletter-email"
                   label={t("nav.footer.newsletter_label")}
@@ -431,6 +431,7 @@ export default function Footer({ year }) {
                   autoComplete="email"
                   required
                   value={email}
+                  onFocus={() => startHumanCheck("newsletter")}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </form>

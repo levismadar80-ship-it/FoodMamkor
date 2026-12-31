@@ -335,8 +335,9 @@ it("a check that starts with typing also starts when the field is entered", () =
   // The order sheet's onChange spans lines, so it is named here.
   const typed = [...new Set([...files("onChange"), "components/public/OrderSheetPhone.jsx"])].sort();
   expect(typed.length).toBeGreaterThan(15);
-  // The chat focuses its field on opening, so there a press starts the check.
-  const chat = "components/ChatWidget.jsx";
-  expect(files("onFocus")).toEqual(typed.filter((p) => p !== chat));
-  expect(files("onPointerDown")).toContain(chat);
+  // These focus a field by themselves on opening, so there a press starts it.
+  const opened = ["BusinessReportDialog", "CategoryRequestModal", "ChatWidget", "ReportInfoModal", "ReviewReportMenu"]
+    .map((name) => `components/${name}.jsx`);
+  expect(files("onPointerDown")).toEqual(opened);
+  expect(files("onFocus")).toEqual(typed.filter((p) => !opened.includes(p)));
 });
