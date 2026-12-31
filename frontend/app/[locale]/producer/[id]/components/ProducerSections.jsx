@@ -833,7 +833,11 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
+      <BusinessQuestions
+        producer={producer}
+        signatureProduct={signatureProduct}
+        workshopsOnly={producer.products?.length === 0 && experiences?.length > 0}
+      />
 
       {/* The practical facts, before the business's own story (Sapir 23/12):
           delivery, pickup, hours and getting there as one list of rows. Until

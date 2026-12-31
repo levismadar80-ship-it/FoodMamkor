@@ -176,6 +176,8 @@ _HE_DAY = rf"([{_HE_LETTERS}])['׳’]?"
 _HE_ENTRY = re.compile(
     rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?\s+({_RANGE}(?:\s+{_RANGE})*)$"
 )
+# A day or a span with no hours: «ג', ה'» before «ו' 07:00-13:00».
+_HE_DAYS_ONLY = re.compile(rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?$")
 _RANGE_PARTS = re.compile(r"(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})")
 _HEBREW = re.compile(r"[א-ת]")
 Hours = dict[int, list[tuple[int, int]]]  # weekday (Sun=0) → [(open, close) minutes]
@@ -218,14 +220,23 @@ def _parse_hours(raw: str | None) -> Hours | None:
         return None
     read = _he_entry if _HEBREW.search(raw) else _en_entry
     hours: Hours = {}
+    waiting: list[str] = []  # days written before the hours they share
     for entry in (e.strip() for e in raw.split(",") if e.strip()):
-        parsed = read(entry)
-        ranges = _ranges(parsed[2]) if parsed else None
-        if parsed is None or ranges is None or parsed[1] < parsed[0]:
+        if read is _he_entry and _HE_DAYS_ONLY.match(entry):
+            waiting.append(entry)
+            continue
+        own = read(entry)
+        ranges = _ranges(own[2]) if own else None
+        if own is None or ranges is None:
             return None
-        for day in range(parsed[0], parsed[1] + 1):
-            hours[day] = ranges
-    return hours or None
+        group = [own, *(read(f"{days} {own[2]}") for days in waiting)]
+        for parsed in group:
+            if parsed is None or parsed[1] < parsed[0]:
+                return None
+            for day in range(parsed[0], parsed[1] + 1):
+                hours[day] = ranges
+        waiting = []
+    return None if waiting else hours or None
 
 
 def open_now(raw: str | None, now: datetime) -> bool | None:

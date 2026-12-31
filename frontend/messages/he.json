@@ -8211,6 +8211,7 @@
         "insights": "תובנות",
         "tools": "כלים",
         "view_page": "צפייה בחנות",
+        "view_page_organizer": "צפייה בעמוד",
         "organizer_events": "האירועים שלכם",
         "orders": "הזמנות"
       },
@@ -8532,6 +8533,7 @@
       "states": {
         "zero_activity_title": "צפיות וקליקים",
         "zero_activity": "עוד אין צפיות או קליקים. שתפו את החנות שלכם כדי להתחיל",
+        "zero_activity_organizer": "עוד אין צפיות או קליקים. שתפו את העמוד שלכם כדי להתחיל",
         "share_locked": "עוד מעט תוכלו לשתף. קודם צריך להשלים את הפרטים ולקבל אישור"
       },
       "changes_requested": {
