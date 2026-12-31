@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/dashboard/orders/OrderPayments	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/s390-E.jpg		Chromium, 390 ו-1280, מקומי. נפתח חלון השאלה המשותף עם הטקסט האמיתי של המסך הזה; הלחיצה מהמסך עצמו לא נבדקה
