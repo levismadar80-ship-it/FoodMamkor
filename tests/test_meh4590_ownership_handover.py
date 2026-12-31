@@ -64,7 +64,7 @@ def whatsapp(monkeypatch):
 
 
 @pytest.fixture
-def test_code(monkeypatch):
+def fixed_code(monkeypatch):
     monkeypatch.setattr(
         producer_me_review,
         "_otp_test_code_for",
@@ -110,7 +110,7 @@ def _invite(db, biz):
 
 @pytest.mark.parametrize("headers", ["visitor", "admin"])
 def test_a_real_shop_gets_nothing_and_the_admin_is_asked(
-    client, db, mail, whatsapp, test_code, admin, headers
+    client, db, mail, whatsapp, fixed_code, admin, headers
 ):
     biz = _shop(db, is_test=False, contact_email="saved@example.com")
     r = _ask(client, biz, admin if headers == "admin" else {})
@@ -123,7 +123,7 @@ def test_a_real_shop_gets_nothing_and_the_admin_is_asked(
     assert _invite(db, biz) is None
 
 
-def test_a_code_cannot_be_spent_on_a_real_shop(client, db, test_code, admin):
+def test_a_code_cannot_be_spent_on_a_real_shop(client, db, fixed_code, admin):
     biz = _shop(db)
     assert _ask(client, biz, admin).json()["next"] == "code"
     biz.is_test = False
@@ -132,7 +132,7 @@ def test_a_code_cannot_be_spent_on_a_real_shop(client, db, test_code, admin):
     assert _invite(db, biz) is None
 
 
-def test_a_test_shop_is_hidden_from_everyone_but_an_admin(client, db, mail, test_code):
+def test_a_test_shop_is_hidden_from_everyone_but_an_admin(client, db, mail, fixed_code):
     biz = _shop(db)
     other = auth_header(make_user(db, email="x@example.com"))
     for headers in ({}, other):
@@ -145,7 +145,7 @@ def test_a_test_shop_is_hidden_from_everyone_but_an_admin(client, db, mail, test
 
 
 def test_the_right_code_answers_with_a_working_invite(
-    client, db, mail, whatsapp, test_code, admin
+    client, db, mail, whatsapp, fixed_code, admin
 ):
     biz = _shop(db)
     page = client.get(f"/producers/{biz.id}", headers=admin).json()
@@ -167,7 +167,7 @@ def test_the_right_code_answers_with_a_working_invite(
     assert _confirm(client, biz, admin).status_code == 422
 
 
-def test_five_wrong_tries_kill_the_code(client, db, test_code, admin):
+def test_five_wrong_tries_kill_the_code(client, db, fixed_code, admin):
     biz = _shop(db)
     _ask(client, biz, admin)
     for _ in range(5):
@@ -177,7 +177,7 @@ def test_five_wrong_tries_kill_the_code(client, db, test_code, admin):
 
 
 @pytest.mark.parametrize("change", ["expired", "phone", "owner"])
-def test_a_code_is_dead_when(client, db, test_code, admin, change):
+def test_a_code_is_dead_when(client, db, fixed_code, admin, change):
     biz = _shop(db)
     _ask(client, biz, admin)
     if change == "expired":
@@ -191,14 +191,14 @@ def test_a_code_is_dead_when(client, db, test_code, admin, change):
     assert _invite(db, biz) is None
 
 
-def test_the_day_has_a_limit_and_then_a_person_is_asked(db, test_code):
+def test_the_day_has_a_limit_and_then_a_person_is_asked(db, fixed_code):
     biz = _shop(db)
     for _ in range(access_request.HANDOVER_CODES_PER_DAY):
         assert access_request.start_handover(db, biz) == "code"
     assert access_request.start_handover(db, biz) is None
 
 
-def test_a_test_shop_with_an_ordinary_phone_promises_no_code(db, whatsapp, test_code):
+def test_a_test_shop_with_an_ordinary_phone_promises_no_code(db, whatsapp, fixed_code):
     assert access_request.start_handover(db, _shop(db, phone="052-555-7777")) is None
     assert whatsapp == []
 
@@ -207,7 +207,7 @@ def test_a_test_shop_with_an_ordinary_phone_promises_no_code(db, whatsapp, test_
 
 
 def test_no_phone_sends_the_link_to_the_saved_email_only(
-    client, db, delivered, test_code, admin
+    client, db, delivered, fixed_code, admin
 ):
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     assert _ask(client, biz, admin).json() == {"sent": True, "next": "link"}
@@ -218,7 +218,7 @@ def test_no_phone_sends_the_link_to_the_saved_email_only(
     assert _invite(db, biz) == _hash_token(token)
 
 
-def test_a_link_that_was_skipped_is_not_promised(client, db, mail, test_code, admin):
+def test_a_link_that_was_skipped_is_not_promised(client, db, mail, fixed_code, admin):
     """Mail of a test row never leaves, so «we sent a link» would be false."""
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     assert _ask(client, biz, admin).json() == {"sent": True, "next": None}
@@ -227,7 +227,7 @@ def test_a_link_that_was_skipped_is_not_promised(client, db, mail, test_code, ad
 
 
 def test_a_press_never_kills_a_link_that_is_out(
-    client, db, delivered, test_code, admin
+    client, db, delivered, fixed_code, admin
 ):
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     _ask(client, biz, admin)
@@ -236,7 +236,7 @@ def test_a_press_never_kills_a_link_that_is_out(
     assert _invite(db, biz) == before
 
 
-def test_a_link_that_did_not_leave_is_not_kept(db, monkeypatch, test_code):
+def test_a_link_that_did_not_leave_is_not_kept(db, monkeypatch, fixed_code):
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     monkeypatch.setattr(
         access_request, "send_ownership_link_email", lambda *a, **k: "failed"
@@ -256,7 +256,7 @@ def _meanwhile(biz_id, **fields):
         other.commit()
 
 
-def test_a_link_minted_meanwhile_stays(db, delivered, test_code):
+def test_a_link_minted_meanwhile_stays(db, delivered, fixed_code):
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     assert biz.owner_invite_token_hash is None  # read before the lock
     _meanwhile(
@@ -268,7 +268,7 @@ def test_a_link_minted_meanwhile_stays(db, delivered, test_code):
     assert _invite(db, biz) == "first"
 
 
-def test_a_shop_that_turned_real_meanwhile_gets_nothing(db, delivered, test_code):
+def test_a_shop_that_turned_real_meanwhile_gets_nothing(db, delivered, fixed_code):
     biz = _shop(db)
     assert access_request.start_handover(db, biz) == "code"
     assert biz.is_test
@@ -285,7 +285,7 @@ def test_a_shop_that_turned_real_meanwhile_gets_nothing(db, delivered, test_code
 
 
 @pytest.mark.parametrize("way", ["code", "link"])
-def test_no_consent_is_recorded_for_her(db, delivered, test_code, way):
+def test_no_consent_is_recorded_for_her(db, delivered, fixed_code, way):
     """The note is her recorded consent; it would revive an old /c/ link."""
     contact = {"phone": None, "contact_email": "saved@example.com"}
     biz = _shop(db, **(contact if way == "link" else {}))
@@ -309,19 +309,19 @@ def test_no_consent_is_recorded_for_her(db, delivered, test_code, way):
     ],
     ids=["landline", "no contact", "no photo", "handed over before"],
 )
-def test_goes_to_a_person_when(db, test_code, fields):
+def test_goes_to_a_person_when(db, fixed_code, fields):
     assert access_request.start_handover(db, _shop(db, **fields)) is None
 
 
 @pytest.mark.parametrize("field", ["phone", "secondary_phone"])
-def test_a_phone_of_two_businesses_goes_to_a_person(db, test_code, field):
+def test_a_phone_of_two_businesses_goes_to_a_person(db, fixed_code, field):
     twin = make_producer(db, name="אחר", status="draft")
     setattr(twin, field, "+972525551234")
     db.commit()
     assert access_request.start_handover(db, _shop(db)) is None
 
 
-def test_an_email_of_two_businesses_goes_to_a_person(db, mail, test_code):
+def test_an_email_of_two_businesses_goes_to_a_person(db, mail, fixed_code):
     make_producer(db, name="אחר", status="draft").contact_email = "Saved@example.com"
     biz = _shop(db, phone=None, contact_email="saved@example.com")
     assert access_request.start_handover(db, biz) is None
@@ -340,7 +340,7 @@ def test_the_admin_is_told_with_the_way_to_undo(mail):
 
 @pytest.mark.parametrize("by_admin", [True, False])
 def test_accepting_tells_the_admin_only_when_no_admin_sent_it(
-    client, db, monkeypatch, test_code, by_admin
+    client, db, monkeypatch, fixed_code, by_admin
 ):
     """The whole way: code, invite, email code, account, and then the notice."""
     from app.routers import producer_owner_invite as invite
