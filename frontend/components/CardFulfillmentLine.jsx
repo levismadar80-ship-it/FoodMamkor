@@ -22,16 +22,11 @@ import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import { resolveDeliveryMinimum } from "@/lib/delivery-fee";
 import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
+import { AMOUNT_SENTINEL, splitAroundAmount } from "@/lib/amount-sentinel";
 
 // MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
 // sentence ("משלוח: {amount}"), so it gets an isolated span in the page's own
 // direction. Not <bdi>: a price has no letters, so it would read left-to-right.
-const AMOUNT_SENTINEL = "\u0000";
-/** @param {string} text */
-function splitAroundAmount(text) {
-  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
-  return { before, after };
-}
 
 /** @param {{ t: (key: string, values?: object) => string, freeAbove: { unit: string, value: number } }} props */
 function FreeAboveText({ t, freeAbove }) {

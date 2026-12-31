@@ -17,7 +17,7 @@ Does NOT: grant anything outside the order-handling routes of
           owner checks. Does not invite or revoke (routers/producer_staff.py).
 Related:  routers/product_order_business.py and
           routers/product_order_owner_add.py (MEH-4200) call
-          `require_order_access`, routers/producer_owner_invite.py `_business_has_owner`
+          `require_order_access`, routers/producer_owner_invite.py `has_owner`
           (the owner predicate reused here), models/producer_staff.py.
 History:  MEH-3526 (creation); MEH-4461 (bag and group-buy hand-over).
 """
@@ -39,6 +39,7 @@ from app.models.product_orders import ProductOrder
 from app.services.order_scope import ALL_ORDERS, OrderScope, scope_of
 from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.utils.clock import utc_now
+from app.services.business_owner import has_owner
 
 # A staff member sees the open orders and those closed in the last 7 days
 # (card MEH-3526). Older history is the owner's.
@@ -54,10 +55,6 @@ class OrderAccess:
     scope: OrderScope = ALL_ORDERS
 
 
-def _business_has_owner(db: Session, producer_id: Any) -> bool:
-    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
-
-
 def active_staff_row(db: Session, user_id: Any) -> ProducerStaff | None:
     """The caller's active membership, if the business still has an owner.
 
@@ -69,7 +66,7 @@ def active_staff_row(db: Session, user_id: Any) -> ProducerStaff | None:
         .filter(ProducerStaff.user_id == user_id, ProducerStaff.status == "active")
         .first()
     )
-    if row is None or not _business_has_owner(db, row.producer_id):
+    if row is None or not has_owner(db, row.producer_id):
         return None
     return row
 

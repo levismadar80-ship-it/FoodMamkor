@@ -58,7 +58,7 @@ DAY = timedelta(days=1)
 
 def test_a_booking_is_written_with_its_business_and_its_moment(db, monkeypatch):
     now = datetime(2027, 4, 11, 9, tzinfo=UTC)
-    monkeypatch.setattr(billing_ledger, "_now", lambda: now)
+    monkeypatch.setattr(billing_ledger, "utc_now", lambda: now)
     producer = make_producer(db)
     db.commit()
     billing_ledger._record(db, booking(producer, uuid4()))

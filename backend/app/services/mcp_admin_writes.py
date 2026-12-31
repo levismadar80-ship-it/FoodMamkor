@@ -53,7 +53,7 @@ from app.services.outreach_leads import (
     existing_lead,
     lead_values,
 )
-from app.routers.producer_draft_preview import _has_owner
+from app.services.business_owner import has_owner
 from app.schemas.producer import ProducerAdminCreate, ProducerAdminUpdate
 from app.schemas.recipes_outreach import OutreachLeadCreate, OutreachLeadUpdate
 from app.services import admin_audit
@@ -453,7 +453,7 @@ def _draft_for_update(db: Session, producer_id: uuid.UUID, *, lock: bool) -> Pro
             "Only a draft page can be changed from here. This business is "
             f"'{producer.status}': the admin edits it on /admin."
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         # A draft with an owner is hers: she is writing it and submits it
         # herself (routers/producer_draft_preview._ownerless_draft).
         db.rollback()

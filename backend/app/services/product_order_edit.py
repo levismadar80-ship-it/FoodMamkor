@@ -56,6 +56,7 @@ from app.services.product_order_create import (
     TOO_LARGE_DETAIL,
     order_lines,
 )
+from app.services.product_order_facts import to_pay_agorot
 from app.services.product_order_free_lines import free_lines
 from app.services.product_order_guards import order_settings
 from app.services.product_order_state import Actor
@@ -334,7 +335,7 @@ def edit_order(
         return order
     refuse_past_the_cap(db, order)
     note = _edit_note(plan, order) or _price_note(body)
-    owed_before = payments.to_pay_agorot(order)
+    owed_before = to_pay_agorot(order)
     units_before = _units(order)
     subtotal_before = product_multi_buy.lines_total_agorot(order.items)
     _apply_plan(db, order, plan)

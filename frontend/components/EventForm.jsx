@@ -68,6 +68,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { isWholeNumber } from "@/lib/number-shape";
 
 const DEFAULTS = {
   title: "",
@@ -152,8 +153,6 @@ function isNativeValidUrl(value) {
     return false;
   }
 }
-
-const isWholeNumber = (value) => Number.isInteger(Number(value));
 
 function validateEventForm(f, t, tReg) {
   /** @type {Record<string, string>} */

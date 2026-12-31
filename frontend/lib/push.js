@@ -83,9 +83,3 @@ export async function requestPushPermission() {
   const result = await Notification.requestPermission();
   return result === "granted";
 }
-
-/** The browser's current subscription, without registering anything. */
-export async function currentSubscription() {
-  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-  return reg ? reg.pushManager.getSubscription() : null;
-}

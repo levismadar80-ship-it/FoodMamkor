@@ -41,7 +41,7 @@ from app.models.product_orders import (
 from app.models.product_order_payments import ProductOrderPayment
 from app.services.product_daily_stock import israel_day
 from app.services.product_order_late import LATE_NOTE
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_facts import to_pay_agorot
 from app.services.product_order_state import TRANSITIONS
 from app.services.product_order_sweeper import expire_due
 from app.services.user_deletion import delete_user_and_data

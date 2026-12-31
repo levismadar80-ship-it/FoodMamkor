@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 
 from app.limits import enforce_cap
 from app.models import Producer, ProducerLocation, RescueOffer, RescueOrder, User
-from app.routers.producer_me import (
+from app.services.producer_owner_update import _fire_sensitive_edit
+from app.services.primary_location_rules import (
     ONE_PRIMARY_REQUIRED_DETAIL,
     PRIMARY_MUST_BE_BRANCH_DETAIL,
-    _fire_sensitive_edit,
 )
 from app.schemas.schemas import (
     ProducerLocationCreate,

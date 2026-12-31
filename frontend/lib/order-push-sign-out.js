@@ -28,7 +28,7 @@
 
 import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
-import { currentSubscription } from "@/lib/push";
+import { currentPushSubscription } from "@/lib/push";
 
 const ROW = "/producers/me/push-subscription";
 const BACK_FOR = "mehamakor.order_push_back";
@@ -75,7 +75,7 @@ function granted() {
 async function endHere(accountId) {
   let held = Promise.resolve();
   try {
-    const sub = granted() ? await currentSubscription() : null;
+    const sub = granted() ? await currentPushSubscription() : null;
     if (!sub) {
       await orderPushEndSettled();
       return;
@@ -149,7 +149,7 @@ async function bringBack(accountId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- picks a code path; it is never painted
     if (localStorage.getItem(BACK_FOR) !== accountId) return;
-    const sub = granted() ? await currentSubscription() : null;
+    const sub = granted() ? await currentPushSubscription() : null;
     if (sub) {
       await api.post(ROW, sub.toJSON());
       await orderPushEndSettled(); // the row is hers now: an older sign-out must not end it

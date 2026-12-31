@@ -343,7 +343,7 @@ class TestExploits:
         self, client, db
     ):
         """`_load_invitable` refuses on `owner_invite_accepted_at` as well as on
-        `_has_owner`, and the second check is not redundant with the first:
+        `has_owner`, and the second check is not redundant with the first:
         they read different columns, and an admin who deleted the owner's
         account leaves a row that still reads as handed over. Without this
         branch she could mint a second invite on it."""
@@ -357,7 +357,7 @@ class TestExploits:
         owner = db.query(User).filter(User.email == INVITE_EMAIL).one()
         db.delete(owner)
         db.commit()
-        # No account points at it any more, so `_has_owner` is False — the
+        # No account points at it any more, so `has_owner` is False — the
         # accepted stamp is the only thing left refusing.
         assert not db.query(User.id).filter(User.producer_id == p.id).first()
         r = client.post(

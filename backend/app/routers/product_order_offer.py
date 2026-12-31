@@ -41,7 +41,6 @@ from app.models.product_orders import (
 )
 from app.rate_limit import limiter
 from app.services.product_order_guards import (
-    NO_BUSINESS_DETAIL,
     default_order_settings,
     order_settings,
     require_product_orders_enabled,
@@ -81,6 +80,7 @@ from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import SellerDetails, seller_details  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 from app.services.order_offer_week import replace_week
+from app.services.product_order_guards import own_producer_id
 
 me_router = APIRouter(tags=["product-orders"])
 public_router = APIRouter(tags=["product-orders"])
@@ -99,15 +99,6 @@ def _product_not_found() -> HTTPException:
     )
 
 
-def _own_producer_id(user: User) -> Any:
-    """The caller's own business; no business id is taken from the request."""
-    if not user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return user.producer_id
-
-
 @me_router.get(
     "/producers/me/order-windows",
     response_model=OrderWindowsOut,
@@ -119,7 +110,7 @@ def get_my_order_windows(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    return _week(db, _own_producer_id(user))
+    return _week(db, own_producer_id(user))
 
 
 @me_router.put(
@@ -136,7 +127,7 @@ def put_my_order_windows(
 ) -> Any:
     """Replace the business's whole week. The list is capped by the schema,
     so the table cannot grow past 28 rows a business (MEH-3022)."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_producer_id(user)
     replace_week(db, producer_id, body)
     db.commit()
     return _week(db, producer_id)
@@ -168,7 +159,7 @@ def get_my_products_ordering(
 ) -> Any:
     """The caller's own products with their ordering fields, in the order her
     business page shows them. Bounded by the products cap (limits.py)."""
-    return {"products": _my_products(db, _own_producer_id(user))}
+    return {"products": _my_products(db, own_producer_id(user))}
 
 
 def _one_tap(p: Product) -> bool:
@@ -234,7 +225,7 @@ def patch_products_ordering(
     own non-draft products, or nothing is written (404). A product with no
     price is not opened for ordering; it is listed in `needs_price`."""
     # REUSES: put_product_ordering above — own-business scope, drafts hidden.
-    producer_id = _own_producer_id(user)
+    producer_id = own_producer_id(user)
     wanted = set(body.product_ids)
     products = (
         db.query(Product)
@@ -284,7 +275,7 @@ def put_product_ordering(
         db.query(Product)
         .filter(
             Product.id == product_id,
-            Product.producer_id == _own_producer_id(user),
+            Product.producer_id == own_producer_id(user),
             Product.is_draft.is_(False),  # MEH-2312: the owner never sees drafts
         )
         .first()
@@ -397,7 +388,7 @@ def get_my_order_menu_preview(
     only her own business is read (no id is taken from the request), and a
     business that never saved settings gets the defaults, unsaved. Read only:
     the preview cannot place an order (MEH-3691 refuses an owner's order)."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_producer_id(user)
     producer = get_producer_or_404(db, producer_id)
     row = order_settings(db, producer_id)
     if row is None:

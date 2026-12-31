@@ -129,6 +129,7 @@ from app.services.producer_images import first_image  # MEH-3894
 from app.services.password_policy import validate_password
 from app.services.sanitization import first_name_of
 from app.utils.db_worker import run_db_worker_for_session
+from app.services.business_owner import has_owner
 
 logger = structlog.get_logger(__name__)
 
@@ -195,12 +196,6 @@ def _hash_token(token: str) -> str:
 
 def _invite_url(token: str) -> str:
     return f"{settings.frontend_url}/owner-invite/{token}"
-
-
-def _has_owner(db: Session, producer_id: UUID) -> bool:
-    """Same predicate as producer_claim._has_owner and admin_producer_reads.attach_has_owner:
-    at least one account points at this business."""
-    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
 
 
 def _email_taken(db: Session, email: str) -> bool:
@@ -281,7 +276,7 @@ def _load_invitable(
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     if require_approved and producer.status not in _INVITABLE_STATUSES:
         raise HTTPException(status_code=409, detail=_NOT_APPROVED)
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
     if producer.owner_invite_accepted_at is not None:
         # Belt and braces with the check above: an accepted invite normally
@@ -958,7 +953,7 @@ def _claim_and_create(
     # unique index (producer_claim.py records that), so the invariant has no
     # backstop in the database. The day an ownership-transfer or merge tool
     # exists, this is the line that stops it minting a second owner.
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
 
     now = datetime.now(timezone.utc)

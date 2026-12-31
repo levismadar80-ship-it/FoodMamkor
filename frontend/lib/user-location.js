@@ -43,17 +43,10 @@
  */
 
 import { useMemo, useSyncExternalStore } from "react";
+import { hasStorage } from "@/lib/has-storage";
 
 export const STORAGE_KEY = "user_location";
 export const EVENT_NAME = "mehamakor:user-location";
-
-function hasStorage() {
-  try {
-    return typeof window !== "undefined" && !!window.localStorage;
-  } catch {
-    return false;
-  }
-}
 
 const SOURCE_GPS = "gps";
 export const SOURCE_CITY = "city";

@@ -13,7 +13,7 @@ Does NOT: take a password or an address — she is signed in, the account's
           Does not create a users row (that is `/accept`). Does not hand a
           business to an admin account or to an account that already has one.
 Related:  backend/app/routers/producer_owner_invite.py (`_live_invite`,
-          `_mint_code`, `_verify_email_code`, `_has_owner`, `_claim_invite` —
+          `_mint_code`, `_verify_email_code`, `has_owner`, `_claim_invite` —
           reused, never copied) · backend/app/auth.py `require_verified_email`.
 History:  MEH-3256 (creation; design by the stronger-model review 14/11:
           authenticated accept instead of a password on the invite page);
@@ -31,7 +31,7 @@ ORDER (each refusal is placed where it costs nothing):
      two tabs accepting two invites on one account cannot both win and a
      session revoked mid-request cannot finish. Lock order: producer, then
      user — a future writer touching both must take them in that order;
-  5. `_has_owner` → 409, then the shared conditional UPDATE claims the link;
+  5. `has_owner` → 409, then the shared conditional UPDATE claims the link;
   6. the user becomes the owner, `token_version` is bumped (every older
      session is now a consumer session and must not survive), and a fresh
      session is issued.
@@ -74,7 +74,6 @@ from app.routers.producer_owner_invite import (
     _NO_CODE,
     _accept_plan,
     _claim_invite,
-    _has_owner,
     _live_invite,
     _mint_code,
     _verify_email_code,
@@ -88,6 +87,7 @@ from app.services import billing_track, indexnow
 from app.services.auth_emails import send_owner_invite_code_email
 from app.services.auth_notifications import notify_admin_owner_invite_accepted
 from app.services.booking_still_true import cause_ref
+from app.services.business_owner import has_owner
 from app.services.email import send_email
 from app.services.owner_invite_google import (  # MEH-3675
     fresh_google_signin_matches,
@@ -240,7 +240,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     _refuse_stale_session(locked, seen_version)
     _refuse_account(locked)
 
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
 
     # MEH-3268: a hidden page that lost its photo is held, not

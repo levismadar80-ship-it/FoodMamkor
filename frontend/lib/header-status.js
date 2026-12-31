@@ -19,9 +19,8 @@
 
 import { DAY_KEYS } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
+import { pad2 } from "@/lib/number-shape";
 import { humanTime } from "@/lib/time-format";
-
-const pad2 = (n) => String(n).padStart(2, "0");
 
 /**
  * Israel-local "HH:MM" for a Date — zero-padded, the stored/transported shape

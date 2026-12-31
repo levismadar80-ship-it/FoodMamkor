@@ -21,6 +21,7 @@ from typing import cast
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.models.utc_datetime import as_utc
 from app.utils.clock import ISRAEL_TZ
+from app.services.product_order_handover import agreed_start
 
 # A send held back by retries or a stopped worker is dropped this close to it.
 DAY_OF_LAST_CALL = timedelta(hours=1)
@@ -35,11 +36,6 @@ def business_news(from_status: str | None, to_status: str) -> str | None:
     if (from_status, to_status) == ("change_proposed", "confirmed"):
         return "change_accepted"
     return None
-
-
-def starts_at(order: ProductOrder) -> object:
-    """The hand-over's start: the hour agreed for a day order, else the slot."""
-    return order.handover_start or order.slot_start
 
 
 # MEH-4066: a buyer email that is news only while the order is in one of these.
@@ -77,7 +73,7 @@ def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
     is later today, with time left to act on it (a send held over Shabbat or by
     retries may come due too late)."""
     start, today = (
-        as_utc(cast(datetime, starts_at(order))),
+        as_utc(agreed_start(order)),
         now.astimezone(ISRAEL_TZ).date(),
     )
     asked = order.arrival_asked_at

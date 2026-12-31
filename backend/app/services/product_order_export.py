@@ -47,7 +47,7 @@ from app.services.product_order_month_report import (
     _israel_day,
     _payments,
 )
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_facts import to_pay_agorot
 
 YEAR_CHARS = 4
 AGOROT = 100

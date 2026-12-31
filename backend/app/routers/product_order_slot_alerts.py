@@ -33,6 +33,7 @@ from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_order_offer import Fulfilment
 from app.schemas.product_order_slot_alerts import MySlotAlertsOut, SlotAlertIn
 from app.services import product_order_slot_alerts as alerts
+from app.utils.clock import utc_now
 
 router = APIRouter(
     tags=["product-orders"], dependencies=[Depends(require_product_orders_enabled)]
@@ -122,7 +123,7 @@ def put_slot_alert(
     if _my_alert(db, user, producer_id, key).first() is not None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     producer = db.get(Producer, producer_id)
-    state = alerts.menu_state(db, producer, alerts._alert_now())
+    state = alerts.menu_state(db, producer, utc_now())
     if state is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL)
     open_slots, full_slots = state

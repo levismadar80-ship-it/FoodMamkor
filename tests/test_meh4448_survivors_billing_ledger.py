@@ -120,7 +120,7 @@ def test_record_dedupes_on_kind_and_source_together(db, monkeypatch):
 def test_a_failed_record_is_reported_with_its_task(db, monkeypatch):
     # Kills `task="billing_ledger.record"` mutated or dropped.
     seen = _capture(monkeypatch)
-    monkeypatch.setattr(billing_ledger, "_now", _boom)
+    monkeypatch.setattr(billing_ledger, "utc_now", _boom)
     billing_ledger._record(db, _booking(make_producer(db)))
     assert seen == [("RuntimeError", "billing_ledger.record")]
 
@@ -217,7 +217,7 @@ def test_voiding_a_voided_row_keeps_its_first_void_date(db):
 def test_a_failed_void_is_reported_with_the_error_and_its_task(db, monkeypatch):
     # Kills `capture(exc → None)`, task mutated or dropped.
     seen = _capture(monkeypatch)
-    monkeypatch.setattr(billing_ledger, "_now", _boom)
+    monkeypatch.setattr(billing_ledger, "utc_now", _boom)
     billing_ledger.void(db, kind=EVENT, source_id=uuid4(), item_date=None)
     assert seen == [("RuntimeError", "billing_ledger.void")]
 
@@ -331,6 +331,6 @@ def test_a_failed_item_void_is_reported_with_the_error_and_its_task(
     ev = _event(db, owner, price=200, event_date=israel_today() + timedelta(days=5))
     _signed_up(client, db, ev, "events", 1)
     seen = _capture(monkeypatch)
-    monkeypatch.setattr(billing_ledger, "_now", _boom)
+    monkeypatch.setattr(billing_ledger, "utc_now", _boom)
     billing_ledger.void_item_registrations(db, ev, kind=EVENT)
     assert seen == [("RuntimeError", "billing_ledger.void_item")]
