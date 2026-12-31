@@ -4305,6 +4305,7 @@
         "product_order_confirmed_prepay": "Order confirmed, payment asked in advance",
         "product_order_tomorrow_pickup": "Reminder of tomorrow's pickup",
         "product_order_ready_pickup": "Order ready for pickup",
+        "product_order_ready_pickup_map": "Order ready for pickup, with a map",
         "product_order_today": "Reminder of today's pickup",
         "owner_email_failing": "Emails to the business are bouncing",
         "other": "Other message"
