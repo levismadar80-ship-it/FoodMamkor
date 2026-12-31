@@ -152,6 +152,9 @@ export default function DeliveryChecker({
   // MEH-1675: only for the coverage CTA below the negative verdict (phone +
   // id). The checker's own answer stays 100% client-side over the props above.
   producer = null,
+  // Told each answer's status (null once the field is edited), so the lines
+  // around the check don't contradict a «no» (Sapir 31/12).
+  onAnswer = undefined,
 }) {
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
@@ -166,7 +169,11 @@ export default function DeliveryChecker({
   // Editing the field clears the stale verdict rather than leaving an answer
   // that no longer matches what the field says.
   const [city, setCity] = useState("");
-  const [checked, setChecked] = useState("");
+  const [checked, setCheckedCity] = useState("");
+  const setChecked = (/** @type {string} */ next) => {
+    setCheckedCity(next);
+    onAnswer?.(matchDeliveryCity({ city: next, nationwide, excluded, areas })?.status ?? null);
+  };
   // MEH-2709: the no-verdict chips don't repeat the city on screen; they point
   // at the verdict line with aria-describedby so a screen reader jumping
   // between buttons still hears which city they are about.

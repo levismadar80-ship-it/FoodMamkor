@@ -71,3 +71,36 @@ describe("DeliveryBlock with a short town list", () => {
     expect(screen.queryByTestId("delivery-ask")).toBeNull();
   });
 });
+
+// Sapir 31/12: «למה כתוב מגיע תוך 3 ימי עסקים אם הוא לא מגיע לאילת»
+describe("the delivery price and time beside the city check's answer", () => {
+  beforeEach(() => localStorage.clear());
+  const terms = { delivery_days_min: 1, delivery_days_max: 3, delivery_min_order: 150, delivery_fee: 30 };
+  const check = (city) => {
+    const field = screen.getByRole("combobox");
+    fireEvent.change(field, { target: { value: city } });
+    fireEvent.keyDown(field, { key: "Enter" });
+  };
+  const shown = () => ["delivery-business-terms", "delivery-fee-line"].map((id) => !!screen.queryByTestId(id));
+
+  it.each([
+    ["seven towns", { areas: towns(CHECKER_FROM_TOWNS) }, "עיר 0"],
+    ["one town, check opened from the link", { areas: towns(1) }, "עיר 0"],
+    ["nationwide with exclusions", { areas: [], nationwide: true, excluded: ["אילת"] }, "חיפה"],
+  ])("%s: gone on «no», back once the field is edited, there on «yes»", (_, props, covered) => {
+    render(
+      <DeliveryBlock nationwide={false} excluded={[]} pickup={false} producer={{ id: 1, offers_delivery: true, ...terms }} {...props} />,
+    );
+    const link = screen.queryByTestId("delivery-ask");
+    if (link) fireEvent.click(link);
+    expect(shown()).toEqual([true, true]);
+    check("אילת");
+    expect(screen.getByTestId("delivery-checker-result")).toHaveAttribute("data-result", "no");
+    expect(shown()).toEqual([false, false]);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "אי" } });
+    expect(shown()).toEqual([true, true]);
+    check(covered);
+    expect(screen.getByTestId("delivery-checker-result").dataset.result).toMatch(/^yes/);
+    expect(shown()).toEqual([true, true]);
+  });
+});

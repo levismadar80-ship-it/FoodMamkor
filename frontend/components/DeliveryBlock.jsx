@@ -558,6 +558,9 @@ export default function DeliveryBlock({
   // behind one button (Shopify's pickup pattern: one summary, details in a
   // drawer). Not a search box: every town is one tap away (MEH-1435).
   const [listOpen, setListOpen] = useState(false);
+  // The city check's last answer (null: none on show).
+  const [answer, setAnswer] = useState(/** @type {string | null} */ (null));
+  const refused = answer === "no";
   const hasAreas = areas.length > 0;
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
@@ -747,14 +750,17 @@ export default function DeliveryBlock({
           excluded={excluded}
           areas={areas}
           producer={producer}
+          onAnswer={setAnswer}
         />
       )}
 
+      {/* Price and time of a delivery she was just told she can't get read as
+          a contradiction, so both lines leave with a «no» (Sapir 31/12). */}
       {/* MEH-1577: cost before geography — the reader's first question is
           "what does delivery cost", not "where do they go" (Baymard: surprise
           costs are the #1 abandonment driver). Absent from the DOM entirely
           when the owner has stated neither value. */}
-      {feeSegments && (
+      {feeSegments && !refused && (
         <FactLine icon={Truck} className="text-sm text-text mb-4" data-testid="delivery-fee-line">
           <span>
             {feeSegments.map((seg, i) => (
@@ -769,14 +775,16 @@ export default function DeliveryBlock({
         </FactLine>
       )}
       {/* MEH-3511: business-wide delivery time and order minimum. */}
-      <DeliveryTerms
-        daysMin={producer?.delivery_days_min}
-        daysMax={producer?.delivery_days_max}
-        minOrder={producer?.delivery_min_order}
-        // One «·» line, not a stack (Sapir 20/11).
-        className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
-        testid="delivery-business-terms"
-      />
+      {!refused && (
+        <DeliveryTerms
+          daysMin={producer?.delivery_days_min}
+          daysMax={producer?.delivery_days_max}
+          minOrder={producer?.delivery_min_order}
+          // One «·» line, not a stack (Sapir 20/11).
+          className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
+          testid="delivery-business-terms"
+        />
+      )}
 
       {nationwide ? (
         <>
@@ -904,7 +912,7 @@ export default function DeliveryBlock({
       )}
       {!nationwide && hasAreas && !checkerShown && (
         <DeliveryAskTown producer={producer} areas={areas} excluded={excluded}>
-          <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />
+          <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} onAnswer={setAnswer} />
         </DeliveryAskTown>
       )}
     </div>
