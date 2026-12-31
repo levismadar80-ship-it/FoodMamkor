@@ -35,7 +35,10 @@ test.beforeEach(async ({ page }) => {
 
 type Stop = { name: string; hidden: boolean; inMain: boolean };
 
-/** Press a key once and read where the focus landed: null outside the page's own content. */
+/**
+ * Press a key once and read where the focus landed: null outside the page's own content.
+ * Read once the control stands still: a focus may open the sheet it is in or pan the map.
+ */
 async function step(page: Page, key: "Tab" | "Shift+Tab"): Promise<Stop | null> {
   await page.keyboard.press(key);
   return page.evaluate(async () => {
@@ -47,6 +50,12 @@ async function step(page: Page, key: "Tab" | "Shift+Tab"): Promise<Stop | null> 
       return false;
     };
     const el = document.activeElement;
+    const top = () => el?.getBoundingClientRect().top;
+    for (let still = 0, frames = 0, last = top(); still < 3 && frames < 90; frames += 1) {
+      await new Promise(requestAnimationFrame);
+      still = top() === last ? still + 1 : 0;
+      last = top();
+    }
     // The header's own controls are not under anything.
     if (!el || el === document.body || pinned(el)) return null;
     const box = el.getBoundingClientRect();
@@ -101,6 +110,8 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
   // The page is cached, so the link can outlive the business: the count is then 0 or more.
   "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
 };
+/** Tables to read: with no row there is nothing to press («עוד» shows under a full page of rows), as in spec 96. */
+const ONLY_ROWS = new Set(["/admin/audit-log", "/admin/whatsapp-failures"]);
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
 const pageTurn = pageTurns();
@@ -185,7 +196,7 @@ for (const role of SIGNED_IN_ROLES) {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
-        expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+        expect(stops, "control: the walk reached the page's own content").toBeGreaterThanOrEqual(Number(!ONLY_ROWS.has(entry.route)));
         expect(hidden, "focused controls that cannot be seen").toEqual([]);
         await keepRefreshedSession(page, role);
       });
