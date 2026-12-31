@@ -229,4 +229,72 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
     await click();
     expect(screen.getByTestId("register-identity-check-request-failed")).toBeInTheDocument();
   });
+
+  const OTHER = { name: ME.name, email: "other@example.com" };
+  const receipt = () => screen.queryByTestId("register-identity-check-request-sent");
+
+  it("another requester with the same phone does not see the first one's receipt (MEH-4590)", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.resolve({ data: { sent: true } }));
+    const { rerender } = render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    expect(receipt()).toBeInTheDocument();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={OTHER} />);
+    expect(receipt()).toBeNull();
+    expect(screen.getByTestId("register-identity-check-request")).toBeInTheDocument();
+  });
+
+  it("the page got an account after the request: the receipt for the prepared shop is gone (MEH-4590)", () => {
+    const hostRef = { current: null };
+    const card = (owner_email) => <IdentityCard hostRef={hostRef} match={{ owner_email }} phone={PHONE} requester={ME} />;
+    apiPost.mockResolvedValue({ data: { sent: true } });
+    const { rerender } = render(card(null));
+    return click().then(() => {
+      expect(receipt()).toBeInTheDocument();
+      rerender(card("d***@example.com"));
+      expect(receipt()).toBeNull();
+    });
+  });
+
+  it.each([
+    ["success", (d) => d.resolve({ data: { sent: true } })],
+    ["failure", (d) => d.reject(new Error("late"))],
+  ])("A, B, then A again: the first A's late %s does not replace the newer answer (MEH-4590)", async (_n, finish) => {
+    const calls = [];
+    answer(owned, () => new Promise((resolve, reject) => calls.push({ resolve, reject })));
+    const { rerender } = render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={OTHER} />);
+    await click();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await click();
+    expect(calls).toHaveLength(3);
+    await act(async () => finish(calls[0]));
+    // Still waiting for the third one: neither a receipt nor an error.
+    expect(receipt()).toBeNull();
+    expect(screen.queryByTestId("register-identity-check-request-failed")).toBeNull();
+    await act(async () => calls[2].resolve({ data: { sent: true } }));
+    expect(receipt()).toBeInTheDocument();
+  });
+
+  it("the receipt takes the focus after the press, and not from a field she types in (MEH-4590)", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: true } }));
+    const view = (requester) => (
+      <>
+        <input data-testid="field" />
+        <RegisterIdentityCheck phone={PHONE} requester={requester} />
+      </>
+    );
+    const { rerender } = render(view(ME));
+    await settle();
+    screen.getByTestId("register-identity-check-request").focus();
+    await click();
+    expect(receipt()).toHaveFocus();
+    rerender(view(OTHER));
+    screen.getByTestId("field").focus();
+    rerender(view(ME));
+    expect(receipt()).toBeInTheDocument();
+    expect(screen.getByTestId("field")).toHaveFocus();
+  });
 });
