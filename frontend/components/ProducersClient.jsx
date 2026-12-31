@@ -1373,7 +1373,8 @@ export default function ProducersClient({
 
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
-        <SkeletonProducerGrid followsView count={8} />
+        // data-route-loader: the footer waits while this shows (MEH-3878), as in page.jsx.
+        <div data-route-loader=""><SkeletonProducerGrid followsView count={8} /></div>
       ) : listFailed ? (
         <ListLoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (

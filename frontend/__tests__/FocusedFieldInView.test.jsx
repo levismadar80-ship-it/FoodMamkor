@@ -134,6 +134,23 @@ describe("FocusedFieldInView", () => {
       expect(watching).toBe(expected);
     });
 
+    it("stops watching when the focus leaves for nowhere", () => {
+      growAround({ now: 400 });
+      act(() => screen.getByTestId("target").blur());
+      expect(watching).toBe(false);
+    });
+
+    it("stops watching when the control is taken off the page", () => {
+      growAround({ now: 400 });
+      const el = screen.getByTestId("target");
+      vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+      pageResized();
+      expect(el).not.toHaveFocus();
+      expect(watching).toBe(false);
+      expect(scrolled).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+    });
+
     it("brings the control back", () => {
       growAround({});
       expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });

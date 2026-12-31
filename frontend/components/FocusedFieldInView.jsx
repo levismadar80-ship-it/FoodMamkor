@@ -101,7 +101,15 @@ function letGoOnScroll() {
 
 /** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
 function onPageResize() {
-  if (kept && document.activeElement === kept && !betweenTheBars(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (!kept) return;
+  // A control taken off the page loses the focus without an event.
+  if (document.activeElement !== kept) setKept(null);
+  else if (!betweenTheBars(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
+/** The focus left it, also when it went nowhere: stop following the page. */
+function letGoOnBlur() {
+  setKept(null);
 }
 
 /** @param {HTMLElement} el */
@@ -138,7 +146,7 @@ function onFocusIn(event) {
 export default function FocusedFieldInView() {
   useEffect(() => {
     /** @type {Array<[string, any]>} */
-    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll]];
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll], ["focusout", letGoOnBlur]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
     size = new ResizeObserver(onPageResize);
     return () => {
