@@ -34,14 +34,7 @@ export function carouselSlides(current, count) {
   return [...new Set([current, next, prev])];
 }
 
-/**
- * The phone's small photos: four places, the last one «+N» when there are more. With a video the
- * row stands higher, over «סרטון», at the height of the photo's middle: three places leave the
- * middle free, where a tap opens the photo.
- * @param {unknown} video
- */
-const thumbPlaces = (video) => (video ? 3 : 4);
-/** @param {number} count @param {number} places */
+/** How many small photos when there are more than places: the last place is «+N». @param {number} count @param {number} places */
 const thumbCount = (count, places) => (count > places ? places - 1 : count);
 
 /**
@@ -154,7 +147,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // and screen readers know whose photo it is; no name → the numbered alt.
   const imageAlt = (n) =>
     producerName ? t("image_alt_named", { name: producerName, current: n }) : t("image_alt", { current: n });
-  const places = thumbPlaces(video);
+  // The phone's small photos: four places. With a video the row stands higher,
+  // over «סרטון», at the height of the photo's middle: three leave the middle
+  // free, where a tap opens the photo.
+  const places = video ? 3 : 4;
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [landing] = useState(() => photoLanding(producerId));

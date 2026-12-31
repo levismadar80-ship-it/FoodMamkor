@@ -13,13 +13,15 @@ const HEADER = 60;
 const BOX = <textarea key="e" data-testid="target" aria-label="a" />;
 let scrolled;
 let pageResized;
+let watching;
 
 beforeEach(() => {
   document.documentElement.style.setProperty("--chrome-top", `${HEADER}px`);
   vi.stubGlobal("requestAnimationFrame", (run) => { run(); return 0; });
-  vi.stubGlobal("ResizeObserver", class { constructor(run) { pageResized = run; } observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { constructor(run) { pageResized = run; } observe() { watching = true; } disconnect() { watching = false; } });
   document.elementFromPoint = vi.fn(() => null); // jsdom has no layout
   scrolled = vi.fn();
+  watching = false;
   Element.prototype.scrollIntoView = scrolled;
 });
 afterEach(() => {
@@ -120,6 +122,17 @@ describe("FocusedFieldInView", () => {
       top = now;
       pageResized();
     }
+
+    // Watching it all the time made Safari report "ResizeObserver loop" on the home page.
+    it("watches the page's height only while it keeps a control", () => {
+      render(<FocusedFieldInView />);
+      expect(watching).toBe(false);
+    });
+
+    it.each([[true, {}], [false, { keyboard: false }], [false, { scrolledAway: true }]])("watching is %s for %o", (expected, how) => {
+      growAround(how);
+      expect(watching).toBe(expected);
+    });
 
     it("brings the control back", () => {
       growAround({});

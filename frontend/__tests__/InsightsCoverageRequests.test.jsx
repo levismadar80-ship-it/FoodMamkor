@@ -85,10 +85,10 @@ describe("Insights coverage-requests card (MEH-1676)", () => {
   it("button off: no «not yet» line, and requests from before still show", async () => {
     const off = { ...approvedProfile, coverage_cta_enabled: false };
     mockApi({ ...baseAnalytics, coverage_requests: [] }, off);
-    const first = renderPage();
+    const { unmount } = renderPage();
     await screen.findByTestId("insights-period");
     expect(screen.queryByTestId("insights-not-yet-coverage_requests")).toBeNull();
-    first.unmount();
+    unmount();
     mockApi({ ...baseAnalytics, coverage_requests: [{ city: "חיפה", count: 1 }] }, off);
     renderPage();
     expect(await screen.findAllByTestId("coverage-request-row")).toHaveLength(1);

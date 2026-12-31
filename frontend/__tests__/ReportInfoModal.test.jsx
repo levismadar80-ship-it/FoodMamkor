@@ -101,7 +101,7 @@ describe("ReportInfoModal (MEH-1443)", () => {
     apiPostSpy.mockRejectedValue({ response: { status: 429, data: { detail: { code: "rate_limited", message: "יותר מדי ניסיונות" } } } });
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
     fireEvent.change(screen.getByPlaceholderText(/מה לא מדויק/), { target: { value: "הכתובת השתנתה" } });
-    fireEvent.submit(screen.getByRole("dialog").querySelector("form"));
+    fireEvent.click(screen.getByRole("button", { name: "שליחת העדכון" }));
     await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("יותר מדי ניסיונות"));
   });
 

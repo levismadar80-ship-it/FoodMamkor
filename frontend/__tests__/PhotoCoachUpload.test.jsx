@@ -23,14 +23,16 @@ const dark = { file: file("dark.jpg"), improved: file("dark-better.jpg"), issues
 const bars = { file: file("bars.jpg"), improved: file("bars-better.jpg"), issues: ["bars", "light", "small"] };
 const tiny = { file: file("tiny.jpg"), improved: null, issues: ["small"] };
 
+const picker = () => screen.getByLabelText(he.dashboard.producer.images.add_cta);
+
 async function pick(photos) {
   checkPhotos.mockResolvedValue(photos);
-  const { container } = render(
+  render(
     <NextIntlClientProvider locale="he" messages={he}>
       <ImagesCard profile={{ images: [] }} onSave={vi.fn()} />
     </NextIntlClientProvider>,
   );
-  fireEvent.change(container.querySelector('input[type="file"]'), {
+  fireEvent.change(picker(), {
     target: { files: photos.map((p) => p.file) },
   });
   await waitFor(() => expect(checkPhotos).toHaveBeenCalled());
@@ -58,12 +60,12 @@ describe("photo check before upload", () => {
       /** @type {HTMLElement} */ (document.activeElement).blur();
       return [dark];
     });
-    const { container } = render(
+    render(
       <NextIntlClientProvider locale="he" messages={he}>
         <ImagesCard profile={{ images: [] }} onSave={vi.fn()} />
       </NextIntlClientProvider>,
     );
-    const input = container.querySelector('input[type="file"]');
+    const input = picker();
     input.focus();
     fireEvent.change(input, { target: { files: [dark.file] } });
     await screen.findByRole("dialog");

@@ -145,14 +145,14 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     apiResponseRef.current = { data: minAnalytics({ monthly: [row("2026-11"), row("2026-12")] }) };
     const { container } = render(<AdminAnalyticsPage />);
     expect(await screen.findByText("analytics.title")).toBeInTheDocument();
-    const svg = [...container.querySelectorAll("svg")].find((el) => el.querySelector("text"));
+    const svg = container.innerHTML.match(/<svg[\s\S]*?<\/svg>/g).find((drawing) => drawing.includes("<text"));
     // Every y of the drawn lines; the lowest is the zero line.
-    const drawn = [...svg.querySelectorAll("path")].flatMap((el) =>
-      [...el.getAttribute("d").matchAll(/[ML]\s*[\d.]+[ ,]+([\d.]+)/g)].map((m) => Number(m[1])));
+    const drawn = [...svg.matchAll(/<path d="([^"]*)"/g)].flatMap(([, line]) =>
+      [...line.matchAll(/[ML]\s*[\d.]+[ ,]+([\d.]+)/g)].map((m) => Number(m[1])));
     expect(drawn.length).toBeGreaterThan(0);
-    const labels = [...svg.querySelectorAll("text")].map((el) => Number(el.getAttribute("y")));
+    const labels = [...svg.matchAll(/<text[^>]* y="([\d.]+)"/g)].map((m) => Number(m[1]));
     const zero = Math.max(...drawn);
-    const height = Number(svg.getAttribute("viewBox").split(" ")[3]);
+    const height = Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)[1]);
     const LARGEST_LABEL = 20; // text-xl
     expect(labels).toHaveLength(2);
     for (const y of labels) {

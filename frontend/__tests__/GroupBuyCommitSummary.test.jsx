@@ -55,9 +55,9 @@ describe("member card: what happens next (MEH-3734)", () => {
     const { unmount } = panel({ user_commit: { quantity: 1, note: "אלרגיה לאגוזים" } });
     expect(text("group-buy-my-note")).toMatch(/^my_note .*אלרגיה לאגוזים/);
     unmount();
-    const plain = panel();
+    const { unmount: closePlain } = panel();
     expect(text("group-buy-my-note")).toBeNull();
-    plain.unmount();
+    closePlain();
     panel({ status: "cancelled", user_commit: { quantity: 1, note: "אלרגיה לאגוזים" } }, false);
     expect(text("group-buy-my-note")).toBeNull();
   });

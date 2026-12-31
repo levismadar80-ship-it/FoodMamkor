@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup, fireEvent, screen } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 import {
   NAV_ITEMS,
@@ -336,7 +336,8 @@ describe("REQUIRED_NAV — on every width, signed in or not", () => {
   };
   const linkIn = (container, id) => {
     const { href } = NAV_ITEMS.find((i) => i.id === id);
-    return [...container.querySelectorAll(`a[href="${href}"]`)].filter((a) => !a.querySelector('[data-testid^="header-logo-"]')).length;
+    return within(container).queryAllByRole("link", { hidden: true })
+      .filter((a) => a.getAttribute("href") === href && !within(a).queryAllByTestId(/^header-logo-/).length).length;
   };
 
   it("CONTROL — the list is not empty and names real items", () => {

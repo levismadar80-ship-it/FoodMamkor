@@ -73,6 +73,19 @@ const onLetGo = () => { held = null; };
 /** The control the keyboard reached, while the visitor has it on screen. @type {HTMLElement | null} */
 let kept = null;
 
+/** Follows the page's height, and only while a control is kept: a watcher on the
+ *  whole page makes Safari report "ResizeObserver loop" each time another part of
+ *  the page is measured in the same frame. @type {ResizeObserver | null} */
+let size = null;
+
+/** @param {HTMLElement | null} el */
+function setKept(el) {
+  if (el === kept) return;
+  if (el) size?.observe(document.body);
+  else size?.disconnect();
+  kept = el;
+}
+
 /** Is all of `el` between the header and the bottom bar? @param {HTMLElement} el */
 function betweenTheBars(el) {
   const page = getComputedStyle(document.documentElement);
@@ -83,7 +96,7 @@ function betweenTheBars(el) {
 
 /** A scroll that takes the control away is the visitor's own: let it go. */
 function letGoOnScroll() {
-  if (kept && !betweenTheBars(kept)) kept = null;
+  if (kept && !betweenTheBars(kept)) setKept(null);
 }
 
 /** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
@@ -93,7 +106,7 @@ function onPageResize() {
 
 /** @param {HTMLElement} el */
 const keep = (el) => {
-  kept = el.matches(":focus-visible") && !isTextEntry(el) && !el.closest('[role="dialog"], [data-top-bar]') ? el : null;
+  setKept(el.matches(":focus-visible") && !isTextEntry(el) && !el.closest('[role="dialog"], [data-top-bar]') ? el : null);
 };
 
 /** @param {FocusEvent} event */
@@ -127,11 +140,10 @@ export default function FocusedFieldInView() {
     /** @type {Array<[string, any]>} */
     const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
-    const size = new ResizeObserver(onPageResize);
-    size.observe(document.body);
+    size = new ResizeObserver(onPageResize);
     return () => {
-      size.disconnect();
-      kept = null;
+      setKept(null);
+      size = null;
       for (const [name, answer] of heard) document.removeEventListener(name, answer, true);
     };
   }, []);
