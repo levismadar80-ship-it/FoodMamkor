@@ -91,12 +91,18 @@ for (const [name, style, found] of [
 }
 
 for (const route of ["/", "/producers", "/producers?q=לחם"]) {
-  test(`${route}: a finger can move every sideways row`, async ({ page }) => {
+  test(`${route}: a finger can move every sideways row`, async ({ page, request }) => {
+    // Every business gets a product with a photo: few of the example ones have a
+    // second photo, and without one the large card draws no strip to read.
+    const shops = (await (await request.get("/api/producers?limit=100")).json()) as { id: string }[];
+    const image_url = "https://res.cloudinary.com/demo/image/upload/bread.jpg";
+    await page.route("**/api/search/card-products", (r) =>
+      r.fulfill({ json: shops.map(({ id }) => ({ producer_id: id, products: [{ name: "לחם", image_url, price_min: "25", variants: [] }] })) }));
     const reads = openReads(page);
     await page.goto(route);
     await expectLoaded(page, reads, route);
-    const { rows, changed } = await changesUnderFinger(page);
-    expect(rows, "control: the page has a sideways row").toBeGreaterThan(0);
+    await expect(page.getByTestId("card-photo-swipe").first(), "control: the page has a large card with a strip").toBeAttached();
+    const { changed } = await changesUnderFinger(page);
     expect(changed, WHY).toEqual([]);
   });
 }

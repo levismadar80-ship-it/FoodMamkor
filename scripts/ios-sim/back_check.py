@@ -181,237 +181,94 @@ def _read_page(driver, box):
         box["error"] = exc
 
 
-PROBE_JS = """
-window.__log = window.__log || [];
-if (!window.__on) { window.__on = true;
-  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'dragstart', 'contextmenu', 'click'])
-    document.addEventListener(k, (e) => { const t = e.changedTouches && e.changedTouches[0]; window.__log.push([Math.round(performance.now()), k, t ? Math.round(t.clientX) : 0, e.target.tagName]); }, { capture: true, passive: true });
-  document.addEventListener('scroll', (e) => { if (e.target !== document) window.__log.push([Math.round(performance.now()), 'scroll', Math.round(e.target.scrollLeft), e.target.dataset.testid || e.target.id]); }, { capture: true, passive: true });
-}
-if (arguments[0]) { const st = document.createElement('style'); st.textContent = arguments[0]; document.head.append(st); }
-"""
-LEFTS_JS = """return [...document.querySelectorAll('[data-testid="card-photo-swipe"]')].map((e) => [Math.round(e.scrollLeft), e.childElementCount, e.querySelectorAll('img').length].join('/')).join(' ')"""
-PICK_JS = """
-let el;
-if (arguments[0] === 'control') {
-  el = document.createElement('div'); el.id = 'control';
-  el.style.cssText = 'position:fixed;top:250px;left:16px;width:388px;height:290px;z-index:99999;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;direction:rtl;background:#fff';
-  el.innerHTML = ['#fcc', '#cfc', '#ccf'].map((c) => '<span style="flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:' + c + '"></span>').join('');
-  document.body.append(el);
-} else { el = document.querySelectorAll('[data-testid="card-photo-swipe"]')[arguments[0]]; el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
-window.__el = el; const b = el.getBoundingClientRect();
-return { x: b.x, y: b.y, w: b.width, h: b.height, left: el.scrollLeft };
-"""
-STATE_JS = """
-const el = window.__el, log = window.__log; window.__log = [];
-const out = []; for (const l of log) { const p = out[out.length - 1]; if (p && p[1] === l[1]) { p[2] += '>' + l[2]; p[4] = l[0]; } else out.push([l[0], l[1], '' + l[2], l[3], l[0]]); }
-return { left: Math.round(el.scrollLeft), path: location.pathname, log: out.map((l) => l.map((v) => ('' + v).slice(0, 90)).join(' ')) };
-"""
-
-
-def finger(driver, x0, x1, y, steps=8, step_ms=25):
-    from selenium.webdriver.common.actions import interaction
-    from selenium.webdriver.common.actions.action_builder import ActionBuilder
-    from selenium.webdriver.common.actions.pointer_input import PointerInput
-    ab = ActionBuilder(driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"), duration=step_ms)
-    ab.pointer_action.move_to_location(x0, y).pointer_down()
-    for i in range(1, steps + 1):
-        ab.pointer_action.move_to_location(int(x0 + (x1 - x0) * i / steps), y)
-    ab.pointer_action.release()
-    ab.perform()
-
-
-def thumb(driver, out, label, crop="scale=440:-2"):
-    import base64
-    path = os.path.join(out, label + ".png")
-    driver.save_screenshot(path)
-    raw = subprocess.run([flash_detect.ffmpeg_exe(), "-v", "error", "-i", path, "-vf", crop, "-q:v", "6",
-                          "-f", "image2", "-c:v", "mjpeg", "-"], capture_output=True).stdout
-    print(f"THUMB {label} {base64.b64encode(raw).decode()}")
-
-
-NODRAG = '[data-testid="producer-card"] a, [data-testid="producer-card"] img { -webkit-user-drag: none !important; }'
-NOHIT = '[data-testid="card-photo-swipe"] img, [data-testid="producer-card-media"] img { pointer-events: none !important; }'
-NOSTOP = '[data-testid="card-photo-swipe"] > span { scroll-snap-stop: normal !important; }'
-REATTACH = "document.querySelectorAll('[data-testid=\"card-photo-swipe\"]').forEach((e) => { const n = e.nextSibling, p = e.parentNode; e.remove(); p.insertBefore(e, n); })"
-RUNS = [("control", "control", ""), ("base0", 0, ""), ("fresh0", 0, ""), ("fresh0b", 0, "")]
-
-
-GROW_JS = """
-const d = document.createElement('div'); d.dir = 'rtl'; d.style.cssText = 'position:absolute;top:0;left:0;width:300px;height:50px;display:flex;overflow-x:auto;scroll-snap-type:' + (arguments[0] ? 'x mandatory' : 'none');
-const add = () => { const s = document.createElement('span'); s.style.cssText = 'flex:0 0 100%;scroll-snap-align:start'; d.append(s); };
-add(); add(); document.body.append(d); const a = d.scrollLeft; add(); const b = d.scrollLeft; window.__grow = d; return [a, b];
-"""
-
-
-OFFSET = {"y": 0}
-
-
-def finger(driver, x0, x1, y, velocity=900):  # noqa: F811 (temporary probe)
-    driver.execute_script("mobile: dragFromToWithVelocity", {"pressDuration": 0.02, "holdDuration": 0.02, "velocity": velocity,
-                          "fromX": x0, "fromY": y + OFFSET["y"], "toX": x1, "toY": y + OFFSET["y"]})
-
-
-def calibrate(driver):
-    driver.execute_script("window.__log = []; window.__ys = []; document.addEventListener('touchstart', (e) => window.__ys.push(e.changedTouches[0].clientY), { capture: true, passive: true })")
-    finger(driver, 200, 220, 400)
-    time.sleep(1)
-    ys = driver.execute_script("return window.__ys")
-    print("PROBE touch at screen 400 arrived at", ys)
-    if ys:
-        OFFSET["y"] = int(400 - ys[0])
-
-
-def probe(driver, origin, out):
-    driver.get(origin + "/")
-    time.sleep(8)
-    for snap in ():
-        try:
-            a = driver.execute_script(GROW_JS, snap)
-            print("PROBE grow snap" if snap else "PROBE grow plain", a, end=" ")
-            time.sleep(1)
-            print(driver.execute_script("return window.__grow ? window.__grow.scrollLeft : 'gone'"))
-        except Exception as exc:  # noqa: BLE001
-            print("PROBE grow failed", str(exc)[:200])
-    time.sleep(3)
-    driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
-    for name, which, css in RUNS:
-        try:
-            driver.get(origin + "/")
-            driver.execute_script(PROBE_JS, css)
-            for _ in range(3):
-                print("PROBE", name, "untouched", driver.execute_script(LEFTS_JS))
-                time.sleep(1.5)
-            if name.startswith("fresh"):
-                driver.execute_script(REATTACH)
-            box = driver.execute_script(PICK_JS, which)
-            time.sleep(1.5)
-            if name == "control":
-                calibrate(driver)
-            thumb(driver, out, name + '-0')
-            print("PROBE", name, "box", json.dumps(box), json.dumps(driver.execute_script(STATE_JS)))
-            y = int(box["y"] + box["h"] / 2)
-            lo, hi = int(box["x"] + box["w"] * 0.2), int(box["x"] + box["w"] * 0.8)
-            for n, (a, b) in enumerate([(lo, hi), (lo, hi), (hi, lo), (hi, lo)]):
-                finger(driver, a, b, y)
-                time.sleep(1.5)
-                if name in ("control", "base0", "base1"):
-                    thumb(driver, out, f"{name}-{n + 1}", "scale=200:-2")
-                print("PROBE", name, n, "right" if b > a else "left", json.dumps(driver.execute_script(STATE_JS)))
-        except Exception as exc:  # noqa: BLE001
-            print("PROBE", name, "failed", str(exc)[:300])
-
-
-VARIANTS = {
-    "base": "",
-    "no-active-opacity": "card.classList.remove('active:opacity-95');",
-    "no-card-transition": "card.style.transition = 'none';",
-    "no-active-no-hover": "card.classList.remove('active:opacity-95', 'group'); for (const c of [...card.classList]) if (c.startsWith('hover:')) card.classList.remove(c);",
-    "card-own-layer": "card.style.opacity = '0.99';",
-    "out-of-card": "const r = el.getBoundingClientRect(); el.style.cssText = `position:absolute;inset:auto;top:${r.top + scrollY}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`; document.body.append(el);",
-    "no-overlays": "for (let n = link; n && n !== card; n = n.parentElement) for (const x of [...n.parentElement.children]) if (x !== n && x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING && !x.querySelector('h3, h2')) x.remove(); dots && dots.remove();",
-    "overlays-no-hit": "for (const x of card.querySelectorAll('*')) if (!el.contains(x) && !x.contains(el)) x.style.pointerEvents = 'none';",
-    "no-pseudo": "const st = document.createElement('style'); st.textContent = '[data-v=no-pseudo] *::before, [data-v=no-pseudo] *::after, [data-v=no-pseudo]::before, [data-v=no-pseudo]::after { content: none !important; }'; document.head.append(st);",
-    "no-clip": "for (let n = el.parentElement; n && n !== card.parentElement; n = n.parentElement) { n.style.overflow = 'visible'; n.style.borderRadius = '0'; }",
-    "no-href": "link.removeAttribute('href');",
-    "no-user-drag": "for (const x of [link, el, ...link.querySelectorAll('*')]) x.style.webkitUserDrag = 'none'; link.draggable = false;",
-    "no-render": "for (const k of ['touchstart', 'pointerdown', 'scroll']) window.addEventListener(k, (e) => { if (el.contains(e.target)) e.stopImmediatePropagation(); }, { capture: true, passive: true });",
-    "no-snap": "el.style.scrollSnapType = 'none';",
-    "snap-normal": "for (const x of el.children) x.style.scrollSnapStop = 'normal';",
-    "overscroll-auto": "el.style.overscrollBehavior = 'auto';",
-    "touch-auto": "for (let n = el; n && n !== document.body; n = n.parentElement) n.style.touchAction = 'auto';",
-    "z1": "el.style.zIndex = '1';",
-    "layer": "el.style.transform = 'translateZ(0)';",
-    "ltr": "el.style.direction = 'ltr';",
-    "no-tabindex": "el.removeAttribute('tabindex');",
-    "reflow": "el.style.display = 'none'; el.offsetWidth; el.style.display = '';",
-    "overflow-toggle": "el.style.overflowX = 'hidden'; el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.overflowX = ''; }));",
-    "control-in-photo": "const c = el.cloneNode(false); c.removeAttribute('data-testid'); c.innerHTML = ['#fcc', '#cfc', '#ccf'].map((x) => `<span style=\"flex:0 0 100%;height:100%;scroll-snap-align:start;background:${x}\"></span>`).join(''); el.replaceWith(c); window.__el = c;",
-    "control-in-body": "const r = el.getBoundingClientRect(); const c = el.cloneNode(false); c.removeAttribute('data-testid'); c.innerHTML = ['#fcc', '#cfc', '#ccf'].map((x) => `<span style=\"flex:0 0 100%;height:100%;scroll-snap-align:start;background:${x}\"></span>`).join(''); c.style.cssText = `position:absolute;inset:auto;top:${r.top + scrollY}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`; document.body.append(c); window.__el = c;",
-}
-APPLY_JS = """
-const el = [...document.querySelectorAll('[data-testid="card-photo-swipe"]')].filter((e) => !e.dataset.used && e.scrollLeft === 0 && e.childElementCount > 1)[0];
-if (!el) return null;
-el.dataset.used = '1'; window.__el = el;
-const card = el.closest('[data-testid="producer-card"]'), link = el.closest('a'), dots = el.parentElement.querySelector('[data-testid="card-photo-dots"]');
-card.dataset.v = arguments[1];
-el.scrollIntoView({ block: 'center', behavior: 'instant' });
-new Function('el', 'card', 'link', 'dots', arguments[0])(el, card, link, dots);
-return true;
-"""
-BOX_JS = "const r = window.__el.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width, left: Math.round(Math.abs(window.__el.scrollLeft)), n: window.__el.childElementCount };"
-CHAIN_JS = """
-const out = []; for (let n = document.querySelector('[data-testid="card-photo-swipe"]'); n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n);
-  out.push([n.tagName, n.dataset.testid || '', s.position, 'ov ' + s.overflow, 'ta ' + s.touchAction, 'tf ' + s.transform, 'vt ' + s.viewTransitionName, 'wc ' + s.willChange, 'ct ' + s.contain, 'cv ' + s.contentVisibility, 'an ' + n.getAnimations().length].join(' ')); }
-return out;
-"""
-
-
-def variants(driver, base):
-    import side_swipe_check as side
-    for turn in (1, 2):
-        names = list(VARIANTS) if turn == 1 else list(VARIANTS)[::-1]
-        side.open_page(driver, base + "/producers")
-        if turn == 1:
-            driver.execute_script("localStorage.setItem('meh_card_view', 'large'); localStorage.setItem('cookieConsent', 'essential')")
-            side.open_page(driver, base + "/producers")
-            f = side.Finger(driver)
-            f.calibrate()
-            for line in driver.execute_script(CHAIN_JS):
-                print("PROBE chain", line, flush=True)
-        for name in names:
-            try:
-                if not driver.execute_script(APPLY_JS, VARIANTS[name], name):
-                    side.open_page(driver, base + "/producers")
-                    driver.execute_script(APPLY_JS, VARIANTS[name], name)
-                time.sleep(1)
-                b = driver.execute_script(BOX_JS)
-                lefts = [b["left"]]
-                for a, z in ((0.2, 0.8), (0.2, 0.8), (0.8, 0.2)):
-                    if name == "ltr":
-                        a, z = z, a
-                    f.drag(int(b["x"] + b["w"] * a), int(b["x"] + b["w"] * z), int(b["y"]))
-                    time.sleep(1.3)
-                    lefts.append(driver.execute_script(BOX_JS)["left"])
-                print("PROBE variant", turn, name, b["n"], lefts, flush=True)
-            except Exception as exc:  # noqa: BLE001
-                print("PROBE variant", turn, name, "failed", str(exc)[:200], flush=True)
-                side.open_page(driver, base + "/producers")
-
-
-FIX_JS = """
-const st = document.createElement('style'); st.textContent = '[data-testid=producer-card]:active > [data-row-card-body] { opacity: .95 }'; document.head.append(st);
-let cards = 0, jumped = 0;
-for (const el of document.querySelectorAll('[data-testid="card-photo-swipe"]')) {
-  el.closest('[data-testid="producer-card"]').classList.remove('active:opacity-95'); cards += 1;
-  if (el.scrollLeft !== 0) { const p = el.parentNode, n = el.nextSibling; el.remove(); p.insertBefore(el, n); jumped += 1; }
-}
-return [cards, jumped];
-"""
-
-
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base")
-    p.add_argument("--udid")
-    p.add_argument("--out")
+    p.add_argument("--base", default="https://mehamakor.co.il")
+    p.add_argument("--udid", required=True)
+    p.add_argument("--out", default="ios-sim-out")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    server, driver = swipe_check.start_safari(args.udid)
-    try:
-        import side_swipe_check as side
-        plain = side.open_page
+    video = os.path.join(args.out, "back.mp4")
 
-        def fixed(d, url):
-            """The page as this branch draws it: no fade on the large card, a new strip where one jumped."""
-            plain(d, url)
-            print("PROBE fixed", url, d.execute_script(FIX_JS), flush=True)
-        side.open_page = fixed
-        print("PROBE verdict with the fix", side.report(side.check(driver, args.base, {})), flush=True)
-    finally:
-        driver.quit()
-        server.terminate()
-    return 0
+    # MEH-4167: the swipe Back first, with no WebDriver attached. WebKit's
+    # own swipe path in a host app (swipe_host); synthesised edge touches in
+    # Safari (swipe_check) never started the swipe in five runs, so they run
+    # only on request (IOS_SAFARI_SWIPE=1). Counts as much as the Backs below.
+    swipe_rc = 0
+    phases = [swipe_host.run] + ([swipe_check.run] if os.environ.get("IOS_SAFARI_SWIPE") == "1" else [])
+    for phase in phases:
+        try:
+            swipe_rc = max(swipe_rc, phase(args.udid, args.base, args.out))
+        except Exception as exc:
+            print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
+            swipe_rc = max(swipe_rc, 2)
+    if swipe_host.gate():
+        # The release gate checks the swipe only: the history.back() rounds
+        # never showed the swipe flash, and their video shows the address bar.
+        return swipe_rc
+    rc = _backs(args, video)
+    return swipe_host.combine(rc, swipe_rc)
+
+
+def _backs(args, video):
+    """The history.back() rounds (MEH-4167), driven by safaridriver."""
+    opts = Options()
+    opts.set_capability("platformName", "iOS")
+    opts.set_capability("safari:useSimulator", True)
+    opts.set_capability("safari:deviceUDID", args.udid)
+    backs, proc, driver, stopped = [], None, None, None
+    try:
+        STEP["name"] = "open the session"
+        driver = open_session(args.udid, opts)
+        STEP["name"] = "start the recording"
+        proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
+        for i, (path, grid) in enumerate(ROUNDS):
+            backs.append({"path": path, "t": round(one_round(driver, swipe_check.split_base(args.base)[0], path, grid, 900 + 300 * i, t0), 2)})
+    except Exception as exc:  # 09/12: the Backs that finished are still read (run 47069842055 lost three good rounds)
+        stopped = STEP["name"]
+        print(f"back_check: the run stopped early at step «{stopped}» — {type(exc).__name__}: {exc}", file=sys.stderr)
+        describe_page(driver)
+        try:
+            if driver:
+                driver.save_screenshot(os.path.join(args.out, "stopped.png"))
+        except Exception:
+            pass
+        if not backs:
+            return 2
+    finally:  # each cleanup on its own, so one failing does not skip the other
+        try:
+            if proc:
+                stop_recording(proc)
+        except Exception as exc:
+            print(f"back_check: stopping the recording failed — {exc}", file=sys.stderr)
+        try:
+            if driver:
+                driver.quit()
+        except Exception as exc:
+            print(f"back_check: closing Safari failed — {exc}", file=sys.stderr)
+
+    a = flash_detect.frames(video, FPS)
+    found = flash_detect.find_flashes(a, FPS, 150)
+    windows = [(b["t"] - BEFORE_BACK_S, b["t"] + AFTER_BACK_S) for b in backs]
+    counted = [f for f in found if flash_detect.in_windows(f["t"], windows)]
+    report = {"base": args.base, "backs": backs, "stopped_at": stopped, "frames": len(a), "all": found, "after_back": counted}
+    with open(os.path.join(args.out, "findings.json"), "w") as fh:
+        json.dump(report, fh, indent=1)
+    print(f"back_check: {len(backs)} Backs, {len(a)} frames, {len(found)} flash(es) in the video, "
+          f"{len(counted)} right after a Back")
+    for f in counted:
+        print(f"  {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f} of the height")
+    for f in found:  # 09/12: Sapir's iPhone shows whole black frames outside the Back windows too
+        print(f"  all {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f}")
+    if counted:
+        return 1
+    if stopped:
+        print(f"back_check: {len(backs)} of {len(ROUNDS)} rounds ran (stopped at «{stopped}»): no flash in those, the rest unchecked", file=sys.stderr)
+        return 2
+    if len(a) < FPS * 10:
+        print("back_check: under 10 s of video — this run proves nothing", file=sys.stderr)
+        return 2
+    return 1 if counted else 0
 
 
 if __name__ == "__main__":

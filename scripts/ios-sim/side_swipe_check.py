@@ -12,9 +12,10 @@ Does NOT: sign in, so rows inside the dashboard are not seen; judge how a row
 Related:  scripts/ios-sim/swipe_check.py, .github/workflows/ios-safari-check.yml,
           frontend/components/CardPhotoSwipe.jsx.
 History:  MEH-4467 (31/12/2026, Sapir: «אי אפשר לגלול בין התמונות בצד»). The
-          large card's photos jumped to the second one and stuck when the
-          products arrived. The spec moved them with scrollTo, and the iPhone
-          gate only swiped Back, so both were green.
+          large card faded a little under the finger, and Safari then dropped the
+          swipe; a card whose products came late also opened on its second photo.
+          The spec moved the photos with scrollTo, and the iPhone gate only swiped
+          Back, so both were green.
 """
 import argparse
 import json
