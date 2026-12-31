@@ -123,6 +123,7 @@
     "avg_rating",
     "bulk_offer",
     "by_arrangement",
+    "can_request_ownership",
     "categories",
     "cert_badges",
     "city",

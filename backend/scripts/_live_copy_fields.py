@@ -117,6 +117,7 @@ LEFT_OUT: dict[str, frozenset[str]] = {
         products_count delivery_count distance_km date_match trust_tier
         ambassador no_kashrut_certificate has_current_kashrut
         has_producer_license open_saturday noindex
+        can_request_ownership
         created_at plan
         """.split()
     ),
