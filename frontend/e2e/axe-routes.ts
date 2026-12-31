@@ -99,6 +99,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/reset-password",
       "/verify-email",
       "/register/producer",
+      "/register/producer?way=form",
       "/register/organizer",
       "/account-deleted",
       "/business-gone",

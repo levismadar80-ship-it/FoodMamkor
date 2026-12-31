@@ -21,7 +21,6 @@ import StoryStep from "./steps/StoryStep";
 import ConfirmUpgradedStep from "./steps/ConfirmUpgradedStep";
 import ConfirmInboxStep from "./steps/ConfirmInboxStep";
 import ImportOpener, { IMPORT_SCREENS, NOTHING_TYPED } from "./steps/ImportOpener";
-import ImportEntry from "./steps/ImportEntry";
 import { claimPendingImport, clearPendingImport, formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
   CROSS_STEP_REQUIRED,
@@ -63,8 +62,9 @@ import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
-import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
+import DraftBanner from "./steps/DraftBanner";
+import { FORM_PATH, firstScreen } from "./openerStart";
 
 // MEH-297: set once the signup opener was answered in this tab.
 
@@ -155,16 +155,10 @@ function RegisterProducerPageBody({ routeKind }) {
   };
   const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
-  // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
-  // at the top of the first step (ImportEntry); `imported` hides that row
-  // once a read was applied.
-  // MEH-4590: /join's «יש לכם אתר, תפריט או חנות בוולט?» links here with
-  // ?import=1 and lands on the opener itself.
-  const [importScreen, setImportScreen] = useState(
-    /** @returns {import("./steps/ImportOpener").ImportScreen} */
-    () => (params.get("import") === "1" && !prefillToken && routeKind !== "organizer" ? "choose" : "form"),
-  );
-  const [imported, setImported] = useState(false);
+  // The screen before the form: every way to sign up in one list
+  // (./openerStart.js says who starts on the form instead).
+  const [importScreen, setImportScreen] = useState(() => firstScreen(params, routeKind));
+  const formShown = importScreen === "form";
   // What the opener read. It stays here after «נראה טוב, ממשיכים», so the
   // phone's Back from the form finds the preview again.
   const [importRead, setImportRead] = useState(null);
@@ -173,7 +167,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
-  // door is kept on the account step below; the rest lives on /join.
+  // door is at the foot of the opener; the rest lives on /join.
   // MEH-4467: through the shared read cache (the same key as the admin form),
   // read on mount instead of in a mount effect.
   const categoriesRead = useApi("/categories");
@@ -372,8 +366,9 @@ function RegisterProducerPageBody({ routeKind }) {
   // intro screen. trackEvent is itself consent-gated + no-op unless a PostHog
   // key is set, so this is safe to fire unconditionally here.
   useEffect(() => {
-    trackEvent("producer_register_step_viewed", { step: STEP_NAME[step] });
-  }, [step]);
+    // Not while the opener is on screen: the form is not what she sees yet.
+    if (formShown) trackEvent("producer_register_step_viewed", { step: STEP_NAME[step] });
+  }, [step, formShown]);
 
   // MEH-2138 chunk F: the wizard is ONE long page, so submitting from STORY
   // leaves the scroll position exactly where the seller left it. Measured at
@@ -591,7 +586,6 @@ function RegisterProducerPageBody({ routeKind }) {
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
     savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo });
     trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
-    setImported(true);
     closeOpener();
   };
 
@@ -974,10 +968,13 @@ function RegisterProducerPageBody({ routeKind }) {
     );
   }
 
-  if (importScreen !== "form" && !submitted) {
+  if (!formShown && !submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="md:bg-surface md:rounded-md md:p-8">
+          {showDraftBanner && importScreen === "choose" && (
+            <DraftBanner onContinue={() => { restoreDraft(); closeOpener(); }} onDismiss={dismissDraft} />
+          )}
           <ImportOpener screen={importScreen} goTo={goToImport}
             typed={importTyped} setTyped={setImportTyped} read={importRead} setRead={setImportRead}
             onApply={applyImport} onSkip={closeOpener} />
@@ -1027,13 +1024,7 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
 
         {showDraftBanner && step < STEP.CONFIRM && (
-          <div data-testid="register-draft-banner" className="bg-green-50 border border-primary/20 rounded-md px-4 py-3 mb-4 flex items-center justify-between text-sm">
-            <span className="text-text">{t("auth.register.producer.draft.prompt")}</span>
-            <div className="flex gap-3">
-              <Pressable data-testid="register-draft-continue" onClick={restoreDraft} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.draft.continue")}</Pressable>
-              <Pressable data-testid="register-draft-dismiss" onClick={dismissDraft} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text">{t("auth.register.producer.draft.dismiss")}</Pressable>
-            </div>
-          </div>
+          <DraftBanner onContinue={restoreDraft} onDismiss={dismissDraft} />
         )}
 
         {/* MEH-register-a11y (F5): each numeral now carries a text caption so the
@@ -1110,12 +1101,6 @@ function RegisterProducerPageBody({ routeKind }) {
           </div>
         )}
 
-        {/* MEH-297: the way into the import opener, on the first step she sees */}
-        {!routeIsOrganizer && !prefillToken && !imported && !submitted
-          && (step === STEP.ACCOUNT || (isUpgrade && step === STEP.DETAILS)) && (
-          <ImportEntry onOpen={() => { goToImport("choose"); window.scrollTo({ top: 0, behavior: "instant" }); }} />
-        )}
-
         {/* Step 1: Account */}
         {step === STEP.ACCOUNT && (
           <AccountStep
@@ -1141,25 +1126,11 @@ function RegisterProducerPageBody({ routeKind }) {
           <p className="mt-6 text-center text-sm text-fg-muted" data-testid="register-producer-login">
             {t("auth.register.consumer.have_account")}{" "}
             <Link
-              href={`/login?redirect=${encodeURIComponent(routePath)}`}
+              href={`/login?redirect=${encodeURIComponent(routeIsOrganizer ? routePath : FORM_PATH)}`}
               data-testid="register-producer-login-link"
               className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {t("auth.register.consumer.login_link")}
-            </Link>
-          </p>
-        )}
-
-        {/* MEH-3656: the organizer door that sat on the removed pre-flight
-            screen (MEH-2917). A link — the ROUTE decides the kind (MEH-2773). */}
-        {step === STEP.ACCOUNT && !routeIsOrganizer && !submitted && (
-          <p className="mt-2 text-center text-sm" data-testid="register-organizer-door">
-            <Link
-              href="/register/organizer"
-              data-testid="register-preflight-organizer-link"
-              className="tap-area text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {t("auth.register.producer.preflight.organizer_link")}
             </Link>
           </p>
         )}

@@ -54,8 +54,11 @@ presence_check_cta	the call to action after the presence check was clicked (scor
 presence_check_help	the draft-page request link («שלחו קישור», to /recommend?mine=1) under the presence check result was clicked (score and band)
 producer_register_error	business sign-up failed on submit (with the step the error surfaced on)
 producer_register_import	a new business continued the sign-up with details read from its website (`link`) or its menu photo (`menu`), with the number of products read
+producer_register_opener_viewed	the first screen of business sign-up, the list of ways to sign up, was viewed
+producer_register_read_failed	nothing could be read on business sign-up (which way: website, menu or Wolt screenshots, and the reason as a code; never the address, a file or a name)
 producer_register_step_viewed	a step of the business sign-up form was viewed
 producer_register_submitted	the business sign-up form was submitted
+producer_register_way_chosen	a way to sign up a business was picked (`link`, `menu`, `wolt`, `draft` for «נפתח לכם חנות», `self` for the form)
 producers_category_filter	a category was picked on the business list
 producers_chip_toggle	a filter chip on the business list was switched on or off
 producers_chips_clear	the filter chips on the business list were cleared

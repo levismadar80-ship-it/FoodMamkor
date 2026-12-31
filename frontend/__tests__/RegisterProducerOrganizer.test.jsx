@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -45,7 +45,7 @@ vi.mock("next-intl", () => ({
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(globalThis.__registerSearch ?? "way=form"), // past the list of ways (openerStart.js)
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -297,10 +297,13 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
   // preflight, but as a LINK to /register/organizer: the route decides the
   // kind (MEH-2773). What this guards is that the business page never again
   // switches the wizard in place — no old in-page entry control.
-  // MEH-3656: the preflight is gone; the door now sits on the account frame.
+  // The door sits at the foot of the opening screen, the first one a visitor
+  // gets (Sapir 31/12), and no longer on the form.
   it("MEH-2773 / MEH-2917: the business wizard's organizer door is a link to the organizer route, not an in-page switch", async () => {
+    globalThis.__registerSearch = "";
+    onTestFinished(() => { delete globalThis.__registerSearch; });
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
-    expect(await screen.findByTestId("register-frame-account")).toBeInTheDocument();
+    expect(await screen.findByTestId("import-opener")).toBeInTheDocument();
     const door = screen.getByTestId("register-preflight-organizer-link");
     expect(door.tagName).toBe("A");
     expect(door.getAttribute("href")).toBe("/register/organizer");
@@ -312,7 +315,7 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     await screen.findByTestId("register-frame-account");
     let link = screen.getByTestId("register-producer-login-link");
     expect(link.tagName).toBe("A");
-    expect(link.getAttribute("href")).toBe(`/login?redirect=${encodeURIComponent("/register/producer")}`);
+    expect(link.getAttribute("href")).toBe(`/login?redirect=${encodeURIComponent("/register/producer?way=form")}`);
     unmount();
     render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     await screen.findByTestId("register-frame-account");

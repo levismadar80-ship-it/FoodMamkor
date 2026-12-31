@@ -47,7 +47,7 @@ vi.mock("next-intl", () => ({
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("way=form"), // past the list of ways (openerStart.js)
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation

@@ -100,12 +100,27 @@ describe("ImportOpener", () => {
     expect((await screen.findByTestId("import-error")).textContent).toContain("scan_empty");
   });
 
-  it("«הרשמה רגילה» skips, and the draft way goes to the one draft request", () => {
+  it("«אמלא בעצמי» opens the form, and the draft way goes to the one draft request", () => {
     const onSkip = vi.fn();
     render(<ImportOpener onApply={vi.fn()} onSkip={onSkip} />);
     expect(screen.getByTestId("import-way-draft").getAttribute("data-href")).toBe("/recommend?mine=1");
-    fireEvent.click(screen.getByTestId("import-skip"));
+    fireEvent.click(screen.getByTestId("import-way-self"));
     expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ImportOpener — an Instagram or Facebook address (Sapir 31/12)", () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it.each(["https://www.instagram.com/bakery", "facebook.com/bakery"])("%s is not sent to the reader; the draft request is offered", (address) => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: address } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("import-social").textContent).toContain("social_link");
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    expect(screen.queryByTestId("import-social")).toBeNull();
   });
 });
 
@@ -114,10 +129,10 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
   const shots = (n) => Array.from({ length: n }, (_, i) => new File(["x"], `s${i}.png`, { type: "image/png" }));
   const pick = (files) => fireEvent.change(screen.getByTestId("import-wolt-file"), { target: { files } });
 
-  it("is the fourth way, after the menu and before the draft request", () => {
+  it("sits after the menu and before the draft request, and the form is the last way", () => {
     render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
     const ways = screen.getAllByTestId(/^import-way-/).map((el) => el.dataset.testid);
-    expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft"]);
+    expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft", "import-way-self"]);
     expect(screen.getByTestId("import-way-wolt").textContent).toContain("auth.register.producer.import.wolt_title");
   });
 
