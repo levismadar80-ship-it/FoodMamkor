@@ -347,7 +347,7 @@ def _spelling_fallback(
         # The search is logged once, as typed, by the first query (MEH-99):
         # the zero-result row is what shows which words people misspell.
         rows, total = build_producers_query(db, **kwargs, log_search=False)
-    except Exception:  # noqa: BLE001
+    except Exception:
         db.rollback()
         logger.warning("[SPELLING] results-page correction failed", exc_info=True)
         return None

@@ -123,7 +123,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
             "kind": kind,
             "channel": "whatsapp",
             "text": _render(
-                outbox._buyer_template(  # noqa: SLF001
+                outbox._buyer_template(
                     kind,
                     order,
                     name,

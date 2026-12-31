@@ -39,12 +39,12 @@ from app.services.billing_notice import (
     AlreadySent,
     NotDelivered,
     _bags_on,  # noqa: PLC2701 — the words and the send of every billing notice
-    _choose_link,  # noqa: PLC2701
-    _Letter,  # noqa: PLC2701
-    _notice_day,  # noqa: PLC2701
-    _percent,  # noqa: PLC2701
-    _price_text,  # noqa: PLC2701
-    _send_letter,  # noqa: PLC2701
+    _choose_link,
+    _Letter,
+    _notice_day,
+    _percent,
+    _price_text,
+    _send_letter,
 )
 from app.services.billing_statement import Subscription
 from app.utils.clock import ISRAEL_TZ, utc_now

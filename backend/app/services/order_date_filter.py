@@ -73,7 +73,7 @@ def _slot_day(slot: Slot) -> date:
 def _site_order_rows(db: Session) -> list[tuple[ProducerOrderSettings, Producer]]:
     # Imported here: producer_listing → product_order_menu → indexnow →
     # producer_listing at import time (the same cycle site_orders_condition avoids).
-    from app.services.producer_listing import site_orders_condition  # noqa: PLC0415
+    from app.services.producer_listing import site_orders_condition
 
     producers = {p.id: p for p in db.query(Producer).filter(site_orders_condition())}
     if not producers:
@@ -229,7 +229,7 @@ def slot_day_answers(
     """(open on `day`, not open yet): the second group hands over on that
     weekday, but `day` is past how far ahead it takes orders (MEH-4074)."""
     # Imported here for the same cycle as _site_order_rows.
-    from app.services.product_order_menu import closed_days  # noqa: PLC0415
+    from app.services.product_order_menu import closed_days
 
     candidates = _site_order_rows(db)
     if not candidates:
@@ -237,7 +237,7 @@ def slot_day_answers(
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     # Imported here: the same import cycle as in _site_order_rows.
-    from app.services.product_order_menu import longest_leads  # noqa: PLC0415
+    from app.services.product_order_menu import longest_leads
 
     leads = longest_leads(
         db, [(row.producer_id, bool(row.alcohol_licensed)) for row, _ in candidates]

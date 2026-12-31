@@ -395,7 +395,7 @@ def run_one(
             # card and become the next test's «previous».
             run.status = "failed"
             run.error = "no answers"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("[AI-VIS] run failed for %s", producer.id)
         db.rollback()
         run.status = "failed"
