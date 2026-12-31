@@ -43,6 +43,44 @@ function sleep(ms) {
 }
 
 /**
+ * `work`, or the signal's own error the moment it aborts. Passing a signal to
+ * `fetch` is not enough: inside "use cache", Next refreshes a stored answer that
+ * went stale WITHOUT it (next/dist/server/lib/patch-fetch.js, doOriginalFetch
+ * with isStale), so a server that hung held the read for minutes and the build
+ * failed on /sitemap.xml (30/12/2026).
+ * @template T
+ * @param {Promise<T>} work
+ * @param {AbortSignal} signal
+ * @returns {Promise<T>}
+ */
+async function untilAborted(work, signal) {
+  let stop = () => {};
+  const aborted = new Promise((_resolve, reject) => {
+    stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([work, aborted]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/**
+ * The caller's time limit covers the body too: headers can arrive and the rest hang.
+ * @param {Response} res
+ * @param {AbortSignal} signal
+ */
+function boundBody(res, signal) {
+  for (const read of /** @type {const} */ (["json", "text"])) {
+    const original = res[read];
+    if (typeof original === "function") res[read] = () => untilAborted(original.call(res), signal);
+  }
+  return res;
+}
+
+/**
  * Drop-in replacement for `fetch` on the server. Returns the `Response` (so
  * callers keep their existing `res.ok` / `res.json()` handling). Throws on a
  * timeout (AbortError) or after retries are exhausted — callers already wrap
@@ -75,7 +113,8 @@ export async function serverFetch(
       const signal = init.signal
         ? AbortSignal.any([controller.signal, init.signal])
         : controller.signal;
-      return await fetch(url, { ...asSiteServer(url, init), signal });
+      const res = await untilAborted(fetch(url, { ...asSiteServer(url, init), signal }), signal);
+      return init.signal ? boundBody(res, init.signal) : res;
     } catch (err) {
       lastErr = err;
       // Only transient socket errors are worth retrying, and only if we have
