@@ -240,6 +240,10 @@ describe("delivery days beside the order hours", () => {
     expect(daysWithNoHours(form, deliveryHourDays([]))).toEqual([]);
     expect(daysWithNoHours(form, deliveryHourDays([row(2), row(3)]))).toEqual(["שני"]);
   });
+  it("a city kept on several days: each one with no hours is named", () => {
+    const form = { cities: ["חיפה"], days: { "חיפה": "שני" }, storedDays: { "חיפה": ["שני", "רביעי"] }, zones: [] };
+    expect(daysWithNoHours(form, deliveryHourDays([row(1)]))).toEqual(["רביעי"]);
+  });
 });
 
 describe("onePrice", () => {
@@ -281,6 +285,20 @@ describe("one place for the days and the notice (MEH-4821)", () => {
     show(CITIES);
     expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeDisabled();
     expect(screen.getByTestId("delivery-day-select-חיפה")).toBeDisabled();
+    expect(screen.getByTestId("delivery-bulk-day-select")).toBeDisabled();
+  });
+
+  it.each([["cities", CITIES], ["nationwide", NATIONWIDE]])("a zone's days are locked during that read too (%s)", (_, profile) => {
+    show({ ...profile, delivery_zones: [{ name: "הגליל", cities: ["עכו"], delivery_days: ["שני"] }] });
+    expect(screen.getByTestId("delivery-zone-0-day-שני")).toBeDisabled();
+  });
+
+  it("one delivery day, and a city kept on two: it stays a choice, both days shown", async () => {
+    windows = [row(1)];
+    show({ ...CITIES, delivery_areas: [{ city: "חיפה", delivery_day: "שני", delivery_days: ["שני", "רביעי"] }, { city: "עכו" }] });
+    await screen.findByTestId("delivery-day-only-עכו");
+    expect(options("חיפה")).toEqual(["", "שני", "רביעי"]);
+    expect(screen.getByTestId("delivery-days-no-hours")).toHaveTextContent("רביעי");
   });
 
   it("a failed read keeps them locked, and a save leaves the notice alone", async () => {

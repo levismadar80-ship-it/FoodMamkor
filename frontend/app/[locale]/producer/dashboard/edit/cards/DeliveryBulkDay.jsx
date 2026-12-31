@@ -70,6 +70,7 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
         <Select inline size="xs"
           className="max-w-full"
           value={day}
+          disabled={disabled}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}
           data-testid="delivery-bulk-day-select"

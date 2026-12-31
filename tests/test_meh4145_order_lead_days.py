@@ -33,10 +33,8 @@ def _page(client, producer):
     return client.get(f"/producers/{producer.id}").json()["order_lead_days"]
 
 
-def _open_orders(db, producer, hours, **more):
-    db.add(
-        ProducerOrderSettings(producer_id=producer.id, lead_time_hours=hours, **more)
-    )
+def _open_orders(db, producer, hours):
+    db.add(ProducerOrderSettings(producer_id=producer.id, lead_time_hours=hours))
     db.commit()
 
 
@@ -128,22 +126,12 @@ def test_resending_the_same_days_keeps_a_finer_notice(client, db, owner):
 
 @pytest.mark.parametrize(
     ("days", "hours", "page"),
-    [
-        (3, 48, 2),
-        (3, 36, 2),
-        (3, 0, None),
-        (14, 168, 14),
-        (None, 72, 3),
-        (None, 0, None),
-    ],
+    [(3, 48, 2), (3, 36, 2), (3, 0, None), (14, 168, 14), (None, 72, None)],
 )
 def test_changing_the_site_notice_moves_the_page(
-    client, db, owner, orders_on, days, hours, page
+    client, owner, orders_on, days, hours, page
 ):
-    """MEH-4821: a page that stated nothing takes the number too, since the
-    orders page is the only place to set it once site orders are on."""
     producer, user = owner
-    _open_orders(db, producer, 24, enabled=True, business_id_number="512345678")
     _put(client, user, order_lead_days=days)
     res = client.put(
         "/producers/me/order-settings",
@@ -152,19 +140,6 @@ def test_changing_the_site_notice_moves_the_page(
     )
     assert res.status_code == 200, res.text
     assert _page(client, producer) == page
-
-
-def test_a_notice_saved_while_orders_are_off_leaves_an_empty_page_empty(
-    client, owner, orders_on
-):
-    producer, user = owner
-    res = client.put(
-        "/producers/me/order-settings",
-        json=_settings_body(client, user, 72),
-        headers=auth_header(user),
-    )
-    assert res.status_code == 200, res.text
-    assert _page(client, producer) is None
 
 
 @pytest.mark.parametrize(("hers", "drafts", "kept"), [(5, 2, 5), (None, 2, 2)])

@@ -163,6 +163,18 @@ export function deliveryHourDays(windows) {
 export const dayChoices = (hourDays, stored) =>
   hourDays.length === 0 ? DELIVERY_DAYS : DELIVERY_DAYS.filter((day) => hourDays.includes(day) || stored.includes(day));
 
+/**
+ * MEH-3484: a city's stored days survive a save that left its select on the
+ * first of them; picking another day (or none) replaces the list.
+ * @param {string[] | null | undefined} stored @param {string | null | undefined} day
+ * @returns {string[]}
+ */
+export function keepDays(stored, day) {
+  const days = stored || [];
+  if (days.length > 1 && (day || "") === days[0]) return days;
+  return day ? [day] : [];
+}
+
 /** The business's one delivery day, when nothing else is stored: nothing to pick.
  * @param {string[]} hourDays @param {string[]} stored @returns {string | null} */
 export const onlyDeliveryDay = (hourDays, stored) =>
@@ -179,7 +191,7 @@ export function daysWithNoHours(form, hours) {
   const zoned = new Set(form.zones.flatMap((zone) => zone.cities));
   const chosen = new Set([
     ...form.zones.filter((zone) => !hours.byZone[zone.savedName || zone.name]).flatMap((zone) => zone.days),
-    ...form.cities.filter((city) => !zoned.has(city)).map((city) => form.days[city]),
+    ...form.cities.filter((city) => !zoned.has(city)).flatMap((city) => keepDays(form.storedDays[city], form.days[city])),
   ]);
   return DELIVERY_DAYS.filter((day) => chosen.has(day) && !hours.shared.includes(day));
 }

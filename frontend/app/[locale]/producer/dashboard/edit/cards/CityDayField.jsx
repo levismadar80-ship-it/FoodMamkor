@@ -39,14 +39,15 @@ export function DayOptions({ days, fromHours }) {
 }
 
 /**
- * @param {{ city: string, day: string, hourDays: string[], disabled?: boolean, onChange: (day: string) => void }} props
+ * @param {{ city: string, day: string, stored: string[], hourDays: string[], disabled?: boolean, onChange: (day: string) => void }} props
+ *   stored: every day the city keeps, when it has several.
  *   hourDays: the days of the shared delivery hours; empty = any day.
  */
-export default function CityDayField({ city, day, hourDays, disabled = false, onChange }) {
+export default function CityDayField({ city, day, stored, hourDays, disabled = false, onChange }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
   const namesLocale = useNamesLocale();
-  const only = onlyDeliveryDay(hourDays, day ? [day] : []);
+  const only = onlyDeliveryDay(hourDays, stored);
   if (only) {
     return <span data-testid={`delivery-day-only-${city}`}>{deliveryDayText(only, namesLocale)}</span>;
   }
@@ -59,7 +60,7 @@ export default function CityDayField({ city, day, hourDays, disabled = false, on
       data-testid={`delivery-day-select-${city}`}
       onChange={(/** @type {any} */ e) => onChange(e.target.value)}
     >
-      <DayOptions days={dayChoices(hourDays, day ? [day] : [])} fromHours={hourDays.length > 0} />
+      <DayOptions days={dayChoices(hourDays, stored)} fromHours={hourDays.length > 0} />
     </Select>
   );
 }

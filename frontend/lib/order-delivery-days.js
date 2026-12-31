@@ -60,12 +60,20 @@ export function cityDays(areas, city) {
 }
 
 /**
- * Whether the delivery hours depend on the city at all: some area is in a zone
- * or names its days. When not, the form need not ask the city first.
+ * Whether the delivery hours depend on the city at all: some area is in a zone,
+ * closes on its own hour, or is not served on every day on offer. When not,
+ * the form need not ask the city first. MEH-4821: the page now names the days
+ * of the shared hours for every city, so naming days is no difference by itself.
  * @param {any[] | null | undefined} areas
+ * @param {{ start: string, fulfilment: string }[]} slots the times on offer
  */
-export function deliveryVariesByCity(areas) {
-  return (areas || []).some((a) => a && (a.zone_name || (a.delivery_days || []).length > 0));
+export function deliveryVariesByCity(areas, slots) {
+  const offered = new Set(slots.filter((s) => s.fulfilment === "delivery").map((s) => israelWeekday(s.start)));
+  return (areas || []).some((a) => {
+    if (!a) return false;
+    const { zone, days, cutoff } = cityDays([a], a.city);
+    return Boolean(zone || cutoff) || (days.size > 0 && [...offered].some((day) => !days.has(day)));
+  });
 }
 
 /**

@@ -49,6 +49,7 @@ import { unlessOrdersOwn, useOrderSide } from "./use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays, { DaysFromOrders } from "./OrderHoursDays";
 import CityDayField from "./CityDayField";
+import { keepDays } from "@/lib/order-delivery-terms";
 import { MARKET } from "@/lib/site-region";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
@@ -70,14 +71,6 @@ const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 // of being wiped by the flat delete+insert path. The admin form still uses
 // the flat list (it has no day input — nothing to align).
 // ============================================================
-
-// MEH-3484: a city's stored days survive a save that left its select on the
-// first of them; picking another day (or none) replaces the list.
-function keepDays(stored, day) {
-  const days = stored || [];
-  if (days.length > 1 && (day || "") === days[0]) return days;
-  return day ? [day] : [];
-}
 
 // Exported for isolation tests (EditTabDeliveryCard.test.jsx).
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
@@ -641,6 +634,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                           <CityDayField
                             city={c}
                             day={form.days[c] || ""}
+                            stored={keepDays(form.storedDays[c], form.days[c])}
                             hourDays={sharedDays}
                             disabled={locked}
                             onChange={(day) => set({ days: { ...form.days, [c]: day } })}
@@ -662,7 +656,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     </ul>
                     <DeliveryZonesEditor
                       headingAs={zonesHeadingAs}
-                      hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref}
+                      hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref} daysLocked={locked}
                       zones={form.zones}
                       cities={form.cities}
                       onChange={(zones) => set({ zones })}
@@ -692,7 +686,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             {form.nationwide && (
               <DeliveryZonesEditor
                 headingAs={zonesHeadingAs}
-                hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref}
+                hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref} daysLocked={locked}
                 zones={form.zones}
                 cities={[]}
                 nationwide

@@ -109,32 +109,47 @@ def order_settings_follow_page(db: Session, producer: Producer) -> None:
     ).update({"lead_time_hours": _hours_of(int(days))}, synchronize_session="fetch")
 
 
-def page_days_after(days: int | None, hours: int, enabled: bool) -> int | None:
-    """What a page that states `days` says once site orders ask for `hours`:
-    the whole days, rounded up; nothing under a day. 14 days beside the
-    one-week ceiling stay 14. MEH-4821: a page that stated nothing states it
-    too once orders are `enabled`: the orders page is then the one place to
-    set the notice."""
-    if days is None and not enabled:
-        return None
-    if days is not None and hours == _hours_of(days):
-        return days
+def whole_days(hours: int) -> int | None:
+    """A notice in whole days, rounded up; None under a day."""
     return -(-hours // _DAY_HOURS) if hours >= _DAY_HOURS else None
 
 
+def attach_site_order_days(db: Session, result: Any, producer_id: Any) -> None:
+    """MEH-4821: with site orders on, the notice is set on the orders page
+    only. A page that stated no days shows that notice, read each time and not
+    stored, so switching orders on is enough and switching them off undoes it."""
+    if result.order_lead_days is not None:
+        return
+    hours = (
+        db.query(ProducerOrderSettings.lead_time_hours)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+    result.order_lead_days = whole_days(int(hours or 0))
+
+
+def page_days_after(days: int | None, hours: int) -> int | None:
+    """What a page that states `days` says once site orders ask for `hours`:
+    the whole days, rounded up; nothing under a day, and nothing when it
+    stated nothing. 14 days beside the one-week ceiling stay 14."""
+    if days is None or hours == _hours_of(days):
+        return days
+    return whole_days(hours)
+
+
 def page_follows_order_settings(db: Session, row: ProducerOrderSettings) -> None:
-    """She changed the notice for site orders: the page states the new number.
-    Called before the flush, like the one above: a save that left the notice
-    alone leaves the page alone."""
+    """She changed the notice for site orders: a page that states days states
+    the new number. Called before the flush, like the one above: a save that
+    left the notice alone leaves the page alone."""
     if not inspect(row).attrs.lead_time_hours.history.has_changes():
         return
     producer = db.get(Producer, row.producer_id)
     if producer is not None:
-        _page_takes(producer, int(row.lead_time_hours), bool(row.enabled))
+        _page_takes(producer, int(row.lead_time_hours))
 
 
-def _page_takes(producer: Producer, hours: int, enabled: bool) -> None:
-    days = page_days_after(producer.order_lead_days, hours, enabled)  # type: ignore[arg-type]
+def _page_takes(producer: Producer, hours: int) -> None:
+    days = page_days_after(producer.order_lead_days, hours)  # type: ignore[arg-type]
     producer.order_lead_days = days  # type: ignore[assignment]
 
 
@@ -151,6 +166,6 @@ def agree_after_merge(db: Session, producer: Producer) -> None:
         return
     hours, days = int(row.lead_time_hours), int(producer.order_lead_days)
     if row.enabled:
-        _page_takes(producer, hours, True)
-    elif page_days_after(days, hours, False) != days:
+        _page_takes(producer, hours)
+    elif page_days_after(days, hours) != days:
         row.lead_time_hours = _hours_of(days)  # type: ignore[assignment]

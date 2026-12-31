@@ -271,19 +271,12 @@ def _settings_action(changed: list[str], enabled: Any) -> str:
 
 
 def _add_consequences(
-    ctx: Any,
-    preview: dict[str, Any],
-    after: dict[str, Any],
-    *,
-    switches_on: bool,
-    enabled: bool,
+    ctx: Any, preview: dict[str, Any], after: dict[str, Any], *, switches_on: bool
 ) -> None:
     """What the change does beyond the settings themselves."""
     if "lead_time_hours" in after:
         stated = ctx.session.producer.order_lead_days
-        shown = product_lead_days.page_days_after(
-            stated, after["lead_time_hours"], enabled
-        )
+        shown = product_lead_days.page_days_after(stated, after["lead_time_hours"])
         if shown != stated:  # MEH-4145: she approves the page's change too
             preview["page_change"] = {
                 "order_days_ahead": {"before": stated, "after": shown}
@@ -329,8 +322,7 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             ctx, tool, action, args, before, after, bound=_settings_view(stored)
         )
         switches_on = arguments.get("enabled") is True
-        enabled = bool(_merged(stored, arguments)["enabled"])
-        _add_consequences(ctx, preview, after, switches_on=switches_on, enabled=enabled)
+        _add_consequences(ctx, preview, after, switches_on=switches_on)
         return preview
     _lock_row(db, producer_id)
     stored = _stored_settings(db, producer_id)
