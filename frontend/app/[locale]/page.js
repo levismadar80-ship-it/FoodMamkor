@@ -173,7 +173,7 @@ async function fetchFirstPaint() {
   );
   // A page with a hole in it (the browser fills it) is built again in a minute;
   // cacheLife keeps the shortest clock. The holiday shelf shortens it itself.
-  const reads = [producers, categories, inSeason, friday, stats, seasonalRecipes, ...Object.values(whatsOn ?? {})];
+  const reads = [producers, categories, inSeason, friday, stats, seasonalRecipes, ratingEnabled, ...Object.values(whatsOn ?? {})];
   if (reads.includes(null) || (featured && !featured.products)) cacheLife(HOME_RETRY_LIFE);
   return {
     // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.

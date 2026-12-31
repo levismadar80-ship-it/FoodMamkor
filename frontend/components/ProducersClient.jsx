@@ -157,6 +157,8 @@ export default function ProducersClient({
   const queryString = searchParams.toString();
   const appliedQuery = useRef(queryString);
   const observedQuery = useRef(queryString);
+  // The address the filters on screen were read from; behind `queryString` for one draw after a move (MEH-4821).
+  const [readQuery, setReadQuery] = useState(queryString);
 
   // MEH-990: city chip is text-only like the rest of CHIPS_CONFIG (Emoji LOCK,
   // MEH-657) — dropped the 📍 icon string that ChipScrollRow rendered raw.
@@ -479,7 +481,7 @@ export default function ProducersClient({
   }, [fetchFiltered, syncUrl, setSearchQ, setSearchInput, setChips, setCityFilter, setDayFilters, setOrderDate, setCategoryFilter, setShownIntent]);
   useEffect(() => {
     if (observedQuery.current === queryString) return;
-    observedQuery.current = queryString; restoreFromUrl();
+    observedQuery.current = queryString; restoreFromUrl(); setReadQuery(queryString);
   }, [queryString, restoreFromUrl]);
   // MEH-4100: the first draw judges ?order_date= by the server's day, which a cached page can keep past
   // midnight. When the visitor's own day answers differently, the URL is read again, as on Back.
@@ -1027,7 +1029,8 @@ export default function ProducersClient({
     connectedOnServer: true,
   });
   useFiltersOnArrival("/producers", !listLoading, () => setSheetOpen(true));
-  useSortOnArrival("/producers", !listLoading, handleSortChange);
+  // Not before the new address is read: this page is kept hidden with its old filters, and a sort writes the address.
+  useSortOnArrival("/producers", !listLoading && readQuery === queryString, handleSortChange);
   const hydrated = useHydrated();
   // Drawn with the list, never after it. Their sort stands in the one «סינון» panel (Sapir 30/12).
   const { products, sortChoice: productSortChoice } = useSearchProductsByPrice(searchQ, chips);
@@ -1040,7 +1043,7 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
-  // MEH-4821: only beside the count (from lg): in the «סינון» sheet nothing moves under a tap.
+  // MEH-4821: the sort stands beside the count, only where there is an order to choose.
   const shownCount = hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal;
   const sortable = hasOrder(shownCount, [!showGrid, geoSortPending]);
   const renderSort = (testId) => (

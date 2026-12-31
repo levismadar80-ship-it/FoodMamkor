@@ -511,7 +511,6 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
         else showToast.info(msgs[fix.error] ?? t("map.client.sort.geo_unknown"));
         // Denial is the one failure with an alternative available right now,
         // so offer it — the same fallback handleGpsClick uses.
-        // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
           setGeoDenied(true);
           setLocationModalOpen(true);

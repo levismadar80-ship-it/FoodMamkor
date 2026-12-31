@@ -48,6 +48,7 @@ import { FEATURE_CLAIMS } from "./ledger-features";
 import { GUIDE_CLAIMS } from "./ledger-guides";
 import { JOIN_TYPES_CLAIMS } from "./ledger-join-types";
 import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
+import { LIST_PAGE_CLAIMS } from "./ledger-list-pages";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
@@ -1084,6 +1085,7 @@ export const SITE_CLAIMS = {
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
   ...BUSINESS_WORD_CLAIMS,
+  ...LIST_PAGE_CLAIMS,
   ...SIGN_IN_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,
   "join.compare.col_page": {
@@ -1354,11 +1356,11 @@ export const SITE_CLAIMS = {
       { says: "an owner with no number on file reads that it is missing", check: "vitest:__tests__/SellerDetails.test.jsx::no number yet (owner's preview): the same link, and «עוד לא הוזן» when open" },
     ],
   },
-  "season_page.intro": {
-    sha: "4baa942669f2",
+  "season_page.businesses_note": {
+    sha: "5ef471eb2882",
     claims: [
-      { says: "businesses whose produce is in season are listed", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
-      { says: "and businesses for the nearest holiday", check: "vitest:__tests__/SeasonHubPage.test.jsx::a business already above is not repeated, and the next one takes its place" },
+      { says: "some are marked by a person", check: "pytest:tests/test_meh1287_seasonal_module.py::test_a_future_mark_is_in_season" },
+      { says: "the rest by what their shop says it sells", check: "pytest:tests/test_meh4406_in_season_unified.py::test_strawberries_are_in_season_in_december" },
     ],
   },
   "season_page.holidays_heading": { sha: "733933e3a143", noClaim: "the heading over the list of holidays" },

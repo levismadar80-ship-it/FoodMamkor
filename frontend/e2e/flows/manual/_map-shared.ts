@@ -808,7 +808,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, in the bottom sheet's own line (Sapir 31/12)" },
-  "map-matching-list": { shell: "desktop", why: "the way back to the list; the phone has it as the two list pictures of list-view-switch" },
+  "map-matching-list": { shell: "desktop", why: "the way back to the list; the phone has it as the one button of list-view-switch" },
   "map-desktop-row": { shell: "desktop", why: "the one-row bar's container (categories); the phone's is map-service-row" },
   // mobile
   "map-service-row": { shell: "phone", why: "the phone's chip row container; desktop's is map-desktop-row" },

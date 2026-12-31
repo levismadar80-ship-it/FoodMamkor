@@ -139,6 +139,7 @@ export async function generateMetadata({ params }) {
 function holidayDateLine(key, day, today, locale, tP, name) {
   const eve = holidayEveDays(key);
   const shown = addDays(day, -eve);
+  if (eve > 0 && shown < today) return ""; // the holiday is here: its eve is past
   const date = formatDate(shown, locale, shown > addDays(today, 300) ? "longYear" : "long");
   return eve > 0 ? tP("eve_line", { name, date }) : date;
 }

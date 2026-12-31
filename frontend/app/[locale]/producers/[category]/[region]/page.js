@@ -172,7 +172,7 @@ export default async function RegionLandingPage({ params }) {
       />
 
       <LandingCityButton regionName={t(`region_names.${regionKey}`)} categoryId={category.id} withoutRegion={categoryPagePath(categorySlug)} />
-      <PageTitle kind="tool">{categoryName}<span className="sr-only"> {regionIn}</span></PageTitle>
+      <PageTitle kind="tool">{categoryName}<span className="sr-only">{heading.replace(categoryName, "")}</span></PageTitle>
       <BusinessListBar mapHref={`/map?category=${category.id}&region=${regionKey}`} noFloatingMap className="mt-3">
         <p className="text-base text-fg-muted max-md:text-sm" data-testid="region-count-line">
           {t("count_line_in", { count: total, region_in: regionIn })}

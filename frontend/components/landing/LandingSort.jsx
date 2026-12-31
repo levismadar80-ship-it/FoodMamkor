@@ -13,11 +13,11 @@ import DiscoverySort from "@/components/DiscoverySort";
 import { sortOnArrival } from "@/lib/mobile-discovery-toolbar";
 import { SORT_DEFAULT, SORT_DISTANCE } from "@/lib/producers-sort";
 
-/** @param {{ filterQuery: string, ratingEnabled?: boolean }} props */
-export default function LandingSort({ filterQuery, ratingEnabled }) {
+/** @param {{ filterQuery: string, ratingEnabled?: boolean, testId?: string }} props */
+export default function LandingSort({ filterQuery, ratingEnabled, testId = "landing-sort" }) {
   const router = useRouter();
   return (
-    <DiscoverySort testId="landing-sort" value={SORT_DEFAULT} distanceValue={SORT_DISTANCE} ratingEnabled={ratingEnabled}
+    <DiscoverySort testId={testId} value={SORT_DEFAULT} distanceValue={SORT_DISTANCE} ratingEnabled={ratingEnabled}
       onChange={(sort) => {
         sortOnArrival("/producers", sort);
         router.push(filterQuery ? `/producers?${filterQuery}` : "/producers");

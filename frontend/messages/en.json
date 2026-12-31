@@ -12629,7 +12629,6 @@
   "season_page": {
     "meta_title": "What's in season now: businesses, recipes and holidays",
     "meta_description": "Honey at the end of summer, new olive oil in winter, and what's ready for each holiday. Local businesses you buy from directly.",
-    "intro": "Seasonal produce from local businesses, and what to buy for the next holiday.",
     "businesses_heading": "What you can buy now",
     "businesses_note": "We picked some of these businesses ourselves. The others are listed by what their own shop says.",
     "businesses_empty": "No businesses have seasonal produce right now.",
@@ -13721,7 +13720,7 @@
     "meta_description": "{count, plural, one {One local {category} business in {region_in}. It has its own page with details and a way to get in touch, and you buy directly from it.} other {# local {category} businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.}}",
     "h1": "{category} in {region_in}",
     "count_line": "{count, plural, one {One local business} other {# local businesses}}",
-    "count_line_in": "{count, plural, one {# business {region_in}} other {# businesses {region_in}}}",
+    "count_line_in": "{count, plural, one {# business in {region_in}} other {# businesses in {region_in}}}",
     "breadcrumb_producers": "Businesses",
     "chips_same_category": "{category} in other regions",
     "chips_same_region": "More in {region_in}",

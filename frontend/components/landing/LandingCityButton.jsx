@@ -12,6 +12,7 @@
  *           city the site already lets you pick).
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import LocationModal from "@/components/LocationModalLazy";
 import { openFiltersOnArrival, useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -21,15 +22,17 @@ import { openFiltersOnArrival, useMobileDiscoveryToolbar } from "@/lib/mobile-di
   */
 export default function LandingCityButton({ regionName, categoryId, withoutRegion, filterQuery }) {
   const router = useRouter();
+  const t = useTranslations("producers");
   const [open, setOpen] = useState(false);
   const filters = () => {
     openFiltersOnArrival("/producers");
     router.push(filterQuery ? `/producers?${filterQuery}` : "/producers");
   };
-  useMobileDiscoveryToolbar({ route: usePathname(), locationLabel: regionName, onLocation: () => setOpen(true), onOpen: filterQuery !== undefined ? filters : undefined });
+  useMobileDiscoveryToolbar({ route: usePathname(), locationLabel: regionName, filterLabel: t("filters.filter_label"), onLocation: () => setOpen(true), onOpen: filterQuery !== undefined ? filters : undefined });
+  // "nearby": what the same button writes on /producers itself (handleCitySelected).
   /** @param {string} city */
   const pick = (city) => {
-    const query = new URLSearchParams({ city, ...(categoryId ? { category: String(categoryId) } : {}), ...Object.fromEntries(new URLSearchParams(filterQuery)) });
+    const query = new URLSearchParams({ city, city_intent: "nearby", ...(categoryId ? { category: String(categoryId) } : {}), ...Object.fromEntries(new URLSearchParams(filterQuery)) });
     router.push(`/producers?${query}`);
   };
   return (
