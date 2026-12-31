@@ -57,21 +57,17 @@ describe("DeliveryBlock with a short town list", () => {
     expect(screen.queryByTestId("delivery-checker-saved-city")).toBeNull();
   });
 
-  it("one town: «not in the list» opens the checker under the list, and closes it", () => {
+  it("one town: «not in the list» gives its place to the check, with focus in the field", () => {
     block([{ id: 1, city: "אופקים" }]);
-    const ask = screen.getByTestId("delivery-ask-toggle");
-    expect(ask).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(ask);
-    expect(ask).toHaveAttribute("aria-expanded", "true");
-    expect(within(screen.getByTestId("delivery-checker")).getByRole("combobox")).toBeInTheDocument();
-    fireEvent.click(ask);
-    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+    fireEvent.click(screen.getByTestId("delivery-ask"));
+    expect(within(screen.getByTestId("delivery-checker")).getByRole("combobox")).toHaveFocus();
+    expect(screen.queryByTestId("delivery-ask")).toBeNull();
   });
 
   it("seven towns: the checker as before, no «not in the list» link", () => {
     block(towns(CHECKER_FROM_TOWNS));
     expect(screen.getByTestId("delivery-checker")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toBeInTheDocument();
-    expect(screen.queryByTestId("delivery-ask-toggle")).toBeNull();
+    expect(screen.queryByTestId("delivery-ask")).toBeNull();
   });
 });

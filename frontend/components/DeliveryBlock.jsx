@@ -1,7 +1,8 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Truck, Phone, Clock } from "@phosphor-icons/react";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
@@ -25,6 +26,7 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
+import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
 import { foldLimit } from "@/lib/fold-limit"; // MEH-4467: a fold never hides one row
 import FactLine from "@/components/ui/FactLine";
@@ -558,6 +560,13 @@ export default function DeliveryBlock({
   // drawer). Not a search box: every town is one tap away (MEH-1435).
   const [listOpen, setListOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false); // gate 4: a short list opens the checker on demand
+  const askRef = useRef(null);
+  // The pressed line is gone once the check opens, so focus moves to its field,
+  // inside the press itself: iOS opens the keyboard only then.
+  const openAsk = () => {
+    flushSync(() => setAskOpen(true));
+    askRef.current?.querySelector("input")?.focus();
+  };
   const hasAreas = areas.length > 0;
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
@@ -908,18 +917,25 @@ export default function DeliveryBlock({
       )}
       {/* Gate 4 (31/12): a short town list has no checker on show. A visitor
           whose town is missing opens it here, and its «no» answer brings the
-          waitlist and «לבקש משלוח» (MEH-2618, MEH-1675), as on a long list. */}
-      {askable && (
-        <ShowMore
-          size="inline"
-          className="mb-2"
-          onClick={() => setAskOpen((v) => !v)}
-          expanded={askOpen}
-          data-testid="delivery-ask-toggle"
-          label={t("not_in_list")}
-        />
+          waitlist and «לבקש משלוח» (MEH-2618, MEH-1675), as on a long list.
+          An underlined line with no caret, and it gives its place to the check:
+          a caret above the pill's arrow looked untidy (Sapir 31/12). */}
+      {askable && !askOpen && (
+        <div className="mb-2">
+          <Pressable
+            onClick={openAsk}
+            data-testid="delivery-ask"
+            className="inline-flex min-h-touch items-center rounded text-start text-sm text-fg-muted underline underline-offset-4 hover:text-primary transition focus-ring"
+          >
+            {t("not_in_list")}
+          </Pressable>
+        </div>
       )}
-      {askable && askOpen && <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />}
+      {askable && askOpen && (
+        <div ref={askRef}>
+          <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />
+        </div>
+      )}
       {/* The WhatsApp updates pill sits under the list, as under the nationwide
           badge (MEH-2626); once the checker is open its «yes» carries it. */}
       {!nationwide && hasAreas && !checkerShown && !askOpen && whatsappUpdatesHref(producer) && (
