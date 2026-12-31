@@ -88,6 +88,7 @@ LISTING_ARGS: dict[str, dict[str, tuple[str, ...]]] = {
         "bag_type": ("bag_type",),
         "sort": ("sort",),
         "search": ("query",),
+        "business": ("business",),
     },
 }
 

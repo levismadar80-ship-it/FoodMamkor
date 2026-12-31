@@ -92,6 +92,9 @@ KEPT = dict.fromkeys(
     "bookkeeping records, seven years (docs/data/retention.tsv; privacy page, «retention.billing»)",
 ) | {
     "category_requests": "which categories were asked for (docs/data/retention.tsv)",
+    "contact_messages": "what another person wrote to us about the business: it loses "
+    "the link and goes a year after it was sent (docs/data/retention.tsv; privacy "
+    "page, «retention.body»; revision e4a7c1d9b526). Her own go by her address",
     "email_events": "a delivery event with no address (docs/data/retention.tsv)",
     "email_outbox": "see KEPT_CONTACT",
     "holiday_campaigns": "the site's own mailings (docs/data/retention.tsv)",
