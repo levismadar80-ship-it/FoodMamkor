@@ -72,6 +72,15 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
   });
 
+  it.each([
+    ["no minimum", null, null],
+    ["at the minimum", 5600, null],
+    ["8 ₪ short", 6400, he.producer.detail.order_cart.min_short.replace("{sum}", "8 ₪")],
+  ])("MEH-4467: says how much is missing to the minimum before an hour is picked: %s", (_, min_order_agorot, words) => {
+    renderSheet({ menu: { ...MENU, min_order_agorot } });
+    expect(screen.queryByTestId("cart-min-short")?.textContent.replaceAll("\u00a0", " ") ?? null).toBe(words);
+  });
+
   it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
     renderSheet();
     const line = screen.getByTestId("order-sheet-allergy");

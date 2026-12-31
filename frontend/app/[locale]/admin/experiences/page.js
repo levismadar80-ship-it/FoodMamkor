@@ -246,6 +246,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
   const tHost = useTranslations("dashboard.producer.manage_experiences");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tSection = useTranslations("rescue.section");
+  const tProducts = useTranslations("settings.products.form");
   const modBadge =
     ex.moderation_status === "FLAGGED"
       ? "bg-warning-100 text-warning-800"
@@ -343,6 +345,14 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                     ? t("experiences.free")
                     : t("experiences.price_per_person", { price: ex.price_per_person })}
                 </p>
+              )}
+              {ex.included && (
+                <p className="whitespace-pre-line">
+                  <span className="font-medium">{t("experiences.included_label")}</span> {ex.included}
+                </p>
+              )}
+              {ex.allergens?.length > 0 && (
+                <p>{tSection("allergens_declared", { list: ex.allergens.map((/** @type {string} */ code) => tProducts(`allergen_${code}`)).join(", ") })}</p>
               )}
               {ex.requirements && (
                 <p>

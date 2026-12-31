@@ -78,6 +78,7 @@ export default function CitiesAutocomplete({
   value = [],
   onChange,
   showRegionChips = false,
+  pasteHint = true, // false in a list of these fields, from the second one on
 }) {
   const t = useTranslations("search.cities_autocomplete");
   const tError = useTranslations("error");
@@ -397,7 +398,7 @@ export default function CitiesAutocomplete({
       )}
 
       {/* MEH-3867: how to paste a list, and what the last paste did. */}
-      {showRegionChips && !pasteResult && (
+      {showRegionChips && pasteHint && !pasteResult && (
         <p className="mt-1 text-xs text-fg-muted">{t("paste_hint")}</p>
       )}
       {pasteResult && (

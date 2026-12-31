@@ -17,6 +17,7 @@ import PasskeyLoginButton from "@/components/PasskeyLoginButton"; // MEH-4467
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
+import { carryEmail } from "@/lib/carried-email";
 import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
@@ -30,6 +31,9 @@ import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 import MarkedText from "@/components/ui/MarkedText";
+
+/** What the browser shows in the field, an autofill React has not seen included. @param {string} id */
+const fieldValue = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value ?? "";
 
 /**
  * Module:   LoginClient
@@ -438,6 +442,7 @@ function LoginPageBody() {
                   hand-off spec (30-login-journey-c), per docs/E2E-LOCATORS.md. */}
               <Link
                 href="/forgot-password"
+                onClick={() => carryEmail(email || fieldValue("login-email"))}
                 data-testid="login-forgot-link"
                 className="tap-area text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
               >

@@ -13,11 +13,12 @@ from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from app.allergens import normalize_allergens
-from app.limits import MAX_TAG_LIST
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
     BUSINESS_NAME_MAX,
+    SanitizedBusinessNameField,
     SanitizedLabelField,
     SanitizedTitleField,
     _LETTER_REGEX,
@@ -385,6 +386,13 @@ class GroupBuyCommitRequest(BaseModel):
     # MEH-1626's intent (no silently broken WhatsApp link) is served better by
     # not collecting the number than by validating one nobody dials. Amendment
     # 13 also bars collecting a field that serves no purpose.
+    # MEH-4467: an allergy, an hour she cannot come. Only the business reads it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
 
 class GroupBuyQuantityUpdate(BaseModel):
@@ -502,16 +510,12 @@ class CategoryRequestUpdate(BaseModel):
 
 class ProducerNameChangeRequestCreate(BaseModel):
     # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
-    # the producers table would reject on approval.
-    requested_name: str = Field(..., min_length=2, max_length=BUSINESS_NAME_MAX)
+    # the producers table would reject on approval. The same cleaning too: since
+    # 30/12/2026 the name can go live with no person reading it first.
+    requested_name: SanitizedBusinessNameField = Field(
+        ..., min_length=2, max_length=BUSINESS_NAME_MAX
+    )
     reason: str | None = Field(None, max_length=500)
-
-    @field_validator("requested_name")
-    @classmethod
-    def _validate_letters(cls, v: str) -> str:
-        # MEH-555: punctuation-only names ("???") reach an admin queue and a
-        # public surface. Same guard the sibling free-text fields carry.
-        return _min_letters_validator(v)
 
     @field_validator("reason")
     @classmethod
@@ -534,8 +538,19 @@ class ProducerNameChangeRequestOwnerOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class NameTakenByOut(BaseModel):
+    """A business whose name is the requested one, or close to it."""
+
+    id: UUID
+    name: str
+    status: str
+    same: bool  # True: the same name, False: a similar one
+
+
 class ProducerNameChangeRequestOut(ProducerNameChangeRequestOwnerOut):
     admin_notes: str | None = None
+    # Of a waiting request only, the same name first.
+    taken_by: list[NameTakenByOut] = Field(default_factory=list)
 
 
 class ProducerNameChangeRequestUpdate(BaseModel):

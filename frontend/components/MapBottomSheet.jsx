@@ -383,14 +383,10 @@ export default function MapBottomSheet({
             <p className="text-sm font-medium text-text" data-testid="sheet-filtered-zero">
               {t("count_filtered_zero")}
             </p>
-            <Pressable
-              type="button"
-              onClick={onResetFilters}
-              data-testid="sheet-reset-filters"
-              className="inline-flex items-center min-h-touch -my-2.5 shrink-0 text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-            >
-              {t("reset_filters")}
-            </Pressable>
+            {/* Filled, as the way out on the other empty screens; raised a little, off the bottom bar. */}
+            <Button type="button" size="sm" onClick={onResetFilters} data-testid="sheet-reset-filters" className="-mt-4 -mb-1 shrink-0">
+              {tRoot("producers.title.all")}
+            </Button>
           </div>
         ) : (
           <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
@@ -429,6 +425,9 @@ export default function MapBottomSheet({
         }}
         // MEH-4467: scroll-p*: the picked row stops with its whole frame in sight,
         // not flush with the edge, where its border was cut; pb-4: the last row too.
+        // An empty list has nothing to focus, and a scroll area a keyboard
+        // cannot reach is an axe failure (scrollable-region-focusable).
+        tabIndex={!loading && count === 0 ? 0 : undefined}
         className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1 pb-4 scroll-pt-2 scroll-pb-4"
       >
         {/* MEH-2639: the near-me notice. Above the list, inside the scroller,

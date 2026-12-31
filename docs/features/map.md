@@ -11,6 +11,7 @@
 **קבצים מרכזיים**
 * `frontend/app/[locale]/map/MapClient.jsx` — **רכיב מרכזי** (`.claude/central-components.json`). עריכה שלו מחייבת את הפרוטוקול ב-`docs/CENTRAL_COMPONENTS.md`.
 * `frontend/app/[locale]/map/components/MapPane.jsx` — הלוח, הפקדים, המקרא.
+* אזור בקישור (MEH-4467): `?region=<key>` מ-`frontend/lib/region-pages.js` מסנן את הרשימה והסיכות לפי יישובי האזור (`cities=` ב-`GET /producers`), ומוצג כתווית שאפשר להסיר. מגיעים אליו מהכפתור «מפה» בעמודי האזור. עיר מחליפה אזור; ברשימה `/producers` אין סינון אזור, ולכן הקישור מהמפה אליה לא נושא אותו. `frontend/lib/filter-url.js`; שומר: `frontend/__tests__/DiscoveryScopeParity.test.jsx`.
 * סיכה «משוערת» (בית) מגיעה מה-API מעוגלת לכקילומטר, ו«קרוב אליי» נמדד אל הנקודה המעוגלת ולא אל הדלת (`backend/app/services/producer_queries.py`, MEH-4423).
 * `frontend/lib/category-registry.js` · `frontend/lib/category-taxonomy.js` — צבע הסיכה לפי אחת מ-6 הקבוצות והאייקון לפי הקטגוריה עצמה; המקרא מציג את 6 הקבוצות בשפת הקוראת ומסנן קבוצה שלמה (MEH-3076). הצ'יפים, הסיכות והאריחים בדף הבית מתאימים קטגוריה לפי ה-`slug` בלבד, לא לפי השם בעברית (MEH-4467).
 * `frontend/app/[locale]/map/components/MobileSheetSelectedCard.jsx` — כרטיס העסק הנבחר בנייד, כולל סגירה ב-Escape.

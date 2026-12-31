@@ -458,6 +458,8 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "is_vegetarian",
         "allergens",
         "no_allergens",
+        "contains_alcohol",
+        "alcohol_strong",
         "may_contain",
         "gluten_detail",
         "nuts_detail",

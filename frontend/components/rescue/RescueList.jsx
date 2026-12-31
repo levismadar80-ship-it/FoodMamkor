@@ -137,6 +137,13 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     load(next, { lat: latRef.current, lng: lngRef.current }, true);
   };
 
+  // «כל הסלים» from an empty screen: the search, the filters and the town go.
+  const showAll = () => {
+    setFilters(new Set());
+    if (committedCity) commitCity("");
+    else setSearchQuery("");
+  };
+
   const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
   const { withFilters, counts, shown, sortable, hasDistance, order, today, tomorrow } = arrangeBags({ offers, limit, filters, sort, dayOf, now, searchRows });
   const rowTag = heading ? "h3" : "h2";
@@ -310,7 +317,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* A choice can match nothing once the data moves under it (midnight
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
-        <NoMatch searchQuery={searchQuery} onClearSearch={() => setSearchQuery("")} onClearFilters={() => setFilters(new Set())} />
+        <NoMatch searchQuery={searchQuery} onShowAll={showAll} />
       )}
 
       {shown && shown.length > 0 && (
@@ -361,16 +368,16 @@ function LoadingRows({ label, roomy }) {
 
 /**
  * Nothing left after a search or a filter: say so, with the way back.
- * @param {{ searchQuery: string, onClearSearch: () => void, onClearFilters: () => void }} props
+ * @param {{ searchQuery: string, onShowAll: () => void }} props
  */
-function NoMatch({ searchQuery, onClearSearch, onClearFilters }) {
+function NoMatch({ searchQuery, onShowAll }) {
   const t = useTranslations("rescue");
-  const tSheet = useTranslations("filters.sheet");
-  if (searchQuery) return <OfferSearchNoMatch query={searchQuery} onClear={onClearSearch} testId="rescue-list-no-match" />;
+  const tSearch = useTranslations("search.offer_scope");
+  if (searchQuery) return <OfferSearchNoMatch query={searchQuery} kind="bags" onShowAll={onShowAll} testId="rescue-list-no-match" />;
   return (
     <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
       <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
-      <Button variant="outlined" size="sm" onClick={onClearFilters}>{tSheet("clear")}</Button>
+      <Button variant="outlined" size="sm" onClick={onShowAll}>{tSearch("all_bags")}</Button>
     </div>
   );
 }

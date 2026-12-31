@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from "next-intl";
 import LeadMark from "@/components/public/LeadMark";
 import ProductListRow from "./ProductListRow";
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
 import { isPriceLabel, priceLabelText } from "@/lib/utils";
@@ -401,6 +402,7 @@ export default function ProducerSections({
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
+          <AlcoholWarning products={producer.products ?? []} className="mb-4" />
 
           {/* A leading product named in free text, or the business's «from» price:
               no product stands behind it, so nothing opens and nothing is

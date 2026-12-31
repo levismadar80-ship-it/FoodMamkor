@@ -3,7 +3,8 @@ Module:   admin_digest
 Purpose:  One morning email to the admin instead of one email per event.
           A notice that does not need her action now is written here with
           `defer`; at 08:00 Israel `send_morning_digest` sends everything
-          collected, with the businesses waiting 2+ business days, the
+          collected, with the businesses waiting 2+ business days, how many
+          wait in each other queue (admin_waiting), the
           ready pages nobody took for 30 days (draft_reminder) and the
           licences and certificates whose date has passed
           (lapsed_documents), as one email. Nothing collected → no email.
@@ -30,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
+from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -101,6 +103,69 @@ def defer_in(db: Session, section: str, line: str) -> None:
     )
 
 
+def defer_count_in(db: Session, section: str, count: int, line: str) -> None:
+    """`defer_in` for a line that counts: `line` holds "{n}" once. News of the
+    same kind that still waits is added to, so 2 and then 3 say 5; two equal
+    counts would otherwise read as one piece of news and be dropped."""
+    before, after = (" ".join(part.split()) for part in line.split("{n}"))
+    waiting = (
+        db.query(EmailOutbox)
+        .filter(
+            EmailOutbox.kind == DIGEST_KIND,
+            EmailOutbox.outcome == "pending",
+            EmailOutbox.subject == section,
+            EmailOutbox.body.startswith(before, autoescape=True),
+            EmailOutbox.body.endswith(after, autoescape=True),
+        )
+        .with_for_update()
+        .all()
+    )
+    for row in waiting:
+        said = str(row.body)[len(before) : -len(after)].strip()
+        if said.isdigit():
+            row.body = f"{before} {int(said) + count} {after}"  # type: ignore[assignment]
+            return
+    defer_in(db, section, f"{before} {count} {after}")
+
+
+# MEH-4467: one optional question at the end of a step; every answer is read here.
+STEP_ANSWERS = {
+    "account_deleted": "מחיקת חשבון, למה עזבו",
+    "shop_opened": "פתיחת חנות, מה היה קשה או לא ברור",
+}
+
+
+def _shop_answer_start(place: str, shop: str) -> str:
+    return " ".join(f"{STEP_ANSWERS[place]} ({unlinked(shop)}):".split())
+
+
+def defer_shop_answer(db: Session, place: str, answer: str, shop: str) -> None:
+    """An owner's answer, with her shop's name, in the caller's transaction.
+    No web address in it becomes a link in the email (MEH-4900)."""
+    if answer:  # nothing but spaces or tags is no answer
+        defer_in(db, CHECK, f"{_shop_answer_start(place, shop)} {unlinked(answer)}")
+
+
+def forget_shop_answers(db: Session, shop: str) -> None:
+    """The shop is being deleted: an answer the morning email has not taken yet
+    goes with it, in the caller's transaction."""
+    db.query(EmailOutbox).filter(
+        EmailOutbox.kind == DIGEST_KIND,
+        EmailOutbox.outcome == "pending",
+        EmailOutbox.body.startswith(
+            _shop_answer_start("shop_opened", shop), autoescape=True
+        ),
+    ).delete(synchronize_session=False)
+
+
+def defer_reason_for_leaving(answer: str | None) -> None:
+    """After the account is gone, in a session of its own (`defer` never
+    raises), so a lost answer cannot make a finished deletion look failed.
+    DO NOT add who left: the form promises the answer comes without a name."""
+    if answer:
+        defer(CHECK, f"{STEP_ANSWERS['account_deleted']}: {unlinked(answer)}")
+
+
 def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
     from app.services.admin_pending_reminder import find_overdue
 
@@ -111,12 +176,22 @@ def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
 
     # Name and city are typed by the owner: flattened so neither can add a
     # line (a fake link) to the email.
-    names = "; ".join(
-        f"{_sanitize_wa_param(w.name)} "
-        f"({_sanitize_wa_param(w.city or '') or 'לא צוין'}), {w.days} ימי עסקים"
-        for w in overdue
-    )
-    return [f"בתי עסק שמחכים לאישור יותר מיומיים: {names}"]
+    # MEH-4467: two lines, by whose turn it is (approved by Sapir 30/12/2026).
+    titles = {
+        False: "בתי עסק שמחכים לאישור יותר מיומיים",
+        True: "בתי עסק שביקשנו מהם תיקונים ועוד לא חזרו",
+    }
+    lines = []
+    for owners_turn, title in titles.items():
+        names = "; ".join(
+            f"{_sanitize_wa_param(w.name)} "
+            f"({_sanitize_wa_param(w.city or '') or 'לא צוין'}), {w.days} ימי עסקים"
+            for w in overdue
+            if w.owners_turn == owners_turn
+        )
+        if names:
+            lines.append(f"{title}: {names}")
+    return lines
 
 
 def build_email(sections: dict[str, list[str]]) -> tuple[str, str]:
@@ -165,6 +240,10 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     for row in rows:
         sections.setdefault(str(row.subject), []).append(str(row.body))
     sections[CHECK].extend(_overdue_lines(db, now))
+    # MEH-4467: what is still waiting in the other queues, every day until none.
+    from app.services.admin_waiting import waiting_lines
+
+    sections[APPROVE].extend(waiting_lines(db))
     # MEH-297: ready pages nobody took, 30 days after their preview link.
     from app.services.draft_reminder import reminder_lines
 

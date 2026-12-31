@@ -219,6 +219,43 @@ const noReadonlyOrDisabledInputs = {
   },
 };
 
+// Refs MEH-4467: the current business name stood in a bordered box above the
+// real field and read as a second field (Sapir 30/12/2026). A box drawn like a
+// field, holding one stored value (`{profile?.name}`) and nothing else. A chip
+// is a <span>, a message is `{error}` or `{t(…)}`: neither is a stored value.
+const VALUE_TAGS = new Set(["p", "div", "bdi", "output", "dd"]);
+const BOXED = [/(?:^|[\s"'`])border(?=[\s"'`]|$)/, /(?:^|[\s"'`])rounded-(?:sm|md)(?=[\s"'`]|$)/, /(?:^|[\s"'`])px-[234](?=[\s"'`]|$)/];
+const onlyChild = (el) => {
+  const kids = el.children.filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+  if (kids.length !== 1) return null;
+  return kids[0].type === "JSXElement" ? onlyChild(kids[0]) : kids[0];
+};
+const isStoredValue = (child) => {
+  if (child?.type !== "JSXExpressionContainer") return false;
+  const e = child.expression.type === "ChainExpression" ? child.expression.expression : child.expression;
+  return e.type === "MemberExpression";
+};
+const noValueInFieldBox = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A stored value in a box that looks like a field" },
+    schema: [],
+    messages: {
+      box: "A value in a bordered box reads as a field that can be typed in. Show it as plain text, with «שינוי» on its line when it can be changed (docs/DESIGN.md, «A value changed elsewhere»).",
+    },
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const cls = VALUE_TAGS.has(tagName(node.openingElement)) && attr(node.openingElement, "className");
+        if (!cls || !isStoredValue(onlyChild(node))) return;
+        const text = context.sourceCode.getText(cls.value);
+        if (BOXED.every((re) => re.test(text))) context.report({ node, messageId: "box" });
+      },
+    };
+  },
+};
+
 const HEADINGS = new Set(["h1", "h2", "h3"]);
 
 // MEH-3955: a native time field shows AM/PM on a phone set to English, and no
@@ -499,6 +536,7 @@ const plugin = {
     "no-html-table": elementRule("A hand-written <table>", "ui/DataTable: pass the column names and a <tbody>", (n) => tagName(n) === "table"),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
+    "no-value-in-field-box": noValueInFieldBox,
     "no-raw-color-style": noRawColorStyle,
     "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,

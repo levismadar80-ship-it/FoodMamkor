@@ -273,6 +273,8 @@ def _workshop(w: "World") -> dict[str, Any]:
         "price_per_person": 120,
         "price_on_request": False,
         "requirements": "נעליים סגורות",
+        "included": "כל חומרי הגלם",
+        "allergens": ["gluten", "eggs"],
         "is_recurring": True,
         "by_arrangement": False,
         "recurring_schedule": "כל יום שלישי",

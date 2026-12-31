@@ -37,6 +37,7 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
+from app.models.pending_email import PendingEmail
 from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
 from app.models.utc_datetime import false_flag
 from app.services.category_slug import _column_default as _category_slug_default
@@ -811,6 +812,9 @@ class Producer(ProducerNotificationColumns, Base):
     # exposure via ProducerAdminOut. Paired migration: a1b2c3d4e5f6.
     requested_changes = Column(Text, nullable=True)
     changes_requested_at = Column(DateTime(timezone=True), nullable=True)
+    # MEH-4467: she said «done» / was reminded; an older stamp is of an older request
+    changes_done_at = Column(DateTime(timezone=True), nullable=True)
+    changes_reminder_sent_at = Column(DateTime(timezone=True), nullable=True)
     # MEH-539: timestamps for the 4 onboarding follow-up emails (Day 2 / 5 /
     # 10 / 30). NULL = not yet sent — non-null is the durable "delivered to
     # Resend" record. Scheduler (APScheduler, daily) reads created_at +
@@ -1100,7 +1104,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(SiteLanguage, UpdatedAt, Base):
+class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

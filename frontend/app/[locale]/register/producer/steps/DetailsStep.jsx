@@ -24,7 +24,6 @@ import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import RequiredNote from "@/components/ui/RequiredNote";
 import MarkedText from "@/components/ui/MarkedText";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
@@ -68,7 +67,6 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
 
-            <RequiredNote />
             <Input
               id="producer-business-name"
               label={t(words.name)}

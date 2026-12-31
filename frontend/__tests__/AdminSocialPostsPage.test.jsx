@@ -12,6 +12,10 @@
  * row reads «אושר. יעלה לבד בשעה שלו.»; already approved → the line, no button;
  * approved while the publisher is off → «...כבוי...», never «יעלה»;
  * a refused approve says why and keeps the button.
+ * Story (MEH-4467): drawn → shown and sent with the approval; the photo failed →
+ * says only the post goes up, with a retry; no handle → «בלי סטורי», nothing
+ * drawn; approved → the saved picture, or «אושר בלי סטורי»; «עיצוב אחר» → the
+ * next design; two days in a row → two designs.
  * Plus: «לא לפרסם» posts {status: skipped}; a 409 shows the server's reason
  * and drops the row; a failed load shows an error, not «no posts»; a deleted business reads «בית עסק שנמחק». Real he.json.
  */
@@ -22,15 +26,18 @@ import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/social-posts/page";
 
 const apiMock = vi.hoisted(() => ({ lists: {}, get: vi.fn(), post: vi.fn() }));
+const drawMock = vi.hoisted(() => vi.fn());
+vi.mock("@/components/admin/tagged-story-draw", () => ({ drawTaggedStory: drawMock }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@/lib/api", () => ({
+  UPLOAD_TIMEOUT_MS: 120000,
   default: {
     get: (url, opts) => {
       apiMock.get(url, opts);
       if (apiMock.failLoad) return Promise.reject(new Error("down"));
       return Promise.resolve({ data: apiMock.lists[opts?.params?.view] || [] });
     },
-    post: (url, body) => apiMock.post(url, body),
+    post: (...args) => apiMock.post(...args),
   },
 }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
@@ -41,6 +48,8 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
+
+const STORY = "data:image/jpeg;base64,U1RPUlk=";
 
 const post = (over = {}) => ({
   id: "p1",
@@ -54,6 +63,8 @@ const post = (over = {}) => ({
   producer_name: "משק הגליל",
   producer_slug: "galil",
   producer_status: "approved",
+  producer_city: "כרמיאל",
+  producer_categories: ["ירקות"],
   ...over,
 });
 
@@ -70,6 +81,94 @@ beforeEach(() => {
   toastMock.error.mockClear();
   apiMock.lists = {};
   apiMock.failLoad = false;
+  drawMock.mockReset().mockResolvedValue(true);
+  HTMLCanvasElement.prototype.toDataURL = () => STORY;
+});
+
+/** Approve waits for the story to be drawn. */
+const clickApprove = async (row) => {
+  const button = within(row).getByRole("button", { name: he.admin.social_posts.actions.approve });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+};
+
+describe("the story of a post", () => {
+  const s = he.admin.social_posts.story;
+  const openRow = async (over) => {
+    apiMock.lists.open = [post(over)];
+    renderPage();
+    return screen.findByTestId("social-post-row");
+  };
+
+  it("is drawn from the row, with the handle to tag, and shown before the approval", async () => {
+    const row = await openRow();
+    expect(await within(row).findByRole("img", { name: "הסטורי על משק הגליל" })).toHaveAttribute("src", STORY);
+    expect(drawMock.mock.calls[0][1]).toEqual({
+      photoUrl: post().image_url,
+      name: "משק הגליל",
+      city: "כרמיאל",
+      categories: ["ירקות"],
+      handle: "galil.farm",
+      kicker: he.story.canvas.kicker,
+    });
+  });
+
+  it("«עיצוב אחר» draws the next design, and posts a day apart start with different ones", async () => {
+    const row = await openRow();
+    await within(row).findByTestId("post-story-image");
+    const first = drawMock.mock.calls[0][2];
+    fireEvent.click(within(row).getByRole("button", { name: s.other_design }));
+    await waitFor(() => expect(drawMock).toHaveBeenCalledTimes(2));
+    expect(drawMock.mock.calls[1][2]).toBe(first + 1);
+
+    drawMock.mockClear();
+    apiMock.lists.done = [post({ id: "p2", scheduled_for: "2026-12-12T10:00:00+00:00" })];
+    fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
+    await waitFor(() => expect(drawMock).toHaveBeenCalled());
+    expect(drawMock.mock.calls[0][2]).toBe(first + 1);
+  });
+
+  it("a drawing that failed says only the post goes up, and can be tried again", async () => {
+    drawMock.mockResolvedValue(false);
+    const row = await openRow();
+    expect(await within(row).findByRole("alert")).toHaveTextContent(s.failed);
+    apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00", publisher_on: true }) });
+    drawMock.mockResolvedValue(true);
+    fireEvent.click(within(row).getByTestId("post-story-error-retry"));
+    expect(await within(row).findByTestId("post-story-image")).toBeTruthy();
+  });
+
+  it("approving after a failed drawing sends no picture, and the row says so", async () => {
+    drawMock.mockRejectedValue(new Error("no canvas"));
+    const row = await openRow();
+    await within(row).findByRole("alert");
+    apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00", publisher_on: true }) });
+    await clickApprove(row);
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: null }, { timeout: 120000 });
+    expect(await within(row).findByText(s.approved_without)).toBeTruthy();
+  });
+
+  it("no handle → no story, and nothing is drawn", async () => {
+    const row = await openRow({ collaborator: null });
+    expect(within(row).getByText(s.none)).toBeTruthy();
+    expect(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve })).toBeEnabled();
+    expect(drawMock).not.toHaveBeenCalled();
+  });
+
+  it("approved → the saved picture, not a new drawing", async () => {
+    const url = "https://res.cloudinary.com/x/image/upload/v1/mehamakor/social-stories/s1.jpg";
+    const row = await openRow({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: true, story_image_url: url });
+    expect(within(row).getByRole("link", { name: "הסטורי על משק הגליל" })).toHaveAttribute("href", url);
+    expect(within(row).queryByRole("button", { name: s.other_design })).toBeNull();
+    expect(drawMock).not.toHaveBeenCalled();
+  });
+
+  it("history says when the story went up too", async () => {
+    apiMock.lists.done = [post({ status: "published", story_published_at: "2026-12-11T10:01:00+00:00" })];
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: he.admin.social_posts.tabs.done }));
+    expect(await screen.findByText(s.published)).toBeTruthy();
+  });
 });
 
 describe("admin social posts", () => {
@@ -184,9 +283,9 @@ describe("admin social posts", () => {
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     expect(within(row).queryByTestId("social-post-approved")).toBeNull();
-    fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));
+    await clickApprove(row);
     expect(await within(row).findByText(he.admin.social_posts.approved)).toBeTruthy();
-    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", undefined);
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: STORY }, { timeout: 120000 });
     expect(within(row).queryByRole("button", { name: he.admin.social_posts.actions.approve })).toBeNull();
   });
 
@@ -211,7 +310,7 @@ describe("admin social posts", () => {
     apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור. רעננו את הרשימה" } } });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
-    fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));
+    await clickApprove(row);
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve })).toBeTruthy();
   });

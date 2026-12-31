@@ -119,6 +119,21 @@ describe("MEH-3180 — the server takes no sign-up now", () => {
   });
 });
 
+describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
+  it.each([["  אלרגיה לאגוזים ", "אלרגיה לאגוזים"], ["   ", undefined]])("«%s» is sent as %s", async (typed, sent) => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(new RegExp(S.name)), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.phone)), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
+    fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].note).toBe(sent);
+  });
+});
+
 describe("MEH-3315 — «כמה אנשים»", () => {
   it("the form offers 1–10, defaults to 1, and posts the chosen party", async () => {
     api.post.mockResolvedValue({ data: { status: "registered" } });
@@ -296,7 +311,7 @@ describe("RegistrationCta — the on-site form", () => {
 
   it("opens with the approved fields and privacy line, focus on the name", () => {
     openForm();
-    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getByText(S[k], { exact: false })).toBeInTheDocument();
+    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getAllByText(S[k], { exact: false })[0]).toBeInTheDocument();
     expect(document.activeElement.id).toBe("signup-name");
   });
 
@@ -344,7 +359,7 @@ describe("RegistrationCta — the on-site form", () => {
     // user-facing text needs Sapir's approval, and this change deliberately
     // introduced none.
     expect(S.privacy).toBe(
-      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד.",
+      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
     );
   });
 

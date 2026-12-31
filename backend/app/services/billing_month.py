@@ -60,7 +60,7 @@ from app.services.billing_refund import left_after_refund
 from app.services.billing_statement import Account, Booking, Statement, Subscription
 from app.services.billing_summary import Month
 from app.services.email import send_email_result
-from app.services.freshness_month_numbers import HEBREW_MONTHS
+from app.services.email_dates import HEBREW_MONTHS
 from app.services.hebrew_calendar import is_rest_day
 from app.services.job_heartbeat import (
     BILLING_MONTH_CRON,

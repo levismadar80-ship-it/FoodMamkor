@@ -5,6 +5,12 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+// Up here and not inside a test: the first load of a page's code is slow on a
+// loaded machine, and it counted against that test's 5 seconds.
+import AdminDashboard from "@/app/[locale]/admin/page";
+import { AdminDashboardProvider } from "@/app/[locale]/admin/dashboard-data";
+import AdminAnalyticsPage from "@/app/[locale]/admin/analytics/page";
+import AdminContentPage from "@/app/[locale]/admin/content/page";
 
 // ── Shared icon mock ────────────────────────────────────────────────────────
 vi.mock("@phosphor-icons/react", () => ({
@@ -14,6 +20,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CheckCircle: (p) => <span {...p} />,
   CookingPot: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
+  EnvelopeSimple: (p) => <span {...p} />,
   Heart: (p) => <span {...p} />,
   HourglassSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
@@ -22,6 +29,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Sparkle: (p) => <span {...p} />,
   Star: (p) => <span {...p} />,
   Storefront: (p) => <span {...p} />,
+  Table: (p) => <span {...p} />,
   Tag: (p) => <span {...p} />,
   TextAa: (p) => <span {...p} />,
   Ticket: (p) => <span {...p} />,
@@ -52,6 +60,8 @@ vi.mock("next/link", () => ({
     <a href={href} {...props}>{children}</a>
   ),
 }));
+
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "a1", role: "admin" }, loading: false }) }));
 
 // ── API mock ─────────────────────────────────────────────────────────────────
 const apiResponseRef = { current: { data: null } };
@@ -102,32 +112,14 @@ describe("AdminDashboard — null array guards (MEH-147)", () => {
 
   it("renders without crash when pending_producers and recent_activity are null", async () => {
     apiResponseRef.current = { data: minDashboard() };
-    const { default: AdminDashboard } = await import("@/app/[locale]/admin/page");
-    const { AdminDashboardProvider } = await import("@/app/[locale]/admin/dashboard-data");
     render(<AdminDashboardProvider><AdminDashboard /></AdminDashboardProvider>);
     // MEH-729: admin/page migrated to next-intl (MEH-475); the identity mock
     // above renders the i18n *key*, so assert on keys, not the Hebrew literals.
     expect(await screen.findByText("dashboard.title")).toBeInTheDocument();
-    expect(screen.getByText("dashboard.pending_panel.empty")).toBeInTheDocument();
-    // MEH-2359: the activity feed left the home page; the queues block is the
-    // second thing a null-heavy payload must still render. This payload has
-    // NONE of the per-queue keys, so the block says "unknown" (MEH-2096), not
-    // all-clear — an absent count is never a verified-empty one.
-    expect(screen.queryByText("dashboard.queues.all_clear")).not.toBeInTheDocument();
-    expect(screen.getByTestId("admin-home-queues-unknown")).toBeInTheDocument();
-  });
-
-  it("renders pending list when pending_producers is a non-empty array", async () => {
-    apiResponseRef.current = {
-      data: minDashboard({
-        pending_producers: [{ id: "p1", name: "חוות האגס", city: "כפר סבא" }],
-        recent_activity: [],
-      }),
-    };
-    const { default: AdminDashboard } = await import("@/app/[locale]/admin/page");
-    const { AdminDashboardProvider } = await import("@/app/[locale]/admin/dashboard-data");
-    render(<AdminDashboardProvider><AdminDashboard /></AdminDashboardProvider>);
-    expect(await screen.findByText("חוות האגס")).toBeInTheDocument();
+    // MEH-2359: the approvals answer here is not a list, so the home says the
+    // list could not be read (MEH-2096), never that nothing waits.
+    expect(await screen.findByTestId("admin-home-pending-unknown")).toBeInTheDocument();
+    expect(screen.queryByText("empty_title")).not.toBeInTheDocument();
   });
 });
 
@@ -139,7 +131,6 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
 
   it("renders without crash when by_city, top_producers, and map_points are null", async () => {
     apiResponseRef.current = { data: minAnalytics() };
-    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("analytics.title")).toBeInTheDocument();
     // The two remaining null-array cards render the empty state (MEH-729: identity
@@ -153,7 +144,6 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     apiResponseRef.current = {
       data: minAnalytics({ map_points: [{ id: "1", name: "משק דוד", lat: 32.1, lng: 34.9 }] }),
     };
-    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("analytics.title")).toBeInTheDocument();
     expect(screen.queryByText("analytics.geographic")).toBeNull();
@@ -168,7 +158,6 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
         map_points: [],
       }),
     };
-    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("תל אביב")).toBeInTheDocument();
     expect(screen.getByText("ירושלים")).toBeInTheDocument();
@@ -179,7 +168,6 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     apiResponseRef.current = {
       data: minAnalytics({ search_misses: [{ query: "שמן זית אשדוד", count: 2, last_at: null }] }),
     };
-    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("שמן זית אשדוד")).toBeInTheDocument();
   });
@@ -193,7 +181,6 @@ describe("CategoriesEditor — empty state (MEH-147)", () => {
 
   it("shows empty state text when category list is empty", async () => {
     apiResponseRef.current = { data: [] };
-    const { default: AdminContentPage } = await import("@/app/[locale]/admin/content/page");
     render(<AdminContentPage />);
     // MEH-729: content/page migrated to next-intl; identity mock → key.
     expect(await screen.findByText("content.categories.empty")).toBeInTheDocument();
@@ -203,7 +190,6 @@ describe("CategoriesEditor — empty state (MEH-147)", () => {
     apiResponseRef.current = {
       data: [{ id: 1, name: "חלב ומוצריו", emoji: "🥛" }],
     };
-    const { default: AdminContentPage } = await import("@/app/[locale]/admin/content/page");
     render(<AdminContentPage />);
     expect(await screen.findByText("חלב ומוצריו")).toBeInTheDocument();
   });

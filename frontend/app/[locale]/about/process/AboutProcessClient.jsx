@@ -22,6 +22,7 @@ import {
   Cursor,
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
@@ -355,7 +356,9 @@ export default function AboutProcessClient() {
           <div className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-primary/20 bg-primary/5 p-5">
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
             <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
-              {t("matrix.caveat")}
+              {t.rich("matrix.caveat", {
+                contact: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link>,
+              })}
             </p>
           </div>
         </div>

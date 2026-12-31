@@ -252,6 +252,22 @@ tester.run("no-readonly-or-disabled-inputs", rule("no-readonly-or-disabled-input
   ],
 });
 
+tester.run("no-value-in-field-box", rule("no-value-in-field-box"), {
+  valid: [
+    "<p className='text-base font-bold'>{profile?.name}</p>",
+    "<span className='border rounded-sm px-3 py-1'>{city.name}</span>",
+    "<p className='border rounded-sm px-3 py-2'>{error}</p>",
+    "<p className='border rounded-md px-3 py-2'>{t('intro')}</p>",
+    "<div className='border-t rounded-md px-3'>{item.name}</div>",
+    "<div className='border rounded-md px-3'><b>{item.name}</b><Button /></div>",
+  ],
+  invalid: [
+    bad("<p className='bg-bg-subtle border border-border rounded-sm px-3 py-2'>{profile?.name}</p>", "box"),
+    bad("<div className='border rounded-md px-4'><bdi dir='ltr'>{user.email}</bdi></div>", "box"),
+    bad("<p className={`border rounded-sm px-3 ${x}`}>{order.phone}</p>", "box"),
+  ],
+});
+
 // MEH-4480: the rule reads the file name, so it is run with one.
 describe("dashboard-page-template", () => {
   const run = (code, filename) =>

@@ -48,6 +48,7 @@ import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import CollectionNotice from "@/components/CollectionNotice";
 import revealOnMount from "@/lib/reveal-on-mount";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -60,7 +61,6 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
-import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
@@ -83,6 +83,11 @@ const PARTY_SIZES = Array.from({ length: 10 }, (_, i) => String(i + 1));
 // Letters in any script — the server's 2-letter rule for a name.
 const LETTERS_RE = /\p{L}/gu;
 
+// MEH-4467: «הערה לבית העסק», as the server cuts it.
+const NOTE_MAX = SHARED.field_max.RegistrationCreate.note;
+/** @param {string} text undefined is left out of the request */
+const typedOrNothing = (text) => text.trim() || undefined;
+
 /** Which form fields a FastAPI 422 body names: [{loc: [..., "email"]}] → ["email"].
  * The server's own text is Hebrew whatever the page language, so the caller
  * shows its own message per field. */
@@ -95,11 +100,12 @@ function fieldsFrom(detail) {
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
+  const tShared = useTranslations("common");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
-  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
+  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "", note: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -153,6 +159,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         phone: form.phone.trim(),
         email: form.email.trim(),
         party_size: Number(form.party),
+        // MEH-4467: only the business reads it.
+        note: typedOrNothing(form.note),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
@@ -194,7 +202,6 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   return (
     <form onSubmit={isPreview ? holdForm : submit} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
-      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -251,6 +258,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           </option>
         ))}
       </Select>
+      <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={form.note} onChange={set("note")} data-testid="registration-note" />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">

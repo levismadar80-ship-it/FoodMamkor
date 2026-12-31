@@ -7,8 +7,9 @@
  *           name and requested name side by side, approve or reject, with an
  *           optional reason that the business reads in the email (MEH-4467).
  * Touches:  GET /admin/name-change-requests?status=pending (read);
- *           PATCH /admin/name-change-requests/{id} (write — the ONLY path that
- *           moves producers.name).
+ *           PATCH /admin/name-change-requests/{id} (write: moves
+ *           producers.name on approve). A name the AI approved never waits
+ *           here (MEH-1872, 30/12/2026).
  * Does NOT: edit the name directly, or expose any other producer field. The
  *           owner-facing filing form is BusinessNameCard in
  *           producer/dashboard/edit/cards.jsx.
@@ -41,6 +42,7 @@ import Textarea from "@/components/ui/Textarea";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-form-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import NameTakenBy from "@/components/admin/NameTakenBy";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -176,6 +178,8 @@ export default function AdminNameChangeRequestsPage() {
                     </p>
                   </div>
                 </div>
+
+                <NameTakenBy businesses={r.taken_by} />
 
                 {r.reason && (
                   <div>

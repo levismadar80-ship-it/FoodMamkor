@@ -23,6 +23,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import CopyLine from "@/components/ui/CopyLine";
 import Heading from "@/components/ui/Heading";
+import { SkeletonBlock } from "@/components/Skeleton";
 import { showErrorToast } from "@/lib/errors";
 import { createHandoverLink, deleteHandoverLink, loadHandoverLink } from "@/lib/order-handover";
 import { dayLabel, hhmm } from "@/lib/product-orders";
@@ -52,7 +53,9 @@ function NewHandoverLink({ url, list }) {
   );
 }
 
-/** Mount it with a `key` per list, so another list starts clean.
+/** Mount it with a `key` per list, so another list starts clean. It stands from
+ * the start, with a bar for the button: coming in with the answer, it pushed the
+ * day's orders 220 px down after they were on screen (e2e flows/73, 30/12).
  * @param {{ list: HandoverList }} props */
 export default function HandoverLinkCard({ list }) {
   const t = useTranslations("dashboard.producer.orders.day.handover");
@@ -89,8 +92,8 @@ export default function HandoverLinkCard({ list }) {
   };
   const make = () => settle(createHandoverLink(list).then((made) => { setUrl(made.url); setUntil(made.expires_at); }));
   const stop = () => settle(deleteHandoverLink(list).then(() => { setUrl(null); setUntil(null); }));
+  const first = known ? <Button size="sm" onClick={make} busy={busy} className="w-full sm:w-auto" data-testid="handover-link-make">{t("make")}</Button> : <SkeletonBlock watch className="block h-11 w-full rounded-full sm:w-36" data-testid="handover-link-wait" />;
 
-  if (!known) return null;
   return (
     <Card as="section" ref={card} tabIndex={-1} className="focus-ring space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
       <Heading level={2} size={4} id="handover-link-title">{t(fulfilment === "pickup" ? "title_pickup" : "title_delivery")}</Heading>
@@ -105,9 +108,7 @@ export default function HandoverLinkCard({ list }) {
           </ActionRow>
           {!url && <p className="text-xs text-fg-muted">{t("replace_note")}</p>}
         </div>
-      ) : (
-        <Button size="sm" onClick={make} busy={busy} className="w-full sm:w-auto" data-testid="handover-link-make">{t("make")}</Button>
-      )}
+      ) : first}
       {question}
     </Card>
   );

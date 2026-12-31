@@ -202,6 +202,10 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.open_cart.text": {
+    sha: "7840e5a2a724",
+    claims: [{ says: "the row names the business whose cart was changed last", check: "vitest:__tests__/HomeOpenCart.test.jsx::many carts: only the one changed last" }],
+  },
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.more_heading": { sha: "423d796251db", noClaim: "a heading over the cards that follow the seasonal row" },
   "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },

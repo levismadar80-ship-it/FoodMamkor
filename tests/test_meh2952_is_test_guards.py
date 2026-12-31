@@ -187,9 +187,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "and the admin's new-link notice; not a public read",
     ),
     "backend/app/routers/producer_name_requests.py": (
-        1,
+        2,
         "MEH-4467: whether the mail to the owner about the new name links the "
-        "page; not a public read",
+        "page; MEH-1872: a page not approved yet waits for the admin with its "
+        "new name; neither is a public read",
     ),
     "backend/app/routers/producer_owner_invite.py": (
         1,
@@ -206,6 +207,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
+    "backend/app/services/approval_queue.py": (
+        2,
+        "MEH-2359: the admin's own list of what waits for a decision; a test "
+        "business waits there like any other, so its state is asked, not "
+        "is_test; behind require_admin, not a public read",
     ),
     "backend/app/routers/producer_video.py": (
         1,
@@ -249,8 +256,8 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "licence-expiry list (moved from routers/admin.py, MEH-3562)",
     ),
     "backend/app/routers/admin_decisions.py": (
-        1,
-        "admin screens and state transitions",
+        2,
+        "admin screens and state transitions; a second approval mails nobody (MEH-4467)",
     ),
     "backend/app/routers/admin_kashrut.py": (
         1,

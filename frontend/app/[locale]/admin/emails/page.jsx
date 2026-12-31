@@ -35,6 +35,7 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import EmailStops from "@/components/admin/EmailStops";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 import HolidayEmails from "./HolidayEmails";
 
@@ -156,6 +157,13 @@ function useSentEmails(search) {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
+  // The counts come with the whole list. The same cached read, so they stay in
+  // place during a search and cost no second request.
+  const whole = useAdminList("/admin/emails", {
+    params: { limit: PAGE_SIZE, status: "all" },
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
   /** @type {SentEmail[]} */
   const first = /** @type {any} */ (list.data)?.items ?? [];
   const page = list.data;
@@ -180,6 +188,9 @@ function useSentEmails(search) {
 
   return {
     rows,
+    /** @type {import("@/components/admin/EmailStops").StopRow[] | null} */
+    stops: /** @type {any} */ (whole.data)?.stops ?? null,
+    stopsLoading: whole.loading,
     loading: list.loading,
     error: list.error,
     retry: list.reload,
@@ -275,6 +286,8 @@ function SentEmails() {
     <>
       <div className="space-y-6">
         <p className="text-muted text-sm">{t("emails.subtitle")}</p>
+
+        <EmailStops rows={emails.stops} loading={emails.stopsLoading} />
 
         <EmailFilters search={search} onSearch={setSearch} />
 

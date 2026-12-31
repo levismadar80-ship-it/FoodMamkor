@@ -29,6 +29,7 @@ from app.services.content_publish import (  # MEH-4150
     publish_experience,
 )
 from app.services.registrations import lock_item, registered_counts
+from app.services.signup_closing import tell_page_down  # MEH-4467
 from app.schemas.schemas import ExperienceDetailOut, ExperienceModerationAction
 from app.services.experience_notifications import (
     host_test_cause,
@@ -175,6 +176,8 @@ def reject_experience(
         db.query(Experience)
         .options(joinedload(Experience.host).joinedload(User.producer))
         .filter(Experience.id == experience_id)
+        # MEH-4467: of two rejects at once, only the first tells the guests.
+        .with_for_update(of=Experience)
         .first()
     )
     if not ex:
@@ -196,6 +199,7 @@ def reject_experience(
     db.refresh(ex)
     if was_live:  # MEH-2852: the live page just went away
         _ping_if_public(background_tasks, ex)
+        tell_page_down(db, ex, background_tasks)  # MEH-4467
 
     if was_live and ex.host and ex.host.email:
         notify_host_taken_down(

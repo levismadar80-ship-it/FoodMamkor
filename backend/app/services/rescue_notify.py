@@ -33,6 +33,7 @@ from app.services.buyer_language import CustomerEmail, user_language, words_in
 from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.prepay_copy import prepay_from_info
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.prepay_refunds import (
     bag_business_cancel_mails,
     bag_may_have_paid,
@@ -220,6 +221,7 @@ def queue_reservation_email(
             ),
             prepay=prepay_from_info(producer.payment_info),  # MEH-3897
             locale=locale,
+            about=cause_ref("rescue_order", order.id),
         ),
         # MEH-2952: a test business or a test buyer → dropped and logged.
         test_cause=bool(producer.is_test or user.is_test),

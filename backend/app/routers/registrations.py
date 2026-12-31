@@ -59,6 +59,7 @@ from app.services.registration_emails import (
     OwnerNewEmail,
     VisitorEmail,
     send_owner_cancellation,
+    send_own_cancel_confirmation,
     compose_owner_new_registration,
     compose_visitor_confirmation,
     compose_waitlist_confirmation,
@@ -68,6 +69,7 @@ from app.services.registration_emails import (
 from app.services.email_outbox import enqueue_email  # MEH-3535
 from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
+from app.services.registrations import add_missing_note
 from app.services.human_check import require_human  # MEH-4467
 from app.services.registration_cancel import (  # MEH-4467
     cancel_signup,
@@ -86,7 +88,9 @@ from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.booking_cancellations import experience_place  # MEH-4361
+from app.services.signup_price import price_each  # MEH-4467
 from app.services.buyer_language import (  # MEH-4467
     SiteLocale,
     booking_words,
@@ -245,6 +249,7 @@ def _new_registration(
         cancel_token=secrets.token_urlsafe(32),
         status=status,
         party_size=data.party_size,  # MEH-3315
+        note=data.note,  # MEH-4467
         **item,
     )
 
@@ -256,6 +261,8 @@ def _take_details(row: Registration, data: RegistrationCreate) -> None:
     row.name = data.name  # type: ignore[assignment]
     row.phone = data.phone  # type: ignore[assignment]
     row.party_size = data.party_size  # type: ignore[assignment]
+    # An empty line in a second form is not «delete what I wrote before».
+    row.note = data.note or row.note  # type: ignore[assignment]
 
 
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
@@ -296,6 +303,7 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         return None
     if existing is not None and (full or existing.status == "registered"):
         # MEH-4467: nothing new, but her emails follow the site she used last.
+        add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None
@@ -349,7 +357,14 @@ def _queue_mail(
     try:
         mail = _COMPOSERS[kind](m)
         enqueue_email(
-            db, kind, to, mail.subject, mail.body, html=mail.html, test_cause=test_cause
+            db,
+            kind,
+            to,
+            mail.subject,
+            mail.body,
+            html=mail.html,
+            test_cause=test_cause,
+            about=m.about,
         )
     except Exception as exc:  # noqa: BLE001 — reported, never raised
         capture_background_exception(exc, task="email_outbox_enqueue")
@@ -428,7 +443,9 @@ def sign_up_for_event(
             item_url=f"{site}/events/{event.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, event, producer, language),
+            price=price_each(event, language),
             locale=language,
+            about=cause_ref("registration", reg.id),
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -454,9 +471,11 @@ def sign_up_for_event(
                 email=reg.email,  # type: ignore[arg-type]
                 spots_left=spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
+                note=str(reg.note or ""),  # MEH-4467
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
                 manage_url=f"{settings.frontend_url}/producer/dashboard/events",
+                about=cause_ref("registration", reg.id),
             ),
             test_cause=bool(producer and producer.is_test),  # MEH-2952
         )
@@ -523,7 +542,9 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             item_url=f"{site}/experiences/{ex.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, ex, business, locale),
+            price=price_each(ex, locale),
             locale=locale,
+            about=cause_ref("registration", reg.id),
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
@@ -555,11 +576,13 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             email=reg.email,  # type: ignore[arg-type]
             spots_left=spots,  # type: ignore[arg-type]
             party_size=int(reg.party_size or 1),  # MEH-3315
+            note=str(reg.note or ""),  # MEH-4467
             session_text=(  # MEH-3441
                 sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
             ),
             # MEH-2884: experiences tab, where the host sees this registration.
             manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
+            about=cause_ref("registration", reg.id),
         ),
         test_cause=host_test_cause(host),  # MEH-2952
     )
@@ -787,6 +810,11 @@ def cancel_registration(
         owner, cancelled, test_cause = mails.owner
         background_tasks.add_task(
             send_owner_cancellation, owner, cancelled, test_cause=test_cause
+        )
+    if mails.hers is not None:  # MEH-4467
+        to, own, test_cause = mails.hers
+        background_tasks.add_task(
+            send_own_cancel_confirmation, to, own, test_cause=test_cause
         )
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",

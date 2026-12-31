@@ -516,6 +516,28 @@ class ProductOrderWaitingV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderReceivedV1(WhatsAppTemplate):
+    """To a buyer with no email on file: her order went out (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+    business_name: str
+    link: str
+
+
+class ProductOrderCustomReceivedV1(ProductOrderReceivedV1):
+    """ProductOrderReceivedV1 for a custom request, which has no price yet.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_custom_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+
+
 class ProductOrderConfirmedV1(WhatsAppTemplate):
     """To the buyer.
 

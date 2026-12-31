@@ -6,6 +6,7 @@
 // Mocks copied from GroupBuyCommit422.test.jsx; useAuth answers "signed out".
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import api from "@/lib/api";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 const mockPush = vi.fn();
@@ -103,6 +104,17 @@ describe("GroupBuyDetailClient — guest join (MEH-2982)", () => {
 
 // MEH-3130: the quantity chosen before «כניסה להצטרפות» survives the trip.
 describe("GroupBuyDetailClient — guest quantity kept across sign-in (MEH-3130)", () => {
+  it("closing the window without signing in leaves no note for the next person", async () => {
+    sessionStorage.clear();
+    render(<GroupBuyDetailClient id="gb-1" />);
+    fireEvent.change(await screen.findByTestId("group-buy-note"), { target: { value: "אלרגיה" } });
+    fireEvent.click(screen.getByRole("button", { name: "submit_login" }));
+    await screen.findByRole("link", { name: "login_cta" });
+    expect(sessionStorage).not.toHaveLength(0);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(sessionStorage).toHaveLength(0));
+  });
+
   it("a guest's quantity is kept, and restored (then cleared) once signed in", async () => {
     mockPush.mockClear();
     sessionStorage.clear();
@@ -110,6 +122,7 @@ describe("GroupBuyDetailClient — guest quantity kept across sign-in (MEH-3130)
     const { unmount } = render(<GroupBuyDetailClient id="gb-1" />);
     const qty = await screen.findByLabelText("quantity_label");
     fireEvent.change(qty, { target: { value: "3" } });
+    fireEvent.change(screen.getByTestId("group-buy-note"), { target: { value: "אלרגיה" } });
     fireEvent.click(screen.getByRole("button", { name: "submit_login" }));
     await screen.findByRole("link", { name: "login_cta" });
     expect(sessionStorage.getItem("group_buy_draft_qty_gb-1")).toBe("3");
@@ -121,6 +134,13 @@ describe("GroupBuyDetailClient — guest quantity kept across sign-in (MEH-3130)
       const back = await screen.findByLabelText("quantity_label");
       await waitFor(() => expect(back.value).toBe("3"));
       expect(sessionStorage.getItem("group_buy_draft_qty_gb-1")).toBeNull();
+      // MEH-4467: the note takes the same trip, and is sent with the join.
+      expect(screen.getByTestId("group-buy-note")).toHaveValue("אלרגיה");
+      expect(sessionStorage).toHaveLength(0);
+      const [join] = screen.getAllByRole("button", { name: "submit_join" });
+      await waitFor(() => expect(join).toBeEnabled());
+      fireEvent.click(join);
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 3, note: "אלרגיה" }));
     } finally {
       auth.user = null;
       window.history.pushState({}, "", "/");

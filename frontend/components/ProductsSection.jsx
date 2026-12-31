@@ -76,9 +76,9 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { alcoholPayload } from "@/lib/alcohol-name"; // MEH-3218
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 
@@ -426,6 +426,7 @@ export default function ProductsSection({
         ...costPayload(form), // MEH-3962
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
+        ...alcoholPayload(form), // MEH-3218
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
         ...seasonPayload(form),
       };
@@ -552,6 +553,7 @@ export default function ProductsSection({
         ...costPayload(editForm), // MEH-3962
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
+        ...alcoholPayload(editForm), // MEH-3218
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
         ...seasonPayload(editForm),
       };
@@ -726,7 +728,6 @@ export default function ProductsSection({
               noValidate
               className="border border-border rounded-md p-4 space-y-5 bg-green-50"
             >
-              <RequiredNote />
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
@@ -966,7 +967,6 @@ export default function ProductsSection({
 
       {adding && (
         <form key={copy.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
-          <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
             <Pressable type="button" busy={saving} onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">

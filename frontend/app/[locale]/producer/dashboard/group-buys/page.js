@@ -64,7 +64,6 @@ import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const STATUS_TONE = {
   open: "info",
@@ -224,7 +223,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} photo />
 
-      <RequiredNote />
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           {/* MEH-1128 Wave B: single-line fields via ui/Input — labels gain the

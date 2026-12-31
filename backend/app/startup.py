@@ -338,6 +338,7 @@ def _run_followup_job() -> None:
     """
     from app.database import SessionLocal
     from app.services.onboarding_followup import send_due_followups
+    from app.services.changes_reminder import run_changes_reminders
     from app.services.pending_nudge import send_pending_nudges
     from app.services.page_freshness import send_freshness_emails
     from app.services.page_freshness_digest import send_stale_digest
@@ -382,6 +383,9 @@ def _run_followup_job() -> None:
             # separate filterable stream from the follow-up sequence.
             capture_background_exception(exc, task="pending_nudge")
             log.error("[PENDING-NUDGE] daily run crashed", exc_info=True)
+
+        # MEH-4467: day 3 and day 10 after a request for changes. Never raises.
+        run_changes_reminders(db)
 
         # Page freshness: the monthly "is everything still correct?" email
         # shares the daily tick. Off until `page_freshness_enabled` is set.
@@ -640,12 +644,14 @@ def _run_group_buy_expiry_job() -> None:
         freeze_tier_prices,
     )
     from app.services.editor_pick_expiry import run_editor_pick_expiry
+    from app.services.group_buy_closing import close_lists_past_deadline
 
     db = SessionLocal()
     try:
         count = expire_unfunded_group_buys(db)
         # MEH-4416: same run, a funded tiered group's price becomes final.
         frozen = freeze_tier_prices(db)
+        close_lists_past_deadline(db)  # MEH-4467
         log.info(
             "[GROUP-BUY-EXPIRY] daily run complete expired=%s frozen=%s", count, frozen
         )
@@ -1287,6 +1293,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
+        producer_posts,
         registration_reminders,
         staff_invite_expiry,
     )
@@ -1301,6 +1308,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
         staff_invite_expiry.register_staff_invite_expiry,  # MEH-4467
+        producer_posts.register_held_post_alerts,  # MEH-4467
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)

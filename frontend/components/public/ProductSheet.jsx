@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { productDietKeys } from "@/lib/product-diet-keys"; // MEH-4467: lives in lib so the rows do not pull the sheet
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 import ProductFacts from "@/components/public/ProductFacts";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link";
@@ -25,6 +26,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
+import NameUnitPrice from "@/components/public/NameUnitPrice";
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
@@ -746,10 +748,12 @@ export default function ProductSheet({
             {/* MEH-2662 · MEH-3450: what the owner declared about the food. */}
             {/* key: a row opened on one product must not stay open on the next (paging keeps the sheet mounted). */}
             <ProductFacts key={product.id} product={product} />
+            <AlcoholWarning products={[product]} />
 
             {numericPrice && (
               <p className="font-medium text-text" data-testid="product-sheet-price">
                 <ProductPrice product={product} />
+                <NameUnitPrice product={product} />
               </p>
             )}
             {freeTextPrice && (

@@ -258,7 +258,7 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
     e = html_escape
     photos_html = (
         f"""\
-          <tr><td style="padding:0 22px 22px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">
+          <tr><td style="padding:0 22px 22px;text-align:right;font-size:16px;color:{TEXT};line-height:1.8;">
             {e(photos)}<br>
             <a href="{e(m.products_url)}" style="color:{BRAND};text-decoration:underline;">{e(PHOTO_LINK_TEXT)}</a>
           </td></tr>
@@ -279,9 +279,9 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
         e(subject),
         "",
         f"""\
-          <tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">
+          <tr><td style="padding:18px 22px 6px;text-align:right;font-size:16px;color:{TEXT};line-height:1.8;">
             {e(intro)}
-            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:15px;color:{TEXT};">{rows_html}</table>
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:16px;color:{TEXT};">{rows_html}</table>
           </td></tr>
           <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים")}</td></tr>
 {photos_html}""",

@@ -2,6 +2,7 @@
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
+import { getRegion, regionCities } from "@/lib/region-pages";
 import { israelToday } from "@/lib/israel-date";
 import { readOrderDate } from "@/lib/order-date";
 
@@ -144,13 +145,18 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   const days = !orderDate && city && intent === "delivery"
     ? [...new Set(rawDays)].filter((day) => DELIVERY_DAYS.includes(day)) : [];
   const text = get("q").trim().slice(0, 200);
-  return { city, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
+  // The map only (`nearby`): the list has no region filter. A city is narrower, so it wins.
+  const region = nearby && !city ? (getRegion(get("region"))?.key ?? "") : "";
+  return { city, region, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
 }
 
-/** All consumers use the same committed query; viewport and GPS never belong here. */
-export function discoveryApiScope({ city, intent, days, orderDate, text, categoryIds }) {
+/**
+ * All consumers use the same committed query; viewport and GPS never belong here.
+ * @param {{ city?: any, region?: string, intent?: any, days?: any, orderDate?: any, text?: any, categoryIds?: any }} scope
+ */
+export function discoveryApiScope({ city, region, intent, days, orderDate, text, categoryIds }) {
   return {
-    ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
+    ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : region ? { cities: regionCities(region) } : {}),
     ...(city && intent === "delivery" && days?.length && !orderDate ? { delivery_days: days } : {}),
     ...(orderDate ? { available_on: orderDate } : {}),
     ...(text ? { q: text } : {}),
@@ -159,8 +165,9 @@ export function discoveryApiScope({ city, intent, days, orderDate, text, categor
 }
 
 export function writeDiscoveryScope(params, scope, { map = false } = {}) {
-  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
+  for (const key of ["city", "region", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
   if (scope.city) params.set("city", scope.city);
+  else if (map && scope.region) params.set("region", scope.region);
   if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
   if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
   if (scope.intent === "delivery" && scope.city && !scope.orderDate) {

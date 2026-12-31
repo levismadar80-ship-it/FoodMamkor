@@ -745,9 +745,9 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     await shell.getByTestId(isDesktop(info) ? "map-gps-button" : "map-near-me-pill").click();
     await expect(locationModal(page)).toBeVisible();
     expect(await geoCalls(page), "control: the click must have prompted once").toBe(1);
-    // MEH-1430: the X is desktop-only; the mobile sheet closes via «לא עכשיו».
+    // The X closes it on both widths (MEH-3080 removed «ביטול»).
     await locationModal(page)
-      .getByRole("button", { name: isDesktop(info) ? LOC.close_aria : LOC.skip, exact: true })
+      .getByRole("button", { name: LOC.close_aria, exact: true })
       .click();
     await expect(locationModal(page)).toHaveCount(0);
     // Inverted bounded wait: a re-prompt would move the counter within the bound.

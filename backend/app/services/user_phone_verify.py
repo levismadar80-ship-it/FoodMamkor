@@ -11,6 +11,9 @@ Hardening (decision (e), 14/11):
   * 3 sends per user per day and 3 per phone per day (across accounts, so
     nobody can spam a number by typing it into several accounts);
   * no code to a number whose latest WhatsApp message to us was «הסר».
+One number, one account (Sapir's card, 30/12/2026): the last account that proved
+a number with a code holds it, and any other account loses its mark, since a
+number can pass to another person (_take_from_others).
 «הסר» itself is handled in whatsapp_webhook._maybe_process_optout.
 Does NOT: send alerts (routers/alerts.py fire_alerts reads `can_get_whatsapp`).
 """
@@ -19,10 +22,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.market import MARKET  # MEH-4444: the calling code is the market's
 from app.models import InboundMessage, User, UserPhoneOtpToken
@@ -52,6 +57,17 @@ class SendDecision:
 def is_verified(user: User) -> bool:
     """True when the user's CURRENT phone carries a verification stamp."""
     return bool(user.phone and user.phone_verified_at is not None)
+
+
+def account_phone_verified(user: User | None, phone: str | None) -> bool:
+    """True when `user` is logged in, her account phone is verified
+    (MEH-3301 `phone_verified_at`), and it is the same number as `phone`
+    once both are in canonical form. A phone change clears the timestamp, so
+    an old verification never covers a new number. None, a number that is not
+    a mobile, is nobody's."""
+    if user is None or phone is None or not is_verified(user):
+        return False
+    return canonical_il_msisdn(str(user.phone)) == phone
 
 
 def can_get_whatsapp(user: User) -> bool:
@@ -191,32 +207,99 @@ def confirm(db: Session, user: User, code: str) -> bool:
     if not claimed:
         db.rollback()
         return False
+    _take_from_others(db, user, canonical)
     stamp = datetime.now(timezone.utc)
-    user.phone_verified_at = stamp  # type: ignore[assignment]
     # Verifying is the explicit «yes, send me WhatsApp» (string 13 says so).
-    user.whatsapp_consent_at = stamp  # type: ignore[assignment]
+    kept = _write_proof(
+        db, user, {User.phone_verified_at: stamp, User.whatsapp_consent_at: stamp}
+    )
     db.commit()
-    return True
+    return kept
 
 
-def keep_order_proved_phone(user: User, proved: str) -> None:
-    """A signed-in buyer proved `proved` (canonical) with an order's WhatsApp
-    code: the same proof `confirm` takes. Her account keeps it, verified, so
-    the next order sheet fills it in and asks no code (Wolt, Shop Pay).
+def _write_proof(db: Session, user: User, values: dict[Any, Any]) -> bool:
+    """Write what a code proved, only while the account still holds the phone
+    this request read. False when the number changed meanwhile.
+
+    DO NOT assign `user.phone_verified_at` instead (MEH-4467): it writes the
+    mark without looking at the number, so a phone changed at the same moment
+    would be marked verified, and that mark now claims a business."""
+    written = (
+        db.query(User)
+        # guard-ok: the row against itself, as this request read it
+        .filter(User.id == user.id, User.phone == user.phone)
+        .update(values, synchronize_session=False)
+    )
+    db.expire(user, [column.key for column in values])
+    return bool(written)
+
+
+# The national number of a mobile: every way of writing it ends with these.
+_NATIONAL_DIGITS = 9
+
+
+def _take_from_others(db: Session, user: User, proved: str) -> None:
+    """The account that just typed the code holds `proved` (canonical) now: the
+    mark of any other account with the same number ends, and its next order
+    or claim asks for a code (Sapir's card, 30/12/2026). Its number, its
+    WhatsApp yes and its business's own mark are not touched.
+
+    Call it BEFORE `_write_proof`: the lock makes two accounts that prove one
+    number together take turns, so the second one is the one left verified.
+    Caller commits."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"user-phone-proof:{proved}"},
+    )
+    digits = func.regexp_replace(User.phone, "[^0-9]", "", "g")
+    rows = (
+        db.query(User.id, User.phone)
+        .filter(
+            User.id != user.id,
+            User.phone_verified_at.isnot(None),
+            func.right(digits, _NATIONAL_DIGITS) == proved[-_NATIONAL_DIGITS:],
+        )
+        .all()
+    )
+    # `phone` has no one stored form, so the exact comparison is in Python.
+    for other_id, phone in rows:
+        if canonical_il_msisdn(str(phone)) != proved:
+            continue
+        # guard-ok: the row against itself, as read just above
+        db.query(User).filter(User.id == other_id, User.phone == phone).update(
+            {User.phone_verified_at: None}, synchronize_session="fetch"
+        )
+
+
+def keep_proved_phone(db: Session, user: User, proved: str | None) -> None:
+    """A signed-in person proved `proved` (canonical) with a WhatsApp code of
+    another flow: an order, her business's number in the dashboard, or claiming
+    a ready page. It is the same proof `confirm` takes, so her account keeps
+    it, verified, and her next order asks no code (Wolt, Shop Pay). None, a
+    number that is not a mobile, keeps nothing.
 
     Only an empty account phone, or the same number not yet verified, is
     filled; another number on her account is hers to change in her profile.
-    WhatsApp alert consent is NOT set: an order is not a yes to alerts.
-    Caller commits (it is mid-order)."""
-    if user.phone:
-        if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
-            return
-    else:
+    Either way, another account that carried `proved` verified stops: the phone
+    is in this person's hands now.
+    WhatsApp alert consent is NOT set: none of these is a yes to alerts.
+    Caller commits (it is mid-request)."""
+    if proved is None:
+        return
+    values: dict[Any, Any] = {User.phone_verified_at: datetime.now(timezone.utc)}
+    _take_from_others(db, user, proved)
+    if user.phone and canonical_il_msisdn(str(user.phone)) != proved:
+        return
+    # Read again under the lock: another account may have taken the number.
+    db.expire(user, ["phone_verified_at"])
+    if is_verified(user):
+        return
+    if not user.phone:
         # The local form the profile field shows (972501234567 → 0501234567).
         cc = MARKET.phone_country_code
         local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
-        user.phone = local  # type: ignore[assignment]
-    user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        values[User.phone] = local
+    _write_proof(db, user, values)
 
 
 def on_phone_changed(db: Session, user: User) -> None:
@@ -224,6 +307,9 @@ def on_phone_changed(db: Session, user: User) -> None:
 
     Caller commits (it is mid-PATCH)."""
     user.phone_verified_at = None  # type: ignore[assignment]
+    # Written even when it was already None here: the old number's code may have
+    # been confirmed since this request read the row (MEH-4467, as the email's).
+    flag_modified(user, "phone_verified_at")
     db.query(UserPhoneOtpToken).filter(
         UserPhoneOtpToken.user_id == user.id,
         UserPhoneOtpToken.used.is_(False),
@@ -234,10 +320,11 @@ __all__ = [
     "CODE_TTL",
     "MAX_ATTEMPTS",
     "SendDecision",
+    "account_phone_verified",
     "can_get_whatsapp",
     "confirm",
     "is_verified",
-    "keep_order_proved_phone",
+    "keep_proved_phone",
     "on_phone_changed",
     "prepare_send",
 ]

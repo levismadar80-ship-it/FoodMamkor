@@ -117,10 +117,10 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
  * docs/REFACTOR_PLAN.md §File 1 ("Implementation note").
  */
 /**
- * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null }} props
+ * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null, regionNames?: Record<string, string> }} props
  *   MEH-4109: the server's counts for the count-gated chips (lib/chip-gate-ssr.js).
  */
-export default function MapPage({ initialChipGate = null }) {
+export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
   const cityLabel = useCityLabel();
@@ -666,15 +666,14 @@ export default function MapPage({ initialChipGate = null }) {
           // MEH-2415: ONE removable chip (pin · origin · ✕) instead of two loose
           // text runs. On mobile there is no sort select beside it, so the old
           // label + underlined "clear" line read as stray text (Sapir 27/10).
-          // The chip is the Google Maps / Airbnb active-location pattern. The
-          // ✕'s accessible name is the existing clear_location string — no new
-          // copy. MEH-2506: the ✕ alone keeps 44px via -my-3, and
+          // The chip is the Google Maps / Airbnb active-location pattern. Its
+          // accessible name is the pill's own «remove {label}», so it contains
+          // the visible words (WCAG 2.5.3). MEH-2506: the ✕ alone keeps 44px via -my-3, and
           // FilterChipsBar's origin row (mt-3 mb-1) is what keeps that hit area
           // clear.
           <span data-testid="sort-origin-chip" className="inline-flex max-w-full min-w-0">
             <AppliedFilterPill label={originLabel} onRemove={handleClearLocation}
               testId="clear-user-location" labelTestId="sort-origin-label"
-              accessibleLabel={t("map.client.sort.clear_location")}
               leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />
           </span>
         )}
@@ -698,7 +697,7 @@ export default function MapPage({ initialChipGate = null }) {
     filters.setActiveCategoryNames(null);
     filters.setCommittedBounds(null);
     filters.setCityFilter("");
-    filters.updateDiscovery({ city: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
+    filters.updateDiscovery({ city: "", region: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
   };
 
   // MEH-2506 / MEH-2769: each shell passes its origin tag in, so it shares one row
@@ -717,7 +716,7 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = !hasMapOnlyAxis && !filters.committedBounds
+  const scopedList = !hasMapOnlyAxis && !filters.committedBounds && !discovery.region
     && (filters.urlCity || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   // A hand-drawn map area or map-only layer cannot be copied to the
   // directory. Keep the text anyway and label the link as a plain list.
@@ -742,12 +741,14 @@ export default function MapPage({ initialChipGate = null }) {
   );
   const matchingListLink = listHref && <DiscoveryMapLink
     href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
-  const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
+  const visibleScopePills = Boolean(filters.urlCity || discovery.region || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
       label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
+    {discovery.region && !filters.urlCity && <AppliedFilterPill label={regionNames[discovery.region] ?? ""}
+      testId="map-active-region" onRemove={() => filters.updateDiscovery({ region: "" })} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
     {discovery.text && <AppliedFilterPill label={discovery.text}
@@ -766,7 +767,7 @@ export default function MapPage({ initialChipGate = null }) {
       clearSheetFilters={filters.clearSheetFilters}
       resultCount={filters.visibleProducers.length}
       // MEH-4239: the server cannot count «this area» or the legend's switches, so a list cut by them has no numbers.
-      listParams={filters.committedBounds || filters.activeCategoryNames !== null ? null : filters.buildParams()}
+      listParams={filters.committedBounds || discovery.region || filters.activeCategoryNames !== null ? null : filters.buildParams()}
       activeFilterTags={filters.activeFilterTags}
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}
@@ -1221,7 +1222,8 @@ export default function MapPage({ initialChipGate = null }) {
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
               the list inside the sheet must not repeat them. Nor the
               actions, which the picked card has (Sapir 26/12). */}
-          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
+          {/* filtered: the sheet's first line already offers «כל בתי העסק». */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false, filtered: false })}
         </MapBottomSheet>
       </div>
 

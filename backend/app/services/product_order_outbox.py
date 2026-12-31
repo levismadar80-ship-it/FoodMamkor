@@ -63,7 +63,9 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
+from app.services.review_asked import asked_after_signup
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import business_news, still_relevant
@@ -318,10 +320,11 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     # product_order_waiting_v1, both approved by Meta 8/12/2026 (MEH-4423).
     business: tuple[str, ...] = ("whatsapp", "email")
     _owe(db, order, "new_order", business, now)
-    if order.user_id is not None:
-        # MEH-4066: the buyer hears her order went out; a guest has no
-        # address on file. Dropped in still_relevant once answered.
-        _owe(db, order, "received", ("email",), now)
+    # MEH-4066: the buyer hears her order went out, once: by email to a proven
+    # address, else by WhatsApp (MEH-4467). Dropped in still_relevant once answered.
+    buyer = db.get(User, order.user_id) if order.user_id is not None else None
+    heard_by = "email" if _buyer_address(buyer) is not None else "whatsapp"
+    _owe(db, order, "received", (heard_by,), now)
     _owe(
         db,
         order,
@@ -529,6 +532,14 @@ def _confirmed(
     )
 
 
+def _received(
+    order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
+) -> wt.WhatsAppTemplate:
+    custom = bool(order.is_custom)  # MEH-4390: no price yet
+    of = wt.ProductOrderCustomReceivedV1 if custom else wt.ProductOrderReceivedV1
+    return of(business_name=name, link=link)
+
+
 def _change_proposed(
     _order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
 ) -> wt.WhatsAppTemplate:
@@ -601,7 +612,9 @@ def _review_request(
         return "no_address"  # an unverified address may be someone else's
     if buyer.is_blocked or buyer.producer_id == producer.id:
         return "not_eligible"  # blocked, or the owner ordering from herself
-    if _asked_before(db, order, producer):
+    if _asked_before(db, order, producer) or asked_after_signup(
+        db, str(buyer.email), producer.id
+    ):
         return "asked_before"
     reviewed = (
         db.query(ProducerReview.id)
@@ -848,7 +861,7 @@ def _confirmed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    seller = seller_line(db, producer, words)
+    seller = words.RETURN_TERMS + seller_line(db, producer, words)
     facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
     ahead = pays_all_ahead(producer, order)
     body = confirmed_body(name, link, seller, facts, cancel, words, ahead)
@@ -1012,7 +1025,7 @@ KINDS: dict[str, Kind] = {
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),
     "ready": Kind(buyer_whatsapp=_ready, names_place=True, email_instead="ready_email"),
     "closed": Kind(buyer_whatsapp=_closed, email_instead="closed_email"),
-    "received": Kind(buyer_email=_received_email),
+    "received": Kind(buyer_whatsapp=_received, buyer_email=_received_email),
     "review_request": Kind(buyer_email=_review_request),
     "ready_email": Kind(buyer_email=_ready_email),
     "closed_email": Kind(buyer_email=_closed_email),
@@ -1170,6 +1183,8 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         _finish(row, "not_relevant", now)
         return
     if held_for_rest(db, row, producer, now):
+        return
+    if put_off(db, row, order, now):  # MEH-4069: one «can wait» email a day
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)

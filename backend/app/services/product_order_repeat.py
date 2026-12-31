@@ -415,7 +415,7 @@ def _told_on_sending(db: Session, order: ProductOrder) -> bool:
     """The buyer's «נשלחה» email went out and said it. It is dropped when the
     order is answered first, and then «אושרה» is the one to say it."""
     sent = db.query(ProductOrderNotification.id).filter_by(
-        order_id=order.id, kind="received", outcome="sent"
+        order_id=order.id, kind="received", channel="email", outcome="sent"
     )
     return sent.first() is not None
 
@@ -490,7 +490,7 @@ def _stop(
     repeat.stopped_by = by  # type: ignore[assignment]
     repeat.stopped_at = now  # type: ignore[assignment]
     # Nothing reads these once it is stopped (review M4); the name and the
-    # phone stay for the orders board and go with the account.
+    # phone go two years later (retention_purge) or with the account.
     repeat.delivery_address = None  # type: ignore[assignment]
     repeat.note = None  # type: ignore[assignment]
     # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column

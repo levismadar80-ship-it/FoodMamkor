@@ -116,6 +116,7 @@ from app.services.invite_gate import (  # MEH-3246
 from app.services import billing_track, indexnow  # MEH-3180, MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services import one_time_secret
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
@@ -1092,6 +1093,7 @@ def _claim_and_create(
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
             kind="producer_approved",
+            about=cause_ref("producer", p_id),
         )
 
     # The same session login issues, so she lands in the dashboard signed in

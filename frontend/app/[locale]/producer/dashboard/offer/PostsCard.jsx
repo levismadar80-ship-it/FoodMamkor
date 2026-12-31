@@ -40,7 +40,7 @@ import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
-import AlertReachLine from "@/components/producer/AlertReachLine";
+import AlertReachLine, { alertAtWords } from "@/components/producer/AlertReachLine";
 import UpdateShare from "@/components/dashboard/UpdateShare";
 import WritingHelp from "@/components/dashboard/WritingHelp";
 import { invalidateApi } from "@/lib/use-api";
@@ -56,7 +56,7 @@ const DURATIONS = /** @type {const} */ ([7, 30, 90]);
 const DEFAULT_DAYS = 30;
 
 /**
- * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null }} Post
+ * @typedef {{ id: string, body: string, image_url?: string | null, created_at: string, expires_at: string, alerted?: number | null, ordered_after?: number | null, alert_at?: string | null }} Post
  */
 
 /**
@@ -166,6 +166,11 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
       await api.delete(`/producers/me/posts/${id}`);
       changes.current += 1;
       setPosts((list) => (list || []).filter((p) => p.id !== id));
+      // MEH-4467: with the waiting update gone, the next one may be told instead.
+      if (posts?.some((p) => p.id === id && p.alert_at)) {
+        invalidateApi("/producers/me/alert-reach");
+        load();
+      }
       setConfirmId(null);
     } catch (error_) {
       setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("delete_error"));
@@ -359,9 +364,14 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                   <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
-                  {(post.alerted ?? 0) > 0 && (
+                  {post.alert_at && (
+                    <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alert-at">
+                      {t("alert_at", alertAtWords(post.alert_at, locale))}
+                    </p>
+                  )}
+                  {typeof post.alerted === "number" && (
                     <p className="text-xs text-fg-muted mt-1" data-testid="posts-item-alerted">
-                      {t("alerted", { count: post.alerted ?? 0 })}
+                      {t("alerted", { count: post.alerted })}
                       {(post.ordered_after ?? 0) > 0 && ` ${t("ordered_after", { count: post.ordered_after ?? 0 })}`}
                     </p>
                   )}

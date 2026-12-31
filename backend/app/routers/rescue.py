@@ -112,6 +112,7 @@ from app.schemas.rescue_schedule import (  # MEH-3703
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
     queue_business_refund_email,
+    queue_business_release_email,
     queue_business_reservation_email,
 )
 from app.services.edit_conflict import merge_whole  # MEH-3625
@@ -316,11 +317,13 @@ def create_offer_for(
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("120/minute", key_func=public_read_key)
-def list_offers(
+def list_offers(  # noqa: PLR0913 — query params are the route's contract
     request: Request,
     city: str | None = Query(default=None),
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
+    # MEH-4467: the bag page lists the same business's other bags.
+    producer_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[RescueOfferPublicOut] | list[dict[str, Any]]:
     """Today's and tomorrow's bags that still have stock (MEH-3702). Public.
@@ -330,7 +333,13 @@ def list_offers(
     """
     pilot = rescue_cities()
     return public_offers(
-        db, today=israel_today(), pilot=pilot, city=city, lat=lat, lng=lng
+        db,
+        today=israel_today(),
+        pilot=pilot,
+        city=city,
+        lat=lat,
+        lng=lng,
+        producer_id=producer_id,
     )
 
 
@@ -663,9 +672,11 @@ def cancel_order(
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(
+        # MEH-4467: nothing was paid ahead, so it only hears the bag is free.
+        if not queue_business_refund_email(
             background_tasks, db, offer, order, by_customer=True
-        )
+        ):
+            queue_business_release_email(background_tasks, db, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
         rollback_or_log(db, "rescue_refund_email")

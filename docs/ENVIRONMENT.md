@@ -190,9 +190,9 @@
 | `CALENDAR_TZ_CHILD` | `__tests__/CalendarView.test.jsx` |
 | `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` and more |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` and more |
-| `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_new-business.ts`, `e2e/flows/_persona-shared.ts` |
+| `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/12-axe-a11y.spec.ts`, `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts` and more |
-| `E2E_API_URL` | `e2e/flows/103-window-above-keyboard.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/68-repeated-copy.spec.ts` and more |
+| `E2E_API_URL` | `e2e/flows/103-window-above-keyboard.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts` and more |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
@@ -206,14 +206,16 @@
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `PATH` | `__tests__/ThirdPartyLicenses.test.js` |
-| `PLAYWRIGHT_BASE_URL` | `e2e/flows/23-ai-artifact-probe.spec.ts`, `e2e/flows/35-archetype-channel-smoke.spec.ts`, `e2e/flows/97-every-form.spec.ts` and more |
+| `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` and more |
 | `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `PW_WEBKIT` | `e2e/webkit-tls.ts`, `playwright.config.ts` |
 | `QA_BASE_URL` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `REVALIDATE_SECRET` | `__tests__/RevalidateRoute.test.js` |
 | `SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx` |
+| `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` and more |
+| `SMOKE_ADMIN_PASSWORD` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` and more |
 | `STATE_CHECKS` | `e2e/flows/_cloudinary-stub.ts` |
-| `TEST_URL` | `e2e/flows/23-ai-artifact-probe.spec.ts`, `e2e/flows/35-archetype-channel-smoke.spec.ts`, `e2e/flows/97-every-form.spec.ts` and more |
+| `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` and more |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` and more |

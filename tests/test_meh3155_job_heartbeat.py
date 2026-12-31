@@ -25,6 +25,7 @@ from app.services import (
     delivery_waitlist,
     document_expiry_email,
     group_buy_pickup_reminder,
+    producer_posts,
     registration_reminders,
     request_photo_purge,
     social_publisher,
@@ -66,6 +67,7 @@ def _stub_services(monkeypatch):
         analytics_rollup,
         auto_reply_watchdog,
         billing_start_signal,
+        changes_reminder,
         group_buy_expiry,
         group_buy_pickup_reminder,
         onboarding_followup,
@@ -94,6 +96,7 @@ def _stub_services(monkeypatch):
         billing_start_signal, "send_billing_start_signal", lambda db: False
     )
     monkeypatch.setattr(pending_nudge, "send_pending_nudges", lambda db: {})
+    monkeypatch.setattr(changes_reminder, "send_changes_reminders", lambda db: 0)
     monkeypatch.setattr(auto_reply_watchdog, "run_watchdog", lambda db: {})
     monkeypatch.setattr(analytics_rollup, "run_rollup", lambda db: {})
     monkeypatch.setattr(retention_purge, "run_purge", lambda db: {})
@@ -115,6 +118,7 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(
         registration_reminders, "send_registration_reminders", lambda db: 0
     )
+    monkeypatch.setattr(registration_reminders, "send_review_requests", lambda db: 0)
     monkeypatch.setattr(
         weekly_owner_summary, "send_weekly_summaries", lambda db, now=None: {}
     )
@@ -132,6 +136,8 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(cart_reminder, "send_due_reminders", lambda db: {})
     # MEH-3327: the brand-post publisher.
     monkeypatch.setattr(social_publisher, "publish_due_posts", lambda db: 0)
+    # MEH-4467: the updates held for the morning.
+    monkeypatch.setattr(producer_posts, "send_held_alerts", lambda db: 0)
 
 
 JOBS = [
@@ -244,6 +250,12 @@ JOBS = [
         "crontab",
         job_heartbeat.DOCUMENT_EXPIRY_CRON,
     ),
+    (
+        "run_held_post_alerts",
+        "held-post-alerts-morning",
+        "crontab",
+        producer_posts.HELD_ALERTS_CRON,
+    ),
     # MEH-4467: own module.
     (
         "run_delivery_waitlist_catchup",
@@ -354,6 +366,7 @@ def _job(func_name: str):
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         image_mirror,
+        producer_posts,
         registration_reminders,
         request_photo_purge,
         social_publisher,

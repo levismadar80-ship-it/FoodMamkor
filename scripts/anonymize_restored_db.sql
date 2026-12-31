@@ -47,7 +47,9 @@ UPDATE users SET
     apple_id = NULL,
     avatar_url = NULL,
     reset_token = NULL,
-    email_verify_token = NULL;
+    email_verify_token = NULL,
+    pending_email = NULL,
+    pending_email_token = NULL;
 
 UPDATE producers SET
     contact_name = CASE WHEN contact_name IS NULL THEN NULL ELSE 'איש קשר ' || left(id::text, 8) END,
@@ -97,9 +99,11 @@ UPDATE registrations SET
     name = 'נרשם ' || left(id::text, 8),
     phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
     email = 'registration-' || id::text || '@example.com',
+    note = NULL,
     cancel_token = 'anon-' || id::text;
 
 UPDATE group_buy_commits SET
+    note = NULL,
     phone = CASE WHEN phone IS NULL THEN NULL ELSE '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0') END;
 
 UPDATE home_products SET
@@ -191,6 +195,7 @@ UPDATE billing_account_entries SET
 WHERE kind = 'payment';
 
 UPDATE rescue_reviews SET
+    contents_text = NULL,
     photo_url = NULL;
 
 -- A hidden or flagged review was never public; a published one is.

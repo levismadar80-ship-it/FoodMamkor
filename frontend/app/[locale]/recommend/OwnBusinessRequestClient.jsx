@@ -37,7 +37,6 @@ import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import formServerConstants from "@/lib/server-form-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
@@ -125,7 +124,6 @@ export default function OwnBusinessRequestClient() {
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
           <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
             <Input
               id="own-name"
               label={t("field_name_label")}

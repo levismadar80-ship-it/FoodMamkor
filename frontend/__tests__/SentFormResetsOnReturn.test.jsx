@@ -15,6 +15,7 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 import OwnBusinessRequestClient from "@/app/[locale]/recommend/OwnBusinessRequestClient";
 import ReportButton from "@/components/ReportButton";
 import api from "@/lib/api";
+import { carryEmail } from "@/lib/carried-email";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
@@ -203,5 +204,23 @@ describe("a sent form is a form again after leaving the page", () => {
     open();
     await screen.findByRole("dialog");
     expect(words().value).toBe("");
+  });
+});
+
+describe("/forgot-password opens with the address typed on the sign-in page (MEH-4467)", () => {
+  it("fills the carried address, also on coming back with another one", () => {
+    carryEmail(" dana@example.com ");
+    const page = (mode) => <Activity mode={mode}><ForgotPasswordClient /></Activity>;
+    const { rerender } = render(page("visible"));
+    expect(screen.getByTestId("forgot-email").value).toBe("dana@example.com");
+    rerender(page("hidden"));
+    carryEmail("ruti@example.com");
+    rerender(page("visible"));
+    expect(screen.getByTestId("forgot-email").value).toBe("ruti@example.com");
+  });
+
+  it("starts empty when nothing was typed there", () => {
+    render(<ForgotPasswordClient />);
+    expect(screen.getByTestId("forgot-email").value).toBe("");
   });
 });

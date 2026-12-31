@@ -18,7 +18,7 @@ from app import pricing
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.product_order_customer_messages import customer_messages
-from app.services.cart_reminder import render_reminder
+from app.services.cart_reminder import Reminder, render_reminder
 from app.services.email_layout import INLINE_URL_LABEL, text_to_html
 from app.utils.clock import utc_now
 from tests.conftest import make_user
@@ -148,13 +148,16 @@ def test_the_buyer_reads_who_sells_and_where_it_will_be_brought(db, monkeypatch,
 def test_the_basket_reminder_keeps_a_quantity_with_its_product():
     lines = [("a", "2 × חלה מחמצת", 2), ("b", "1 × עוגיות", 1)]
     plain, html = render_reminder(
-        "מאפייה", lines, "https://x.example", "https://x.example/s"
+        Reminder("מאפייה", lines, "https://x.example", "https://x.example/s")
     )
     assert "2 × חלה מחמצת, 1 × עוגיות" in plain
     assert "2\u00a0×\u00a0חלה מחמצת, 1\u00a0×\u00a0עוגיות" in html
 
 
 def test_the_owner_page_that_shows_the_email_reads_the_hours_in_order(db):
-    first = customer_messages(db, Shop(db).producer)[0]
-    assert first["kind"] == "received"
+    [first] = [
+        row
+        for row in customer_messages(db, Shop(db).producer)
+        if (row["kind"], row["channel"]) == ("received", "email")
+    ]
     assert "10:00\u200e–\u200e12:00" in first["text"]

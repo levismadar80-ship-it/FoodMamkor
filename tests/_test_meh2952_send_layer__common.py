@@ -15,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import resend
 
 from app.config import settings
 from app.models.models import (
@@ -27,6 +28,7 @@ from app.models.models import (
 )
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
+from app.services import indexnow
 from app.services import whatsapp as whatsapp_module
 from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
@@ -83,6 +85,11 @@ def transport(monkeypatch):
     monkeypatch.setattr(
         email_module, "configure_resend", lambda key: SimpleNamespace(Emails=_Emails)
     )
+
+    # The newsletter list and the search engines' ping are not messages: no-ops.
+    monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
+    monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
+    monkeypatch.setattr(indexnow, "_post", lambda batch: None)
 
     real_post = whatsapp_module.httpx.post
 
@@ -662,6 +669,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
     ),
+    ("services/email.py", "send_email", "enqueue_email"): (
+        1,
+        NONE,
+        "emails_owed_in (MEH-4467): send_email has already returned on test_cause",
+    ),
     ("services/email_quota_wait.py", "keep_for_later", "enqueue_email"): (
         1,
         NONE,
@@ -727,6 +739,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-4467: the reply to a «אני מגיע/ה לאסוף» tap (inside the 24-hour window).
     ("services/product_order_arrival.py", "_reply", "send_text"): (
+        1,
+        CON,
+        "producer.is_test or owner.is_test or buyer.is_test (order_people)",
+    ),
+    # MEH-4467: the answer to a buyer who wrote to our number about an open order.
+    ("services/product_order_auto_answer.py", "answer", "send_text"): (
         1,
         CON,
         "producer.is_test or owner.is_test or buyer.is_test (order_people)",
@@ -1102,6 +1120,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer.is_test or owner.is_test",
     ),
+    ("services/changes_reminder.py", "send_changes_reminders", "send_email"): (
+        1,
+        OWN,
+        "p.is_test or owner.is_test",
+    ),
     ("services/pending_nudge.py", "send_pending_nudges", "send_email"): (
         1,
         OWN,
@@ -1331,6 +1354,21 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3610)"),
     (
+        "services/group_buy_notifications.py",
+        "send_group_list_closed",
+        "_tell_participant",
+    ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-4467)"),
+    (
+        "services/group_buy_notifications.py",
+        "send_group_left",
+        "_tell_participant",
+    ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-4467)"),
+    (
+        "services/rescue_business_emails.py",
+        "send_business_release_email",
+        "send_email",
+    ): (1, OWN, "wrapper param ← producer.is_test (MEH-4467)"),
+    (
         "services/rescue_business_emails.py",
         "send_business_reservation_email",
         "send_email",
@@ -1371,6 +1409,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_owner_new_registration",
         "send_email",
     ): (1, OWN, "wrapper param ← producer.is_test / host_test_cause(host)"),
+    ("services/registration_emails.py", "send_owner_below_minimum", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← is_test_item(workshop) (MEH-4467)",
+    ),
     ("services/registration_emails.py", "send_owner_cancellation", "send_email"): (
         1,
         OWN,

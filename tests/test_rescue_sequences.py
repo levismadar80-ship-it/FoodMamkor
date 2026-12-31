@@ -38,6 +38,7 @@ from tests._sequences_common import (  # noqa: F401
     buyers,
     charged,
     example,
+    mail_breaks,
     mails,
     reached,
 )
@@ -51,11 +52,12 @@ SAYS = {"rescue_reserved": "reserved", "rescue_cancelled": "cancelled"}
 
 
 def machine_for(client, db, shop, mails, bags):
-    class OneBag(RuleBasedStateMachine):
+    class OneBag(mail_breaks(db, mails), RuleBasedStateMachine):
         """One offer of `bags`, three buyers."""
 
         def __init__(self):
             super().__init__()
+            mails.start(db)
             self.step = 0
             self.owner = shop["owner"]
             self.offer = _seed_offer(db, shop["location"], qty_total=bags)
@@ -175,7 +177,7 @@ def machine_for(client, db, shop, mails, bags):
             self.allergens = ["milk"] if self.allergens == ["gluten"] else ["gluten"]
             self._set_allergens()
             told = {to for to, what in mails if what == "pickup_updated"}
-            assert over or holding <= told, f"never heard: {holding - told}"
+            assert mails.down or over or holding <= told, f"never heard: {holding - told}"
             self._after()
 
         @precondition(lambda self: self.step > 5)
@@ -228,6 +230,8 @@ def machine_for(client, db, shop, mails, bags):
 
         @invariant()
         def every_buyer_heard_how_her_reservation_stands(self):
+            if mails.down:
+                return
             holds: dict = {}
             for order in self._orders():
                 holds.setdefault(order.user.email, set()).add(order.status)
@@ -257,6 +261,7 @@ MUST_REACH = {
     "handed",
     "no-show",
     "deleted an account",
+    "sent late",
 }
 
 

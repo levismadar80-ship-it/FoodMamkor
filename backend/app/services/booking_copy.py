@@ -45,9 +45,15 @@ GROUP_GOAL_SUBJECT = "מהמקור: הקבוצה «{title}» הגיעה ליעד
 GROUP_GOAL_BODY = (
     "שלום,\n\n"
     "הקבוצה שהצטרפתם אליה, «{title}», הגיעה ליעד.\n"
+    "{price}"
     "לתיאום ההזמנה צרו קשר עם {business}.\n\n"
     "{pickup}\nלפרטי ההזמנה בקבוצה: {group_url}\n"
     "{business_page}\n{seller}" + _END
+)
+
+GROUP_UNIT_PRICE = "המחיר ליחידה: {price}.\n"
+GROUP_UNIT_PRICE_NOW = (
+    "המחיר ליחידה כרגע: {price}. המחיר הסופי ייקבע כשההצטרפות תיסגר.\n"
 )
 
 GROUP_JOINED_SUBJECT = "מהמקור: ההצטרפות לקבוצה «{title}» נקלטה"
@@ -98,6 +104,18 @@ GROUP_PLACE_BODY = (
     "להצטרפות: {group_url}\n\n" + _END
 )
 
+GROUP_LIST_CLOSED_SUBJECT = "מהמקור: רשימת ההמתנה לקבוצה «{title}» נסגרה"
+GROUP_LIST_CLOSED_OFF = (
+    "הקבוצה «{title}» של {business} לא יוצאת לפועל, ולכן רשימת ההמתנה שלה נסגרה.\n\n"
+)
+GROUP_LIST_CLOSED_FULL = (
+    "ההצטרפות לקבוצה «{title}» של {business} נסגרה, ולכן גם רשימת ההמתנה שלה נסגרה.\n\n"
+)
+GROUP_LIST_CLOSED_BODY = "שלום,\n\n{why}{other_groups}" + _END
+
+GROUP_LEFT_SUBJECT = "מהמקור: יצאתם מהקבוצה «{title}»"
+GROUP_LEFT_BODY = "שלום,\n\nיצאתם מהקבוצה «{title}» של {business}.\n{refund}" + _END
+
 GROUP_PICKUP_SUBJECT = "מהמקור: מועד האיסוף בקבוצה «{title}» עודכן"
 GROUP_PICKUP_REMOVED = (
     "בית העסק הסיר את מועד האיסוף בקבוצת הרכישה «{title}». "
@@ -105,7 +123,9 @@ GROUP_PICKUP_REMOVED = (
 )
 GROUP_PICKUP_SET = "בית העסק קבע מועד איסוף לקבוצת הרכישה «{title}».\n"
 GROUP_PICKUP_MOVED = "בית העסק שינה את מועד האיסוף בקבוצת הרכישה «{title}».\n"
-GROUP_PICKUP_BODY = "שלום,\n\n{news}{facts}\nלדף הקבוצה: {group_url}\n\n" + _END
+# Only for a time that moved.
+GROUP_PICKUP_IF_NOT = "אם המועד החדש לא מתאים לכם, פנו ישירות לבית העסק.\n"
+GROUP_PICKUP_BODY = "שלום,\n\n{news}{facts}{if_not}\nלדף הקבוצה: {group_url}\n\n" + _END
 
 GROUP_ALLERGENS_SUBJECT = "מהמקור: האלרגנים של «{title}» עודכנו"
 GROUP_ALLERGENS_BODY = (
@@ -119,8 +139,11 @@ GROUP_REMINDER_SUBJECT = "מהמקור: תזכורת לאיסוף: «{title}»"
 GROUP_REMINDER_BODY = (
     "שלום,\n\n"
     "תזכורת: מתקרב האיסוף של קבוצת הרכישה «{title}» של {business}.\n\n"
-    "{pickup}לדף הקבוצה: {group_url}\n\n" + _END
+    "{order}{pickup}לדף הקבוצה: {group_url}\n\n" + _END
 )
+GROUP_YOUR_ORDER = "ההזמנה שלכם: {order}.\n"
+GROUP_ONE_UNIT = "יחידה אחת"
+GROUP_UNITS = "{count} יחידות"
 
 GROUP_BELOW_SUBJECT = "מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
 GROUP_BELOW_SOMEONE_LEFT = "מישהו עזב את הקבוצה «{title}» של {business}"
@@ -280,9 +303,30 @@ COURSE_SIGNUP_STANDS = "ההרשמה שלכם לקורס נשארת בתוקף."
 ITEM_TOMORROW_SUBJECT = "תזכורת: «{title}» מחר"
 ITEM_TOMORROW = "מחכים לכם מחר ב«{title}»."
 
+# MEH-4467: the evening after. Approved by Sapir 29/12/2026.
+HOW_WAS_IT_SUBJECT = "איך היה ב«{title}»?"
+HOW_WAS_IT = "הייתם רשומים ל«{title}» של {host}."
+REVIEW_HELPS = "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם."
+WRITE_REVIEW = "לכתיבת ביקורת"
+
 SIGNUP_VALID_SUBJECT = "ההרשמה שלכם ל«{title}» בתוקף"
 SIGNUPS_MOVED_AWAY = "ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור."
 SIGNUP_VALID = "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים."
+
+# The site took the page down; the business was not asked and may go on.
+PAGE_DOWN_SUBJECT = "הדף של «{title}» ירד מהאתר"
+PAGE_DOWN = "הדף של «{title}» ({host}) כבר לא באתר של מהמקור."
+PAGE_DOWN_STANDS = "בית העסק עדיין רואה את ההרשמה שלכם."
+PAGE_DOWN_CHECK = "לפני שיוצאים, כדאי לוודא איתם שהכול מתקיים כרגיל."
+
+WAITLIST_CLOSED_SUBJECT = "רשימת ההמתנה ל«{title}» נסגרה"
+WAITLIST_CLOSED = (
+    "ההרשמה ל«{title}» כבר לא נעשית דרך מהמקור, ולכן לא נוכל לעדכן אתכם אם יתפנה מקום. "
+    "אפשר לשאול ישירות את בית העסק."
+)
+
+SIGNUP_CANCELLED_SUBJECT = "ההרשמה ל«{title}» בוטלה"
+SIGNUP_CANCELLED = "בוטלה ההרשמה שלכם ל«{title}»{on_day}. אין צורך להגיע."
 
 ITEM_DETAILS_SUBJECT = "הפרטים של «{title}» השתנו"
 ITEM_DETAILS_CHANGED = "{host} עדכנו את הפרטים של «{title}»:"
@@ -291,6 +335,9 @@ SIGNUP_STANDS_OR_CANCEL = (
 )
 PRICE = "מחיר"
 HOUR = "שעה"
+# A sign-up can be for several people.
+PRICE_EACH = "מחיר לאדם"
+PAY_THE_HOST = "התשלום ישירות לבית העסק."
 FREE = "ללא תשלום"
 BY_ARRANGEMENT = "בתיאום מראש מול בית העסק"
 REGULAR_MEETING = "מפגש קבוע"

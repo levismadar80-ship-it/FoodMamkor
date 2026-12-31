@@ -44,6 +44,7 @@ from app.services.rescue_emails import (
 from app.services.rescue_reads import order_timing
 from app.utils.clock import ISRAEL_TZ, israel_day_start
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
@@ -186,7 +187,14 @@ def _queue(
             # MEH-2952: a test business or a test buyer queues nothing.
             test_cause = bool(location.producer.is_test or user.is_test)
             enqueue_email(
-                db, kind, user.email, subject, body, html=html, test_cause=test_cause
+                db,
+                kind,
+                user.email,
+                subject,
+                body,
+                html=html,
+                test_cause=test_cause,
+                about=cause_ref("rescue_order", order.id),
             )
             db.flush()
             queued += 0 if test_cause else 1

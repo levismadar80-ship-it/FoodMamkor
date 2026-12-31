@@ -108,7 +108,7 @@ const VISITOR: FormEntry[] = [
 const OWNER: FormEntry[] = [
   { file: `${CARDS}/DescriptionCard.jsx`, role: "producer", at: `${EDIT}#bio`, send: "שמרו", optional: "nothing in it is required" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, send: "שמרו", values: { "שנת הקמה": "2015" }, optional: "nothing in it is required" },
-  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "בקשת שינוי שם", notSeen: "it goes to the team" },
+  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "החלפת השם", notSeen: "with no AI key in the tests it waits for the team, and the card shows the waiting name instead of the form" },
   { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שמירת הסרטון", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },
@@ -255,11 +255,14 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
+  "app/[locale]/admin/approvals/DecisionDialogs.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
+  "app/[locale]/admin/approvals/ItemBody.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
   "components/dashboard/ProductSaleField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductSaleField.test.jsx)",
   "components/dashboard/ProductQtyPercentField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductQtyPercentField.test.jsx)",
   "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",
   "components/auth/SignInAgainForm.jsx": "the check signs in through it over every form behind a sign-in (_form-check.ts signInAgain)",
   "components/rescue/RescueReview.jsx": "the E2E build runs with the rescue pilot off, so its page is a 404; __tests__/RescueReviewWords.test.jsx sends it",
+  "components/producer/OpeningQuestion.jsx": "one optional question, drawn only while a shop waits for approval, and the example data has no such shop; __tests__/OpeningQuestion.test.jsx sends it, closes it and fails it",
   "components/dashboard/orders/OrderProductsCard.jsx": BY_ITSELF,
   "components/dashboard/orders/DailyLimitField.jsx": BY_ITSELF,
   "components/dashboard/orders/ProductsBulkBar.jsx": BY_ITSELF,

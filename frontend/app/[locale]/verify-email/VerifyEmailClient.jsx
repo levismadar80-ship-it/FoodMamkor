@@ -26,10 +26,11 @@ import MarkedText from "@/components/ui/MarkedText";
 const REDIRECT_DELAY_MS = 1500;
 const LOGIN_PATH = "/login";
 
-// The server's verdict on the link itself: unknown, used up, or cut short.
+// The server's verdict on the link itself: unknown, used up, cut short, or
+// (409, a change of address) someone else holds that address by now.
 // Anything else (no connection, 429, 5xx) may pass on another try, so the page
 // must not call a good link dead.
-const DEAD_LINK_STATUSES = new Set([404, 410, 422]);
+const DEAD_LINK_STATUSES = new Set([404, 409, 410, 422]);
 
 // MEH-3975: where an owner who signed up from the claim page goes once she is
 // signed in. Set once per page load from the link's `claim` parameter
@@ -67,7 +68,8 @@ function loginAfterVerifyHref() {
 // MEH-3087: keep the session the link returned and say where to go. A full
 // page load follows, so AuthProvider starts from the stored token. If the
 // profile read fails, the token is dropped and the cookies are cleared — the
-// API only issues a session to a browser that had none, so nothing is lost.
+// API only issues a session to a browser that had none, or in place of one that
+// a change of address has just ended, so nothing is lost.
 async function signInFromLink(accessToken) {
   if (!accessToken) return null;
   try {
@@ -110,9 +112,15 @@ function VerifyEmailContent() {
   const [attempt, setAttempt] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [linkLanding, setLinkLanding] = useState(null); // MEH-3087
+  const asked = useRef(-1); // the attempt already sent: a link works once
   const { user, loading: authLoading } = useRedirectWhenLoggedIn(verifyState);
 
   useEffect(() => {
+    // A change of address ends every session and hands this browser a new one.
+    // A refresh still under way with the old cookie would undo that, so the
+    // link waits until the page knows who is signed in.
+    if (authLoading || asked.current === attempt) return;
+    asked.current = attempt;
     if (!claimTaken.current) {
       claimTaken.current = true;
       claimLanding = takeClaimLanding(claimParam.current);
@@ -136,7 +144,7 @@ function VerifyEmailContent() {
           detailToMessage(err.response?.data?.detail) || t("auth.verifyEmail.errors.invalid_or_expired")
         );
       });
-  }, [token, t, attempt]);
+  }, [token, t, attempt, authLoading]);
 
   // Known before any request, so said at once and not after a loader.
   if (!token) {

@@ -4907,222 +4907,6 @@
         "title": "BulkOfferOut",
         "type": "object"
       },
-      "BulkPriceIn": {
-        "additionalProperties": false,
-        "description": "One change for every product named: an amount or a percent.",
-        "properties": {
-          "amount_agorot": {
-            "anyOf": [
-              {
-                "maximum": 1000000.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Agorot"
-          },
-          "direction": {
-            "enum": [
-              "up",
-              "down"
-            ],
-            "title": "Direction",
-            "type": "string"
-          },
-          "percent": {
-            "anyOf": [
-              {
-                "maximum": 90.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent"
-          },
-          "product_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Product Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "product_ids",
-          "direction"
-        ],
-        "title": "BulkPriceIn",
-        "type": "object"
-      },
-      "BulkPricePreviewOut": {
-        "properties": {
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/BulkPriceRow"
-            },
-            "title": "Rows",
-            "type": "array"
-          },
-          "seen": {
-            "title": "Seen",
-            "type": "string"
-          }
-        },
-        "required": [
-          "rows",
-          "seen"
-        ],
-        "title": "BulkPricePreviewOut",
-        "type": "object"
-      },
-      "BulkPriceRow": {
-        "properties": {
-          "ends_sale": {
-            "default": false,
-            "title": "Ends Sale",
-            "type": "boolean"
-          },
-          "hides_deal": {
-            "default": false,
-            "title": "Hides Deal",
-            "type": "boolean"
-          },
-          "multi_buy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MultiBuyOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "prices": {
-            "items": {
-              "$ref": "#/components/schemas/PriceStep"
-            },
-            "title": "Prices",
-            "type": "array"
-          },
-          "problem": {
-            "anyOf": [
-              {
-                "enum": [
-                  "no_price",
-                  "out_of_range",
-                  "same"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Problem"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          },
-          "qty_discounts": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/QtyDiscountStep"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Qty Discounts"
-          },
-          "shows_deal": {
-            "default": false,
-            "title": "Shows Deal",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "product_id",
-          "prices"
-        ],
-        "title": "BulkPriceRow",
-        "type": "object"
-      },
-      "BulkPriceSaveIn": {
-        "additionalProperties": false,
-        "properties": {
-          "amount_agorot": {
-            "anyOf": [
-              {
-                "maximum": 1000000.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Agorot"
-          },
-          "direction": {
-            "enum": [
-              "up",
-              "down"
-            ],
-            "title": "Direction",
-            "type": "string"
-          },
-          "percent": {
-            "anyOf": [
-              {
-                "maximum": 90.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent"
-          },
-          "product_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Product Ids",
-            "type": "array"
-          },
-          "seen": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Seen",
-            "type": "string"
-          }
-        },
-        "required": [
-          "product_ids",
-          "direction",
-          "seen"
-        ],
-        "title": "BulkPriceSaveIn",
-        "type": "object"
-      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -10544,18 +10328,6 @@
               }
             ],
             "title": "Feedback"
-          },
-          "seen_updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen Updated At"
           }
         },
         "title": "ExperienceModerationAction",
@@ -13810,7 +13582,25 @@
         "title": "HandoverTokenIn",
         "type": "object"
       },
-      "HolidayEmailIn": {
+      "HolidayCampaignAudienceOut": {
+        "properties": {
+          "proven": {
+            "title": "Proven",
+            "type": "integer"
+          },
+          "unproven": {
+            "title": "Unproven",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proven",
+          "unproven"
+        ],
+        "title": "HolidayCampaignAudienceOut",
+        "type": "object"
+      },
+      "HolidayCampaignIn": {
         "properties": {
           "body": {
             "maxLength": 4000,
@@ -13818,22 +13608,19 @@
             "title": "Body",
             "type": "string"
           },
-          "holiday_day": {
-            "format": "date",
-            "title": "Holiday Day",
+          "cta_path": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^/([A-Za-z0-9\\-_?=&%.][A-Za-z0-9\\-_/?=&%.]*)?$",
+            "title": "Cta Path",
             "type": "string"
           },
-          "seen": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen"
+          "holiday_key": {
+            "maxLength": 30,
+            "minLength": 2,
+            "pattern": "^[a-z_]+$",
+            "title": "Holiday Key",
+            "type": "string"
           },
           "send_at": {
             "format": "date-time",
@@ -13849,26 +13636,18 @@
           }
         },
         "required": [
-          "holiday_day",
+          "holiday_key",
           "subject",
           "body",
+          "cta_path",
           "send_at"
         ],
-        "title": "HolidayEmailIn",
+        "title": "HolidayCampaignIn",
         "type": "object"
       },
-      "HolidayEmailOut": {
-        "description": "The next email of one holiday, whether or not its row exists yet.",
+      "HolidayCampaignOut": {
         "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "cta_path": {
-            "title": "Cta Path",
-            "type": "string"
-          },
-          "expected_at": {
+          "approved_at": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -13878,36 +13657,60 @@
                 "type": "null"
               }
             ],
-            "title": "Expected At"
+            "title": "Approved At"
           },
-          "holiday_day": {
-            "format": "date",
-            "title": "Holiday Day",
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cta_path": {
+            "title": "Cta Path",
             "type": "string"
           },
           "holiday_key": {
             "title": "Holiday Key",
             "type": "string"
           },
-          "holiday_name": {
-            "title": "Holiday Name",
+          "id": {
+            "format": "uuid",
+            "title": "Id",
             "type": "string"
           },
-          "page_businesses": {
-            "title": "Page Businesses",
-            "type": "integer"
-          },
-          "page_min": {
-            "title": "Page Min",
-            "type": "integer"
+          "recipients_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients Count"
           },
           "send_at": {
             "format": "date-time",
             "title": "Send At",
             "type": "string"
           },
-          "state": {
-            "title": "State",
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
             "type": "string"
           },
           "subject": {
@@ -13916,47 +13719,16 @@
           }
         },
         "required": [
+          "id",
           "holiday_key",
-          "holiday_name",
-          "holiday_day",
           "subject",
           "body",
           "cta_path",
           "send_at",
-          "state",
-          "page_businesses",
-          "page_min"
+          "status",
+          "created_at"
         ],
-        "title": "HolidayEmailOut",
-        "type": "object"
-      },
-      "HolidayEmailsOut": {
-        "properties": {
-          "recipients": {
-            "title": "Recipients",
-            "type": "integer"
-          },
-          "sent": {
-            "items": {
-              "$ref": "#/components/schemas/SentHolidayEmailOut"
-            },
-            "title": "Sent",
-            "type": "array"
-          },
-          "upcoming": {
-            "items": {
-              "$ref": "#/components/schemas/HolidayEmailOut"
-            },
-            "title": "Upcoming",
-            "type": "array"
-          }
-        },
-        "required": [
-          "recipients",
-          "upcoming",
-          "sent"
-        ],
-        "title": "HolidayEmailsOut",
+        "title": "HolidayCampaignOut",
         "type": "object"
       },
       "HolidayHoursChoiceIn": {
@@ -14104,21 +13876,6 @@
           "open_until"
         ],
         "title": "HolidayOrderByOut",
-        "type": "object"
-      },
-      "HolidaySeasonIn": {
-        "description": "The holiday date on the card the admin pressed: a card left open past\nthe holiday must not change next year's email.",
-        "properties": {
-          "holiday_day": {
-            "format": "date",
-            "title": "Holiday Day",
-            "type": "string"
-          }
-        },
-        "required": [
-          "holiday_day"
-        ],
-        "title": "HolidaySeasonIn",
         "type": "object"
       },
       "IdentityCheckIn": {
@@ -22869,41 +22626,6 @@
           "days"
         ],
         "title": "PrepListOut",
-        "type": "object"
-      },
-      "PriceStep": {
-        "description": "One price of the product. `name`: the size it belongs to, None for the\nproduct's own; `up_to`: the «עד» of a price range.",
-        "properties": {
-          "after_agorot": {
-            "title": "After Agorot",
-            "type": "integer"
-          },
-          "before_agorot": {
-            "title": "Before Agorot",
-            "type": "integer"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "up_to": {
-            "default": false,
-            "title": "Up To",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "before_agorot",
-          "after_agorot"
-        ],
-        "title": "PriceStep",
         "type": "object"
       },
       "PriceTierIn": {
@@ -31755,18 +31477,6 @@
               }
             ],
             "title": "Feedback"
-          },
-          "seen_updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen Updated At"
           }
         },
         "title": "ProducerRecipeModerationAction",
@@ -35515,16 +35225,6 @@
         ],
         "title": "ProductSaleOut",
         "type": "object"
-      },
-      "ProductSort": {
-        "description": "How the results page orders its product cards.",
-        "enum": [
-          "best_match",
-          "price_asc",
-          "price_desc"
-        ],
-        "title": "ProductSort",
-        "type": "string"
       },
       "ProductSourceOut": {
         "description": "MEH-3977: the business a product comes from, as the page links to it.",
@@ -41102,47 +40802,6 @@
         "title": "SellerDetailsOut",
         "type": "object"
       },
-      "SentHolidayEmailOut": {
-        "properties": {
-          "holiday_key": {
-            "title": "Holiday Key",
-            "type": "string"
-          },
-          "recipients_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recipients Count"
-          },
-          "sent_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sent At"
-          },
-          "subject": {
-            "title": "Subject",
-            "type": "string"
-          }
-        },
-        "required": [
-          "holiday_key",
-          "subject"
-        ],
-        "title": "SentHolidayEmailOut",
-        "type": "object"
-      },
       "SharedFavoritesOut": {
         "properties": {
           "businesses": {
@@ -42033,6 +41692,71 @@
           "name"
         ],
         "title": "StaffOfOut",
+        "type": "object"
+      },
+      "StaticPageOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "body"
+        ],
+        "title": "StaticPageOut",
+        "type": "object"
+      },
+      "StaticPageUpdate": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "StaticPageUpdate",
         "type": "object"
       },
       "StatsOut": {
@@ -44905,13 +44629,17 @@
     },
     "/admin/holiday-campaigns": {
       "get": {
-        "operationId": "list_holiday_emails_admin_holiday_campaigns_get",
+        "operationId": "list_campaigns_admin_holiday_campaigns_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayEmailsOut"
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayCampaignOut"
+                  },
+                  "title": "Response List Campaigns Admin Holiday Campaigns Get",
+                  "type": "array"
                 }
               }
             },
@@ -44923,22 +44651,93 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List Holiday Emails",
+        "summary": "List Campaigns",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_admin_holiday_campaigns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Campaign",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{holiday_key}": {
+    "/admin/holiday-campaigns/audience": {
+      "get": {
+        "operationId": "audience_admin_holiday_campaigns_audience_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignAudienceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Audience",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}": {
       "put": {
-        "operationId": "change_holiday_email_admin_holiday_campaigns__holiday_key__put",
+        "operationId": "update_campaign_admin_holiday_campaigns__campaign_id__put",
         "parameters": [
           {
             "in": "path",
-            "name": "holiday_key",
+            "name": "campaign_id",
             "required": true,
             "schema": {
-              "title": "Holiday Key",
+              "format": "uuid",
+              "title": "Campaign Id",
               "type": "string"
             }
           }
@@ -44947,7 +44746,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HolidayEmailIn"
+                "$ref": "#/components/schemas/HolidayCampaignIn"
               }
             }
           },
@@ -44958,7 +44757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayEmailOut"
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
                 }
               }
             },
@@ -44980,42 +44779,33 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Change Holiday Email",
+        "summary": "Update Campaign",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{holiday_key}/cancel": {
+    "/admin/holiday-campaigns/{campaign_id}/approve": {
       "post": {
-        "operationId": "cancel_holiday_email_admin_holiday_campaigns__holiday_key__cancel_post",
+        "operationId": "approve_campaign_admin_holiday_campaigns__campaign_id__approve_post",
         "parameters": [
           {
             "in": "path",
-            "name": "holiday_key",
+            "name": "campaign_id",
             "required": true,
             "schema": {
-              "title": "Holiday Key",
+              "format": "uuid",
+              "title": "Campaign Id",
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HolidaySeasonIn"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayEmailOut"
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
                 }
               }
             },
@@ -45037,42 +44827,33 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Cancel Holiday Email",
+        "summary": "Approve Campaign",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{holiday_key}/restore": {
+    "/admin/holiday-campaigns/{campaign_id}/cancel": {
       "post": {
-        "operationId": "restore_holiday_email_admin_holiday_campaigns__holiday_key__restore_post",
+        "operationId": "cancel_campaign_admin_holiday_campaigns__campaign_id__cancel_post",
         "parameters": [
           {
             "in": "path",
-            "name": "holiday_key",
+            "name": "campaign_id",
             "required": true,
             "schema": {
-              "title": "Holiday Key",
+              "format": "uuid",
+              "title": "Campaign Id",
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HolidaySeasonIn"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayEmailOut"
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
                 }
               }
             },
@@ -45094,7 +44875,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Restore Holiday Email",
+        "summary": "Cancel Campaign",
         "tags": [
           "admin-holiday-campaigns"
         ]
@@ -45909,6 +45690,112 @@
         "summary": "Thank Suggester",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/pages/{slug}": {
+      "get": {
+        "operationId": "get_static_page_admin_pages__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Static Page",
+        "tags": [
+          "admin-extra"
+        ]
+      },
+      "put": {
+        "operationId": "update_static_page_admin_pages__slug__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaticPageUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Static Page",
+        "tags": [
+          "admin-extra"
         ]
       }
     },
@@ -50859,7 +50746,7 @@
     },
     "/admin/reviews/{review_id}/clear-reply": {
       "put": {
-        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. The business gets an email.",
+        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. No notification to the business in v1 (known gap).",
         "operationId": "clear_review_reply_admin_reviews__review_id__clear_reply_put",
         "parameters": [
           {
@@ -64393,104 +64280,6 @@
         ]
       }
     },
-    "/producers/me/product-prices": {
-      "put": {
-        "description": "The products that changed. 409 when a price is not what `seen` showed.",
-        "operationId": "put_product_prices_producers_me_product_prices_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkPriceSaveIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/OwnerProductOut"
-                  },
-                  "title": "Response Put Product Prices Producers Me Product Prices Put",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Put Product Prices",
-        "tags": [
-          "producer-management"
-        ]
-      }
-    },
-    "/producers/me/product-prices/preview": {
-      "post": {
-        "description": "Each price before and after; saves nothing.",
-        "operationId": "preview_product_prices_producers_me_product_prices_preview_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkPriceIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BulkPricePreviewOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Preview Product Prices",
-        "tags": [
-          "producer-management"
-        ]
-      }
-    },
     "/producers/me/products": {
       "get": {
         "operationId": "list_my_products_producers_me_products_get",
@@ -70323,7 +70112,7 @@
     },
     "/search/products": {
       "get": {
-        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.\n`sort` and `price_up_to` (the listing's own limits) go over every match,\nbefore the cap (30/12/2026).",
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
         "operationId": "search_products_search_products_get",
         "parameters": [
           {
@@ -70357,31 +70146,6 @@
               "default": false,
               "title": "As Typed",
               "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/ProductSort",
-              "default": "best_match"
-            }
-          },
-          {
-            "in": "query",
-            "name": "price_up_to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Price Up To"
             }
           }
         ],

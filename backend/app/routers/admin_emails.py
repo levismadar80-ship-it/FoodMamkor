@@ -28,7 +28,8 @@ from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
 from app.schemas.schemas import EmailLogListOut
-from app.services import email_log
+from app.services import email_log, email_stops
+from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/admin/emails", tags=["admin"])
 
@@ -76,8 +77,12 @@ def list_sent_emails(  # noqa: PLR0913 — one argument per query parameter
 ) -> dict[str, Any]:
     """MEH-3404: sent emails, newest first. `q` is a full address, or part of a
     business or account name. `status=problem` keeps those that failed,
-    bounced or were marked as spam. `before` + `before_id` page back."""
+    bounced or were marked as spam. `before` + `before_id` page back.
+    The first page of the whole list also says how many people stopped the
+    emails nobody waits for (MEH-4069)."""
+    whole = not q and status == "all" and before is None
     return {
+        "stops": email_stops.summary(db, utc_now()) if whole else None,
         "items": email_log.list_emails(
             db,
             q=q,
@@ -85,7 +90,7 @@ def list_sent_emails(  # noqa: PLR0913 — one argument per query parameter
             before=before,
             before_id=before_id,
             limit=limit,
-        )
+        ),
     }
 
 

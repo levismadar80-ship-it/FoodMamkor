@@ -27,6 +27,7 @@ const NO_DRAFT = {
   "app/[locale]/admin/producers/ProducerDecisionModal.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/producers/DeleteProducerDialog.jsx": "a word typed to confirm",
   "app/[locale]/admin/producers/SlugConfirmDialog.jsx": "one short address, filled in from the page",
+  "app/[locale]/admin/approvals/DecisionDialogs.jsx": "its text lives in the queue, one draft for each item, and a tap outside does not close it",
   "app/[locale]/admin/kashrut/page.js": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/name-change-requests/page.js": "admin only, and a tap outside does not close it",
   "components/admin/BillingPayments.jsx": "admin only, and a tap outside does not close it",

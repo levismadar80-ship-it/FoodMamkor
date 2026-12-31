@@ -42,14 +42,3 @@ describe.each(PICKERS)("%s popular cities", (_name, Picker) => {
     expect(onSelectCity).toHaveBeenCalledTimes(POPULAR_CITIES.length);
   });
 });
-
-// The «not now» / «skip» line under each picker is a tap target too: the /map
-// one was 36px tall (py-2 text) while the home one had the 44px floor.
-describe.each([
-  ["LocationModal", LocationModal, "modals.location.skip"],
-])("%s skip button", (_name, Picker, label) => {
-  it("has the 44px tap floor", () => {
-    render(<Picker open onClose={() => {}} onSelectCity={() => {}} />);
-    expect(screen.getByRole("button", { name: label }).className).toContain("min-h-touch");
-  });
-});

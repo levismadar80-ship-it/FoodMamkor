@@ -38,6 +38,7 @@ import inspect
 import re
 
 import pytest
+from uuid import uuid4
 
 import app.routers.admin_decisions as admin_module
 from app.config import settings
@@ -319,11 +320,11 @@ def test_send_notification_email_defaults_html_to_none(monkeypatch):
 
     # MEH-3535: the wrapper queues (enqueue_email) instead of sending; the
     # same None-not-"" contract holds at the queue, which sends it unchanged.
-    def _capture(db, kind, to, subject, body, html=None, reply_to=None, test_cause=False):
+    def _capture(db, kind, to, subject, body, html=None, reply_to=None, test_cause=False, about=None):
         captured.update(to=to, subject=subject, body=body, html=html)
 
     monkeypatch.setattr(admin_module, "enqueue_email", _capture)
-    admin_module._send_notification_email(_NoDb(), "k", "her@example.com", "נושא", "גוף")
+    admin_module._send_notification_email(_NoDb(), "k", "her@example.com", "נושא", "גוף", producer_id=uuid4())
 
     assert captured["html"] is None
     assert captured["body"] == "גוף"
@@ -337,12 +338,12 @@ def test_send_notification_email_forwards_an_html_part_when_given_one(monkeypatc
     """
     captured = {}
 
-    def _capture(db, kind, to, subject, body, html=None, reply_to=None, test_cause=False):
+    def _capture(db, kind, to, subject, body, html=None, reply_to=None, test_cause=False, about=None):
         captured.update(html=html)
 
     monkeypatch.setattr(admin_module, "enqueue_email", _capture)
     admin_module._send_notification_email(
-        _NoDb(), "k", "her@example.com", "נושא", "גוף", html="<html dir=\"rtl\"></html>"
+        _NoDb(), "k", "her@example.com", "נושא", "גוף", html="<html dir=\"rtl\"></html>", producer_id=uuid4()
     )
 
     assert captured["html"] == '<html dir="rtl"></html>'
@@ -363,7 +364,7 @@ def test_the_approval_endpoint_sends_both_parts_with_the_real_slug(
     """
     sent = {}
 
-    def _capture(db, kind, to_email, subject, body, html=None, test_cause=False):
+    def _capture(db, kind, to_email, subject, body, html=None, test_cause=False, producer_id=None):
         sent.update(to=to_email, subject=subject, body=body, html=html)
 
     monkeypatch.setattr(admin_module, "_send_notification_email", _capture)

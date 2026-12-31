@@ -248,7 +248,7 @@ duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
 duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
-duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה, גם של בינה מלאכותית (Anthropic).
+duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, ונבדק גם בבינה מלאכותית (Anthropic).
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
@@ -334,6 +334,7 @@ duplicate	2	פחות מ-10 ביקורות, אז השורה לא תוצג
 duplicate	2	פייבוקס
 duplicate	2	פייסבוק (קישור)
 duplicate	2	פירות
+duplicate	2	פניות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
@@ -416,7 +417,7 @@ duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	בשמירה…
 duplicate	21	בטעינה…
-duplicate	27	ביטול
+duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
@@ -553,7 +554,6 @@ duplicate	4	משלוחים
 duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
-duplicate	4	ניקוי הסינון
 duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	פתוח להזמנות

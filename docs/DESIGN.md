@@ -820,7 +820,8 @@ field comes before the button: ordering, sign-in, password reset, a delivery wai
 account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
 (a screen reader hears its full name). It drops under a value too long for the line.
 A locked box with a button under it reads as two fields.
-`design-system/no-readonly-or-disabled-inputs` stops the locked box.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box,
+and `design-system/no-value-in-field-box` a value drawn inside a field-like box.
 
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
@@ -1113,6 +1114,9 @@ header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
+- **On an empty screen the button names what it shows** («כל בתי העסק»), not what
+  it erases («ניקוי הסינון»), and does show it all (Sapir 30/12/2026;
+  `FilterWordingParity.test.jsx`). Beside filters that are on, «ניקוי הכול» stays.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
   last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
   reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
@@ -2157,11 +2161,10 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
-**The star is explained once per form.** A form with more than one field and a
-star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
-gets no line, and neither does a staff-only admin screen or a form whose only
-star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
-lists them, with the reason.
+**No line explains the star** (Sapir, 30/12/2026). «* שדה חובה» above a form
+looked like the name of a missing field, twice on one screen in /settings. Each
+field says it itself: the star, or «(לא חובה)». A screen reader hears
+«required» on the field.
 
 **In a form with a star, a field that may be left empty says so** (26/12):
 `ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`

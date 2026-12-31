@@ -9,6 +9,7 @@ every name is still importable from app.models.models.
 
 import uuid
 from sqlalchemy import (
+    Boolean,
     CHAR,
     CheckConstraint,
     Column,
@@ -53,6 +54,9 @@ RESERVATION_TIMINGS = ("advance", "deposit", "counter")
 # this closed list; it is never free text, so nothing says «בוטל» unless the
 # business chose it. Mirrored by rescue_offers_reason_check.
 RESCUE_REASONS = ("cancelled_order", "leftover", "made_extra")
+# «מה היה בסל?» on the rating form, form order. The API takes any text, so the
+# business is shown only these (MEH-4467).
+RESCUE_CONTENT_TAGS = ("bread", "pastry", "vegetables", "dairy", "cooked", "other")
 # MEH-4421: at most this many single items at one pickup point on one day,
 # on top of the one bag (MEH-3022: nothing grows without bound).
 RESCUE_MAX_ITEMS_PER_POINT_DAY = 10
@@ -348,6 +352,11 @@ class RescueReview(UpdatedAt, Base):
     highlight_tags = Column(JSONB, nullable=True)
     photo_url = Column(String(500), nullable=True)
     comment = Column(Text, nullable=True)
+    # MEH-4467: the form told her that the business sees this rating without
+    # her name. NULL = she was told it «stays with us»; never show it.
+    owner_sees = Column(Boolean, nullable=True)
+    # MEH-4467: what was in the bag, in her words. For the business only.
+    contents_text = Column(String(120), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     order = relationship("RescueOrder", back_populates="review")

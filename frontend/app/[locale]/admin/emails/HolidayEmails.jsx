@@ -42,7 +42,6 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import DateTimeField from "@/components/ui/DateTimeField";
 import Heading from "@/components/ui/Heading";
-import RequiredNote from "@/components/ui/RequiredNote";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StatePill from "@/components/ui/StatePill";
 import Textarea from "@/components/ui/Textarea";
@@ -138,7 +137,6 @@ function EditForm({ email, onChanged, onStale, onClose }) {
         save();
       }}
     >
-      <RequiredNote />
       {/* Two rows: on a phone one row cut the end of the subject. It becomes a
           mail header, so a line break turns into a space. */}
       <Textarea

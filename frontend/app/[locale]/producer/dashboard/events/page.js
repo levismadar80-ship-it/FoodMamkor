@@ -240,7 +240,9 @@ export default function ManageEventsPage() {
           for an approval). */}
       {NOT_LIVE_NOTE_KEY[user?.producer_status] && (
         <Notice as="p" tone="warning" data-testid="events-pending-note" role="status" className="mb-4">
-          {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
+          {t.rich(NOT_LIVE_NOTE_KEY[user.producer_status], {
+            contact: (/** @type {import("react").ReactNode} */ chunks) => <Link href="/contact?topic=business" className="font-semibold">{chunks}</Link>,
+          })}
         </Notice>
       )}
       <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="events-guide-link" className="mb-3" />

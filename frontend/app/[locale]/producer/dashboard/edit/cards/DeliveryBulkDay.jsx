@@ -65,8 +65,8 @@ export default function DeliveryBulkDay({ cities, onApply }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
-        <Select inline size="xs"
-          className="max-w-full"
+        <Select inline size="md"
+          className="max-w-full text-sm"
           value={day}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}

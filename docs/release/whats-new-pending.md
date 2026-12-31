@@ -9,3 +9,4 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+- cart_reminder: לקוחות שהתחילו הזמנה ולא שלחו אותה יכולים לקבל תזכורת במייל

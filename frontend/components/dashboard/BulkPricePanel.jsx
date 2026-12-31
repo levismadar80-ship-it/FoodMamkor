@@ -29,7 +29,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
-import RequiredNote from "@/components/ui/RequiredNote";
 import api from "@/lib/api";
 import { errorMessage, refusalText } from "@/lib/errors";
 import { MARKET } from "@/lib/site-region";
@@ -243,7 +242,6 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
   return (
     <Card className="mb-4 max-w-2xl space-y-5" data-testid="bulk-price-panel">
       {heading(t("heading"), t("panel_hint"))}
-      <RequiredNote />
       <PillChoice label={t("direction_label")} value={direction} onChange={setDirection} testId="bulk-price-direction"
         options={[{ value: "up", label: t("up") }, { value: "down", label: t("down") }]} />
       <PillChoice label={t("unit_label")} value={unit} testId="bulk-price-unit"

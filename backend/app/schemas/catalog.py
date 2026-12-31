@@ -989,6 +989,9 @@ class ProductCreate(BaseModel):
     gluten_detail: AllergenDetailField | None = None  # MEH-3442
     nuts_detail: AllergenDetailField | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445: «אין במוצר אלרגנים מהרשימה»
+    # MEH-3218: null = the name answers (app/alcohol_names.py).
+    contains_alcohol: bool | None = None
+    alcohol_strong: bool | None = None
     # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
     # The review status is never the owner's (services/packaging_stamp.py).
     packaging_supervisor: PackagingSupervisorField | None = None
@@ -1108,6 +1111,9 @@ class ProductUpdate(SeenMixin):
     # MEH-3445: exclude_unset → unsent stays put; null means false (the
     # column is NOT NULL). The router clears it while a code is stored.
     no_allergens: bool | None = None
+    # MEH-3218: unsent or null stays put (a rename into a drink marks it).
+    contains_alcohol: bool | None = None
+    alcohol_strong: bool | None = None
     # MEH-4254: exclude_unset → unsent stays put; null clears (and the stamp
     # leaves the page until both are filled again and admin approves).
     packaging_supervisor: PackagingSupervisorField | None = None
@@ -1246,6 +1252,8 @@ class ProductOut(BaseModel):
     gluten_detail: str | None = None  # MEH-3442
     nuts_detail: str | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445
+    contains_alcohol: bool = False  # MEH-3218: a drink; the page shows the warning
+    alcohol_strong: bool = False  # above 15.5%, the other warning text
     # MEH-3618: Sunday = 1 … Saturday = 64; NULL = every day.
     available_weekdays: int | None = None
     # MEH-3932: days ahead it must be ordered; NULL = no product rule.
@@ -1412,6 +1420,9 @@ class ProductDraftOut(BaseModel):
 class ProductDraftApproveRequest(BaseModel):
     # None = approve every draft of the business.
     product_ids: list[UUID] | None = Field(None, max_length=MAX_PRODUCTS)
+    # MEH-2359: `seen` of each product as the approval screen showed it
+    # (services/approval_queue.py). A caller that sends none is not checked.
+    seen: dict[UUID, str] | None = Field(None, max_length=MAX_PRODUCTS)
 
 
 class ProductDraftApproveResult(BaseModel):

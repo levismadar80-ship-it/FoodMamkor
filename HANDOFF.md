@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-29 — מעבר שני על העיצוב (PR #8433, #8435, #8436)
+
+**שורה אחת:** ‏כל העמודים נבדקו בתמונות גם באנגלית, במצב כהה, בטעינה ובשגיאה, ו-112 מהם בספארי; התיקונים בשלושת ה-PRs.
+
+**מה צריך לדעת לפני עבודה:** ‏התמונות והסקריפט: `/mnt/project-files/design-details/second-pass/README.md`. לפני צילום חדש פותחים משם. כותרת עם חץ היא בלי קו תחתון (ספיר, 29/12).
+
+**הצעד הבא:** ‏אין בעבודה הזאת. נבדק גם ב-iPhone 17 ובגלקסי S25 אמיתיים, 30/12; המקלדת שמכסה את כפתור השליחה באנדרואיד מתוקנת ב-`feature/meh-4467-keyboard-windows`. הניהול באנגלית לא ייבדק, בהחלטת ספיר.
+
 ## 2026-12-29 — גרסה 1.5.54 באתר החי, ומעכשיו כל PR נכנס כשהוא מוכן (#8395)
 
 **שורה אחת:** ‏1.5.54 עלתה ב-29/12 ב-22:13 שעון ישראל, ‏main ‏`1f491093e`. ‏#8300 ו-#8337 בתוכה.

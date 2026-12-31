@@ -462,7 +462,7 @@ def test_the_course_email_lists_every_meeting_and_the_cancel_link(monkeypatch):
     monkeypatch.setattr(
         re_mod,
         "send_email",
-        lambda to, subject, body, html=None, test_cause=False, kind=None: got.update(
+        lambda to, subject, body, html=None, test_cause=False, kind=None, about=None: got.update(
             subject=subject, body=body, html=html
         ),
     )

@@ -79,6 +79,13 @@ export const FEATURE_CLAIMS = {
     sha: "f7372831c151",
     claims: [{ says: "«תשלום מראש או מקדמה, שעובר ישירות אליכם» is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
   },
+  "business_features.items.cart_reminder.label": {
+    sha: "9a5dcb279c6c",
+    claims: [
+      { says: "a customer can ask for a reminder about an order not sent", check: "vitest:__tests__/CartReminder.test.jsx::a tick turns it on, and a failed save unticks it with an error" },
+      { says: "the reminder goes out by email", check: "pytest:tests/test_cart_order_by.py::test_the_email_leaves_it_out" },
+    ],
+  },
   "business_features.items.restock_alerts.label": {
     sha: "816132cc9843",
     claims: [

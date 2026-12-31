@@ -13,17 +13,33 @@
  * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
  *           line, the grey-button hint); Baymard 20/12 a pickup shows its total
  *           line too, not only on the button; MEH-4857 the bar towards free delivery;
- *           MEH-4467 OrderRecap (how, when and where, above the sum)
+ *           MEH-4467 OrderRecap (how, when and where, above the sum),
+ *           OrderMinimum (how much is missing, under the products)
  */
 
 import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
+import { formatAgorot } from "@/lib/money";
+import { pickedTotalAgorot } from "@/lib/order-cart";
 import { orderByDeadline } from "@/lib/order-sheet";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 import DotFacts from "@/components/ui/DotFacts";
+
+/**
+ * How much is missing to the business's minimum, in the words and the bar of
+ * /cart. Without it the buyer picked a day and an hour before the server said no.
+ * The business writing down an order is not bound by its own minimum (`manual`).
+ * @param {{ picks: Record<string, number>, menu: { products: any[], min_order_agorot?: number | null }, manual?: boolean }} props
+ */
+export function OrderMinimum({ picks, menu, manual = false }) {
+  const t = useTranslations("producer.detail.order_cart");
+  const minimum = manual ? null : menu.min_order_agorot;
+  const total = pickedTotalAgorot(picks, menu.products);
+  return <MinOrderProgress className="mt-3" total={total} minimum={minimum} shortText={t("min_short", { sum: formatAgorot((minimum ?? 0) - total) })} />;
+}
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum

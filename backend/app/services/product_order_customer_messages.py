@@ -45,6 +45,7 @@ _SAMPLE_HOURS = 2
 # The buyer WhatsApps, in the order an order meets them. Each kind is one the
 # outbox sends (outbox._buyer_template raises on any other).
 WHATSAPP_KINDS = (
+    "received",  # MEH-4467: a buyer with no email on file
     "confirmed",
     "day_before",
     "day_of",
@@ -145,7 +146,10 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    seller = product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    seller = (
+        product_order_copy.RETURN_TERMS
+        + product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    )
     received = text_ranges_ltr(outbox.received_body(order, name, link))
     # MEH-4467: a buyer with an account gets the confirmation by email as well.
     confirmed = text_ranges_ltr(
@@ -164,8 +168,8 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     rows.insert(
         after, {"kind": "confirmed_email", "channel": "email", "text": confirmed}
     )
-    # First in the list: it is the first message the buyer gets.
-    rows.insert(0, {"kind": "received", "channel": "email", "text": received})
+    # Beside the WhatsApp a buyer with no email gets instead, which is first.
+    rows.insert(1, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails
     # (ready_email, closed_email) go out only when the WhatsApp cannot reach
     # the buyer, so the preview does not list them as messages she gets.

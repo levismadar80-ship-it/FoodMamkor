@@ -38,6 +38,7 @@ from app.models.product_orders import (
 )
 from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
+from app.services import product_lead_days
 from app.services import product_variants
 from app.pricing import billing_is_on
 from app.services.capabilities import orders_stopped, stopped_among
@@ -565,12 +566,14 @@ def open_and_full_slots(
     # now sees it marked full, with the nearest open times next to it
     # (OpenTable's pattern). The full list is never offered: ordering it
     # still answers SLOT_GONE_DETAIL."""
-    rules = rules_of(row, lead_time_hours=0 if as_business else None)
+    notice = product_lead_days.site_lead_hours(producer, row)
+    rules = rules_of(row, lead_time_hours=0 if as_business else notice)
     point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
     closed = closed_days(producer)
+    longest = longest_leads(db, [(producer.id, bool(row.alcohol_licensed))])
     horizon = horizon_days(
-        longest_leads(db, [(producer.id, bool(row.alcohol_licensed))]).get(producer.id),
+        product_lead_days.lead_with_notice(longest.get(producer.id), notice),
         int(row.horizon_days),
     )
     slots = compute_slots(

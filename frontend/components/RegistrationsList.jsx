@@ -35,6 +35,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
+import { isolate } from "@/lib/bidi";
 import { downloadCsv } from "@/lib/order-customers";
 import { registrationsCsv } from "@/lib/registrations-export";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
@@ -135,6 +136,7 @@ function ExportButton({ rows, fileName }) {
       email: tSignup("email"),
       people: tSignup("party_size"),
       status: t("csv.status"),
+      note: t("csv.note"),
     };
     const statusText = (status) => {
       if (status === "cancelled") return t("cancelled");
@@ -228,6 +230,7 @@ const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-o
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
   const tContact = useTranslations("contact"); // MEH-4020: one «וואטסאפ»
+  const tStatus = useTranslations("order_status"); // one «הערה: …» with the orders
   const List = ordered ? "ol" : "ul";
   return (
     <List className={`divide-y divide-border ${ordered ? "list-decimal list-inside" : ""}`}>
@@ -269,6 +272,12 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
                 {r.email}
               </ExternalLink>
             </span>
+            {/* MEH-4467: what the visitor wrote to the business. */}
+            {r.note && (
+              <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="registration-note">
+                {tStatus("line_note", { note: isolate(r.note) })}
+              </p>
+            )}
             {onMarked && r.status === "registered" && <Attendance row={r} onMarked={onMarked} />}
           </li>
         );

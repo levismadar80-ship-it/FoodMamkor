@@ -19,6 +19,7 @@ History:  MEH-3541 (moved here unchanged from routers/rescue.py);
 """
 
 import math
+from collections import Counter
 from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -36,12 +37,14 @@ from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
+from app.models.rescue import RESCUE_CONTENT_TAGS
 from app.models.models import (
     Producer,
     ProducerLocation,
     Product,
     RescueOffer,
     RescueOrder,
+    RescueReview,
     RescueTypicalItems,
 )
 from app.services.kashrut_claim_words import public_text  # MEH-2572
@@ -243,6 +246,7 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     city: str | None,
     lat: float | None,
     lng: float | None,
+    producer_id: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Today's bags that still have stock. Public — no auth.
 
@@ -267,6 +271,9 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         if not town_in_pilot(canonical, pilot):
             return []
         q = q.filter(_city_matches(ProducerLocation.city, city))
+
+    if producer_id:
+        q = q.filter(ProducerLocation.producer_id == producer_id)
 
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 
@@ -823,6 +830,41 @@ def business_offer_history(
             }
         )
     return rows
+
+
+def business_bag_ratings(db: Session, *, producer_id: Any) -> dict[str, Any]:
+    """Every rating of this business's bags whose buyer was told that the
+    business sees it (MEH-4467), as sums. A rating from before that text
+    (`owner_sees` NULL) is not counted: it was promised to stay with us.
+    What buyers wrote was in the bag comes as text: the latest ten."""
+    rows = (
+        db.query(
+            RescueReview.rating,
+            RescueReview.contents_tags,
+            RescueReview.contents_text,
+        )
+        .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(
+            ProducerLocation,
+            RescueOffer.producer_location_id == ProducerLocation.id,
+        )
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            RescueReview.owner_sees.is_(True),
+        )
+        .order_by(RescueReview.created_at.desc())
+        .all()
+    )
+    stars = Counter(rating for rating, _, _ in rows)
+    tags = Counter(tag for _, picked, _ in rows for tag in set(picked or ()))
+    return {
+        "count": len(rows),
+        "average": round(sum(r for r, _, _ in rows) / len(rows), 1) if rows else None,
+        "counts": {str(n): stars[n] for n in range(5, 0, -1)},
+        "contents": {tag: tags[tag] for tag in RESCUE_CONTENT_TAGS if tags[tag]},
+        "written": [text for _, _, text in rows if text][:10],
+    }
 
 
 def _order_numbers(orders: list[RescueOrder]) -> dict[str, Any]:

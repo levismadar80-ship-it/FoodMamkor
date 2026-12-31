@@ -7,7 +7,9 @@
  * involved here. Mirrors the mocking style of EventExperienceAddress.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+// Loaded here, not inside a test: the first load took the first test's 5 seconds.
+import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -201,7 +203,14 @@ describe("MEH-1405 — ManageEventsPage", () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(L[key]).toBeTruthy();
-    expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L[key]);
+    expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L[key].replace(/<\/?contact>/g, ""));
+  });
+
+  it("the inactive note's «contact us» is a link", async () => {
+    AUTH.user.producer_status = "inactive";
+    await renderPage();
+    const note = await screen.findByTestId("events-pending-note");
+    expect(within(note).getByRole("link")).toHaveAttribute("href", expect.stringContaining("/contact"));
   });
 
   it.each([["approved"], [undefined]])("no note when the status is %s", async (status) => {

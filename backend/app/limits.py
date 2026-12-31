@@ -35,6 +35,7 @@ OPENING_HOURS_MAX = 2000
 ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
 SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
 TYPICAL_ITEM_MAX = 300
+SIGNUP_NOTE_MAX = 300  # «הערה לבית העסק» on the three sign-ups (MEH-4467)
 
 # --- A product's price, in shekels -------------------------------------------
 # Every form that sets a price reads these: the products, the menu and the
@@ -85,6 +86,9 @@ MAX_GALLERY_IMAGES = 20
 MAX_CATALOG_CONNECTIONS = 3
 # MEH-3180: every change of the receipt details, earlier ones included.
 MAX_RECEIPT_DETAILS = 50
+# MEH-1872: name-change requests a business ever filed. A name the AI approves
+# is live at once, so "one waiting at a time" no longer bounds them.
+MAX_NAME_CHANGES = 50
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
@@ -154,6 +158,8 @@ _CAP_DETAIL = {
     "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
     # MEH-3180: earlier consents are kept, so there is nothing to delete.
     "receipt_details": f"שיניתם את הפרטים לקבלות {MAX_RECEIPT_DETAILS} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
+    # MEH-1872: the shape of receipt_details; the rows are kept as the record.
+    "name_changes": f"שיניתם את השם {MAX_NAME_CHANGES} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
@@ -195,6 +201,7 @@ CAPS = {
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
     "receipt_details": MAX_RECEIPT_DETAILS,
+    "name_changes": MAX_NAME_CHANGES,
     "posts": MAX_LIVE_POSTS,
     "faqs": MAX_FAQS,
     "push_devices": MAX_PUSH_DEVICES,
@@ -239,6 +246,8 @@ OWNED_TABLE_CAPS = {
     "business_push_subscriptions": "push_devices",
     # MEH-3180: all of them; a replaced consent is kept as proof.
     "billing_receipt_details": "receipt_details",
+    # MEH-1872: all of them, decided ones included.
+    "producer_name_change_requests": "name_changes",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -250,10 +259,9 @@ OWNED_TABLE_EXEMPT = {
     "order_handover_links": "one row per list (unique business + day + kind + place; a new link replaces it), made only for a list that has orders, and each row is deleted once it expired by the daily retention purge (MEH-4232)",
     "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
-    "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",
     "kashrut_badge_requests": "409 while one is pending per badge, and at MAX_PENDING_OTHER typed supervising bodies (producer_me_review.py)",
     "producer_review_checks": "admin-only checklist rows, bounded by the checklist item count",
-    "retired_slugs": "one row per rename; renames go through the pending name-change request",
+    "retired_slugs": "one row per rename; renames go through a name-change request (capped by MAX_NAME_CHANGES)",
     "users": "the owner's own account row(s)",
     "producer_order_settings": "one row per business (producer_id is the primary key; PUT replaces it)",
     "producer_order_windows": "written only as the whole-week list on PUT /producers/me/order-windows, capped at PRODUCT_ORDER_MAX_WINDOWS by OrderWindowsIn",

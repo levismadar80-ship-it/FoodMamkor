@@ -14,6 +14,8 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
+from app.allergens import normalize_allergens
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
@@ -91,6 +93,13 @@ class RegistrationCreate(BaseModel):
     # (422 «בחרו מועד.»), ignored everywhere else.
     session_date: date | None = None
     session_time: time | None = None
+    # MEH-4467: an allergy, a child who comes along. Only the business reads it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
     @field_validator("name")
     @classmethod
@@ -147,6 +156,7 @@ class RegistrationOwnerOut(BaseModel):
     attendance: Literal["attended", "no_show"] | None = None  # MEH-3315
     session_date: date | None = None  # MEH-3441: NULL = no date
     session_time: time | None = None
+    note: str | None = None  # MEH-4467: what the visitor wrote to the business
 
     model_config = {"from_attributes": True}
 
@@ -265,6 +275,10 @@ class ExperienceCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
     price_on_request: bool = False
     requirements: str | None = None
+    included: str | None = Field(
+        None, max_length=1000
+    )  # MEH-4467: what the price covers
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool = False
     recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
@@ -298,10 +312,15 @@ class ExperienceCreate(BaseModel):
     def _sanitize_description(cls, v: str) -> str | str | None:
         return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -381,6 +400,8 @@ class ExperienceUpdate(SeenMixin):
     price_per_person: Decimal | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
+    included: str | None = Field(None, max_length=1000)  # MEH-4467
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
     recurring_schedule: str | None = Field(None, max_length=1000)
@@ -416,10 +437,15 @@ class ExperienceUpdate(SeenMixin):
     def _sanitize_description(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -480,6 +506,9 @@ class ExperienceHostOut(BaseModel):
     producer_slug: str | None = None
     producer_name: str | None = None
     producer_phone: str | None = None
+    # MEH-4467: the business's own rating, as on its card (null = no reviews).
+    avg_rating: float | None = None
+    reviews_count: int = 0
 
     model_config = {"from_attributes": True}
 
@@ -547,6 +576,8 @@ class ExperienceDetailOut(ExperienceListOut):
 
     address: str | None = None
     requirements: str | None = None
+    included: str | None = None
+    allergens: list[str] | None = None  # null = nothing declared
     lat: float | None = None
     lng: float | None = None
     # MEH-3180: a paid sign-up with a business whose orders are stopped. The page
