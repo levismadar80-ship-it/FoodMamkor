@@ -209,7 +209,8 @@ def _item_owner(kind: str, item: Any) -> Producer | None:
     if kind == "experience":  # keyed on the host User (models/events.py:97)
         host = item.host
         return host.producer if host is not None else None
-    return item.producer  # type: ignore[no-any-return]
+    owner: Producer | None = item.producer
+    return owner
 
 
 def item_path(kind: str, item_id: Any, producer: Producer | None) -> str | None:

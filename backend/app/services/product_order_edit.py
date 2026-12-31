@@ -30,7 +30,6 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -54,6 +53,7 @@ from app.services import product_order_shipping as shipping
 from app.services.product_order_create import (
     MAX_ORDER_TOTAL_AGOROT,
     TOO_LARGE_DETAIL,
+    MenuPicks,
     order_lines,
 )
 from app.services.product_order_free_lines import free_lines
@@ -138,9 +138,8 @@ def _added_lines(
         return []
     row = order_settings(db, order.producer_id)
     licensed = bool(row.alcohol_licensed) if row is not None else False
-    # order_lines reads only `producer_id` and `items` of an order body.
-    wanted = SimpleNamespace(producer_id=order.producer_id, items=body.items)
-    menu = order_lines(db, wanted, licensed) if body.items else []  # type: ignore[arg-type]
+    wanted = MenuPicks(producer_id=order.producer_id, items=body.items)
+    menu = order_lines(db, wanted, licensed) if body.items else []
     # The age declaration is the buyer's: the business cannot make it for them.
     if any(line.contains_alcohol for line in menu) and not order.age_declared:
         raise _edit_refused(ALCOHOL_DETAIL)

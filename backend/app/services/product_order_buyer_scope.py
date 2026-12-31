@@ -42,7 +42,9 @@ def verified_order_phone(user: User) -> str | None:
 
 def _verified_at_naive_utc(user: User) -> datetime:
     """phone_verified_at in the naive-UTC shape product_orders.created_at has."""
-    stamp: datetime = user.phone_verified_at  # type: ignore[assignment]
+    stamp = user.phone_verified_at
+    if stamp is None:  # the caller asked verified_order_phone first
+        raise ValueError("the phone of this account is not verified")
     if stamp.tzinfo is not None:
         stamp = stamp.astimezone(timezone.utc)
     return stamp

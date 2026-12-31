@@ -27,13 +27,12 @@ file-size baseline and does not grow (code-execution.md §16).
 # growth-ok: Mapped[...] = mapped_column(...) wraps to more lines; no new part (MEH-4467)
 
 import uuid
-from typing import Literal, get_args
+from typing import TYPE_CHECKING, Literal, get_args
 
 from sqlalchemy import (
     CHAR,
     Boolean,
     CheckConstraint,
-    Column,
     ForeignKey,
     Index,
     Integer,
@@ -59,6 +58,9 @@ from datetime import datetime
 from datetime import time
 from sqlalchemy.orm import Mapped, mapped_column
 from typing import Any
+
+if TYPE_CHECKING:  # it imports OrderBuyerColumns from here
+    from app.models.product_order_repeats import ProductOrderRepeat
 
 # The vocabularies live here once. The DB CHECKs in revision d5a7c3e9f1b4
 # mirror them and tests/test_meh3218_product_orders.py pins the two together —
@@ -471,16 +473,16 @@ class OrderBuyerColumns:
     )
 
     @declared_attr
-    def producer_id(cls):  # type: ignore[no-untyped-def]
-        return Column(
+    def producer_id(cls) -> Mapped[uuid.UUID]:
+        return mapped_column(
             UUID(as_uuid=True),
             ForeignKey("producers.id", ondelete="CASCADE"),
             nullable=False,
         )
 
     @declared_attr
-    def user_id(cls):  # type: ignore[no-untyped-def]
-        return Column(
+    def user_id(cls) -> Mapped[uuid.UUID | None]:
+        return mapped_column(
             UUID(as_uuid=True),
             ForeignKey("users.id", ondelete="SET NULL"),
             nullable=True,
@@ -495,8 +497,8 @@ class OrderBuyerColumns:
     # MEH-4157: the pickup point or delivery zone the order is for. The
     # order outlives the point: a removed point leaves the order, without its id.
     @declared_attr
-    def pickup_location_id(cls):  # type: ignore[no-untyped-def]
-        return Column(
+    def pickup_location_id(cls) -> Mapped[uuid.UUID | None]:
+        return mapped_column(
             UUID(as_uuid=True),
             ForeignKey("producer_locations.id", ondelete="SET NULL"),
             nullable=True,
@@ -806,7 +808,9 @@ class ProductOrder(OrderBuyerColumns, Base):
 
     producer = relationship("Producer")
     user = relationship("User", foreign_keys="ProductOrder.user_id")
-    repeat = relationship("ProductOrderRepeat")  # MEH-3933
+    repeat: Mapped["ProductOrderRepeat | None"] = relationship(
+        "ProductOrderRepeat"
+    )  # MEH-3933
     items = relationship(
         "ProductOrderItem",
         back_populates="order",

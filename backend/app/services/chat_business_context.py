@@ -29,7 +29,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Query, Session, selectinload
 
 from app.market import MARKET  # MEH-4443
 from app.allergens import detail_if_declared
@@ -107,7 +107,7 @@ def _outermost(found: list[tuple[int, int, Any]]) -> list[tuple[int, int, Any]]:
     ]
 
 
-def _loaded(db: Session) -> Any:
+def _loaded(db: Session) -> Query[Producer]:
     return db.query(Producer).options(
         selectinload(Producer.categories),
         selectinload(Producer.products),
@@ -135,15 +135,13 @@ def _from_name(db: Session, text: str) -> Producer | None:
     ids = {m[2] for m in _outermost(found)}
     if len(ids) != 1:
         return None
-    return _loaded(db).filter(Producer.id == ids.pop()).first()  # type: ignore[no-any-return]
+    return _loaded(db).filter(Producer.id == ids.pop()).first()
 
 
 def by_id(db: Session, producer_id: UUID) -> Producer | None:
     """MEH-3489: the business page the chat was opened from. Public
     businesses only, the same rule as a name match."""
-    return (  # type: ignore[no-any-return]
-        _loaded(db).filter(is_business(), Producer.id == producer_id).first()
-    )
+    return _loaded(db).filter(is_business(), Producer.id == producer_id).first()
 
 
 def find(

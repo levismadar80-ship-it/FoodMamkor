@@ -24,7 +24,7 @@ from __future__ import annotations
 import functools
 import logging
 from datetime import datetime
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Concatenate, ParamSpec, TypeVar
 
 from fastapi import BackgroundTasks
 from sqlalchemy import func, or_
@@ -58,14 +58,17 @@ logger = logging.getLogger(__name__)
 Mail = tuple[str, str, str, bool]  # to, subject, body, test_cause
 
 
-_F = TypeVar("_F", bound=Callable[..., list[Any]])
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
 
 
-def _fail_open(fn: _F) -> _F:
+def _fail_open(
+    fn: Callable[Concatenate[Session, _P], list[_T]],
+) -> Callable[Concatenate[Session, _P], list[_T]]:
     """A refund note must never turn a done leave or cancel into a 500."""
 
     @functools.wraps(fn)
-    def wrapper(db: Session, *args: Any, **kwargs: Any) -> list[Any]:
+    def wrapper(db: Session, /, *args: _P.args, **kwargs: _P.kwargs) -> list[_T]:
         try:
             # A savepoint: a failed read must not leave the caller's
             # transaction aborted, or its own commit would 500 after all.
@@ -76,7 +79,7 @@ def _fail_open(fn: _F) -> _F:
             logger.exception("[prepay] refund note not built")
             return []
 
-    return wrapper  # type: ignore[return-value]
+    return wrapper
 
 
 # --- the refund notes ----------------------------------------------------------

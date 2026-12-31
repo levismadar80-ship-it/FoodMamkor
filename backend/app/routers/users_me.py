@@ -349,7 +349,7 @@ def send_user_phone_otp(
 
     fixed = _otp_test_code_for(user.phone) if user.phone else None
     decision = user_phone_verify.prepare_send(db, user, fixed_code=fixed)
-    if decision.outcome == "no_phone":
+    if decision.outcome == "no_phone" or user.phone is None:
         raise HTTPException(status_code=400, detail=_NO_PHONE)
     if decision.outcome == "already_verified":
         return {"detail": "הטלפון כבר מאומת", "verified": True}
@@ -359,7 +359,7 @@ def send_user_phone_otp(
         raise HTTPException(status_code=503, detail=OTP_NOT_SENT)
     if fixed is None:
         _send_whatsapp_otp(
-            user.phone,  # type: ignore[arg-type]
+            user.phone,
             decision.code or "",
             test_cause=bool(user.is_test),
         )

@@ -27,7 +27,13 @@ from typing import Any
 import structlog
 from sqlalchemy import and_, case, cast, ColumnElement, false, func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONPATH
-from sqlalchemy.orm import joinedload, Query, selectinload, Session
+from sqlalchemy.orm import (
+    InstrumentedAttribute,
+    joinedload,
+    Query,
+    selectinload,
+    Session,
+)
 
 from app.models import (
     Category,
@@ -280,8 +286,8 @@ def product_diet_condition(key: str) -> ColumnElement[bool]:
     """
     if key == "vegetarian":
         return or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
-    column: Any = getattr(Product, dict(_DIETARY_FILTERS)[key])
-    return column.is_(True)  # type: ignore[no-any-return]
+    column: InstrumentedAttribute[bool] = getattr(Product, dict(_DIETARY_FILTERS)[key])
+    return column.is_(True)
 
 
 def diet_axis_condition(key: str) -> ColumnElement[bool]:

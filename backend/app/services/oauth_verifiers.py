@@ -325,7 +325,7 @@ def verify_google_token(id_token: str) -> dict[str, Any] | None:
         from google.oauth2 import id_token as google_id_token
         from google.auth.transport import requests
 
-        info = google_id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]
+        info = google_id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]  # google-auth has no annotations on this function
             id_token, requests.Request(), settings.google_client_id
         )
         # MEH-3813: DO NOT move this check back into a consumer — every caller

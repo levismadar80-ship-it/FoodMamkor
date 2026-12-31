@@ -191,20 +191,20 @@ def create_custom_request(
     check an order makes of the buyer runs here too: her own business,
     the phone proof and standing (no-shows, 3 open per phone), the business's
     200 open, Shabbat for an observant business, the idempotency key."""
-    _refuse_own_business(body, user)  # type: ignore[arg-type]
+    _refuse_own_business(body, user)
     phone = phone_codes.canonical_phone(body.phone)
     key = str(body.idempotency_key)
     token = status_token_for(key)
 
     phone_codes.lock_phone(db, phone)
-    replay = _replayed(db, body, phone)  # type: ignore[arg-type]
+    replay = _replayed(db, body, phone)
     if replay is not None:
         return Created(replay, token)
     image_url = _check_image(body, user)
     # The site-wide ownership check too (MEH-3247), which every route that
     # stores an image calls; _check_image is the stricter one.
     image_ownership.assert_own_new_images(user, body.image_url, kind=ORDERS)
-    code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
+    code_row = _check_buyer(db, body, user, phone, None, device)
 
     producer, row = _locked_business(db, body.producer_id, user)
     _check_gate(row)

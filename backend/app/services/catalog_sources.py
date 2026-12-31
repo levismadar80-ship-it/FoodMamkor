@@ -17,6 +17,7 @@ import csv
 import io
 import re
 import time
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from urllib.parse import parse_qs, urlsplit
 
@@ -135,7 +136,7 @@ def fetch_sheet_csv(ref: SheetRef) -> bytes:
     raise SourceError("unreachable", "too many redirects")
 
 
-def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-def]
+def _read_capped(chunks: Iterable[bytes], deadline: float) -> bytes:
     raw = bytearray()
     for chunk in chunks:
         raw += chunk
@@ -244,7 +245,7 @@ class ParsedSource:
             self.row_errors_truncated = True
 
 
-def _reader(raw: bytes):  # type: ignore[no-untyped-def]
+def _reader(raw: bytes) -> Iterator[list[str]]:
     text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")

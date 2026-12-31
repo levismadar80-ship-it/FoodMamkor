@@ -160,7 +160,7 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
         row.publish_started_at = None
         row.error = None
     elif body.status == "failed":
-        row.error = body.error.strip()  # type: ignore[union-attr]
+        row.error = (body.error or "").strip()
     try:
         db.commit()
     except IntegrityError:

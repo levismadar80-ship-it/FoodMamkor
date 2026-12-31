@@ -20,7 +20,7 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from sqlalchemy.orm import Session, selectinload
@@ -44,6 +44,9 @@ from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _GROUP_BUYS_URL = "producer/dashboard/group-buys"
 _SHOWN = (
@@ -119,7 +122,7 @@ def tool_list_my_group_buys(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     }
 
 
-def _own_group_buy(ctx: Any, raw: Any, lock: bool = False) -> GroupBuy:
+def _own_group_buy(ctx: OwnerContext, raw: Any, lock: bool = False) -> GroupBuy:
     try:
         group_buy_id = UUID(str(raw))
     except ValueError:
@@ -141,7 +144,7 @@ def _own_group_buy(ctx: Any, raw: Any, lock: bool = False) -> GroupBuy:
     gb = query.first()
     if gb is None:
         raise ToolInputError("No group buy with that id in this business.")
-    return gb  # type: ignore[no-any-return]
+    return gb
 
 
 def _require_verified(user: Any) -> None:

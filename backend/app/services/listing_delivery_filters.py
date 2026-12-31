@@ -175,11 +175,13 @@ def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
 
     # REUSES: _build_base_queries:197-202 — the kind IN (...) EXISTS shape.
     """
-    conds = [ProducerLocation.kind.in_(("pickup", "market_stand"))]
+    conds: list[ColumnElement[bool]] = [
+        ProducerLocation.kind.in_(("pickup", "market_stand"))
+    ]
     if cities:
         # `.lower()` on both sides mirrors _delivery_city_condition:274 so the
         # two city axes match case-identically.
-        conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))  # type: ignore[arg-type]
+        conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))
     rows = Producer.locations.any(and_(*conds))
     return or_(rows, home_pickup_condition(cities))
 

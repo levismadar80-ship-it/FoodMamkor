@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+from types import ModuleType
 import time as _time
 
 import structlog
@@ -29,10 +30,13 @@ from app.utils.pii import redact_url_tokens  # MEH-2974
 # MEH-483: Sentry SDK is not yet wired in backend (frontend-only today,
 # tracked in MEH-376/379). Shim no-ops cleanly until the follow-up
 # ticket adds `sentry_sdk.init(...)`.
+_sentry_sdk: ModuleType | None
 try:  # pragma: no cover — exercised once sentry_sdk lands
-    import sentry_sdk as _sentry_sdk
+    import sentry_sdk
+
+    _sentry_sdk = sentry_sdk
 except ImportError:  # pragma: no cover
-    _sentry_sdk = None  # type: ignore[assignment]
+    _sentry_sdk = None
 
 log = structlog.get_logger("mehamakor.middleware")
 

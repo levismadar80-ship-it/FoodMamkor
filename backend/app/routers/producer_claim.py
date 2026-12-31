@@ -586,15 +586,16 @@ def claim_producer(
     # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
     # identity-mapped `user` with its stale attributes, and the lock fixes
     # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
-    user = (
-        db.query(User)  # type: ignore[assignment]
+    locked = (
+        db.query(User)
         .filter(User.id == user.id)
         .with_for_update()
         .populate_existing()
         .first()
     )
-    if user is None:  # deleted between authentication and the lock
+    if locked is None:  # deleted between authentication and the lock
         raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    user = locked
 
     # Who may claim. Same two refusals, same wording family, as the register
     # upgrade path (routers/auth.py register_producer).

@@ -28,6 +28,7 @@ from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
+from typing import Literal
 from sqlalchemy.orm import Mapped, mapped_column
 
 # The Resend event types we keep. Anything else Resend sends (email.sent,
@@ -101,7 +102,9 @@ class EmailLog(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
-    outcome: Mapped[str] = mapped_column(String(12), nullable=False)
+    outcome: Mapped[Literal["sent", "redirected", "failed"]] = mapped_column(
+        String(12), nullable=False
+    )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

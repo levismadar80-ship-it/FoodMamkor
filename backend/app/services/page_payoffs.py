@@ -65,7 +65,13 @@ class Payoff(TypedDict):
     total: int | None
 
 
-_cache: dict[str, Any] = {"at": 0.0, "day": None, "rates": None}
+class _Cache(TypedDict):
+    at: float
+    day: date | None
+    rates: dict[str, tuple[float, float] | None] | None
+
+
+_cache: _Cache = {"at": 0.0, "day": None, "rates": None}
 
 
 def _features(
@@ -178,7 +184,7 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
         and _cache["day"] == today
         and now - _cache["at"] < CACHE_SECONDS
     ):
-        return _cache["rates"]  # type: ignore[no-any-return]
+        return _cache["rates"]
 
     rows = _window_rows(db, today)
     counts = _product_counts(db, [r[0] for r in rows]) if rows else {}
@@ -188,7 +194,7 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
         key: _clear_difference(sums[key][True], sums[key][False]) for key in PAYOFF_KEYS
     }
 
-    _cache.update(at=now, day=today, rates=rates)
+    _cache.update({"at": now, "day": today, "rates": rates})
     return rates
 
 
@@ -227,7 +233,7 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
 
 # Kept for tests: a fresh process starts empty.
 def _reset_cache() -> None:
-    _cache.update(at=0.0, day=None, rates=None)
+    _cache.update({"at": 0.0, "day": None, "rates": None})
 
 
 __all__ = [

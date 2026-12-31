@@ -153,18 +153,18 @@ def _shape(raw: object) -> tuple[int, str, str, str] | None:
         return None
     weekday, start, end = raw.get("weekday"), raw.get("start_time"), raw.get("end_time")
     fulfilment = raw.get("fulfilment")
-    ok = (
+    if not (
         isinstance(weekday, int)
         and not isinstance(weekday, bool)
         and 0 <= weekday <= 6  # noqa: PLR2004 — Sunday … Saturday
         and isinstance(start, str)
         and isinstance(end, str)
         and bool(_TIME.match(start) and _TIME.match(end))
+        and isinstance(fulfilment, str)
         and fulfilment in _FULFILMENT
-    )
-    if not ok:
+    ):
         return None
-    return weekday, start, end, fulfilment  # type: ignore[return-value]
+    return weekday, start, end, fulfilment
 
 
 def _one(raw: object, source: str) -> dict[str, Any] | None:

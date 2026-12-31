@@ -226,10 +226,10 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
 
     # Reload with host relation so _serialize_detail can fill it in.
     ex = (
-        db.query(Experience)  # type: ignore[assignment]
+        db.query(Experience)
         .options(joinedload(Experience.host).joinedload(User.producer))
         .filter(Experience.id == ex.id)
-        .first()
+        .one()
     )
 
     if auto_publishable(verdict):

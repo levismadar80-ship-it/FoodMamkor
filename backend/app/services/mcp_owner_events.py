@@ -20,7 +20,7 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable, cast
+from typing import TYPE_CHECKING, Any, Callable, cast
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -45,6 +45,9 @@ from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _EVENTS_URL = "producer/dashboard/events"
 # The fields an assistant may write. No image_url: photos stay in the
@@ -98,7 +101,7 @@ def tool_list_my_events(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
+def _own_event(ctx: OwnerContext, raw: Any, lock: bool = False) -> Event:
     try:
         event_id = UUID(str(raw))
     except ValueError:
@@ -109,7 +112,7 @@ def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
     event = (query.populate_existing().with_for_update() if lock else query).first()
     if event is None:
         raise ToolInputError("No event with that id in this business.")
-    return event  # type: ignore[no-any-return]
+    return event
 
 
 def _event_fields(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:

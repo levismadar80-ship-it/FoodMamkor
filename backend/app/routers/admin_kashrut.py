@@ -573,13 +573,13 @@ def kashrut_expiry_reminders(
     failed_count = 0
 
     for producer in producers:
-        expires = producer.kashrut_expires_at
-        if expires is None:  # the query above reads a date in the window
+        expires, phone = producer.kashrut_expires_at, producer.phone
+        if expires is None or phone is None:  # the query above reads both
             continue
         row = KashrutExpiryReminderRow(
             producer_id=producer.id,
             name=producer.name,
-            phone_masked=mask_phone(producer.phone),
+            phone_masked=mask_phone(phone),
             expires_at=expires,
         )
         if dry_run:
@@ -588,7 +588,7 @@ def kashrut_expiry_reminders(
 
         try:
             ok = send_template(
-                _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
+                _normalize_il_phone(phone),
                 KashrutExpiryReminderV2(
                     owner_name=producer.contact_name or producer.name,
                     expires_at=expires.strftime("%d/%m/%Y"),

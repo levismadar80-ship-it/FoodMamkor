@@ -578,10 +578,10 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         # destroy_removed_images keeps an asset another row still uses.
         destroy_removed_images(removed, [], context="reviews.sync_photos", db=db)
     review = (
-        db.query(ProducerReview)  # type: ignore[assignment]
+        db.query(ProducerReview)
         .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
-        .first()
+        .one()
     )
     return _serialize(review, user, _ordered_here(db, producer_id, [review]))
 
@@ -814,20 +814,21 @@ def _save_review(
             db.refresh(review)
         except IntegrityError:
             db.rollback()
-            review = (
-                db.query(ProducerReview)  # type: ignore[assignment]
+            raced = (
+                db.query(ProducerReview)
                 .filter(
                     ProducerReview.producer_id == producer_id,
                     ProducerReview.user_id == user.id,
                 )
                 .first()
             )
-            if review is None:
+            if raced is None:
                 # Not the unique-pair race this branch exists for (that row
                 # would be here) — don't mask a different integrity error.
                 raise
             if not target.edit_on_race:
                 raise _AlreadyReviewed from None
+            review = raced
             _apply_review_edit(db, review, text, ai_status)
             db.commit()
             is_new_review = False  # the racing request already announced it

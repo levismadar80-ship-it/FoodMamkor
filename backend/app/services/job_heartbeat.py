@@ -46,7 +46,7 @@ import os
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol, cast
 
 import structlog
 from apscheduler.executors.pool import ThreadPoolExecutor
@@ -266,12 +266,22 @@ def _enabled() -> bool:
     )
 
 
+class HeartbeatJob(Protocol):
+    """A scheduler job wrapped by `heartbeat`, with what is read off it."""
+
+    heartbeat_slug: str
+    heartbeat_config: dict[str, Any]
+    delivers_queued_mail: bool
+
+    def __call__(self) -> None: ...
+
+
 def heartbeat(
     slug: str,
     monitor_config: dict[str, Any],
     *,
     delivers_queued_mail: bool = False,
-) -> Callable[[Callable[[], None]], Callable[[], None]]:
+) -> Callable[[Callable[[], None]], HeartbeatJob]:
     """Wrap a scheduler job: in_progress check-in, run, then ok/error.
 
     MEH-4146: the job runs inside outbound_guard.scheduled_job, so outside
@@ -290,7 +300,7 @@ def heartbeat(
     """
     track_start = monitor_config["schedule"]["type"] == "crontab"
 
-    def decorate(raw_job: Callable[[], None]) -> Callable[[], None]:
+    def decorate(raw_job: Callable[[], None]) -> HeartbeatJob:
         def job() -> None:
             if delivers_queued_mail:
                 raw_job()
@@ -334,11 +344,12 @@ def heartbeat(
                 )
 
         # MEH-3332: job_staleness reads these off the registered jobs.
-        run.heartbeat_slug = slug  # type: ignore[attr-defined]
-        run.heartbeat_config = monitor_config  # type: ignore[attr-defined]
+        tagged = cast("HeartbeatJob", run)  # `run` gets its three attributes here
+        tagged.heartbeat_slug = slug
+        tagged.heartbeat_config = monitor_config
         # MEH-4146: read by tests/test_meh4146_staging_scheduled_mail.py.
-        run.delivers_queued_mail = delivers_queued_mail  # type: ignore[attr-defined]
-        return run
+        tagged.delivers_queued_mail = delivers_queued_mail
+        return tagged
 
     return decorate
 

@@ -176,14 +176,15 @@ def save_checklist_items(
             )
             db.add(item)
         else:
-            item = existing.get(payload.id)  # type: ignore[assignment]
-            if item is None:
+            saved = existing.get(payload.id)
+            if saved is None:
                 raise HTTPException(
                     status_code=404,
                     detail=api_error_detail(
                         "admin_checklist_item_not_found", "סעיף לא נמצא"
                     ),
                 )
+            item = saved
             item.position = position
             item.label = payload.label
             item.hint = payload.hint

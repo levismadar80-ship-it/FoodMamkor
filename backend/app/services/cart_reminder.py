@@ -25,7 +25,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from html import escape as html_escape
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_
@@ -507,7 +507,9 @@ def render_reminder(mail: Reminder, locale: str = DEFAULT_LANGUAGE) -> tuple[str
     return plain, html
 
 
-def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None | bool:
+def _claim_cart(
+    db: Session, cart: SavedCart, now: datetime
+) -> datetime | None | Literal[False]:
     """Takes the account's week and the cart, each atomically, so two runs
     never send twice. False = someone else has them; otherwise the account's
     previous `last_reminded_at`, which `_release` puts back."""
@@ -609,7 +611,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
             reply_to=ADVERTISING_REPLY_TO,
         )
     if outcome in _RETRY:
-        _release(db, cart, before)  # type: ignore[arg-type]
+        _release(db, cart, before)
     return outcome
 
 

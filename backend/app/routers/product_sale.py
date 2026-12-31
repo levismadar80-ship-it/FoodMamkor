@@ -42,7 +42,7 @@ router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
 def _locked_own_product(db: Session, user: User, product_id: UUID) -> Any:
     """Her product, locked, so two saves cannot both open a sale."""
-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]
+    product = own_product_or_404(db, user.producer_id, product_id)
     db.refresh(product, with_for_update=True)
     return product
 

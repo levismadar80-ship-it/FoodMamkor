@@ -254,7 +254,7 @@ def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat
         )
     if repeat.state == "active":
         _stop(db, repeat, by, utc_now())
-    return repeat  # type: ignore[no-any-return]
+    return repeat
 
 
 # ---- the price since the last approved week -----------------------------------------

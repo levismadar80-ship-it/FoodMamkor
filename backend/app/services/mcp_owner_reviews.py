@@ -18,7 +18,7 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -35,6 +35,9 @@ from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _REVIEWS_URL = "producer/dashboard/reviews"
 _STATS_URL = "producer/dashboard/insights"
@@ -88,7 +91,7 @@ def tool_list_my_reviews(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _her_review(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerReview:
+def _her_review(ctx: OwnerContext, raw: Any, *, lock: bool = False) -> ProducerReview:
     try:
         review_id = UUID(str(raw))
     except ValueError:
@@ -102,7 +105,7 @@ def _her_review(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerReview:
     review = query.first()
     if review is None:
         raise ToolInputError("No review with that id for this business.")
-    return review  # type: ignore[no-any-return]
+    return review
 
 
 def _reply_bound(review: ProducerReview) -> dict[str, Any]:

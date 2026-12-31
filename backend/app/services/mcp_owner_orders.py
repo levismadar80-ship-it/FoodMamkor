@@ -128,12 +128,12 @@ def _order_id(arguments: dict[str, Any]) -> UUID:
 
 
 def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrder:
-    order = visible_orders(
+    order: ProductOrder | None = visible_orders(
         db.query(ProductOrder).filter(ProductOrder.id == order_id), access
     ).first()
     if order is None:
         raise ToolInputError(f"No order {order_id} at this business.")
-    return order  # type: ignore[no-any-return]
+    return order
 
 
 def _shekels(agorot: Any) -> str | None:

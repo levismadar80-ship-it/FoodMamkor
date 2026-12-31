@@ -432,7 +432,7 @@ class _Letter(NamedTuple):
     about: str = ""
 
 
-def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
+def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> BillingNotice:
     """Take the one row of this notice, or refuse. Committed before the send,
     so two clicks cannot both send."""
     kind, about, version, now = letter.kind, letter.about, letter.version, letter.now
@@ -449,7 +449,7 @@ def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
         )
         .on_conflict_do_nothing(constraint="uq_billing_notices_once")
     )
-    row: Any = (
+    row = (
         db.query(BillingNotice)
         .filter(
             BillingNotice.producer_id == producer_id,
@@ -500,7 +500,7 @@ def _send_letter(
     notice.sent_at = letter.now
     notice.ends_on = letter.ends_on
     billing_mail.left(notice)
-    return notice  # type: ignore[no-any-return]
+    return notice
 
 
 def check_can_be_told(producer: Producer, state: str, owner: Any) -> None:
@@ -708,15 +708,15 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
     ]
 
 
-def _was_applied(db: Session, notice: Any, producer: Any) -> bool:
+def _was_applied(db: Session, notice: BillingNotice, producer: Producer) -> bool:
     if billing_state(db, producer.id) == "notice":
         return False
-    row: Any = billing_track.running_track(db, producer.id)
+    row = billing_track.running_track(db, producer.id)
     if row is None:
         # Ended with no approval: `active` moved on, and a business that owes
         # stays `unpaid` with its track closed.
         return billing_state(db, producer.id) == "unpaid"
-    return row.starts_on >= billing_track.first_day(notice)  # type: ignore[no-any-return]
+    return row.starts_on >= billing_track.first_day(notice)
 
 
 def end_due_notices(db: Session) -> int:

@@ -30,7 +30,6 @@ collides.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
@@ -54,8 +53,8 @@ def _value_in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({','.join(repr(v) for v in values)})"
 
 
-def _producer_id() -> sa.Column[Any]:
-    return sa.Column(
+def _producer_id() -> Mapped[uuid.UUID | None]:
+    return mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
@@ -63,17 +62,17 @@ def _producer_id() -> sa.Column[Any]:
     )
 
 
-def _producer_ref() -> sa.Column[Any]:
+def _producer_ref() -> Mapped[uuid.UUID]:
     """The same id, kept after the business is gone. Not a foreign key."""
-    return sa.Column(
+    return mapped_column(
         UUID(as_uuid=True),
         nullable=False,
         default=lambda ctx: ctx.get_current_parameters()["producer_id"],
     )
 
 
-def _statement_id() -> sa.Column[Any]:
-    return sa.Column(
+def _statement_id() -> Mapped[uuid.UUID]:
+    return mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
         nullable=False,
@@ -81,19 +80,19 @@ def _statement_id() -> sa.Column[Any]:
     )
 
 
-def _email_id() -> sa.Column[Any]:
+def _email_id() -> Mapped[str | None]:
     """Resend's id of an email we sent, the join to email_events."""
-    return sa.Column(sa.String(64), nullable=True)
+    return mapped_column(sa.String(64), nullable=True)
 
 
-def _bounces() -> sa.Column[Any]:
+def _bounces() -> Mapped[int]:
     """How many times this email came back: each time doubles the wait before
     the next try (services/billing_mail.py)."""
-    return sa.Column(sa.Integer, nullable=False, default=0, server_default="0")
+    return mapped_column(sa.Integer, nullable=False, default=0, server_default="0")
 
 
-def _created_at() -> sa.Column[Any]:
-    return sa.Column(
+def _created_at() -> Mapped[datetime]:
+    return mapped_column(
         sa.DateTime(timezone=True),
         nullable=False,
         default=utc_now,
@@ -101,8 +100,8 @@ def _created_at() -> sa.Column[Any]:
     )
 
 
-def _updated_at() -> sa.Column[Any]:
-    return sa.Column(
+def _updated_at() -> Mapped[datetime]:
+    return mapped_column(
         sa.DateTime(timezone=True),
         nullable=False,
         default=utc_now,
@@ -120,8 +119,8 @@ class BillingNotice(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     kind: Mapped[str] = mapped_column(sa.String(20), nullable=False)
     # What this notice is about, so the same one is never sent twice: "" for
     # `start` and `joiner_end`, the version for `price_change`, the month
@@ -137,16 +136,16 @@ class BillingNotice(Base):
     price_list_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     # Resend's id of the email, to find what became of it in email_events.
     # NULL = sent before the column existed.
-    resend_email_id = _email_id()
+    resend_email_id: Mapped[str | None] = _email_id()
     # When Resend reported that the email did not arrive. The notice is then
     # taken back: `sent_at` and `ends_on` are NULL again (services/
     # billing_notice_reach.py), unless the owner approved its terms on the site.
     undelivered_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
-    bounces = _bounces()
-    created_at = _created_at()
-    updated_at = _updated_at()
+    bounces: Mapped[int] = _bounces()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.UniqueConstraint(
@@ -171,8 +170,8 @@ class BillingTrack(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     track: Mapped[str] = mapped_column(sa.String(12), nullable=False)
     starts_on: Mapped[date] = mapped_column(sa.Date, nullable=False)
     # The first day it no longer covers. NULL = still running.
@@ -191,8 +190,8 @@ class BillingTrack(Base):
         nullable=True,
         index=True,
     )
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.CheckConstraint(_value_in("track", TRACKS), name="ck_billing_tracks_track"),
@@ -225,8 +224,8 @@ class BillingStatement(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     # The 1st of the month.
     month: Mapped[date] = mapped_column(sa.Date, nullable=False)
     status: Mapped[str] = mapped_column(
@@ -254,13 +253,13 @@ class BillingStatement(Base):
     dispute_until: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
     # The summary's email, and when it came back: a summary that did not arrive
     # is a draft again, and its days to report start over.
-    resend_email_id = _email_id()
+    resend_email_id: Mapped[str | None] = _email_id()
     undelivered_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
-    bounces = _bounces()
-    created_at = _created_at()
-    updated_at = _updated_at()
+    bounces: Mapped[int] = _bounces()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.UniqueConstraint("producer_id", "month", name="uq_billing_statements_month"),
@@ -302,10 +301,10 @@ class BillingAdjustment(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     # RESTRICT: a statement someone corrected is never deleted.
-    statement_id = _statement_id()
+    statement_id: Mapped[uuid.UUID] = _statement_id()
     kind: Mapped[str] = mapped_column(sa.String(10), nullable=False)
     status: Mapped[str] = mapped_column(
         sa.String(10), nullable=False, default="open", server_default="open"
@@ -330,8 +329,8 @@ class BillingAdjustment(Base):
     answered_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.CheckConstraint(
@@ -382,14 +381,14 @@ class BillingStateChange(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     from_state: Mapped[str] = mapped_column(sa.String(12), nullable=False)
     to_state: Mapped[str] = mapped_column(sa.String(12), nullable=False)
     # A short code for why («notice_sent», «paid»), never free text.
     reason: Mapped[str] = mapped_column(sa.String(40), nullable=False)
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.CheckConstraint(
@@ -418,8 +417,8 @@ class BillingLastLetter(Base):
     email: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     # The deleted page's name: the email opens with it.
     business: Mapped[str] = mapped_column(sa.String(255), nullable=False)
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
 
 class BillingReceiptDetails(Base):
@@ -432,8 +431,8 @@ class BillingReceiptDetails(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     # As registered with the tax authority; not the name on the page.
     payer_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
     email: Mapped[str] = mapped_column(sa.String(255), nullable=False)
@@ -453,8 +452,8 @@ class BillingReceiptDetails(Base):
     replaced_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         sa.CheckConstraint(
@@ -481,8 +480,8 @@ class BillingReceipt(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id = _producer_id()
-    producer_ref = _producer_ref()
+    producer_id: Mapped[uuid.UUID | None] = _producer_id()
+    producer_ref: Mapped[uuid.UUID] = _producer_ref()
     # NULL = not about one month, such as a yearly subscription.
     statement_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
@@ -499,8 +498,8 @@ class BillingReceipt(Base):
     provider: Mapped[str] = mapped_column(sa.String(30), nullable=False)
     provider_document_id: Mapped[str] = mapped_column(sa.String(100), nullable=False)
     document_url: Mapped[str] = mapped_column(sa.String(1000), nullable=False)
-    created_at = _created_at()
-    updated_at = _updated_at()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
         # A provider's message that arrives twice never adds a second row.

@@ -268,10 +268,10 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
     db.refresh(event)
     # Reload with producer relation for serialization
     event = (
-        db.query(Event)  # type: ignore[assignment]
+        db.query(Event)
         .options(joinedload(Event.producer))
         .filter(Event.id == event.id)
-        .first()
+        .one()
     )
 
     # MEH-54: notify favoriting users who opted in for new-event alerts.

@@ -450,7 +450,7 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
+    product = own_product_or_404(db, user.producer_id, product_id)  # MEH-3569
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
     return update_owner_product(db, user, product, data, background_tasks)
 
@@ -463,6 +463,6 @@ def delete_my_product(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> None:
-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
+    product = own_product_or_404(db, user.producer_id, product_id)  # MEH-3569
     # Moved to services/owner_page_writes.py, shared with the owner MCP tool.
     delete_owner_product(db, product)

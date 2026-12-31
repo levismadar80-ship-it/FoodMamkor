@@ -34,6 +34,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Any
+from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import exists, func
@@ -57,8 +58,10 @@ from app.models.product_orders import (
 from app.schemas.product_order_buy import (
     DUPLICATE_PRODUCT_DETAIL,
     OrderCreateIn,
+    OrderLineIn,
     OrderQuoteIn,
 )
+from app.schemas.product_order_custom import CustomRequestIn
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services.product_order_guards import order_settings
@@ -230,7 +233,9 @@ def _conflict(detail: str | dict[str, Any]) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
-def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | None:
+def _replayed(
+    db: Session, body: OrderCreateIn | CustomRequestIn, phone: str
+) -> ProductOrder | None:
     """The order this idempotency key already created, when the retry is the
     same buyer's and still fresh; 409 when the key belongs to anything else."""
     existing = (
@@ -353,8 +358,19 @@ def _chosen(product: Product, line: Any) -> tuple[Any, Any]:
     return variant, options
 
 
+@dataclass(frozen=True)
+class MenuPicks:
+    """Products picked from one business's menu with no buyer's form around
+    them: what the business adds to an order it already has."""
+
+    producer_id: UUID
+    items: list[OrderLineIn]
+
+
 def order_lines(
-    db: Session, body: OrderCreateIn | OrderQuoteIn, alcohol_licensed: bool
+    db: Session,
+    body: OrderCreateIn | OrderQuoteIn | MenuPicks,
+    alcohol_licensed: bool,
 ) -> list[ProductOrderItem]:
     """One order line per requested product (and variant), priced from the DB.
 
@@ -630,7 +646,7 @@ def guest_device_proves(
 
 def _phone_proof(  # noqa: PLR0913 — each way a phone can be proved
     db: Session,
-    body: OrderCreateIn,
+    body: OrderCreateIn | CustomRequestIn,
     user: User | None,
     phone: str,
     repeat_id: Any,
@@ -699,7 +715,9 @@ def _creator(user: User | None, repeat_id: Any) -> Actor:
     return Actor("customer", user.id if user else None)
 
 
-def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
+def _refuse_own_business(
+    body: OrderCreateIn | CustomRequestIn, user: User | None
+) -> None:
     """MEH-3691: a business buys from others like any customer, never from
     itself. A guest is not checked: nothing ties a phone to a business."""
     own_business.refuse_own_business(user, body.producer_id)
@@ -707,7 +725,7 @@ def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
 
 def _check_buyer(  # noqa: PLR0913 — the same facts _phone_proof reads
     db: Session,
-    body: OrderCreateIn,
+    body: OrderCreateIn | CustomRequestIn,
     user: User | None,
     phone: str,
     repeat_id: Any,

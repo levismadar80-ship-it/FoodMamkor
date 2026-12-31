@@ -436,11 +436,11 @@ def _handle_copy(
         .one()
     )
     if row.send_after < now - owner_lane.STALE_AFTER:
-        owner_lane._finish(row, "stale", now)  # type: ignore[arg-type]
+        owner_lane._finish(row, "stale", now)
         return
     skip = _skip_code(db, row, destination, order)
     if skip is not None:
-        owner_lane._finish(row, skip, now)  # type: ignore[arg-type]
+        owner_lane._finish(row, skip, now)
         return
     if owner_lane.held_for_rest(db, row, producer, now):
         return
@@ -450,7 +450,7 @@ def _handle_copy(
         outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, destination.channel):
         return
-    owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
+    owner_lane._finish(row, outcome, now)
     _count_copy(db, row, destination, outcome, now)
 
 

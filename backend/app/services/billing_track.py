@@ -111,8 +111,9 @@ def offered_tracks(*, reduced: bool) -> tuple[str, ...]:
 
 def first_day(notice: BillingNotice) -> date:
     """The first day the track covers: the day after the notice period."""
-    ends_on: Any = notice.ends_on
-    return ends_on + timedelta(days=1)  # type: ignore[no-any-return]
+    if notice.ends_on is None:  # set together with sent_at (ck_billing_notices_sent)
+        raise ValueError("a notice that was not sent has no first day")
+    return notice.ends_on + timedelta(days=1)
 
 
 def open_notice(

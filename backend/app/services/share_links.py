@@ -127,9 +127,10 @@ def resolve_share_code(
         .filter(ShareLink.code_hash == _hash(code), ShareLink.scope == scope)
         .first()
     )
-    if row is None or row.expires_at <= utc_now() - grace:
+    if row is None:
         return None
-    return row.producer_id  # type: ignore[no-any-return]
+    producer_id, expires_at = row
+    return producer_id if expires_at > utc_now() - grace else None
 
 
 def link_producer_id(

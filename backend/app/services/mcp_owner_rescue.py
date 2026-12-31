@@ -20,7 +20,7 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -49,6 +49,9 @@ from app.services.rescue_reads import (
     rescue_bags_enabled,
 )
 from app.utils.clock import israel_today
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _RESCUE_URL = "producer/dashboard/rescue"
 _SHEKEL_FIELDS = {
@@ -222,7 +225,7 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     return _saved(action_of(offer.item_name), offer)
 
 
-def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
+def _own_offer(ctx: OwnerContext, raw: Any) -> RescueOffer:
     try:
         offer_id = UUID(str(raw))
     except ValueError:
@@ -238,7 +241,7 @@ def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
     )
     if offer is None:
         raise ToolInputError("No rescue bag with that id in this business.")
-    return offer  # type: ignore[no-any-return]
+    return offer
 
 
 def _cancel_bound(db: Session, offer: RescueOffer) -> dict[str, Any]:

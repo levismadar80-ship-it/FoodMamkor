@@ -21,7 +21,7 @@ History:  MEH-3194 (creation); MEH-3980 (product orders counted in);
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import TypedDict
+from typing import Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -45,7 +45,10 @@ from app.utils.money import shekels_text
 # at least this many, so «3 לעומת 1» never reads as a trend.
 MIN_COMPARE = 5
 # The rows that carry the month before (Sapir 7/12: views and WhatsApp).
-COMPARED = ("profile_views", "whatsapp_clicks")
+MonthKey = Literal[
+    "bookings", "value_agorot", "profile_views", "whatsapp_clicks", "contact_clicks"
+]
+COMPARED: tuple[MonthKey, ...] = ("profile_views", "whatsapp_clicks")
 
 
 class MonthNumbers(TypedDict):
@@ -100,12 +103,12 @@ def thin(n: MonthNumbers) -> bool:
 
 
 def _versus(
-    key: str, n: MonthNumbers, before: MonthNumbers | None, month: Month
+    key: MonthKey, n: MonthNumbers, before: MonthNumbers | None, month: Month
 ) -> str:
     """« (לעומת N באוקטובר)» after a compared row, or ""."""
     if before is None or key not in COMPARED:
         return ""
-    now, then = n[key], before[key]  # type: ignore[literal-required]
+    now, then = n[key], before[key]
     if min(now, then) < MIN_COMPARE:
         return ""
     return f" (לעומת {then} ב{month_name(month.previous())})"
@@ -117,7 +120,7 @@ def rows(
     """Label → shown value, bookings first. A zero row is left out, so the
     email never says «שווי 0 ₪» (card acceptance: 0 / 1 / many). `before` is
     the month before `month`; views and WhatsApp clicks carry it (MEH-4404)."""
-    candidates = [
+    candidates: list[tuple[str, MonthKey, str]] = [
         ("הזמנות והרשמות דרך האתר", "bookings", str(n["bookings"])),
         (
             "שווי ההזמנות",
@@ -131,7 +134,7 @@ def rows(
     return [
         (label, shown + _versus(key, n, before, month))
         for label, key, shown in candidates
-        if n[key] > 0  # type: ignore[literal-required]
+        if n[key] > 0
     ]
 
 

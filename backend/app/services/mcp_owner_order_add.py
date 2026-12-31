@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from fastapi import HTTPException
 
@@ -50,6 +50,9 @@ from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_state import Actor
 from app.utils.clock import utc_now
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 logger = logging.getLogger(__name__)
 
@@ -207,8 +210,8 @@ def _order_preview(
     }
 
 
-def _added_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
-    return (  # type: ignore[no-any-return]
+def _added_with(ctx: OwnerContext, key: uuid.UUID) -> ProductOrder | None:
+    return (
         ctx.db.query(ProductOrder)
         .filter(
             ProductOrder.idempotency_key == str(key),

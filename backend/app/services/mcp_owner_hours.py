@@ -18,7 +18,7 @@ History:  Sapir 13/12/2026: an assistant may change texts, hours and contact
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -38,6 +38,9 @@ from app.services.mcp_owner_page_writes import (
     _require_write,
     _stale,
 )
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _LOCATIONS_URL = "producer/dashboard/edit"
 # Tighter than the dashboard's own cap (limits.OPENING_HOURS_MAX).
@@ -64,7 +67,7 @@ def _owner_places(db: Session, producer_id: Any) -> list[ProducerLocation]:
     )
 
 
-def _own_place(ctx: Any, raw: Any, lock: bool = False) -> ProducerLocation:
+def _own_place(ctx: OwnerContext, raw: Any, lock: bool = False) -> ProducerLocation:
     try:
         location_id = UUID(str(raw))
     except ValueError:
@@ -80,7 +83,7 @@ def _own_place(ctx: Any, raw: Any, lock: bool = False) -> ProducerLocation:
     loc = (locked if lock else query).first()
     if loc is None:
         raise ToolInputError("No place with that id in this business.")
-    return loc  # type: ignore[no-any-return]
+    return loc
 
 
 def _new_hours(arguments: dict[str, Any]) -> str | None:

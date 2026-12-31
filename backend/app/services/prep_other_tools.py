@@ -62,7 +62,9 @@ def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
     out: dict[date, list[dict[str, Any]]] = defaultdict(list)
     wanted = set(days)
     for gb in rows:
-        day = israel_day(gb.pickup_starts_at)  # type: ignore[arg-type]
+        if gb.pickup_starts_at is None:  # the query above reads a range of it
+            continue
+        day = israel_day(gb.pickup_starts_at)
         # MEH-4802: units the business sold off the site are prepared too.
         units = sum(c.quantity or 0 for c in gb.commits) + (gb.outside_units or 0)
         # Nobody joined: nothing to prepare, so no «0 ×» line.

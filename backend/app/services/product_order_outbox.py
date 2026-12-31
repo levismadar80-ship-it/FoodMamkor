@@ -46,6 +46,7 @@ from sqlalchemy.orm import Session
 from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
+from app.models.order_destinations import ProductOrderDestinationDelivery
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
@@ -1148,7 +1149,11 @@ def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
 # --- dispatching ---------------------------------------------------------------
 
 
-def _finish(row: ProductOrderNotification, outcome: str, now: datetime) -> None:
+def _finish(
+    row: ProductOrderNotification | ProductOrderDestinationDelivery,
+    outcome: str,
+    now: datetime,
+) -> None:
     if outcome == "sent":
         row.outcome, row.sent_at, row.last_error = "sent", now, None
         return

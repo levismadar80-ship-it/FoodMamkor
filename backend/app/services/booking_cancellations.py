@@ -842,14 +842,15 @@ def _regular_time(item: Event | Experience) -> str:
 
 
 def item_state(item: Event | Experience) -> ItemState:
-    event = isinstance(item, Event)
     price = item.price if isinstance(item, Event) else item.price_per_person
     return ItemState(
         bool(item.is_active),
         item.event_date,
         item.event_time,
         item.registration_method,
-        _event_place(item) if event else experience_place(item, registered=True),  # type: ignore[arg-type]
+        _event_place(item)
+        if isinstance(item, Event)
+        else experience_place(item, registered=True),
         None if item.price_on_request else (price or 0),
         _regular_time(item),
         is_under_way(item),

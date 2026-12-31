@@ -18,10 +18,10 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Query, Session, joinedload
 
 from app.models import ProducerRecipe
 from app.routers.producer_recipes import create_recipe_for, delete_recipe_for
@@ -37,6 +37,9 @@ from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _RECIPES_URL = "producer/dashboard/recipes"
 _FIELDS = (
@@ -71,7 +74,7 @@ def _recipe_view(recipe: ProducerRecipe) -> dict[str, Any]:
     return view
 
 
-def _her_recipes(ctx: Any) -> Any:
+def _her_recipes(ctx: OwnerContext) -> Query[ProducerRecipe]:
     return (
         ctx.db.query(ProducerRecipe)
         .options(
@@ -92,7 +95,7 @@ def tool_list_my_recipes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _own_recipe(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerRecipe:
+def _own_recipe(ctx: OwnerContext, raw: Any, *, lock: bool = False) -> ProducerRecipe:
     try:
         recipe_id = UUID(str(raw))
     except ValueError:
@@ -103,7 +106,7 @@ def _own_recipe(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerRecipe:
     recipe = query.first()
     if recipe is None:
         raise ToolInputError("No recipe with that id in this business.")
-    return recipe  # type: ignore[no-any-return]
+    return recipe
 
 
 def _recipe_input(arguments: dict[str, Any]) -> dict[str, Any]:

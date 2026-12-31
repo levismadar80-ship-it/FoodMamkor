@@ -279,7 +279,8 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     # MEH-3926: the relationship leaves out what the admin hid; the edit page
     # still lists those, to show them again, and those whose season is over
     # (MEH-4881). Drafts stay the import's.
-    producer.hidden_products = (  # type: ignore[attr-defined]
+    owner_view: Any = producer  # read by ProducerAdminOut; not a column
+    owner_view.hidden_products = (
         db.query(Product)
         .filter(
             Product.producer_id == producer.id,

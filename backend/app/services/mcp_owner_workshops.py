@@ -21,7 +21,7 @@ History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -53,6 +53,9 @@ from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok, _stale
 from app.services.mcp_owner_page_writes import _page_validated, _require_write
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_owner_tools import OwnerContext
 
 _WORKSHOPS_URL = "producer/dashboard/experiences"
 # What an assistant may write. No image_url and no address/lat/lng: the photo
@@ -170,7 +173,7 @@ def tool_list_my_workshops(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     }
 
 
-def _mine(ctx: Any, raw: Any, *, for_update: bool = False) -> Experience:
+def _mine(ctx: OwnerContext, raw: Any, *, for_update: bool = False) -> Experience:
     try:
         wanted = UUID(str(raw))
     except ValueError:
@@ -185,7 +188,7 @@ def _mine(ctx: Any, raw: Any, *, for_update: bool = False) -> Experience:
     found = (rows.populate_existing().with_for_update() if for_update else rows).first()
     if found is None:
         raise ToolInputError("No workshop with that id in this business.")
-    return found  # type: ignore[no-any-return]
+    return found
 
 
 def _workshop_input(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:

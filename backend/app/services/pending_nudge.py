@@ -376,7 +376,9 @@ def _sequence_start(producer: Producer) -> datetime:
     DO NOT anchor on `users.terms_accepted_at` instead: it is per-account and
     moves on a terms re-acceptance, which would restart the sequence.
     """
-    created = as_utc(producer.created_at)  # type: ignore[arg-type]
+    if producer.created_at is None:  # send_pending_nudges filters on it
+        raise ValueError("a business with no created_at has no nudge clock")
+    created = as_utc(producer.created_at)
     declared = producer.declared_at
     if declared is None:
         return created

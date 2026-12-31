@@ -137,8 +137,9 @@ def _overwrite_customer_note(
         .with_for_update()
         .first()
     )
-    if row is not None:
-        row.note = body.note  # type: ignore[assignment]
+    # Only a save of a note gets here: an empty one adds no row to collide.
+    if row is not None and body.note is not None:
+        row.note = body.note
         db.commit()
 
 

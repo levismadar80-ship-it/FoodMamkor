@@ -31,7 +31,7 @@ must NOT touch live story-cards.
 
 import logging
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeGuard
 from urllib.parse import urlsplit
 
 from app.config import settings
@@ -136,7 +136,7 @@ def _is_transformation_segment(segment: str) -> bool:
     return bool(_TRANSFORMATION_PARAM_RE.match(segment))
 
 
-def _looks_like_cloudinary_upload(url: object) -> bool:
+def _looks_like_cloudinary_upload(url: object) -> TypeGuard[str]:
     """Cheap pre-check: shape-match before parsing. Catches None, non-str,
     placeholder URLs, non-Cloudinary hosts, and Cloudinary URLs that
     aren't `/image/upload/` style (e.g. `/image/fetch/`)."""
@@ -219,7 +219,7 @@ def extract_public_id(url: str | None, bypass_reserved: bool = False) -> str | N
         return ours
     if not _looks_like_cloudinary_upload(url):
         return None
-    public_id = _parse_public_id_from_upload_url(url)  # type: ignore[arg-type]
+    public_id = _parse_public_id_from_upload_url(url)
     if not public_id:
         return None
     if not bypass_reserved and any(

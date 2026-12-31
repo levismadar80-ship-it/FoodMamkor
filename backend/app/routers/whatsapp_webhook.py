@@ -679,7 +679,7 @@ def _reconcile_status(
                 OutboundMessage.meta_message_id == wamid,
                 OutboundMessage.status == "accepted",
             )
-            .update(update_payload, synchronize_session=False)  # type: ignore[arg-type]
+            .update(update_payload, synchronize_session=False)  # type: ignore[arg-type]  # update() wants dict[str | column, Any]; dict is invariant, so our dict[str, Any] is refused
         )
         db.commit()
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta

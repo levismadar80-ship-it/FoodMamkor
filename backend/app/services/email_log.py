@@ -386,7 +386,7 @@ def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:
     for row in rows:
         events = seen.get(str(row.resend_email_id), set())
         reported = next((s for e, s in _EVENT_STATUS if e in events), None)
-        out[row.id] = reported if row.outcome == "sent" and reported else row.outcome  # type: ignore[assignment]
+        out[row.id] = reported if row.outcome == "sent" and reported else row.outcome
     return out
 
 

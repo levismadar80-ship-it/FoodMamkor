@@ -120,7 +120,7 @@ def stream_kashrut_cert(db: Session, producer_id: UUID, badge_code: str) -> Resp
         (c for c in servable_kashrut_certs(db, producer) if c.badge_code == badge_code),
         None,
     )
-    if match is None:
+    if match is None or match.cert_url is None:
         raise HTTPException(status_code=404, detail="לא נמצא")
 
     # Adversarial review (MEH-1672): cert_url is written by the producer's own
@@ -137,7 +137,7 @@ def stream_kashrut_cert(db: Session, producer_id: UUID, badge_code: str) -> Resp
     try:
         with httpx.stream(
             "GET",
-            match.cert_url,  # type: ignore[arg-type]
+            match.cert_url,
             timeout=10.0,
             follow_redirects=False,
         ) as upstream:

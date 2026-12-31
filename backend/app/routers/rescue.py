@@ -1026,7 +1026,7 @@ def skip_my_range(
     An account with no business has no points, so it gets an empty list."""
     return skip_range_everywhere(
         db,
-        current_user.producer_id,  # type: ignore[arg-type]
+        current_user.producer_id,
         body,
         _routine_call(),
     )

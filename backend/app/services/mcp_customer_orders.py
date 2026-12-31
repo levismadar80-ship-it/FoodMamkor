@@ -35,7 +35,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -85,6 +85,9 @@ from app.services.product_order_views import (
 )
 from app.services.product_order_views import BUYER_VIEW_LOADS, buyer_views  # MEH-4126
 from app.utils.clock import israel_iso, utc_now
+
+if TYPE_CHECKING:  # it imports this module
+    from app.services.mcp_customer_tools import CustomerContext
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +217,7 @@ def _her_order_id(arguments: dict[str, Any]) -> uuid.UUID:
         raise ToolInputError("order_id must be an id from list_my_orders") from None
 
 
-def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
+def _her_order(ctx: CustomerContext, order_id: uuid.UUID) -> ProductOrder:
     """One answer for someone else's order and no order at all, as on the
     site (routers/product_order_buyer._own_order, by id)."""
     user = ctx.session.user
@@ -228,7 +231,7 @@ def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
         and not visible_after_close(order, user, by_token=False)
     ):
         raise ToolInputError(f"No order {order_id} on this account.")
-    return order  # type: ignore[no-any-return]
+    return order
 
 
 # --- read tools ---------------------------------------------------------------
@@ -588,8 +591,8 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     return _sent_answer(ctx, created.order, already_sent=created.replayed)
 
 
-def _sent_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
-    return (  # type: ignore[no-any-return]
+def _sent_with(ctx: CustomerContext, key: uuid.UUID) -> ProductOrder | None:
+    return (
         ctx.db.query(ProductOrder)
         .filter(
             ProductOrder.idempotency_key == str(key),

@@ -490,8 +490,11 @@ def _experience_places(
     # MEH-3441: a workshop with dates books one date; its places are its own.
     chosen = sessions_svc.require_choice(ex, data.session_date, data.session_time)
     if chosen is not None:
-        key = (data.session_date, data.session_time.replace(second=0, microsecond=0))  # type: ignore[union-attr]
-        taken = sessions_svc.taken(db, ex).get(key, 0)  # type: ignore[arg-type]
+        day, start = data.session_date, data.session_time
+        if day is None or start is None:  # require_choice answered 422
+            raise RuntimeError("a chosen date with no date or time")
+        key = (day, start.replace(second=0, microsecond=0))
+        taken = sessions_svc.taken(db, ex).get(key, 0)
         on = {"session_date": key[0], "session_time": key[1]}
         return on, chosen["participants_count"] + taken
     # Capacity first, for the same reason as register_for_event.

@@ -44,7 +44,7 @@ QUANTITY_RULE = ("min_order_qty", "order_qty_step", "daily_limit")
 def copy_source(db: Session, user: User, product_id: UUID) -> Product:
     """Her product to start from, or 404. One the admin hid is not a way back
     onto the page."""
-    source = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]
+    source = own_product_or_404(db, user.producer_id, product_id)
     if source.hidden_by_admin_at is not None:
         raise HTTPException(status_code=404, detail=PRODUCT_NOT_FOUND_DETAIL)
     return source

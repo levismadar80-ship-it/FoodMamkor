@@ -475,7 +475,7 @@ def get_current_user(
     # MEH-3306: injected by FastAPI on a route; None when this function is
     # called directly (the lenient variant below, and unit tests), and then
     # nothing is scheduled.
-    background_tasks: BackgroundTasks = None,  # type: ignore[assignment]
+    background_tasks: BackgroundTasks = None,  # type: ignore[assignment]  # FastAPI injects only the bare class: with «| None» the app fails to start
 ) -> User:
     if token is None:
         raise HTTPException(
@@ -536,7 +536,7 @@ def get_current_user_optional(
     request: Request,
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
-    background_tasks: BackgroundTasks = None,  # type: ignore[assignment]  # MEH-3306
+    background_tasks: BackgroundTasks = None,  # type: ignore[assignment]  # MEH-3306; as in get_current_user
 ) -> User | None:
     """Optional auth with RFC 6750 semantics — three states, not two.
 
