@@ -965,7 +965,8 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 // on for the visitor's town. ADR-046 rows 6a/6b/6d (mobile preview, 15/12) put the
 // Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
 // the list too, with their same-height placeholders; each hides itself when
-// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c).
+// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c), and the
+// «היכרות» block stands before the map since 29/12/2026 (Sapir).
 // Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",
@@ -974,6 +975,7 @@ const ALLOWED_BETWEEN = [
   "home-favorites-strip", "home-favorites-placeholder",
   "home-recently-viewed", "home-recent-placeholder",
   "home-whats-on", "home-whats-on-sentinel",
+  "home-featured",
 ];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {

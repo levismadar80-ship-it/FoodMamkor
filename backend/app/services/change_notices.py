@@ -35,8 +35,8 @@ from app.config import settings
 from app.models.models import Producer, ProducerReview, User
 from app.sentry import one_row
 from app.services.business_owner import verified_owner
+from app.services.content_notifications import _one_line
 from app.services.email_outbox import enqueue_email
-from app.services.product_order_facts import one_line
 from app.services.review_conflicts import conflict_free
 from app.services.submission_gate import is_host_page
 from app.utils.clock import ISRAEL_TZ
@@ -65,7 +65,7 @@ def site_link(path: str) -> str:
 
 def ltr(address: str) -> str:
     """An email address keeps its order inside a Hebrew sentence."""
-    return f"\u2066{one_line(address)}\u2069"
+    return f"\u2066{_one_line(address)}\u2069"
 
 
 def letter(text: str) -> str:
@@ -123,7 +123,7 @@ def _mail_owner(  # noqa: PLR0913 — one email, field by field
 @_quiet
 def page_back(db: Session, producer: Any) -> None:
     page = "העמוד" if is_host_page(producer) else "החנות"
-    name = one_line(producer.name)
+    name = _one_line(producer.name)
     _mail_owner(
         db,
         producer,
@@ -191,7 +191,7 @@ def category_answered(db: Session, request: Any, before: str) -> None:
     if producer is None:
         return
     edit = site_link("/producer/dashboard/edit#categories")
-    text = words[1].format(name=one_line(request.requested_name))
+    text = words[1].format(name=_one_line(request.requested_name))
     _mail_owner(
         db,
         producer,
@@ -230,7 +230,7 @@ def staff_access_changed(
     producer, person = db.get(Producer, producer_id), db.get(User, user_id)
     if producer is None or person is None or not person.email or person.is_blocked:
         return
-    name = one_line(str(producer.name))
+    name = _one_line(str(producer.name))
     if removed:
         subject = f"אין לכם יותר גישה להזמנות של {name}"
         text = (
@@ -266,7 +266,7 @@ def review_visibility(db: Session, review: Any, was_hidden: bool, edited: bool) 
     )
     if author is None or producer is None or not author.email or author.is_blocked:
         return
-    name = one_line(str(producer.name))
+    name = _one_line(str(producer.name))
     if not hidden:
         shown = db.query(ProducerReview.id).filter(
             ProducerReview.id == review.id, conflict_free()
@@ -299,7 +299,7 @@ def review_deleted(db: Session, author_id: Any, producer_id: Any) -> None:
     author, producer = db.get(User, author_id), db.get(Producer, producer_id)
     if author is None or producer is None or not author.email or author.is_blocked:
         return
-    name = one_line(str(producer.name))
+    name = _one_line(str(producer.name))
     _queue_notice(
         db,
         str(author.email),

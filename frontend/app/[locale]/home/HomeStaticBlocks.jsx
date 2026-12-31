@@ -145,7 +145,7 @@ function FeaturedHandover({ handover }) {
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <DotFacts className="text-sm text-background" data-testid="home-featured-handover" facts={parts} />
+    <DotFacts className="text-sm" data-testid="home-featured-handover" facts={parts} />
   );
 }
 

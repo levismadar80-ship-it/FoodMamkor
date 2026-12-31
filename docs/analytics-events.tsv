@@ -64,6 +64,7 @@ producers_clear_all	«clear all» was used on the business list
 producers_empty_category_pick	from an empty result, a suggested category was picked
 producers_filter_results	how many businesses a filter change returned
 producers_sort_change	the business list sort order was changed
+product_price_filter	a visitor used the price filter or the price order: from (shop = one business page, search = the products in the search), and what was chosen (MEH-4467)
 search_as_typed	on the business list, «לחפש בכל זאת» was tapped after a spelling correction (MEH-4562; the surface only, never the query)
 update_share_tapped	an owner tapped «send on WhatsApp» for an update: place (published = the button right after publishing, list = the link on a live one); never the text or the group (MEH-4467)
 video_click	a business video was opened (with the provider)

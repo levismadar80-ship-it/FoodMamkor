@@ -17,7 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
 import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -429,7 +429,7 @@ export default function Footer({ year }) {
                   loading={status === "loading"}
                   onDark
                   type="email"
-                  maxLength={SHARED.field_max.NewsletterIn.email}
+                  maxLength={SHARED.newsletter_email_max}
                   autoComplete="email"
                   required
                   value={email}
