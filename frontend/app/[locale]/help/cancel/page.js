@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { uiNames } from "@/components/ui/UiNames";
 
 const LINK = "text-primary underline";
 
@@ -43,15 +44,15 @@ export default async function CancelPage({ params }) {
     {
       id: "order",
       title: orders("order"),
-      body: t.rich("order_body", {
+      body: uiNames(t.rich("order_body", {
         button: order("cancel"),
         link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link>,
-      }),
+      })),
     },
-    { id: "registration", title: t("registration_title"), body: t("registration_body", { button: registration("confirm") }) },
-    { id: "group-buy", title: kinds("group_buy"), body: t("group_buy_body", { button: groupBuys("cancel_cta") }) },
+    { id: "registration", title: t("registration_title"), body: uiNames(t("registration_body", { button: registration("confirm") })) },
+    { id: "group-buy", title: kinds("group_buy"), body: uiNames(t("group_buy_body", { button: groupBuys("cancel_cta") })) },
     ...(rescueBagsEnabled()
-      ? [{ id: "rescue", title: kinds("rescue"), body: t("rescue_body", { button: rescue("cancel") }) }]
+      ? [{ id: "rescue", title: kinds("rescue"), body: uiNames(t("rescue_body", { button: rescue("cancel") })) }]
       : []),
     {
       id: "other",

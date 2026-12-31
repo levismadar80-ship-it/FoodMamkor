@@ -303,7 +303,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
                 >
                   <Check size={18} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
+                    <span id={`join-item-${feature.id}`}>{uiNames(t(`items.${feature.id}.label`))}</span>
                     {/* MEH-3981: a tool with its own explainer page links to it. */}
                     {feature.guide ? (
                       <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">

@@ -33,7 +33,7 @@ describe("names of buttons, tabs and fields", () => {
   });
 
   it("a name is bold and loses its marks, also after a prefix letter", () => {
-    expect(html(uiNames('לוחצים על "שמירה" ב"הגדרות".'))).toBe('<p>לוחצים על <strong class="font-semibold">שמירה</strong> ב<strong class="font-semibold">הגדרות</strong>.</p>');
+    expect(html(uiNames('לוחצים על "שמירה" ב"הגדרות".'))).toBe('<p><span>לוחצים על <strong class="font-semibold">שמירה</strong> ב<strong class="font-semibold">הגדרות</strong>.</span></p>');
   });
 
   it("a quotation or a product keeps its marks", () => {
@@ -45,6 +45,6 @@ describe("names of buttons, tabs and fields", () => {
     expect(uiNames("בלי שמות")).toBe("בלי שמות");
     expect(uiNames(element)).toBe(element);
     expect(uiNames(null)).toBeNull();
-    expect(html(uiNames(['ב"הגדרות" ', <a key="a" href="/x">כאן</a>]))).toBe('<p>ב<strong class="font-semibold">הגדרות</strong> <a href="/x">כאן</a></p>');
+    expect(html(uiNames(['ב"הגדרות" ', <a key="a" href="/x">כאן</a>]))).toBe('<p><span>ב<strong class="font-semibold">הגדרות</strong> </span><a href="/x">כאן</a></p>');
   });
 });

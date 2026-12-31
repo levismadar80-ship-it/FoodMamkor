@@ -23,6 +23,7 @@ import { orderByDeadline } from "@/lib/order-sheet";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
@@ -152,7 +153,7 @@ export function SendHint({ explained, slot, quote, needsCity, needsPlace = false
     <div aria-live="polite" data-testid="order-sheet-send-hint-region">
       {key && (
         <p className="mt-2 text-sm text-fg-muted" data-testid={key === "needs_city" ? "order-sheet-needs-city" : "order-sheet-send-hint"}>
-          {t(key)}
+          {uiNames(t(key))}
         </p>
       )}
     </div>

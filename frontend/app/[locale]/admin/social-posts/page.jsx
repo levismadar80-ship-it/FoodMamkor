@@ -36,6 +36,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { uiNames } from "@/components/ui/UiNames";
 
 const TABS = "social-posts";
 
@@ -156,7 +157,7 @@ function ApproveButton({ row, onApproved }) {
         className={`text-xs font-medium ${row.publisher_on ? "text-green-700" : "text-danger-800"}`}
         data-testid="social-post-approved"
       >
-        {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
+        {uiNames(t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off"))}
       </p>
     );
   }

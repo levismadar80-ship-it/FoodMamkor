@@ -20,6 +20,7 @@ import { Bell } from "@phosphor-icons/react";
 import { useUserApi } from "@/lib/use-api";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { AlertReachSchema } from "@/lib/api-responses";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Outside an AuthProvider (unit tests that mount ProductsSection bare) the
@@ -57,7 +58,7 @@ function ReachLine({ kind }) {
   return (
     <p className="flex items-start gap-2 text-sm text-fg-muted" data-testid="alert-reach-line">
       <Bell size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span>{kind === "post" ? postLine(tPost, parsed.data) : productLine}</span>
+      <span>{uiNames(kind === "post" ? postLine(tPost, parsed.data) : productLine)}</span>
     </p>
   );
 }

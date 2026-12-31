@@ -222,7 +222,7 @@ function DietDefinitions({ id, tForm }) {
           {DIET_DEFINITION_KEYS.map((key) => (
             <div key={key}>
               <dt className="inline font-medium">{tForm(`diet_${key}`)}:</dt>{" "}
-              <dd className="inline">{tForm(`diet_def_${key}`)}</dd>
+              <dd className="inline">{uiNames(tForm(`diet_def_${key}`))}</dd>
             </div>
           ))}
         </dl>

@@ -23,6 +23,7 @@ vi.mock("@/lib/auth-context", async (actual) => ({ ...(await actual()), useOptio
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import { canChangeOrder, takeOrderAgain } from "@/lib/order-again";
 import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark";
+import { shown } from "./helpers/shown-text";
 
 const SHOP = "1a000000-0000-4000-8000-000000000001";
 const BREAD = "2b000000-0000-4000-8000-000000000002";
@@ -314,6 +315,6 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
   it("signed in: it says the new order replaces the repeat", () => {
     auth.user = { id: "u1" };
     openWeekly();
-    expect(screen.getByTestId("order-change-scope").textContent).toContain(T.change_weekly_hint);
+    expect(screen.getByTestId("order-change-scope").textContent).toContain(shown(T.change_weekly_hint));
   });
 });

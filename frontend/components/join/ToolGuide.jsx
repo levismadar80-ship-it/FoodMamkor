@@ -172,7 +172,7 @@ function Answers({ ctx, answers }) {
           {answers.map((key) => (
             <div key={key}>
               <dt className="text-lg font-semibold leading-snug">{t(`answer_${key}_q`)}</dt>
-              <dd className="mt-1 max-w-[31em] leading-relaxed">{t(`answer_${key}_a`)}</dd>
+              <dd className="mt-1 max-w-[31em] leading-relaxed">{uiNames(t(`answer_${key}_a`))}</dd>
             </div>
           ))}
         </dl>

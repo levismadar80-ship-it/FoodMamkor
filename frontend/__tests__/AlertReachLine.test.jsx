@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import AlertReachLine from "@/components/producer/AlertReachLine";
+import { shown } from "./helpers/shown-text";
 
 // MEH-4281 — the add-product form says who hears about a new product.
 // States: loading / bad answer (nothing) · 0 (how it works) · 1 · many.
@@ -52,7 +53,7 @@ describe("AlertReachLine", () => {
   it("explains the updates when nobody has signed up yet", () => {
     view({ new_product: 0 });
     const text = screen.getByTestId("alert-reach-line").textContent;
-    expect(text).toContain("\"קבלת עדכונים\"");
+    expect(text).toContain(shown("\"קבלת עדכונים\""));
     expect(text).not.toMatch(/\d/);
   });
 
@@ -82,7 +83,7 @@ describe("AlertReachLine for an update (MEH-4467)", () => {
 
   it("nobody signed up: how it works, with no number", () => {
     const text = line(0, 0);
-    expect(text).toContain("\"קבלת עדכונים\"");
+    expect(text).toContain(shown("\"קבלת עדכונים\""));
     expect(text).not.toMatch(/\d/);
   });
 

@@ -17,5 +17,6 @@ export function uiNames(node) {
   if (typeof node !== "string") return node;
   const pieces = splitUiNames(node);
   if (!pieces.some((piece) => piece.name)) return node;
-  return pieces.map((piece, i) => (piece.name ? <strong key={i} className="font-semibold">{piece.text}</strong> : piece.text));
+  // One box, so a flex line (an icon beside its text) does not split the sentence.
+  return <span>{pieces.map((piece, i) => (piece.name ? <strong key={i} className="font-semibold">{piece.text}</strong> : piece.text))}</span>;
 }
