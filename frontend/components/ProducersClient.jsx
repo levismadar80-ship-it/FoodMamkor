@@ -110,9 +110,8 @@ const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 /** A search that found nothing (Sapir 30/12): another category would filter an
  *  empty list, and there are no cards to switch the view of. The ways on are in
  *  the empty state alone, so they start on the first screen. Only once every
- *  part of the search has answered: earlier the loading cards jumped up. And only
- *  for the words themselves: a filter tapped on a search that did find leaves the
- *  row, where it can be taken off, under the finger (issue 8593). */
+ *  part of the search has answered: earlier the loading cards jumped up. A filter
+ *  tapped on a search that did find leaves the row in place (issue 8593). */
 function rowOffWhenNothingFound(/** @type {boolean} */ isEmpty, /** @type {string} */ query, /** @type {{ pending: boolean }[]} */ searches) {
   return isEmpty && query && !searches.some((search) => search.pending) ? "hidden" : "";
 }
