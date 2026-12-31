@@ -15,7 +15,6 @@
  *           report of a full Chromium run only).
  */
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** Tests with this tag run in the nightly «Every form» job, on the example data. */
@@ -28,11 +27,12 @@ const NIGHTLY_TAG = "example";
  * run with no failed test red (31/12/2026).
  */
 export const NIGHT_TURN = "in CI: nightly, one seventh of the pages a night";
-
-/** Spec file → why no test of it need run here. This list only gets shorter. */
-export const ELSEWHERE = {
-  "82-random-taps.spec.ts": "nightly: random taps, a new seed each night",
-};
+/**
+ * The reason a nightly-only spec gives (82-random-taps): read from its skip, so
+ * no list of files names it (Sapir 31/12/2026).
+ */
+export const NIGHTLY_ONLY = "nightly and manual runs only";
+const AT_NIGHT = new Set([NIGHT_TURN, NIGHTLY_ONLY]);
 
 /** Every spec of a Playwright JSON report as {file, title, tags, ran, atNight}, projects and shards joined. */
 export function collect(report) {
@@ -44,7 +44,7 @@ export function collect(report) {
       const key = `${file} › ${title}`;
       const entry = byKey.get(key) ?? { file, title, tags: spec.tags ?? [], ran: false, atNight: false };
       if ((spec.tests ?? []).some((t) => t.status !== "skipped")) entry.ran = true;
-      if ((spec.tests ?? []).some((t) => (t.annotations ?? []).some((a) => a.type === "skip" && a.description === NIGHT_TURN))) entry.atNight = true;
+      if ((spec.tests ?? []).some((t) => (t.annotations ?? []).some((a) => a.type === "skip" && AT_NIGHT.has(a.description)))) entry.atNight = true;
       byKey.set(key, entry);
     }
     for (const child of suite.suites ?? []) walk(child, child.title === child.file ? titles : [...titles, child.title]);
@@ -54,10 +54,8 @@ export function collect(report) {
 }
 
 /** The tests that ran nowhere and have no known place to run. */
-export function neverRan(report, elsewhere = ELSEWHERE) {
-  return collect(report).filter(
-    (t) => !t.ran && !t.atNight && !t.tags.some((tag) => tag.replace(/^@/, "") === NIGHTLY_TAG) && !(basename(t.file) in elsewhere),
-  );
+export function neverRan(report) {
+  return collect(report).filter((t) => !t.ran && !t.atNight && !t.tags.some((tag) => tag.replace(/^@/, "") === NIGHTLY_TAG));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

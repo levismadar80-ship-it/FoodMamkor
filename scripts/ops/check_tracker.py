@@ -60,9 +60,9 @@ EVIDENCE = re.compile(r"^(https://\S+|project-files:\S+|docs/\S+)$")
 # The repo is public: these rows say that the check was done, never what it found.
 NAME_ONLY = {"security", "legal"}
 # Until this date a page, a shared part or a window with no row warns; from it on, the guard blocks.
-BLOCK_FROM = "2027-01-03"
+BLOCK_FROM = "2026-12-31"
 # The same for a PR that reviewed a page and did not renew its row.
-PR_BLOCK_FROM = "2027-01-10"
+PR_BLOCK_FROM = "2026-12-31"
 # A «found» from this day on says in its note what is still wrong; 99 of 168 older ones say nothing.
 NOTE_FROM = "2026-12-29"
 

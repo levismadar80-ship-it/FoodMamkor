@@ -162,7 +162,7 @@ if any(not other.match(u) for u in links) and not own:
 ' "${2:-}" <<<"$1"
 }
 
-BLOCK_FROM="2027-01-04"
+BLOCK_FROM="2026-12-31"
 blocking_now() {
   local today="${GUARD_TODAY:-$(TZ=Asia/Jerusalem date +%F)}"
   [[ ! "$today" < "$BLOCK_FROM" ]]
