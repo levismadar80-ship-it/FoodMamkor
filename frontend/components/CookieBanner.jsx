@@ -42,8 +42,12 @@ import { useHydrated, useStoredValue } from "@/lib/use-client-store";
  *   The chat FAB reads that var instead of the old fixed-px guess. NOTE the
  *   "cookie-consent" CustomEvent still fires on accept — ClarityScript.jsx
  *   depends on it to activate analytics on consent.
+ * MEH-4821: `onRequestOnly` (the 404 page) keeps the bar away until the footer's
+ *   «הגדרות עוגיות» asks for it; without the bar that button did nothing there.
+ *
+ * @param {{ onRequestOnly?: boolean }} props
  */
-export default function CookieBanner() {
+export default function CookieBanner({ onRequestOnly = false }) {
   const t = useTranslations("modals.cookie_banner");
   // MEH-2233: rendered in the server HTML (visible until the effect below
   // reads localStorage), so its text paints with the page instead of after
@@ -56,7 +60,7 @@ export default function CookieBanner() {
   const answered = useStoredValue(hasCookieConsent, false);
   const mounted = useHydrated();
   const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
-  const visible = shown ?? !answered;
+  const visible = shown ?? (!onRequestOnly && !answered);
   const bannerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const openerRef = useRef(/** @type {Element | null} */ (null));
 

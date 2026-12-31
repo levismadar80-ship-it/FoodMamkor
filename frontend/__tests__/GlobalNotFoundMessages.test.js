@@ -47,4 +47,11 @@ describe("global 404 messages", () => {
     const body = [GlobalNotFound().props.children].flat().find((el) => el.type === "body");
     expect(holds(await body.props.children.props.children.type(), ChatWidgetLazy)).toBe(true);
   });
+
+  it("holds the cookie bar, which the footer's «הגדרות עוגיות» opens (MEH-4821)", async () => {
+    const { default: GlobalNotFound } = await import("@/app/global-not-found");
+    const { default: CookieBanner } = await import("@/components/CookieBanner");
+    const body = [GlobalNotFound().props.children].flat().find((el) => el.type === "body");
+    expect(holds(await body.props.children.props.children.type(), CookieBanner)).toBe(true);
+  });
 });
