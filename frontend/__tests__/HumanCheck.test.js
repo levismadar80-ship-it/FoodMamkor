@@ -327,3 +327,16 @@ it("every form with fields to type in starts its check while she types", () => {
     !atSend.some((name) => p.endsWith(`"${name}"`)) && !pairs("startHumanCheck").includes(p));
   expect(missing).toEqual([]);
 });
+
+it("a check that starts with typing also starts when the field is entered", () => {
+  const files = (/** @type {string} */ event) =>
+    execFileSync("git", ["grep", "-hlE", `${event}=\\{.*startHumanCheck\\(`, "--", "app", "components"], { encoding: "utf-8" })
+      .trim().split("\n").sort();
+  // The order sheet's onChange spans lines, so it is named here.
+  const typed = [...new Set([...files("onChange"), "components/public/OrderSheetPhone.jsx"])].sort();
+  expect(typed.length).toBeGreaterThan(15);
+  // The chat focuses its field on opening, so there a press starts the check.
+  const chat = "components/ChatWidget.jsx";
+  expect(files("onFocus")).toEqual(typed.filter((p) => p !== chat));
+  expect(files("onPointerDown")).toContain(chat);
+});

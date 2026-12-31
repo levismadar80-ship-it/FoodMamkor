@@ -89,7 +89,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
           <RequiredNote />
           <Textarea
             id="report-info-message"

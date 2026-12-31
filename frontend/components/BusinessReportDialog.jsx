@@ -111,7 +111,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           primary={{ label: t("success_close"), onClick: onClose }}
         />
       ) : (
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
           <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>

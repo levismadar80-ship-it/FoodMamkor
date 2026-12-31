@@ -275,7 +275,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "link") {
     return (
       <form ref={screenRef} data-testid="import-link" className="space-y-4" noValidate
-        onChange={() => startHumanCheck("signup_import")}
+        onFocus={() => startHumanCheck("signup_import")} onChange={() => startHumanCheck("signup_import")}
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}

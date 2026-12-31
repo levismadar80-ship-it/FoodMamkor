@@ -4,8 +4,8 @@
  * Purpose:  The hidden robot check of the public forms (Cloudflare Turnstile):
  *           gets a one-time token, as the extra argument the form passes to
  *           `api.post`. The check takes seconds, so it starts with the first
- *           character typed (`startHumanCheck`) and is ready by the send.
- * Touches:  loads challenges.cloudflare.com's script, once a person types in a
+ *           touch of a field (`startHumanCheck`) and is ready by the send.
+ * Touches:  loads challenges.cloudflare.com's script, once a person enters a field of a
  *           form (in the business sign-up, once a phone is typed: the duplicate check).
  *           Never on page load: the newsletter form is in every page's footer.
  *           Tells PostHog how long each send waited (`human_check_wait`; full consent only).
@@ -123,8 +123,10 @@ function tokenFrom(turnstile, box, form, early = false, quietMs = QUIET_WAIT_MS)
 const started = new Map();
 
 /**
- * Start the check while the person fills the form: `<form
- * onChange={() => startHumanCheck("contact")}>`. Safe on every keystroke: one
+ * Start the check while the person fills the form: on the `<form>`, `onFocus`
+ * (a field is entered, so the seconds before the first key count too) and
+ * `onChange` (a new check once the token is old). A field that is focused
+ * without a touch, as in the chat, uses `onPointerDown` instead. Safe on every keystroke: one
  * check runs, and a new one only once its token is too old to send. The widget
  * sits outside the form, so nothing moves under the person's hands.
  * @param {HumanForm} form

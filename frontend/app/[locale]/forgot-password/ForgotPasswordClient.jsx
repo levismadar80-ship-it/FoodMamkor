@@ -105,7 +105,7 @@ export default function ForgotPasswordClient() {
       title={t("auth.passwordRecovery.forgot.title")}
       subtitle={t("auth.passwordRecovery.forgot.subtitle")}
     >
-      <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("forgot_password")} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
         {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
               no label invented; recipe converges to the canon). */}
         <Input

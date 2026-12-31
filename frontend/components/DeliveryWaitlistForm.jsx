@@ -181,7 +181,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   return (
     <form
       onSubmit={submit}
-      onChange={() => startHumanCheck("delivery_waitlist")}
+      onFocus={() => startHumanCheck("delivery_waitlist")} onChange={() => startHumanCheck("delivery_waitlist")}
       className="basis-full"
       data-testid="delivery-waitlist"
       data-phase={phase}

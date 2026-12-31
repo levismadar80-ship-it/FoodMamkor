@@ -451,7 +451,8 @@ export default function ChatWidget({ launcher = true } = {}) {
           </div>
 
           {/* Composer */}
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("chat")} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
+          {/* The press, not the focus: opening the chat focuses the field by itself, before she means to write. */}
+          <form onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("chat")} onChange={() => startHumanCheck("chat")} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
             <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
             <input
               ref={inputRef} id="chat-input" type="text"

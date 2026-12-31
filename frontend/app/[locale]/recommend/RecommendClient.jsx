@@ -283,7 +283,7 @@ export default function RecommendClient() {
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
             <RequiredNote className="mb-3" />
             <Input
               id="recommend-name"
