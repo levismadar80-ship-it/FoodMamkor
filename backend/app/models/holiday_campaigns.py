@@ -16,7 +16,6 @@ import uuid
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     ForeignKey,
     Integer,
     String,
@@ -27,6 +26,8 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # draft → approved → sending → sent; draft or approved → cancelled, and an
 # admin may take a cancel back (cancelled → approved).
@@ -45,20 +46,26 @@ class HolidayCampaign(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    holiday_key = Column(String(30), nullable=False)
-    subject = Column(String(120), nullable=False)
-    body = Column(Text, nullable=False)
-    cta_path = Column(String(200), nullable=False)
-    send_at = Column(UtcDateTime, nullable=False)
-    status = Column(String(12), nullable=False, default="draft", server_default="draft")
-    approved_at = Column(UtcDateTime, nullable=True)
-    approved_by = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    holiday_key: Mapped[str] = mapped_column(String(30), nullable=False)
+    subject: Mapped[str] = mapped_column(String(120), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    cta_path: Mapped[str] = mapped_column(String(200), nullable=False)
+    send_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="draft", server_default="draft"
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    sent_at = Column(UtcDateTime, nullable=True)
-    recipients_count = Column(Integer, nullable=True)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    recipients_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )

@@ -28,6 +28,10 @@ from sqlalchemy.orm import relationship
 from app.models.utc_datetime import UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
+import datetime as dt
 
 
 # MEH-2644: the statuses a rescue bag offer and a reservation can hold. One
@@ -134,28 +138,34 @@ class RescueOffer(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_location_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_location_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_locations.id", ondelete="CASCADE"),
         nullable=False,
     )
-    date = Column(Date, nullable=False)
-    qty_total = Column(Integer, nullable=False)
-    qty_left = Column(Integer, nullable=False)
-    price_agorot = Column(Integer, nullable=False)
-    value_min_agorot = Column(Integer, nullable=True)
-    value_max_agorot = Column(Integer, nullable=True)
-    pickup_start = Column(UtcDateTime, nullable=False)
-    pickup_end = Column(UtcDateTime, nullable=False)
-    cancel_until = Column(UtcDateTime, nullable=False)
-    status = Column(String(20), default="active", nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False)
+    qty_total: Mapped[int] = mapped_column(Integer, nullable=False)
+    qty_left: Mapped[int] = mapped_column(Integer, nullable=False)
+    price_agorot: Mapped[int] = mapped_column(Integer, nullable=False)
+    value_min_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    value_max_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pickup_start: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    pickup_end: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    cancel_until: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-2703: bags the business reports it gave away free after the pickup
     # window — never reserved, or reserved and not collected. Owner-reported;
     # the API caps it at that leftover, the CHECK only at qty_total (the
     # no-show half lives on rescue_orders, out of a row CHECK's reach).
-    qty_donated = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    qty_donated: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     # MEH-2756: when the pickup_start WhatsApp digest of this offer's codes was
     # sent to the business. NULL = not sent, and it is the ONLY duplicate-send
     # guarantee the digest has. Delivery is at-least-once: the send is an
@@ -171,7 +181,9 @@ class RescueOffer(UpdatedAt, Base):
     # DO NOT backfill: an existing offer was never digested, which is what NULL
     # says. TIMESTAMPTZ here while pickup_start/pickup_end/created_at above are
     # naive-UTC — deliberate, see the revision docstring and docs/DATA.md.
-    codes_sent_at = Column(DateTime(timezone=True), nullable=True)
+    codes_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # MEH-4421: a single item instead of a surprise bag. `item_name IS NOT
     # NULL` is the one place that says "this offer is an item" (no kind
     # column: a derivable fact gets no second owner, MEH-271). For an item,
@@ -180,15 +192,17 @@ class RescueOffer(UpdatedAt, Base):
     # price must be the price it is usually sold at (Supreme Court, 6.2.23).
     # A free-typed item (no product) has no struck price at all (Sapir,
     # 08/12). For a bag the same columns stay an estimate of the contents.
-    product_id = Column(
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="SET NULL"),
         nullable=True,
     )
-    item_name = Column(String(200), nullable=True)  # MEH-4443: as products.name
-    item_description = Column(String(200), nullable=True)
-    item_image_url = Column(Text, nullable=True)
-    reason = Column(String(20), nullable=True)
+    item_name: Mapped[str | None] = mapped_column(
+        String(200), nullable=True
+    )  # MEH-4443: as products.name
+    item_description: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    item_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     location = relationship("ProducerLocation")
     product = relationship("Product")
@@ -217,11 +231,15 @@ class RescueNoShowTombstone(UpdatedAt, Base):
         Index("ix_rescue_no_show_tombstones_pickup_end", "pickup_end"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # hex HMAC-SHA256 of the normalised email, keyed with settings.secret_key
-    email_hash = Column(String(64), nullable=False)
-    pickup_end = Column(UtcDateTime, nullable=False)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    email_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pickup_end: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
 
 
 class RescueOrder(UpdatedAt, Base):
@@ -267,37 +285,41 @@ class RescueOrder(UpdatedAt, Base):
         Index("ix_rescue_orders_user_id", "user_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    offer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    offer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("rescue_offers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    qty = Column(Integer, nullable=False)
-    pickup_code = Column(CHAR(4), nullable=False)
-    status = Column(String(20), default="reserved", nullable=False)
-    handed_at = Column(UtcDateTime, nullable=True)
-    handed_by = Column(
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    pickup_code: Mapped[str] = mapped_column(CHAR(4), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="reserved", nullable=False)
+    handed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    handed_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    cancelled_at = Column(UtcDateTime, nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-3897: the business marked the prepay as received (its own Bit /
     # PayBox, MEH-3895 — we never see the money). NULL = not marked.
-    paid_at = Column(UtcDateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-3897: how this reservation is paid, as the business set it when it
     # was made (schemas/payment_link.RESERVATION_TIMINGS). NULL = before the
     # column. DO NOT read the business's current payment_info for a refund
     # when this is set — it is the reservation's own terms.
-    prepay_timing = Column(String(10), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    prepay_timing: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
     offer = relationship("RescueOffer", back_populates="orders")
     # Two FKs point at `users`, so the join condition has to be spelled out or
@@ -341,23 +363,27 @@ class RescueReview(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    order_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("rescue_orders.id", ondelete="CASCADE"),
         nullable=False,
     )
-    rating = Column(Integer, nullable=False)
-    contents_tags = Column(JSONB, nullable=True)
-    highlight_tags = Column(JSONB, nullable=True)
-    photo_url = Column(String(500), nullable=True)
-    comment = Column(Text, nullable=True)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    contents_tags: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+    highlight_tags: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+    photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4467: the form told her that the business sees this rating without
     # her name. NULL = she was told it «stays with us»; never show it.
-    owner_sees = Column(Boolean, nullable=True)
+    owner_sees: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     # MEH-4467: what was in the bag, in her words. For the business only.
-    contents_text = Column(String(120), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    contents_text: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
     order = relationship("RescueOrder", back_populates="review")
 
@@ -380,13 +406,15 @@ class RescueTypicalItems(Base):
         UniqueConstraint("producer_id", name="uq_rescue_typical_items_producer"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    items = Column(JSONB, nullable=False, default=list)
+    items: Mapped[Any] = mapped_column(JSONB, nullable=False, default=list)
     # MEH-2752: the 14-code allergen list this business declares for its bag.
     # NULL = nothing filled; [] is NEVER stored, because an empty list reads as
     # "contains none of them", which is a food-safety claim nobody made.
@@ -397,7 +425,11 @@ class RescueTypicalItems(Base):
     # ones above are grandfathered in backend/mypy-baseline.txt; a NEW one is
     # annotated rather than added to the baseline.
     allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
     producer = relationship("Producer")

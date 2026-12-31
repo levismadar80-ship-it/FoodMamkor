@@ -18,12 +18,14 @@ History:  MEH-3896 (creation).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # One scope per kind of link. A claim code never previews. MEH-4370: a short
 # preview code also claims an ownerless draft (producer_claim._claim_target);
@@ -42,21 +44,25 @@ class ShareLink(UpdatedAt, Base):
         Index("ix_share_links_expires_at", "expires_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # hex SHA-256 of the code. Unique: the lookup is by this column alone.
-    code_hash = Column(String(64), nullable=False, unique=True)
-    scope = Column(String(20), nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    scope: Mapped[str] = mapped_column(String(20), nullable=False)
     # The link dies with the draft (CASCADE), on top of the routers' own
     # "still an ownerless draft" check.
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
     # Naive UTC, like every other expiry here (utc_now).
-    expires_at = Column(UtcDateTime, nullable=False)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
-    created_by = Column(
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,

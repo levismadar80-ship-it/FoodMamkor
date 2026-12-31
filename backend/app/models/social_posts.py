@@ -19,11 +19,13 @@ History:   MEH-3325 (creation, 09/12/2026; Sapir «מאשרת»).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index
 from sqlalchemy import String, Text, func, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 SOCIAL_POST_STATUSES = ("queued", "published", "cancelled", "failed", "skipped")
 SOCIAL_POST_CHANNELS = ("metricool", "meta")
@@ -87,48 +89,64 @@ class SocialPost(Base):
         Index("ix_social_posts_producer_id", "producer_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # SET NULL, not CASCADE: a published post stays findable (post_url) for a
     # takedown after the business is deleted. A row with no business is never
     # published (MEH-3327 skips it).
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
     )
-    status = Column(String(20), nullable=False, server_default=text("'queued'"))
-    scheduled_for = Column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default=text("'queued'")
+    )
+    scheduled_for: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     # A Cloudinary URL of the first page image, cropped 4:5; no row is made
     # for a business with no image.
-    image_url = Column(String(500), nullable=False)
-    caption = Column(Text, nullable=False)
+    image_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    caption: Mapped[str] = mapped_column(Text, nullable=False)
     # A copy of producers.social_consent_at when the row was made, so the
     # consent behind a post survives the owner turning it off later.
-    consent_at = Column(DateTime(timezone=True), nullable=False)
+    consent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     # The business's Instagram handle when the row was made, for the Collab
     # invite. NULL = post without a Collab.
-    collaborator = Column(String(100), nullable=True)
-    published_via = Column(String(20), nullable=True)
-    external_post_id = Column(String(200), nullable=True)
-    post_url = Column(String(500), nullable=True)
-    published_at = Column(DateTime(timezone=True), nullable=True)
-    error = Column(Text, nullable=True)
+    collaborator: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    published_via: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    external_post_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    post_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-3327 (Sapir 16/12): her tap on /admin/social-posts. Only an approved
     # queued post is published by the site, at its slot (social_publisher).
-    approved_at = Column(DateTime(timezone=True), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Set, and committed, before the publisher calls Meta: the claim that
     # stops a second send after a crash (social_publisher._claim).
-    publish_started_at = Column(DateTime(timezone=True), nullable=True)
+    publish_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # MEH-4467 (Sapir 29/12): the 9:16 story that goes up right after the post
     # and tags `collaborator`, saved with her approval. NULL = no story (no
     # handle to tag, or approved before stories existed).
-    story_image_url = Column(String(500), nullable=True)
+    story_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # When Instagram confirmed the story; it is gone from there a day later.
-    story_published_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
+    story_published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),

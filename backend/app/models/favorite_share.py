@@ -11,12 +11,15 @@ Related:  routers/favorites_share.py, alembic revision b3f7d2a9c6e1
 History:  MEH-4783 (creation, 23/12/2026)
 """
 
-from sqlalchemy import Column, ForeignKey, String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 class FavoriteShareLink(Base):
@@ -25,9 +28,13 @@ class FavoriteShareLink(Base):
 
     __tablename__ = "favorite_share_links"
 
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    token = Column(String(32), nullable=False, unique=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    token: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

@@ -24,6 +24,8 @@ from sqlalchemy.orm import relationship
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 # MEH-588: producer-recipes schema (chunk 1/4). M2M link table declared
@@ -94,38 +96,40 @@ class ProducerRecipe(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    title = Column(Text, nullable=False)
-    description = Column(Text, nullable=True)
-    ingredients = Column(Text, nullable=False)
-    instructions = Column(Text, nullable=False)
-    prep_time_min = Column(Integer, nullable=True)
-    cook_time_min = Column(Integer, nullable=True)
-    servings = Column(Integer, nullable=True)
-    image_url = Column(Text, nullable=True)
-    moderation_status = Column(
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ingredients: Mapped[str] = mapped_column(Text, nullable=False)
+    instructions: Mapped[str] = mapped_column(Text, nullable=False)
+    prep_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cook_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    moderation_status: Mapped[str] = mapped_column(
         Text,
         nullable=False,
         default="pending",
         server_default=text("'pending'"),
     )
-    moderation_notes = Column(Text, nullable=True)
-    published = Column(
+    moderation_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    published: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=False,
         server_default=text("false"),
     )
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,

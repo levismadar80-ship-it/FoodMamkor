@@ -12,7 +12,6 @@ import uuid
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Column,
     ForeignKey,
     Index,
     Integer,
@@ -27,21 +26,24 @@ from sqlalchemy.orm import relationship
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 
 class Favorite(UpdatedAt, Base):
     __tablename__ = "favorites"
 
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    created_at = Column(UtcDateTime, default=utc_now)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
 
     user = relationship("User", back_populates="favorites")
     producer = relationship("Producer", back_populates="favorited_by")
@@ -85,15 +87,19 @@ class SavedItem(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    item_type = Column(String(20), nullable=False)
-    item_id = Column(UUID(as_uuid=True), nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    item_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    item_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
 
 class FavoriteAlert(Base):
@@ -112,54 +118,58 @@ class FavoriteAlert(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    notify_new_product = Column(
+    notify_new_product: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
-    notify_new_event = Column(
+    notify_new_event: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
-    notify_delivery_area = Column(
+    notify_delivery_area: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
     # MEH-1361: 4th alert type — fires when a favorited producer's recipe
     # first becomes publicly visible (admin approve). server_default in the
     # migration opts existing rows in, matching the sibling columns' default.
-    notify_new_recipe = Column(
+    notify_new_recipe: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
     # MEH-2828: 5th alert type — fires when a favorited producer opens a group
     # buy. Nullable + server_default true, exactly like MEH-1361; unlike the
     # siblings, the code reads NULL as ON (alerts.py, Sapir 08/11).
-    notify_new_group_buy = Column(
+    notify_new_group_buy: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
     # MEH-3117: 6th alert type — fires when a favorited producer publishes
     # rescue bags for TODAY. Same shape as notify_new_group_buy (NULL = ON).
-    notify_new_rescue = Column(
+    notify_new_rescue: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
     # MEH-4569: 7th alert type — fires when a favorited business posts an
     # update on its page. NOT NULL with server_default true (the MEH-4460
     # table rules forbid a new nullable Boolean), so there is no NULL to read.
-    notify_new_post = Column(
+    notify_new_post: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
-    push_subscription = Column(JSON, nullable=True)
-    whatsapp_opt_in = Column(
+    push_subscription: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    whatsapp_opt_in: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
-    created_at = Column(UtcDateTime, default=utc_now)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
+    updated_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now
+    )
 
     user = relationship("User")
     producer = relationship("Producer")
@@ -200,39 +210,47 @@ class DeliveryWaitlistEntry(UpdatedAt, Base):
         Index("ix_delivery_waitlist_email_host_sent", "email", "host_confirm_sent_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    city = Column(String(60), nullable=False)
-    city_key = Column(String(60), nullable=False)
-    email = Column(String(200), nullable=False)
-    user_id = Column(
+    city: Mapped[str] = mapped_column(String(60), nullable=False)
+    city_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    email: Mapped[str] = mapped_column(String(200), nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    notified_at = Column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    notified_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-2673: «אשמח לארח נקודת מסירה ב{עיר}». True = she ticked the box AND
     # clicked the confirmation link mailed to this address — consent for THIS
     # business to see her email; the owner reads it on /producers/me/analytics
     # → pickup_hosts. Set only by POST /delivery-waitlist/host-confirm; a later
     # plain signup does not flip it back (the unsubscribe link removes the row).
-    wants_to_host = Column(
+    wants_to_host: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     # MEH-2673: when the last host-confirmation mail went out — the per-entry
     # resend cooldown (services/delivery_waitlist.claim_host_confirm_send).
-    host_confirm_sent_at = Column(UtcDateTime, nullable=True)
+    host_confirm_sent_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # MEH-2673: when the link was clicked — the consent record behind
     # wants_to_host (Privacy Law amendment 13: who consented to what, when).
-    host_confirmed_at = Column(UtcDateTime, nullable=True)
+    host_confirmed_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # MEH-4467: which site she asked on; only her own emails read it.
-    buyer_locale = Column(String(2), nullable=True)
+    buyer_locale: Mapped[str | None] = mapped_column(String(2), nullable=True)
 
     producer = relationship("Producer")
 
@@ -267,26 +285,32 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    channel = Column(String(16), nullable=False)  # "push" | "whatsapp"
-    alert_type = Column(
+    channel: Mapped[str] = mapped_column(
+        String(16), nullable=False
+    )  # "push" | "whatsapp"
+    alert_type: Mapped[str] = mapped_column(
         String(32), nullable=False
     )  # new_event|new_product|delivery_area
-    sent_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-4467: the update (producer_posts.id) this alert told about; NULL for
     # every other type and for rows from before the column. No foreign key on
     # purpose: a post deleted while its alerts are going out must not fail the
     # insert, or a message that went out would be missing from the cap.
-    post_id = Column(UUID(as_uuid=True), nullable=True)
+    post_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must
@@ -347,16 +371,18 @@ class Report(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # NULL = a visitor with no account (business reports only). Such a report
     # never counts toward the 3+ flag or the public report_count.
-    reporter_id = Column(
+    reporter_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -368,7 +394,7 @@ class Report(UpdatedAt, Base):
     # it, so the row stays with its kind and target_title. So an item kind
     # with a NULL column is the orphan shape, and the DB accepts it: the
     # report routes are the only writers and always set the column.
-    target_kind = Column(
+    target_kind: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
         default="business",
@@ -376,43 +402,43 @@ class Report(UpdatedAt, Base):
     )
     # Title of the item when reported (Text: recipe titles are Text), so the
     # admin still sees what was reported after the item is deleted.
-    target_title = Column(Text, nullable=True)
-    recipe_id = Column(
+    target_title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recipe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_recipes.id", ondelete="SET NULL"),
         nullable=True,
     )
-    experience_id = Column(
+    experience_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("experiences.id", ondelete="SET NULL"),
         nullable=True,
     )
-    event_id = Column(
+    event_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("events.id", ondelete="SET NULL"),
         nullable=True,
     )
-    group_buy_id = Column(
+    group_buy_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("group_buys.id", ondelete="SET NULL"),
         nullable=True,
     )
-    reason = Column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
     # NULL = an item report, or a report from before the dialog asked.
-    category = Column(String(20), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now)
+    category: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
     # MEH-1266: report lifecycle. status ∈ {open, resolved, dismissed};
     # dashboard counters + /admin/reports filter on status == "open".
-    status = Column(
+    status: Mapped[str] = mapped_column(
         String,
         nullable=False,
         default="open",
         server_default=text("'open'"),
     )
-    resolved_at = Column(UtcDateTime, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # SET NULL (not CASCADE): closing an account must not delete the report
     # history — only drop the resolver attribution.
-    resolved_by = Column(
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
@@ -427,19 +453,25 @@ class Report(UpdatedAt, Base):
 class NewsletterSubscriber(UpdatedAt, Base):
     __tablename__ = "newsletter_subscribers"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    email = Column(String(200), unique=True, nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    email: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
     # MEH-4210: proof of consent for holiday campaigns (s. 30A). Written by
     # POST /newsletter/confirm; NULL = not proven (rows from before it), and
     # such a row gets no campaign. consent_version names the wording she saw
     # (NEWSLETTER_CONSENT_VERSION in app/routers/marketing.py).
-    consented_at = Column(UtcDateTime, nullable=True)
-    consent_version = Column(String(40), nullable=True)
+    consented_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # MEH-4467: what she agreed to before she agreed to advertising. Proof for
     # a campaign that went out under it. DO NOT read it to pick recipients.
-    earlier_consented_at = Column(UtcDateTime, nullable=True)
-    earlier_consent_version = Column(String(40), nullable=True)
+    earlier_consented_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    earlier_consent_version: Mapped[str | None] = mapped_column(
+        String(40), nullable=True
+    )
 
 
 class NewsletterPastConsent(Base):
@@ -456,16 +488,18 @@ class NewsletterPastConsent(Base):
         Index("ix_newsletter_past_consents_ended_at", "ended_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    email = Column(String(200), nullable=False)
-    consent_version = Column(String(40), nullable=False)
-    given_at = Column(UtcDateTime, nullable=False)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    email: Mapped[str] = mapped_column(String(200), nullable=False)
+    consent_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    given_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     # When she left, or when a newer wording took this one's place.
-    ended_at = Column(UtcDateTime, nullable=False)
-    created_at = Column(
+    ended_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
@@ -495,20 +529,22 @@ class ContactMessage(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String(200), nullable=False)
-    email = Column(String(200), nullable=False)
-    message = Column(Text, nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(200), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
     # NULL = from before the screen, so it is not listed there.
-    source = Column(String(20), nullable=True)
-    producer_id = Column(
+    source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
-    answered_at = Column(UtcDateTime, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
 class ProducerReview(UpdatedAt, Base):
@@ -553,29 +589,33 @@ class ProducerReview(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    stars = Column(Integer, nullable=False)  # 1-5
-    body = Column(Text, nullable=True)
-    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
-    created_at = Column(UtcDateTime, default=utc_now)
+    stars: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_hidden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
     # MEH-1039: business-owner reply to a customer review — one per review,
     # set/edited only by the producer owner (review.producer_id ==
     # user.producer_id). Both nullable / Expand-only (ADR-007) — existing rows
     # predate the reply. Naive DateTime to match created_at above and the
     # utcnow() the endpoint writes (CHUNK B). Alembic revision b8f3d21a9c47.
-    reply = Column(Text, nullable=True)
-    reply_at = Column(UtcDateTime, nullable=True)
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reply_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-1428 chunk 1: how the reviewer passed the contact gate —
     # "click" (a WhatsApp/contact click row, the pre-MEH-1428 path) or
     # "invite_link" (a signed "request a review" token, reviews.py guard 3)
@@ -586,24 +626,30 @@ class ProducerReview(UpdatedAt, Base):
     # without a backfill — Expand-only (ADR-007). Alembic revision
     # 3f9a7c2e5d18 (down_revision f5b8d2c7a3e9 — re-pointed 05/09 when the
     # branch was synced onto staging; the revision docstring records it).
-    source = Column(String(20), nullable=False, server_default="click")
+    source: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="click"
+    )
     # MEH-2349: the AI verdict on the body at the last write — "APPROVED" |
     # "FLAGGED". NULL = no verdict: no body, every row that predates the
     # column, and (MEH-2390) a fail-open, so its next save re-checks; the
     # fail-open signal is the MEH-2352 Sentry report. Informational: a
     # FLAGGED review still publishes.
     # Nullable, Expand-only (ADR-007). Alembic revision c4e81a2f9b6d.
-    ai_moderation_status = Column(String(16), nullable=True)
+    ai_moderation_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # MEH-3259: the AI verdict on `reply` at its last write — same values and
     # NULL rules as ai_moderation_status (NULL = no reply, a fail-open, or a
     # reply that predates the column). REJECTED is a 422, never stored.
     # Nullable, Expand-only (ADR-007). Alembic revision f2c7a9d4b1e6.
-    reply_ai_moderation_status = Column(String(16), nullable=True)
+    reply_ai_moderation_status: Mapped[str | None] = mapped_column(
+        String(16), nullable=True
+    )
     # MEH-2381: when the author last changed body or stars while the review
     # was hidden. NULL = not edited since the admin last hid or unhid it (both
     # clear it). Admin-only signal. Nullable, Expand-only (ADR-007). Alembic
     # revision d7a3f5c1e2b8.
-    edited_after_hidden_at = Column(UtcDateTime, nullable=True)
+    edited_after_hidden_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
 
     producer = relationship("Producer", back_populates="reviews")
     user = relationship("User")
@@ -633,21 +679,25 @@ class ReviewPhoto(Base):
         CheckConstraint("position >= 0", name="ck_review_photos_position"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    review_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    review_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_reviews.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    url = Column(String(500), nullable=False)
-    position = Column(Integer, nullable=False)
-    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
-    created_at = Column(
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_hidden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
     )
     # An admin hide/unhide and an author's re-order write the row (MEH-4460).
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
@@ -666,9 +716,13 @@ class SearchQuery(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "search_queries"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    query = Column(Text, nullable=False)
-    results_count = Column(Integer, nullable=False, default=0)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    results_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # MEH-4872: the town the search was filtered by; NULL = none was chosen.
-    city = Column(String(80), nullable=True)
-    searched_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    city: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    searched_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
