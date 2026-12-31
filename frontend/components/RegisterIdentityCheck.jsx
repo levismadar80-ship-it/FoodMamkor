@@ -170,7 +170,7 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
       data-testid="register-identity-check"
       className="mt-2 focus-ring rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
     >
-      <p className="font-medium">{t("producer.identity_check.title")}</p>
+      <p className="font-medium">{t(owned ? "producer.identity_check.title" : "producer.identity_check.title_unowned")}</p>
       {/* Once the shop was asked for, «you can ask for it» is no longer true. */}
       {(owned || access.status !== "sent") && (
         <p className="mt-1" data-testid="register-identity-check-body">

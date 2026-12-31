@@ -76,7 +76,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
     apiPost.mockResolvedValue({ data: { match: { owner_email: "o***@farmerim.com" } } });
     render(<RegisterIdentityCheck phone={PHONE} />);
     await settle();
-    expect(screen.getByTestId("register-identity-check")).toHaveTextContent(`${ROOT}.producer.identity_check.title`);
+    expect(screen.getByTestId("register-identity-check")).toHaveTextContent(/identity_check\.title(?!_unowned)/);
     expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent("o***@farmerim.com");
     expect(screen.getByTestId("register-identity-check-login")).toHaveAttribute("href", "/login");
     expect(screen.getByTestId("register-identity-check-contact")).toHaveAttribute("href", "/contact");
@@ -86,6 +86,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
     apiPost.mockResolvedValue({ data: { match: { owner_email: null } } });
     render(<RegisterIdentityCheck phone={PHONE} />);
     await settle();
+    expect(screen.getByText(`${ROOT}.producer.identity_check.title_unowned`)).toBeInTheDocument();
     expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(`${ROOT}.producer.identity_check.body_unowned`);
     expect(screen.queryByTestId("register-identity-check-login")).toBeNull();
     expect(screen.getByTestId("register-identity-check-contact")).toBeInTheDocument();
