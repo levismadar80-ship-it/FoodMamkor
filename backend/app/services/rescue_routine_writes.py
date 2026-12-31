@@ -251,7 +251,7 @@ def mark_skip(
 
 
 def skip_range_everywhere(
-    db: Session, producer_id: UUID, body: RescueSkipRangeIn, call: RoutineCall
+    db: Session, producer_id: UUID | None, body: RescueSkipRangeIn, call: RoutineCall
 ) -> list[RescueScheduleRow]:
     """A holiday or a vacation at every pickup point of this business with a
     routine, in one transaction (all rows locked, so a concurrent single-day
@@ -259,7 +259,7 @@ def skip_range_everywhere(
     starts the day after tomorrow at the earliest, so no published bag is in
     it and nothing is cancelled. Bringing days back (`skip=False`) publishes
     nothing now for the same reason; the hourly job does when they come in
-    reach."""
+    reach. An account with no business (None) has no points: an empty list."""
     try:
         check_skip_range(body.start, body.end, call.today)
     except ValueError as exc:

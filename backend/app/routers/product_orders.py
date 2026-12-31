@@ -43,6 +43,7 @@ from app.services.product_order_guards import (
     order_settings_for_write,
     require_product_orders_enabled,
 )
+from app.services.business_owner import own_business_id
 from app.services.edit_conflict import (  # MEH-3625
     ORDER_SETTINGS_LINKED,
     merge_row_edit,
@@ -61,16 +62,6 @@ def _with_waiting(db: Session, settings_row: Any) -> dict[str, Any]:
     return out
 
 
-def _own_producer_id(user: User) -> Any:
-    """The caller's own business. There is no producer id in the path, so there
-    is no other business's row to reach — the ownership check is structural."""
-    if not user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return user.producer_id
-
-
 @me_router.get(
     "/producers/me/order-settings",
     response_model=ProducerOrderSettingsOut,
@@ -83,7 +74,7 @@ def get_my_order_settings(
     db: Session = Depends(get_db),
 ) -> Any:
     """The business's ordering settings; the defaults (off) if never saved."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_business_id(user)
     return _with_waiting(
         db, order_settings(db, producer_id) or default_order_settings(db, producer_id)
     )
@@ -103,7 +94,7 @@ def put_my_order_settings(
 ) -> Any:
     """Save the whole settings form. `alcohol_licensed` is not in the body and
     is never touched here — only the admin route writes it."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_business_id(user)
     row = order_settings_for_write(db, producer_id)
     body = merge_row_edit(
         db, row, body, ProducerOrderSettingsOut, linked=ORDER_SETTINGS_LINKED

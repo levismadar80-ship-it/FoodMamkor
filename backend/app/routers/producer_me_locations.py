@@ -42,6 +42,7 @@ from app.routers.producer_me import (
     _fire_sensitive_edit,
 )
 from app.services.order_scope import forget_point
+from app.services.business_owner import own_business_id
 from app.services.producer_queries import clear_other_primaries
 
 log = logging.getLogger(__name__)
@@ -383,8 +384,9 @@ def check_location_text(
     )
 
 
-def locations_of(db: Session, producer_id: UUID) -> list[ProducerLocation]:
-    """Every location of one business, the primary first."""
+def locations_of(db: Session, producer_id: UUID | None) -> list[ProducerLocation]:
+    """Every location of one business, the primary first. None (an account with
+    no business) has none."""
     return (
         db.query(ProducerLocation)
         .filter(ProducerLocation.producer_id == producer_id)
@@ -643,7 +645,7 @@ def list_my_locations(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerLocationOwnerOut] | list[ProducerLocation]:
-    return locations_of(db, user.producer_id)  # type: ignore[arg-type]
+    return locations_of(db, user.producer_id)
 
 
 def create_owner_location(
@@ -660,11 +662,12 @@ def create_owner_location(
     # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
     # becomes primary re-derives Producer.city, which is an identity change the
     # admin hears about when the business is already approved.
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    producer_id = own_business_id(user)
+    signal_before = _snapshot_location_signal(db, producer_id)
     if not text_checked:
         check_location_text(db, user, None, data.model_dump(), background_tasks)
-    loc = add_location(db, user.producer_id, data, background_tasks)  # type: ignore[arg-type]
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    loc = add_location(db, producer_id, data, background_tasks)
+    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
     return loc
 
 
@@ -693,8 +696,9 @@ def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_chec
     hours through the same checks (refs MEH-2109, 13/12/2026)."""
     # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
     # and a city edit on the row that is already primary move Producer.city.
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    producer_id = own_business_id(user)
+    signal_before = _snapshot_location_signal(db, producer_id)
+    loc = _get_owned_location(db, producer_id, location_id)
     edit_location(
         db,
         loc,
@@ -704,7 +708,7 @@ def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_chec
         if text_checked
         else lambda patch: check_location_text(db, user, loc, patch, background_tasks),
     )
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
     return loc
 
 
@@ -732,10 +736,11 @@ def delete_owner_location(
     # the business approved with no primary location — no pin on the map, and
     # nothing to submit. Snapshot here so the post-commit check can see the
     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    producer_id = own_business_id(user)
+    signal_before = _snapshot_location_signal(db, producer_id)
+    loc = _get_owned_location(db, producer_id, location_id)
     remove_location(db, loc)
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
 
 
 @router.delete("/locations/{location_id}", status_code=204)

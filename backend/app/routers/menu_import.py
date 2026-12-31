@@ -23,6 +23,7 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 import asyncio
 import logging
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -273,15 +274,15 @@ _SIZED = "המוצר «{name}» נמכר בכמה גדלים. מעדכנים א�
 
 
 def _apply_updates(
-    db: Session, user: User, items: list[MenuProductIn]
+    db: Session, user: User, items: list[tuple[UUID, MenuProductIn]]
 ) -> list[Product]:
     """MEH-4590: each picked product gets the row's price; a photo she attached
     replaces the old one, and a description fills an empty one only — the text
     she wrote on the page is not replaced by a cut-off catalog line. Call under
     the producer row lock; the caller commits."""
     done: list[Product] = []
-    for item in items:
-        product = own_product_or_404(db, user.producer_id, item.update_id)  # type: ignore[arg-type]
+    for product_id, item in items:
+        product = own_product_or_404(db, user.producer_id, product_id)
         if product.variants or item.variants:
             raise HTTPException(
                 status_code=409, detail=_SIZED.format(name=product.name)
@@ -346,10 +347,10 @@ def publish_my_menu(
     producer = get_producer_or_404(db, user.producer_id)
     for item in body.products:
         assert_own_new_images(user, item.image_url)  # MEH-3247
-    updates = [p for p in body.products if p.update_id is not None]
+    updates = [(p.update_id, p) for p in body.products if p.update_id is not None]
     additions = [p for p in body.products if p.update_id is None]
     new, _ = _new_items(db, producer.id, additions)
-    candidates = [*new, *updates]
+    candidates = [*new, *(p for _, p in updates)]
     if candidates:
         _moderate_menu(background_tasks, producer, user, candidates)
     # Two publishes at once must not both pass the cap: lock the business row.

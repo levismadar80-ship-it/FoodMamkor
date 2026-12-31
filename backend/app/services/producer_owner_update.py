@@ -23,7 +23,7 @@ from typing import Any
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import get_producer_or_404
+from app.services.producer_queries import business_not_found, get_producer_or_404
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
@@ -308,7 +308,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # write it is compared against are one atomic unit against another PUT on
     # this producer. Deliberately above the load — see the helper's docstring
     # for why after-the-load is not a weaker fix but a non-fix.
-    _lock_producer_updates(db, user.producer_id)  # type: ignore[arg-type]
+    if user.producer_id is None:
+        raise business_not_found()
+    _lock_producer_updates(db, user.producer_id)
 
     producer = get_producer_or_404(db, user.producer_id)
     data = merge_business_edit(db, producer, data, ProducerOwnerOut)  # MEH-3625

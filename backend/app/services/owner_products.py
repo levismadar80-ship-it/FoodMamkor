@@ -123,8 +123,11 @@ def clear_featured(producer: Producer | None, product: Product) -> None:
     producer.top_product_name = None
 
 
-def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
-    """A product of THIS producer that is not a draft, or 404."""
+def own_product_or_404(
+    db: Session, producer_id: UUID | None, product_id: UUID
+) -> Product:
+    """A product of THIS producer that is not a draft, or 404. An account with
+    no business (None) has no products: the same 404."""
     product = (
         db.query(Product)
         .filter(

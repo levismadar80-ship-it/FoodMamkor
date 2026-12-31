@@ -54,6 +54,7 @@ from app.services.availability_validation import (
 )
 from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-3625
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
+from app.services.business_owner import own_business_id
 from app.services.owner_products import (
     apply_product_update,
     clear_featured,
@@ -85,9 +86,10 @@ def create_owner_product(
 ) -> Product:
     """POST /producers/me/products, end to end (commits). `copy_of`: her
     product this one starts from (services/product_copy.py)."""
+    producer_id = own_business_id(user)
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
-        product_count(db, user.producer_id),
+        product_count(db, producer_id),
         "products",
     )
     source = copy_source(db, user, copy_of) if copy_of else None
@@ -103,7 +105,7 @@ def create_owner_product(
         data.model_dump(),
         bool(producer and _test_cause(producer, user)),
     )
-    product = Product(producer_id=user.producer_id, **data.model_dump())
+    product = Product(producer_id=producer_id, **data.model_dump())
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
     sync_owner_tags(product, user.id)
     db.add(product)
@@ -123,7 +125,7 @@ def create_owner_product(
     background_tasks.add_task(
         fire_alerts,
         db,
-        user.producer_id,  # type: ignore[arg-type]
+        producer_id,
         "new_product",
         AlertContent(
             title=f"מוצר חדש מ{producer_name}",
@@ -319,7 +321,7 @@ def delete_owner_product(db: Session, product: Product) -> bool:
         from app.cloudinary_utils import destroy_image
 
         destroy_image(
-            old_image_url,  # type: ignore[arg-type, unused-ignore]
+            old_image_url,
             context="producer_me.delete_my_product image",
             db=db,  # MEH-3247
         )

@@ -11,6 +11,7 @@ Contract: users.producer_id means «owner» (models/producer_staff.py), and no
                           email, not blocked. For scheduled and billing mail.
           link_still_hers whether an emailed link still belongs to the account
                           it was mailed to (MEH-3256: ends with a detach).
+          own_business_id the caller's own business, or 404.
           lock_as_owner / forget_owner_access  the way out: when a business
           loses its owner, what she let in goes with her (order staff, unused
           invites, order copies, the product sheet, where the money goes). No
@@ -22,6 +23,7 @@ History:  MEH-4467 (creation: twenty-odd copies, most without an order)
 """
 
 from typing import Any
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import update
@@ -30,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.models.catalog_sync import CatalogConnection
 from app.models.models import Producer, User
 from app.models.product_orders import ProducerOrderSettings
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.services.staff_membership import end_business_access
 
 
@@ -96,15 +99,25 @@ def link_still_hers(db: Session, producer_id: Any, owner_id: Any) -> bool:
     )
 
 
-def lock_as_owner(db: Session, user: User, not_found: Any) -> None:
+def own_business_id(user: User) -> UUID:
+    """The caller's own business; no business id is taken from the request. 404
+    for an account the admin detached, before anything is written for it."""
+    if user.producer_id is None:
+        raise HTTPException(status_code=404, detail=NO_BUSINESS_DETAIL)
+    return user.producer_id
+
+
+def lock_as_owner(db: Session, user: User, not_found: Any) -> UUID:
     """Hold the business row, then ask again whose it is: a request that was on
     its way while the admin detached her would let someone in after the clean-up
-    below. The detach holds the same row until it commits."""
+    below. The detach holds the same row until it commits. Returns the business
+    id."""
     producer_id = user.producer_id
     db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
     now = db.query(User.producer_id).filter(User.id == user.id).scalar()
-    if now is None or now != producer_id:
+    if producer_id is None or now != producer_id:
         raise HTTPException(status_code=404, detail=not_found)
+    return producer_id
 
 
 def forget_owner_access(db: Session, producer_id: object) -> None:

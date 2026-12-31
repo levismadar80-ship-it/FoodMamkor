@@ -104,7 +104,7 @@ def _serialize_public(recipe: ProducerRecipe) -> dict[str, Any]:
 
 
 def _validate_product_ids(
-    db: Session, producer_id: UUID, product_ids: list[UUID]
+    db: Session, producer_id: UUID | None, product_ids: list[UUID]
 ) -> list[Product]:
     """Resolve product_ids → Product rows, raising 422 if any product
     is missing OR belongs to another producer.
@@ -251,10 +251,10 @@ def create_recipe_for(
     )
 
     recipe = (
-        db.query(ProducerRecipe)  # type: ignore[assignment]
+        db.query(ProducerRecipe)
         .options(joinedload(ProducerRecipe.products))
         .filter(ProducerRecipe.id == recipe.id)
-        .first()
+        .one()
     )
     return _serialize(recipe)
 
@@ -421,7 +421,7 @@ def update_recipe_for(
         if field == "product_ids":
             # None means "no change"; an explicit empty list clears links.
             if value is not None:
-                recipe.products = _validate_product_ids(db, user.producer_id, value)  # type: ignore[arg-type]
+                recipe.products = _validate_product_ids(db, user.producer_id, value)
             continue
         if field in _CONTENT_FIELDS and value != getattr(recipe, field):
             content_changed = True

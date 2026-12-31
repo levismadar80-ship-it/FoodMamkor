@@ -20,7 +20,7 @@ History:  MEH-3526 (creation); MEH-4137 (invite preview, the 403 names the
 
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import structlog
@@ -32,7 +32,7 @@ from fastapi import (
     Request,
     Response,
 )
-from sqlalchemy import update
+from sqlalchemy import CursorResult, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -62,7 +62,7 @@ from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
-from app.services.business_owner import lock_as_owner
+from app.services.business_owner import lock_as_owner, own_business_id
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
 from app.schemas.order_destinations import OrdersScopeChange
@@ -99,12 +99,6 @@ _NOT_STAFF = "החשבון הזה לא בצוות של אף בית עסק."
 
 def _staff_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _owner_producer_id(user: User) -> Any:
-    if not user.producer_id:
-        raise HTTPException(status_code=404, detail=NO_BUSINESS_DETAIL)
-    return user.producer_id
 
 
 def _expired(row: ProducerStaff, now: datetime) -> bool:
@@ -159,7 +153,7 @@ def list_staff(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> StaffListOut:
-    producer_id = _owner_producer_id(user)
+    producer_id = own_business_id(user)
     now = _staff_now()
     response.headers["Cache-Control"] = "no-store"
     rows = _live_rows(db, producer_id)
@@ -180,7 +174,7 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
 
     The answer never depends on whether the address has an account here.
     """
-    producer_id = _owner_producer_id(user)
+    producer_id = own_business_id(user)
     email = str(body.email).strip().lower()
     if email == (user.email or "").strip().lower():
         raise HTTPException(status_code=409, detail=_OWN_ADDRESS)
@@ -257,7 +251,7 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     db: Session = Depends(get_db),
 ) -> StaffMemberOut:
     """MEH-4467: which orders this person handles, from their next request on."""
-    producer_id = _owner_producer_id(user)
+    producer_id = own_business_id(user)
     row = _live_member(db, producer_id, staff_id)
     changed = set_scope(db, producer_id, row, body)
     if changed and row.status == "active":
@@ -277,7 +271,7 @@ def remove_staff(
     db: Session = Depends(get_db),
 ) -> Response:
     """Withdraw an invite or remove a member. Their next request is refused."""
-    producer_id = _owner_producer_id(user)
+    producer_id = own_business_id(user)
     row = _live_member(db, producer_id, staff_id)
     left = None
     if row.status == "pending":
@@ -387,7 +381,7 @@ def accept_staff_invite(
         .values(status="active", user_id=locked.id, token_hash=None, accepted_at=now)
     )
     try:
-        won = db.execute(claim).rowcount  # type: ignore[attr-defined]
+        won = cast("CursorResult[Any]", db.execute(claim)).rowcount
         if won != 1:
             db.rollback()
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
