@@ -97,6 +97,7 @@ dashboard.producer.orders.past_due.hint	16
 dashboard.producer.orders.settings.advanced_hint	18
 dashboard.producer.orders.settings.custom_hint	16
 dashboard.producer.orders.settings.lead	17
+dashboard.producer.orders.settings.seller_address_help	18
 dashboard.producer.orders.settings.shipping_hint	16
 dashboard.producer.orders.share.intro	19
 dashboard.producer.orders.staff_leave_body	17
