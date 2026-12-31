@@ -344,7 +344,8 @@ def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
         "reason": r.reason,
         "category": r.category,
         "guest": r.reporter_id is None,
-        "created_at": r.created_at.isoformat(),
+        # NULL on a report written without one (the column is nullable); the page prints none
+        "created_at": r.created_at.isoformat() if r.created_at else None,
         "target_kind": kind,
         "target_title": r.target_title,
         "target_path": item_path(kind, item_id, producer) if item_id else None,
