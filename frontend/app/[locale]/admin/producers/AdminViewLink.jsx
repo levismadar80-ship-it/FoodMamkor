@@ -31,7 +31,7 @@ function show(tab, url) {
   tab.location.href = url;
 }
 
-/** @param {{ producer: { id: string, slug?: string | null, status?: string, has_owner?: boolean | null } }} props */
+/** @param {{ producer: { id: string, name?: string, slug?: string | null, status?: string, has_owner?: boolean | null } }} props */
 export default function AdminViewLink({ producer }) {
   const tCommon = useTranslations("admin.common");
   const tDraft = useTranslations("admin.producers.draft_preview");
@@ -44,6 +44,8 @@ export default function AdminViewLink({ producer }) {
   // for both kinds, and a hidden one has no page at its short address.
   const testIds = useTestBusinessIds();
   const byId = !testIds || testIds.has(String(producer.id));
+
+  const words = <>{tCommon("view")}<span className="sr-only">: {producer.name}</span></>;
 
   const openPreview = async () => {
     // Opened during the tap: a tab opened after the request is blocked.
@@ -70,14 +72,14 @@ export default function AdminViewLink({ producer }) {
   if (producer.status === "approved" && producer.slug) {
     return (
       <Link href={byId ? `${producerPath({ id: producer.id })}?preview=1` : producerPath({ slug: producer.slug })} target="_blank" className={LOOK}>
-        {tCommon("view")}
+        {words}
       </Link>
     );
   }
   if (producer.status === "draft" && producer.has_owner === false) {
     return (
       <Pressable busy={busy} onClick={openPreview} className={LOOK}>
-        {tCommon("view")}
+        {words}
       </Pressable>
     );
   }
