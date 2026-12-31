@@ -30,6 +30,7 @@ import { X } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
@@ -145,6 +146,7 @@ export function StickyRegistrationBar({ note, children }) {
 export function RegistrationSheet({ title, closeLabel, onClose, children }) {
   useBackCloses(true, onClose); // the phone's Back closes the sheet (Sapir 22/12)
   const dialogRef = useRef(null);
+  const keyboard = useKeyboardRoom(true, dialogRef);
 
   useEffect(() => {
     const releaseScroll = acquireScrollLock(document.body);
@@ -169,6 +171,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="registration-sheet-title"
+      style={keyboard?.overlay}
       className="fixed inset-0 z-modal bg-surface flex flex-col"
       data-testid="registration-sheet"
       data-clarity-mask="true"
