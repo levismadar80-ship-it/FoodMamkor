@@ -25,7 +25,9 @@ import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, expectLoaded, keepRefreshedS
 
 const PHONE = { width: 390, height: 760 };
 test.use({ viewport: PHONE });
+
 test.beforeEach(async ({ page, browserName }, info) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser and the project, never on the page
   test.skip(browserName !== "chromium" || info.project.name === "desktop", "asks Chromium's own tools, on a phone's width");
   await page.addInitScript(() => {
     try {
@@ -109,21 +111,24 @@ for (const route of ["/", "/producers", "/producers?q=לחם"]) {
 
 const pageTurn = pageTurns();
 
+/** What changes under a finger on one page, for the test to refuse. */
 async function readPage(page: Page, path: string) {
   const reads = openReads(page);
   await page.goto(path);
   await expectLoaded(page, reads, path);
   const { rows, changed } = await changesUnderFinger(page);
   test.info().annotations.push({ type: "sideways rows", description: String(rows) });
-  expect(changed, WHY).toEqual([]);
+  return changed;
 }
 
 test.describe("every page a guest can open", () => {
   for (const entry of GUEST_PAGES) {
     const tonight = pageTurn();
+
     test(entry.route, entry.details ?? {}, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the night (CI env), never on the page
       test.skip(!tonight(), NOT_TONIGHT);
-      await readPage(page, await resolvePath(page, entry));
+      expect(await readPage(page, await resolvePath(page, entry)), WHY).toEqual([]);
     });
   }
 });
@@ -136,9 +141,11 @@ for (const role of SIGNED_IN_ROLES) {
     test.use({ storageState: async ({}, use) => use(missing === null ? sessionOf(role) : undefined) });
     for (const entry of pagesOf(role)) {
       const tonight = pageTurn();
+
       test(entry.route, entry.details ?? {}, async ({ page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- gated on the night (CI env), never on the page
         test.skip(!tonight(), NOT_TONIGHT);
-        await readPage(page, await resolvePath(page, entry));
+        expect(await readPage(page, await resolvePath(page, entry)), WHY).toEqual([]);
         await keepRefreshedSession(page, role);
       });
     }
