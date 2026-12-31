@@ -37,8 +37,8 @@ import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
-import { useListMap } from "@/lib/card-view";
-import { itemsForSurface, labelKeyFor, NAV_ITEMS, REQUIRED_NAV } from "@/lib/nav-registry";
+import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
+import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
@@ -85,44 +85,10 @@ const HEADER_MENU_ORDER = [
   "admin",
 ];
 
-/** Order a surface's registry entries by an explicit shell-local sequence. */
-function orderedForSurface(surface, state, order) {
-  const byId = new Map(
-    itemsForSurface(surface, state).map((entry) => [entry.item.id, entry]),
-  );
-  return order.map((id) => byId.get(id)).filter(Boolean);
-}
-
 // --header-side (globals.css) is what the logo and the page links take. Home's
 // search docks between the two sides by the same number (HomeHero.jsx).
 const HEADER_SIDE = "md:min-w-[var(--header-side)]";
 const HEADER_SIDE_WIDE = "md:min-w-[max(12.5rem,var(--header-side))]";
-
-const HEADER_ROW = REQUIRED_NAV.filter((id) => NAV_ITEMS.find((item) => item.id === id)?.surfaces.header?.row);
-
-/** «גלו» and «מפה», from md up (the phone has them in BottomNav). */
-function HeaderPageLinks({ user, pathname }) {
-  const t = useTranslations();
-  const intent = useIntentPrefetch();
-  const listMap = useListMap();
-  const state = { signedIn: !!user, role: user?.role ?? null };
-  return (
-    <div className="hidden shrink-0 items-center md:flex lg:ms-4 lg:gap-1" data-testid="header-page-links">
-      {orderedForSurface("header", state, HEADER_ROW).map(({ item, surface }) => {
-        const current = pathname === item.href;
-        // Over a list, its own businesses on the map, as the bottom bar's tab.
-        const href = (item.id === "map" && listMap) || item.href;
-        return (
-          <Link key={item.id} prefetch={false} href={href} {...(current ? {} : intent(href))}
-            aria-current={current ? "page" : undefined}
-            className={`focus-ring inline-flex min-h-touch min-w-touch items-center justify-center whitespace-nowrap rounded-full px-1 text-base transition-colors duration-fast ease-quart hover:text-primary lg:px-2 ${current ? "font-semibold text-primary" : "text-text"}`}>
-            {t(surface.labelKey)}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
 

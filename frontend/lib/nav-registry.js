@@ -465,3 +465,11 @@ export function labelKeyFor(surface, user) {
   if (user && surface.signedInLabelKey) return surface.signedInLabelKey;
   return surface.labelKey;
 }
+
+/** Order a surface's registry entries by an explicit shell-local sequence. */
+export function orderedForSurface(surface, state, order) {
+  const byId = new Map(
+    itemsForSurface(surface, state).map((entry) => [entry.item.id, entry]),
+  );
+  return order.map((id) => byId.get(id)).filter(Boolean);
+}
