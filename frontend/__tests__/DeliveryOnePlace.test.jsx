@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextIntlClientProvider } from "next-intl";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import he from "@/messages/he.json";
@@ -298,7 +298,7 @@ describe("one place for the days and the notice (MEH-4821)", () => {
     stored = { ...SETTINGS, lead_time_hours: 48 };
     show({ ...CITIES, order_lead_days: 2 });
     const lead = await screen.findByTestId("delivery-order-lead-set");
-    expect(lead.querySelector("a")).toHaveAttribute("href", "/producer/dashboard/orders#order-settings");
+    expect(within(lead).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders#order-settings");
     expect(screen.queryByRole("combobox", { name: D.order_lead_label })).toBeNull();
     fireEvent.click(screen.getByTestId("delivery-sells-at-markets"));
     save();

@@ -45,7 +45,7 @@ import OrderLeadField from "./OrderLeadField"; // MEH-4145
 import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
-import { useOrderSide } from "./use-order-side";
+import { leadPatch, useOrderSide } from "./use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays, { DaysFromOrders } from "./OrderHoursDays";
 import CityDayField from "./CityDayField";
@@ -314,8 +314,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
         sells_at_markets: normalized.sellsAtMarkets,
-        // MEH-4821: with site orders the orders page owns it; left out = unchanged.
-        ...(orders?.leadHours === undefined && !orders?.locked ? { order_lead_days: normalized.leadDays } : {}),
+        ...leadPatch(orders, normalized.leadDays),
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,

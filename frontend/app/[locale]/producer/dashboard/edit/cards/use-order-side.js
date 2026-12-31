@@ -52,6 +52,10 @@ async function readOrders(saveUrl) {
   return { settings, windows: settings.enabled ? (await loadWindows()).windows : [] };
 }
 
+/** The notice as DeliveryCard saves it: with site orders the orders page owns it, and left out means unchanged.
+ * @param {ReturnType<typeof useOrderSide>} orders @param {number | null} days */
+export const leadPatch = (orders, days) => (orders?.locked || orders?.leadHours !== undefined ? {} : { order_lead_days: days });
+
 /**
  * @param {string} saveUrl where DeliveryCard saves: the owner's page or, for the admin, one business
  * @param {any} form DeliveryCard's form @param {any} saved its last saved copy
