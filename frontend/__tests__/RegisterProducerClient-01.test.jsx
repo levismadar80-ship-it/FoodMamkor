@@ -79,8 +79,11 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 // MEH-4467: Cloudflare is not reached here; the submit tests read what was asked.
-const humanCheck = vi.hoisted(() => vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]));
-vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck }));
+const { humanCheck, startHumanCheck } = vi.hoisted(() => ({
+  humanCheck: vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]),
+  startHumanCheck: vi.fn(),
+}));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck, humanCheck }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
 // can set `city` without the real /cities fetch. Mirrors ModalFocusReturn:62.
@@ -388,6 +391,14 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
 // MEH-886: assert the 4 MEH-883 error-state a11y wirings so a silent ARIA-drop
 // is caught — phone aria-invalid + aria-describedby (inline as-you-type), and
 // role="alert" on the ACCOUNT stepError + STORY submit error (form-level).
+it("the robot check starts on the step that ends with the send, not before", async () => {
+  await renderWizard();
+  await fillAccountToDetails();
+  expect(startHumanCheck).not.toHaveBeenCalled();
+  await fillDetailsToStory();
+  expect(startHumanCheck).toHaveBeenCalledWith("business_signup");
+});
+
 describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
   it("ACCOUNT validation error is exposed as role=alert", async () => {
     await renderWizard();
