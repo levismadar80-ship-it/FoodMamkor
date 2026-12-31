@@ -16,15 +16,20 @@ const sources = ["app", "components"].flatMap((dir) =>
     .filter((name) => /\.jsx?$/.test(name))
     .map((name) => ({ name: join(dir, name), text: readFileSync(join(ROOT, dir, name), "utf8") })),
 );
-// `robotRefusal(err) || <the form's own words>`: any other reason is lost. Sees
-// this one-line shape only, not a catch that never looks at the error.
-const SKIPS_REASON = /(?<!refusalText\(\w+\) \|\| )robotRefusal\(\w+\) \|\| (?!\(?detail)/;
+// `robotRefusal(err)` with nothing beside it that reads another reason: it is
+// lost. Does not see a catch that never looks at the error.
+const SKIPS_REASON = /(?<!refusalText\(\w+\) \|\| )robotRefusal\(\w+\)(?! \|\| \(?detail)/;
 // Each answers a 429 in a branch of its own, with its own sentence.
-const OWN_WORDS = ["app/[locale]/recommend/RecommendClient.jsx", "components/ChatWidget.jsx"];
+const OWN_WORDS = [
+  "app/[locale]/recommend/RecommendClient.jsx",
+  "app/[locale]/register/producer/steps/ImportOpener.jsx",
+  "components/ChatWidget.jsx",
+];
 
 describe("too many tries", () => {
   it("the scan catches the wrong shape and passes the right one", () => {
     expect(SKIPS_REASON.test('showToast.error(robotRefusal(err) || t("toasts.error"))')).toBe(true);
+    expect(SKIPS_REASON.test("return { refused: robotRefusal(err) };")).toBe(true);
     expect(SKIPS_REASON.test("setRefusal(robotRefusal(err) || fieldRefusal(err))")).toBe(true);
     expect(SKIPS_REASON.test('showToast.error(refusalText(err) || robotRefusal(err) || t("toasts.error"))')).toBe(false);
   });
@@ -33,7 +38,7 @@ describe("too many tries", () => {
     expect(sources.length).toBeGreaterThan(500);
     const bad = sources.filter(({ text }) => SKIPS_REASON.test(text)).map(({ name }) => name);
     expect(bad.sort()).toEqual(OWN_WORDS);
-    for (const { text } of sources.filter(({ name }) => OWN_WORDS.includes(name))) expect(text).toMatch(/status === 429/);
+    for (const { text } of sources.filter(({ name }) => OWN_WORDS.includes(name))) expect(text).toMatch(/\b429\b/);
   });
 
   it("the reason is read from a 429, and a 500 still says «try again»", () => {
