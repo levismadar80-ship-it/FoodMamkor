@@ -6,7 +6,8 @@
  * Purpose:  The first screen of business signup: every way to sign up, in one
  *           list of equal rows (Sapir 31/12/2026, «מסך פתיחה אחד»): a link to
  *           the business's own website, a photo or PDF of its menu,
- *           screenshots of its own Wolt store (MEH-4590, Sapir 22/12), the one
+ *           screenshots of its own store in a delivery app (Wolt, 10bis or
+ *           another; «wolt» in the code, MEH-4590, Sapir 22/12 and 31/12), the one
  *           «נפתח לכם חנות אונליין» request (/recommend?mine=1, Sapir 13/12: one
  *           place and one wording for that help), or «אמלא בעצמי», the form.
  *           Market and event organizers have a link at the foot (it was on
@@ -41,7 +42,7 @@ import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
-import { linkKind } from "@/lib/presence-prefill";
+import { isDeliveryAppLink, linkKind } from "@/lib/presence-prefill";
 import { scanFoundSomething } from "@/lib/signup-import";
 import { ACCEPT_SCREENSHOTS, readMenuInBatches } from "@/lib/menu-batches";
 import {
@@ -81,7 +82,7 @@ function importErrorText(err, fallback) {
  * @param {"link"|"menu"|"wolt"} way @param {any} err
  */
 function trackReadFailed(way, err) {
-  const reason = err?.response?.status ?? (["empty", "failed", "shape", "social"].includes(err?.message) ? err.message : "network");
+  const reason = err?.response?.status ?? (["empty", "failed", "shape", "social", "delivery"].includes(err?.message) ? err.message : "network");
   trackEvent("producer_register_read_failed", { way, reason: String(reason) });
 }
 
@@ -209,6 +210,12 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       setError("");
       setSocial(true);
       trackReadFailed("link", new Error("social"));
+      return;
+    }
+    // Never fetched: the screen that takes screenshots of such a store.
+    if (isDeliveryAppLink(url)) {
+      trackReadFailed("link", new Error("delivery"));
+      goTo("wolt");
       return;
     }
     if (needOwner()) return;

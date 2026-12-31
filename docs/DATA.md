@@ -4547,7 +4547,7 @@ POST   /register/producer/import/read   public, 8/hour + 12/day per IP (MEH-4590
                                  site (`ai_budget` share «signup-menu») → 503 `signup_import_unavailable`
                                  when spent. Multipart `files` (the MenuImport rules: 1–5, magic bytes,
                                  size caps → 413/415) + `owner_confirmed` + optional `source` ("wolt" only,
-                                 else 422: screenshots of the owner's own Wolt store, MEH-4590). Also called from /join/check. 200 → MenuReadOut {rows}.
+                                 else 422: screenshots of the owner's own store in a delivery app, Wolt first, MEH-4590). Also called from /join/check. 200 → MenuReadOut {rows}.
                                  Nothing is saved, the files are not kept. The rows wait in the browser
                                  (`mehamakor.signup_import`) for the owner's review on the dashboard.
 

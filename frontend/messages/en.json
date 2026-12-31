@@ -492,14 +492,14 @@
           "link_body": "Paste a link and we read the details and products from it",
           "menu_title": "I have a menu or price list",
           "menu_body": "A photo or a PDF, and we fill in the products",
-          "wolt_title": "I have a store on Wolt",
-          "wolt_body": "Upload screenshots, and we fill in the products and prices",
+          "wolt_title": "I have a store on a delivery app",
+          "wolt_body": "Screenshots from the app (Wolt, 10bis and others), and we fill in the products",
           "self_title": "I'll fill it in myself",
           "self_body": "A short form with the business details",
           "social_link": "We can't read details from Instagram or Facebook. <link>Send us the link</link>, and we'll open a shop for you.",
           "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
           "url_label": "Website address",
-          "url_hint": "Your business's own website. An Instagram or Wolt page can't be read here.",
+          "url_hint": "Your business's own website. A page on Instagram or a delivery app can't be read here.",
           "scan_cta": "Read the website",
           "scan_failed": "We could not read the website. Check the address and try again, or go back and choose “I'll fill it in myself”.",
           "scan_empty": "We found no details about the business on the website. You can go back and choose “I'll fill it in myself”.",
@@ -6758,7 +6758,7 @@
       "cta": "Write to us",
       "cta_own": "Send a link"
     },
-    "import_link": "Have a website, a menu or a Wolt store?",
+    "import_link": "Have a website, a menu or a store on a delivery app?",
     "video": {
       "heading": "A business shop, on a phone",
       "aria": "Video: what a business shop on Mehamakor looks like",
@@ -11568,9 +11568,9 @@
         "partial": "Some files couldn't be read. You can publish what we found, then upload all the files again. Published products won't be added twice.",
         "capped": "We read only the first 20 files. You can upload the rest after publishing.",
         "diet_found": "Diet labels written on the menu. Tick the ones that are true for this product.",
-        "wolt_button": "Import from Wolt",
-        "wolt_title": "Have a store on Wolt?",
-        "wolt_prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing.",
+        "wolt_button": "Import from a delivery app",
+        "wolt_title": "Have a store on a delivery app?",
+        "wolt_prices": "These are the prices as they appear on the delivery app. You can keep them or change any price before publishing.",
         "photos_note": "We won't take photos from the screenshots. You can add your own original photo to each product.",
         "whatsapp_button": "Import from a WhatsApp catalog",
         "whatsapp_title": "Have a catalog on WhatsApp?",
@@ -11928,7 +11928,7 @@
     "reading_part": "Reading part {n} of {total}…"
   },
   "screenshot_import": {
-    "wolt_how": "Open your store in the Wolt app, scroll to the end and take screenshots. Overlap is fine. Up to 20 at once.",
+    "wolt_how": "Open your store on Wolt, 10bis or another app, scroll to the end and take screenshots. Overlap is fine. Up to 20 at once.",
     "whatsapp_how": "Open your catalog in WhatsApp Business, and each collection in it. Scroll and take screenshots until every product shows. Overlap is fine. Up to 20 at once.",
     "pick": "Choose screenshots"
   },

@@ -90,7 +90,8 @@ def _prompt(monkeypatch, source):
 
 def test_wolt_screenshots_get_the_wolt_reading_rules(monkeypatch):
     text = _prompt(monkeypatch, "wolt")
-    assert "Wolt" in text
+    # any delivery app, not only Wolt (Sapir 31/12/2026)
+    assert "Wolt" in text and "10bis" in text
     # what Wolt's screen adds that is not a product
     assert "delivery fee" in text and "once" in text
     # the injection line stays last-but-one rule, unchanged

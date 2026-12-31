@@ -126,6 +126,19 @@ describe("ImportOpener — an Instagram or Facebook address (Sapir 31/12)", () =
   });
 });
 
+describe("ImportOpener — an address inside a delivery app (Sapir 31/12)", () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it.each(["https://wolt.com/he/isr/haifa/restaurant/x", "www.10bis.co.il/next/x"])("%s is not sent to the reader; the screenshots screen opens", (address) => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: address } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("import-wolt")).toBeInTheDocument();
+  });
+});
+
 describe("ImportOpener — the Wolt way (MEH-4590)", () => {
   beforeEach(() => { api.post.mockReset(); localStorage.clear(); });
   const shots = (n) => Array.from({ length: n }, (_, i) => new File(["x"], `s${i}.png`, { type: "image/png" }));
