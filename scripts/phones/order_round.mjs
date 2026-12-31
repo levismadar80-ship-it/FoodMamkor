@@ -34,6 +34,8 @@ async function call(method, path, body) {
 }
 
 const session = await call("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(CAPS) } });
+// BrowserStack can refuse with HTTP 200 and its reason inside (no minutes left, no free phone).
+if (!session.sessionId) throw new Error(`no phone was given: ${JSON.stringify(session).slice(0, 500)}`);
 const S = `/session/${session.sessionId}`;
 const js = (script, ...args) => call("POST", `${S}/execute/sync`, { script, args });
 const go = (path) => call("POST", `${S}/url`, { url: BASE + path });
