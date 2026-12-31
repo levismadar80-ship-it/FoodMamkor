@@ -21,7 +21,7 @@ import {
   homeParamFor,
 } from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
-import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryFulfillmentChips } from "@/lib/filter-url";
+import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, writeDiscoveryScope, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { mapApiScope, readMapScope } from "@/lib/map-scope";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
@@ -452,7 +452,7 @@ export function useMapFilters({
       ...defaultsForKeys(TOGGLE_CHIPS.map((c) => c.key)),
     };
     setChipState(next);
-    const scope = { ...readDiscoveryScope(null), intent: discovery.intent };
+    const scope = { ...readMapScope(null), intent: discovery.intent };
     setDiscovery(scope);
     loadProducers(buildParams(next, {}, urlCity, scope));
     setCommittedBounds(null);
