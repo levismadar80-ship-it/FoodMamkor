@@ -74,6 +74,7 @@ const FILLED_FROM = {
   "components/DeliveryWaitlistForm.jsx": "account",
   "components/EmailChangeForm.jsx": "none: a new address is the point of the form",
   "components/Footer.jsx": "none: on every page, so her address would show on each one; the browser offers it",
+  "components/OwnershipRequestModal.jsx": "account",
   "components/RegistrationCta.jsx": "account",
   "components/ReportInfoModal.jsx": "account",
   "components/ReviewReportMenu.jsx": "account",

@@ -590,6 +590,15 @@ def _ready(
     )
 
 
+def review_requests(db: Session) -> Any:
+    """Every «איך היה?» about an order, sent or owed, joined to its order."""
+    return (
+        db.query(ProductOrderNotification.id)
+        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
+        .filter(ProductOrderNotification.kind == "review_request")
+    )
+
+
 def _review_request(
     db: Session,
     order: ProductOrder,

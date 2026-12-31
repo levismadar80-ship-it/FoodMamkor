@@ -102,7 +102,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
           testId="ownership-request-sent"
         />
       ) : (
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("access_request")} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("access_request")} onChange={() => startHumanCheck("access_request")} className="space-y-4">
           <p className="text-sm text-text">{t("intro")}</p>
           <Input
             size="sm"

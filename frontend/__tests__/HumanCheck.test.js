@@ -337,7 +337,7 @@ it("a check that starts with typing also starts when the field is entered", () =
   const typed = [...new Set([...files("onChange"), "components/public/OrderSheetPhone.jsx"])].sort();
   expect(typed.length).toBeGreaterThan(15);
   // These focus a field by themselves on opening, so there a press starts it.
-  const opened = ["BusinessReportDialog", "CategoryRequestModal", "ChatWidget", "ReportInfoModal", "ReviewReportMenu"]
+  const opened = ["BusinessReportDialog", "CategoryRequestModal", "ChatWidget", "OwnershipRequestModal", "ReportInfoModal", "ReviewReportMenu"]
     .map((name) => `components/${name}.jsx`);
   expect(files("onPointerDown")).toEqual(opened);
   expect(files("onFocus")).toEqual(typed.filter((p) => !opened.includes(p)));
