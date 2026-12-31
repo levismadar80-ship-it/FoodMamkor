@@ -2,7 +2,6 @@
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
-import { getRegion, regionCities } from "@/lib/region-pages";
 import { israelToday } from "@/lib/israel-date";
 import { readOrderDate } from "@/lib/order-date";
 
@@ -145,18 +144,17 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   const days = !orderDate && city && intent === "delivery"
     ? [...new Set(rawDays)].filter((day) => DELIVERY_DAYS.includes(day)) : [];
   const text = get("q").trim().slice(0, 200);
-  // The map only (`nearby`): the list has no region filter. A city is narrower, so it wins.
-  const region = nearby && !city ? (getRegion(get("region"))?.key ?? "") : "";
-  return { city, region, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
+  return { city, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
 }
 
 /**
  * All consumers use the same committed query; viewport and GPS never belong here.
- * @param {{ city?: any, region?: string, intent?: any, days?: any, orderDate?: any, text?: any, categoryIds?: any }} scope
+ * The map's region is added by lib/map-scope.js.
+ * @param {{ city?: any, intent?: any, days?: any, orderDate?: any, text?: any, categoryIds?: any }} scope
  */
-export function discoveryApiScope({ city, region, intent, days, orderDate, text, categoryIds }) {
+export function discoveryApiScope({ city, intent, days, orderDate, text, categoryIds }) {
   return {
-    ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : region ? { cities: regionCities(region) } : {}),
+    ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
     ...(city && intent === "delivery" && days?.length && !orderDate ? { delivery_days: days } : {}),
     ...(orderDate ? { available_on: orderDate } : {}),
     ...(text ? { q: text } : {}),

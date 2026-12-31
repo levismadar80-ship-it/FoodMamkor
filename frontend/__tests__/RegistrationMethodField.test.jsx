@@ -73,7 +73,7 @@ describe("RegistrationMethodField", () => {
   it("names the row by its question, with the answer when there is one", () => {
     api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
     const { unmount } = field({ value: "phone" });
-    const row = () => document.getElementById("registration_method");
+    const row = () => screen.getByRole("button", { name: new RegExp(R.legend) });
     expect(row()).toHaveAccessibleName(expect.stringContaining(R.legend));
     expect(row()).toHaveAccessibleName(expect.stringContaining(R.phone));
     unmount();

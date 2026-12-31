@@ -7,11 +7,11 @@
  * Does NOT: decide anything on its own: the server fills a missing answer by
  *           the same rule, and the owner's answer wins on both sides.
  * Related:  backend/app/alcohol_names.py (the same rule; the word lists come
- *           from it through server-constants.json) ·
+ *           from it through server-form-constants.json) ·
  *           tests/fixtures/alcohol_name_cases.json (read by both sides).
  * History:  MEH-3218 (creation).
  */
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const STRONG = new Set(SHARED.alcohol_words.strong);
 const MILD = new Set(SHARED.alcohol_words.mild);

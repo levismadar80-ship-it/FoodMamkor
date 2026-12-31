@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { ProducersFeedSchema } from "@/lib/schemas";
-import { discoveryApiScope, readDiscoveryScope } from "@/lib/filter-url";
+import { mapApiScope, readMapScope } from "@/lib/map-scope";
 
 // MEH-4694: GET /producers answers 100 rows a page (limit le=100) and names the
 // next page in X-Next-Cursor. The map holds the whole feed client-side (list,
@@ -297,13 +297,13 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     const initialParams = { ...(readInitialParams ? readInitialParams() : null) };
     // MEH-2049: + the city /map wrote to its own URL (lib/filter-url — the
     // same reader useMapFilters hydrates the field from), mapped exactly as
-    // useMapFilters.buildParams maps it (one helper, discoveryApiScope in lib/filter-url).
+    // useMapFilters.buildParams maps it (one helper, mapApiScope in lib/map-scope).
     // A URL CATEGORY is not read here: chip keys become ids only once
     // /categories answers, and that load is useMapFilters' (its catalog-arrival
     // effect), built from the state at that moment — so a chip tapped in
     // between is in it, not overwritten by mount-time params.
     if (typeof window !== "undefined") {
-      Object.assign(initialParams, discoveryApiScope(readDiscoveryScope(new URLSearchParams(window.location.search), { nearby: true })));
+      Object.assign(initialParams, mapApiScope(readMapScope(new URLSearchParams(window.location.search))));
     }
     api.get("/categories").then((r) => setCategories(r.data)).catch(() => { /* the category chips stay empty; lib/api.js reported a 5xx or a lost answer to Sentry */ });
     const hasInitial = Object.keys(initialParams).length > 0;

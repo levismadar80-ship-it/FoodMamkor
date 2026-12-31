@@ -94,6 +94,8 @@ export function NameField({ value, onChange, testId = "order-sheet-name" }) {
       onChange={(event) => onChange(event.target.value)}
       onBlur={() => setLeft(true)}
       autoComplete="name"
+      autoCorrect="off" // MEH-4467: a phone keyboard must not "fix" a name
+      spellCheck={false}
       data-testid={testId}
     />
   );
