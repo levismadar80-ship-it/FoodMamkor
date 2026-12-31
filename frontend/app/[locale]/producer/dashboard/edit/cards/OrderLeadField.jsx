@@ -34,9 +34,9 @@ function LeadFromOrders({ days, hours }) {
   return (
     <div className="text-sm" data-testid="delivery-order-lead-set">
       <p className="font-medium text-text">{t("order_lead_label")}</p>
-      <p className="mt-1 text-text">
+      <p className="text-text">
         {longer ? tOrders("products.lead_option", { n: Number(days) }) : tOrders("settings.lead_hours", { hours })}{" "}
-        <Link href="/producer/dashboard/orders#order-settings" className="font-medium text-primary underline">
+        <Link href="/producer/dashboard/orders#order-settings" className="inline-flex min-h-touch items-center font-medium text-primary underline">
           {t("order_lead_change")}
         </Link>
       </p>
