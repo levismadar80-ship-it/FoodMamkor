@@ -97,6 +97,10 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (props) => <svg {...props} />,
+  ArrowRight: (props) => <svg {...props} />,
+  Check: (props) => <svg {...props} />,
+  HeartStraight: (props) => <svg {...props} />,
   CaretDown: (props) => <svg {...props} />,
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
@@ -245,6 +249,23 @@ describe("Header", () => {
     rerender(<><Header /><PageToolbar city="עכו" /></>);
     expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^עכו$/);
     localStorage.removeItem("user_city");
+  });
+
+  it("a shop with a filter for its products has the one button in the box, on a computer too, and no city", () => {
+    pathnameRef.current = "/producer/1";
+    const onOpen = vi.fn();
+    function PageToolbar({ offered = true }) {
+      useMobileDiscoveryToolbar({ route: "/producer/1", filterLabel: "סינון", open: false, count: 0, onOpen: offered ? onOpen : undefined });
+      return null;
+    }
+    const { rerender } = render(<><Header /><PageToolbar /></>);
+    fireEvent.click(screen.getByTestId("header-filters-button"));
+    fireEvent.click(screen.getByTestId("header-discovery-filters"));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("header-bar-location")).toBeNull();
+    rerender(<><Header /><PageToolbar offered={false} /></>);
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
+    expect(screen.getByTestId("header-search")).toBeInTheDocument();
   });
 
   it("renders the business assistant button once, for every width", () => {
@@ -524,11 +545,11 @@ describe("Header", () => {
     // 13/12 (Sapir: «למה הכניסה וההרשמה הם כפתורים שונים?»): one guest
     // button. MEH-1964's separate «הרשמה» pill is gone; /login leads on to
     // /register.
-    it("one guest button: «כניסה» is outlined (the search button is the filled one), and there is no «הרשמה» link", () => {
+    it("one guest button: «כניסה» is the quiet beige one (the search button is the filled one), and there is no «הרשמה» link", () => {
       render(<Header />);
       expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
       const login = screen.getByTestId("header-login-link");
-      expect(login.className).toContain("border-action-primary");
+      expect(login.className).toContain("quiet-fill");
     });
 
     it("shows «כניסה» on /register too", () => {
@@ -852,9 +873,13 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     }
   });
 
-  it("the assistant's button is beside the search on a phone, and not in the owner's or admin's screens (MEH-4821)", () => {
+  // At every width since 29/12/2026 (Sapir: one place on the whole site); it was
+  // here on a phone alone and floated in the corner on a computer.
+  it("the assistant's button is in the top bar at every width, and not in the owner's or admin's screens (MEH-4821)", () => {
     const { unmount } = render(<Header />);
-    expect(screen.getByTestId("header-assistant")).toHaveClass("md:hidden");
+    const button = screen.getByTestId("header-assistant");
+    expect(button.className).not.toMatch(/(?:^|\s)(?:max-)?(?:sm|md|lg|xl):hidden\b/);
+    expect(button).toHaveAccessibleName(/launcher_word/);
     unmount();
     for (const path of ["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"]) {
       pathnameRef.current = path;

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { EmptyStripResult } from "./_empty-strip-check.mjs";
 
 /** See _screen-checks.mjs (MEH-3816). */
 export function waitForLoadedState(page: Page, timeout?: number): Promise<boolean>;
@@ -49,11 +50,26 @@ export type RepeatedFactResult = {
   metrics: { blocks: number };
 };
 export function repeatedFactChecks(page: Page): Promise<RepeatedFactResult>;
+export type RepeatedCardResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { cards: number; rows: number };
+};
+export function repeatedCardChecks(page: Page): Promise<RepeatedCardResult>;
 export type HeadingSpaceResult = {
   out: { severity: string; checkName: string; detail: string }[];
   metrics: { headings: number };
 };
 export function headingSpaceChecks(page: Page): Promise<HeadingSpaceResult>;
+export type LoosePartsResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { containers: number };
+};
+export function looseBetweenCardsChecks(page: Page): Promise<LoosePartsResult>;
+export type NoticeStackResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { boxes: number };
+};
+export function noticeStackChecks(page: Page): Promise<NoticeStackResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -70,5 +86,9 @@ export function screenChecks(
   buttonGroups: ButtonGroupResult;
   navRows: NavRowResult;
   repeatedFacts: RepeatedFactResult;
+  repeatedCards: RepeatedCardResult;
   headingSpace: HeadingSpaceResult;
+  emptyStrip: EmptyStripResult;
+  looseParts: LoosePartsResult;
+  noticeStack: NoticeStackResult;
 }>;

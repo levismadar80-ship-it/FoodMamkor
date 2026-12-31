@@ -92,6 +92,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(hint()).toBeNull();
   });
 
+  // A day is already in view, so «מועד» sent people back to it (Sapir 30/12/2026).
+  it("a business that takes a day and agrees the hour: the hint asks for a day", () => {
+    renderSheet({ menu: { ...MENU, time_mode: "day" } });
+    expect(hint()).toBe(t.pick_day);
+  });
+
   it("one time only: picked for her, so the hint skips straight to the total", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10] } });
@@ -105,7 +111,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   // MEH-4231: the city field sits above the times (MEH-4207), so the hint
-  // names the missing city first, and «בחרו מועד» only once the city is in.
+  // names the missing city first, and «בחרו שעה» only once the city is in.
   it("delivery with no city: the city first, then the time", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10, DELIVERY, { ...DELIVERY, start: "2026-11-22T08:00:00Z", end: "2026-11-22T09:00:00Z" }] } });

@@ -3,7 +3,7 @@
  * fixed 148mm width overflowed a 375px phone.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 // MEH-4314: the brand row reads the business name; no signed-in user here.
 vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: undefined }) }));
@@ -40,14 +40,25 @@ describe("MEH-2733 counter card link + width", () => {
   });
 
   it("the counter card links back, hidden on paper", async () => {
-    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
+    renderHe(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     const back = screen.getByRole("link", { name: /rescue\.counter_card\.back/ });
     expect(back.getAttribute("href")).toBe("/producer/dashboard/rescue");
     expect(back.closest(".print\\:hidden")).not.toBeNull();
   });
 
+  // Until 29/12/2026 the page only said «Ctrl+P», the one print page with no button.
+  it("a button prints it, and is not on the paper", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    renderHe(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
+    const button = screen.getByTestId("counter-card-print");
+    expect(button.className).toContain("print:hidden");
+    fireEvent.click(button);
+    expect(print).toHaveBeenCalledTimes(1);
+    print.mockRestore();
+  });
+
   it("the card is capped at 148mm on screen, not fixed to it", async () => {
-    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
+    renderHe(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     const card = screen.getByTestId("rescue-counter-card").querySelector("article");
     expect(card.style.width).not.toBe("148mm");
     expect(card.className.split(/\s+/)).toEqual(

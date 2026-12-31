@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-const { server } = vi.hoisted(() => ({ server: { list: [], detail: {}, posts: [], answer: null } }));
+const { server } = vi.hoisted(() => ({ server: { list: [], detail: {}, posts: [], answer: null, refunded_agorot: null } }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: (url) => {
@@ -206,7 +206,7 @@ describe("reporting a booking", () => {
   });
 
   it("sends the booking and shows that it waits for an answer", async () => {
-    const reported = { ...ROW, report: { status: "open", reason: "לא הגיעו", answer: null } };
+    const reported = { ...ROW, report: { status: "open", reason: "לא הגיעו", answer: null, refunded_agorot: null } };
     server.answer = () => Promise.resolve({ data: { ...DETAIL, open_reports: 1, rows: [reported, SECOND] } });
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "לא הגיעו" } });
@@ -226,7 +226,7 @@ describe("reporting a booking", () => {
     expect(await within(dialog).findByText("כבר דיווחתם על ההזמנה הזאת.")).toBeInTheDocument();
     expect(within(dialog).getByRole("textbox")).toHaveValue("לא הגיעו");
     // Closing reads the list again, so the booking no longer offers a report.
-    server.detail[MARCH.id] = { ...DETAIL, rows: [{ ...ROW, report: { status: "open", reason: "לא הגיעו", answer: null } }] };
+    server.detail[MARCH.id] = { ...DETAIL, rows: [{ ...ROW, report: { status: "open", reason: "לא הגיעו", answer: null, refunded_agorot: null } }] };
     fireEvent.click(within(dialog).getByRole("button", { name: "ביטול" }));
     expect(await screen.findByTestId("billing-report-status")).toHaveTextContent(words.report.open);
     expect(screen.queryByTestId("billing-report-open")).toBeNull();
@@ -235,7 +235,7 @@ describe("reporting a booking", () => {
   it.each(["accepted", "rejected"])("shows the answer to a report: %s", async (status) => {
     server.detail[MARCH.id] = {
       ...DETAIL,
-      rows: [{ ...ROW, cancelled: status === "accepted", report: { status, reason: "לא הגיעו", answer: "דיברנו עם הלקוח" } }],
+      rows: [{ ...ROW, cancelled: status === "accepted", report: { status, reason: "לא הגיעו", answer: "דיברנו עם הלקוח", refunded_agorot: null } }],
     };
     show();
     const row = await screen.findByTestId("billing-booking");

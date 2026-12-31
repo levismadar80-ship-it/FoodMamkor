@@ -664,30 +664,19 @@ class TestLoginTimingEqualization:
           variance.
         - The three branches are interleaved, one request each per round
           (MEH-3031), so runner noise lands on all of them alike.
-        - Median latency per branch (MEH-3031; was p95).
-        - Assertion: max(median) - min(median) < 20ms across the 3 branches.
+        - Two readings per branch, each with a spread under 20ms: the median
+          processor time, and the wall time of the requests that waited least.
 
-    Flakiness mitigation (MEH-647):
-        On slow or contended CI runners, bcrypt timing variance may
-        exceed 20ms even with the fix in place. The @pytest.mark.flaky
-        decorator from pytest-rerunfailures gives the test 2 reruns
-        with a 1s delay before declaring failure. If it still fails
-        after 2 reruns: (1) verify on a quieter machine, (2) investigate
-        the timing-equalization invariant — do NOT silently raise the
-        20ms threshold — that hides regressions.
+    MEH-4467: the wall-clock median also measured the machine's other work
+    (44ms on a busy one with nothing wrong), and two reruns hid that. Do NOT
+    raise the 20ms or bring reruns back.
     """
 
     # MEH-1911: `serial` keeps this out of the parallel `-n auto` pass.
-    # The docstring above says a contended runner invalidates the
-    # measurement and that the 20ms threshold must NOT be raised to
-    # compensate. Running under xdist makes the runner contended by
-    # construction — measured 3/3 failures at `-n auto` on 4 cores, p95
-    # spread 526ms (oauth_only=875ms vs wrong_email=349ms), all three
-    # `flaky` reruns included. So it runs in its own serial pass instead,
-    # which is the "quieter machine" the docstring asks for; the
-    # invariant and the threshold are untouched.
+    # Running under xdist makes the runner contended by construction —
+    # measured 3/3 failures at `-n auto` on 4 cores, p95 spread 526ms
+    # (oauth_only=875ms vs wrong_email=349ms).
     @pytest.mark.serial
-    @pytest.mark.flaky(reruns=2, reruns_delay=1)
     def test_login_timing_equivalence_across_failure_modes(
         self, client, db, monkeypatch
     ):
@@ -758,7 +747,8 @@ class TestLoginTimingEqualization:
                 lambda i: f"wrongPw-{i}-Zz!",
             ),
         }
-        times: dict[str, list[float]] = {name: [] for name in branches}
+        walls: dict[str, list[float]] = {name: [] for name in branches}
+        works: dict[str, list[float]] = {name: [] for name in branches}
         for i in range(WARMUP + N):
             # Rotate which branch goes first each round, so a within-round
             # order effect (a warm connection, a cache) cannot favour one
@@ -777,40 +767,31 @@ class TestLoginTimingEqualization:
                 # counters outside the timed region so every iteration
                 # measures the 401 path, which is this test's subject.
                 limiter._storage.reset()
-                start = time.perf_counter()
+                start, busy = time.perf_counter(), time.process_time()
                 resp = client.post("/auth/login", json=payload, headers=headers)
-                elapsed = time.perf_counter() - start
+                work = time.process_time() - busy
+                wall = time.perf_counter() - start
                 assert resp.status_code == 401, (
                     f"branch {branch_id} iter {i}: "
                     f"expected 401, got {resp.status_code}"
                 )
                 if i >= WARMUP:
-                    times[name].append(elapsed)
-        assert {len(t) for t in times.values()} == {N}
+                    walls[name].append(wall)
+                    works[name].append(work)
+        assert {len(t) for t in walls.values()} == {N}
 
-        # MEH-3031: compare MEDIANS, not p95s. With N=50 the p95 is the
-        # third-slowest sample, so two scheduler stalls on one branch move
-        # it by tens of ms. A timing attacker averages many requests, so
-        # the median is the statistic the attack actually exploits — and a
-        # skipped bcrypt moves every sample, so it moves the median by the
-        # full hash cost (~200ms here), ten times the threshold.
-        def median(name: str) -> float:
-            return statistics.median(times[name])
-
-        median_wrong_email = median("wrong_email")
-        median_oauth_only = median("oauth_only")
-        median_wrong_password = median("wrong_password")
-
-        medians = {
-            "wrong_email": median_wrong_email,
-            "oauth_only": median_oauth_only,
-            "wrong_password": median_wrong_password,
+        # A skipped hash moves every request by its whole cost (~200ms). The
+        # processor time does not count what the machine did meanwhile, so its
+        # median shows work a branch skips or adds. A wait (a query, an email)
+        # takes no processor time: it moves the least-delayed requests too, so
+        # the fifth fastest of the fifty shows it.
+        readings = {
+            "processor median": {n: statistics.median(t) for n, t in works.items()},
+            "least-delayed wall": {n: sorted(t)[4] for n, t in walls.items()},
         }
-        spread = max(medians.values()) - min(medians.values())
-        assert spread < 0.020, (
-            f"median spread {spread * 1000:.1f}ms exceeds 20ms threshold. "
-            f"per-branch median (ms): "
-            f"wrong_email={median_wrong_email * 1000:.1f}, "
-            f"oauth_only={median_oauth_only * 1000:.1f}, "
-            f"wrong_password={median_wrong_password * 1000:.1f}"
-        )
+        for what, per_branch in readings.items():
+            spread = max(per_branch.values()) - min(per_branch.values())
+            assert spread < 0.020, (
+                f"{what}: spread {spread * 1000:.1f}ms exceeds 20ms; per branch "
+                f"(ms): { {n: round(t * 1000, 1) for n, t in per_branch.items()} }"
+            )

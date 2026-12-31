@@ -116,6 +116,7 @@ vi.mock("@phosphor-icons/react", () => {
   };
   return {
     // Header
+    ArrowLeft: stub("ArrowLeft"), ArrowRight: stub("ArrowRight"), Check: stub("Check"), HeartStraight: stub("HeartStraight"),
     MagnifyingGlass: stub("MagnifyingGlass"),
     Sparkle: stub("Sparkle"), // AssistantButton
     // MEH-2070: the AccountSheet admin row.

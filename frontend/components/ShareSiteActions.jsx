@@ -1,11 +1,11 @@
 // @ts-check
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ShareNetwork, LinkSimple, EnvelopeSimple, Check } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";
 import { SITE_URL } from "@/lib/env";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { tryNativeShare } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -44,13 +44,13 @@ const SHARE_TONE = {
   dark: "bg-background text-primary hover:bg-surface-card",
 };
 
-// `full` stands under a form with its own green button: outlined, so the page
+// `full` stands under a form with its own green button: the quiet beige one, so the page
 // has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
-const SHARE_OUTLINE = "border border-primary bg-surface-card text-primary hover:bg-primary/5 active:bg-primary/10";
+const SHARE_OUTLINE = "border border-transparent quiet-fill text-text";
 
-// MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them.
+// MEH-3058: secondary actions are quiet pills, same shape as «שתפו» above them.
 const CARD_CLASSES =
-  "flex items-center justify-center gap-2 rounded-full border border-primary bg-surface-card px-3 min-h-touch text-sm font-semibold text-primary text-center leading-tight hover:bg-primary/5 active:bg-primary/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "flex items-center justify-center gap-2 rounded-full border border-transparent quiet-fill px-3 min-h-touch text-sm font-semibold text-text text-center leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {object} props
@@ -65,12 +65,13 @@ export default function ShareSiteActions({
   layout = "full",
   tone = "light",
   url = SITE_URL,
-  title = BRAND_NAME,
+  title,
   message,
   className = "",
 }) {
   const t = useTranslations("share_page");
   const tShare = useTranslations("share");
+  const locale = useLocale();
   const text = message ?? t("message", { url });
 
   const copyLink = async () => {
@@ -90,7 +91,7 @@ export default function ShareSiteActions({
   const share = async () => {
     // MEH-2996: lib/share-link.js owns the sequence. A sheet that refuses
     // (not a cancel) now falls through to the copy, as on every other page.
-    if ((await tryNativeShare({ title, url })) === "unavailable") await copyLink();
+    if ((await tryNativeShare({ title: title ?? brandNameFor(locale), url })) === "unavailable") await copyLink();
   };
 
   // MEH-1220: the email action is a real <a href=mailto>, so a present handler

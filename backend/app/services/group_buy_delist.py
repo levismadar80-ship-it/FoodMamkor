@@ -19,13 +19,15 @@ History:  MEH-2498 (creation) · MEH-2503 (delete paths + withdraw_user_commits)
           MEH-4467 (a deletion that drops a group below its goal is told).
 """
 
+from datetime import timedelta
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import billing_ledger
 from app.services import group_buy_capacity as capacity
 from app.services.buyer_language import CustomerEmail
 from app.services.group_buy_notifications import send_cancelled_notifications
@@ -86,6 +88,11 @@ def cancel_live_group_buys(
     )
 
     live: list[GroupBuy] = _live_query(db, producer).with_for_update().all()
+    # A group whose pickup was moved later may have been counted already, and
+    # now nobody gets it (MEH-3180). Read before the groups are closed.
+    ids = [gb.id for gb in live]
+    joins = _joins_ahead(db, GroupBuyCommit.group_buy_id.in_(ids)).all()
+    billing_ledger.take_back_group_buy(db, joins)
     for gb in live:
         # MEH-3897: a funded group may hold payments made to the business's
         # own link; its owners are told what to return (read before the write).
@@ -115,6 +122,35 @@ def cancel_live_group_buys(
     return len(live)
 
 
+def _joins_ahead(db: Session, *whose: Any) -> Any:
+    """Joins to live groups that were not handed over yet."""
+    from app.services.billing_unmarked_orders import GROUP_DAYS_TO_HAND_OVER
+
+    now = utc_now()
+    return (
+        db.query(GroupBuyCommit)
+        .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
+        .filter(
+            *whose,
+            GroupBuy.status.in_(LIVE_STATUSES),
+            # With no pickup time, over once the business had its days to hand it
+            # over: from then on the join may have been billed (MEH-3180).
+            or_(
+                GroupBuy.pickup_ends_at > now,
+                and_(
+                    GroupBuy.pickup_ends_at.is_(None),
+                    GroupBuy.deadline > now - timedelta(days=GROUP_DAYS_TO_HAND_OVER),
+                ),
+            ),
+        )
+    )
+
+
+def commits_ahead(db: Session, user: User) -> Any:
+    """Her joins to live groups she did not get yet."""
+    return _joins_ahead(db, GroupBuyCommit.user_id == user.id)
+
+
 def withdraw_user_commits(
     db: Session, user: User, background_tasks: BackgroundTasks
 ) -> None:
@@ -136,6 +172,9 @@ def withdraw_user_commits(
     # imports this module.
     from app.services.group_buy_goal_flap import notify_below_goal
 
+    # A group whose pickup was moved later may have been counted already: she
+    # will not get it, so the business does not pay for it (MEH-3180).
+    billing_ledger.take_back_group_buy(db, commits_ahead(db, user).all())
     funded = (
         db.query(GroupBuy)
         .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)

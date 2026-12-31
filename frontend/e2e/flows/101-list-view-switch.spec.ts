@@ -1,6 +1,8 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
 import { fingerDrag } from "./_real-touch";
+import { cardBadges } from "../../lib/badges";
+import type { ProducerSummary } from "../../types/entities";
 
 /**
  * MEH-4467 (Sapir 28/12/2026): on a phone the line above a list of businesses
@@ -36,7 +38,7 @@ test("the large card is kept from the list to home, from the first paint", async
   const photo = (await page.getByTestId("producer-card-media").first().boundingBox())!;
   expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
   expect(photo.width).toBeGreaterThan(PHONE.width * 0.85);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Before any script of the page ran: the server's HTML is already one in a row.
   await page.goto("/", { waitUntil: "commit" });
@@ -78,10 +80,14 @@ test("a finger on the large card brings in a product with its name and price", a
     });
   });
   await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
-  await page.goto("/producers");
+  // It has badges, which must give their place to the product's name and price. It
+  // is searched for by name: businesses that earlier tests opened come first in the
+  // list, and can fill its first page with cards that have none.
+  const badged = rows.find((row: ProducerSummary) => row.images?.some(Boolean) && cardBadges(row, new Date()).length > 0);
+  expect(badged, "a business with a photo and a badge").toBeTruthy();
+  await page.goto(`/producers?q=${encodeURIComponent(badged.name)}`);
   // Held by its address: the cards get their rows of photos in no fixed order, so
   // «the first card with a row» can become another card in the middle of the test.
-  // It has badges, which must give their place to the product's name and price.
   const address = await page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-product") }).filter({ has: page.getByTestId("card-badge-strip") }).first().locator("a[href]").first().getAttribute("href");
   const card = page.getByTestId("producer-card").filter({ has: page.locator(`a[href="${address}"]`) });
   const strip = card.getByTestId("card-photo-swipe");

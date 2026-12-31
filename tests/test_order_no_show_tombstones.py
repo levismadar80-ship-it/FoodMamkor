@@ -11,21 +11,25 @@ Related:  backend/app/services/product_order_no_show.py ·
 History:  MEH-4467 (creation)
 """
 
+import hashlib
+import hmac
 from datetime import timedelta
 
 import pytest
 
 from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
 from app.models.product_orders import ProductOrder
+from app.services import product_order_no_show
 from app.services.product_order_create import PHONE_BLOCKED_DETAIL
 from app.services.product_order_no_show import (
     NO_SHOW_LIMIT,
     NO_SHOW_WINDOW,
+    keep_no_shows,
     phone_no_shows,
     phone_hash,
 )
 from app.services.retention_purge import run_purge
-from app.utils.clock import ISRAEL_TZ, israel_day_start, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_day_start, israel_today, utc_now
 from tests import test_meh3263_order_route as route
 from tests._test_meh3263_order_route__common import OTHER_PHONE, owner_no_show
 from tests.conftest import auth_header, make_user
@@ -113,3 +117,44 @@ def test_it_ends_with_the_ninety_days(client, db, flag_on, sent):
     assert run_purge(db).order_tombstones_deleted == 0
     assert run_purge(db, now=later).order_tombstones_deleted == NO_SHOW_LIMIT
     assert db.query(ProductOrderNoShowTombstone).count() == 0
+
+
+def test_a_hash_kept_today_is_found_in_ninety_days(monkeypatch):
+    """The stored rows are only ever matched by this value. A changed prefix or
+    key order would quietly let every blocked phone order again."""
+    monkeypatch.setattr(product_order_no_show.settings, "secret_key", "k" * 32)
+    digest = hmac.new(b"k" * 32, b"order-no-show:972501234567", hashlib.sha256)
+    assert phone_hash("972501234567") == digest.hexdigest()
+
+
+def test_nothing_to_keep_adds_nothing(db):
+    assert keep_no_shows(db, [], utc_now()) == 0
+
+
+def test_only_the_orders_that_lose_their_phone_are_kept(db):
+    """Kept by the day in Israel: half past midnight there is the day before in
+    UTC, which would end the ninety days a day early."""
+    shop = Shop(db)
+    day = israel_day_start(israel_today() - RECENT)
+    times = {"slot_start": day, "slot_end": day + timedelta(minutes=30)}
+    leaving = owner_no_show(db, shop, customer_phone=PHONE_STORED, **times)
+    owner_no_show(db, shop, customer_phone=OTHER_PHONE, **times)
+    blank = owner_no_show(db, shop, customer_phone="", **times)
+    assert keep_no_shows(db, [leaving.id, blank.id], utc_now()) == 1
+    db.commit()
+    row = db.query(ProductOrderNoShowTombstone).one()
+    assert (row.phone_hash, row.closed_at) == (phone_hash(PHONE_STORED), day)
+
+
+def test_a_day_order_counts_from_its_agreed_hour(db):
+    """Its slot is a whole day; the ninety days run from the hour agreed on."""
+    shop, now = Shop(db), utc_now()
+    order = owner_no_show(db, shop, customer_phone=PHONE_STORED)
+    start = now - NO_SHOW_WINDOW - timedelta(hours=3)
+    order.slot_start, order.slot_end = start, start + timedelta(hours=8)
+    order.handover_start, order.handover_end = start, start + timedelta(hours=1)
+    db.commit()
+    assert phone_no_shows(db, PHONE_STORED, now) == 0
+    order.handover_start = order.handover_end = None
+    db.commit()
+    assert phone_no_shows(db, PHONE_STORED, now) == 1

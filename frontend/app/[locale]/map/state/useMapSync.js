@@ -1,5 +1,6 @@
 // @ts-check
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import { showToast } from "@/lib/toast";
@@ -171,19 +172,24 @@ export function useMapSync({
   // The only precondition selection genuinely has is an id to select.
   const handleCardClick = useCallback((producer) => {
     if (!producer?.id) return;
-    setActiveProducerId(producer.id);
-    setSelectedProducer(producer);
-    // MEH-1412: a sidebar-card selection is not location-specific — clear any
-    // label left over from a previous marker click so the card never shows the
-    // wrong point's label (e.g. tap producer A's pickup pin, then B's card).
-    setSelectedLocation(null);
+    // The pick, its effects included, before the camera: on a phone MapClient
+    // starts listening for the flight then, and lifts the pin clear of the
+    // sheet when it ends. A flight that began first would go unheard.
+    flushSync(() => {
+      setActiveProducerId(producer.id);
+      setSelectedProducer(producer);
+      // MEH-1412: a sidebar-card selection is not location-specific — clear any
+      // label left over from a previous marker click so the card never shows the
+      // wrong point's label (e.g. tap producer A's pickup pin, then B's card).
+      setSelectedLocation(null);
+    });
     // MEH-1298: removed the legacy `#map-container` scrollIntoView — a
     // stacked-layout page-scroll that moved the list under the pointer between
     // the two taps of the MEH-1243 Direction-B select→navigate gesture, so the
     // second tap landed on a different card. It is a no-op on today's
     // full-screen /map (no page scroll), but keeping it risks the bug if the
     // layout ever becomes scrollable. Selection + pin-sync + focusProducer stay.
-    setTimeout(() => mapApiRef.current?.focusProducer(producer.id), 250);
+    mapApiRef.current?.focusProducer(producer.id);
     // On a computer the pick opens the actions under the card, which for the
     // last card in view is below the fold. `nearest` moves the list only then,
     // and only after a double click's second tap would have landed (MEH-1298).
@@ -195,12 +201,15 @@ export function useMapSync({
   // MEH-58 Phase 2 → MEH-3119: mobile tap marker → sheet PEEK + floating card.
   // Desktop click marker → mini-popup only (handled by MapComponent).
   const handleMarkerClick = useCallback((producer, location = null) => {
-    setActiveProducerId(producer.id);
-    setSelectedProducer(producer);
-    // MEH-1412: remember which location's marker was clicked so the card can
-    // label the point. It is typed nullable for callers that omit it; there is
-    // no longer a lat/lng fallback marker to be null FOR (MEH-1938 chunk 5a).
-    setSelectedLocation(location);
+    // Drawn before the scroll below measures: a picked card is taller.
+    flushSync(() => {
+      setActiveProducerId(producer.id);
+      setSelectedProducer(producer);
+      // MEH-1412: remember which location's marker was clicked so the card can
+      // label the point. It is typed nullable for callers that omit it; there is
+      // no longer a lat/lng fallback marker to be null FOR (MEH-1938 chunk 5a).
+      setSelectedLocation(location);
+    });
     const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
     // MEH-4094: a pin opened on the map (consent-gated; the device only).
     trackEvent("map_pin_opened", { device: isDesktop ? "desktop" : "phone" });
@@ -213,8 +222,7 @@ export function useMapSync({
       setSheetSnap(PEEK);
       return;
     }
-    const el = visibleCard(cardRefs.current, producer.id);
-    if (el) setTimeout(() => el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }), 100);
+    visibleCard(cardRefs.current, producer.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
   }, [setActiveProducerId, setSelectedProducer, setSheetSnap]);
   // setSelectedLocation is a stable setState fn — omitted from deps intentionally.
 

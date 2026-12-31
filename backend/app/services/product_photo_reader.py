@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from typing import Any, Literal
 
+from app.services.ai_client import log_stopped
 from app.config import ai_fast_request_kwargs
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget, menu_reader
@@ -142,7 +143,7 @@ def read_product_photo(
 def _guess_from_answer(response: Any) -> PhotoGuess | None:
     """A finished answer → a guess; a cut-off or unparsable one → None."""
     if response.stop_reason != "end_turn":
-        logger.warning("[photo] read stopped: %s", response.stop_reason)
+        log_stopped("photo read", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

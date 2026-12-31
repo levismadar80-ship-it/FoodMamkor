@@ -193,6 +193,15 @@ export function pickupEnds(row) {
 }
 
 /**
+ * «18:00–20:00» as one piece of text.
+ * @param {Parameters<typeof pickupEnds>[0]} row
+ */
+export function pickupWindow(row) {
+  const ends = pickupEnds(row);
+  return ends ? `${ends.from}–${ends.until}` : "";
+}
+
+/**
  * The free-cancel deadline as the screen says it: «18:30» when it is today,
  * «מחר ב-18:30» when it falls on the next Israel day (MEH-3702 — a bag for
  * tomorrow usually has its deadline tomorrow, and a bare time reads as today).
@@ -225,6 +234,9 @@ export class RescueShapeError extends Error {
     this.issues = issues;
   }
 }
+
+/** Whether an answer of GET /rescue/offers has the shape the list draws. @param {unknown} json */
+export const areOffers = (json) => ListOffersRescueOffersGetResponse.safeParse(json).success;
 
 /**
  * Today's bags.

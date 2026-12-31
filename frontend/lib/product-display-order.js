@@ -4,6 +4,8 @@
  * Purpose:  The ONE place that decides the order products are shown in, for
  *           the public business page and the owner's dashboard alike
  *           (MEH-3055). Two surfaces, one rule — never re-sort elsewhere.
+ *           One exception: a visitor who asks for an order by price
+ *           (lib/product-price-order.js, Sapir 30/12/2026).
  * Rule:     1. The owner set an order (any product has a `position`) → her
  *              order, products she never placed at the end in API order.
  *              Otherwise → photos first (MEH-3021), each half in API order.

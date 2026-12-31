@@ -384,7 +384,7 @@ describe("shared mobile Rescue toolbar", () => {
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
     const order = () => within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { checked: true }).dataset.value;
-    fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.rescue.list.sort_cheap }));
+    fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.producers.sort.price_asc }));
     expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
     fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
     expect(screen.queryByText("עסק 2")).toBeNull();
@@ -399,5 +399,40 @@ describe("shared mobile Rescue toolbar", () => {
     show(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("header-bar-location")).toBeNull();
+  });
+});
+
+describe("the bags the server already read (/rescue)", () => {
+  const never = () => new Promise(() => {});
+
+  it.each([
+    ["no bags", [], 0],
+    ["one bag", [MANY[0]], 1],
+    ["many bags", MANY, 3],
+  ])("%s: on the first paint, with no loading rows, while the browser asks again", (_name, rows, count) => {
+    fetchOffers.mockImplementation(never);
+    show(<RescueList initialOffers={rows} initialBusinesses={[]} />);
+    expect(screen.queryByTestId("rescue-list-loading")).toBeNull();
+    expect(screen.queryAllByTestId("rescue-row-price")).toHaveLength(count);
+    expect(Boolean(screen.queryByTestId("rescue-list-empty"))).toBe(count === 0);
+    expect(fetchOffers).toHaveBeenCalledTimes(1);
+  });
+
+  it("the browser's answer replaces them: a bag sold since is gone", async () => {
+    fetchOffers.mockResolvedValue([MANY[1]]);
+    show(<RescueList initialOffers={MANY} />);
+    await waitFor(() => expect(screen.getAllByTestId("rescue-row-price")).toHaveLength(1));
+  });
+
+  it("yesterday's bag in a page kept overnight is not listed", () => {
+    fetchOffers.mockImplementation(never);
+    show(<RescueList initialOffers={[{ ...MANY[0], date: "2020-01-01" }]} />);
+    expect(screen.queryByTestId("rescue-row-price")).toBeNull();
+  });
+
+  it("the server could not ask: the loading rows, as before", () => {
+    fetchOffers.mockImplementation(never);
+    show(<RescueList />);
+    expect(screen.getByTestId("rescue-list-loading")).toBeVisible();
   });
 });

@@ -172,6 +172,27 @@ describe("business page rows with variants (MEH-3617)", () => {
     expect(picksOf()).toEqual({ [lineKey(A, S)]: 1 });
   });
 
+  // קינוחים לשבת של ימית, 30/12/2026: 24 of 26 rows named the sizes twice.
+  it.each([
+    ["קטנה: 40 ₪ · גדולה: 60 ₪", ["קטנה", "גדולה"], false],
+    ["מארז 6 יח': 50 ₪ · מארז 8 יח': 60 ₪", ["מארז 6 יחידות", "מארז 8 יחידות"], false],
+    ["קטנה: 40 ₪", ["קטנה", "גדולה"], true],
+    ["עוגה עשירה, קטנה או גדולה", ["קטנה", "גדולה"], true],
+    ["קטנה: 40 ₪", ["קטנה", "קטן"], true],
+    ["מארז 10 יח': 60 ₪", ["מארז 10 יחידות", "מארז 1"], true],
+    ["1.5 ק״ג: 60 ₪", ["1.5 ק״ג", "5 ק״ג"], true],
+    ["קטנה: 40 ₪, אפויה בבוקר, נשמרת יומיים בקופסה סגורה במקרר · גדולה: 60 ₪", ["קטנה", "גדולה"], true],
+    [null, ["קטנה", "גדולה"], true],
+  ])("description %j with sizes %j: the sizes have a line of their own: %s", (description, [a, b], shown) => {
+    render(
+      <Page
+        page={{ ...pageProduct([pv(S, a, 4000), pv(L, b, 6000)]), description }}
+        menu={menuProduct([mv(S, a, 4000), mv(L, b, 6000)])}
+      />,
+    );
+    expect(screen.queryAllByTestId("product-variant-names")).toHaveLength(shown ? 1 : 0);
+  });
+
   it("many variants: the row names them, offers «בחירה», and has no «הוספה»", () => {
     render(
       <Page

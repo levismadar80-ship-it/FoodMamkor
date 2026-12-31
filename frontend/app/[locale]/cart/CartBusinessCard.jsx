@@ -59,6 +59,7 @@ import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
+import { currentOpener } from "@/lib/opener";
 import { useApi } from "@/lib/use-api";
 import CartClearDialog from "./CartClearDialog";
 
@@ -187,7 +188,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         },
       },
     });
-    if (document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
+    if (currentOpener()?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
   };
 
   return (

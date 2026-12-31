@@ -187,11 +187,6 @@ def reasons_for(
     return tuple(reasons)
 
 
-def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
-    """Why `text` seems to name `source` (empty: it does not)."""
-    return reasons_for(prepare(text), source)
-
-
 def product_text(product: Any) -> str:
     return "\n".join(
         str(v or "") for v in (product.name, product.description, product.ingredients)

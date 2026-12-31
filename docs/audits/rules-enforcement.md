@@ -67,7 +67,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | Skills that the changed files need | `required-skills-guard.sh` | Warns, by an earlier decision; `Visual review` runs the visual ones |
 | Reuse line (43) | `reuse-line-guard.sh` | Warns |
 | Big sites, existing solution, real data, business types, announced (37, 45, 47, 48) | the guard of each name | Blocks (line) |
-| Bug fix is proven (50) | `fix-proof-guard.sh` | Warns, blocks from 30/12 |
+| Bug fix is proven (50) | `fix-proof-guard.sh` | Blocks since 30/12; the `Pattern:` line from 6/1/2027 |
 | A test is not skipped, hollow or misplaced | `test-honesty-guard.sh`, `e2e-self-skip-guard.sh`, `test-location-guard.sh` | Blocks |
 | A test is not deleted | `guardrail-shrink-guard.sh` | Blocks since this PR (line) |
 | A new guard was shown failing | `shown-failing-guard.sh` | Warns |

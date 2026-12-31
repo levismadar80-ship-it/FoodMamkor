@@ -56,9 +56,16 @@ from app.services.producer_approval import (
     _persist_approval,
     assert_slug_decided,
 )
+from app.services.owner_notices import (
+    mail_owner_after,
+    verified_given,
+    verified_removed,
+)
+from app.services.producer_listing import is_live_owner_row
 from app.services.producer_queries import attach_badge_fields, get_producer_or_404
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
+from app.services.verification_status import verification_is_current
 
 logger = logging.getLogger(__name__)
 
@@ -458,6 +465,13 @@ def request_producer_changes(
     }
 
 
+def _verified_shows(producer: Producer) -> bool:
+    return verification_is_current(
+        producer.verified_at,  # type: ignore[arg-type]
+        producer.license_expires_at,  # type: ignore[arg-type]
+    )
+
+
 # MEH-762 (ADR-022 public tier contract, Chunk 2): admin stamping for the
 # tier-1 "מאומת" badge. The document review itself stays manual off-platform
 # (VERIFICATION.md §2/§4) — these endpoints only record the OUTCOME in the DB.
@@ -469,6 +483,7 @@ def request_producer_changes(
 def grant_verified(
     producer_id: UUID,
     body: GrantVerifiedIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -478,7 +493,7 @@ def grant_verified(
     correction path alongside revoke-verified).
     # REUSES: admin_kashrut.py:75 — admin stamps a verification timestamp.
     """
-    producer = get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id, lock=True)
     # MEH-2459: an organizer holds no license, exemption or cosmetics — there
     # is no qualifying document to verify, so the «מאומת» tier is never
     # grantable (ADR-036). 409, not 422: the request is well-formed, the row
@@ -493,9 +508,19 @@ def grant_verified(
         )
     # tz-aware (MEH-762 D1, mirrors MEH-759) — NOT naive utcnow; the column
     # is TIMESTAMPTZ. Public exposure is date-granularity only (Chunk 3).
+    first_time = producer.verified_at is None  # a correction is no news
     producer.verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
     producer.verification_doc_type = body.doc_type  # type: ignore[assignment]
     db.commit()
+    if first_time:
+        path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+        shown = is_live_owner_row(producer) and _verified_shows(producer)
+        mail_owner_after(
+            db,
+            background_tasks,
+            producer,
+            verified_given(str(producer.name), path if shown else None),
+        )
     return {
         "detail": "תג מאומת הוענק",
         "verified_at": producer.verified_at.isoformat(),
@@ -506,6 +531,7 @@ def grant_verified(
 @router.post("/producers/{producer_id}/revoke-verified", response_model=None)
 def revoke_verified(
     producer_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -513,10 +539,16 @@ def revoke_verified(
     clearing an already-unverified producer is a no-op success. (The legacy
     is_verified column was dropped in MEH-766 ch6.)
     """
-    producer = get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id, lock=True)
+    # A lapsed licence already took the badge off the page.
+    had_badge = _verified_shows(producer)
     producer.verified_at = None  # type: ignore[assignment]
     producer.verification_doc_type = None  # type: ignore[assignment]
     db.commit()
+    if had_badge:
+        mail_owner_after(
+            db, background_tasks, producer, verified_removed(str(producer.name))
+        )
     return {"detail": "תג מאומת הוסר"}
 
 
