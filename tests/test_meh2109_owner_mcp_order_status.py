@@ -5,6 +5,7 @@ first; what the order cannot take is refused at the preview; «נגמר» for a 
 previews exactly what it will do to each order.
 """
 
+import re
 import uuid
 from datetime import timedelta
 from types import SimpleNamespace
@@ -30,6 +31,11 @@ PAST = {
     "slot_start": utc_now() - timedelta(hours=3),
     "slot_end": utc_now() - timedelta(hours=2),
 }
+
+
+# The code as a value of its own. The answer also holds a time in microseconds,
+# an order id and a signed token, where the same four digits can turn up.
+SHOWN_CODE = re.compile(r"(?<![\w-])4821(?![\w-])")
 
 
 def _mark(client, token, order, action, **more):
@@ -187,9 +193,12 @@ def test_the_pickup_code_is_checked_and_never_shown(client, db, flag_on):  # noq
     order = stored_order(db, shop, "ready", pickup_code="4821")
     args = {"order_id": str(order.id), "action": "handed", "pickup_code": "1111"}
     preview = _ok(_call(client, token, "update_order_status", args))
-    assert "4821" not in str(preview)
+    assert SHOWN_CODE.search(str({"code": "4821"}))
+    assert not SHOWN_CODE.search(str(preview))
     sent = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
-    assert "4821" not in _error(_call(client, token, "update_order_status", sent))
+    assert not SHOWN_CODE.search(
+        _error(_call(client, token, "update_order_status", sent))
+    )
     assert _fresh(db, order).status == "ready"
     _mark(client, token, order, "handed", pickup_code="4821")
     assert _fresh(db, order).status == "handed"
