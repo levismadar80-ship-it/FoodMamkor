@@ -497,10 +497,10 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       <OrderThanks order={order} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} review={reviewButton} again={canReview && canOrderAgain(order) ? <OrderAgain order={order} primary={false} /> : null} onThank={() => run(thankBusiness, { atThanks: true })} />
       {(unanswered || (reviewButton && !order.can_thank) || (canOrderAgain(order) && !(canReview && order.can_thank))) && (
         <ActionRow data-testid="order-next">
-          {/* MEH-4821 (Sapir 31/12): this business said no or did not answer, so the way on is to another one. */}
-          {unanswered && <Link href="/producers" className={buttonLook("primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
           {!order.can_thank && reviewButton}
-          {canOrderAgain(order) && !(canReview && order.can_thank) && <OrderAgain order={order} primary={!canReview && !unanswered} />}
+          {canOrderAgain(order) && !(canReview && order.can_thank) && <OrderAgain order={order} primary={!canReview} />}
+          {/* MEH-4821 (Sapir 31/12): the same business first, another one second. */}
+          {unanswered && <Link href="/producers" className={buttonLook(canOrderAgain(order) ? "outlined" : "primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
         </ActionRow>
       )}
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}

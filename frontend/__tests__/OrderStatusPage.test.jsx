@@ -221,9 +221,12 @@ describe("what each status shows", () => {
     show(order({ status, can_cancel: false, items, ...extra }));
     const link = screen.queryByTestId("order-others");
     expect(Boolean(link)).toBe(shown);
-    // One filled button in the row, whichever leads.
-    expect(screen.getByTestId("order-again").className.includes("bg-action-primary")).toBe(!shown);
+    // The same business leads in green, the others come after it.
+    const again = screen.getByTestId("order-again");
+    expect(again.className).toContain("bg-action-primary");
     if (!link) return;
+    expect(link.className).not.toContain("bg-action-primary");
+    expect(again.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(link.textContent).toBe("לבתי עסק אחרים");
     expect(link.getAttribute("href")).toMatch(/\/producers$/);
     expect(screen.getByTestId("order-closed-body").textContent).toMatch(/לא חויבתם\.$/);
@@ -231,7 +234,7 @@ describe("what each status shows", () => {
 
   it("declined with nothing to order again still offers other businesses", () => {
     show(order({ status: "declined", can_cancel: false, items: [] }));
-    expect(screen.getByTestId("order-others")).toBeTruthy();
+    expect(screen.getByTestId("order-others").className).toContain("bg-action-primary");
     expect(screen.queryByTestId("order-again")).toBeNull();
   });
 
