@@ -3,7 +3,7 @@
 // the setup above the first describe is repeated in each part on purpose —
 // vi.mock and the top-level hooks only apply to the file they are written in.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";

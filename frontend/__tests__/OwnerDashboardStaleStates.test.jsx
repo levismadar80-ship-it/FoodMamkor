@@ -12,7 +12,7 @@
  * so "everything now says הסתיים" cannot pass.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -78,7 +78,7 @@ describe("events list (MEH-2430 §1)", () => {
       ],
     });
     renderIntl(<EventsPage />);
-    await waitFor(() => screen.getByText("אירוע שעבר"));
+    await screen.findByText("אירוע שעבר");
 
     const past = within(rowOf("אירוע שעבר"));
     expect(past.getByText(P.manage_events.badge_past)).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe("events list (MEH-2430 §1)", () => {
       data: [{ id: "e3", title: "אירוע היום", event_date: israelToday(), city: "חיפה", is_active: true }],
     });
     renderIntl(<EventsPage />);
-    await waitFor(() => screen.getByText("אירוע היום"));
+    await screen.findByText("אירוע היום");
 
     const today = within(rowOf("אירוע היום"));
     expect(today.queryByText(P.manage_events.badge_past)).not.toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("experiences list (MEH-2430 §1)", () => {
       ],
     });
     renderIntl(<ExperiencesPage />);
-    await waitFor(() => screen.getByText("סדנה שעברה"));
+    await screen.findByText("סדנה שעברה");
 
     const past = within(rowOf("סדנה שעברה"));
     expect(past.getByText(P.manage_experiences.badge_past)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe("experiences list (MEH-2430 §1)", () => {
       ],
     });
     renderIntl(<ExperiencesPage />);
-    await waitFor(() => screen.getByText("מבוטלת ממתינה"));
+    await screen.findByText("מבוטלת ממתינה");
 
     for (const title of ["מבוטלת ממתינה", "מבוטלת לתיקון", "מבוטלת מאושרת"]) {
       // Yellow says «waiting»: a cancelled row waits for nobody.
@@ -196,7 +196,7 @@ describe("group buys list (MEH-2430 §2)", () => {
       return Promise.resolve({ data: [] });
     });
     renderIntl(<GroupBuysPage />);
-    await waitFor(() => screen.getByText("רכש שעבר"));
+    await screen.findByText("רכש שעבר");
 
     const G = he.group_buys.dashboard;
     const pastCard = screen.getByText("רכש שעבר").closest('[data-testid="manage-group-buy-card"]');
@@ -223,7 +223,7 @@ describe("group buys list (MEH-2430 §2)", () => {
       return Promise.resolve({ data: [] });
     });
     renderIntl(<GroupBuysPage />);
-    await waitFor(() => screen.getByText("רכש שלי"));
+    await screen.findByText("רכש שלי");
     const urls = api.get.mock.calls.map(([url]) => url);
     expect(urls.filter((u) => u === "/producers/me/group-buys")).toHaveLength(1);
     expect(urls).not.toContain("/group-buys");

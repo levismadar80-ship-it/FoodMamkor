@@ -135,17 +135,17 @@ const locationGets = () =>
 async function openAddForm() {
   render(<LocationsEditor />);
   // Empty-state CTA opens the add form.
-  await waitFor(() => screen.getByText("settings.locations.empty_cta"));
+  await screen.findByText("settings.locations.empty_cta");
   fireEvent.click(screen.getByText("settings.locations.empty_cta"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 async function openEditForm(row) {
   apiMock.state.locations = [row];
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+  await screen.findByLabelText("settings.locations.edit_aria");
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 describe("LocationsEditor (MEH-1421)", () => {
@@ -163,7 +163,7 @@ describe("LocationsEditor (MEH-1421)", () => {
     // MEH-1940: the Rule-19 message moved out of the bottom toast and into the
     // form, same as the server-side save error. Asserting the destination, not
     // merely that "something was reported".
-    await waitFor(() => screen.getByTestId("location-form-error"));
+    await screen.findByTestId("location-form-error");
     expect(toastMock.info).not.toHaveBeenCalled();
     expect(apiMock.post).not.toHaveBeenCalled();
   });
@@ -219,7 +219,7 @@ describe("live count for the accordion summary (MEH-2937)", () => {
     render(<LocationsEditor onLocationsChange={onLocationsChange} />);
     await waitFor(() => expect(lastCount()).toBe(0));
     fireEvent.click(screen.getByText("settings.locations.empty_cta"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
     apiMock.state.locations = [{ id: 1, kind: "branch", is_primary: true }, { id: 2, kind: "branch", is_primary: false }];
     fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
@@ -259,7 +259,7 @@ describe("geocoding (MEH-1936)", () => {
     fireEvent.click(screen.getByTestId("address-pick"));
 
     // Visible confirmation first — the owner's evidence that a point was taken.
-    await waitFor(() => screen.getByTestId("location-address-confirm"));
+    await screen.findByTestId("location-address-confirm");
     const map = screen.getByTestId("mini-map");
     expect(map.dataset.lat).toBe("32.5731");
     expect(map.dataset.lng).toBe("34.9512");
@@ -288,7 +288,7 @@ describe("geocoding (MEH-1936)", () => {
 
     // The fallback line appears and the confirmation does not — the two states
     // are exclusive, so a green here cannot mean "both rendered".
-    await waitFor(() => screen.getByTestId("location-address-unresolved"));
+    await screen.findByTestId("location-address-unresolved");
     expect(screen.queryByTestId("location-address-confirm")).not.toBeInTheDocument();
 
     // Critically: saving is NOT blocked. lat/lng stay null.
@@ -308,7 +308,7 @@ describe("geocoding (MEH-1936)", () => {
   it("typing over a picked address retires the coordinates it belonged to", async () => {
     await openAddForm();
     fireEvent.click(screen.getByTestId("address-pick"));
-    await waitFor(() => screen.getByTestId("location-address-confirm"));
+    await screen.findByTestId("location-address-confirm");
 
     fireEvent.change(screen.getByTestId("location-address"), {
       target: { value: "משהו אחר לגמרי" },
@@ -367,7 +367,7 @@ describe("states the review found (MEH-1936)", () => {
   it("still captions the confirmation once there IS something to name", async () => {
     await openAddForm();
     fireEvent.click(screen.getByTestId("address-pick"));
-    await waitFor(() => screen.getByTestId("location-address-confirm-label"));
+    await screen.findByTestId("location-address-confirm-label");
     expect(screen.getByTestId("location-address-confirm-label").textContent).toContain(
       "settings.locations.form.address_confirmed",
     );
@@ -522,7 +522,7 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
       { id: "a1", kind: "branch", city: "חדרה", label: null, is_primary: true },
     ];
     render(<LocationsEditor />);
-    await waitFor(() => screen.getByRole("button", { name: /menu_aria/ }));
+    await screen.findByRole("button", { name: /menu_aria/ });
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     // Behind the ⋮ (29/12/2026), never one tap away in the row itself.
     expect(screen.queryByText("settings.locations.delete_aria")).toBeNull();
@@ -737,9 +737,9 @@ describe("pickup days from the order hours (MEH-4198)", () => {
     apiMock.state.locations = [row];
     apiMock.state.windows = windows;
     render(<LocationsEditor {...props} />);
-    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    await screen.findByLabelText("settings.locations.edit_aria");
     fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
   }
 
   it("a pickup point of a business that takes site orders links to the order hours", async () => {
@@ -822,9 +822,9 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     apiMock.state.locations = [ROW];
     apiMock.put.mockClear();
     render(<LocationsEditor {...props} />);
-    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    await screen.findByLabelText("settings.locations.edit_aria");
     fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
   }
 
   it("hoursElsewhere: no hours picker, and the saved body carries no opening_hours", async () => {

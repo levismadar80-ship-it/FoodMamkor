@@ -55,7 +55,7 @@ describe("an old answer in the owner's list", () => {
     await waitFor(() => expect(lines()).toHaveLength(1));
     expect(note()).toBe(ONE);
     expect(api.post).toHaveBeenCalledWith("/producers/me/faqs/b/confirm");
-    expect(within(screen.getAllByTestId("faq-item")[0]).queryByTestId("faq-stale")).toBeTruthy();
+    expect(within(screen.getAllByTestId("faq-item")[0]).getByTestId("faq-stale")).toBeTruthy();
     expect(screen.getAllByTestId("faq-edit")[1]).toHaveFocus();
   });
 
