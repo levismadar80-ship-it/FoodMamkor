@@ -54,7 +54,7 @@ def test_the_v4_body_and_buttons_pass_metas_rules():
     )
     for button in META_BUTTONS["product_order_tomorrow_v4"]:
         assert len(button) <= 25  # Meta's cap
-        assert f"\"{button}\"" in body  # the text names each button
+        assert f"«{button}»" in body  # the text names each button
 
 
 def test_each_button_carries_its_own_payload(db):

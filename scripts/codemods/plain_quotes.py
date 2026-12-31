@@ -34,6 +34,17 @@ STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
 SKIP_FILES = {
     "backend/app/services/whatsapp_template_bodies.py": "word for word what Meta approved",
 }
+# Tests that pin a text this file does not change: Meta's templates, the terms,
+# a tool's own log, the owner-message rules (.claude/hooks/agent_guardrails.py).
+KEEP_TESTS = {
+    "tests/test_agent_guardrails.py",
+    "tests/test_ai_golden_chat.py",
+    "tests/test_db_schema_doc.py",
+    "tests/test_meh4167_open_session.py",
+    "tests/test_meh4843_terms_match_code.py",
+    "tests/test_pickup_cant_come.py",
+    "tests/test_pickup_day_of.py",
+}
 # Message namespaces whose «» stay: legal text people agreed to, by version.
 SKIP_KEYS = ("terms", "terms_business", "privacy")
 SKIP_PATHS = {("auth", "register", "producer", "terms", "declaration")}
@@ -148,7 +159,7 @@ def tracked(*globs: str) -> list[str]:
     run = subprocess.run(
         ["git", "ls-files", "-z", "--", *globs], cwd=ROOT, capture_output=True, text=True, check=True
     )
-    return [f for f in run.stdout.split("\0") if f and f not in SKIP_FILES]
+    return [f for f in run.stdout.split("\0") if f and f not in SKIP_FILES and f not in KEEP_TESTS]
 
 
 def main(argv: list[str]) -> int:

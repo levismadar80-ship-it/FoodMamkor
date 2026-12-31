@@ -168,6 +168,7 @@ describe("the owner's fields", () => {
 it("the server says the same sentence as the page", () => {
   const source = readFileSync(path.resolve(__dirname, "../../backend/app/services/product_daily_stock.py"), "utf8");
   for (const code of ["order_below_product_min", "order_off_product_step", "product_min_not_in_steps", "product_min_above_daily"]) {
-    expect(source).toContain(`"${he.error.api[code]}"`);
+    const text = he.error.api[code];
+    expect(source).toContain(text.includes('"') ? `'${text}'` : `"${text}"`);
   }
 });

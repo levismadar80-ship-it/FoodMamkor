@@ -89,7 +89,7 @@ def test_a_section_is_added_renamed_moved_and_timed(s):
 
 
 def test_a_forgotten_section_is_refused_and_a_named_one_goes(s):
-    assert "\"עוגות\"" in _error(s.call("save_sections", {"sections": [BREADS]}))
+    assert '\\"עוגות\\"' in _error(s.call("save_sections", {"sections": [BREADS]}))
     args = {"sections": [CAKES], "remove": ["b"]}
     preview = _ok(s.call("save_sections", args))
     assert "stay on the page" in preview["effect"]

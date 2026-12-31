@@ -159,4 +159,4 @@ def test_a_long_sentence_and_a_line_break_in_the_name_stay_one_line(db, mail):
     db.commit()
     assert _send(db) == 1
     line = next(x for x in mail.call_args.args[2].splitlines() if "כשר" in x)
-    assert "שקד שורה" in line and "…»" in line and "«…" in line and len(line) < 260
+    assert "שקד שורה" in line and '…"' in line and '"…' in line and len(line) < 260

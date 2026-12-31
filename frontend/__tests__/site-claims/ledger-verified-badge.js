@@ -17,22 +17,22 @@ export const VERIFIED_BADGE_CLAIMS = {
     ],
   },
   "business_features.items.verified_badge.label": {
-    sha: "a4a4de05f19c",
+    sha: "31652f6022cd",
     claims: [
       { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "the page shows \"מאומת\" once we checked", check: "pytest:tests/test_meh_762_public_tier_contract.py::test_verified_tier_when_verified_at_set" },
     ],
   },
-  "process.badge.h2": { sha: "0c065256d671", noClaim: "a heading; the text under it carries the claims" },
+  "process.badge.h2": { sha: "89615299ad23", noClaim: "a heading; the text under it carries the claims" },
   "process.badge.oneliner": {
-    sha: "08846cf2c05d",
+    sha: "32313e18969c",
     claims: [
       { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
   },
   "process.steps.badge_aside_title": {
-    sha: "5d215605ccc1",
+    sha: "c77a2c94c208",
     claims: [
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
