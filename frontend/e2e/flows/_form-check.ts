@@ -40,8 +40,10 @@ export type Rounds = { empty: Round; mistakes: Round; offline: Round; ended: Rou
 /** What a write meets: a server that fails, no network, or a session that ended while the form was open. */
 type Trouble = "server" | "offline" | "session";
 
-/** What the page sends by itself, not the form: counts, and «the business saw the order» (MEH-4858). */
-const COUNTERS = /\/(product-orders\/seen|view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh|check-password)$/;
+/** What the page sends by itself, not the form: counts, «the business saw the order» (MEH-4858), and the workshop
+ * form's check of its text while she types, which saves nothing. That check met the round's trouble before the press
+ * on send, and «sign in again» then covered the button (nightly run 52879409562). */
+const COUNTERS = /\/(experiences\/validate|product-orders\/seen|view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh|check-password)$/;
 const FIELDS = "input:not([type=hidden]):not([type=file]):not([type=search]), textarea, select";
 const SAY = "[role=alert], [role=status], [aria-live=polite], [aria-live=assertive]";
 /** Long enough for a slow answer and a toast; a form that says nothing costs this once. */
