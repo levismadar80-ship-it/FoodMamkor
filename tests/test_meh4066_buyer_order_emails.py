@@ -182,6 +182,18 @@ def test_a_buyer_who_cancelled_herself_gets_no_closed_email(db):
     assert ("closed_email", "email") not in owed(db, order.id)
 
 
+@pytest.mark.parametrize("account", [True, False])
+def test_her_own_cancel_owes_the_email_once_the_switch_is_on(db, monkeypatch, account):
+    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
+    buyer = _buyer(db, f"own-cancel-{account}-4066@example.com")
+    order = due_order(db, Shop(db), "pending", user_id=buyer.id if account else None)
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    db.commit()
+    rows = owed(db, order.id)
+    assert (("closed_email", "email") in rows) is account
+    assert ("closed", "whatsapp") not in rows  # one message, not two
+
+
 def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     db,
     monkeypatch,
@@ -231,6 +243,23 @@ def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
     assert subject == f"ההזמנה מ{name} בוטלה"
     assert body.startswith("בית העסק ביטל את ההזמנה שלכם ליום ")
     assert "בית העסק כתב" not in body  # no note written, no empty line for one
+
+
+@pytest.mark.parametrize("start", ["pending", "confirmed"])
+def test_her_own_cancel_email_says_she_cancelled_and_whom_to_ask(
+    db, monkeypatch, start
+):
+    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
+    name, (_, subject, body, _) = _closed_mail(
+        db, monkeypatch, "cancelled", start=start, actor=CUSTOMER, payment_info=PREPAY
+    )
+    assert subject == f"ההזמנה מ{name} בוטלה"
+    assert body.startswith("ביטלתם את ההזמנה שלכם ליום ")
+    assert "ביטל את" not in body and "חויבתם" not in body
+    # Nothing was payable before the business said yes.
+    refund = f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n"
+    assert (refund in body) is (start == "confirmed")
+    assert "\nלפרטי ההזמנה: http" in body
 
 
 PREPAY = {

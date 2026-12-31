@@ -328,6 +328,11 @@ CLOSED_EMAIL = {
         "הבקשה מ{business_name} בוטלה",
         "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ל{day} בוטלה. לא חויבתם.",
     ),
+    # The buyer's own cancel, for her record (approved by Sapir 31/12/2026).
+    "by_buyer": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ביטלתם את ההזמנה שלכם ל{day}.",
+    ),
     # Neither the business's decline nor anyone's silence: the site took the
     # business off (a system cancel). The same words as the «closed» WhatsApp.
     "neutral": (
