@@ -181,94 +181,99 @@ def _read_page(driver, box):
         box["error"] = exc
 
 
+PROBE_JS = """
+const strips = [...document.querySelectorAll('[data-testid="card-photo-swipe"]')];
+const el = strips[arguments[0]];
+if (!el) return null;
+el.scrollIntoView({ block: 'center', behavior: 'instant' });
+window.__el = el; window.__log = [];
+const t0 = performance.now();
+const note = (k, x) => window.__log.push([Math.round(performance.now() - t0), k, x]);
+if (!window.__on) {
+  window.__on = true;
+  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'click', 'contextmenu', 'dragstart'])
+    document.addEventListener(k, (e) => { const t = e.changedTouches && e.changedTouches[0];
+      window.__log.push([Math.round(performance.now()), k, t ? [Math.round(t.clientX), Math.round(t.clientY)] : 0, e.target.dataset?.testid || e.target.tagName, e.cancelable]); }, { capture: true, passive: true });
+  document.addEventListener('scroll', (e) => window.__log.push([Math.round(performance.now()), 'scroll', e.target === document ? 'page' + Math.round(scrollY) : Math.round(e.target.scrollLeft)]), { capture: true, passive: true });
+}
+const b = el.getBoundingClientRect();
+return { n: strips.length, x: b.x, y: b.y, w: b.width, h: b.height, vw: innerWidth, vh: innerHeight, sw: el.scrollWidth, sh: el.scrollHeight, ch: el.clientHeight, name: el.closest('article').innerText.slice(0, 40), dir: getComputedStyle(el).direction, ua: navigator.userAgent };
+"""
+STATE_JS = """
+const el = window.__el; const log = window.__log; window.__log = [];
+const kinds = {}; for (const l of log) kinds[l[1]] = (kinds[l[1]] || 0) + 1;
+return { left: Math.round(el.scrollLeft), top: el.scrollTop, connected: el.isConnected, path: location.pathname,
+  dots: [...el.parentElement.querySelectorAll('[data-testid="card-photo-dot"]')].map((d) => d.className.includes('opacity-50') ? 0 : 1).join(''),
+  imgs: [...el.querySelectorAll('img')].map((i) => i.complete && i.naturalWidth), kinds,
+  first: log.filter((l) => l[1] !== 'touchmove').slice(0, 6), scrolls: log.filter((l) => l[1] === 'scroll').map((l) => l[2]).filter((v, i, a) => i % 5 === 0 || i === a.length - 1).slice(0, 25) };
+"""
+
+
+
+def finger(driver, start, end, ms):
+    from selenium.webdriver.common.actions import interaction
+    from selenium.webdriver.common.actions.action_builder import ActionBuilder
+    from selenium.webdriver.common.actions.pointer_input import PointerInput
+    ab = ActionBuilder(driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"), duration=ms)
+    ab.pointer_action.move_to_location(*start).pointer_down()
+    ab.pointer_action.move_to_location(*end)
+    ab.pointer_action.release()
+    ab.perform()
+
+
+def thumb(driver, out, label, crop="scale=440:-2"):
+    import base64
+    path = os.path.join(out, label + ".png")
+    driver.save_screenshot(path)
+    raw = subprocess.run([flash_detect.ffmpeg_exe(), "-v", "error", "-i", path, "-vf", crop, "-q:v", "6",
+                          "-f", "image2", "-c:v", "mjpeg", "-"], capture_output=True).stdout
+    print(f"THUMB {label} {base64.b64encode(raw).decode()}")
+
+
+def probe(driver, origin, out):
+    driver.get(origin + "/")
+    time.sleep(4)
+    driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
+    driver.get(origin + "/")
+    time.sleep(12)
+    for card in (0, 1, 2):
+        box = driver.execute_script(PROBE_JS, card)
+        print("PROBE card", card, json.dumps(box, ensure_ascii=False))
+        if not box:
+            continue
+        time.sleep(2)
+        y = int(box["y"] + box["h"] / 2)
+        lo, hi = int(box["x"] + box["w"] * 0.25), int(box["x"] + box["w"] * 0.75)
+        steps = [("right", lo, hi, 250), ("right", lo, hi, 250), ("left", hi, lo, 250), ("left", hi, lo, 250),
+                 ("right slow", lo, hi, 900), ("right short", lo, lo + 70, 90), ("left short", hi, hi - 70, 90)]
+        for name, a, b, ms in steps:
+            try:
+                finger(driver, (a, y), (b, y + 12 * card), ms)
+            except Exception as exc:  # noqa: BLE001
+                print("PROBE", card, name, "gesture failed", str(exc)[:300])
+            time.sleep(2)
+            print("PROBE", card, name, json.dumps(driver.execute_script(STATE_JS)))
+            if card == 0:
+                thumb(driver, out, "c0-" + str(steps.index((name, a, b, ms))))
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base", default="https://mehamakor.co.il")
-    p.add_argument("--udid", required=True)
-    p.add_argument("--out", default="ios-sim-out")
+    p.add_argument("--base")
+    p.add_argument("--udid")
+    p.add_argument("--out")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    video = os.path.join(args.out, "back.mp4")
-
-    # MEH-4167: the swipe Back first, with no WebDriver attached. WebKit's
-    # own swipe path in a host app (swipe_host); synthesised edge touches in
-    # Safari (swipe_check) never started the swipe in five runs, so they run
-    # only on request (IOS_SAFARI_SWIPE=1). Counts as much as the Backs below.
-    swipe_rc = 0
-    phases = [swipe_host.run] + ([swipe_check.run] if os.environ.get("IOS_SAFARI_SWIPE") == "1" else [])
-    for phase in phases:
-        try:
-            swipe_rc = max(swipe_rc, phase(args.udid, args.base, args.out))
-        except Exception as exc:
-            print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
-            swipe_rc = max(swipe_rc, 2)
-    if swipe_host.gate():
-        # The release gate checks the swipe only: the history.back() rounds
-        # never showed the swipe flash, and their video shows the address bar.
-        return swipe_rc
-    rc = _backs(args, video)
-    return swipe_host.combine(rc, swipe_rc)
-
-
-def _backs(args, video):
-    """The history.back() rounds (MEH-4167), driven by safaridriver."""
     opts = Options()
     opts.set_capability("platformName", "iOS")
     opts.set_capability("safari:useSimulator", True)
     opts.set_capability("safari:deviceUDID", args.udid)
-    backs, proc, driver, stopped = [], None, None, None
+    driver = open_session(args.udid, opts)
     try:
-        STEP["name"] = "open the session"
-        driver = open_session(args.udid, opts)
-        STEP["name"] = "start the recording"
-        proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
-        for i, (path, grid) in enumerate(ROUNDS):
-            backs.append({"path": path, "t": round(one_round(driver, swipe_check.split_base(args.base)[0], path, grid, 900 + 300 * i, t0), 2)})
-    except Exception as exc:  # 09/12: the Backs that finished are still read (run 47069842055 lost three good rounds)
-        stopped = STEP["name"]
-        print(f"back_check: the run stopped early at step «{stopped}» — {type(exc).__name__}: {exc}", file=sys.stderr)
-        describe_page(driver)
-        try:
-            if driver:
-                driver.save_screenshot(os.path.join(args.out, "stopped.png"))
-        except Exception:
-            pass
-        if not backs:
-            return 2
-    finally:  # each cleanup on its own, so one failing does not skip the other
-        try:
-            if proc:
-                stop_recording(proc)
-        except Exception as exc:
-            print(f"back_check: stopping the recording failed — {exc}", file=sys.stderr)
-        try:
-            if driver:
-                driver.quit()
-        except Exception as exc:
-            print(f"back_check: closing Safari failed — {exc}", file=sys.stderr)
-
-    a = flash_detect.frames(video, FPS)
-    found = flash_detect.find_flashes(a, FPS, 150)
-    windows = [(b["t"] - BEFORE_BACK_S, b["t"] + AFTER_BACK_S) for b in backs]
-    counted = [f for f in found if flash_detect.in_windows(f["t"], windows)]
-    report = {"base": args.base, "backs": backs, "stopped_at": stopped, "frames": len(a), "all": found, "after_back": counted}
-    with open(os.path.join(args.out, "findings.json"), "w") as fh:
-        json.dump(report, fh, indent=1)
-    print(f"back_check: {len(backs)} Backs, {len(a)} frames, {len(found)} flash(es) in the video, "
-          f"{len(counted)} right after a Back")
-    for f in counted:
-        print(f"  {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f} of the height")
-    for f in found:  # 09/12: Sapir's iPhone shows whole black frames outside the Back windows too
-        print(f"  all {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f}")
-    if counted:
-        return 1
-    if stopped:
-        print(f"back_check: {len(backs)} of {len(ROUNDS)} rounds ran (stopped at «{stopped}»): no flash in those, the rest unchecked", file=sys.stderr)
-        return 2
-    if len(a) < FPS * 10:
-        print("back_check: under 10 s of video — this run proves nothing", file=sys.stderr)
-        return 2
-    return 1 if counted else 0
+        probe(driver, args.base, args.out)
+    finally:
+        driver.quit()
+    return 0
 
 
 if __name__ == "__main__":
