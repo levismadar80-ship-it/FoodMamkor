@@ -72,7 +72,6 @@ dashboard.producer.days_share.intro	15
 dashboard.producer.delivery.catalog_intro	15
 dashboard.producer.delivery.fill_intro	24
 dashboard.producer.delivery.map_preview_arranged_hint	15
-dashboard.producer.delivery.order_lead_hint	21
 dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
 dashboard.producer.faq.unanswered_intro	26

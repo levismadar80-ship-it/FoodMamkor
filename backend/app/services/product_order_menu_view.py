@@ -25,6 +25,7 @@ from app.services import (
     order_places,
     product_daily_stock,
     product_group_hours,
+    product_lead_days,
     product_options,
     product_multi_buy,
     product_sale,
@@ -134,7 +135,7 @@ def menu_body(
         "producer_id": producer.id,
         "min_order_agorot": row.min_order_agorot,
         "cancel_cutoff_hours": row.cancel_cutoff_hours,
-        "lead_time_hours": row.lead_time_hours,
+        "lead_time_hours": product_lead_days.site_lead_hours(producer, row),
         "time_mode": row.time_mode,  # MEH-4012
         # Told to the buyer before she sends: the business confirms by itself.
         "auto_confirm": auto_confirms(row),

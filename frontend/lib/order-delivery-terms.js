@@ -26,14 +26,22 @@ const TRANSIT_MAX = SHARED.shipping_transit_days_max;
 /** @param {any} value @returns {number | null} */
 const amount = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
-/** The page's delivery minimums the order minimum is read with (shekels).
+/** What the page states beside the order settings: its delivery minimums
+ * (shekels) and the days ahead it asks for.
  * @param {any} me  GET /producers/me, or null when the read failed */
 export function pageDelivery(me) {
   if (!me) return null;
   const areas = (me.delivery_areas || []).map((/** @type {any} */ a) => amount(a?.min_order));
   const minimums = me.offers_delivery ? [amount(me.delivery_min_order), ...areas].filter((m) => m !== null && m > 0) : [];
-  return { minimums: [...new Set(minimums)] };
+  return { minimums: [...new Set(minimums)], leadDays: amount(me.order_lead_days) };
 }
+
+/** What the page states after the order settings were saved. A changed notice
+ * changes the page's days too (page_days_after on the server), so the number read
+ * when the screen opened no longer names a choice (MEH-4467).
+ * @param {any} page @param {any} before @param {any} after  the settings */
+export const afterNotice = (page, before, after) =>
+  page && before.lead_time_hours !== after.lead_time_hours ? { ...page, leadDays: null } : page;
 
 /**
  * The page's nationwide terms, out of DeliveryCard's form or its last saved copy.
