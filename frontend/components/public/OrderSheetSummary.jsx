@@ -20,9 +20,36 @@ import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { orderByDeadline } from "@/lib/order-sheet";
+import { pickedTotalAgorot } from "@/lib/order-cart";
+import { formatAgorot } from "@/lib/money";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+
+/**
+ * What is missing to the business's minimum, once the quote was refused for it;
+ * null for any other answer, and when the menu on screen no longer explains it.
+ * @param {string | null | undefined} code the quote's refusal
+ * @param {import("@/lib/order-cart").Picks} picks
+ * @param {{ min_order_agorot?: number | null, products: import("@/lib/order-cart").MenuProduct[] }} menu
+ */
+export function belowMinimum(code, picks, menu) {
+  if (code !== "order_below_minimum") return null;
+  const minimum = menu.min_order_agorot ?? 0;
+  const total = pickedTotalAgorot(picks, menu.products);
+  return total < minimum ? { total, minimum } : null;
+}
+
+/**
+ * MEH-4821: over the grey send button, the same words and bar as the order bar
+ * and /cart. The refusal alone, far above, did not say how much to add.
+ * @param {{ below: { total: number, minimum: number } | null }} props
+ */
+export function BelowMinimum({ below }) {
+  const t = useTranslations("producer.detail.order_cart");
+  if (!below) return null;
+  return <MinOrderProgress className="mb-3" total={below.total} minimum={below.minimum} shortText={t("min_short", { sum: formatAgorot(below.minimum - below.total) })} testId="order-sheet-below-minimum" />;
+}
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
