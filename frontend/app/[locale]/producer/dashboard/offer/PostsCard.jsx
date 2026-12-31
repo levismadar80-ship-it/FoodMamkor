@@ -44,6 +44,7 @@ import AlertReachLine from "@/components/producer/AlertReachLine";
 import UpdateShare from "@/components/dashboard/UpdateShare";
 import WritingHelp from "@/components/dashboard/WritingHelp";
 import { invalidateApi } from "@/lib/use-api";
+import { uiNames } from "@/components/ui/UiNames";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -326,7 +327,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="posts-error">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

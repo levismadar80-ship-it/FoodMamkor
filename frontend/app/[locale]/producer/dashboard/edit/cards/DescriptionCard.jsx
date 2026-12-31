@@ -35,6 +35,7 @@ const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -126,7 +127,7 @@ function AssistForm({ t, assist }) {
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>
@@ -401,7 +402,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

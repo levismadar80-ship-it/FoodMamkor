@@ -22,6 +22,7 @@ import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1242 PR3: producer-facing price-range editor.
@@ -102,7 +103,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

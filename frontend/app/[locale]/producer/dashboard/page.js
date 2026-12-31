@@ -59,6 +59,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -91,7 +92,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       data-testid={testid}
       className="mb-6 flex items-center justify-between gap-3"
     >
-      <p className="text-sm text-fg-muted">{message}</p>
+      <p className="text-sm text-fg-muted">{uiNames(message)}</p>
       <Pressable
         type="button"
         onClick={onRetry}

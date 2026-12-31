@@ -64,6 +64,7 @@ import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-
 import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
 import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
+import { uiNames } from "@/components/ui/UiNames";
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -357,7 +358,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
       <OrderArrivalLine order={order} />
       {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
       {order.buyer_says_came && (
-        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came")}</p>
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{uiNames(t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came"))}</p>
       )}
       {/* MEH-4867: the buyer's private thank-you. */}
       {order.thanked_at && (

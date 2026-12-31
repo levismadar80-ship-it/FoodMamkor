@@ -36,6 +36,7 @@ import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot }
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -363,7 +364,7 @@ function AllergenChipGroup({ headingId, testId, heading, helper, selected, onTog
           />
         ))}
       </div>
-      <p className="text-xs text-fg-muted mt-2">{helper}</p>
+      <p className="text-xs text-fg-muted mt-2">{uiNames(helper)}</p>
     </div>
   );
 }

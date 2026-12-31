@@ -244,7 +244,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

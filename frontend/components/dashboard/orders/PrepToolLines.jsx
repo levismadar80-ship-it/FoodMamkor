@@ -23,6 +23,7 @@ import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { RESCUE_PATH, groupBuyHref } from "@/lib/owner-tool-items"; // one home for both links (MEH-4462: the codes are there)
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {
@@ -41,14 +42,14 @@ function ToolLine({ href, testId, className, lead, text, note = null }) {
     <>
       <span className="text-text group-hover:underline">{text}</span>
       <span className="text-xs text-fg-muted">
-        {note}
+        {uiNames(note)}
         {href && <span className="font-semibold text-primary print:hidden">{t("codes_link")}</span>}
       </span>
     </>
   );
   return (
     <li className={className} data-testid={testId}>
-      {lead}
+      {uiNames(lead)}
       {href ? (
         <Link href={href} className="group flex min-h-touch md:min-h-8 print:min-h-0 flex-1 min-w-0 flex-wrap content-center items-baseline gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
           {body}

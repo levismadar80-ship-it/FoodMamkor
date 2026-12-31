@@ -51,6 +51,7 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 const WRONG_PASSWORD = 403;
 
@@ -405,7 +406,7 @@ export function ProfileTab() {
         {message && (
           <p className="text-sm text-primary flex items-center gap-1" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden="true" />
-            {message}
+            {uiNames(message)}
           </p>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}

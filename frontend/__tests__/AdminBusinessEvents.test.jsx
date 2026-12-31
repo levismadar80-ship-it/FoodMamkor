@@ -15,6 +15,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import EventForm from "@/components/EventForm";
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -118,7 +119,7 @@ describe("EventForm in admin mode", () => {
     api.post.mockResolvedValue({ data: { id: "e-draft" } });
     wrap(<EventForm adminProducerId="p1" consentAtPublish />);
     expect(screen.queryByTestId("event-owner-consent")).toBeNull();
-    expect(screen.getByTestId("event-consent-at-publish")).toHaveTextContent(A.consent_at_publish);
+    expect(screen.getByTestId("event-consent-at-publish")).toHaveTextContent(shown(A.consent_at_publish));
     fillValid();
     fireEvent.click(screen.getByText(T.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));

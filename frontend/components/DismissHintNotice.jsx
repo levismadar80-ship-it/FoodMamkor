@@ -15,6 +15,7 @@
 
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ text: string, onUndo: () => void, testId: string }} props */
 export default function DismissHintNotice({ text, onUndo, testId }) {
@@ -22,7 +23,7 @@ export default function DismissHintNotice({ text, onUndo, testId }) {
   const tUndo = useTranslations("common");
   return (
     <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid={testId}>
-      {text}
+      {uiNames(text)}
       <Pressable onClick={onUndo} data-focus="undo" className="min-h-touch px-1 text-primary underline underline-offset-2 focus-ring rounded">
         {tUndo("undo")}
       </Pressable>

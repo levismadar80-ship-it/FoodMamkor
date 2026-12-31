@@ -260,7 +260,7 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
           <ul className="text-sm text-fg-muted space-y-0.5">
             {(result.row_errors ?? []).map((e) => (
               <li key={`${e.row}-${e.reason}`}>
-                {t("row_line", { row: e.row, reason: t(`reason.${ROW_REASONS.has(e.reason) ? e.reason : "other"}`) })}
+                {uiNames(t("row_line", { row: e.row, reason: t(`reason.${ROW_REASONS.has(e.reason) ? e.reason : "other"}`) }))}
               </li>
             ))}
           </ul>

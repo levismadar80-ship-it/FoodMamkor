@@ -31,6 +31,7 @@ import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -282,7 +283,7 @@ export function ContactChannelsCard({
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

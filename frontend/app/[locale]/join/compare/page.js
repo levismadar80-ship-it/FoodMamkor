@@ -18,6 +18,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH, latestPriceList, pricingCopyValues } from "@/lib/pricing";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   join/compare/page
@@ -91,7 +92,7 @@ function OpenShop({ placement, label, hint }) {
       <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid={`${placement}-cta`} className={JOIN_CTA}>
         {label}
       </BusinessCtaLink>
-      <p className="mt-3 text-sm text-fg-muted">{hint}</p>
+      <p className="mt-3 text-sm text-fg-muted">{uiNames(hint)}</p>
     </>
   );
 }

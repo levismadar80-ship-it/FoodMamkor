@@ -28,6 +28,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -85,7 +86,7 @@ export function BadgeRequestRow({ label, status, tone, note }) {
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{label}</span>
       <StatePill tone={tone}>{status}</StatePill>
-      {note && <span className="text-xs text-fg-muted">{note}</span>}
+      {note && <span className="text-xs text-fg-muted">{uiNames(note)}</span>}
     </li>
   );
 }

@@ -53,6 +53,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
+import { uiNames } from "@/components/ui/UiNames";
 
 const MAX_MENU_FILES = 5;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -94,7 +95,7 @@ function Way({ icon, title, body, testId, onClick, href }) {
       <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
       <span className="flex flex-col">
         <span className="font-semibold text-text">{title}</span>
-        {body && <span className="text-sm text-fg-muted">{body}</span>}
+        {body && <span className="text-sm text-fg-muted">{uiNames(body)}</span>}
       </span>
     </span>
   );
@@ -282,7 +283,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
-        {message}
+        {uiNames(message)}
         <ActionRow>
           <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}
@@ -301,7 +302,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <p className="text-fg-muted text-center">{t("menu_body")}</p>
         {ownerBox}
         {aiNotice}
-        {message}
+        {uiNames(message)}
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
         <ActionRow>
@@ -324,7 +325,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
         {aiNotice}
-        {message}
+        {uiNames(message)}
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
         <ActionRow>

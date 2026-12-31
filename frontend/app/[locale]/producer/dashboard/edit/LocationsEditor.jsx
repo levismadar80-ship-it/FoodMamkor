@@ -92,6 +92,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -1462,7 +1463,7 @@ function Field({ label, hint, children }) {
         {children}
       </label>
       {hint ? (
-        <span className="mt-1 block text-xs text-fg-muted">{hint}</span>
+        <span className="mt-1 block text-xs text-fg-muted">{uiNames(hint)}</span>
       ) : null}
     </div>
   );

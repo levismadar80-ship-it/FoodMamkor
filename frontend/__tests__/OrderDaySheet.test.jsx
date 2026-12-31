@@ -28,6 +28,7 @@ vi.mock("@/lib/daily-stock-owner", async (orig) => ({ ...(await orig()), loadPre
 import { groupDay, orderDays } from "@/lib/order-day";
 import { dayKind, reminderText } from "@/lib/order-reminder";
 import DaySheetClient from "@/app/[locale]/producer/dashboard/orders/day/DaySheetClient";
+import { shown, shownText } from "./helpers/shown-text";
 
 const t = he.dashboard.producer.orders;
 let n = 0;
@@ -292,14 +293,14 @@ describe("DaySheetClient", () => {
     accepted.mockResolvedValue([order()]);
     prep.mockRejectedValue(new Error("down"));
     show();
-    await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
+    await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(shown(t.prep.load_error)));
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
     // «נסו שוב» on the counts, while the orders read fails: the orders stay.
     accepted.mockClear();
     accepted.mockRejectedValue(new Error("down"));
     prep.mockResolvedValue([]);
     fireEvent.click(within(screen.getByTestId("order-day-pack")).getByRole("button", { name: he.error.retry }));
-    await waitFor(() => expect(screen.queryByText(t.prep.load_error)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(shownText(t.prep.load_error))).toBeNull());
     expect(accepted).toHaveBeenCalledTimes(1);
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
     expect(screen.queryByTestId("order-day-failed")).toBeNull();

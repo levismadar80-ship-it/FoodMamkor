@@ -31,6 +31,7 @@ import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = SHARED.product_price_min;
@@ -275,7 +276,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
       {action === "add" && <MenuRowNewOnly row={row} set={set} />}
       {problem && (
         <p className="text-xs text-error" data-testid={row.price_min.trim() === "" ? "menu-row-no-price" : "menu-row-problem"}>
-          {t(problem)}
+          {uiNames(t(problem))}
         </p>
       )}
     </li>

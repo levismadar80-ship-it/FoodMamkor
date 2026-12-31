@@ -13,6 +13,7 @@ import HolidayHoursRow from "@/components/producer/HolidayHoursRow";
 import { getUpcomingSpecialDates } from "@/lib/order-window-status";
 import { OrderWindowScheduleBlock } from "@/app/[locale]/producer/[id]/components/OrderWindowStrip";
 import { rowsFromSpecialHours, serializeSpecialHours } from "@/lib/special-hours";
+import { shownText } from "./helpers/shown-text";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -118,7 +119,7 @@ describe("email landing page", () => {
     expect(post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
     expect(await screen.findByRole("heading", { name: "שעות החג עודכנו" })).toBeTruthy();
-    expect(screen.getByText(t.done_as_usual)).toBeTruthy();
+    expect(screen.getByText(shownText(t.done_as_usual))).toBeTruthy();
     expect(screen.getByRole("link", { name: t.home }).getAttribute("href")).toBe("/");
     expect(post).toHaveBeenCalledWith("/holiday-hours/confirm", { token: "tok", choice: "as_usual" });
   });
@@ -149,8 +150,8 @@ describe("email landing page", () => {
     wrap(<ConfirmClient token="tok" choice="as_usual" />);
     fireEvent.click(screen.getByRole("button", { name: t.as_usual_cta }));
     expect(await screen.findByRole("heading", { name: t.already_set })).toBeTruthy();
-    expect(screen.getByText(t.already_set_body)).toBeTruthy();
-    expect(screen.queryByText(t.done_as_usual)).toBeNull();
+    expect(screen.getByText(shownText(t.already_set_body))).toBeTruthy();
+    expect(screen.queryByText(shownText(t.done_as_usual))).toBeNull();
   });
 
   it("a 409 points to the editor instead of «נסו שוב»", async () => {

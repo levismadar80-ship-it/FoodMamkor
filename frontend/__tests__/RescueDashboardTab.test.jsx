@@ -16,6 +16,7 @@ import heMessages from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import { confirmAsked } from "./helpers/ask-first";
+import { shown } from "./helpers/shown-text";
 
 function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
@@ -256,7 +257,7 @@ describe("publishing", () => {
     mockOrders([]);
     render(<RescueTab />);
     const box = await screen.findByTestId("rescue-needs-address");
-    expect(box.textContent).toContain(lookup("rescue.dashboard.needs_address"));
+    expect(box.textContent).toContain(shown(lookup("rescue.dashboard.needs_address")));
     expect(box.textContent).toContain(lookup("rescue.dashboard.needs_address_privacy"));
     const link = screen.getByTestId("rescue-needs-address-link");
     expect(link.textContent).toBe(lookup("rescue.dashboard.needs_address_cta"));

@@ -19,6 +19,7 @@ import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import AssistantQuestions from "@/components/AssistantQuestions";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * ChatWidget — the site's AI assistant: its panel at every width, and from md
@@ -418,7 +419,7 @@ export default function ChatWidget({ launcher = true } = {}) {
             )}
             {error && (
               <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">
-                {error}
+                {uiNames(error)}
               </p>
             )}
             {/* MEH-3513: follow-ups + «ask the business» under the latest answer. */}

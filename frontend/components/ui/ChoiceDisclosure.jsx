@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ key: string, id: string, label: string, hint?: string | null, disabled?: boolean, testId?: string }} ChoiceOption
@@ -146,7 +147,7 @@ export default function ChoiceDisclosure(props) {
       </div>
       {error && (
         <span id={errorId} className="text-xs text-error mt-1 block">
-          {error}
+          {uiNames(error)}
         </span>
       )}
     </div>

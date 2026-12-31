@@ -40,6 +40,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
@@ -453,7 +454,7 @@ export default function Footer({ year }) {
                   aria-live="polite"
                   className={`text-sm mt-3 text-balance ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
                 >
-                  {message}
+                  {uiNames(message)}
                 </p>
               )}
               {/* MEH-2827 PR 5: right after joining is when a reader is most

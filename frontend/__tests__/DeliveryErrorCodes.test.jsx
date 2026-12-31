@@ -20,6 +20,7 @@ import SHARED from "@/lib/server-constants.json";
 import { DELIVERY_ERROR_CODES, makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import ProducerForm from "@/components/admin/ProducerForm";
+import { shownText } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -120,7 +121,7 @@ describe("owner DeliveryCard resolves the codes", () => {
     it(`${code} → the he.json sentence, not the server message`, async () => {
       api.put.mockImplementationOnce(() => reject422(code));
       renderDirtyCardAndSave();
-      expect(await screen.findByText(D.errors[code])).toBeInTheDocument();
+      expect(await screen.findByText(shownText(D.errors[code]))).toBeInTheDocument();
       expect(screen.queryByText("SERVER-SENTENCE")).not.toBeInTheDocument();
     });
   }

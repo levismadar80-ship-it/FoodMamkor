@@ -20,6 +20,7 @@ import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import { uiNames } from "@/components/ui/UiNames";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
@@ -130,7 +131,7 @@ export default function ForgotPasswordClient() {
         />
         {error && (
           <InlineMessage className="text-center">
-            {error}
+            {uiNames(error)}
           </InlineMessage>
         )}
         <Button

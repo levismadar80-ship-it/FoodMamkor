@@ -33,6 +33,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { getWhatsAppChatHref, getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 import { shekelsText, soldOutForDay, toPayAgorot } from "@/lib/product-orders";
+import { uiNames } from "@/components/ui/UiNames";
 
 const CHAT_LINK = "inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline";
 
@@ -127,7 +128,7 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
           </ul>
         </>
       )}
-      <p className="text-fg-muted">{t(result.marked ? "marked" : "not_marked", { name })}</p>
+      <p className="text-fg-muted">{uiNames(t(result.marked ? "marked" : "not_marked", { name }))}</p>
       {tell.length > 0 && (
         <>
           <p className="font-semibold">{t("tell_title", { count: tell.length })}</p>
@@ -185,7 +186,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
   }
   return (
     <div ref={here} className="w-full space-y-2 rounded-md border border-border p-3 text-sm" data-testid="sold-out-ask">
-      <p>{t("confirm", { name, day: dayName })}{owner && ` ${t("confirm_menu")}`}</p>
+      <p>{t("confirm", { name, day: dayName })}{owner && <> {uiNames(t("confirm_menu"))}</>}</p>
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
       <ActionRow>
         <Button type="button" variant="danger" size="sm" onClick={run} busy={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>

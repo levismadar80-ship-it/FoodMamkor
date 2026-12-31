@@ -131,7 +131,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

@@ -23,6 +23,7 @@ import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -110,7 +111,7 @@ export function LogoCard({ profile, onSave }) {
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

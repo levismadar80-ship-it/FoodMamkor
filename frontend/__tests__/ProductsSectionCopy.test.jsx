@@ -59,7 +59,7 @@ describe("ProductsSection — «שכפול»", () => {
     expect(api.post).not.toHaveBeenCalled();
 
     fireEvent.change(nameField(), { target: { value: "עוגת שוקולד" } });
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const [, body, config] = api.post.mock.calls[0];
     expect(config).toEqual({ params: { copy_of: "p1" } });
@@ -74,7 +74,7 @@ describe("ProductsSection — «שכפול»", () => {
   it("the same name asks before it adds", async () => {
     await openMenu(0);
     fireEvent.click(copyItem());
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     expect(await screen.findByText(P.duplicate_name_confirm.title)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
     fireEvent.click(screen.getByText(P.add_cta));
     expect(nameField().value).toBe("פיתות");
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][2]).toBeUndefined();
   });

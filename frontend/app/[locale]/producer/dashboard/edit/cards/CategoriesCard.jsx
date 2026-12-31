@@ -26,6 +26,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import CuisineStylesField from "./CuisineStylesField";
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-4368: «סגנון מטבח» is asked only of a business saved in a category a
 // cooking style describes (backend app/cuisine_styles.py CUISINE_CATEGORY_SLUGS).
@@ -173,7 +174,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import TagsCard from "@/app/[locale]/producer/dashboard/edit/TagsCard";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
@@ -102,7 +103,7 @@ describe("gluten facility (MEH-3982)", () => {
     const warning = screen.queryByTestId("diet-conflict-gluten");
     expect(!!warning).toBe(quoted !== null);
     if (quoted) expect(warning.textContent).toContain(quoted);
-    expect(screen.getByTestId("diet-definition-gluten").textContent).toBe(D.definition_gluten);
+    expect(screen.getByTestId("diet-definition-gluten").textContent).toBe(shown(D.definition_gluten));
   });
 });
 

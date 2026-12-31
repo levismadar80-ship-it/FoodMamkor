@@ -13,6 +13,7 @@ import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -220,7 +221,7 @@ export default function OwnerInviteExistingAccount({
 
       {message && (
         <InlineMessage data-testid="owner-invite-existing-error">
-          {message}
+          {uiNames(message)}
         </InlineMessage>
       )}
 

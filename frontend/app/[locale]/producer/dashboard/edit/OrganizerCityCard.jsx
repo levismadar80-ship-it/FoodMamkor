@@ -22,6 +22,7 @@ import { useSeen } from "@/lib/use-seen";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function OrganizerCityCard({ profile, onSave, reportDirty = () => {} }) {
@@ -71,7 +72,7 @@ export default function OrganizerCityCard({ profile, onSave, reportDirty = () =>
       <p className="text-xs text-fg-muted">{t("hint")}</p>
       {error && (
         <InlineMessage>
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       <Button

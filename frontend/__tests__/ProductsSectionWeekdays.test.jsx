@@ -8,6 +8,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { openMoreDetails } from "./helpers/product-more";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -47,7 +48,7 @@ describe("ProductsSection — days the product is made (MEH-3618)", () => {
     fireEvent.click(screen.getByTestId(`product-weekday-${FRI}`)); // back to no day
     fireEvent.click(screen.getByText(P.add_submit_cta));
     // Once, beside the chips — not repeated in the form's banner.
-    expect(screen.getAllByText(NONE).length).toBe(1);
+    expect(screen.getAllByText(shownText(NONE)).length).toBe(1);
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -101,7 +102,7 @@ describe("ProductsSection — days the product is made (MEH-3618)", () => {
     openMoreDetails(); // MEH-4007
     fireEvent.click(screen.getByTestId(`product-weekday-${FRI}`));
     fireEvent.click(screen.getByText(P.save_edit_cta));
-    expect(screen.getAllByText(NONE).length).toBe(1);
+    expect(screen.getAllByText(shownText(NONE)).length).toBe(1);
     expect(api.put).not.toHaveBeenCalled();
   });
 });

@@ -18,6 +18,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   DeliveryWaitlistForm
@@ -260,7 +261,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       </Button>
       {error && (
         <InlineMessage className="mt-1" data-testid="delivery-waitlist-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </form>

@@ -16,7 +16,8 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import { pastDueOrders } from "@/lib/product-orders";
 
 const T = he.dashboard.producer.orders.past_due;
-const HINT = /סמנו "נמסרה ללקוח" או "הלקוח לא הגיע"/;
+// The two button names are bold inside the sentence, so the match is on the whole paragraph.
+const HINT = (_own, el) => el.tagName === "P" && el.textContent.includes("סמנו נמסרה ללקוח או הלקוח לא הגיע");
 const NOW = new Date("2026-12-22T10:00:00Z");
 const PAST = { slot_start: "2026-12-22T07:00:00Z", slot_end: "2026-12-22T10:00:00Z" };
 const LATER = { slot_start: "2026-12-22T09:00:00Z", slot_end: "2026-12-22T10:01:00Z" };

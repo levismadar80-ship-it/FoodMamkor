@@ -38,6 +38,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-3022: the server keeps at most 12 upcoming dates.
 export const SESSION_MAX = SHARED.experience_sessions_max;
@@ -142,7 +143,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
       ))}
       {course && error && (
         <InlineMessage size="xs" data-testid="experience-course-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       {!course && invalid && firstHalf >= 0 && (

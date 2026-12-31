@@ -11,6 +11,7 @@
  */
 import Image from "next/image";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The top of a demo shop's own page, and one shop's product list. */
 export const SHOP_SCREENS = {
@@ -23,7 +24,7 @@ export const SHOP_SCREENS = {
 function SampleTag({ text }) {
   return (
     <figcaption className="absolute top-0 start-3 rounded-full border border-border bg-background px-3 py-0.5 text-compact font-medium text-text">
-      {text}
+      {uiNames(text)}
     </figcaption>
   );
 }
@@ -48,7 +49,7 @@ export default function SampleScreen({ screen, alt, label, note, priority = fals
         </div>
         <SampleTag text={label} />
       </figure>
-      {note ? <p className="mt-3 text-sm text-text/85">{note}</p> : null}
+      {note ? <p className="mt-3 text-sm text-text/85">{uiNames(note)}</p> : null}
     </div>
   );
 }

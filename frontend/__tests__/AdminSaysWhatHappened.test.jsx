@@ -12,6 +12,7 @@ import ChecklistSettings from "@/app/[locale]/admin/settings/ChecklistSettings";
 import { errorMessage } from "@/lib/errors";
 import { FreshSwr } from "./helpers/fresh-swr";
 import { renderHe } from "./helpers/render-with-he";
+import { shown } from "./helpers/shown-text";
 
 // Found 25/12/2026 by pressing every save on the admin screens: the row changed
 // or left and nothing said so, on screen or to a screen reader.
@@ -196,6 +197,6 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(screen.queryByTestId("producer-save-locked")).toBeNull();
     fireEvent.click(place);
     expect(save).toBeDisabled();
-    expect(screen.getByTestId("producer-save-locked")).toHaveTextContent("סמנו למעלה, בחלק \"סוג העסק\"");
+    expect(screen.getByTestId("producer-save-locked")).toHaveTextContent(shown("סמנו למעלה, בחלק \"סוג העסק\""));
   });
 });

@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 import api from "@/lib/api";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
+import { shownText } from "./helpers/shown-text";
 
 const T = he.dashboard.producer.orders.paid;
 const PAID_AT = "2026-11-27T19:00:00Z";
@@ -194,7 +195,7 @@ describe("the order card", () => {
     });
     wrap(<ul><OrderCard order={owed()} onChanged={vi.fn()} /></ul>);
     fireEvent.click(screen.getByTestId("order-paid-mark"));
-    expect(await screen.findByText("אפשר לסמן \"שולם\" רק בהזמנה שאישרתם")).toBeTruthy();
+    expect(await screen.findByText(shownText("אפשר לסמן \"שולם\" רק בהזמנה שאישרתם"))).toBeTruthy();
   });
 });
 

@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import ActionRow from "@/components/ui/ActionRow";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   StatusPage
@@ -83,14 +84,14 @@ export default function StatusPage({
         {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
         {body && title && (
           <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
-            {body}
+            {uiNames(body)}
           </p>
         )}
         {/* MEH-4467: with no title the one sentence is what the page is about,
             so it is the page's heading, and it looks the same as before. */}
         {body && !title && (
           <div role={bodyRole}>
-            <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{body}</p>
+            <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{uiNames(body)}</p>
           </div>
         )}
         {children}

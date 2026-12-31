@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 const THUMB_PX = 48;
 
@@ -80,7 +81,7 @@ export default function AdminProductImageButton({ productId, name, imageUrl = nu
       </span>
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-image-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </span>

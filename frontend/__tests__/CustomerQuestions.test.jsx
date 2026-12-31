@@ -32,6 +32,7 @@ vi.mock("@/lib/owner-page-updated", () => ({ openOwnerAssistant: (...a) => openA
 
 import CustomerQuestions, { QUESTION_HREF, QUESTION_TOPICS } from "@/components/CustomerQuestions";
 import useDismissedHints from "@/hooks/useDismissedHints";
+import { shownText } from "./helpers/shown-text";
 
 // «לא רלוונטי» lives in each row's ⋮ menu (Sapir 08/12: not a line under every row).
 const menus = () => screen.getAllByRole("button", { name: /^אפשרויות עבור: / });
@@ -80,7 +81,7 @@ describe("CustomerQuestions", () => {
       "customer-question-storage",
     ]);
     expect(screen.getByText(Q.items.allergens.hint)).toBeTruthy();
-    expect(screen.getByText(Q.why.allergens)).toBeTruthy();
+    expect(screen.getByText(shownText(Q.why.allergens))).toBeTruthy();
     // MEH-4451: the two actions are said once, not under every row.
     expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
     expect(screen.getAllByRole("link", { name: new RegExp(Q.answer) })).toHaveLength(1);

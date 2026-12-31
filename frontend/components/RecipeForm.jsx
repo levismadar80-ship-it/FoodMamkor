@@ -56,6 +56,7 @@ import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -389,7 +390,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       {error && (
         <InlineMessage>
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

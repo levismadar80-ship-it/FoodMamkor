@@ -25,6 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1872 — business-name editor with re-moderation.
@@ -193,7 +194,7 @@ export function BusinessNameCard({ profile }) {
           )}
           {error && (
             <InlineMessage data-testid="name-change-error">
-              {error}
+              {uiNames(error)}
             </InlineMessage>
           )}
           <ActionRow>

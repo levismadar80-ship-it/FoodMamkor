@@ -232,7 +232,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
 
       {error && (
         <InlineMessage ref={revealOnMount} className="mb-4" data-testid="draft-products-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

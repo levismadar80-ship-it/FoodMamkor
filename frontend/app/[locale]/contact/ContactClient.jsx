@@ -30,6 +30,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -284,7 +285,7 @@ export default function ContactClient() {
 
             {status === "error" && (
               <InlineMessage as="div" variant="box" className="rounded-md p-3">
-                <p>{errorMsg}</p>
+                <p>{uiNames(errorMsg)}</p>
                 <ExternalLink
                   href={mailtoHref}
                   className="tap-area text-primary underline inline-block mt-2"

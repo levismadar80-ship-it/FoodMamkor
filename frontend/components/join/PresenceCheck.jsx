@@ -36,6 +36,7 @@ import PresenceOpening from "@/components/join/PresenceOpening";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition } from "@/lib/presence-flow";
 import { clearProgress, readScore, saveProgress, saveScore, useSavedProgress } from "@/lib/presence-saved";
 import { useHistoryStep } from "@/lib/use-history-step";
+import { uiNames } from "@/components/ui/UiNames";
 
 const INTRO = -1;
 
@@ -109,7 +110,7 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
         {t(`q.${q.id}.title`, { example })}
       </Heading>
       {marked && (
-        <p className="mb-6 text-sm text-fg-muted" data-testid="presence-suggested">{note}</p>
+        <p className="mb-6 text-sm text-fg-muted" data-testid="presence-suggested">{uiNames(note)}</p>
       )}
       {MAPS_QUESTIONS.includes(q.id) && <PresenceMapsSearch name={name} onName={onName} />}
       {q.id === "ai" && <PresenceAskChatGpt type={answers.type || "other"} />}

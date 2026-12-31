@@ -19,6 +19,7 @@
  */
 
 import Checkbox from "@/components/ui/Checkbox";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{
@@ -53,7 +54,7 @@ export default function RadioCard({ id, name, value, label, hint, hintSize = "xs
         <span className="block font-medium text-text">{label}</span>
         {hint && (
           <span id={hintId} className={`block ${hintSize === "sm" ? "text-sm" : "text-xs"} text-fg-muted mt-0.5`}>
-            {hint}
+            {uiNames(hint)}
           </span>
         )}
       </span>

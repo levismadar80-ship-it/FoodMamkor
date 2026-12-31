@@ -6,6 +6,7 @@ import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
 import { handTo, listenForCommas } from "@/lib/number-comma";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * The caller's ref; on a number field, one that also reads commas.
@@ -42,11 +43,11 @@ function stateBorder(hasError, showSuccess) {
 
 /** The line under a full-size field. @param {{ id: string, good: boolean, bad: boolean, children: import("react").ReactNode }} props */
 function FieldMessage({ id, good, bad, children }) {
-  if (!good) return <span id={id} className={bad ? "text-xs text-error" : "text-xs text-fg-muted"}>{children}</span>;
+  if (!good) return <span id={id} className={bad ? "text-xs text-error" : "text-xs text-fg-muted"}>{uiNames(children)}</span>;
   return (
     <span id={id} className="text-xs text-primary inline-flex items-center gap-1">
       <Check size={12} weight="bold" aria-hidden="true" />
-      {children}
+      <span>{uiNames(children)}</span>
     </span>
   );
 }

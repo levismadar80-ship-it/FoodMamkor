@@ -49,6 +49,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Shared by every time input: ≥44px tall (min-h-touch), numerals in reading
 // order. REUSES: HoursEditor.jsx (6f8d70e8^) input class, plus the touch floor.
@@ -147,7 +148,7 @@ export default function LocationHoursField({
       <legend className="mb-1 block font-medium text-fg-muted">{tForm("hours_label")}</legend>
       {where && (
         <p className="mb-2 text-xs text-fg-muted" data-testid="location-hours-where">
-          {tForm(where)}
+          {uiNames(tForm(where))}
         </p>
       )}
 

@@ -89,7 +89,7 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     const more = doc.querySelector("#more");
     expect(more).not.toBeNull();
     expect(more.querySelectorAll('[data-testid="orders-guide-more-way"]')).toHaveLength(3);
-    expect(text).toContain(g.more_staff_body.replace("{maxStaff}", ORDERS_GUIDE_NUMBERS.maxStaff));
+    expect(text).toContain(shown(g.more_staff_body.replace("{maxStaff}", ORDERS_GUIDE_NUMBERS.maxStaff)));
     expect(more.textContent).toContain(g.more_courier_title);
   });
 
@@ -216,6 +216,7 @@ describe.each(["he", "en"])("/join/orders objections first in %s (MEH-4574)", (l
 // order», although «בשעות קבועות» approves automatically. The guide now shows
 // every style the dashboard offers, with the dashboard's own strings.
 import { ORDER_STYLE_IDS } from "@/lib/order-style";
+import { shown } from "./helpers/shown-text";
 
 describe("the guide shows every way the dashboard offers", () => {
   it.each(["he", "en"])("%s: one card per ORDER_STYLES answer, with the dashboard's label and hint", async (locale) => {

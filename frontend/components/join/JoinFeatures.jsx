@@ -102,7 +102,7 @@ function SampleLabel({ text }) {
       data-testid="join-sample-label"
       className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-xs font-medium text-fg-muted"
     >
-      {text}
+      {uiNames(text)}
     </span>
   );
 }

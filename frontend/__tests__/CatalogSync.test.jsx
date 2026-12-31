@@ -11,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import CatalogSync from "@/components/CatalogSync";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 
@@ -59,7 +60,7 @@ describe("CatalogSync — not connected", () => {
     mount([]);
     const panel = await openPanel();
     expect(panel).toHaveTextContent(C.intro);
-    expect(panel).toHaveTextContent(C.columns);
+    expect(panel).toHaveTextContent(shown(C.columns));
     expect(within(panel).getByTestId("catalog-template")).toHaveTextContent(C.template);
     fireEvent.click(within(panel).getByRole("button", { name: P.cancel_edit_cta }));
     expect(screen.queryByTestId("catalog-panel")).toBeNull();

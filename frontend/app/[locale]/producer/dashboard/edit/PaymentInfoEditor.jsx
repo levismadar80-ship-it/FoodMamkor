@@ -47,6 +47,7 @@ import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -252,7 +253,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       {errorMsg && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

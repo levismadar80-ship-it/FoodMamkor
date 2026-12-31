@@ -7,6 +7,7 @@ import en from "../messages/en.json";
 import AdminHelpPage from "@/app/[locale]/admin/help/page";
 import { HELP_GROUPS, HELP_TOPICS } from "@/app/[locale]/admin/help/topics";
 import { QUEUES } from "@/app/[locale]/admin/queues";
+import { shown as shownAs } from "./helpers/shown-text";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => (
@@ -115,7 +116,7 @@ describe("AdminHelp — page", () => {
     fireEvent.click(screen.getByRole("button", { name: question("kashrut") }));
     const kashrut = document.getElementById("kashrut");
     for (const step of he.admin.help.topics.kashrut.steps) {
-      expect(kashrut.textContent).toContain(step);
+      expect(kashrut.textContent).toContain(shownAs(step));
     }
     expect(within(kashrut).getByRole("link")).toHaveAttribute("href", "/admin/kashrut");
 

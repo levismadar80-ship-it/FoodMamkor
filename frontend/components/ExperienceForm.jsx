@@ -77,6 +77,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -1077,7 +1078,7 @@ function Field({ id, label, required, error, children }) {
       {children}
       {error && (
         <span id={id ? `${id}-error` : undefined} className="text-xs text-error mt-1 block">
-          {error}
+          {uiNames(error)}
         </span>
       )}
     </div>

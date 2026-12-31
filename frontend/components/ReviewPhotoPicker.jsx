@@ -31,6 +31,7 @@ import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 
 import serverConstants from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // The server's cap (backend services/review_photos.py), read, never copied.
 const MAX_REVIEW_PHOTOS = serverConstants.max_review_photos;
@@ -150,7 +151,7 @@ export default function ReviewPhotoPicker({
       <p className="mt-1 text-xs text-fg-muted">{hint ?? t("photo_hint")}</p>
       {error && (
         <InlineMessage tone="error" className="mt-2">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

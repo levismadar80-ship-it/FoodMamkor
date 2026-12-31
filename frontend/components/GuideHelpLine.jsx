@@ -14,6 +14,7 @@
 import Link from "@/components/ui/Link";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ text: string, linkText: string, newWindow: string }} props  guides.article.help_text / help_link, a11y.new_window */
 export default function GuideHelpLine({ text, linkText, newWindow }) {
@@ -35,7 +36,7 @@ export function GuideExternalLink({ href, text, newWindow }) {
   return (
     <p className="mb-3 text-base sm:text-lg leading-[1.8]">
       <Link className="tap-area" href={href} target="_blank" rel="noopener noreferrer">
-        {text}
+        {uiNames(text)}
         <span className="sr-only"> ({newWindow})</span>
       </Link>
     </p>
