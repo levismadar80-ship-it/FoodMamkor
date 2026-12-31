@@ -220,14 +220,11 @@ class Producer(ProducerNotificationColumns, Base):
     # (default: whatsapp). `contact_email` is the producer's business
     # email — distinct from the owner user's login email.
     primary_contact_method = Column(String(20), default="whatsapp")
-    # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA
-    # (MEH-1675). server_default=true, NOT a Python-side default: existing
-    # rows are backfilled by the DDL, and a writer that bypasses the ORM
-    # still gets true. No toggle UI ships with this column -- that is
-    # MEH-1676; the column lands now so the opt-out does not cost a second
-    # schema change later.
+    # MEH-1676: the «לשאול בוואטסאפ» button for a visitor outside the delivery
+    # area. Off until the owner turns it on (Sapir 31/12/2026); it was on for
+    # everyone from MEH-1677 until then.
     coverage_cta_enabled = Column(
-        Boolean, nullable=False, server_default=text("true"), default=True
+        Boolean, nullable=False, server_default=text("false"), default=False
     )
     contact_email = Column(String(200), nullable=True)
     # MEH-296: extra contact channels, checked in schemas.ProducerUpdate; no enum.

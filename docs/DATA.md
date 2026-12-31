@@ -1260,12 +1260,11 @@ producer_analytics_daily (
   UNIQUE (producer_id, day)               -- uq_producer_analytics_daily_producer_day
 )
 
--- MEH-1677: the business's opt-out for the coverage-request CTA (MEH-1675).
--- server_default true (not a Python-side default) so existing rows are
--- backfilled by the DDL and a writer bypassing the ORM still gets true.
--- Exposed on ProducerDetailOut; NO toggle UI ships with it -- that is the
--- post-launch dashboard card.
-producers.coverage_cta_enabled boolean NOT NULL DEFAULT true
+-- MEH-1676: the owner's switch for the coverage-request CTA (MEH-1675), under
+-- the delivery card of the edit page. Off until the owner turns it on (Sapir
+-- 31/12/2026, revision c5e8a2f7d1b4); it was on for everyone before that.
+-- Exposed on ProducerDetailOut.
+producers.coverage_cta_enabled boolean NOT NULL DEFAULT false
 
 -- DAU tracking column on users. Updated by get_current_user() on every
 -- authenticated request, throttled to at most 1 write per 5 minutes

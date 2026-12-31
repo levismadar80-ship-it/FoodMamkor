@@ -550,23 +550,11 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   tiktok: z.string().nullable().optional(), // MEH-4564
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
-  // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
-  // here rather than baselined in KNOWN_UNDECLARED because z.object STRIPS
-  // undeclared keys -- an omission would delete the flag from every parsed
-  // payload and silently re-enable the CTA for a business that opted out,
-  // which is the exact failure the opt-out exists to prevent.
-  // `.optional()` (no default) so an older payload without the field stays
-  // `undefined`, which CoverageRequestCta reads as "not opted out" via its
-  // `=== false` comparison. A `.default(true)` here would be equivalent today
-  // but would hide a genuine null from a future reader.
-  // DELIBERATE DIVERGENCE from lib/generated/api.zod.js, which renders this
-  // as `_default(boolean(), true)` (absent -> true) because the OpenAPI schema
-  // carries a default. Here it is `.optional()` (absent -> undefined). Both
-  // behave identically for the only consumer today, which compares
-  // `=== false` — but they differ for `!x` and for `x ?? false`, so the
-  // divergence is written down rather than left for a reader to trip over.
-  // Kept as optional on purpose: `undefined` says "this payload did not carry
-  // the field", which a default would erase.
+  // MEH-1676: the owner's switch for the coverage-request CTA, off until turned
+  // on. Declared here because z.object STRIPS undeclared keys: without it the
+  // flag never reaches CoverageRequestCta and the button never shows.
+  // `.optional()` with no default: `undefined` says "this payload did not carry
+  // the field"; the consumers compare `=== true`.
   coverage_cta_enabled: z.boolean().optional(),
   // MEH-4590: a live business no account owns: «אודות» ends with «לניהול החנות».
   // Declared because z.object strips undeclared keys.

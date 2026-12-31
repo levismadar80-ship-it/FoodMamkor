@@ -77,6 +77,7 @@ import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 const PRODUCER = {
   id: "11111111-1111-1111-1111-111111111111",
   phone: "050-1234567",
+  coverage_cta_enabled: true,
 };
 const AREAS = [{ id: 1, city: "חיפה" }];
 
