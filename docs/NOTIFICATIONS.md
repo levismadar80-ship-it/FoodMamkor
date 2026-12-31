@@ -12,8 +12,6 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-113 send sites · 110 on a single channel.
-
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
 | `routers/admin_decisions.py` | `_queue_approved_email` | מייל | בעלת העסק |
