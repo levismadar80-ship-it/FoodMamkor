@@ -215,3 +215,34 @@ test("entryFor: only a test vitest marks flaky becomes an entry", () => {
   assert.equal(entryFor(tc(undefined), "/repo/frontend"), null);
   assert.deepEqual(entryFor(tc({ flaky: true, retryCount: 1 }), "/repo/frontend"), VITEST_ENTRY);
 });
+
+test("a test close to its time limit gets a card that asks to shorten it", async () => {
+  const slow = {
+    key: "test_a.py: test_reads_all",
+    file: "tests/test_a.py",
+    title: "test_reads_all",
+    kind: "slow-pytest",
+    projects: [],
+    error: "usual 44.0s, longest 59.0s, limit 60s, 10 runs",
+  };
+  assert.equal(cardTitle(slow), "Slow test: test_a.py: test_reads_all [GREEN · tests]");
+  const body = cardBody(slow, "https://run");
+  assert.match(body, /usual 44\.0s, longest 59\.0s, limit 60s/);
+  assert.match(body, /pytest tests\/test_a\.py/);
+  assert.doesNotMatch(body, /flaky|playwright/);
+
+  // An open card of another test whose name only starts the same is not its card.
+  const asked = [];
+  const cards = (title) => async (query, variables) => {
+    asked.push([query, variables]);
+    if (query === FIND_OPEN) return { issues: { nodes: [{ id: "1", identifier: "MEH-1", title }] } };
+    if (query === CREATE) return { issueCreate: { success: true, issue: { identifier: "MEH-2", url: "u" } } };
+    return { commentCreate: { success: true } };
+  };
+  const log = () => {};
+  const other = await run({ entries: [slow], gql: cards("Slow test: test_a.py: test_reads_all_twice"), team: "t", log });
+  assert.deepEqual(other.created, ["MEH-2"]);
+  const same = await run({ entries: [slow], gql: cards(cardTitle(slow)), team: "t", log });
+  assert.deepEqual([same.commented, same.created], [["MEH-1"], []]);
+  assert.match(asked.at(-1)[1].input.body, /עדיין איטית: usual 44/);
+});

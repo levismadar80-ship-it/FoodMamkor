@@ -1,0 +1,145 @@
+"""scripts/ops/slow_tests.py: which tests are close to their time limit (MEH-4467).
+
+The log lines below are copied from real runs of pr-checks.yml (30/12/2026).
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ops" / "slow_tests.py"
+spec = importlib.util.spec_from_file_location("slow_tests", SCRIPT)
+slow_tests = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(slow_tests)
+
+AT = "2026-12-30T23:49:36.4046522Z "
+LOG = "\n".join(
+    AT + line
+    for line in (
+        "============================= slowest 15 durations =============================",
+        "44.27s call     tests/test_meh2952_send_layer.py::test_inventory_every_wrapper_call_passes_the_flag",
+        "9.93s call     tests/test_order_sequences.py::test_any_sequence_keeps_every_promise[busy]",
+        "16.58s call     tests/test_order_sequences.py::test_any_sequence_keeps_every_promise[late and edited]",
+        "12.00s setup    tests/test_order_sequences.py::test_setup_is_not_a_call",
+        "\x1b[32m ✓\x1b[39m __tests__/PrehydrationInputReplay.test.jsx (62 tests) \x1b[33m5423ms\x1b[39m",
+        "     \x1b[33m✓\x1b[39m control: without the replay, React state misses text typed before hydration \x1b[33m 4769\x1b[2mms\x1b[22m\x1b[39m",
+        " ✓ __tests__/DietLandingPage.test.jsx (39 tests) 949ms",
+        "     ✓ covers exactly the five diet slugs, in the locked MEH-1438 chip order  752ms",
+    )
+)
+SEND = (
+    "pytest",
+    "tests/test_meh2952_send_layer.py",
+    "test_inventory_every_wrapper_call_passes_the_flag",
+)
+
+
+def test_both_suites_are_read_from_a_log():
+    assert slow_tests.durations(LOG) == {
+        SEND: 44.27,
+        (
+            "pytest",
+            "tests/test_order_sequences.py",
+            "test_any_sequence_keeps_every_promise",
+        ): 16.58,
+        (
+            "vitest",
+            "__tests__/PrehydrationInputReplay.test.jsx",
+            "control: without the replay, React state misses text typed before hydration",
+        ): 4.769,
+        (
+            "vitest",
+            "__tests__/DietLandingPage.test.jsx",
+            "covers exactly the five diet slugs, in the locked MEH-1438 chip order",
+        ): 0.752,
+    }
+
+
+@pytest.mark.parametrize(
+    ("times", "found"),
+    [
+        ([31, 44, 40], True),
+        ([22, 59, 25], False),  # one slow runner is not a slow test
+        ([59, 59], False),  # too few runs to say
+        ([30, 30, 30], False),  # half is not over half
+    ],
+)
+def test_the_usual_time_decides_and_not_one_run(times, found):
+    runs = [{SEND: float(t)} for t in times]
+    got = slow_tests.close_to_limit(runs, read=lambda *_: "")
+    assert [e["file"] for e in got] == ([SEND[1]] if found else [])
+
+
+def test_a_test_with_a_limit_of_its_own_is_held_to_that_one():
+    runs = [{SEND: 50.0}] * 3
+    own = "@pytest.mark.timeout(120)\ndef test_x(): ..."
+    assert slow_tests.close_to_limit(runs, read=lambda *_: own) == []
+    assert slow_tests.limit_of("vitest", "}, 60_000); // walks every file") == 60
+    assert slow_tests.limit_of("vitest", "it('x', { timeout: 20000 }, f)") == 20
+    assert slow_tests.limit_of("vitest", "const CHILD_TIMEOUT_MS = 30_000;") == 30
+    assert slow_tests.limit_of("vitest", "setTimeout(() => {}, 50)") == 5
+
+
+def test_a_deleted_test_gets_no_card():
+    assert slow_tests.close_to_limit([{SEND: 50.0}] * 3, read=lambda *_: None) == []
+
+
+def _github(monkeypatch, runs):
+    def gh(path):
+        if "/workflows/" in path:
+            ids = range(len(runs))
+            return json.dumps(
+                {"workflow_runs": [{"id": i, "conclusion": "success"} for i in ids]}
+            )
+        if path.endswith("/logs"):
+            return runs[int(path.split("/")[-2])]
+        run_id = int(path.split("/")[-2])
+        names = ["Backend tests (pytest 2/3)", "Repo guards"]
+        return json.dumps(
+            {
+                "jobs": [
+                    {
+                        "id": run_id if n == 0 else 999,
+                        "name": name,
+                        "conclusion": "success",
+                    }
+                    for n, name in enumerate(names)
+                ]
+            }
+        )
+
+    monkeypatch.setattr(slow_tests, "gh", gh)
+
+
+def test_the_closest_ones_are_written_and_no_more_than_five(
+    monkeypatch, tmp_path, capsys
+):
+    lines = "\n".join(
+        f"{AT}{40 + n}.00s call     tests/test_reset_staging.py::test_{n}"
+        for n in range(7)
+    )
+    _github(monkeypatch, [lines] * 4 + [""] * 3)
+    out = tmp_path / "slow.json"
+
+    assert slow_tests.main([str(out)]) == 0
+
+    entries = json.loads(out.read_text(encoding="utf-8"))
+    assert [e["title"] for e in entries] == [
+        "test_6",
+        "test_5",
+        "test_4",
+        "test_3",
+        "test_2",
+    ]
+    assert entries[0]["key"] == "test_reset_staging.py: test_6"
+    assert "4 runs read, 7 tests" in capsys.readouterr().out
+
+
+def test_no_times_at_all_is_an_error_and_not_a_clean_week(
+    monkeypatch, tmp_path, capsys
+):
+    _github(monkeypatch, [""] * 5)
+    assert slow_tests.main([str(tmp_path / "slow.json")]) == 1
+    assert "only 0 CI runs" in capsys.readouterr().out

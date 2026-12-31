@@ -10,7 +10,8 @@
  * Usage: node scripts/ci/flaky-to-linear.mjs <merged results.json>
  *        node scripts/ci/flaky-to-linear.mjs --entries <flaky.json>...   (MEH-4763:
  *        vitest flakes from scripts/ci/vitest-flaky-reporter.mjs, already one
- *        entry per test, kind "vitest")
+ *        entry per test, kind "vitest"; and tests close to their time limit
+ *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest")
  * Env:   LINEAR_API_KEY (absent → dry run: prints what it would do, exit 0)
  *        LINEAR_TEAM_ID, RUN_URL (link to the GitHub run), MAX_NEW (default 5)
  *
@@ -55,13 +56,17 @@ export function stripAnsi(s) {
   return s.replace(/\u001b\[[0-9;]*m/g, "");
 }
 
+const isSlow = (e) => e.kind?.startsWith("slow-") ?? false;
+
 export function cardTitle(e) {
   const projects = e.projects.length ? ` [${e.projects.join(", ")}]` : "";
+  if (isSlow(e)) return `Slow test: ${e.key} [GREEN · tests]`;
   if (e.kind === "vitest") return `Unit flaky: ${e.key} ${e.title} [GREEN · vitest]`.slice(0, 250);
   return `E2E flaky: ${e.key}${projects} ${e.title} [GREEN · e2e]`.slice(0, 250);
 }
 
 export function cardBody(e, runUrl) {
+  if (isSlow(e)) return slowBody(e, runUrl);
   return [
     "## מטרה",
     "",
@@ -88,6 +93,29 @@ export function cardBody(e, runUrl) {
     .join("\n");
 }
 
+function slowBody(e, runUrl) {
+  const run = e.kind === "slow-vitest" ? `cd frontend && npx vitest run ${e.file}` : `python -m pytest ${e.file} --durations=10`;
+  return [
+    "## מטרה",
+    "",
+    "לקצר את הבדיקה הזאת לפני שהיא נופלת על מגבלת הזמן. בלי להאריך את המגבלה ובלי לבדוק פחות.",
+    "",
+    "## הבעיה / הקשר",
+    "",
+    `\`${e.key}\` בקובץ \`${e.file}\` משתמשת בדרך כלל ביותר מחצי מהזמן שמותר לה:`,
+    "",
+    "```",
+    e.error,
+    "```",
+    "",
+    runUrl ? `נמצאה בריצה: ${runUrl}` : "",
+    "",
+    `איך מודדים מקומית: \`${run}\`. כשהרבה בדיקות איטיות באותה מידה, הסיבה היא בדרך כלל בהכנה המשותפת ולא בבדיקה.`,
+    "",
+    "נפתח אוטומטית על ידי `scripts/ops/slow_tests.py` (MEH-4467).",
+  ].join("\n");
+}
+
 export function dueDate(now = new Date()) {
   const d = new Date(now.getTime() + DUE_DAYS * 24 * 3600 * 1000);
   return d.toISOString().slice(0, 10);
@@ -95,7 +123,7 @@ export function dueDate(now = new Date()) {
 
 export function keyInTitle(key, title) {
   const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`${esc}(?!\\d)`).test(title);
+  return new RegExp(`${esc}(?!\\w)`).test(title);
 }
 
 export const FIND_OPEN = `query($team: ID!, $needle: String!) {
@@ -131,13 +159,13 @@ export async function run({ entries, gql, team, runUrl, maxNew = 5, dry = false,
     }
     try {
       // `contains` also matches «a.spec.ts:399» for «a.spec.ts:39»: keep only titles
-      // where the key is not followed by another digit.
+      // where the key ends there: «a.py: test_x» is not «a.py: test_xy».
       const found = (await gql(FIND_OPEN, { team, needle: e.key })).issues.nodes.filter((n) =>
         keyInTitle(e.key, n.title),
       );
       if (found.length) {
         const card = found[0];
-        await gql(COMMENT, { input: { issueId: card.id, body: `עדיין flaky: ${runUrl || "(no run link)"}` } });
+        await gql(COMMENT, { input: { issueId: card.id, body: isSlow(e) ? `עדיין איטית: ${e.error}. ${runUrl || ""}` : `עדיין flaky: ${runUrl || "(no run link)"}` } });
         out.commented.push(card.identifier);
         log(`${e.key}: open card ${card.identifier}, comment added`);
         continue;
