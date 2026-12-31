@@ -59,6 +59,7 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       await expect(skeleton).toHaveCount(0);
       // The products belong to the words alone, so another filter hides the row at once.
       await expect(page.getByTestId("search-product-row")).toHaveCount(extra ? 0 : 1);
+      await expect(page.getByTestId("search-offer-row")).toHaveCount(extra ? 0 : 1);
 
       const chips = page.getByTestId("producers-category-row").locator("button[data-roving-chip]");
       await hydrated(chips.nth(1), "category chip");
