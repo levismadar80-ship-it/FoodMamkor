@@ -52,6 +52,11 @@ import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 
+// The large card's photos are a strip a finger scrolls. Safari on an iPhone drops
+// the swipe when a box around the strip changes its opacity under the finger, so
+// there only the words answer the press (scripts/ios-sim/side_swipe_check.py).
+const pressedLook = (large) => (large ? "active:[&>[data-row-card-body]]:opacity-95" : "active:opacity-95");
+
 // Only the large card on a phone turns its photos, so its code comes with it.
 const CardPhotoSwipe = dynamic(optionalChunk(() => import("./CardPhotoSwipe"), "CardPhotoSwipe"), { ssr: false });
 
@@ -368,10 +373,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         // `relative`: the card holds its own sr-only lines (`absolute`). Without
         // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
         `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group`,
-        // The large card's photos are a strip a finger scrolls. Safari on an iPhone drops
-        // the swipe when a box around the strip changes its opacity under the finger, so
-        // there only the words answer the press (scripts/ios-sim/side_swipe_check.py).
-        large ? "active:[&>[data-row-card-body]]:opacity-95" : "active:opacity-95",
+        pressedLook(large),
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
