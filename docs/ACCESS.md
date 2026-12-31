@@ -117,6 +117,8 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Metricool | Sapir | Instagram / Facebook post scheduling (MEH-3324) | Nothing posts automatically; see §5b | unchecked |
 | Claude cloud environments | Sapir's Claude accounts | Setup script (`scripts/hooks/thread-setup.sh`), allowed hosts, environment secrets for threads | A secret set there is not in any repo file; list the names in the next review | unchecked |
 | claude.ai connectors | Sapir's Claude accounts | Linear, Google Drive / Gmail / Calendar, Vercel, Railway, Cloudinary, Canva, Figma, Sentry, Notion and others | Each account has its own set; an expired sign-in shows in the app, not here | unchecked |
+| Cloudflare API connector (`mcp.cloudflare.com`) | Sapir's Claude account, signed in to Sapir's Cloudflare account | Threads read the Cloudflare account; how full the R2 buckets are comes from its GraphQL analytics (`r2StorageAdaptiveGroups`) | OAuth, no token stored. Connected 31/12/2026. Direct R2 calls are refused (permission missing); its other permissions are unchecked | 2026-12-31 |
+| Google AI Studio (Gemini API) | Sapir's Google account | Key `mehamakor-claude`, a network secret for `generativelanguage.googleapis.com` in the project's cloud environment; a second opinion for threads | Send no customer data. Free or paid tier unchecked. Not the site's own Gemini key (`docs/SYSTEM_MAP.md`) | 2026-12-30 |
 <!-- last-checked:end -->
 
 ### 5b. Meta: business portfolios and assets (MEH-3710; remapped 16/12/2026)

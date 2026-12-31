@@ -84,6 +84,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Design tokens + voice → [`docs/DESIGN.md`](./DESIGN.md)
 - Bug patterns → [`docs/BUG_PATTERNS.md`](./BUG_PATTERNS.md)
 - **Permanent decisions → [`docs/decisions/README.md`](./decisions/README.md)** (NOT `LOCKED_DECISIONS.md` — deprecated, migrating into ADRs)
+- Services worth adding later, when, and why not now (backup, payments, email, Redis, photo space) → [`docs/FUTURE_SERVICES.md`](./FUTURE_SERVICES.md)
 - Roadmap + features → [`docs/ROADMAP.md`](./ROADMAP.md)
 - Diagrams → [`.ai/diagrams/`](../.ai/diagrams/)
 - Sapir's standing working rules, for every Claude account → [`docs/STANDING_RULES.md`](./STANDING_RULES.md)
