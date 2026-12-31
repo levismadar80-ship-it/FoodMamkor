@@ -87,13 +87,14 @@ describe("Label in Name — producer header actions (WCAG 2.5.3)", () => {
 
 // MEH-4467: «שינוי» was announced as «לשינוי המספר». Hebrew glues a preposition
 // to the word, so the visible word is inside the name only as part of another
-// word, and "click שינוי" finds nothing. Every control in app/ and components/
-// whose name and visible words are both message keys is compared here.
-// Blind spot: a name or a word that is built at run time (a prop, a variable,
-// a message with a {placeholder}).
+// word, and "click שינוי" finds nothing. Compared here: the controls in CONTROLS
+// whose name and visible words are written in place as t("key"), also inside
+// a ? b : c and a && b.
+// Blind spot: a name or a word that arrives as a prop, a variable or a chosen
+// key, and a message with a {placeholder}.
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-const CONTROLS = new Set(["a", "button", "Link", "Button", "IconButton", "ExternalLink"]);
+const CONTROLS = new Set(["a", "button", "Link", "Button", "IconButton", "ExternalLink", "Pressable"]);
 const words = (s) => ` ${s.replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase()} `;
 const message = (messages, id) => id.split(".").reduce((node, part) => node?.[part], messages);
 
@@ -101,20 +102,34 @@ const message = (messages, id) => id.split(".").reduce((node, part) => node?.[pa
 function messageId(p, node) {
   if (node?.type !== "CallExpression" || node.callee.type !== "Identifier") return null;
   if (node.arguments[0]?.type !== "StringLiteral") return null;
-  const init = p.scope.getBinding(node.callee.name)?.path.node.init;
-  if (init?.callee?.name !== "useTranslations") return null;
+  const bound = p.scope.getBinding(node.callee.name)?.path.node.init;
+  const init = bound?.type === "AwaitExpression" ? bound.argument : bound;
+  if (!["useTranslations", "getTranslations"].includes(init?.callee?.name)) return null;
   const ns = init.arguments[0];
   if (ns && ns.type !== "StringLiteral") return null;
   return [ns?.value, node.arguments[0].value].filter(Boolean).join(".");
 }
 const attribute = (el, name) => el.openingElement.attributes.find((a) => a.name?.name === name)?.value;
 
-function visibleIds(p, el) {
-  return el.children.flatMap((child) => {
-    if (child.type === "JSXExpressionContainer") return messageId(p, child.expression) ?? [];
-    if (child.type !== "JSXElement" || attribute(child, "aria-hidden")) return [];
-    return /sr-only/.test(attribute(child, "className")?.value ?? "") ? [] : visibleIds(p, child);
-  });
+/** The message keys a node can draw. */
+function visibleIds(p, node) {
+  switch (node?.type) {
+    case "JSXExpressionContainer":
+      return visibleIds(p, node.expression);
+    case "ConditionalExpression":
+      return [...visibleIds(p, node.consequent), ...visibleIds(p, node.alternate)];
+    case "LogicalExpression":
+      return visibleIds(p, node.right);
+    case "CallExpression":
+      return messageId(p, node) ?? [];
+    case "JSXFragment":
+      return node.children.flatMap((child) => visibleIds(p, child));
+    case "JSXElement":
+      if (attribute(node, "aria-hidden") || /sr-only/.test(attribute(node, "className")?.value ?? "")) return [];
+      return node.children.flatMap((child) => visibleIds(p, child));
+    default:
+      return [];
+  }
 }
 
 function namesWithoutTheirWords(src, languages) {
@@ -146,6 +161,14 @@ describe("a control's name holds the words on it, across the site (WCAG 2.5.3)",
     ["the word on its own", "שינוי המספר", 0],
   ])("%s", (_case, name, expected) => {
     expect(namesWithoutTheirWords(SAMPLE, [{ x: { name, seen: "שינוי" } }]).hits).toHaveLength(expected);
+  });
+
+  it.each([
+    ["a Pressable", SAMPLE.replaceAll("a aria", "Pressable aria").replace("</a>", "</Pressable>")],
+    ["a word that is there only sometimes", SAMPLE.replace('{t("seen")}', '{busy ? null : <b>{t("seen")}</b>}')],
+    ["a server component", SAMPLE.replace("function", "async function").replace("useTranslations", "await getTranslations")],
+  ])("reads %s", (_case, src) => {
+    expect(namesWithoutTheirWords(src, [{ x: { name: "לשינוי המספר", seen: "שינוי" } }]).hits).toHaveLength(1);
   });
 
   it("no control in app/ or components/ is announced without them", () => {

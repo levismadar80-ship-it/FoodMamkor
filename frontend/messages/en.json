@@ -10748,7 +10748,7 @@
           "none_left": "No more orders to update here"
         },
         "edit": {
-          "button_label": "Change the order",
+          "button_label": "Change the order's items",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
           "add_option": "{name}, ₪{price}",
