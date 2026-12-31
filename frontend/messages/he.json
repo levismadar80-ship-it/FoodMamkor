@@ -577,7 +577,7 @@
     "api": {
       "menu_import_file_type_unsupported": "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF",
       "menu_import_files_too_large": "הקבצים גדולים מדי. אפשר עד 5 קבצים, עד 4MB כל אחד.",
-      "menu_import_pdf_too_many_pages": "אפשר להעלות PDF של עד {max_pages} עמודים",
+      "menu_import_pdf_too_many_pages": "{max_pages, plural, one {אפשר להעלות PDF של עמוד אחד} two {אפשר להעלות PDF של עד שני עמודים} other {אפשר להעלות PDF של עד # עמודים}}",
       "location_forbidden": "אין הרשאה למיקום זה",
       "recipe_products_not_owned": "כל המוצרים המקושרים חייבים להיות שייכים לעסק",
       "review_content_guidelines": "תוכן הביקורת אינו עומד בהנחיות הקהילה שלנו",
