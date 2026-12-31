@@ -1,3 +1,4 @@
+# guard-ok: new module; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   pending_email
 Purpose:  The columns of `users` that hold an address change until the link

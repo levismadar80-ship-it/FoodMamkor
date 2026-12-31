@@ -8,7 +8,7 @@ Purpose:  Whether a person was already asked «איך היה?» by one business.
 Touches:  registrations, events, experiences, users, the order outbox (read).
 Does NOT: remember for ever: a sign-up is deleted 30 days after its date
           (retention_purge), and its stamp with it.
-Related:  services/product_order_outbox.py::_asked_before;
+Related:  services/product_order_outbox.py::_review_request;
           services/registration_reminders.py::_wants_no_request
 History:  MEH-4467 (creation)
 """
@@ -54,3 +54,18 @@ def asked_after_order(db: Session, user_id: Any, producer_id: Any) -> bool:
         .first()
     )
     return found is not None
+
+
+def asked_after_another_order(db: Session, order: ProductOrder) -> bool:
+    """MEH-3624: one «איך היה?» per buyer per business, ever: a second order
+    from the same place is not a reason to ask again."""
+    # Lazy: the outbox imports this module.
+    from app.services.product_order_outbox import review_requests
+
+    earlier = review_requests(db).filter(
+        ProductOrderNotification.outcome == "sent",
+        ProductOrder.user_id == order.user_id,
+        ProductOrder.producer_id == order.producer_id,
+        ProductOrder.id != order.id,
+    )
+    return earlier.first() is not None

@@ -88,22 +88,18 @@ def _change_email(
     """
     # Refs MEH-4259: a change of letter case only is no change (one address).
     if new_email.strip().lower() == (user.email or "").strip().lower():
-        email_change.forget(user)
+        email_change.forget_move(user)
         return None
     # An account that signs in with Google or Apple keeps the provider's
     # address (the settings page already says so). The OAuth sign-in falls back
     # to matching by email, so an OAuth account parked on someone else's
     # address would catch that person's first sign-in.
     if user.google_id or user.apple_id:
-        raise HTTPException(
-            status_code=400, detail="אי אפשר לשנות את כתובת המייל בחשבון הזה."
-        )
+        raise HTTPException(status_code=400, detail=email_change.FIXED_DETAIL)
     # MEH-3104: the protected owner account is matched by exact email
     # (services/account_guards.is_super_admin); moving it would drop the protection.
     if is_super_admin(user):
-        raise HTTPException(
-            status_code=400, detail="אי אפשר לשנות את כתובת המייל בחשבון הזה."
-        )
+        raise HTTPException(status_code=400, detail=email_change.FIXED_DETAIL)
     # MEH-3104: a session alone is not enough to move the account. Without
     # this, a stolen session could change the address, ask for a password
     # reset there and take the account. MEH-3425: wrong passwords are capped
@@ -119,7 +115,7 @@ def _change_email(
     # nobody moves onto it, also when no account holds it yet.
     if (existing and existing.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail=email_change.TAKEN_DETAIL)
-    return email_change.ask(user, new_email)
+    return email_change.ask_move(user, new_email)
 
 
 def _set_phone(db: Session, user: User, phone: str | None) -> None:
