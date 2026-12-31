@@ -91,6 +91,7 @@ const Skeleton = /** @type {any} */ (SkeletonList);
 const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
 import PageTitle from "@/components/ui/PageTitle";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { uiNames } from "@/components/ui/UiNames";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
@@ -481,7 +482,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
-      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
+      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{uiNames(t("proposal_pending"))}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       <LateNote order={order} />
       {/* Sapir 29/12/2026: the page is cards of one width, by what she came for:
@@ -708,9 +709,9 @@ export default function OrderStatusClient({ orderId }) {
       <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-link-inactive">
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="leading-relaxed text-text">
-          {t.rich("link_inactive", {
+          {uiNames(t.rich("link_inactive", {
             orders: (chunks) => <Link href="/my-orders" className="text-primary underline underline-offset-4">{chunks}</Link>,
-          })}
+          }))}
         </p>
       </div>
     );

@@ -14,6 +14,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -232,7 +233,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
 
       {dietaryQuery ? (
         <p className="text-xs text-fg-muted mt-1 mb-2" data-testid="category-dietary-hint">
-          {t("dietary_hint")}
+          {uiNames(t("dietary_hint"))}
         </p>
       ) : null}
 

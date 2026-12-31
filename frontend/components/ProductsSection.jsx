@@ -78,6 +78,7 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -1066,9 +1067,9 @@ export default function ProductsSection({
               />
             </div>
             {/* MEH-1239: clarify the price pair — single price vs range (Wolt/Shopify). */}
-            <p className="text-xs text-fg-muted">{tForm("price_hint")}</p>
+            <p className="text-xs text-fg-muted">{uiNames(tForm("price_hint"))}</p>
             {/* MEH-2924: what an empty price does on the page. */}
-            <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
+            <p className="text-xs text-fg-muted">{uiNames(tForm("price_optional_hint"))}</p>
             <PriceVatHint />
           </div>
 

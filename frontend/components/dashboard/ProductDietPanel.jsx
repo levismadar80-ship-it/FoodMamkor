@@ -29,6 +29,7 @@ import { seasonOver } from "@/components/dashboard/ProductSeasonField";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ products: any[], today: string, hidden?: boolean, onSaved: (product: any) => void }} props
@@ -71,7 +72,7 @@ export default function ProductDietPanel({ products, today, hidden = false, onSa
           codes.map((code) => (
             <div key={code} className="mt-5" data-testid={`product-diet-tag-${code}`}>
               <p id={`${listId}-${code}`} className="text-sm font-semibold text-primary">{tProducts(`form.diet_${code}`)}</p>
-              <p className="text-xs text-fg-muted">{tProducts(`form.diet_def_${code}`)}</p>
+              <p className="text-xs text-fg-muted">{uiNames(tProducts(`form.diet_def_${code}`))}</p>
               <ul aria-labelledby={`${listId}-${code}`} className="mt-1 divide-y divide-border">
                 {rows.flatMap(({ product, offers }) => offers.filter((o) => o.code === code).map((offer) => (
                   <DietOffer key={product.id} product={product} offer={offer} onSaved={onSaved}

@@ -29,6 +29,7 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
+import { uiNames } from "@/components/ui/UiNames";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
@@ -128,7 +129,7 @@ function SideSection({ title, lead, id, testId, children }) {
     <section id={id} className="grid scroll-mt-24 gap-x-12 gap-y-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]" data-testid={testId}>
       <div>
         <SectionHeading className="text-balance">{title}</SectionHeading>
-        {lead ? <p className="mt-3 leading-relaxed text-text/85">{lead}</p> : null}
+        {lead ? <p className="mt-3 leading-relaxed text-text/85">{uiNames(lead)}</p> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -203,7 +204,7 @@ function CustomerScreens({ ctx, keys }) {
           </li>
         ))}
       </ol>
-      {t.has("customer_after") ? <p className="mt-8 max-w-[31em] leading-relaxed text-text/85">{t("customer_after")}</p> : null}
+      {t.has("customer_after") ? <p className="mt-8 max-w-[31em] leading-relaxed text-text/85">{uiNames(t("customer_after"))}</p> : null}
     </section>
   );
 }
@@ -250,7 +251,7 @@ function Handover({ ctx, handover }) {
   return (
     <SideSection title={t("handover_title")} testId={`${testId}-handover`}>
       <ul className="divide-y divide-border border-y border-border">
-        {handover.map((key) => <li key={key} className="max-w-[31em] py-4 leading-relaxed">{t(`handover_${key}`)}</li>)}
+        {handover.map((key) => <li key={key} className="max-w-[31em] py-4 leading-relaxed">{uiNames(t(`handover_${key}`))}</li>)}
       </ul>
     </SideSection>
   );
@@ -268,7 +269,7 @@ function Faq({ ctx, faq }) {
               {t(`faq_${key}_q`)}
               <CaretDown size={18} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
-            <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
+            <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{uiNames(t(`faq_${key}_a`))}</p>
           </details>
         ))}
       </div>
@@ -318,7 +319,7 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
       },
     shots,
     sampleLabel: tJoin("features.sample_label"),
-    body: (key) => (t.has(key) ? <p className="mt-1 max-w-[31em] text-sm leading-relaxed text-text/85">{t(key)}</p> : null),
+    body: (key) => (t.has(key) ? <p className="mt-1 max-w-[31em] text-sm leading-relaxed text-text/85">{uiNames(t(key))}</p> : null),
   };
   return (
     <div className="min-h-svh bg-background text-text" data-testid={testId}>

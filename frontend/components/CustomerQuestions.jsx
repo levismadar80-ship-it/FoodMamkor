@@ -42,6 +42,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
+import { uiNames } from "@/components/ui/UiNames";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 
@@ -252,7 +253,7 @@ function QuestionRow({ id, t, question, expanded, onToggle, onDismiss }) {
         {expanded && (
           <span id={`customer-question-body-${id}`} className="flex flex-col gap-1">
             <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
-            <span className="text-xs text-text">{t(`why.${id}`)}</span>
+            <span className="text-xs text-text">{uiNames(t(`why.${id}`))}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
               <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant(`q_${id}`)}>
                 {t("ask_assistant")}

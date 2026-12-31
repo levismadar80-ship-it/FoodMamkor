@@ -7,6 +7,7 @@
  */
 import { ShareNetwork } from "@phosphor-icons/react";
 import DoneMessage from "@/components/ui/DoneMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmUpgradedStep({ isOrganizer, router, shareRegisterInvite, t, whatsappSent }) {
@@ -37,14 +38,14 @@ export default function ConfirmUpgradedStep({ isOrganizer, router, shareRegister
         testId: "register-success-share",
       }}
     >
-      <p className="text-text leading-relaxed">{t(`auth.register.producer.success.${next}`)}</p>
+      <p className="text-text leading-relaxed">{uiNames(t(`auth.register.producer.success.${next}`))}</p>
       {!whatsappSent && (
         <p role="status" className="text-sm text-fg-muted">
           {t("auth.register.producer.success.whatsapp_warning")}
         </p>
       )}
       <div className="grid gap-2">
-        <p className="text-sm text-fg-muted leading-relaxed">{t("auth.register.producer.success.tier_trust")}</p>
+        <p className="text-sm text-fg-muted leading-relaxed">{uiNames(t("auth.register.producer.success.tier_trust"))}</p>
         {/* MEH-132: S7 06A founder sign-off */}
         <p className="font-headline-md text-text">{t("auth.register.producer.success.signature")}</p>
       </div>

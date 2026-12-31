@@ -45,6 +45,7 @@ import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
+import { uiNames } from "@/components/ui/UiNames";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
 const PREVIEW_PATH = "/producer/dashboard/orders/preview";
@@ -271,7 +272,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
       <OnlyFilters picks={picks} only={only} onOnly={onOnly} />
       {only ? (
         <div className="space-y-3" data-testid={`orders-${only}-list`}>
-          {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint", { count: picks.past.length })}</p>}
+          {only === "past" && <p className="text-sm text-fg-muted">{uiNames(t("past_due.hint", { count: picks.past.length }))}</p>}
           <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
         </div>
       ) : (

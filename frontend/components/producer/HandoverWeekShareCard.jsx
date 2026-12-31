@@ -28,6 +28,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { handoverWeekText } from "@/lib/handover-week-share";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ business: any }} props — GET /producers/me */
 export default function HandoverWeekShareCard({ business }) {
@@ -68,7 +69,7 @@ export default function HandoverWeekShareCard({ business }) {
           <ShareMessageActions text={text} testIdPrefix="days-share" />
         </>
       ) : (
-        <p className="text-sm text-fg-muted" data-testid="days-share-empty">{t("empty")}</p>
+        <p className="text-sm text-fg-muted" data-testid="days-share-empty">{uiNames(t("empty"))}</p>
       )}
     </Card>
   );

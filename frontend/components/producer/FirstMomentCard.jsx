@@ -18,6 +18,7 @@ import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ moment: import("@/lib/first-moments").Moment, onClose: () => void }} props */
 export default function FirstMomentCard({ moment, onClose }) {
@@ -40,7 +41,7 @@ export default function FirstMomentCard({ moment, onClose }) {
         <Heading level={2} size={4} id="first-moment-heading">
           {t(`${moment.key}.title`)}
         </Heading>
-        <p className="text-sm text-fg-muted mt-1">{t(`${moment.key}.body`)}</p>
+        <p className="text-sm text-fg-muted mt-1">{uiNames(t(`${moment.key}.body`))}</p>
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <Link
             href={moment.href}

@@ -30,6 +30,7 @@ import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_COUNT = 3;
@@ -128,7 +129,7 @@ export default function AboutProcessClient() {
             })}
           </PageTitle>
           <p className="mt-5 font-body-md text-lg md:text-xl text-text/90 leading-relaxed max-w-[44ch]">
-            {t("hero.sub")}
+            {uiNames(t("hero.sub"))}
           </p>
         </div>
       </section>
@@ -274,7 +275,7 @@ export default function AboutProcessClient() {
             {t("matrix.h2")}
           </SectionHeading>
           <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
-            {t("matrix.intro")}
+            {uiNames(t("matrix.intro"))}
           </p>
 
           {/* GROUP A — license required */}
@@ -284,9 +285,9 @@ export default function AboutProcessClient() {
                 {t("matrix.groupA_title")}
               </div>
               <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
-                {t.rich("matrix.groupA_desc", {
+                {uiNames(t.rich("matrix.groupA_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
-                })}
+                }))}
               </p>
             </div>
             {/* The tag and the document are the same for all of these, so they
@@ -312,9 +313,9 @@ export default function AboutProcessClient() {
                 {t("matrix.groupB_title")}
               </div>
               <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
-                {t.rich("matrix.groupB_desc", {
+                {uiNames(t.rich("matrix.groupB_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
-                })}
+                }))}
               </p>
             </div>
             <div className="border-t border-border">

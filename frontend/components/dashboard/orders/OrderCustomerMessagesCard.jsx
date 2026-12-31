@@ -26,6 +26,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
 import { SkeletonRows } from "@/components/Skeleton";
+import { uiNames } from "@/components/ui/UiNames";
 
 const STEP_DOT = "absolute start-0 top-3 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-surface text-2xs font-bold text-primary";
 
@@ -58,7 +59,7 @@ function StepRow({ step, n }) {
     <li className="relative ps-8 pb-2" data-testid="customer-messages-row" data-step={step.key}>
       <span className={`${STEP_DOT} ${step.side ? "border-dashed" : ""}`} aria-hidden="true">{n ?? ""}</span>
       <ShowMore size="inline" label={t(`${step.key}.title`)} expanded={open} onClick={() => setOpen(!open)} aria-controls={textId} />
-      <p className="-mt-2 text-xs text-fg-muted">{t(`${step.key}.when`)}</p>
+      <p className="-mt-2 text-xs text-fg-muted">{uiNames(t(`${step.key}.when`))}</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {channels.map((c) => <ChannelChip key={c} channel={c} />)}
       </div>

@@ -50,6 +50,7 @@ import OrderApprovalChoice, { applyApproval, capAskedHere } from "./OrderApprova
 import { Helped, PageDeliveryLink, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS,
 // via lib/server-constants.json): a choice above it is never offered.
@@ -227,7 +228,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
         {form.custom_requests ? (
           <div className="space-y-2" data-testid="orders-custom-panel">
-            <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
+            <p className="text-xs text-fg-muted">{uiNames(t("custom_hint"))}</p>
             <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
               onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
               {CUSTOM_DAY_CHOICES.map((days) => (

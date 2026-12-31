@@ -22,6 +22,7 @@ import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   join/pricing/page
@@ -151,7 +152,7 @@ export default async function PricingPage({ params }) {
             {["step2", "step3"].map((key) => (
               <li key={key} className={CARD}>
                 <Heading level={3} size={3} className="text-primary-dark">{t(`${key}_title`, v)}</Heading>
-                <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
+                <p className="mt-1 leading-relaxed text-text/85">{uiNames(t(`${key}_body`, v))}</p>
               </li>
             ))}
           </ul>

@@ -31,6 +31,7 @@ import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
 import { sumDigits } from "@/lib/utils";
 import { MARKET } from "@/lib/site-region";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];
@@ -81,7 +82,7 @@ export default function ShippingSettings({ form, set, shared, page }) {
               ))}
             </Select>
           )}
-          <p className="text-xs text-fg-muted">{t("shipping_hint")}</p>
+          <p className="text-xs text-fg-muted">{uiNames(t("shipping_hint"))}</p>
         </div>
       ) : null}
     </div>

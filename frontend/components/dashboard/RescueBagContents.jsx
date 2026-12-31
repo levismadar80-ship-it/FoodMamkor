@@ -15,6 +15,7 @@ import AllergenPicker from "@/components/AllergenPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import { Link as LocaleLink } from "@/i18n/navigation";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {{ items: string, allergens: string[], setItems: (v: string) => void, setAllergens: (v: string[]) => void }} BagContents */
 
@@ -48,7 +49,7 @@ export function BagAllergensField({ contents }) {
           </span>
         )}
       </p>
-      <p className="mt-1 mb-2 text-sm text-fg-muted">{t("allergens_help")}</p>
+      <p className="mt-1 mb-2 text-sm text-fg-muted">{uiNames(t("allergens_help"))}</p>
       <AllergenPicker value={contents.allergens} onChange={contents.setAllergens} labelledBy="rescue-allergens-heading" testId="rescue-allergen" groupTestId="rescue-allergens-group" />
     </div>
   );

@@ -50,6 +50,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
 // exists to catch a typo before the round-trip 422, not as security.
@@ -397,7 +398,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     <div>
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
-      <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
+      <p className="text-xs text-fg-muted mb-4">{uiNames(t("scope_helper"))}</p>
       {/* Keyed by the read, so a second import opens a fresh box. */}
       {catalog && <DeliveryFromCatalog key={catalog.id} rows={catalog.rows} form={form} set={set} />}
       {/* MEH-4057: the terms from a sentence. Owner only — the fill route
@@ -428,7 +429,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </div>}
         {mapEmpty && (
           <p className="text-xs text-fg-muted" data-testid="delivery-map-preview-hint">
-            {t("map_preview_arranged_hint")}
+            {uiNames(t("map_preview_arranged_hint"))}
           </p>
         )}
       </div>
@@ -726,7 +727,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             {tStands("field_label")}
           </Checkbox>
           {form.sellsAtMarkets && (
-            <p className="mt-1 ps-7 text-xs text-fg-muted">{tStands("field_hint")}</p>
+            <p className="mt-1 ps-7 text-xs text-fg-muted">{uiNames(tStands("field_hint"))}</p>
           )}
         </div>
         <OrderLeadField value={form.leadDays} onChange={(leadDays) => set({ leadDays })} />

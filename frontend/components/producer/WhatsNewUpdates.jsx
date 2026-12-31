@@ -20,6 +20,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
 import { formatDate } from "@/lib/format-date";
 import { labelKey, UPDATE_LINKS } from "@/lib/whats-new";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Areas named in a closed month's summary line; two fit one line at 390px.
 const SUMMARY_AREAS = 2;
@@ -30,7 +31,7 @@ export function UpdateBody({ id, level }) {
   return (
     <>
       <Heading level={level} size={4} className="mb-0.5">{t(`titles.${id}`)}</Heading>
-      <p className="max-w-read text-sm text-text">{t(`releases.${id}`)}</p>
+      <p className="max-w-read text-sm text-text">{uiNames(t(`releases.${id}`))}</p>
     </>
   );
 }
@@ -74,7 +75,7 @@ export function MonthUpdates({ group }) {
           </div>
           <ul className="space-y-1.5 text-sm text-text list-disc ps-5">
             {updates.map((u) => (
-              <li key={u.id}>{t(`whats_new.releases.${u.id}`)}</li>
+              <li key={u.id}>{uiNames(t(`whats_new.releases.${u.id}`))}</li>
             ))}
           </ul>
         </section>

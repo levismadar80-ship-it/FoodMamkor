@@ -1,0 +1,33 @@
+// @ts-check
+/**
+ * Module:   ui-names
+ * Purpose:  Which quoted words in a text are the name of a button, a tab or a
+ *           field, so the screen shows them in bold and without quotation
+ *           marks, as Google and Microsoft do (Sapir 31/12/2026).
+ * Touches:  reads lib/ui-names.json, built from the message files by
+ *           __tests__/UiNames.test.js (WRITE_UI_NAMES=1).
+ * Does NOT: change the messages. They keep plain quotes, so an email, an aria
+ *           label, llms.txt and the assistant read "שמירה" with no extra work.
+ *           A quotation, or a product or group name, is not on the list and
+ *           keeps its marks.
+ * Related:  components/ui/UiNames.jsx (the bold), docs/COPY_STYLE.md §8.
+ * History:  MEH-4467 (creation).
+ */
+import NAMES from "./ui-names.json";
+
+const QUOTED = /("[^"]+"|“[^”]+”)/;
+const names = new Set(NAMES);
+
+/** The label without the mark a sentence or a button adds at its end. @param {string} text */
+export const bareName = (text) => text.trim().replace(/[.:?…]$/, "");
+
+/** @param {string} text @returns {{ text: string, name: boolean }[]} the text in pieces; `name` = show in bold, marks already off */
+export function splitUiNames(text) {
+  return text
+    .split(QUOTED)
+    .filter(Boolean)
+    .map((piece) => {
+      const inside = QUOTED.test(piece) ? piece.slice(1, -1) : "";
+      return names.has(bareName(inside)) ? { text: inside, name: true } : { text: piece, name: false };
+    });
+}

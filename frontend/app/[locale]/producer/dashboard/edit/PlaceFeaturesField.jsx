@@ -18,6 +18,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The closed list, in display order (the server's). */
 export const PLACE_FEATURES = /** @type {string[]} */ (SHARED.place_features);
@@ -36,7 +37,7 @@ export default function PlaceFeaturesField({ value, onChange }) {
     <div data-testid="place-features" className="space-y-2">
       <p id={`${id}-label`} className="text-sm font-medium text-text">{t("field_label")}</p>
       {/* MEH-1539: where it appears, as helper text. */}
-      <p id={`${id}-helper`} className="text-xs text-fg-muted">{t("field_helper")}</p>
+      <p id={`${id}-helper`} className="text-xs text-fg-muted">{uiNames(t("field_helper"))}</p>
       <ToggleChips
         labelledBy={`${id}-label`}
         describedBy={`${id}-helper`}

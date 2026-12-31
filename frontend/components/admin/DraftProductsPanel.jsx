@@ -22,6 +22,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   DraftProductsPanel
@@ -283,7 +284,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
             error={fieldErrors.price_max}
           />
         </div>
-        <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
+        <p className="text-xs text-fg-muted">{uiNames(tForm("price_optional_hint"))}</p>
         <Button
           type="submit"
           data-testid="draft-product-add"

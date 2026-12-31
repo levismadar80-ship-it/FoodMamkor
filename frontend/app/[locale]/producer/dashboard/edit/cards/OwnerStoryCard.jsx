@@ -32,6 +32,7 @@ import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -131,7 +132,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   return (
     <div className="space-y-4">
       {/* Card chrome + heading live in the EditAccordionCard header (MEH-1116). */}
-      <p className="text-xs text-fg-muted">{t("intro")}</p>
+      <p className="text-xs text-fg-muted">{uiNames(t("intro"))}</p>
 
       {/* MEH-1385 addendum: contact person name — public on OwnerCard, was
           admin-only until now (MEH-1392 F2). Saved with the bio on one PUT. */}

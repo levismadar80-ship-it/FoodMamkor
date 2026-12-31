@@ -18,6 +18,7 @@
  *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
+import { uiNames } from "@/components/ui/UiNames";
 
 const LOOK = {
   /** A row between two lines, inside a list. */
@@ -59,7 +60,7 @@ export default function DisclosureRow({ label, sub, children, look = "list", tes
       <summary className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
         <span className="min-w-0">
           <span className="block">{label}</span>
-          {sub ? <span className="block text-sm font-normal text-fg-muted">{sub}</span> : null}
+          {sub ? <span className="block text-sm font-normal text-fg-muted">{uiNames(sub)}</span> : null}
         </span>
         <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 transition-transform group-open:rotate-180 text-primary" />
       </summary>

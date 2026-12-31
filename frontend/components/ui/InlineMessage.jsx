@@ -26,6 +26,7 @@
  */
 
 import { forwardRef } from "react";
+import { uiNames } from "@/components/ui/UiNames";
 
 const COLOR = { error: "text-error", success: "text-primary", info: "text-fg-muted" };
 const BOX = {
@@ -52,7 +53,7 @@ const InlineMessage = forwardRef(function InlineMessage(/** @type {InlineMessage
   return (
     // rest first: role follows tone and cannot be overridden by a caller
     <Tag {...rest} ref={ref} role={role} className={`${SIZE[size]} ${COLOR[tone]} ${box} ${className}`.replace(/\s+/g, " ").trim()}>
-      {children}
+      {uiNames(children)}
     </Tag>
   );
 });

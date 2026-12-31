@@ -35,6 +35,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -284,7 +285,7 @@ export default function AdminOutreachPage() {
               {!loading && !loadError && leads.length === 0 && (
                 <tr>
                   <td colSpan={7} className="text-center py-8 text-muted">
-                    {t("outreach.empty")}
+                    {uiNames(t("outreach.empty"))}
                   </td>
                 </tr>
               )}

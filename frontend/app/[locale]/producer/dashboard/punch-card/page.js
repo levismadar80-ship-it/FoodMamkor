@@ -36,6 +36,7 @@ import Switch from "@/components/ui/Switch";
 import PunchCard from "@/components/public/PunchCard";
 import { SkeletonRows } from "@/components/Skeleton";
 import { parseLimit } from "@/components/dashboard/orders/DailyLimitField";
+import { uiNames } from "@/components/ui/UiNames";
 
 const RANGE = { min: SHARED.punch_card_min_needed, max: SHARED.punch_card_max_needed };
 const REWARD_MAX = SHARED.punch_card_reward_max;
@@ -155,7 +156,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
             helperText={saved.active && reward !== (saved.reward ?? "") ? t("reward_changes_all") : undefined}
             data-testid="punch-card-reward"
           />
-          <p className="text-sm text-fg-muted">{t("rule")}</p>
+          <p className="text-sm text-fg-muted">{uiNames(t("rule"))}</p>
           {saved.active && saved.started_at && (
             <p className="text-sm text-fg-muted" data-testid="punch-card-since">{t("since", { date: formatDate(saved.started_at, locale) })}</p>
           )}

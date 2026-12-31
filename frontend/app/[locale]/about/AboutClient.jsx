@@ -35,6 +35,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -380,7 +381,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                 </span>
               </li>
             </ul>
-            <p>{t("values.licence")}</p>
+            <p>{uiNames(t("values.licence"))}</p>
             <p>{t("values.not_for_sale")}</p>
             <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
               {t("badges_link.label")}

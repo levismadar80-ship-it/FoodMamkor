@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The anchor the footer link points at. */
 export { WHAT_YOU_CAN_DO_ID };
@@ -39,7 +40,7 @@ export default function WhatYouCanDo() {
         <ul className="grid sm:grid-cols-2 sm:gap-x-14 font-body-md text-base text-text/90 leading-relaxed">
           {WHAT_YOU_CAN_DO_ITEMS.map((key) => (
             <li key={key} className="border-t border-border py-3.5">
-              {t(`items.${key}`)}
+              {uiNames(t(`items.${key}`))}
             </li>
           ))}
         </ul>

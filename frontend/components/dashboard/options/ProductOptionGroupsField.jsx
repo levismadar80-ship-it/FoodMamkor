@@ -28,6 +28,7 @@ import { MAX_GROUPS_PER_DISH, loadGroups, setDishGroups } from "@/lib/option-gro
 import { showToast } from "@/lib/toast";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {import("@/lib/option-groups").Group} Group */
 
@@ -82,7 +83,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
       <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
       {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
       {!library && !loadError && <SkeletonBlock watch className="block h-10 w-full" data-testid="product-option-groups-loading" />}
-      {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
+      {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{uiNames(t("dish_none"))}</p>}
       {library && library.length > 0 && (
         <>
           <p className="text-xs text-fg-muted">{t("dish_hint")}</p>

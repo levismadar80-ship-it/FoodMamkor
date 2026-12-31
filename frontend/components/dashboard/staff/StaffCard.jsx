@@ -34,6 +34,7 @@ import { loadSettings, loadWindows } from "@/lib/product-orders";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { changeStaffOrders, inviteStaff, listStaff, removeStaff } from "@/lib/staff";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The server's Hebrew reason, or our own fallback. */
 const reason = (/** @type {any} */ err, /** @type {string} */ fallback) =>
@@ -213,7 +214,7 @@ export default function StaffCard() {
           </div>
         ) : (
           <>
-            <p className="text-sm text-fg-muted">{t("intro", { max: state.max })}</p>
+            <p className="text-sm text-fg-muted">{uiNames(t("intro", { max: state.max }))}</p>
             {state.staff.length === 0 ? (
               <p data-testid="staff-empty" className="text-sm text-fg-muted">{t("empty")}</p>
             ) : (

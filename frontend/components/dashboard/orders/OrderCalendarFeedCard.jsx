@@ -30,6 +30,7 @@ import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ url: string }} props */
 function FreshLink({ url }) {
@@ -71,7 +72,7 @@ function FeedBody({ active, url, busy, make, remake, stop }) {
   }
   return (
     <div className="space-y-2" data-testid="orders-feed-active">
-      <p className="text-sm text-text">{t("active")}</p>
+      <p className="text-sm text-text">{uiNames(t("active"))}</p>
       <ActionRow>
         <Button variant="outlined" size="sm" onClick={remake} busy={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
         <Button variant="outlined" size="sm" onClick={stop} busy={busy} data-testid="orders-feed-stop">{t("stop")}</Button>

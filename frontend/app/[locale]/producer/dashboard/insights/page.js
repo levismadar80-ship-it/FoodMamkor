@@ -62,6 +62,7 @@ import { numberFormat } from "@/lib/intl-cache";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import { uiNames } from "@/components/ui/UiNames";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -507,7 +508,7 @@ function CoverageRequestsCard({ data }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-fg-muted mt-3">{t("scope")}</p>
+      <p className="text-xs text-fg-muted mt-3">{uiNames(t("scope"))}</p>
     </Card>
   );
 }

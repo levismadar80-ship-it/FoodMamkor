@@ -38,6 +38,7 @@ import { producerPath } from "@/lib/producer-path";
 import PageTitle from "@/components/ui/PageTitle";
 import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * MEH-4459: the page's text names the categories most common among the
@@ -345,7 +346,7 @@ export default async function DietLandingPage({ params }) {
           {faq.map((f, i) => (
             <div key={i}>
               <dt className="font-semibold text-fg">{f.question}</dt>
-              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{f.answer}</dd>
+              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{uiNames(f.answer)}</dd>
             </div>
           ))}
         </dl>

@@ -6,6 +6,7 @@ import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 const ICON_SIZE = 18;
 
@@ -133,7 +134,7 @@ export default function Toaster() {
               {icon}
             </span>
           )}
-          <span className="max-w-full flex-1 break-words">{t.message}</span>
+          <span className="max-w-full flex-1 break-words">{uiNames(t.message)}</span>
           {t.action?.onClick && (
             <Pressable
               onClick={() => {

@@ -36,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { CERT_CODES, KASHRUT_CODES, MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, SUPERVISOR_REQUEST_CODES, isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { isKashrutCurrent } from "@/lib/badges";
+import { uiNames } from "@/components/ui/UiNames";
 
 
 /**
@@ -67,7 +68,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
       <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("heading")}
       </Heading>
-      <p className="text-sm text-muted mb-4">{t("intro")}</p>
+      <p className="text-sm text-muted mb-4">{uiNames(t("intro"))}</p>
       {current ? (
         <KashrutBadgeStrip badges={state.badges} verified_at={state.verifiedAt} expires_at={state.expiresAt} />
       ) : (

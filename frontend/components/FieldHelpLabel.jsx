@@ -21,6 +21,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ htmlFor?: string, labelId?: string, helpId?: string, as?: "h3" | "h4", label: string, help: string, required?: boolean, testId?: string }} props
@@ -70,7 +71,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, he
         hidden={!open}
         className="mt-1 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
       >
-        {help}
+        {uiNames(help)}
       </p>
     </div>
   );

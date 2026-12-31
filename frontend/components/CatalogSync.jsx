@@ -41,6 +41,7 @@ import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
   ConnectSheetProducersMeCatalogConnectionsSheetPostResponse as RunOut,
 } from "@/lib/generated/api.zod";
+import { uiNames } from "@/components/ui/UiNames";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024; // catalog_sources.MAX_SOURCE_BYTES
 const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows", "unknown_price"]);
@@ -286,7 +287,7 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
               {c.last_ok_at ? t("last_ok", { when: when(c.last_ok_at) }) : t("never_ok")}
             </p>
             {c.is_primary ? (
-              <p className="text-xs text-fg-muted">{c.kind === "sheet" ? t("hint_sheet") : t("hint_csv")}</p>
+              <p className="text-xs text-fg-muted">{c.kind === "sheet" ? uiNames(t("hint_sheet")) : t("hint_csv")}</p>
             ) : (
               <InlineMessage tone="info" size="xs">{t("not_primary")}</InlineMessage>
             )}
@@ -352,8 +353,8 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
     <section data-testid="catalog-panel" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
       <p className="text-sm font-semibold text-text">{t("title")}</p>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <p className="text-sm text-fg-muted">{t("how")}</p>
-      <p className="text-sm text-fg-muted">{t("columns")}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("how"))}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("columns"))}</p>
       <Pressable type="button" onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
         {t("template")}

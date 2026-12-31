@@ -30,6 +30,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   JoinFeatures
@@ -277,7 +278,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
               className="min-w-0 border-t border-text/15 pt-4 pb-2"
             >
               <p className="font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
-              <p className="mt-1 text-sm leading-snug text-fg-muted">{t(`items.${feature.id}.tile_line`)}</p>
+              <p className="mt-1 text-sm leading-snug text-fg-muted">{uiNames(t(`items.${feature.id}.tile_line`))}</p>
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
                 <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">

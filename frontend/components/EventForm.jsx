@@ -65,6 +65,7 @@ import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import { uiNames } from "@/components/ui/UiNames";
 
 const DEFAULTS = {
   title: "",
@@ -566,7 +567,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
         {adminProducerId && consentAtPublish && (
           <p className="text-sm text-fg-muted" data-testid="event-consent-at-publish">
-            {tAdmin("consent_at_publish")}
+            {uiNames(tAdmin("consent_at_publish"))}
           </p>
         )}
         {adminProducerId && !consentAtPublish && (

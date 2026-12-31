@@ -22,6 +22,7 @@ import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -242,7 +243,7 @@ export default async function JoinPage({ params }) {
                   <StepNumeral>{step.numeral}</StepNumeral>
                   <Heading level={3} size={3}>{step.title}</Heading>
                 </div>
-                <p className="ps-12 text-text/85 leading-relaxed">{step.text}</p>
+                <p className="ps-12 text-text/85 leading-relaxed">{uiNames(step.text)}</p>
                 {/* Sapir 22/12: «what to prepare» is part of signing up, so it
                     sits in step 1 instead of a card of its own. */}
                 {step.numeral === "1" && (
@@ -250,7 +251,7 @@ export default async function JoinPage({ params }) {
                     <ul className="space-y-1 text-text/85 list-disc ps-5">
                       <li>{t("prepare.item_story")}</li>
                       <li>{t("prepare.item_photos")}</li>
-                      <li>{t("prepare.item_license")}</li>
+                      <li>{uiNames(t("prepare.item_license"))}</li>
                     </ul>
                   </MoreDetails>
                 )}
@@ -290,7 +291,7 @@ export default async function JoinPage({ params }) {
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
                 <p className="relative leading-relaxed text-text/85 whitespace-pre-line">
-                  {t(`faq.a_${key}`, pricingValues)}
+                  {uiNames(t(`faq.a_${key}`, pricingValues))}
                   {key === "cost" && (
                     <>
                       {" "}

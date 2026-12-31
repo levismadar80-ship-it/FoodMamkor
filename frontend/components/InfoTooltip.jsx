@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { useInsideScreen } from "@/lib/use-inside-screen";
 import { useDismiss } from "@/lib/use-dismiss";
+import { uiNames } from "@/components/ui/UiNames";
 
 const POSITION_CLASSES = {
   top: "bottom-full left-1/2 -translate-x-1/2 mb-2", // rtl-ok: horizontal center, direction-neutral
@@ -91,7 +92,7 @@ export default function InfoTooltip({
           role="tooltip"
           className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
         >
-          {content}
+          {uiNames(content)}
         </span>
       )}
     </span>

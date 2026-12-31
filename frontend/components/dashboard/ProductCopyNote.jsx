@@ -13,6 +13,7 @@
  */
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ product: Record<string, any> | null, nameId: string, sameUnit: boolean }} props */
 export default function ProductCopyNote({ product, nameId, sameUnit }) {
@@ -32,7 +33,7 @@ export default function ProductCopyNote({ product, nameId, sameUnit }) {
   if (!product) return null;
   return (
     <div className="text-sm text-text space-y-1" role="status" data-testid="duplicate-note">
-      <p>{t("copied_from", { name: product.name })}</p>
+      <p>{uiNames(t("copied_from", { name: product.name }))}</p>
       {(product.variants?.length > 0 || product.option_groups?.length > 0) && <p>{t(sameUnit ? "copied_options" : "copied_other_unit", { name: product.name })}</p>}
     </div>
   );

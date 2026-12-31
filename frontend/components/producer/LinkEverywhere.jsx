@@ -29,6 +29,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
 import CopyLabel from "@/components/ui/CopyLabel";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The places, in the order a business usually fills them. `website` copies
  *  the badge's HTML instead of a bare link (MEH-2854). */
@@ -81,7 +82,7 @@ function PlaceRow({ place, slug, done, onToggle }) {
           <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
         </Button>
       </div>
-      <p className="ps-7 text-sm text-fg-muted">{t(`${place}.how`)}</p>
+      <p className="ps-7 text-sm text-fg-muted">{uiNames(t(`${place}.how`))}</p>
       {isSite && (
         <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="ms-7 my-2" data-testid="link-website-badge" />
       )}

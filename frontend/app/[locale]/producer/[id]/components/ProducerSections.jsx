@@ -79,6 +79,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { uiNames } from "@/components/ui/UiNames";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
@@ -749,7 +750,7 @@ export default function ProducerSections({
 
           {sharedEstimates.map((key) => (
             <p key={key} className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="order-estimate-note">
-              {t(`${key}_note`)}
+              {uiNames(t(`${key}_note`))}
             </p>
           ))}
           {/* MEH-3585: said ONCE for the list, not on every product sheet,

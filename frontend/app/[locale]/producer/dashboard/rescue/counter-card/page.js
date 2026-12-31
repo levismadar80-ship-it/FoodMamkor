@@ -6,6 +6,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
+import { uiNames } from "@/components/ui/UiNames";
 
 const STEPS = ["ask", "check", "hand", "mark"];
 
@@ -30,7 +31,7 @@ function CounterStepRow({ stepKey, stepNumber, t }) {
       <div className="min-w-0 pt-[1mm]">
         <p className="text-xl print:text-2xl font-bold leading-snug text-balance">{t(`step.${stepKey}`)}</p>
         {stepKey === "mark" && (
-          <p className="text-base leading-snug text-fg-muted mt-[1.5mm]">{t("step.mark_no_show")}</p>
+          <p className="text-base leading-snug text-fg-muted mt-[1.5mm]">{uiNames(t("step.mark_no_show"))}</p>
         )}
         {stepKey === "ask" && (
           <div aria-hidden="true" data-testid="counter-code-boxes" className="flex gap-[2mm] mt-[3mm]">
@@ -77,7 +78,7 @@ export default async function CounterCardPage({ params }) {
       <div className="print:hidden px-4 py-3 border-b border-border bg-surface">
         {/* MEH-2733: a way back to the rescue screen; screen-only like the hint. */}
         <BackLink href="/producer/dashboard/rescue" label={t("back")} />
-        <p className="hidden md:block font-body-sm text-sm text-fg-muted mt-1">{t("print_hint")}</p>
+        <p className="hidden md:block font-body-sm text-sm text-fg-muted mt-1">{uiNames(t("print_hint"))}</p>
       </div>
 
       {/* A5 is 148×210mm. The card is sized in mm so what prints matches what

@@ -1,0 +1,50 @@
+/**
+ * Names of buttons, tabs and fields are bold on the screen, not quoted
+ * (Sapir 31/12/2026). WRITE_UI_NAMES=1 rebuilds the list from the messages.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import en from "../messages/en.json";
+import he from "../messages/he.json";
+import { uiNames } from "../components/ui/UiNames";
+import { bareName } from "../lib/ui-names";
+
+const FILE = path.resolve(__dirname, "../lib/ui-names.json");
+const LEGAL = new Set(["terms", "terms_business", "privacy"]);
+// On a screen somewhere, but quoted as a word or as what somebody says.
+const NOT_NAMES = new Set(["מהמקור", "צוות מהמקור", "כשר", "אתר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם.", "Shop", "Business", "description"]);
+
+const texts = (node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(texts));
+function build(messages) {
+  const labels = new Set(texts(messages).map(bareName));
+  const quoted = Object.entries(messages).filter(([ns]) => !LEGAL.has(ns)).flatMap(([, node]) => texts(node))
+    .flatMap((text) => [...text.matchAll(/"([^"]+)"|“([^”]+)”/g)].map((m) => bareName(m[1] ?? m[2])));
+  return quoted.filter((name) => name && labels.has(name) && !NOT_NAMES.has(name));
+}
+const html = (node) => render(<p>{node}</p>).container.innerHTML;
+
+describe("names of buttons, tabs and fields", () => {
+  it("the list is what the messages quote and also show as a label", () => {
+    const expected = `${JSON.stringify([...new Set([...build(he), ...build(en)])].sort(), null, 1)}\n`;
+    if (process.env.WRITE_UI_NAMES) fs.writeFileSync(FILE, expected);
+    expect(fs.readFileSync(FILE, "utf8"), "run: WRITE_UI_NAMES=1 npx vitest run __tests__/UiNames.test.jsx").toBe(expected);
+  });
+
+  it("a name is bold and loses its marks, also after a prefix letter", () => {
+    expect(html(uiNames('לוחצים על "שמירה" ב"הגדרות".'))).toBe('<p>לוחצים על <strong class="font-semibold">שמירה</strong> ב<strong class="font-semibold">הגדרות</strong>.</p>');
+  });
+
+  it("a quotation or a product keeps its marks", () => {
+    expect(html(uiNames('המוצר "לחם כוסמין" אזל'))).toBe('<p>המוצר "לחם כוסמין" אזל</p>');
+  });
+
+  it("text without a name, an element and nothing come back as they were", () => {
+    const element = <b>x</b>;
+    expect(uiNames("בלי שמות")).toBe("בלי שמות");
+    expect(uiNames(element)).toBe(element);
+    expect(uiNames(null)).toBeNull();
+    expect(html(uiNames(['ב"הגדרות" ', <a key="a" href="/x">כאן</a>]))).toBe('<p>ב<strong class="font-semibold">הגדרות</strong> <a href="/x">כאן</a></p>');
+  });
+});

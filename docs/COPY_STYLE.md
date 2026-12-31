@@ -298,6 +298,15 @@ acronyms and units (`סה״כ`, `ק״ג`). Kept as they are: the terms and priva
 pages (their wording has a version) and the message texts Meta approved.
 `python3 scripts/codemods/plain_quotes.py` fixes a branch in one run.
 
+**A name of a button, tab or field is bold on the page, without marks** (Sapir
+31/12/2026, as Google and Microsoft write). In `he.json` and `en.json` it keeps
+the plain `"`, because the same text also goes to emails, the chat and
+`aria-label`, where nothing can be bold. The page shows it through
+`uiNames(t("key"))` from `components/ui/UiNames.jsx`. Quotations and names of
+products, groups and events keep their marks. So do headings and buttons,
+which are already bold. A new name in quotes: rebuild the list with
+`WRITE_UI_NAMES=1 npx vitest run __tests__/UiNames.test.jsx`.
+
 The same family, for review (no guard): «לא X אלא Y» used for effect, three
 adjectives in a row, a slogan as the closing line («פחות X, יותר Y»), and one
 sentence chopped into dramatic fragments. The full list is in the
