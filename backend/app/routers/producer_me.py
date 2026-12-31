@@ -13,7 +13,7 @@ from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
-from app.routers.product_describe import _business_key as _ai_business_key  # MEH-3497
+from app.services.ai_helper_limits import _business_key as _ai_business_key  # MEH-3497
 from app.services.availability_validation import (
     confirmation_still_holds,
 )
@@ -391,7 +391,7 @@ def my_alert_reach(
     so the owner knows each is a message to the people who asked for updates
     from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
-    from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.alert_sends import alert_reach, alert_reach_now
     from app.services.producer_posts import alert_hold_until, held_alert
 
     if user.producer_id is None:

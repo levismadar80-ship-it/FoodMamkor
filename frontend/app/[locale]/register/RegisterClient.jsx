@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/auth-context";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PasswordInput from "@/components/PasswordInput";
 import Input from "@/components/ui/Input";

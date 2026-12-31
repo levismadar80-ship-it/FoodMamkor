@@ -71,7 +71,7 @@ from app.services.item_interest import record_item_click  # MEH-4623
 from app.limits import PRODUCERS_PAGE_MAX
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
-from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
+from app.services.public_api_base import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.holiday_order_by import MAX_IDS as HOLIDAY_ORDER_BY_MAX_IDS
 from app.services.holiday_order_by import holiday_order_by  # MEH-4870

@@ -51,7 +51,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 describe("MEH-2256 — /login password touched-empty is an accessible error state", () => {
   it("blurring the empty password field renders the required alert and aria-invalid", () => {

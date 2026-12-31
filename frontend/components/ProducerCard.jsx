@@ -25,8 +25,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
-import { getOpeningSoonDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { resolveHeaderStatus } from "@/lib/header-status";
+import { getOpeningSoonDate } from "@/lib/producer-format"; // + MEH-4571
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";

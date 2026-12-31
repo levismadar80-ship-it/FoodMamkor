@@ -199,10 +199,10 @@ def test_approved_edit_client_never_retries_under_the_lock(monkeypatch):
 
 
 def _review_text(monkeypatch):
-    from app.routers import reviews
+    from app.services import review_public_writes
 
-    monkeypatch.setattr(reviews, "_ai_client", None)
-    assert reviews._moderate_text("לחם מצוין", "review") == "APPROVED"
+    monkeypatch.setattr(review_public_writes, "_ai_client", None)
+    assert review_public_writes._moderate_text("לחם מצוין", "review") == "APPROVED"
 
 
 def _recipe(monkeypatch):

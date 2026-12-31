@@ -78,12 +78,12 @@ def build() -> dict[str, object]:
         social_posts,
     )
     from app.routers import (
-        alerts,
         google_rating,
-        menu_import,
         producer_name_check,
         product_order_business,
     )
+    from app.services import alert_sends
+    from app.services import menu_upload
     from app.schemas import (
         catalog,
         cities_match,
@@ -323,7 +323,7 @@ def build() -> dict[str, object]:
         "review_link_days": auth.REVIEW_INVITE_TTL_DAYS,
         "claim_link_days": auth.PRODUCER_CLAIM_TTL_DAYS,
         "draft_preview_link_days": draft_preview.DRAFT_PREVIEW_TTL_DAYS,
-        "new_rescue_alert_every_days": alerts._TYPE_CAP_WINDOWS["new_rescue"].days,
+        "new_rescue_alert_every_days": alert_sends._TYPE_CAP_WINDOWS["new_rescue"].days,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         # MEH-4572: a business's add-on groups.
@@ -417,7 +417,7 @@ def build() -> dict[str, object]:
         "max_event_repeat_weeks": limits.MAX_EVENT_REPEAT_WEEKS,
         "group_buy_price_tiers_max": group_buys_requests.PRICE_TIERS_MAX,
         "page_text_min": page_fill.TEXT_MIN,
-        "menu_files_per_read": menu_import.MAX_FILES,
+        "menu_files_per_read": menu_upload.MAX_FILES,
         "menu_rows_max": menu_reader.MAX_ROWS,
         "register_name_check_min": producer_name_check.MIN_NAME_LEN,
         "max_producer_resubmissions": constants.MAX_PRODUCER_RESUBMISSIONS,

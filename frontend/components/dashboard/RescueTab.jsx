@@ -37,7 +37,7 @@ import { agorotFromInput } from "@/lib/product-orders";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";

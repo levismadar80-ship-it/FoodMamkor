@@ -15,8 +15,8 @@ from fastapi import BackgroundTasks
 from app.models import AlertLog, FavoriteAlert
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder, ProductOrderEvent
-from app.routers import alerts as alerts_router
-from app.routers.alerts import alert_reach, fire_alerts
+from app.services import alert_sends
+from app.services.alert_sends import alert_reach, fire_alerts
 from app.schemas.schemas import AlertContent
 from app.services import producer_posts as posts_svc
 from app.services import rescue_digest
@@ -48,7 +48,7 @@ def sent(monkeypatch):
         lambda *a, **k: calls.append("push") or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts._send_whatsapp_alert",
+        "app.services.alert_sends._send_whatsapp_alert",
         lambda *a, **k: calls.append("wa") or True,
     )
     return calls
@@ -275,7 +275,7 @@ def test_an_update_told_at_once_is_stamped_after_the_send(db, shop, sent, monkey
     def crash(*a, **k):
         raise RuntimeError("server stopped")
 
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", crash)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", crash)
     cut_short = _post(db, producer)
     with pytest.raises(RuntimeError):
         _publish_alert(db, producer, cut_short)
@@ -412,7 +412,7 @@ def test_only_a_browser_that_is_gone_is_forgotten(db, shop, monkeypatch, outcome
 def test_a_whatsapp_meta_did_not_take_is_not_recorded(db, shop, monkeypatch):
     producer, _ = shop
     _follower(db, producer, push=False, whatsapp=True)
-    monkeypatch.setattr("app.routers.alerts.send_template", lambda *a, **k: False)
+    monkeypatch.setattr("app.services.alert_sends.send_template", lambda *a, **k: False)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
 
@@ -436,7 +436,7 @@ def test_a_person_with_both_channels_gets_one_message(
     db, shop, sent, monkeypatch, whatsapp, channel
 ):
     producer, _ = shop
-    monkeypatch.setattr("app.routers.alerts._send_whatsapp_alert", whatsapp)
+    monkeypatch.setattr("app.services.alert_sends._send_whatsapp_alert", whatsapp)
     _follower(db, producer, whatsapp=True)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
@@ -470,7 +470,7 @@ def test_a_failed_write_does_not_silence_the_people_after_it(
     producer, _ = shop
     for _ in range(3):
         _follower(db, producer)
-    record, tries = alerts_router._record_alert_send, []
+    record, tries = alert_sends._record_alert_send, []
 
     def first_fails(*args):
         tries.append(args)
@@ -479,7 +479,7 @@ def test_a_failed_write_does_not_silence_the_people_after_it(
             db.commit()
         record(*args)
 
-    monkeypatch.setattr(alerts_router, "_record_alert_send", first_fails)
+    monkeypatch.setattr(alert_sends, "_record_alert_send", first_fails)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
 

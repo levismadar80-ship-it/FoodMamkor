@@ -27,11 +27,10 @@ from app.services import admin_digest, day_cap  # MEH-4900
 from app.services.whatsapp_templates import flatten_wa_param
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
-from app.services.email_link_token import one_click_headers, read_link, sign_link
+from app.services.email_link_token import one_click_headers
 from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
-from app.services.newsletter_consents import end_subscription
-from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
+from app.services.newsletter_sync import sync_subscribe
 from app.services.offer_supply import opportunities_tab_shown
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
@@ -62,40 +61,15 @@ from app.schemas.schemas import (
     StatsOut,
 )
 from app.services.signup_race import canonical_email
+from app.services.unsubscribe_links import create_unsubscribe_token, end_by_token
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["marketing"])
 
 
-# ============================================================
-# NEWSLETTER UNSUBSCRIBE TOKEN (MEH-1330)
-# ============================================================
-# Stateless signed token so the unsubscribe link needs no DB column and never
-# puts a raw (forgeable) email in a GET URL. Reuses the existing joserfc/JWT
-# util + SECRET_KEY (same key derivation as app/auth.py:_jwt_key) — no new
-# dependency. Scope-namespaced so an access/refresh token can't unsubscribe,
-# and vice-versa. No `exp`: unsubscribe links must keep working months later
-# (compliance) — the token only ever authorizes removing its own address.
-_UNSUBSCRIBE_SCOPE = "newsletter_unsubscribe"
-
-
 def _unsubscribe_key() -> OctKey:
     return OctKey.import_key(settings.secret_key.encode())
-
-
-def create_unsubscribe_token(email: str) -> str:
-    return sign_link(_UNSUBSCRIBE_SCOPE, email)
-
-
-def decode_unsubscribe_token(token: str) -> str | None:
-    """Return the subscriber email for a valid unsubscribe token, else None.
-
-    Never raises — mirrors app/auth.py:decode_refresh_token. Any failure
-    (bad signature, wrong/absent scope, malformed) resolves to None so the
-    endpoint returns a calm error state instead of a 500.
-    """
-    return read_link(_UNSUBSCRIBE_SCOPE, token) or None
 
 
 # ============================================================
@@ -401,20 +375,6 @@ def _send_newsletter_welcome(email: str) -> None:
         headers=one_click_headers(ONE_CLICK_PATH, token),
         kind="newsletter_welcome",
     )
-
-
-def end_by_token(db: Session, token: str, background_tasks: BackgroundTasks) -> bool:
-    """Take the address the token names off the list, here and at Resend.
-    False = a bad token. Used by the page's POST below and by the mail
-    client's own button (routers/newsletter_one_click.py)."""
-    email = decode_unsubscribe_token(token)
-    if not email:
-        return False
-    address = canonical_email(email)
-    end_subscription(db, address)
-    db.commit()
-    background_tasks.add_task(sync_unsubscribe, address)
-    return True
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)

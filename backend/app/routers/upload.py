@@ -540,7 +540,7 @@ async def upload_review_photo(
        accepts only URLs from there (review_photos.sync_photos), so this route
        is the only door.
     """
-    from app.routers.reviews import _get_ai_client
+    from app.services.review_public_writes import _get_ai_client
     from app.services import review_photos
 
     contents = await read_validated_image(file)

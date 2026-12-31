@@ -16,7 +16,7 @@ import MapKey from "./MapKey";
 import { VisitRoutePill } from "./VisitRoute";
 import { useRouteStops } from "@/lib/visit-route";
 import { SkeletonBlock } from "@/components/Skeleton";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";

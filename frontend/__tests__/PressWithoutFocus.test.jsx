@@ -14,7 +14,7 @@ import AccountSheet from "@/components/AccountSheet";
 import Lightbox from "@/components/Lightbox";
 import Pressable from "@/components/ui/Pressable";
 import { copyText } from "@/lib/clipboard";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useFocusReturn } from "@/lib/use-focus-return";
 
 vi.mock("@/i18n/navigation", () => ({

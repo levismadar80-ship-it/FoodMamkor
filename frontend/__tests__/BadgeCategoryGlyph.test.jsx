@@ -13,7 +13,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { badgeIcon } from "@/lib/chip-icons";
-import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
+import { CATEGORY_GLYPHS } from "@/components/icons/CategoryIcons";
 import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
 
 // outerHTML: the glyph's paths AND its svg attributes (viewBox, fill, stroke),

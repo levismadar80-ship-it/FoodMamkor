@@ -46,14 +46,12 @@ from app.models import Producer
 from app.models.admin_ops import OutreachLead
 from app.models.share_links import ShareLink
 from app.rate_limit import limiter
-from app.routers.admin_outreach import (
+from app.routers.admin_outreach import create_lead, mint_prefill_token, update_lead
+from app.services.outreach_leads import (
     PREFILL_TTL_DAYS,
     VALID_STATUSES,
-    create_lead,
     existing_lead,
     lead_values,
-    mint_prefill_token,
-    update_lead,
 )
 from app.routers.producer_draft_preview import _has_owner
 from app.schemas.producer import ProducerAdminCreate, ProducerAdminUpdate

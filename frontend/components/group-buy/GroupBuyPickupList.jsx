@@ -26,7 +26,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import OpenCaret from "@/components/ui/OpenCaret";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 

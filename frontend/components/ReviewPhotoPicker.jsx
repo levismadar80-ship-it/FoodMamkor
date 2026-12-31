@@ -28,7 +28,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 
 import serverConstants from "@/lib/server-constants.json";
 

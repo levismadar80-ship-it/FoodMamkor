@@ -305,7 +305,7 @@ def test_stopped_reminders_skip_the_draft_nudge(db, sent):
 
 
 def test_new_review_mail_respects_customer_activity(db, monkeypatch):
-    from app.routers import reviews
+    from app.services import review_public_writes
 
     queued: list = []
 
@@ -318,13 +318,13 @@ def test_new_review_mail_respects_customer_activity(db, monkeypatch):
     owner.producer_id = producer.id
     db.commit()
 
-    reviews._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
+    review_public_writes._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
     assert len(queued) == 1
     assert queued[0]["producer_id"] == producer.id
 
     producer.email_opt_outs = [prefs.CUSTOMER_ACTIVITY]
     db.commit()
-    reviews._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
+    review_public_writes._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
     assert len(queued) == 1
 
 

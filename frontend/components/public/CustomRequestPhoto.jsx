@@ -21,7 +21,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import useImageUpload from "@/lib/image-upload";
 import ImageWithFallback from "@/components/ImageWithFallback";

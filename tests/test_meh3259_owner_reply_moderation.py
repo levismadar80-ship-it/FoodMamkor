@@ -15,7 +15,7 @@ import pytest
 
 from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 
 REPLY = "תודה רבה על הביקורת, שמחנו לארח אותך!"
 
@@ -41,7 +41,7 @@ def _calls(monkeypatch, value):
         seen.append(text)
         return value
 
-    monkeypatch.setattr(reviews_mod, "_moderate_reply_text", fake)
+    monkeypatch.setattr(review_public_writes, "_moderate_reply_text", fake)
     return seen
 
 
@@ -56,7 +56,7 @@ def test_rejected_reply_is_422_and_nothing_is_written(client, db, monkeypatch):
     _calls(monkeypatch, "REJECTED")
     r = _reply(client, owner, review)
     assert r.status_code == 422, r.text
-    assert r.json()["detail"] == (
+    assert r.json()["detail"]["message"] == (
         "תוכן התגובה אינו עומד בהנחיות הקהילה שלנו. אפשר לנסח מחדש ולשלוח שוב."
     )
     db.refresh(review)
@@ -174,7 +174,7 @@ def test_clear_reply_unknown_review_is_404(client, db):
 
 
 def test_reply_prompt_names_the_reply_not_a_review():
-    who, task, rules = reviews_mod._MODERATION_SUBJECTS["review_reply"]
+    who, task, rules = review_public_writes._MODERATION_SUBJECTS["review_reply"]
     assert "בעלת בית עסק" in task
     assert "ללקוחה" in rules
     # The business's own contact details are not "advertising" in a reply;
@@ -191,7 +191,7 @@ def test_a_reply_cleared_and_written_again_mails_the_reviewer_once(
     _calls(monkeypatch, "APPROVED")
     sent = []
     monkeypatch.setattr(
-        reviews_mod, "notify_reviewer_reply", lambda *a, **k: sent.append(a)
+        review_public_writes, "notify_reviewer_reply", lambda *a, **k: sent.append(a)
     )
     for text in (REPLY, "", REPLY + " שוב"):
         assert _reply(client, owner, review, text).status_code == 200

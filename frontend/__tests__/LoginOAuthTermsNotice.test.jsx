@@ -71,7 +71,7 @@ vi.mock("@/components/AppleAuthButton", () => ({
     <button data-testid="apple-btn" data-terms={String(termsAccepted)} />
   ),
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 const notice = () => screen.queryByTestId("login-oauth-terms");
 

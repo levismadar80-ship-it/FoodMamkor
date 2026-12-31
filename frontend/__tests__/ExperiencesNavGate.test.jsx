@@ -54,7 +54,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => <span />,
   ArrowRight: () => <span />,
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span /> }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
 vi.mock("@/lib/constants", () => ({ brandNameFor: () => "מהמקור" }));
 

@@ -6,7 +6,7 @@ alerts kept firing for a business she had taken out of her favorites.
 """
 from conftest import auth_header, make_producer, make_user
 from app.models import Favorite, FavoriteAlert
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 
 
@@ -17,7 +17,7 @@ def test_unfavorite_deletes_alert_row_and_no_alert_fires(client, db, monkeypatch
         lambda sub, **kw: push_calls.append(sub) or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+        "app.services.alert_sends.send_template", lambda to, tmpl, test_cause=False: True
     )
     user = make_user(db, email="fan@example.com")
     producer = make_producer(db, name="Farm Unfav")

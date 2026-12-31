@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k), useLocale: () => "he" }));
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

@@ -21,7 +21,6 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 """
 
 import asyncio
-import logging
 from typing import Any, Literal
 
 from fastapi import (
@@ -44,7 +43,6 @@ from app.limits import MAX_PRODUCT_GROUPS, enforce_cap
 from app.models import Producer, Product, User
 from app.models.catalog import ProductVariant
 from app.rate_limit import limiter
-from app.routers.upload import _sniff_image_type
 from app.schemas.menu_import import (
     MenuProductIn,
     MenuPublishIn,
@@ -56,7 +54,6 @@ from app.services import approved_edit_moderation as approved_edit
 from app.services.image_ownership import assert_own_new_images
 from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
-from app.services.pdf_pages import count_pages
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.owner_products import (
     not_owner_removed,
@@ -65,85 +62,21 @@ from app.services.owner_products import (
 from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 from app.services.product_tags import sync_owner_tags
 from app.services.producer_queries import get_producer_or_404
+from app.services.menu_upload import _TOO_BIG, logger, read_uploads
 
 router = APIRouter(
     prefix="/producers/me/menu-import",
     tags=["producer-management"],
     form_limits=FORM_LIMITS,
 )
-logger = logging.getLogger(__name__)
 
-MAX_FILES = 5
-# The real ceiling is in front of us: Vercel refuses a body over ~4.5 MB
-# (MEH-3399) and BodySizeLimitMiddleware one over 6 MB (body_limit.py). The
-# browser shrinks photos to fit; these only refuse what got past it.
-MAX_FILE_BYTES = 4 * 1024 * 1024
-MAX_TOTAL_BYTES = 6 * 1024 * 1024
 # The decorator limits key on the IP; a business gets its own daily budget
 # too, so a new IP is not a new budget for the paid call (review, 18/11).
 READS_PER_BUSINESS = parse_limit("30/day")
 _READ_SCOPE = "menu-read"
-MAX_PDF_PAGES = 10
-_MEDIA = {
-    "jpeg": "image/jpeg",
-    "png": "image/png",
-    "webp": "image/webp",
-    "gif": "image/gif",
-}
 
-# Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
-_BAD_FILE = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF"
-_TOO_BIG = "הקבצים גדולים מדי. אפשר עד 5 קבצים, עד 4MB כל אחד."
-_TOO_MANY_PAGES = f"אפשר להעלות PDF של עד {MAX_PDF_PAGES} עמודים"
 _UNAVAILABLE = "לא הצלחנו לקרוא את התפריט כרגע"
 _DAILY = "הגעתם למספר הקריאות היומי של תפריטים. אפשר לנסות שוב מחר."
-
-
-def _media_type(data: bytes) -> str:
-    """Magic bytes, never the browser's Content-Type (security.md)."""
-    if data.startswith(b"%PDF-"):
-        pages = count_pages(data)
-        if pages is not None and pages > MAX_PDF_PAGES:
-            raise HTTPException(status_code=413, detail=_TOO_MANY_PAGES)
-        if pages is not None:
-            return "application/pdf"
-        # Falls through: no image starts like this, so it is refused below.
-        logger.info("menu file: a PDF whose pages cannot be counted")
-    kind = _sniff_image_type(data[:16])
-    if kind not in _MEDIA:  # HEIC included: the model cannot read it
-        raise HTTPException(status_code=415, detail=_BAD_FILE)
-    return _MEDIA[kind]
-
-
-async def read_upload(
-    upload: UploadFile, room: int = MAX_FILE_BYTES
-) -> tuple[str, bytes]:
-    """One uploaded file's (media type, bytes): 413 past MAX_FILE_BYTES or
-    past `room` (what the request may still carry), 415/413 by its magic
-    bytes. Also the form-fill photo's check (routers/form_fill.py)."""
-    cap = min(MAX_FILE_BYTES, room)
-    # Read one byte past the cap so an oversized file is refused without
-    # holding all of it.
-    data = await upload.read(cap + 1)
-    if len(data) > cap:
-        raise HTTPException(status_code=413, detail=_TOO_BIG)
-    return _media_type(data), data
-
-
-async def read_uploads(
-    files: list[UploadFile], too_big: str | dict[str, Any]
-) -> list[tuple[str, bytes]]:
-    """Every file, sniffed and within the caps; 413 with `too_big` when there
-    are none or too many. Shared with routers/signup_import.py (MEH-297)."""
-    if not files or len(files) > MAX_FILES:
-        raise HTTPException(status_code=413, detail=too_big)
-    payload: list[tuple[str, bytes]] = []
-    total = 0
-    for upload in files:
-        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
-        total += len(data)
-        payload.append((media, data))
-    return payload
 
 
 @router.post("/read", response_model=MenuReadOut)

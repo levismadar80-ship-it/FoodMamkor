@@ -150,7 +150,7 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
       fellBack.length
         ? `Backend categories with no glyph of their own (they render the ` +
           `fallback): ${fellBack.join(", ")} — add a row to CATEGORY_GLYPHS in ` +
-          `frontend/components/CategoryIcons.jsx.`
+          `frontend/components/icons/CategoryIcons.jsx.`
         : undefined,
     ).toEqual([]);
   });

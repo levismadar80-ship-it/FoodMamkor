@@ -75,8 +75,8 @@ LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
 PUNCH_CHECK = "app.services.product_order_punch.save_card"
 RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
 EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
-REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
-REPLY_CHECK = "app.routers.reviews._reply_ai_status"
+REVIEW_CHECK = "app.services.review_public_writes._moderate_review_body"
+REPLY_CHECK = "app.services.review_public_writes._reply_ai_status"
 MENU_READER = "app.services.menu_reader.read_menu"
 
 

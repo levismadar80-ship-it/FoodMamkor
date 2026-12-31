@@ -31,7 +31,7 @@
 import { forwardRef } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { DiscoveryActionPill } from "@/components/DiscoveryActionPill";
+import { DiscoveryActionPill } from "@/components/ui/DiscoveryActionPill";
 /**
  * @type {import("react").ForwardRefExoticComponent<{
  *   label: import("react").ReactNode,

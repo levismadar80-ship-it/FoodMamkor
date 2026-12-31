@@ -92,3 +92,6 @@ part	ui/OfferRow	look	2	unchecked
 part	ui/SlowLoadingWatch	look	2	unchecked					
 part	ui/BusinessRating	look	2	unchecked					
 part	ui/OpenCaret	look	2	unchecked					
+part	ui/ButtonSpinner	look	2	unchecked					
+part	ui/DiscoveryActionPill	look	2	unchecked					
+part	ui/use-ask-first	look	2	unchecked					

@@ -34,12 +34,10 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user_optional, require_producer
 from app.database import get_db
-from app.api_errors import api_error_detail
-from app.models.catalog import ProducerLocation, ProductVariant
+from app.models.catalog import ProductVariant
 from app.models.models import Producer, Product, User
 from app.models.product_orders import (
     ProducerOrderSettings,
-    ProducerOrderWindow,
 )
 from app.rate_limit import limiter
 from app.services.product_order_guards import (
@@ -66,8 +64,7 @@ from app.services import product_options  # MEH-4572
 from app.services import product_variants  # MEH-4467: is_priced
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
-from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
-from app.services.edit_conflict import merge_with_newer  # MEH-3625
+from app.services.delivery_zones import zone_names  # MEH-4157
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.owner_products import own_pairs
 from app.services.product_weekdays import season_is_over
@@ -83,6 +80,7 @@ from app.services.producer_queries import get_producer_or_404
 from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import SellerDetails, seller_details  # MEH-4467
 from app.utils.clock import israel_today, utc_now
+from app.services.order_offer_week import replace_week
 
 me_router = APIRouter(tags=["product-orders"])
 public_router = APIRouter(tags=["product-orders"])
@@ -142,82 +140,6 @@ def put_my_order_windows(
     replace_week(db, producer_id, body)
     db.commit()
     return _week(db, producer_id)
-
-
-def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
-    """Swap the business's whole week for `body`, without committing. Shared
-    with the admin's on-behalf route (MEH-4022), so both write it one way."""
-    # Two saves at once would each delete and then insert, leaving both weeks
-    # (up to 56 rows, past the cap). The row lock makes the second one wait.
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
-    )
-    if body.seen:  # MEH-3625: under the lock, against the week being replaced
-        stored = OrderWindowsOut(windows=windows(db, producer_id))
-        body = merge_with_newer(
-            body,
-            {"windows": stored.model_dump(mode="json")["windows"]},
-            unordered=("windows",),
-        )
-        if "windows" not in body.model_fields_set:
-            return  # untouched here, changed in another window: that one stays
-    body = check_places(db, producer, body)
-    db.query(ProducerOrderWindow).filter(
-        ProducerOrderWindow.producer_id == producer_id
-    ).delete(synchronize_session=False)
-    for window in body.windows:
-        db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
-    follow_order_hours(db, producer)  # Refs MEH-4467: the page's days per zone
-
-
-def check_places(
-    db: Session, producer: Producer, body: OrderWindowsIn
-) -> OrderWindowsIn:
-    """MEH-4157: a window names only this business's own pickup points and
-    delivery zones (IDOR: a point id of another business is refused, with the
-    same words as an unknown id, so nothing tells whether it exists).
-
-    MEH-4187: a window at her own location that is no longer a pickup point
-    (turned into a branch) is dropped, not refused, so a save she did not
-    cause cannot block her week."""
-    wanted_points = {w.location_id for w in body.windows if w.location_id}
-    if wanted_points:
-        kinds = {
-            row.id: row.kind
-            for row in db.query(ProducerLocation.id, ProducerLocation.kind).filter(
-                ProducerLocation.producer_id == producer.id,
-                ProducerLocation.id.in_(wanted_points),
-            )
-        }
-        if wanted_points - set(kinds):
-            raise HTTPException(
-                status_code=422,
-                detail=api_error_detail(
-                    "order_window_unknown_point",
-                    "הנקודה הזאת לא נמצאת בנקודות האיסוף שלכם. בחרו נקודה אחרת.",
-                ),
-            )
-        stale = {
-            pid
-            for pid, kind in kinds.items()
-            if kind not in order_places.ORDER_POINT_KINDS
-        }
-        if stale:
-            body = body.model_copy(
-                update={
-                    "windows": [w for w in body.windows if w.location_id not in stale]
-                }
-            )
-    wanted_zones = {w.zone_name for w in body.windows if w.zone_name}
-    if wanted_zones - zone_names(producer):
-        raise HTTPException(
-            status_code=422,
-            detail=api_error_detail(
-                "order_window_unknown_zone",
-                "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר.",
-            ),
-        )
-    return body
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:

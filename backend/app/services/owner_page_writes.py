@@ -118,7 +118,8 @@ def create_owner_product(
     # alert_type (see _ALERT_COL in routers/alerts.py). No Linear ticket was
     # ever assigned — the original marker was a literal, unresolvable MEH-XXX.
     producer_name = producer.name if producer else "בית העסק"
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     background_tasks.add_task(
         fire_alerts,

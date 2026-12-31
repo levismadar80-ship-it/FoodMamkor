@@ -15,7 +15,7 @@ import api from "@/lib/api";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
 
 /**

@@ -39,7 +39,7 @@ import SignupCountField from "@/components/dashboard/SignupCountField";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
 import { buttonLook } from "@/components/ui/button-look";
 import Notice from "@/components/ui/Notice";

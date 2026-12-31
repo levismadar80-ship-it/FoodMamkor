@@ -11,6 +11,7 @@ from conftest import auth_header, make_producer, make_user
 
 from app.models.models import ProducerLocation, RescueOrder
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.utils.clock import israel_today, utc_now
 from test_rescue_pilot import _seed_offer, rescue_on, shop  # noqa: F401
 
@@ -60,7 +61,8 @@ class TestWindow:
         loc = shop["location"]
         base = israel_today()
         _past_offer(db, loc, 0)
-        monkeypatch.setattr(rescue_module, "israel_today", lambda: base + timedelta(days=1))
+        for module in (rescue_module, rescue_offer_writes):
+            monkeypatch.setattr(module, "israel_today", lambda: base + timedelta(days=1))
         rows = _get(client, shop["owner"]).json()
         assert [r["date"] for r in rows] == [base.isoformat()]
 

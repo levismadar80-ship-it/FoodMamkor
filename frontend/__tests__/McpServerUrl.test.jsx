@@ -15,7 +15,8 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import ServerUrl, { urlParts } from "@/components/mcp/ServerUrl";
+import ServerUrl from "@/components/mcp/ServerUrl";
+import { urlParts } from "@/lib/url-parts";
 import { COPIED_MS } from "@/lib/use-copied";
 import { buildMcpMd } from "@/lib/agent-twins";
 

@@ -28,7 +28,11 @@ from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
 from app.models.models import RescueOrder
-from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
+from app.services.rescue_offer_writes import (
+    _offer_for_update,
+    cancel_offer_for,
+    create_offer_for,
+)
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open

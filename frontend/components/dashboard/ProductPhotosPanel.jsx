@@ -27,7 +27,7 @@ import { withSeen } from "@/lib/use-seen";
 import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";
-import { seasonOver } from "@/components/dashboard/ProductSeasonField";
+import { seasonOver } from "@/lib/product-season";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
