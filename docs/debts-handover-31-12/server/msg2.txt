@@ -1,0 +1,13 @@
+refactor(services): shared functions move out of the route files
+
+Services and other routes imported 41 helpers from route files. A script
+moves them to app/services with their text unchanged and points every
+importer and every test patch at the new file. The old name is gone from the
+route file, so a patch that was missed fails instead of doing nothing.
+
+Refs MEH-4467
+
+Builder-Model: opus-5.6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+

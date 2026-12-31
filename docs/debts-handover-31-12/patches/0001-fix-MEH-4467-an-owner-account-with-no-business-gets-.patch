@@ -1,0 +1,491 @@
+From d3d81e7eb8bb6eceef499e1d2847c39ca13e20a1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 00:09:20 +0000
+Subject: [PATCH 1/4] fix(MEH-4467): an owner account with no business gets
+ 404, not a server error
+
+require_producer checks the role only, and the database allows the role with
+an empty producer_id. No code path creates such an account today, so this is
+a hardening: before it POST /producers/me/locations answered 500. One helper,
+own_producer_id, replaces the unchecked reads; the test walks every owner
+route. The type leftovers inside these same files are in this commit too.
+
+Builder-Model: opus-5.6
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+---
+ backend/app/routers/catalog_connections.py    |  14 ++-
+ backend/app/routers/menu_import.py            |   4 +-
+ backend/app/routers/producer_me.py            |  10 +-
+ backend/app/routers/producer_me_locations.py  |   4 +-
+ backend/app/routers/product_sale.py           |   3 +-
+ backend/app/routers/rescue.py                 |   4 +-
+ backend/app/services/owner_locations.py       |  23 ++--
+ backend/app/services/owner_page_writes.py     |  12 +-
+ backend/app/services/producer_owner_update.py |   4 +-
+ backend/app/services/producer_queries.py      |  11 ++
+ tests/test_owner_without_business.py          | 110 ++++++++++++++++++
+ 11 files changed, 169 insertions(+), 30 deletions(-)
+ create mode 100644 tests/test_owner_without_business.py
+
+diff --git a/backend/app/routers/catalog_connections.py b/backend/app/routers/catalog_connections.py
+index cfb8c1a26..f0909ace2 100644
+--- a/backend/app/routers/catalog_connections.py
++++ b/backend/app/routers/catalog_connections.py
+@@ -31,6 +31,7 @@ from app.schemas.catalog_sync import (
+     SheetConnectionCreate,
+ )
+ from app.services.business_owner import lock_as_owner
++from app.services.producer_queries import own_producer_id
+ from app.services.catalog_ingest import (
+     IngestRefused,
+     SourceItem,
+@@ -184,11 +185,12 @@ def _connect(
+     `source` is (kind, source_url, source_key)."""
+     lock_as_owner(db, user, business_not_found().detail)  # the read above took a while
+     kind, source_url, source_key = source
+-    live = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
++    producer_id = own_producer_id(user)
++    live = _live_connections(db, producer_id)
+     conn = (
+         db.query(CatalogConnection)
+         .filter(
+-            CatalogConnection.producer_id == user.producer_id,
++            CatalogConnection.producer_id == producer_id,
+             CatalogConnection.kind == kind,
+             CatalogConnection.source_key == source_key,
+         )
+@@ -198,7 +200,7 @@ def _connect(
+         enforce_cap(len(live), "catalog_connections")
+     if conn is None:
+         conn = CatalogConnection(
+-            producer_id=user.producer_id, kind=kind, source_key=source_key
++            producer_id=producer_id, kind=kind, source_key=source_key
+         )
+         db.add(conn)
+     conn.source_url = source_url
+@@ -259,7 +261,9 @@ def _require_items(parsed: ParsedSource) -> None:
+ def list_catalog_connections(
+     user: User = Depends(require_producer), db: Session = Depends(get_db)
+ ) -> list[CatalogConnection]:
+-    return _live_connections(db, user.producer_id)  # type: ignore[arg-type]
++    if user.producer_id is None:
++        return []
++    return _live_connections(db, user.producer_id)
+ 
+ 
+ @router.post("/catalog-connections/sheet", response_model=CatalogRunOut)
+@@ -372,7 +376,7 @@ def revoke_catalog_connection(
+     db.flush()
+     if was_primary:
+         # The oldest live source takes over, so products keep syncing.
+-        rest = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
++        rest = _live_connections(db, conn.producer_id)
+         if rest:
+             rest[0].is_primary = True
+     db.commit()
+diff --git a/backend/app/routers/menu_import.py b/backend/app/routers/menu_import.py
+index 8a162bc3a..ba95a44a7 100644
+--- a/backend/app/routers/menu_import.py
++++ b/backend/app/routers/menu_import.py
+@@ -63,7 +63,7 @@ from app.services.owner_products import (
+ )
+ from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
+ from app.services.product_tags import sync_owner_tags
+-from app.services.producer_queries import get_producer_or_404
++from app.services.producer_queries import get_producer_or_404, own_producer_id
+ 
+ router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
+ logger = logging.getLogger(__name__)
+@@ -276,7 +276,7 @@ def _apply_updates(
+     the producer row lock; the caller commits."""
+     done: list[Product] = []
+     for item in items:
+-        product = own_product_or_404(db, user.producer_id, item.update_id)  # type: ignore[arg-type]
++        product = own_product_or_404(db, own_producer_id(user), item.update_id)
+         if product.variants or item.variants:
+             raise HTTPException(
+                 status_code=409, detail=_SIZED.format(name=product.name)
+diff --git a/backend/app/routers/producer_me.py b/backend/app/routers/producer_me.py
+index e7bda2dd0..9e4f90213 100644
+--- a/backend/app/routers/producer_me.py
++++ b/backend/app/routers/producer_me.py
+@@ -6,7 +6,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
+ from sqlalchemy import func
+ from sqlalchemy.orm import Session, selectinload
+ 
+-from app.services.producer_queries import get_producer_or_404, business_not_found
++from app.services.producer_queries import (
++    business_not_found,
++    get_producer_or_404,
++    own_producer_id,
++)
+ from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
+ from app.auth import require_producer
+ from app.config import settings
+@@ -394,7 +398,7 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
+     user: User = Depends(require_producer),
+     db: Session = Depends(get_db),
+ ) -> ProductOut | Product:
+-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
++    product = own_product_or_404(db, own_producer_id(user), product_id)  # MEH-3569
+     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
+     return update_owner_product(db, user, product, data, background_tasks)
+ 
+@@ -407,6 +411,6 @@ def delete_my_product(
+     user: User = Depends(require_producer),
+     db: Session = Depends(get_db),
+ ) -> None:
+-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
++    product = own_product_or_404(db, own_producer_id(user), product_id)  # MEH-3569
+     # Moved to services/owner_page_writes.py, shared with the owner MCP tool.
+     delete_owner_product(db, product)
+diff --git a/backend/app/routers/producer_me_locations.py b/backend/app/routers/producer_me_locations.py
+index 4799c8adb..adc940ce5 100644
+--- a/backend/app/routers/producer_me_locations.py
++++ b/backend/app/routers/producer_me_locations.py
+@@ -67,7 +67,9 @@ def list_my_locations(
+     user: User = Depends(require_producer),
+     db: Session = Depends(get_db),
+ ) -> list[ProducerLocationOwnerOut] | list[ProducerLocation]:
+-    return locations_of(db, user.producer_id)  # type: ignore[arg-type]
++    if user.producer_id is None:
++        return []
++    return locations_of(db, user.producer_id)
+ 
+ 
+ @router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
+diff --git a/backend/app/routers/product_sale.py b/backend/app/routers/product_sale.py
+index 2eea8e269..3144cdf4f 100644
+--- a/backend/app/routers/product_sale.py
++++ b/backend/app/routers/product_sale.py
+@@ -30,13 +30,14 @@ from app.schemas.catalog import OwnerProductOut
+ from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
+ from app.services import product_multi_buy, product_sale
+ from app.services.owner_products import own_product_or_404
++from app.services.producer_queries import own_producer_id
+ 
+ router = APIRouter(prefix="/producers/me", tags=["producer-management"])
+ 
+ 
+ def _locked_own_product(db: Session, user: User, product_id: UUID) -> Any:
+     """Her product, locked, so two saves cannot both open a sale."""
+-    product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]
++    product = own_product_or_404(db, own_producer_id(user), product_id)
+     db.refresh(product, with_for_update=True)
+     return product
+ 
+diff --git a/backend/app/routers/rescue.py b/backend/app/routers/rescue.py
+index 573980d73..49b4da9c2 100644
+--- a/backend/app/routers/rescue.py
++++ b/backend/app/routers/rescue.py
+@@ -874,9 +874,11 @@ def skip_my_range(
+     starts the day after tomorrow at the earliest, so no bag already up is in
+     it and no reservation is cancelled; tomorrow is skipped from the strip.
+     An account with no business has no points, so it gets an empty list."""
++    if current_user.producer_id is None:
++        return []
+     return skip_range_everywhere(
+         db,
+-        current_user.producer_id,  # type: ignore[arg-type]
++        current_user.producer_id,
+         body,
+         _routine_call(),
+     )
+diff --git a/backend/app/services/owner_locations.py b/backend/app/services/owner_locations.py
+index bf0fc7b53..fbf015a13 100644
+--- a/backend/app/services/owner_locations.py
++++ b/backend/app/services/owner_locations.py
+@@ -38,7 +38,7 @@ from app.services.producer_me_errors import (
+ )
+ from app.services.producer_owner_update import _fire_sensitive_edit
+ from app.services.order_scope import forget_point
+-from app.services.producer_queries import clear_other_primaries
++from app.services.producer_queries import clear_other_primaries, own_producer_id
+ 
+ 
+ def _get_owned_location(
+@@ -615,11 +615,12 @@ def create_owner_location(
+     # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
+     # becomes primary re-derives Producer.city, which is an identity change the
+     # admin hears about when the business is already approved.
+-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
++    producer_id = own_producer_id(user)
++    signal_before = _snapshot_location_signal(db, producer_id)
+     if not text_checked:
+         check_location_text(db, user, None, data.model_dump(), background_tasks)
+-    loc = add_location(db, user.producer_id, data, background_tasks)  # type: ignore[arg-type]
+-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
++    loc = add_location(db, producer_id, data, background_tasks)
++    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
+     return loc
+ 
+ 
+@@ -636,8 +637,9 @@ def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_chec
+     hours through the same checks (refs MEH-2109, 13/12/2026)."""
+     # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
+     # and a city edit on the row that is already primary move Producer.city.
+-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
++    producer_id = own_producer_id(user)
++    signal_before = _snapshot_location_signal(db, producer_id)
++    loc = _get_owned_location(db, producer_id, location_id)
+     edit_location(
+         db,
+         loc,
+@@ -647,7 +649,7 @@ def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_chec
+         if text_checked
+         else lambda patch: check_location_text(db, user, loc, patch, background_tasks),
+     )
+-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
++    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
+     return loc
+ 
+ 
+@@ -660,7 +662,8 @@ def delete_owner_location(
+     # the business approved with no primary location — no pin on the map, and
+     # nothing to submit. Snapshot here so the post-commit check can see the
+     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
+-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
++    producer_id = own_producer_id(user)
++    signal_before = _snapshot_location_signal(db, producer_id)
++    loc = _get_owned_location(db, producer_id, location_id)
+     remove_location(db, loc)
+-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
++    _maybe_fire_location_signal(background_tasks, db, producer_id, signal_before)
+diff --git a/backend/app/services/owner_page_writes.py b/backend/app/services/owner_page_writes.py
+index 6dbd387f0..bd1d7135c 100644
+--- a/backend/app/services/owner_page_writes.py
++++ b/backend/app/services/owner_page_writes.py
+@@ -69,6 +69,7 @@ from app.services.packaging_stamp import (
+ )
+ from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
+ from app.services.producer_owner_update import _test_cause
++from app.services.producer_queries import own_producer_id
+ from app.services.product_tags import sync_owner_tags, tag_columns
+ from app.services.registration_emails import send_pickup_updated
+ from app.utils.clock import utc_now
+@@ -78,9 +79,10 @@ def create_owner_product(
+     db: Session, user: User, data: ProductCreate, background_tasks: BackgroundTasks
+ ) -> Product:
+     """POST /producers/me/products, end to end (commits)."""
++    producer_id = own_producer_id(user)
+     # MEH-3022: per-business cap (app/limits.py).
+     enforce_cap(
+-        product_count(db, user.producer_id),
++        product_count(db, producer_id),
+         "products",
+     )
+     assert_own_new_images(user, data.image_url)  # MEH-3247
+@@ -93,7 +95,7 @@ def create_owner_product(
+         data.model_dump(),
+         bool(producer and _test_cause(producer, user)),
+     )
+-    product = Product(producer_id=user.producer_id, **data.model_dump())
++    product = Product(producer_id=producer_id, **data.model_dump())
+     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
+     sync_owner_tags(product, user.id)  # MEH-4237
+     db.add(product)
+@@ -112,12 +114,12 @@ def create_owner_product(
+     background_tasks.add_task(
+         fire_alerts,
+         db,
+-        user.producer_id,  # type: ignore[arg-type]
++        producer_id,
+         "new_product",
+         AlertContent(
+             title=f"מוצר חדש מ{producer_name}",
+             body=product.name,
+-            url=f"/producer/{user.producer_id}",
++            url=f"/producer/{producer_id}",
+         ),
+     )
+     return product
+@@ -308,7 +310,7 @@ def delete_owner_product(db: Session, product: Product) -> bool:
+         from app.cloudinary_utils import destroy_image
+ 
+         destroy_image(
+-            old_image_url,  # type: ignore[arg-type, unused-ignore]
++            old_image_url,
+             context="producer_me.delete_my_product image",
+             db=db,  # MEH-3247
+         )
+diff --git a/backend/app/services/producer_owner_update.py b/backend/app/services/producer_owner_update.py
+index 0faca64ea..499453c41 100644
+--- a/backend/app/services/producer_owner_update.py
++++ b/backend/app/services/producer_owner_update.py
+@@ -23,7 +23,7 @@ from typing import Any
+ from fastapi import BackgroundTasks
+ from sqlalchemy.orm import Session
+ 
+-from app.services.producer_queries import get_producer_or_404
++from app.services.producer_queries import get_producer_or_404, own_producer_id
+ from app.models import Producer, ProducerOffer, User
+ from app.schemas import delivery_time  # MEH-3511
+ from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
+@@ -305,7 +305,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
+     # write it is compared against are one atomic unit against another PUT on
+     # this producer. Deliberately above the load — see the helper's docstring
+     # for why after-the-load is not a weaker fix but a non-fix.
+-    _lock_producer_updates(db, user.producer_id)  # type: ignore[arg-type]
++    _lock_producer_updates(db, own_producer_id(user))
+ 
+     producer = get_producer_or_404(db, user.producer_id)
+     data = merge_business_edit(db, producer, data, ProducerOwnerOut)  # MEH-3625
+diff --git a/backend/app/services/producer_queries.py b/backend/app/services/producer_queries.py
+index 58f502e00..59f3a6ead 100644
+--- a/backend/app/services/producer_queries.py
++++ b/backend/app/services/producer_queries.py
+@@ -8,6 +8,7 @@ or background job that needs to hydrate or count Producer rows.
+ 
+ from typing import Any, cast
+ from datetime import date, datetime, timedelta
++from uuid import UUID
+ 
+ import structlog
+ from fastapi import HTTPException
+@@ -35,6 +36,7 @@ from app.models import (
+     Product,
+     RescueOffer,
+     RescueOrder,
++    User,
+ )
+ from app.data.cities import town_key
+ from app.schemas.schemas import DeliveryAreaCreate
+@@ -552,6 +554,15 @@ def business_not_found() -> HTTPException:
+     )
+ 
+ 
++def own_producer_id(user: User) -> UUID:
++    """The id of the account's own business, or the 404 above. An account
++    keeps its role when its business is deleted, so `require_producer` alone
++    does not promise there is one (MEH-4467)."""
++    if user.producer_id is None:
++        raise business_not_found()
++    return user.producer_id
++
++
+ def get_producer_or_404(
+     db: Session, producer_id: Any, *, lock: bool = False
+ ) -> Producer:
+diff --git a/tests/test_owner_without_business.py b/tests/test_owner_without_business.py
+new file mode 100644
+index 000000000..a429f680b
+--- /dev/null
++++ b/tests/test_owner_without_business.py
+@@ -0,0 +1,110 @@
++"""An account with role "producer" and no business (MEH-4467).
++
++No path creates one today (tests/test_admin_role_orphan_source.py), but the
++database allows it: `users.producer_id` is nullable and ON DELETE SET NULL,
++and `require_producer` reads the role alone. Every owner route has to answer
++such an account itself, with an empty list or a refusal, never with a 500 (a
++product or a place used to be written with no business id).
++
++The sweep asks every owner route, so a new one is covered when it is added.
++"""
++
++import importlib.util
++import sys
++import uuid
++from pathlib import Path
++
++import pytest
++import resend
++from fastapi.testclient import TestClient
++
++from app.main import app
++from app.models import ProducerLocation, Product
++from app.models.catalog_sync import CatalogConnection
++from tests.conftest import auth_header, make_producer, make_user
++
++ROOT = Path(__file__).resolve().parent.parent
++# REUSES: tests/test_meh4242_content_checks.py — load the route collector.
++_SPEC = importlib.util.spec_from_file_location(
++    "action_map", ROOT / "scripts" / "release" / "action_map.py"
++)
++am = importlib.util.module_from_spec(_SPEC)
++sys.modules.setdefault("action_map", am)
++_SPEC.loader.exec_module(am)
++
++PRODUCT = {"name": "לחם מחמצת", "price_min": 20, "price_unit": "unit"}
++# The writes that need a full body to get past validation.
++BODIES = {
++    ("POST", "/producers/me/products"): PRODUCT,
++    ("PUT", "/producers/me/products/{product_id}"): PRODUCT,
++    ("PUT", "/producers/me/products/{product_id}/sale"): {
++        "price_agorot": 1500,
++        "ends_at": "2030-01-01T00:00:00Z",
++    },
++    ("POST", "/producers/me/locations"): {
++        "kind": "pickup",
++        "label": "דוכן בשוק",
++        "city": "חיפה",
++    },
++    ("PUT", "/producers/me/locations/{location_id}"): {"label": "דוכן בשוק"},
++}
++
++
++def _dep_names(dependant):
++    for sub in dependant.dependencies:
++        yield getattr(sub.call, "__name__", "")
++        yield from _dep_names(sub)
++
++
++def _owner_routes():
++    return sorted(
++        {
++            (method, path)
++            for methods, path, _endpoint, dependant in am._iter_api_routes(app)
++            if "require_producer" in set(_dep_names(dependant))
++            for method in methods
++        }
++    )
++
++
++@pytest.fixture
++def account(db):
++    user = make_user(db, role="producer")
++    producer = make_producer(db)
++    user.producer_id = producer.id
++    db.commit()
++    db.delete(producer)
++    db.commit()
++    db.refresh(user)
++    assert (user.role, user.producer_id) == ("producer", None)
++    return user
++
++
++def test_no_owner_route_fails_for_an_account_with_no_business(db, account, monkeypatch):
++    monkeypatch.setattr(resend.Emails, "send", staticmethod(lambda *_a: {}))
++    client = TestClient(app, raise_server_exceptions=False)
++    headers = auth_header(account)
++    routes = _owner_routes()
++    assert set(BODIES) <= set(routes)
++    broken = []
++    for method, path in routes:
++        url = path
++        while "{" in url:
++            start, end = url.index("{"), url.index("}")
++            url = url[:start] + str(uuid.uuid4()) + url[end + 1 :]
++        body = BODIES.get((method, path), {})
++        sent = {} if method in ("GET", "DELETE") else {"json": body}
++        answer = client.request(method, url, headers=headers, **sent)
++        if answer.status_code == 500 or (
++            (method, path) in BODIES and answer.status_code not in (403, 404)
++        ):
++            broken.append((method, path, answer.status_code, answer.text[:200]))
++    assert broken == []
++    for model in (Product, ProducerLocation, CatalogConnection):
++        assert db.query(model).count() == 0
++
++
++def test_the_account_sees_empty_lists(client, account):
++    for path in ("/producers/me/locations", "/producers/me/catalog-connections"):
++        answer = client.get(path, headers=auth_header(account))
++        assert (answer.status_code, answer.json()) == (200, [])
+-- 
+2.43.0
+

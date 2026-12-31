@@ -1,0 +1,1626 @@
+From 9e97f10f5d10d68224eea25df9b82bf517d1f824 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 00:09:20 +0000
+Subject: [PATCH 2/4] refactor(MEH-4467): the last type ignores in the server,
+ by cause
+
+100 to 7. What is left has its reason on the line: dependencies FastAPI
+injects over a None default, and three untyped library surfaces.
+
+Builder-Model: opus-5.6
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+---
+ backend/app/cloudinary_utils.py               |  6 ++--
+ backend/app/middleware.py                     |  8 +++--
+ backend/app/models/models.py                  | 10 +++++-
+ backend/app/routers/admin_checklist.py        | 12 +++----
+ backend/app/routers/admin_extra.py            |  3 +-
+ backend/app/routers/admin_kashrut.py          |  9 +++---
+ backend/app/routers/admin_social_posts.py     |  2 +-
+ backend/app/routers/producer_claim.py         |  7 +++--
+ backend/app/routers/producer_staff.py         |  6 ++--
+ backend/app/routers/product_order_notes.py    |  4 +--
+ backend/app/routers/reports.py                |  3 +-
+ backend/app/routers/reviews.py                |  4 +--
+ backend/app/routers/users_me.py               |  4 +--
+ backend/app/routers/whatsapp_webhook.py       |  4 +--
+ backend/app/services/admin_producer_reads.py  |  2 +-
+ backend/app/services/billing_notice.py        | 10 +++---
+ backend/app/services/billing_track.py         |  3 +-
+ backend/app/services/booking_cancellations.py | 16 +++++++---
+ backend/app/services/cart_reminder.py         |  8 +++--
+ backend/app/services/catalog_sources.py       |  5 +--
+ backend/app/services/chat_business_context.py | 10 +++---
+ backend/app/services/email_log.py             | 11 ++++++-
+ backend/app/services/event_signups.py         |  7 +++--
+ backend/app/services/event_writes.py          |  4 +--
+ backend/app/services/experience_writes.py     |  4 +--
+ backend/app/services/form_fill_windows.py     | 10 +++---
+ .../app/services/freshness_month_numbers.py   | 15 ++++++---
+ backend/app/services/job_heartbeat.py         | 25 ++++++++++-----
+ backend/app/services/kashrut_cert_proxy.py    |  4 +--
+ .../app/services/listing_delivery_filters.py  |  6 ++--
+ backend/app/services/mcp_customer_orders.py   |  7 +++--
+ backend/app/services/mcp_owner_events.py      |  6 ++--
+ backend/app/services/mcp_owner_group_buys.py  |  4 +--
+ backend/app/services/mcp_owner_hours.py       |  4 +--
+ backend/app/services/mcp_owner_order_add.py   |  3 +-
+ backend/app/services/mcp_owner_orders.py      |  4 +--
+ backend/app/services/mcp_owner_recipes.py     |  4 +--
+ backend/app/services/mcp_owner_rescue.py      |  4 +--
+ backend/app/services/mcp_owner_reviews.py     |  4 +--
+ backend/app/services/mcp_owner_workshops.py   |  6 ++--
+ .../app/services/order_destination_outbox.py  |  6 ++--
+ backend/app/services/owner_products.py        |  6 ++--
+ backend/app/services/page_payoffs.py          |  3 +-
+ backend/app/services/pending_nudge.py         |  7 ++---
+ backend/app/services/prep_other_tools.py      |  4 +--
+ backend/app/services/prepay_refunds.py        | 13 +++++---
+ backend/app/services/producer_approval.py     |  5 +--
+ backend/app/services/producer_listing.py      |  3 +-
+ .../app/services/producer_recipe_writes.py    |  6 ++--
+ .../app/services/product_order_buyer_scope.py | 12 +++----
+ backend/app/services/product_order_create.py  | 31 ++++++++++++++-----
+ backend/app/services/product_order_custom.py  |  6 ++--
+ backend/app/services/product_order_edit.py    | 17 +++++++---
+ backend/app/services/product_order_outbox.py  |  7 ++++-
+ backend/app/services/product_order_repeat.py  |  4 +--
+ backend/app/services/rescue_reads.py          |  4 +--
+ backend/app/services/review_writes.py         |  9 +++---
+ backend/app/services/share_links.py           |  3 +-
+ backend/app/services/submission_gate.py       |  6 ++--
+ 59 files changed, 257 insertions(+), 163 deletions(-)
+
+diff --git a/backend/app/cloudinary_utils.py b/backend/app/cloudinary_utils.py
+index cf1b38958..813298ecd 100644
+--- a/backend/app/cloudinary_utils.py
++++ b/backend/app/cloudinary_utils.py
+@@ -31,7 +31,7 @@ must NOT touch live story-cards.
+ 
+ import logging
+ import re
+-from typing import TYPE_CHECKING, Any
++from typing import TYPE_CHECKING, Any, TypeGuard
+ from urllib.parse import urlsplit
+ 
+ from app.config import settings
+@@ -135,7 +135,7 @@ def _is_transformation_segment(segment: str) -> bool:
+     return bool(_TRANSFORMATION_PARAM_RE.match(segment))
+ 
+ 
+-def _looks_like_cloudinary_upload(url: object) -> bool:
++def _looks_like_cloudinary_upload(url: object) -> TypeGuard[str]:
+     """Cheap pre-check: shape-match before parsing. Catches None, non-str,
+     placeholder URLs, non-Cloudinary hosts, and Cloudinary URLs that
+     aren't `/image/upload/` style (e.g. `/image/fetch/`)."""
+@@ -217,7 +217,7 @@ def extract_public_id(url: str | None, bypass_reserved: bool = False) -> str | N
+         return person
+     if not _looks_like_cloudinary_upload(url):
+         return None
+-    public_id = _parse_public_id_from_upload_url(url)  # type: ignore[arg-type]
++    public_id = _parse_public_id_from_upload_url(url)
+     if not public_id:
+         return None
+     if not bypass_reserved and any(
+diff --git a/backend/app/middleware.py b/backend/app/middleware.py
+index 02830a516..e2acc45fa 100644
+--- a/backend/app/middleware.py
++++ b/backend/app/middleware.py
+@@ -1,5 +1,6 @@
+ from collections.abc import Awaitable, Callable
+ import time as _time
++from types import ModuleType
+ 
+ import structlog
+ from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
+@@ -29,10 +30,13 @@ from app.utils.pii import redact_url_tokens  # MEH-2974
+ # MEH-483: Sentry SDK is not yet wired in backend (frontend-only today,
+ # tracked in MEH-376/379). Shim no-ops cleanly until the follow-up
+ # ticket adds `sentry_sdk.init(...)`.
++_sentry_sdk: ModuleType | None = None
+ try:  # pragma: no cover — exercised once sentry_sdk lands
+-    import sentry_sdk as _sentry_sdk
++    import sentry_sdk
++
++    _sentry_sdk = sentry_sdk
+ except ImportError:  # pragma: no cover
+-    _sentry_sdk = None  # type: ignore[assignment]
++    pass
+ 
+ log = structlog.get_logger("mehamakor.middleware")
+ 
+diff --git a/backend/app/models/models.py b/backend/app/models/models.py
+index f577ad532..9da3e743a 100644
+--- a/backend/app/models/models.py
++++ b/backend/app/models/models.py
+@@ -11,7 +11,7 @@ Does NOT:  Hold the rest. Catalog, engagement, home products, events,
+ """
+ 
+ import uuid
+-from typing import Any
++from typing import TYPE_CHECKING, Any
+ 
+ from sqlalchemy import (
+     Boolean,
+@@ -74,6 +74,14 @@ class City(UpdatedAt, Base):
+ class Producer(ProducerNotificationColumns, Base):
+     __tablename__ = "producers"
+ 
++    if TYPE_CHECKING:
++        # Not columns: set on a loaded row for the owner's and the admin's
++        # answer (services/submission_gate.py, admin_producer_reads.py).
++        upcoming_events_count: int
++        owner_email_verified: bool
++        owner_experiences_count: int
++        hidden_products: list[Any]
++
+     id: Mapped[UuidPk]
+     name: Mapped[str] = mapped_column(String(200), nullable=False)
+     contact_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+diff --git a/backend/app/routers/admin_checklist.py b/backend/app/routers/admin_checklist.py
+index 425ca924b..734b5509c 100644
+--- a/backend/app/routers/admin_checklist.py
++++ b/backend/app/routers/admin_checklist.py
+@@ -176,18 +176,18 @@ def save_checklist_items(
+             )
+             db.add(item)
+         else:
+-            item = existing.get(payload.id)  # type: ignore[assignment]
+-            if item is None:
++            stored = existing.get(payload.id)
++            if stored is None:
+                 raise HTTPException(
+                     status_code=404,
+                     detail=api_error_detail(
+                         "admin_checklist_item_not_found", "סעיף לא נמצא"
+                     ),
+                 )
+-            item.position = position
+-            item.label = payload.label
+-            item.hint = payload.hint
+-            item.active = payload.active
++            stored.position = position
++            stored.label = payload.label
++            stored.hint = payload.hint
++            stored.active = payload.active
+         position += _POSITION_STEP
+ 
+     db.commit()
+diff --git a/backend/app/routers/admin_extra.py b/backend/app/routers/admin_extra.py
+index 5562ac1af..7e456401e 100644
+--- a/backend/app/routers/admin_extra.py
++++ b/backend/app/routers/admin_extra.py
+@@ -114,8 +114,9 @@ def list_users(
+     users = q.order_by(User.created_at.desc()).limit(500).all()
+ 
+     fav_counts: dict[Any, int] = dict(
+-        db.query(Favorite.user_id, func.count(Favorite.producer_id))  # type: ignore[arg-type]  # Row is a tuple at runtime
++        db.query(Favorite.user_id, func.count(Favorite.producer_id))
+         .group_by(Favorite.user_id)
++        .tuples()
+         .all()
+     )
+     # MEH-3226: one grouped query, the same count the reserve gate reads.
+diff --git a/backend/app/routers/admin_kashrut.py b/backend/app/routers/admin_kashrut.py
+index fb7856cc5..499b908d4 100644
+--- a/backend/app/routers/admin_kashrut.py
++++ b/backend/app/routers/admin_kashrut.py
+@@ -226,7 +226,8 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
+ 
+     # MEH-2602: the owner learns her badge is live (and until when).
+     owner = owner_account(db, producer.id)
+-    if owner and owner.email:
++    expires_at = producer.kashrut_expires_at
++    if owner and owner.email and expires_at:
+         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+         background_tasks.add_task(
+             notify_kashrut_approved,
+@@ -234,9 +235,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
+             producer.name,
+             # The stored expiry (may be an earlier live badge's — MEH-2518),
+             # read back as the Israeli calendar day the public page shows.
+-            as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
+-            .astimezone(ISRAEL_TZ)
+-            .strftime("%d.%m.%Y"),
++            as_utc(expires_at).astimezone(ISRAEL_TZ).strftime("%d.%m.%Y"),
+             path,
+             test_cause=bool(producer.is_test),  # MEH-2952
+         )
+@@ -510,7 +509,7 @@ def kashrut_expiry_reminders(
+ 
+         try:
+             ok = send_template(
+-                _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
++                _normalize_il_phone(producer.phone or ""),
+                 KashrutExpiryReminderV2(
+                     owner_name=producer.contact_name or producer.name,
+                     expires_at=cast(datetime, producer.kashrut_expires_at).strftime(
+diff --git a/backend/app/routers/admin_social_posts.py b/backend/app/routers/admin_social_posts.py
+index caf310d8a..6846187fa 100644
+--- a/backend/app/routers/admin_social_posts.py
++++ b/backend/app/routers/admin_social_posts.py
+@@ -131,7 +131,7 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
+         row.post_url = body.post_url
+         row.error = None
+     elif body.status == "failed":
+-        row.error = body.error.strip()  # type: ignore[union-attr]
++        row.error = (body.error or "").strip()
+     try:
+         db.commit()
+     except IntegrityError:
+diff --git a/backend/app/routers/producer_claim.py b/backend/app/routers/producer_claim.py
+index 06dc560b3..b8542f8b8 100644
+--- a/backend/app/routers/producer_claim.py
++++ b/backend/app/routers/producer_claim.py
+@@ -561,15 +561,16 @@ def claim_producer(
+     # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
+     # identity-mapped `user` with its stale attributes, and the lock fixes
+     # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
+-    user = (
+-        db.query(User)  # type: ignore[assignment]
++    locked = (
++        db.query(User)
+         .filter(User.id == user.id)
+         .with_for_update()
+         .populate_existing()
+         .first()
+     )
+-    if user is None:  # deleted between authentication and the lock
++    if locked is None:  # deleted between authentication and the lock
+         raise HTTPException(status_code=401, detail="משתמש לא נמצא")
++    user = locked
+ 
+     # Who may claim. Same two refusals, same wording family, as the register
+     # upgrade path (routers/auth.py register_producer).
+diff --git a/backend/app/routers/producer_staff.py b/backend/app/routers/producer_staff.py
+index 375187b3e..83b178d32 100644
+--- a/backend/app/routers/producer_staff.py
++++ b/backend/app/routers/producer_staff.py
+@@ -20,7 +20,7 @@ History:  MEH-3526 (creation); MEH-4137 (invite preview, the 403 names the
+ 
+ import secrets
+ from datetime import datetime, timedelta, timezone
+-from typing import Any
++from typing import Any, cast
+ from uuid import UUID
+ 
+ import structlog
+@@ -32,7 +32,7 @@ from fastapi import (
+     Request,
+     Response,
+ )
+-from sqlalchemy import update
++from sqlalchemy import CursorResult, update
+ from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+@@ -380,7 +380,7 @@ def accept_staff_invite(
+         .values(status="active", user_id=locked.id, token_hash=None, accepted_at=now)
+     )
+     try:
+-        won = db.execute(claim).rowcount  # type: ignore[attr-defined]
++        won = cast("CursorResult[Any]", db.execute(claim)).rowcount
+         if won != 1:
+             db.rollback()
+             raise HTTPException(status_code=404, detail=_LINK_INVALID)
+diff --git a/backend/app/routers/product_order_notes.py b/backend/app/routers/product_order_notes.py
+index 0561c5095..ab143e77f 100644
+--- a/backend/app/routers/product_order_notes.py
++++ b/backend/app/routers/product_order_notes.py
+@@ -137,8 +137,8 @@ def _overwrite_customer_note(
+         .with_for_update()
+         .first()
+     )
+-    if row is not None:
+-        row.note = body.note  # type: ignore[assignment]
++    if row is not None and body.note is not None:
++        row.note = body.note
+         db.commit()
+ 
+ 
+diff --git a/backend/app/routers/reports.py b/backend/app/routers/reports.py
+index 1579b004e..83b4e2298 100644
+--- a/backend/app/routers/reports.py
++++ b/backend/app/routers/reports.py
+@@ -209,7 +209,8 @@ def _item_owner(kind: str, item: Any) -> Producer | None:
+     if kind == "experience":  # keyed on the host User (models/events.py:97)
+         host = item.host
+         return host.producer if host is not None else None
+-    return item.producer  # type: ignore[no-any-return]
++    owner: Producer | None = item.producer
++    return owner
+ 
+ 
+ def item_path(kind: str, item_id: Any, producer: Producer | None) -> str | None:
+diff --git a/backend/app/routers/reviews.py b/backend/app/routers/reviews.py
+index d15388146..0a2f2d0a6 100644
+--- a/backend/app/routers/reviews.py
++++ b/backend/app/routers/reviews.py
+@@ -327,10 +327,10 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
+         # destroy_removed_images keeps an asset another row still uses.
+         destroy_removed_images(removed, [], context="reviews.sync_photos", db=db)
+     review = (
+-        db.query(ProducerReview)  # type: ignore[assignment]
++        db.query(ProducerReview)
+         .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
+         .filter(ProducerReview.id == review.id)
+-        .first()
++        .one()
+     )
+     return _serialize(review, user, _ordered_here(db, producer_id, [review]))
+ 
+diff --git a/backend/app/routers/users_me.py b/backend/app/routers/users_me.py
+index 59c858558..05b1c498f 100644
+--- a/backend/app/routers/users_me.py
++++ b/backend/app/routers/users_me.py
+@@ -418,7 +418,7 @@ def send_user_phone_otp(
+ 
+     fixed = _otp_test_code_for(user.phone) if user.phone else None
+     decision = user_phone_verify.prepare_send(db, user, fixed_code=fixed)
+-    if decision.outcome == "no_phone":
++    if decision.outcome == "no_phone" or not user.phone:
+         raise HTTPException(status_code=400, detail=_NO_PHONE)
+     if decision.outcome == "already_verified":
+         return {"detail": "הטלפון כבר מאומת"}
+@@ -428,7 +428,7 @@ def send_user_phone_otp(
+         raise HTTPException(status_code=503, detail=OTP_NOT_SENT)
+     if fixed is None:
+         _send_whatsapp_otp(
+-            user.phone,  # type: ignore[arg-type]
++            user.phone,
+             decision.code or "",
+             test_cause=bool(user.is_test),
+         )
+diff --git a/backend/app/routers/whatsapp_webhook.py b/backend/app/routers/whatsapp_webhook.py
+index 98ce4cbd5..e63031f3c 100644
+--- a/backend/app/routers/whatsapp_webhook.py
++++ b/backend/app/routers/whatsapp_webhook.py
+@@ -641,7 +641,7 @@ def _reconcile_status(
+                 OutboundMessage.meta_message_id == wamid,
+                 OutboundMessage.status == "accepted",
+             )
+-            .update(update_payload, synchronize_session=False)  # type: ignore[arg-type]
++            .update(update_payload, synchronize_session=False)
+         )
+         db.commit()
+     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+@@ -660,7 +660,7 @@ def _reconcile_status(
+     _log_zero_rowcount(db, wamid, status_obj, counters)
+ 
+ 
+-def _build_status_update(status_obj: dict[str, Any]) -> dict[str, Any] | None:
++def _build_status_update(status_obj: dict[str, Any]) -> dict[Any, Any] | None:
+     """Map a Meta status receipt to the column changes for the UPDATE.
+ 
+     Returns `None` when no update should be applied (`sent`, unknown
+diff --git a/backend/app/services/admin_producer_reads.py b/backend/app/services/admin_producer_reads.py
+index f5a7eefd9..47739ad2f 100644
+--- a/backend/app/services/admin_producer_reads.py
++++ b/backend/app/services/admin_producer_reads.py
+@@ -278,7 +278,7 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
+     # MEH-3926: the relationship leaves out what the admin hid; the edit page
+     # still lists those, to show them again, and those whose season is over
+     # (MEH-4881). Drafts stay the import's.
+-    producer.hidden_products = (  # type: ignore[attr-defined]
++    producer.hidden_products = (
+         db.query(Product)
+         .filter(
+             Product.producer_id == producer.id,
+diff --git a/backend/app/services/billing_notice.py b/backend/app/services/billing_notice.py
+index 62efa29d4..841c4dc7f 100644
+--- a/backend/app/services/billing_notice.py
++++ b/backend/app/services/billing_notice.py
+@@ -430,7 +430,7 @@ class _Letter(NamedTuple):
+     about: str = ""
+ 
+ 
+-def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
++def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> BillingNotice:
+     """Take the one row of this notice, or refuse. Committed before the send,
+     so two clicks cannot both send."""
+     kind, about, version, now = letter.kind, letter.about, letter.version, letter.now
+@@ -447,7 +447,7 @@ def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
+         )
+         .on_conflict_do_nothing(constraint="uq_billing_notices_once")
+     )
+-    row: Any = (
++    row = (
+         db.query(BillingNotice)
+         .filter(
+             BillingNotice.producer_id == producer_id,
+@@ -486,7 +486,7 @@ def _send_letter(
+         raise NotDelivered
+     notice.sent_at = letter.now
+     notice.ends_on = letter.ends_on
+-    return notice  # type: ignore[no-any-return]
++    return notice
+ 
+ 
+ def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
+@@ -691,12 +691,12 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
+ def _was_applied(db: Session, notice: Any, producer: Any) -> bool:
+     if billing_state(db, producer.id) == "notice":
+         return False
+-    row: Any = billing_track.running_track(db, producer.id)
++    row = billing_track.running_track(db, producer.id)
+     if row is None:
+         # Ended with no approval: `active` moved on, and a business that owes
+         # stays `unpaid` with its track closed.
+         return billing_state(db, producer.id) == "unpaid"
+-    return row.starts_on >= billing_track.first_day(notice)  # type: ignore[no-any-return]
++    return row.starts_on >= billing_track.first_day(notice)
+ 
+ 
+ def end_due_notices(db: Session) -> int:
+diff --git a/backend/app/services/billing_track.py b/backend/app/services/billing_track.py
+index 764f3cdf2..4dfcb8264 100644
+--- a/backend/app/services/billing_track.py
++++ b/backend/app/services/billing_track.py
+@@ -90,7 +90,8 @@ def offered_tracks(*, reduced: bool) -> tuple[str, ...]:
+ def first_day(notice: BillingNotice) -> date:
+     """The first day the track covers: the day after the notice period."""
+     ends_on: Any = notice.ends_on
+-    return ends_on + timedelta(days=1)  # type: ignore[no-any-return]
++    first: date = ends_on + timedelta(days=1)
++    return first
+ 
+ 
+ def open_notice(
+diff --git a/backend/app/services/booking_cancellations.py b/backend/app/services/booking_cancellations.py
+index 5614abbee..3601da01d 100644
+--- a/backend/app/services/booking_cancellations.py
++++ b/backend/app/services/booking_cancellations.py
+@@ -834,14 +834,17 @@ def _regular_time(item: Event | Experience) -> str:
+ 
+ 
+ def item_state(item: Event | Experience) -> ItemState:
+-    event = isinstance(item, Event)
+     price = item.price if isinstance(item, Event) else item.price_per_person
++    if isinstance(item, Event):
++        place = _event_place(item)
++    else:
++        place = experience_place(item, registered=True)
+     return ItemState(
+         bool(item.is_active),
+         item.event_date,
+         item.event_time,
+         item.registration_method,
+-        _event_place(item) if event else experience_place(item, registered=True),  # type: ignore[arg-type]
++        place,
+         None if item.price_on_request else (price or 0),
+         _regular_time(item),
+         is_under_way(item),
+@@ -982,10 +985,15 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
+         _remind_again(db, item)
+     # A meeting added before the first one replaces nothing (MEH-4467), so a
+     # course sends its list and not «{new} במקום {old}».
+-    if old_meetings and not arranged and (was_upcoming or not moved):
++    if (
++        isinstance(item, Experience)  # only a workshop has meetings
++        and old_meetings
++        and not arranged
++        and (was_upcoming or not moved)
++    ):
+         sent += notify_course_changed(
+             db,
+-            item,  # type: ignore[arg-type]  # only an experience has meetings
++            item,
+             old_meetings,
+             background_tasks,
+             test_cause,
+diff --git a/backend/app/services/cart_reminder.py b/backend/app/services/cart_reminder.py
+index ff472df02..1f41000bc 100644
+--- a/backend/app/services/cart_reminder.py
++++ b/backend/app/services/cart_reminder.py
+@@ -24,7 +24,7 @@ import logging
+ import re
+ from datetime import datetime, timedelta
+ from html import escape as html_escape
+-from typing import Any
++from typing import Any, Literal
+ from uuid import UUID
+ 
+ from sqlalchemy import and_, func, or_
+@@ -454,7 +454,9 @@ def render_reminder(
+     return plain, html
+ 
+ 
+-def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None | bool:
++def _claim_cart(
++    db: Session, cart: SavedCart, now: datetime
++) -> datetime | None | Literal[False]:
+     """Takes the account's week and the cart, each atomically, so two runs
+     never send twice. False = someone else has them; otherwise the account's
+     previous `last_reminded_at`, which `_release` puts back."""
+@@ -550,7 +552,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
+             reply_to=ADVERTISING_REPLY_TO,
+         )
+     if outcome in _RETRY:
+-        _release(db, cart, before)  # type: ignore[arg-type]
++        _release(db, cart, before)
+     return outcome
+ 
+ 
+diff --git a/backend/app/services/catalog_sources.py b/backend/app/services/catalog_sources.py
+index 88334376d..0650036f5 100644
+--- a/backend/app/services/catalog_sources.py
++++ b/backend/app/services/catalog_sources.py
+@@ -17,6 +17,7 @@ import csv
+ import io
+ import re
+ import time
++from collections.abc import Iterable, Iterator
+ from dataclasses import dataclass, field
+ from urllib.parse import parse_qs, urlsplit
+ 
+@@ -135,7 +136,7 @@ def fetch_sheet_csv(ref: SheetRef) -> bytes:
+     raise SourceError("unreachable", "too many redirects")
+ 
+ 
+-def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-def]
++def _read_capped(chunks: Iterable[bytes], deadline: float) -> bytes:
+     raw = bytearray()
+     for chunk in chunks:
+         raw += chunk
+@@ -244,7 +245,7 @@ class ParsedSource:
+             self.row_errors_truncated = True
+ 
+ 
+-def _reader(raw: bytes):  # type: ignore[no-untyped-def]
++def _reader(raw: bytes) -> Iterator[list[str]]:
+     text = _decode_csv(raw)
+     if "\x00" in text:
+         raise SourceError("bad_file", "binary content")
+diff --git a/backend/app/services/chat_business_context.py b/backend/app/services/chat_business_context.py
+index 3ee73439b..bbeea9f58 100644
+--- a/backend/app/services/chat_business_context.py
++++ b/backend/app/services/chat_business_context.py
+@@ -29,7 +29,7 @@ from decimal import Decimal
+ from typing import Any
+ from uuid import UUID
+ 
+-from sqlalchemy.orm import Session, selectinload
++from sqlalchemy.orm import Query, Session, selectinload
+ 
+ from app.market import MARKET  # MEH-4443
+ from app.allergens import detail_if_declared
+@@ -107,7 +107,7 @@ def _outermost(found: list[tuple[int, int, Any]]) -> list[tuple[int, int, Any]]:
+     ]
+ 
+ 
+-def _loaded(db: Session) -> Any:
++def _loaded(db: Session) -> Query[Producer]:
+     return db.query(Producer).options(
+         selectinload(Producer.categories),
+         selectinload(Producer.products),
+@@ -135,15 +135,13 @@ def _from_name(db: Session, text: str) -> Producer | None:
+     ids = {m[2] for m in _outermost(found)}
+     if len(ids) != 1:
+         return None
+-    return _loaded(db).filter(Producer.id == ids.pop()).first()  # type: ignore[no-any-return]
++    return _loaded(db).filter(Producer.id == ids.pop()).first()
+ 
+ 
+ def by_id(db: Session, producer_id: UUID) -> Producer | None:
+     """MEH-3489: the business page the chat was opened from. Public
+     businesses only, the same rule as a name match."""
+-    return (  # type: ignore[no-any-return]
+-        _loaded(db).filter(is_business(), Producer.id == producer_id).first()
+-    )
++    return _loaded(db).filter(is_business(), Producer.id == producer_id).first()
+ 
+ 
+ def find(
+diff --git a/backend/app/services/email_log.py b/backend/app/services/email_log.py
+index 024c8aad9..1072e24e2 100644
+--- a/backend/app/services/email_log.py
++++ b/backend/app/services/email_log.py
+@@ -326,6 +326,14 @@ def record_send(
+             pass
+ 
+ 
++# The outcomes the column's CHECK allows (models/email_events.py).
++_OUTCOMES: dict[str, Status] = {
++    "sent": "sent",
++    "redirected": "redirected",
++    "failed": "failed",
++}
++
++
+ def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:
+     ids = {str(r.resend_email_id) for r in rows if r.resend_email_id}
+     seen: dict[str, set[str]] = {}
+@@ -340,7 +348,8 @@ def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:
+     for row in rows:
+         events = seen.get(str(row.resend_email_id), set())
+         reported = next((s for e, s in _EVENT_STATUS if e in events), None)
+-        out[row.id] = reported if row.outcome == "sent" and reported else row.outcome  # type: ignore[assignment]
++        sent = row.outcome == "sent" and reported
++        out[row.id] = sent or _OUTCOMES[row.outcome]
+     return out
+ 
+ 
+diff --git a/backend/app/services/event_signups.py b/backend/app/services/event_signups.py
+index 7df5d3732..57ba858d7 100644
+--- a/backend/app/services/event_signups.py
++++ b/backend/app/services/event_signups.py
+@@ -352,9 +352,10 @@ def _experience_places(
+     """(the date booked, for a workshop with dates; the places already taken)."""
+     # MEH-3441: a workshop with dates books one date; its places are its own.
+     chosen = sessions_svc.require_choice(ex, data.session_date, data.session_time)
+-    if chosen is not None:
+-        key = (data.session_date, data.session_time.replace(second=0, microsecond=0))  # type: ignore[union-attr]
+-        taken = sessions_svc.taken(db, ex).get(key, 0)  # type: ignore[arg-type]
++    day, at = data.session_date, data.session_time
++    if chosen is not None and day is not None and at is not None:
++        key = (day, at.replace(second=0, microsecond=0))
++        taken = sessions_svc.taken(db, ex).get(key, 0)
+         on = {"session_date": key[0], "session_time": key[1]}
+         return on, chosen["participants_count"] + taken
+     # Capacity first, for the same reason as register_for_event.
+diff --git a/backend/app/services/event_writes.py b/backend/app/services/event_writes.py
+index f62bf87fb..1e4525d9a 100644
+--- a/backend/app/services/event_writes.py
++++ b/backend/app/services/event_writes.py
+@@ -268,10 +268,10 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
+     db.refresh(event)
+     # Reload with producer relation for serialization
+     event = (
+-        db.query(Event)  # type: ignore[assignment]
++        db.query(Event)
+         .options(joinedload(Event.producer))
+         .filter(Event.id == event.id)
+-        .first()
++        .one()
+     )
+ 
+     # MEH-54: notify favoriting users who opted in for new-event alerts.
+diff --git a/backend/app/services/experience_writes.py b/backend/app/services/experience_writes.py
+index 07b9d9eba..ed8035886 100644
+--- a/backend/app/services/experience_writes.py
++++ b/backend/app/services/experience_writes.py
+@@ -224,10 +224,10 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks,
+ 
+     # Reload with host relation so _serialize_detail can fill it in.
+     ex = (
+-        db.query(Experience)  # type: ignore[assignment]
++        db.query(Experience)
+         .options(joinedload(Experience.host).joinedload(User.producer))
+         .filter(Experience.id == ex.id)
+-        .first()
++        .one()
+     )
+ 
+     if auto_publishable(verdict):
+diff --git a/backend/app/services/form_fill_windows.py b/backend/app/services/form_fill_windows.py
+index f069d594f..fb40d1c40 100644
+--- a/backend/app/services/form_fill_windows.py
++++ b/backend/app/services/form_fill_windows.py
+@@ -153,18 +153,18 @@ def _shape(raw: object) -> tuple[int, str, str, str] | None:
+         return None
+     weekday, start, end = raw.get("weekday"), raw.get("start_time"), raw.get("end_time")
+     fulfilment = raw.get("fulfilment")
+-    ok = (
++    if (
+         isinstance(weekday, int)
+         and not isinstance(weekday, bool)
+         and 0 <= weekday <= 6  # noqa: PLR2004 — Sunday … Saturday
+         and isinstance(start, str)
+         and isinstance(end, str)
+         and bool(_TIME.match(start) and _TIME.match(end))
++        and isinstance(fulfilment, str)
+         and fulfilment in _FULFILMENT
+-    )
+-    if not ok:
+-        return None
+-    return weekday, start, end, fulfilment  # type: ignore[return-value]
++    ):
++        return weekday, start, end, fulfilment
++    return None
+ 
+ 
+ def _one(raw: object, source: str) -> dict[str, Any] | None:
+diff --git a/backend/app/services/freshness_month_numbers.py b/backend/app/services/freshness_month_numbers.py
+index 42c83fd76..845db2dc2 100644
+--- a/backend/app/services/freshness_month_numbers.py
++++ b/backend/app/services/freshness_month_numbers.py
+@@ -21,7 +21,7 @@ History:  MEH-3194 (creation); MEH-3980 (product orders counted in);
+ from __future__ import annotations
+ 
+ from datetime import datetime, timezone
+-from typing import TypedDict
++from typing import Literal, TypedDict
+ from uuid import UUID
+ 
+ from sqlalchemy.orm import Session
+@@ -62,6 +62,11 @@ MIN_COMPARE = 5
+ COMPARED = ("profile_views", "whatsapp_clicks")
+ 
+ 
++MonthKey = Literal[
++    "bookings", "value_agorot", "profile_views", "whatsapp_clicks", "contact_clicks"
++]
++
++
+ class MonthNumbers(TypedDict):
+     bookings: int
+     value_agorot: int
+@@ -114,12 +119,12 @@ def thin(n: MonthNumbers) -> bool:
+ 
+ 
+ def _versus(
+-    key: str, n: MonthNumbers, before: MonthNumbers | None, month: Month
++    key: MonthKey, n: MonthNumbers, before: MonthNumbers | None, month: Month
+ ) -> str:
+     """« (לעומת N באוקטובר)» after a compared row, or ""."""
+     if before is None or key not in COMPARED:
+         return ""
+-    now, then = n[key], before[key]  # type: ignore[literal-required]
++    now, then = n[key], before[key]
+     if min(now, then) < MIN_COMPARE:
+         return ""
+     return f" (לעומת {then} ב{month_name(month.previous())})"
+@@ -131,7 +136,7 @@ def rows(
+     """Label → shown value, bookings first. A zero row is left out, so the
+     email never says «שווי 0 ₪» (card acceptance: 0 / 1 / many). `before` is
+     the month before `month`; views and WhatsApp clicks carry it (MEH-4404)."""
+-    candidates = [
++    candidates: list[tuple[str, MonthKey, str]] = [
+         ("הזמנות והרשמות דרך האתר", "bookings", str(n["bookings"])),
+         (
+             "שווי ההזמנות",
+@@ -145,7 +150,7 @@ def rows(
+     return [
+         (label, shown + _versus(key, n, before, month))
+         for label, key, shown in candidates
+-        if n[key] > 0  # type: ignore[literal-required]
++        if n[key] > 0
+     ]
+ 
+ 
+diff --git a/backend/app/services/job_heartbeat.py b/backend/app/services/job_heartbeat.py
+index 3f443bbac..cc8f6636d 100644
+--- a/backend/app/services/job_heartbeat.py
++++ b/backend/app/services/job_heartbeat.py
+@@ -42,7 +42,7 @@ import functools
+ import os
+ import time
+ from collections.abc import Callable
+-from typing import Any
++from typing import Any, Protocol, cast
+ 
+ import structlog
+ 
+@@ -236,12 +236,22 @@ def _enabled() -> bool:
+     )
+ 
+ 
++class HeartbeatJob(Protocol):
++    """A wrapped job, with what job_staleness and the tests read off it."""
++
++    heartbeat_slug: str
++    heartbeat_config: dict[str, Any]
++    delivers_queued_mail: bool
++
++    def __call__(self) -> None: ...
++
++
+ def heartbeat(
+     slug: str,
+     monitor_config: dict[str, Any],
+     *,
+     delivers_queued_mail: bool = False,
+-) -> Callable[[Callable[[], None]], Callable[[], None]]:
++) -> Callable[[Callable[[], None]], HeartbeatJob]:
+     """Wrap a scheduler job: in_progress check-in, run, then ok/error.
+ 
+     MEH-4146: the job runs inside outbound_guard.scheduled_job, so outside
+@@ -260,7 +270,7 @@ def heartbeat(
+     """
+     track_start = monitor_config["schedule"]["type"] == "crontab"
+ 
+-    def decorate(raw_job: Callable[[], None]) -> Callable[[], None]:
++    def decorate(raw_job: Callable[[], None]) -> HeartbeatJob:
+         def job() -> None:
+             if delivers_queued_mail:
+                 raw_job()
+@@ -304,11 +314,12 @@ def heartbeat(
+                 )
+ 
+         # MEH-3332: job_staleness reads these off the registered jobs.
+-        run.heartbeat_slug = slug  # type: ignore[attr-defined]
+-        run.heartbeat_config = monitor_config  # type: ignore[attr-defined]
++        job_run = cast(HeartbeatJob, run)
++        job_run.heartbeat_slug = slug
++        job_run.heartbeat_config = monitor_config
+         # MEH-4146: read by tests/test_meh4146_staging_scheduled_mail.py.
+-        run.delivers_queued_mail = delivers_queued_mail  # type: ignore[attr-defined]
+-        return run
++        job_run.delivers_queued_mail = delivers_queued_mail
++        return job_run
+ 
+     return decorate
+ 
+diff --git a/backend/app/services/kashrut_cert_proxy.py b/backend/app/services/kashrut_cert_proxy.py
+index 635abd6fb..f245c250f 100644
+--- a/backend/app/services/kashrut_cert_proxy.py
++++ b/backend/app/services/kashrut_cert_proxy.py
+@@ -120,7 +120,7 @@ def stream_kashrut_cert(db: Session, producer_id: UUID, badge_code: str) -> Resp
+         (c for c in servable_kashrut_certs(db, producer) if c.badge_code == badge_code),
+         None,
+     )
+-    if match is None:
++    if match is None or not match.cert_url:
+         raise HTTPException(status_code=404, detail="לא נמצא")
+ 
+     # Adversarial review (MEH-1672): cert_url is written by the producer's own
+@@ -137,7 +137,7 @@ def stream_kashrut_cert(db: Session, producer_id: UUID, badge_code: str) -> Resp
+     try:
+         with httpx.stream(
+             "GET",
+-            match.cert_url,  # type: ignore[arg-type]
++            match.cert_url,
+             timeout=10.0,
+             follow_redirects=False,
+         ) as upstream:
+diff --git a/backend/app/services/listing_delivery_filters.py b/backend/app/services/listing_delivery_filters.py
+index aca213639..d2c629e3b 100644
+--- a/backend/app/services/listing_delivery_filters.py
++++ b/backend/app/services/listing_delivery_filters.py
+@@ -175,11 +175,13 @@ def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
+ 
+     # REUSES: _build_base_queries:197-202 — the kind IN (...) EXISTS shape.
+     """
+-    conds = [ProducerLocation.kind.in_(("pickup", "market_stand"))]
++    conds: list[ColumnElement[bool]] = [
++        ProducerLocation.kind.in_(("pickup", "market_stand"))
++    ]
+     if cities:
+         # `.lower()` on both sides mirrors _delivery_city_condition:274 so the
+         # two city axes match case-identically.
+-        conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))  # type: ignore[arg-type]
++        conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))
+     rows = Producer.locations.any(and_(*conds))
+     return or_(rows, home_pickup_condition(cities))
+ 
+diff --git a/backend/app/services/mcp_customer_orders.py b/backend/app/services/mcp_customer_orders.py
+index 0aab09add..307f03302 100644
+--- a/backend/app/services/mcp_customer_orders.py
++++ b/backend/app/services/mcp_customer_orders.py
+@@ -218,7 +218,7 @@ def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
+     """One answer for someone else's order and no order at all, as on the
+     site (routers/product_order_buyer._own_order, by id)."""
+     user = ctx.session.user
+-    order = (
++    order: ProductOrder | None = (
+         ctx.db.query(ProductOrder)
+         .filter(ProductOrder.id == order_id, own_orders_clause(user))
+         .first()
+@@ -228,7 +228,7 @@ def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
+         and not visible_after_close(order, user, by_token=False)
+     ):
+         raise ToolInputError(f"No order {order_id} on this account.")
+-    return order  # type: ignore[no-any-return]
++    return order
+ 
+ 
+ # --- read tools ---------------------------------------------------------------
+@@ -589,7 +589,7 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+ 
+ 
+ def _sent_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
+-    return (  # type: ignore[no-any-return]
++    order: ProductOrder | None = (
+         ctx.db.query(ProductOrder)
+         .filter(
+             ProductOrder.idempotency_key == str(key),
+@@ -597,6 +597,7 @@ def _sent_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
+         )
+         .first()
+     )
++    return order
+ 
+ 
+ def _sent_answer(ctx: Any, order: ProductOrder, already_sent: bool) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_events.py b/backend/app/services/mcp_owner_events.py
+index 179004fa8..f28544776 100644
+--- a/backend/app/services/mcp_owner_events.py
++++ b/backend/app/services/mcp_owner_events.py
+@@ -106,10 +106,12 @@ def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
+     query = ctx.db.query(Event).filter(
+         Event.id == event_id, Event.producer_id == ctx.session.producer.id
+     )
+-    event = (query.populate_existing().with_for_update() if lock else query).first()
++    event: Event | None = (
++        query.populate_existing().with_for_update() if lock else query
++    ).first()
+     if event is None:
+         raise ToolInputError("No event with that id in this business.")
+-    return event  # type: ignore[no-any-return]
++    return event
+ 
+ 
+ def _event_fields(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_group_buys.py b/backend/app/services/mcp_owner_group_buys.py
+index 70acb8c4d..afcd19bb9 100644
+--- a/backend/app/services/mcp_owner_group_buys.py
++++ b/backend/app/services/mcp_owner_group_buys.py
+@@ -138,10 +138,10 @@ def _own_group_buy(ctx: Any, raw: Any, lock: bool = False) -> GroupBuy:
+             .populate_existing()
+             .with_for_update()
+         )
+-    gb = query.first()
++    gb: GroupBuy | None = query.first()
+     if gb is None:
+         raise ToolInputError("No group buy with that id in this business.")
+-    return gb  # type: ignore[no-any-return]
++    return gb
+ 
+ 
+ def _require_verified(user: Any) -> None:
+diff --git a/backend/app/services/mcp_owner_hours.py b/backend/app/services/mcp_owner_hours.py
+index 0a9d3c65c..00536ab0f 100644
+--- a/backend/app/services/mcp_owner_hours.py
++++ b/backend/app/services/mcp_owner_hours.py
+@@ -77,10 +77,10 @@ def _own_place(ctx: Any, raw: Any, lock: bool = False) -> ProducerLocation:
+     )
+     # Read again under the lock: the session may hold the row from before it.
+     locked = query.populate_existing().with_for_update()
+-    loc = (locked if lock else query).first()
++    loc: ProducerLocation | None = (locked if lock else query).first()
+     if loc is None:
+         raise ToolInputError("No place with that id in this business.")
+-    return loc  # type: ignore[no-any-return]
++    return loc
+ 
+ 
+ def _new_hours(arguments: dict[str, Any]) -> str | None:
+diff --git a/backend/app/services/mcp_owner_order_add.py b/backend/app/services/mcp_owner_order_add.py
+index 3c09448c6..7c52458b1 100644
+--- a/backend/app/services/mcp_owner_order_add.py
++++ b/backend/app/services/mcp_owner_order_add.py
+@@ -208,7 +208,7 @@ def _order_preview(
+ 
+ 
+ def _added_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
+-    return (  # type: ignore[no-any-return]
++    order: ProductOrder | None = (
+         ctx.db.query(ProductOrder)
+         .filter(
+             ProductOrder.idempotency_key == str(key),
+@@ -216,6 +216,7 @@ def _added_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
+         )
+         .first()
+     )
++    return order
+ 
+ 
+ def _added(order: ProductOrder, already: bool) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_orders.py b/backend/app/services/mcp_owner_orders.py
+index 6342a38b1..04257ed21 100644
+--- a/backend/app/services/mcp_owner_orders.py
++++ b/backend/app/services/mcp_owner_orders.py
+@@ -128,12 +128,12 @@ def _order_id(arguments: dict[str, Any]) -> UUID:
+ 
+ 
+ def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrder:
+-    order = visible_orders(
++    order: ProductOrder | None = visible_orders(
+         db.query(ProductOrder).filter(ProductOrder.id == order_id), access
+     ).first()
+     if order is None:
+         raise ToolInputError(f"No order {order_id} at this business.")
+-    return order  # type: ignore[no-any-return]
++    return order
+ 
+ 
+ def _shekels(agorot: Any) -> str | None:
+diff --git a/backend/app/services/mcp_owner_recipes.py b/backend/app/services/mcp_owner_recipes.py
+index 9b41c47a0..41c249b20 100644
+--- a/backend/app/services/mcp_owner_recipes.py
++++ b/backend/app/services/mcp_owner_recipes.py
+@@ -100,10 +100,10 @@ def _own_recipe(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerRecipe:
+     query = _her_recipes(ctx).filter(ProducerRecipe.id == recipe_id)
+     if lock:
+         query = query.populate_existing().with_for_update(of=ProducerRecipe)
+-    recipe = query.first()
++    recipe: ProducerRecipe | None = query.first()
+     if recipe is None:
+         raise ToolInputError("No recipe with that id in this business.")
+-    return recipe  # type: ignore[no-any-return]
++    return recipe
+ 
+ 
+ def _recipe_input(arguments: dict[str, Any]) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_rescue.py b/backend/app/services/mcp_owner_rescue.py
+index 6daf2e5fb..bb27f6d75 100644
+--- a/backend/app/services/mcp_owner_rescue.py
++++ b/backend/app/services/mcp_owner_rescue.py
+@@ -223,7 +223,7 @@ def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
+         offer_id = UUID(str(raw))
+     except ValueError:
+         raise ToolInputError("bag_id must be an id from list_my_rescue_bags") from None
+-    offer = (
++    offer: RescueOffer | None = (
+         ctx.db.query(RescueOffer)
+         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+         .filter(
+@@ -234,7 +234,7 @@ def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
+     )
+     if offer is None:
+         raise ToolInputError("No rescue bag with that id in this business.")
+-    return offer  # type: ignore[no-any-return]
++    return offer
+ 
+ 
+ def _cancel_bound(db: Session, offer: RescueOffer) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_reviews.py b/backend/app/services/mcp_owner_reviews.py
+index ca318b6a8..0bab27fcb 100644
+--- a/backend/app/services/mcp_owner_reviews.py
++++ b/backend/app/services/mcp_owner_reviews.py
+@@ -99,10 +99,10 @@ def _her_review(ctx: Any, raw: Any, *, lock: bool = False) -> ProducerReview:
+     )
+     if lock:
+         query = query.populate_existing().with_for_update()
+-    review = query.first()
++    review: ProducerReview | None = query.first()
+     if review is None:
+         raise ToolInputError("No review with that id for this business.")
+-    return review  # type: ignore[no-any-return]
++    return review
+ 
+ 
+ def _reply_bound(review: ProducerReview) -> dict[str, Any]:
+diff --git a/backend/app/services/mcp_owner_workshops.py b/backend/app/services/mcp_owner_workshops.py
+index 0247611b3..781abaf98 100644
+--- a/backend/app/services/mcp_owner_workshops.py
++++ b/backend/app/services/mcp_owner_workshops.py
+@@ -174,10 +174,12 @@ def _mine(ctx: Any, raw: Any, *, for_update: bool = False) -> Experience:
+     )
+     # Locked on the save, as the dashboard locks a dates edit (MEH-3441), and
+     # read again under the lock, or the stale check compares old values.
+-    found = (rows.populate_existing().with_for_update() if for_update else rows).first()
++    found: Experience | None = (
++        rows.populate_existing().with_for_update() if for_update else rows
++    ).first()
+     if found is None:
+         raise ToolInputError("No workshop with that id in this business.")
+-    return found  # type: ignore[no-any-return]
++    return found
+ 
+ 
+ def _workshop_input(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+diff --git a/backend/app/services/order_destination_outbox.py b/backend/app/services/order_destination_outbox.py
+index a62572ebe..7e7e86456 100644
+--- a/backend/app/services/order_destination_outbox.py
++++ b/backend/app/services/order_destination_outbox.py
+@@ -420,11 +420,11 @@ def _handle_copy(
+         .one()
+     )
+     if row.send_after < now - owner_lane.STALE_AFTER:
+-        owner_lane._finish(row, "stale", now)  # type: ignore[arg-type]
++        owner_lane._finish(row, "stale", now)
+         return
+     skip = _skip_code(db, row, destination, order)
+     if skip is not None:
+-        owner_lane._finish(row, skip, now)  # type: ignore[arg-type]
++        owner_lane._finish(row, skip, now)
+         return
+     if owner_lane.held_for_rest(db, row, producer, now):
+         return
+@@ -434,7 +434,7 @@ def _handle_copy(
+         outcome = message if isinstance(message, str) else message.send()
+     if hold_order_email(row, outcome, now, destination.channel):
+         return
+-    owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
++    owner_lane._finish(row, outcome, now)
+     _count_copy(db, row, destination, outcome, now)
+ 
+ 
+diff --git a/backend/app/services/owner_products.py b/backend/app/services/owner_products.py
+index 3cad6cc4e..a1e63e4ed 100644
+--- a/backend/app/services/owner_products.py
++++ b/backend/app/services/owner_products.py
+@@ -123,8 +123,10 @@ def clear_featured(producer: Producer | None, product: Product) -> None:
+     producer.top_product_name = None
+ 
+ 
+-def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
+-    """A product of THIS producer that is not a draft, or 404."""
++def own_product_or_404(
++    db: Session, producer_id: UUID, product_id: UUID | None
++) -> Product:
++    """A product of THIS producer that is not a draft, or 404 (no id: the same)."""
+     product = (
+         db.query(Product)
+         .filter(
+diff --git a/backend/app/services/page_payoffs.py b/backend/app/services/page_payoffs.py
+index 40184e4b6..790b4ce02 100644
+--- a/backend/app/services/page_payoffs.py
++++ b/backend/app/services/page_payoffs.py
+@@ -175,7 +175,8 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
+         and _cache["day"] == today
+         and now - _cache["at"] < CACHE_SECONDS
+     ):
+-        return _cache["rates"]  # type: ignore[no-any-return]
++        cached: dict[str, tuple[float, float] | None] = _cache["rates"]
++        return cached
+ 
+     rows = _window_rows(db, today)
+     counts = _product_counts(db, [r[0] for r in rows]) if rows else {}
+diff --git a/backend/app/services/pending_nudge.py b/backend/app/services/pending_nudge.py
+index 9ea922a12..d693bdfcd 100644
+--- a/backend/app/services/pending_nudge.py
++++ b/backend/app/services/pending_nudge.py
+@@ -353,11 +353,8 @@ def _sequence_start(producer: Producer) -> datetime:
+     DO NOT anchor on `users.terms_accepted_at` instead: it is per-account and
+     moves on a terms re-acceptance, which would restart the sequence.
+     """
+-    created = as_utc(producer.created_at)  # type: ignore[arg-type]
+-    declared = producer.declared_at
+-    if declared is None:
+-        return created
+-    return max(created, as_utc(declared))
++    moments = (producer.created_at, producer.declared_at)
++    return max(as_utc(moment) for moment in moments if moment is not None)
+ 
+ 
+ def _due_mark(producer: Producer, now: datetime) -> int | None:
+diff --git a/backend/app/services/prep_other_tools.py b/backend/app/services/prep_other_tools.py
+index b49a7bcc0..2783524d8 100644
+--- a/backend/app/services/prep_other_tools.py
++++ b/backend/app/services/prep_other_tools.py
+@@ -62,11 +62,11 @@ def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
+     out: dict[date, list[dict[str, Any]]] = defaultdict(list)
+     wanted = set(days)
+     for gb in rows:
+-        day = israel_day(gb.pickup_starts_at)  # type: ignore[arg-type]
++        day = israel_day(gb.pickup_starts_at) if gb.pickup_starts_at else None
+         # MEH-4802: units the business sold off the site are prepared too.
+         units = sum(c.quantity or 0 for c in gb.commits) + (gb.outside_units or 0)
+         # Nobody joined: nothing to prepare, so no «0 ×» line.
+-        if day not in wanted or units == 0:
++        if day is None or day not in wanted or units == 0:
+             continue
+         if not scope.covers_pickup_at(gb.pickup_location_id):
+             continue
+diff --git a/backend/app/services/prepay_refunds.py b/backend/app/services/prepay_refunds.py
+index 7caebffb4..dfafbc8d9 100644
+--- a/backend/app/services/prepay_refunds.py
++++ b/backend/app/services/prepay_refunds.py
+@@ -24,7 +24,7 @@ from __future__ import annotations
+ import functools
+ import logging
+ from datetime import datetime
+-from typing import Any, Callable, TypeVar
++from typing import Any, Callable, Concatenate, ParamSpec, TypeVar
+ 
+ from fastapi import BackgroundTasks
+ from sqlalchemy import func, or_
+@@ -58,14 +58,17 @@ logger = logging.getLogger(__name__)
+ Mail = tuple[str, str, str, bool]  # to, subject, body, test_cause
+ 
+ 
+-_F = TypeVar("_F", bound=Callable[..., list[Any]])
++_P = ParamSpec("_P")
++_Note = TypeVar("_Note")
+ 
+ 
+-def _fail_open(fn: _F) -> _F:
++def _fail_open(
++    fn: Callable[Concatenate[Session, _P], list[_Note]],
++) -> Callable[Concatenate[Session, _P], list[_Note]]:
+     """A refund note must never turn a done leave or cancel into a 500."""
+ 
+     @functools.wraps(fn)
+-    def wrapper(db: Session, *args: Any, **kwargs: Any) -> list[Any]:
++    def wrapper(db: Session, /, *args: _P.args, **kwargs: _P.kwargs) -> list[_Note]:
+         try:
+             # A savepoint: a failed read must not leave the caller's
+             # transaction aborted, or its own commit would 500 after all.
+@@ -76,7 +79,7 @@ def _fail_open(fn: _F) -> _F:
+             logger.exception("[prepay] refund note not built")
+             return []
+ 
+-    return wrapper  # type: ignore[return-value]
++    return wrapper
+ 
+ 
+ # --- the refund notes ----------------------------------------------------------
+diff --git a/backend/app/services/producer_approval.py b/backend/app/services/producer_approval.py
+index 5c1646997..c44175b5f 100644
+--- a/backend/app/services/producer_approval.py
++++ b/backend/app/services/producer_approval.py
+@@ -551,9 +551,10 @@ def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
+         db.rollback()
+         if not _is_slug_collision(exc):
+             raise
+-    producer = db.query(Producer).filter(Producer.id == producer_id).first()  # type: ignore[assignment]
+-    if not producer:
++    fresh = db.query(Producer).filter(Producer.id == producer_id).first()
++    if not fresh:
+         raise business_not_found() from None
++    producer = fresh
+     # MEH-2017: the gates run on BOTH paths. This row is fresh from the database
+     # and is the one about to be committed, so it is re-validated rather than
+     # trusted from the pre-collision fetch — if another transaction stripped the
+diff --git a/backend/app/services/producer_listing.py b/backend/app/services/producer_listing.py
+index dfbabc1d8..c1d710d59 100644
+--- a/backend/app/services/producer_listing.py
++++ b/backend/app/services/producer_listing.py
+@@ -281,7 +281,8 @@ def product_diet_condition(key: str) -> ColumnElement[bool]:
+     if key == "vegetarian":
+         return or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
+     column: Any = getattr(Product, dict(_DIETARY_FILTERS)[key])
+-    return column.is_(True)  # type: ignore[no-any-return]
++    condition: ColumnElement[bool] = column.is_(True)
++    return condition
+ 
+ 
+ def diet_axis_condition(key: str) -> ColumnElement[bool]:
+diff --git a/backend/app/services/producer_recipe_writes.py b/backend/app/services/producer_recipe_writes.py
+index d4f101f83..ac839e067 100644
+--- a/backend/app/services/producer_recipe_writes.py
++++ b/backend/app/services/producer_recipe_writes.py
+@@ -194,10 +194,10 @@ def create_recipe_for(
+     )
+ 
+     recipe = (
+-        db.query(ProducerRecipe)  # type: ignore[assignment]
++        db.query(ProducerRecipe)
+         .options(joinedload(ProducerRecipe.products))
+         .filter(ProducerRecipe.id == recipe.id)
+-        .first()
++        .one()
+     )
+     return _serialize(recipe)
+ 
+@@ -293,7 +293,7 @@ def update_recipe_for(
+         if field == "product_ids":
+             # None means "no change"; an explicit empty list clears links.
+             if value is not None:
+-                recipe.products = _validate_product_ids(db, user.producer_id, value)  # type: ignore[arg-type]
++                recipe.products = _validate_product_ids(db, recipe.producer_id, value)
+             continue
+         if field in _CONTENT_FIELDS and value != getattr(recipe, field):
+             content_changed = True
+diff --git a/backend/app/services/product_order_buyer_scope.py b/backend/app/services/product_order_buyer_scope.py
+index 392ab6e02..80c56877a 100644
+--- a/backend/app/services/product_order_buyer_scope.py
++++ b/backend/app/services/product_order_buyer_scope.py
+@@ -40,10 +40,10 @@ def verified_order_phone(user: User) -> str | None:
+     return canonical_il_msisdn(str(user.phone))
+ 
+ 
+-def _verified_at_naive_utc(user: User) -> datetime:
++def _verified_at_naive_utc(user: User) -> datetime | None:
+     """phone_verified_at in the naive-UTC shape product_orders.created_at has."""
+-    stamp: datetime = user.phone_verified_at  # type: ignore[assignment]
+-    if stamp.tzinfo is not None:
++    stamp = user.phone_verified_at
++    if stamp is not None and stamp.tzinfo is not None:
+         stamp = stamp.astimezone(timezone.utc)
+     return stamp
+ 
+@@ -60,8 +60,8 @@ def own_orders_clause(user: User) -> Any:
+     it is never hers by phone: a mistyped number would show a stranger's order.
+     """
+     mine = ProductOrder.user_id == user.id
+-    phone = verified_order_phone(user)
+-    if phone is None:
++    phone, verified_at = verified_order_phone(user), _verified_at_naive_utc(user)
++    if phone is None or verified_at is None:
+         return mine
+     return or_(
+         mine,
+@@ -69,7 +69,7 @@ def own_orders_clause(user: User) -> Any:
+             ProductOrder.user_id.is_(None),
+             ProductOrder.source == "site",
+             ProductOrder.customer_phone == phone,
+-            ProductOrder.created_at <= _verified_at_naive_utc(user),
++            ProductOrder.created_at <= verified_at,
+         ),
+     )
+ 
+diff --git a/backend/app/services/product_order_create.py b/backend/app/services/product_order_create.py
+index c4fbe9db6..91340fe05 100644
+--- a/backend/app/services/product_order_create.py
++++ b/backend/app/services/product_order_create.py
+@@ -33,7 +33,8 @@ import hmac
+ from collections.abc import Sequence
+ from dataclasses import dataclass
+ from datetime import datetime, time, timedelta
+-from typing import Any
++from typing import Any, Protocol
++from uuid import UUID
+ 
+ from fastapi import HTTPException, status
+ from sqlalchemy import exists, func
+@@ -55,10 +56,11 @@ from app.models.product_orders import (
+     ProductOrderPhoneCode,
+ )
+ from app.schemas.product_order_buy import (
++    OrderLineIn,
+     DUPLICATE_PRODUCT_DETAIL,
+     OrderCreateIn,
+-    OrderQuoteIn,
+ )
++from app.schemas.product_order_custom import CustomRequestIn
+ from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
+ from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+ from app.services.product_order_guards import order_settings
+@@ -231,7 +233,9 @@ def _conflict(detail: str | dict[str, Any]) -> HTTPException:
+     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+ 
+ 
+-def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | None:
++def _replayed(
++    db: Session, body: OrderCreateIn | CustomRequestIn, phone: str
++) -> ProductOrder | None:
+     """The order this idempotency key already created, when the retry is the
+     same buyer's and still fresh; 409 when the key belongs to anything else."""
+     existing = (
+@@ -354,8 +358,19 @@ def _chosen(product: Product, line: Any) -> tuple[Any, Any]:
+     return variant, options
+ 
+ 
++class Basket(Protocol):
++    """What `order_lines` reads of an order: a buyer's body, or the lines a
++    business adds (product_order_edit)."""
++
++    @property
++    def producer_id(self) -> UUID: ...
++
++    @property
++    def items(self) -> Sequence[OrderLineIn]: ...
++
++
+ def order_lines(
+-    db: Session, body: OrderCreateIn | OrderQuoteIn, alcohol_licensed: bool
++    db: Session, body: Basket, alcohol_licensed: bool
+ ) -> list[ProductOrderItem]:
+     """One order line per requested product (and variant), priced from the DB.
+ 
+@@ -639,7 +654,7 @@ def guest_device_proves(
+ 
+ def _phone_proof(  # noqa: PLR0913 — each way a phone can be proved
+     db: Session,
+-    body: OrderCreateIn,
++    body: OrderCreateIn | CustomRequestIn,
+     user: User | None,
+     phone: str,
+     repeat_id: Any,
+@@ -706,7 +721,9 @@ def _creator(user: User | None, repeat_id: Any) -> Actor:
+     return Actor("customer", user.id if user else None)
+ 
+ 
+-def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
++def _refuse_own_business(
++    body: OrderCreateIn | CustomRequestIn, user: User | None
++) -> None:
+     """MEH-3691: a business buys from others like any customer, never from
+     itself. A guest is not checked: nothing ties a phone to a business."""
+     own_business.refuse_own_business(user, body.producer_id)
+@@ -714,7 +731,7 @@ def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
+ 
+ def _check_buyer(  # noqa: PLR0913 — the same facts _phone_proof reads
+     db: Session,
+-    body: OrderCreateIn,
++    body: OrderCreateIn | CustomRequestIn,
+     user: User | None,
+     phone: str,
+     repeat_id: Any,
+diff --git a/backend/app/services/product_order_custom.py b/backend/app/services/product_order_custom.py
+index 2f4d681be..4f3481bfc 100644
+--- a/backend/app/services/product_order_custom.py
++++ b/backend/app/services/product_order_custom.py
+@@ -191,20 +191,20 @@ def create_custom_request(
+     check an order makes of the buyer runs here too: her own business,
+     the phone proof and standing (no-shows, 3 open per phone), the business's
+     200 open, Shabbat for an observant business, the idempotency key."""
+-    _refuse_own_business(body, user)  # type: ignore[arg-type]
++    _refuse_own_business(body, user)
+     phone = phone_codes.canonical_phone(body.phone)
+     key = str(body.idempotency_key)
+     token = status_token_for(key)
+ 
+     phone_codes.lock_phone(db, phone)
+-    replay = _replayed(db, body, phone)  # type: ignore[arg-type]
++    replay = _replayed(db, body, phone)
+     if replay is not None:
+         return Created(replay, token)
+     image_url = _check_image(body, user)
+     # The site-wide ownership check too (MEH-3247), which every route that
+     # stores an image calls; _check_image is the stricter one.
+     image_ownership.assert_own_new_images(user, body.image_url, kind=ORDERS)
+-    code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
++    code_row = _check_buyer(db, body, user, phone, None, device)
+ 
+     producer, row = _locked_business(db, body.producer_id, user)
+     _check_gate(row)
+diff --git a/backend/app/services/product_order_edit.py b/backend/app/services/product_order_edit.py
+index 98ea6ed6a..f4c4292bd 100644
+--- a/backend/app/services/product_order_edit.py
++++ b/backend/app/services/product_order_edit.py
+@@ -30,8 +30,8 @@ from __future__ import annotations
+ 
+ from collections import Counter
+ from dataclasses import dataclass
+-from types import SimpleNamespace
+-from typing import Any
++from typing import Any, NamedTuple
++from uuid import UUID
+ 
+ from fastapi import HTTPException, status
+ from sqlalchemy.orm import Session
+@@ -45,6 +45,7 @@ from app.models.product_orders import (
+     ProductOrderEvent,
+     ProductOrderItem,
+ )
++from app.schemas.product_order_buy import OrderLineIn
+ from app.schemas.product_order_edit import OrderEditIn
+ from app.services import product_daily_stock
+ from app.services import product_multi_buy  # «3 ב-100»: the one line sum
+@@ -131,6 +132,13 @@ def _line_identity(line: ProductOrderItem) -> tuple[Any, Any, tuple[str, ...]]:
+     return (line.product_id, line.variant_id, options)
+ 
+ 
++class _Added(NamedTuple):
++    """The added lines, as order_lines reads an order."""
++
++    producer_id: UUID
++    items: list[OrderLineIn]
++
++
+ def _added_lines(
+     db: Session, order: ProductOrder, body: OrderEditIn
+ ) -> list[ProductOrderItem]:
+@@ -138,9 +146,8 @@ def _added_lines(
+         return []
+     row = order_settings(db, order.producer_id)
+     licensed = bool(row.alcohol_licensed) if row is not None else False
+-    # order_lines reads only `producer_id` and `items` of an order body.
+-    wanted = SimpleNamespace(producer_id=order.producer_id, items=body.items)
+-    menu = order_lines(db, wanted, licensed) if body.items else []  # type: ignore[arg-type]
++    wanted = _Added(order.producer_id, body.items)
++    menu = order_lines(db, wanted, licensed) if body.items else []
+     # The age declaration is the buyer's: the business cannot make it for them.
+     if any(line.contains_alcohol for line in menu) and not order.age_declared:
+         raise _edit_refused(ALCOHOL_DETAIL)
+diff --git a/backend/app/services/product_order_outbox.py b/backend/app/services/product_order_outbox.py
+index a236a74cd..3580fa276 100644
+--- a/backend/app/services/product_order_outbox.py
++++ b/backend/app/services/product_order_outbox.py
+@@ -46,6 +46,7 @@ from sqlalchemy.orm import Session
+ from app.models.engagement import ProducerReview
+ from app.models.utc_datetime import as_utc
+ from app.models.models import Producer, User
++from app.models.order_destinations import ProductOrderDestinationDelivery
+ from app.models.product_orders import (
+     ProducerOrderSettings,
+     ProductOrder,
+@@ -1104,7 +1105,11 @@ def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
+ # --- dispatching ---------------------------------------------------------------
+ 
+ 
+-def _finish(row: ProductOrderNotification, outcome: str, now: datetime) -> None:
++def _finish(
++    row: ProductOrderNotification | ProductOrderDestinationDelivery,
++    outcome: str,
++    now: datetime,
++) -> None:
+     if outcome == "sent":
+         row.outcome, row.sent_at, row.last_error = "sent", now, None
+         return
+diff --git a/backend/app/services/product_order_repeat.py b/backend/app/services/product_order_repeat.py
+index 57e1dfad8..e0093ad80 100644
+--- a/backend/app/services/product_order_repeat.py
++++ b/backend/app/services/product_order_repeat.py
+@@ -247,14 +247,14 @@ def _refuse_dated(db: Session, body: OrderCreateIn) -> None:
+ def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat:
+     """Stop the repeat `order` belongs to (no commit). Stopping a stopped one
+     is a no-op. The order itself is not touched."""
+-    repeat = order.repeat
++    repeat: ProductOrderRepeat | None = order.repeat
+     if repeat is None:
+         raise HTTPException(
+             status_code=status.HTTP_409_CONFLICT, detail=NOT_REPEATING_DETAIL
+         )
+     if repeat.state == "active":
+         _stop(db, repeat, by, utc_now())
+-    return repeat  # type: ignore[no-any-return]
++    return repeat
+ 
+ 
+ # ---- the price since the last approved week -----------------------------------------
+diff --git a/backend/app/services/rescue_reads.py b/backend/app/services/rescue_reads.py
+index d27dc92a4..263d95d98 100644
+--- a/backend/app/services/rescue_reads.py
++++ b/backend/app/services/rescue_reads.py
+@@ -708,8 +708,8 @@ def leftover_bags(offer: RescueOffer, now: datetime) -> int:
+     """
+     if offer.status != "active" or offer.pickup_end > now:
+         return 0
+-    no_show = sum(o.qty for o in offer.orders if o.status == "no_show")
+-    return offer.qty_left + no_show  # type: ignore[no-any-return]
++    no_show: int = sum(o.qty for o in offer.orders if o.status == "no_show")
++    return offer.qty_left + no_show
+ 
+ 
+ def owner_offer_row(offer: RescueOffer, now: datetime) -> dict[str, Any]:
+diff --git a/backend/app/services/review_writes.py b/backend/app/services/review_writes.py
+index 2f3e1a393..fcefa4e55 100644
+--- a/backend/app/services/review_writes.py
++++ b/backend/app/services/review_writes.py
+@@ -395,22 +395,23 @@ def _save_review(
+             db.refresh(review)
+         except IntegrityError:
+             db.rollback()
+-            review = (
+-                db.query(ProducerReview)  # type: ignore[assignment]
++            raced = (
++                db.query(ProducerReview)
+                 .filter(
+                     ProducerReview.producer_id == producer_id,
+                     ProducerReview.user_id == user.id,
+                 )
+                 .first()
+             )
+-            if review is None:
++            if raced is None:
+                 # Not the unique-pair race this branch exists for (that row
+                 # would be here) — don't mask a different integrity error.
+                 raise
+             if not target.edit_on_race:
+                 raise _AlreadyReviewed from None
+-            _apply_review_edit(db, review, text, ai_status)
++            _apply_review_edit(db, raced, text, ai_status)
+             db.commit()
++            review = raced
+             is_new_review = False  # the racing request already announced it
+ 
+     _recompute_producer_rating(producer_id, db)
+diff --git a/backend/app/services/share_links.py b/backend/app/services/share_links.py
+index 771cf9b27..571b91935 100644
+--- a/backend/app/services/share_links.py
++++ b/backend/app/services/share_links.py
+@@ -129,7 +129,8 @@ def resolve_share_code(
+     )
+     if row is None or row.expires_at <= utc_now() - grace:
+         return None
+-    return row.producer_id  # type: ignore[no-any-return]
++    producer_id: UUID = row.producer_id
++    return producer_id
+ 
+ 
+ def link_producer_id(
+diff --git a/backend/app/services/submission_gate.py b/backend/app/services/submission_gate.py
+index 07db6b1b5..0758742f1 100644
+--- a/backend/app/services/submission_gate.py
++++ b/backend/app/services/submission_gate.py
+@@ -401,7 +401,7 @@ def attach_upcoming_events_count(producer: Producer) -> None:
+     (the client gate mirror reads it). Organizers only — a business never
+     reads it, so it keeps the schema default 0 without an extra query."""
+     if getattr(producer, "kind", "producer") == "organizer":
+-        producer.upcoming_events_count = upcoming_events_count(producer)  # type: ignore[attr-defined]  # transient, read by ProducerOwnerOut
++        producer.upcoming_events_count = upcoming_events_count(producer)
+ 
+ 
+ def attach_owner_email_verified(producer: Producer) -> None:
+@@ -411,9 +411,9 @@ def attach_owner_email_verified(producer: Producer) -> None:
+     attach_upcoming_events_count for organizers: the organizer gate has no
+     email row, so an organizer keeps the schema default without a query."""
+     if getattr(producer, "kind", "producer") != "organizer":
+-        producer.owner_email_verified = owner_email_verified(producer)  # type: ignore[attr-defined]  # transient, read by ProducerOwnerOut
++        producer.owner_email_verified = owner_email_verified(producer)
+         # MEH-4423: the client gate counts a workshop as the offering too.
+-        producer.owner_experiences_count = owner_experiences_count(producer)  # type: ignore[attr-defined]  # transient, read by ProducerOwnerOut
++        producer.owner_experiences_count = owner_experiences_count(producer)
+ 
+ 
+ def _organizer_missing_items(
+-- 
+2.43.0
+

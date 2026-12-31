@@ -1,0 +1,227 @@
+{
+ "session": {
+  "area": "signin",
+  "from": "auth",
+  "to": "login_session",
+  "names": [
+   "issue_session",
+   "_commit_and_refresh",
+   "me_out",
+   "_REGISTER_ACK_DETAIL"
+  ],
+  "purpose": "Starts a signed-in session: the login token, its two cookies, and the account as the site reads it back. Every way in ends here.",
+  "touches": "DB tables users and login sessions; the refresh and fingerprint cookies.",
+  "does_not": "check who the person is (the routes that call it)."
+ },
+ "passkey": {
+  "area": "passkey",
+  "from": "admin_passkey",
+  "to": "passkey_answers",
+  "names": [
+   "_CAP",
+   "_FAILED",
+   "_OFF",
+   "_out",
+   "_own_passkey"
+  ],
+  "purpose": "What the admin's and the owner's passkey routes share: their refusals, one passkey as it is shown, and reading one that belongs to this account.",
+  "touches": "DB table admin_passkeys (read).",
+  "does_not": "run a passkey ceremony (services/admin_passkey.py, services/owner_passkey.py)."
+ },
+ "phone_code": {
+  "area": "phone",
+  "from": "producer_me_review",
+  "to": "phone_code_send",
+  "names": [
+   "OTP_MAX_ATTEMPTS",
+   "_otp_test_code_for",
+   "_send_whatsapp_otp"
+  ],
+  "purpose": "Sends a phone code by WhatsApp, and says when a test number gets a fixed one instead.",
+  "touches": "the WhatsApp Cloud API; settings.",
+  "does_not": "make, save or check a code (the callers)."
+ },
+ "invite": {
+  "area": "invite",
+  "from": "producer_owner_invite",
+  "to": "owner_invite_link",
+  "names": [
+   "_ALREADY_OWNED",
+   "_INVITABLE_STATUSES",
+   "_LINK_INVALID",
+   "_LIVE_STATUS",
+   "_NO_CODE",
+   "_accept_plan",
+   "_claim_invite",
+   "_email_taken",
+   "_has_owner",
+   "_hash_token",
+   "_live_invite",
+   "_mint_code",
+   "_verify_email_code"
+  ],
+  "purpose": "The owner's invitation link and its email code: is the link live, is the code right, and taking the page once.",
+  "touches": "DB tables producers and users.",
+  "does_not": "send the invitation or start the session (the routes)."
+ },
+ "image": {
+  "area": "upload",
+  "from": "upload",
+  "to": "image_upload",
+  "names": [
+   "UPLOAD_IMAGE_LIMIT",
+   "_sniff_image_type",
+   "_upload_to_own_folder",
+   "keep_person_photo",
+   "read_validated_image",
+   "store_in_own_folder"
+  ],
+  "purpose": "Takes in an uploaded picture: its size and real type are checked, then it is stored in the folder of its owner.",
+  "touches": "Cloudinary; the people-photos store.",
+  "does_not": "decide who may upload (the routes)."
+ },
+ "menu_file": {
+  "area": "upload",
+  "from": "menu_import",
+  "to": "menu_upload",
+  "names": [
+   "read_upload",
+   "read_uploads"
+  ],
+  "purpose": "Takes in a menu file: picture or PDF, checked for type, size and page count.",
+  "touches": "nothing.",
+  "does_not": "read what the menu says (services/menu_reader.py)."
+ },
+ "chat": {
+  "area": "chat",
+  "from": "chat",
+  "to": "chat_shared",
+  "names": [
+   "MAX_HISTORY_TURNS",
+   "OFFLINE_REPLY",
+   "_base_system_prompt",
+   "_get_client",
+   "_rescue_knowledge",
+   "_strip_markdown"
+  ],
+  "purpose": "What the visitors' chat and the owner's chat share: the base prompt, the Claude client, the plain-text answer and the offline reply.",
+  "touches": "DB tables categories and rescue offers (read); the Anthropic client.",
+  "does_not": "answer a message (routers/chat.py, routers/chat_owner.py)."
+ },
+ "chat_owner": {
+  "area": "chat",
+  "from": "chat_owner",
+  "to": "owner_chat_gate",
+  "names": [
+   "NOT_FOUND_DETAIL",
+   "_heavy_allowed",
+   "_owner_user"
+  ],
+  "purpose": "Who may use the owner's chat, and the daily cap of its heavy requests.",
+  "touches": "DB table users (read); the usage counter.",
+  "does_not": "answer a message (routers/chat_owner.py)."
+ },
+ "delete_business": {
+  "area": "handlers",
+  "from": "admin",
+  "to": "business_delete",
+  "names": [
+   "delete_business"
+  ],
+  "purpose": "Deletes a business for good: tells whoever still waits on it, closes its account, lets its owner go, then removes the row.",
+  "touches": "DB tables producers, users and what hangs on them; emails to group buy participants; Cloudinary (personal photos only); IndexNow.",
+  "does_not": "check who asks (routers/admin.py and the two merge routes do)."
+ },
+ "leads": {
+  "area": "handlers",
+  "from": "admin_outreach",
+  "to": "outreach_leads",
+  "names": [
+   "add_lead",
+   "change_lead",
+   "new_prefill_token"
+  ]
+ },
+ "analytics": {
+  "area": "handlers",
+  "from": "producer_me_analytics",
+  "to": "business_analytics",
+  "names": [
+   "business_analytics"
+  ],
+  "purpose": "The numbers a business sees about its page: views, contacts, sources, towns and what the page is missing.",
+  "touches": "DB tables of views, clicks, searches and analytics (read).",
+  "does_not": "write anything, or check who asks (the route, and the owner's connected assistant)."
+ },
+ "slug": {
+  "area": "models",
+  "from": "category_slug",
+  "from_pkg": "services",
+  "to_pkg": "utils",
+  "to": "hebrew_slug",
+  "names": [
+   "_column_default"
+  ],
+  "purpose": "A category's address from its Hebrew name: the fixed names, and letters for the rest.",
+  "touches": "nothing.",
+  "does_not": "check that the address is free (services/category_slug.py)."
+ },
+ "video": {
+  "area": "models",
+  "from": "producer_video",
+  "from_pkg": "services",
+  "to_pkg": "utils",
+  "to": "video_link",
+  "names": [
+   "video_dict"
+  ],
+  "purpose": "The address and the parts of a business's saved video, by where it is hosted.",
+  "touches": "nothing.",
+  "does_not": "read or check a link that an owner pasted (services/producer_video.py)."
+ },
+ "sizes": {
+  "area": "prices",
+  "from_pkg": "services",
+  "to_pkg": "models",
+  "to": "product_prices",
+  "from": "product_variants",
+  "names": [
+   "priced_by_size"
+  ],
+  "purpose": "What a product's own row says about its price now: by size or not, the running sale, the price for a quantity and the add-ons of a dish. The model answers from here.",
+  "touches": "nothing. Reads the product with its sizes and add-ons.",
+  "does_not": "open or end a sale or a deal, check an owner's price or price an order (services/product_sale.py, product_multi_buy.py, product_variants.py, product_options.py)."
+ },
+ "sale": {
+  "area": "prices",
+  "from_pkg": "services",
+  "to_pkg": "models",
+  "to": "product_prices",
+  "from": "product_sale",
+  "names": [
+   "public_sale",
+   "opens_at"
+  ]
+ },
+ "deal": {
+  "area": "prices",
+  "from_pkg": "services",
+  "to_pkg": "models",
+  "to": "product_prices",
+  "from": "product_multi_buy",
+  "names": [
+   "public_deal",
+   "public_steps"
+  ]
+ },
+ "dish": {
+  "area": "prices",
+  "from_pkg": "services",
+  "to_pkg": "models",
+  "to": "product_prices",
+  "from": "product_options",
+  "names": [
+   "dish_groups"
+  ]
+ }
+}

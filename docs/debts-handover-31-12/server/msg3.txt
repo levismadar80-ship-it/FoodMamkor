@@ -1,0 +1,12 @@
+refactor(backend): one owner for copied columns, checks and the order statuses
+
+Columns that dozens of tables spell the same way get one name each, two
+sign-up and listing forms share one check, and the order board filters by the
+model's own status list. The four pairs that stay say why in the baseline.
+
+Refs MEH-4467
+
+Builder-Model: opus-5.6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+

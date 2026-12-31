@@ -1,0 +1,360 @@
+From 4f4a16d3a2edc40dbb1fedfaffdc35a6a5f5a33f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 00:59:55 +0000
+Subject: [PATCH 4/4] fix(MEH-4467): one owner for locking an account and
+ reading it again
+
+Five routes held a copy. In three of them an account deleted between the
+sign-in and the lock got a server error; now all answer 401 like any request
+of a deleted account. The approval retry uses get_producer_or_404.
+
+Builder-Model: opus-5.6
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+---
+ backend/app/auth.py                           | 33 +++++++++++--
+ backend/app/routers/auth_register_producer.py | 13 +-----
+ backend/app/routers/producer_claim.py         | 20 ++------
+ .../routers/producer_owner_invite_existing.py |  9 +---
+ backend/app/routers/producer_staff.py         |  9 +---
+ backend/app/services/owner_passkey.py         | 11 +----
+ backend/app/services/producer_approval.py     |  7 +--
+ .../checks/backend-error-copy-baseline.txt    |  4 +-
+ scripts/checks/clone-baseline.txt             |  2 -
+ tests/test_account_lock.py                    | 46 +++++++++++++++++++
+ 10 files changed, 91 insertions(+), 63 deletions(-)
+ create mode 100644 tests/test_account_lock.py
+
+diff --git a/backend/app/auth.py b/backend/app/auth.py
+index fc6b0a65f..25a38bf32 100644
+--- a/backend/app/auth.py
++++ b/backend/app/auth.py
+@@ -57,6 +57,14 @@ def _invalid_token() -> HTTPException:
+     )
+ 
+ 
++def _account_gone() -> HTTPException:
++    return HTTPException(
++        status_code=status.HTTP_401_UNAUTHORIZED,
++        detail="משתמש לא נמצא",
++        headers=_INVALID_TOKEN_HEADERS,
++    )
++
++
+ def _bcrypt_secret(password: str) -> bytes:
+     secret = password.encode("utf-8")
+     if b"\x00" in secret:
+@@ -498,11 +506,7 @@ def get_current_user(
+ 
+     user = db.query(User).filter(User.id == user_id).first()
+     if user is None:
+-        raise HTTPException(
+-            status_code=status.HTTP_401_UNAUTHORIZED,
+-            detail="משתמש לא נמצא",
+-            headers=_INVALID_TOKEN_HEADERS,
+-        )
++        raise _account_gone()
+     if user.is_blocked:
+         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="חשבון חסום")
+ 
+@@ -678,6 +682,25 @@ LEGACY_REFRESH_COOKIE = "refresh_token"
+ _REFRESH_PATH = "/api/auth"
+ 
+ 
++def account_under_lock(db: Session, user: User) -> User:
++    """The signed-in account's row, locked until the commit and read again.
++
++    `user` was loaded before any lock, so a second request of the same account
++    would decide on what it was. populate_existing() is what re-reads it:
++    without it SQLAlchemy hands back the same stale attributes. Lock order is
++    always account, then business."""
++    locked = (
++        db.query(User)
++        .filter(User.id == user.id)
++        .with_for_update()
++        .populate_existing()
++        .first()
++    )
++    if locked is None:  # deleted between sign-in and the lock
++        raise _account_gone()
++    return locked
++
++
+ def _delete_refresh(response: Response, name: str) -> None:
+     response.delete_cookie(
+         name, path=_REFRESH_PATH, httponly=True, secure=True, samesite="lax"
+diff --git a/backend/app/routers/auth_register_producer.py b/backend/app/routers/auth_register_producer.py
+index d02922a0a..8694755a0 100644
+--- a/backend/app/routers/auth_register_producer.py
++++ b/backend/app/routers/auth_register_producer.py
+@@ -27,6 +27,7 @@ from fastapi import (
+ )
+ from sqlalchemy.orm import Session
+ from app.auth import (
++    account_under_lock,
+     end_presented_session,
+     get_current_user_optional,
+     hash_password,
+@@ -318,17 +319,7 @@ def _upgrade_rows(
+     # the later commit would overwrite the earlier link, leaving one
+     # business owned by nobody. Lock order user → producer, as in the claim
+     # route, so the two cannot deadlock.
+-    # DO NOT drop populate_existing() — without it the identity-mapped
+-    # `current_user` comes back with its stale attributes.
+-    user = (
+-        db.query(User)
+-        .filter(User.id == current_user.id)
+-        .with_for_update()
+-        .populate_existing()
+-        .first()
+-    )
+-    if user is None:  # deleted between authentication and the lock
+-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
++    user = account_under_lock(db, current_user)
+     # MEH-669: admin accounts must never self-upgrade to producer.
+     # Without this guard, line `user.role = "producer"` below silently
+     # demotes the admin and locks them out of /admin (vertical privilege
+diff --git a/backend/app/routers/producer_claim.py b/backend/app/routers/producer_claim.py
+index b8542f8b8..8e7b612d5 100644
+--- a/backend/app/routers/producer_claim.py
++++ b/backend/app/routers/producer_claim.py
+@@ -55,6 +55,7 @@ from app.auth import (
+     PRODUCER_CLAIM_TTL_DAYS,
+     decode_lapsed_producer_claim_token,
+     decode_producer_claim_token,
++    account_under_lock,
+     require_admin,
+     require_verified_email,
+ )
+@@ -549,28 +550,17 @@ def claim_producer(
+     # email go to this address, and the owner-invite path (accept-existing)
+     # already required it. An email sign-up from the claim page is verified
+     # before she is signed in (MEH-3087), and comes back here (MEH-3975).
+-    user: User = Depends(require_verified_email),
++    current_user: User = Depends(require_verified_email),
+     db: Session = Depends(get_db),
+ ) -> ProducerClaimOut:
+     # MEH-2322: lock the claimant's row FIRST, and re-read it under the lock.
+-    # `user` was loaded by get_current_user before any lock, so a second claim
++    # `current_user` was loaded before any lock, so a second claim
+     # by the same account, started before the first one committed, would check
+     # a stale producer_id, pass, and overwrite it — leaving the first page
+     # stamped with her declaration and owned by nobody. Lock order is always
+     # user → producer, so two claims cannot deadlock.
+-    # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
+-    # identity-mapped `user` with its stale attributes, and the lock fixes
+-    # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
+-    locked = (
+-        db.query(User)
+-        .filter(User.id == user.id)
+-        .with_for_update()
+-        .populate_existing()
+-        .first()
+-    )
+-    if locked is None:  # deleted between authentication and the lock
+-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+-    user = locked
++    # test_same_account_two_links_in_flight_second_is_409 covers it.
++    user = account_under_lock(db, current_user)
+ 
+     # Who may claim. Same two refusals, same wording family, as the register
+     # upgrade path (routers/auth.py register_producer).
+diff --git a/backend/app/routers/producer_owner_invite_existing.py b/backend/app/routers/producer_owner_invite_existing.py
+index e85dfd6cd..d82d6368b 100644
+--- a/backend/app/routers/producer_owner_invite_existing.py
++++ b/backend/app/routers/producer_owner_invite_existing.py
+@@ -53,6 +53,7 @@ from sqlalchemy.orm import Session
+ 
+ from app.api_errors import api_error_detail
+ from app.auth import (
++    account_under_lock,
+     _EMAIL_UNVERIFIED_DETAIL,
+     require_verified_email,
+     signed_in_at,
+@@ -229,13 +230,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
+     # UPDATE); the account is locked second. Two tabs accepting two
+     # different invites on this one account serialise here, and the second
+     # re-reads producer_id below.
+-    locked = (
+-        db.query(User)
+-        .filter(User.id == user.id)
+-        .with_for_update()
+-        .populate_existing()
+-        .one()
+-    )
++    locked = account_under_lock(db, user)
+     _refuse_stale_session(locked, seen_version)
+     _refuse_account(locked)
+ 
+diff --git a/backend/app/routers/producer_staff.py b/backend/app/routers/producer_staff.py
+index 83b178d32..1eaf96b5d 100644
+--- a/backend/app/routers/producer_staff.py
++++ b/backend/app/routers/producer_staff.py
+@@ -37,6 +37,7 @@ from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+ from app.auth import (
++    account_under_lock,
+     get_current_user,
+     require_producer,
+     require_verified_email,
+@@ -358,13 +359,7 @@ def accept_staff_invite(
+         masked = mask_email(str(row.invited_email)) or ""
+         raise HTTPException(status_code=403, detail=_WRONG_ADDRESS.format(email=masked))
+     # Lock the account so one person cannot accept two invites at once.
+-    locked = (
+-        db.query(User)
+-        .filter(User.id == user.id)
+-        .with_for_update()
+-        .populate_existing()
+-        .one()
+-    )
++    locked = account_under_lock(db, user)
+     _refuse_staff_account(db, locked)
+     producer_id = row.producer_id
+     if not _business_has_owner(db, producer_id):
+diff --git a/backend/app/services/owner_passkey.py b/backend/app/services/owner_passkey.py
+index 1b679ea8f..3b97922d3 100644
+--- a/backend/app/services/owner_passkey.py
++++ b/backend/app/services/owner_passkey.py
+@@ -27,7 +27,7 @@ from webauthn.helpers.structs import (
+ )
+ 
+ from app.api_errors import api_error_detail
+-from app.auth import require_producer
++from app.auth import account_under_lock, require_producer
+ from app.models import User
+ from app.models.admin_passkeys import AdminPasskey
+ from app.services import admin_passkey as pk
+@@ -61,14 +61,7 @@ def count(db: Session, user: User) -> int:
+ def lock(db: Session, user: User) -> User:
+     """The account's row, locked and read again: password guesses, the passkey
+     cap and the role are then checked one request at a time."""
+-    locked = (
+-        db.query(User)
+-        .filter(User.id == user.id)
+-        .with_for_update()
+-        .populate_existing()
+-        .one()
+-    )
+-    return require_producer(locked)
++    return require_producer(account_under_lock(db, user))
+ 
+ 
+ def proofs(user: User) -> list[str]:
+diff --git a/backend/app/services/producer_approval.py b/backend/app/services/producer_approval.py
+index c44175b5f..5867d405d 100644
+--- a/backend/app/services/producer_approval.py
++++ b/backend/app/services/producer_approval.py
+@@ -18,7 +18,7 @@ from fastapi import HTTPException
+ from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+-from app.services.producer_queries import business_not_found
++from app.services.producer_queries import get_producer_or_404
+ from app.api_errors import api_error_detail
+ from app.models import Producer
+ from app.models.product_orders import ProducerOrderSettings
+@@ -551,10 +551,7 @@ def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
+         db.rollback()
+         if not _is_slug_collision(exc):
+             raise
+-    fresh = db.query(Producer).filter(Producer.id == producer_id).first()
+-    if not fresh:
+-        raise business_not_found() from None
+-    producer = fresh
++    producer = get_producer_or_404(db, producer_id)
+     # MEH-2017: the gates run on BOTH paths. This row is fresh from the database
+     # and is the one about to be committed, so it is re-validated rather than
+     # trusted from the pre-collision fetch — if another transaction stripped the
+diff --git a/scripts/checks/backend-error-copy-baseline.txt b/scripts/checks/backend-error-copy-baseline.txt
+index a213c9915..f667024f8 100644
+--- a/scripts/checks/backend-error-copy-baseline.txt
++++ b/scripts/checks/backend-error-copy-baseline.txt
+@@ -3,7 +3,7 @@
+ 3 backend/app/auth.py
+ 2 backend/app/routers/alerts.py
+ 16 backend/app/routers/auth.py
+-11 backend/app/routers/auth_register_producer.py
++10 backend/app/routers/auth_register_producer.py
+ 1 backend/app/routers/billing.py
+ 1 backend/app/routers/category_requests.py
+ 1 backend/app/routers/chat.py
+@@ -17,7 +17,7 @@
+ 1 backend/app/routers/organizers.py
+ 1 backend/app/routers/page_fill.py
+ 1 backend/app/routers/page_freshness.py
+-12 backend/app/routers/producer_claim.py
++11 backend/app/routers/producer_claim.py
+ 5 backend/app/routers/producer_draft_preview.py
+ 6 backend/app/routers/producer_google_profile.py
+ 6 backend/app/routers/producer_me_review.py
+diff --git a/scripts/checks/clone-baseline.txt b/scripts/checks/clone-baseline.txt
+index efd01aca7..13135692b 100644
+--- a/scripts/checks/clone-baseline.txt
++++ b/scripts/checks/clone-baseline.txt
+@@ -3,8 +3,6 @@
+ # get smaller; a new pair or a bigger number fails Repo guards.
+ # stays: sign-in code: merged only with its own security review
+ 3 backend/app/routers/auth.py|backend/app/routers/auth_register_producer.py
+-# stays: sign-in code: merged only with its own security review
+-1 backend/app/routers/auth_register_producer.py|backend/app/routers/producer_claim.py
+ # stays: two prompts for two kinds of text, each tuned on its own
+ 5 backend/app/services/experience_moderation.py|backend/app/services/producer_recipe_moderation.py
+ # stays: a monthly and a weekly email, each with its own rule for who gets it
+diff --git a/tests/test_account_lock.py b/tests/test_account_lock.py
+new file mode 100644
+index 000000000..72f1dd7fb
+--- /dev/null
++++ b/tests/test_account_lock.py
+@@ -0,0 +1,46 @@
++"""app.auth.account_under_lock is the one owner of «lock my account and read it
++again» (MEH-4467). Five routes had their own copy, and three of them answered
++500 when the account was deleted between the sign-in and the lock."""
++
++import re
++from pathlib import Path
++
++import pytest
++from app.auth import account_under_lock
++from app.models import User
++from fastapi import HTTPException
++
++from tests.conftest import make_user
++
++APP = Path(__file__).resolve().parent.parent / "backend" / "app"
++_COPY = re.compile(
++    r"query\(User\)\s*\.filter\(User\.id == \w+\.id\)\s*"
++    r"\.with_for_update\(\)\s*\.populate_existing\(\)"
++)
++
++
++def test_the_locked_row_is_what_the_database_holds_now(db):
++    user = make_user(db)
++    assert user.role == "consumer"
++    db.query(User).filter(User.id == user.id).update(
++        {"role": "producer"}, synchronize_session=False
++    )
++    assert user.role == "consumer"  # the stale copy a route would decide on
++    assert account_under_lock(db, user).role == "producer"
++
++
++def test_an_account_deleted_before_the_lock_is_signed_out(db):
++    user = make_user(db)
++    db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
++    with pytest.raises(HTTPException) as refused:
++        account_under_lock(db, user)
++    assert refused.value.status_code == 401
++
++
++def test_nothing_else_locks_an_account_by_itself():
++    copies = {
++        str(path.relative_to(APP)): n
++        for path in sorted(APP.rglob("*.py"))
++        if (n := len(_COPY.findall(path.read_text(encoding="utf-8"))))
++    }
++    assert copies == {"auth.py": 1}, "use app.auth.account_under_lock"
+-- 
+2.43.0
+

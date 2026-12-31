@@ -1,0 +1,340 @@
+{
+ "repoint_alerts": {
+  "from": "alerts",
+  "repoint": {
+   "AlertContent": "app.schemas.schemas"
+  }
+ },
+ "repoint_producer_me": {
+  "from": "producer_me",
+  "repoint": {
+   "SENSITIVE_FIELDS": "app.services.producer_owner_update",
+   "_fire_sensitive_edit": "app.services.producer_owner_update",
+   "_is_approvable": "app.services.producer_owner_update",
+   "_maybe_fire_review_ready": "app.services.producer_owner_update",
+   "_maybe_fire_sensitive_edit": "app.services.producer_owner_update",
+   "_pending_and_approvable": "app.services.producer_owner_update",
+   "_sensitive_edit_task": "app.services.producer_owner_update",
+   "_snapshot_sensitive": "app.services.producer_owner_update",
+   "_test_cause": "app.services.producer_owner_update"
+  }
+ },
+ "alerts": {
+  "from": "alerts",
+  "to": "favorite_alerts",
+  "names": [
+   "fire_alerts",
+   "alert_reach"
+  ],
+  "purpose": "Who hears about a favorite business's news, and the sending: the per-type opt-in, the caps, push first and WhatsApp where it is allowed.",
+  "touches": "DB tables favorite_alerts, favorites, alert_log; web push; the WhatsApp Cloud API.",
+  "does_not": "read or save what a customer asked to hear about (routers/alerts.py)."
+ },
+ "suggest_limits": {
+  "from": "product_describe",
+  "to": "suggest_limits",
+  "names": [
+   "DAILY_CAP",
+   "_business_key",
+   "_mark_owner"
+  ],
+  "purpose": "The daily cap of the AI suggestion buttons, counted per business: every route that asks Claude for a suggestion shares it.",
+  "touches": "request.state.ai_key (written by the dependency, read by the limiter).",
+  "does_not": "limit by address (app/rate_limit.py) or call Claude (services/description_writer.py)."
+ },
+ "ownerless_draft": {
+  "from": "producer_draft_preview",
+  "to": "ownerless_draft",
+  "names": [
+   "_ownerless_draft",
+   "_has_owner"
+  ],
+  "purpose": "Is this page still a draft that no account owns? The one test before an admin previews, fills or publishes it.",
+  "touches": "DB table users (read).",
+  "does_not": "decide what may be done with such a draft (the callers)."
+ },
+ "producer_me_texts": {
+  "from": "producer_me",
+  "to": "producer_me_errors",
+  "names": [
+   "ONE_PRIMARY_REQUIRED_DETAIL",
+   "PRIMARY_MUST_BE_BRANCH_DETAIL",
+   "OTP_NOT_SENT"
+  ],
+  "purpose": "The refusals that several owner routes answer in the same words.",
+  "touches": "nothing.",
+  "does_not": "decide when to refuse (the callers)."
+ },
+ "outreach": {
+  "from": "admin_outreach",
+  "to": "outreach_leads",
+  "names": [
+   "PREFILL_TTL_DAYS",
+   "THANKABLE_STATUS",
+   "VALID_STATUSES",
+   "_with_matching_pages",
+   "existing_lead",
+   "lead_values"
+  ],
+  "purpose": "The rules of an outreach lead that the admin screen and the admin's AI app share: the statuses, one lead per business, the matching pages.",
+  "touches": "DB tables outreach_leads, producers (read).",
+  "does_not": "save a lead or send anything (routers/admin_outreach.py)."
+ },
+ "newsletter_links": {
+  "from": "marketing",
+  "to": "newsletter_links",
+  "names": [
+   "create_unsubscribe_token",
+   "end_by_token"
+  ],
+  "purpose": "The signed unsubscribe link of the newsletter: making it, and ending a subscription by it.",
+  "touches": "DB table newsletter_subscribers.",
+  "does_not": "sign anyone up (routers/marketing.py)."
+ },
+ "draft_products": {
+  "from": "producer_claim",
+  "to": "admin_draft_products",
+  "names": [
+   "add_admin_product",
+   "remove_admin_product"
+  ],
+  "purpose": "Adding and removing a product on a page that the admin prepares for a business.",
+  "touches": "DB table products.",
+  "does_not": "touch the products of a page its owner runs (_admin_products_editable refuses)."
+ },
+ "faqs": {
+  "from": "producer_faqs",
+  "to": "producer_faq_writes",
+  "names": [
+   "add_faq",
+   "check_faq_texts",
+   "edit_faq",
+   "faq_business",
+   "own_faq"
+  ],
+  "purpose": "Saving a question and its answer on a business's page, for the dashboard and the owner's AI app.",
+  "touches": "DB table producer_faqs.",
+  "does_not": "read them for the page (services/producer_faqs.py) or judge a text (the callers)."
+ },
+ "posts": {
+  "from": "producer_posts",
+  "to": "producer_post_writes",
+  "names": [
+   "add_post",
+   "check_post_text",
+   "own_post",
+   "updates_business"
+  ],
+  "purpose": "Saving an update on a business's page, for the dashboard and the owner's AI app.",
+  "touches": "DB table producer_posts.",
+  "does_not": "read them for the page or tell the followers (services/producer_posts.py)."
+ },
+ "video": {
+  "from": "producer_video",
+  "to": "producer_video_writes",
+  "names": [
+   "drop_video",
+   "owner_video_view",
+   "parse_video_or_422",
+   "send_video"
+  ],
+  "purpose": "Saving, replacing and removing the video on a business's page, for the dashboard and the owner's AI app.",
+  "touches": "DB table producers (the video columns).",
+  "does_not": "read a video address (services/producer_video.py) or approve one (the admin route)."
+ },
+ "recipes": {
+  "from": "producer_recipes",
+  "to": "producer_recipe_writes",
+  "names": [
+   "_serialize",
+   "create_recipe_for",
+   "delete_recipe_for",
+   "update_recipe_for"
+  ],
+  "purpose": "Creating, changing and deleting a business's recipe, for the dashboard, the admin and the owner's AI app.",
+  "touches": "DB tables producer_recipes, producer_recipe_products; the moderation queue.",
+  "does_not": "judge a text (services/producer_recipe_moderation.py)."
+ },
+ "locations": {
+  "from": "producer_me_locations",
+  "to": "owner_locations",
+  "names": [
+   "_reject_last_market_stand",
+   "add_location",
+   "check_location_text",
+   "create_owner_location",
+   "delete_owner_location",
+   "drop_location",
+   "edit_location",
+   "locations_of",
+   "refuse_delete",
+   "remove_location",
+   "update_owner_location"
+  ],
+  "purpose": "Adding, changing and removing a business's place, for the dashboard, the admin and the owner's AI app: one primary place, no removal of a place with reserved bags.",
+  "touches": "DB table producer_locations; producers.city follows the primary place.",
+  "does_not": "find coordinates (services/geocode) or read opening hours."
+ },
+ "holiday": {
+  "from": "holiday_hours",
+  "to": "holiday_hours",
+  "names": [
+   "holiday_business",
+   "save_holiday_choice"
+  ],
+  "purpose": "",
+  "touches": "",
+  "does_not": ""
+ },
+ "order_week": {
+  "from": "product_order_offer",
+  "to": "order_offer_week",
+  "names": [
+   "check_places",
+   "replace_week"
+  ],
+  "purpose": "The weekly order hours of a business: checking the places a window names, and replacing the week.",
+  "touches": "DB table producer_order_windows.",
+  "does_not": "open or close orders for one day (routers/product_order_offer.py)."
+ },
+ "organize": {
+  "from": "product_organize",
+  "to": "product_organize",
+  "names": [
+   "check_group_names"
+  ],
+  "purpose": "",
+  "touches": "",
+  "does_not": ""
+ },
+ "variants": {
+  "from": "product_variants",
+  "to": "product_variants",
+  "names": [
+   "_writable_product"
+  ],
+  "purpose": "",
+  "touches": "",
+  "does_not": ""
+ },
+ "admin_product": {
+  "from": "admin_product_organize",
+  "to": "admin_scoped_product",
+  "names": [
+   "_scoped_product"
+  ],
+  "purpose": "One product of the business named in the path, or 404.",
+  "touches": "DB table products (read).",
+  "does_not": "check who asks (the routes do)."
+ },
+ "api_base": {
+  "from": "public_openapi",
+  "to": "public_api_base",
+  "names": [
+   "PUBLIC_API_BASE"
+  ],
+  "purpose": "The public address of the API.",
+  "touches": "nothing.",
+  "does_not": "describe the API (routers/public_openapi.py)."
+ },
+ "suggestion": {
+  "from": "business_suggestions",
+  "to": "suggestion_notes",
+  "names": [
+   "SECOND_SUGGESTION_PREFIX"
+  ],
+  "purpose": "The words that open a repeated suggestion's line in a lead's notes: written when it arrives, read by the clean-up that removes the free text after them.",
+  "touches": "nothing.",
+  "does_not": "write or clean a note."
+ },
+ "visible": {
+  "from": "saved_items",
+  "to": "visible_items",
+  "names": [
+   "_visible_events",
+   "_visible_recipes"
+  ],
+  "purpose": "The recipes and events that a visitor may see: the same query for the saved list and for a report.",
+  "touches": "DB tables producer_recipes, events (read).",
+  "does_not": "cover products and businesses (services/producer_listing.py)."
+ },
+ "signups": {
+  "from": "registrations",
+  "to": "event_signups",
+  "names": [
+   "_event_for_signup",
+   "_experience_for_signup",
+   "_experience_places",
+   "sign_up_for_event",
+   "sign_up_for_experience"
+  ],
+  "purpose": "Signing a visitor up for an event or a workshop, for the site and the customer's AI app: the places left, the row, the mails.",
+  "touches": "DB tables event_registrations, experience_registrations; the mail queue.",
+  "does_not": "cancel a sign-up or list the visitors (routers/registrations.py)."
+ },
+ "moderation_subjects": {
+  "from": "reviews",
+  "to": "moderation_prompt",
+  "names": [
+   "_MODERATION_SUBJECTS"
+  ],
+  "purpose": "",
+  "touches": "",
+  "does_not": ""
+ },
+ "reviews": {
+  "from": "reviews",
+  "to": "review_writes",
+  "names": [
+   "_get_ai_client",
+   "apply_review_reply",
+   "bag_review_goes_public",
+   "review_from_rescue_bag"
+  ],
+  "purpose": "Saving a review or a business's reply: who may write one, the check of the text, the new-review mail.",
+  "touches": "DB table producer_reviews; the Anthropic API; the mail queue.",
+  "does_not": "list, report or delete reviews (routers/reviews.py).",
+  "text_edits": [
+   [
+    "tests/test_meh2352_moderation_fail_open_reported.py",
+    "    from app.routers import reviews as mod\n",
+    "    from app.services import review_writes as mod\n"
+   ]
+  ]
+ },
+ "rescue": {
+  "from": "rescue",
+  "to": "rescue_offer_writes",
+  "names": [
+   "_offer_for_update",
+   "cancel_offer_for",
+   "create_offer_for",
+   "mail_reservation"
+  ],
+  "purpose": "Opening and cancelling a rescue bag offer and the mail for a reservation, for the dashboard and the AI apps.",
+  "touches": "DB tables rescue_offers, rescue_orders; the mail queue.",
+  "does_not": "reserve a bag (services/rescue_writes.py and routers/rescue.py)."
+ },
+ "order_access": {
+  "from": "product_order_business",
+  "to": "business_order_access",
+  "names": [
+   "_done",
+   "_own_order_id"
+  ],
+  "purpose": "The business's own order by its id, or 404, and the answer after a change to it.",
+  "touches": "DB table product_orders (read).",
+  "does_not": "change an order (the callers)."
+ },
+ "billing_month": {
+  "from": "billing",
+  "to": "billing_month",
+  "names": [
+   "_MONTH",
+   "_month"
+  ],
+  "purpose": "The month a billing page asks for, or 422.",
+  "touches": "nothing.",
+  "does_not": "count a charge."
+ }
+}

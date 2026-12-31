@@ -1,0 +1,13 @@
+refactor(models): Mapped/mapped_column on every model, 1,220 type ignores gone
+
+The old-style `Column` attributes hid their Python type from mypy, so every
+read of a column needed a `type: ignore`. The columns now state their type.
+The rewrite is a script: the type and the `| None` come from the live table,
+every argument is kept. The table definitions are the same byte for byte.
+
+Refs MEH-4467
+
+Builder-Model: opus-5.6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
+

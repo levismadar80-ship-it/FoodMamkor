@@ -1,0 +1,9 @@
+backend/app/models/catalog.py
+backend/app/models/product_prices.py
+backend/app/routers/product_options.py
+backend/app/routers/product_order_offer.py
+backend/app/services/mcp_owner_product_setup.py
+backend/app/services/product_options.py
+backend/app/services/product_order_menu_view.py
+backend/app/services/product_search.py
+tests/test_meh3625_edit_conflict_orders.py

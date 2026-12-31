@@ -1,0 +1,11 @@
+refactor(backend): the market's own values come from app/market.py (MEH-4467)
+
+Eleven places wrote the shekel sign, the domain, the country or the clock by
+hand although app/market.py holds them (MEH-4443). The texts that come out are
+identical. What is left in the server's list is comments, docstrings and
+config.py, which are not values the code uses.
+
+Builder-Model: opus-5.6
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NkoF2b6oQCVahTg92Cz29j
