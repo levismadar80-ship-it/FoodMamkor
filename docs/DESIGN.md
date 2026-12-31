@@ -2236,6 +2236,11 @@ page.
   and says how to receive to the end. Its photos swipe; over a product's photo
   the business's badges are hidden, because «ללא גלוטן» beside a product's name
   reads as said of that product.
+- **No box around a sideways row changes under a finger** (opacity, scale,
+  filter): Safari on an iPhone then drops the swipe (31/12/2026, every large
+  card's photos stood still). The pressed look goes on what is beside the row.
+  Held by `e2e/flows/105-sideways-rows-swipe.spec.ts` on every page and by
+  `scripts/ios-sim/side_swipe_check.py` in Safari before a release.
 
 Files: `components/CardWords.jsx`, `CardFulfillmentLine.jsx`,
 `CardPhotoStatus.jsx`. Held by `e2e/flows/45-card-grid-equal-height.spec.ts`:
