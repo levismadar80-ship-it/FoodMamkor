@@ -33,6 +33,7 @@ function offerWasClosed() {
     // eslint-disable-next-line no-restricted-syntax -- the dashboard draws nothing before the client has auth, and waits for this answer (`ready`), so nothing moves
     return globalThis.localStorage.getItem(PASSKEY_OFFER_KEY) === "1";
   } catch {
+    // cannot read: the offer shows again
     return false;
   }
 }

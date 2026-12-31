@@ -158,6 +158,7 @@ function _holder(token) {
     const part = String(token).split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
     return JSON.parse(atob(part)).sub ?? null;
   } catch {
+    // not a JWT we can decode: no holder known, so the caller compares nothing
     return null;
   }
 }

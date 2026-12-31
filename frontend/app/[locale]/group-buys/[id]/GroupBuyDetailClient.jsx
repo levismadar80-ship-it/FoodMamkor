@@ -101,7 +101,7 @@ const QTY_DRAFT_KEY = (gbId) => `group_buy_draft_qty_${gbId}`;
 function saveDraftQuantity(gbId, value) {
   try {
     sessionStorage.setItem(QTY_DRAFT_KEY(gbId), String(clampQuantity(value)));
-  } catch {}
+  } catch { /* full quota: the typed quantity is not kept if she leaves the page */ }
 }
 
 /** Read the kept quantity; null when none (or storage is blocked). Pure. */
@@ -110,7 +110,7 @@ function peekDraftQuantity(gbId) {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const raw = sessionStorage.getItem(QTY_DRAFT_KEY(gbId));
     return raw === null ? null : clampQuantity(raw);
-  } catch {}
+  } catch { /* cannot read: no earlier quantity to restore */ }
   return null;
 }
 
@@ -121,7 +121,7 @@ const NOTE_DRAFT_KEY = (gbId) => `group_buy_draft_note_${gbId}`;
 function saveDraftNote(gbId, value) {
   try {
     sessionStorage.setItem(NOTE_DRAFT_KEY(gbId), value.slice(0, NOTE_MAX));
-  } catch {}
+  } catch { /* full quota: the typed note is not kept if she leaves the page */ }
 }
 
 /** @returns {string} */
@@ -129,7 +129,7 @@ function peekDraftNote(gbId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     return sessionStorage.getItem(NOTE_DRAFT_KEY(gbId)) ?? "";
-  } catch {}
+  } catch { /* cannot read: no earlier note to restore */ }
   return "";
 }
 
@@ -137,7 +137,7 @@ function clearDrafts(gbId) {
   try {
     sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
     sessionStorage.removeItem(NOTE_DRAFT_KEY(gbId));
-  } catch {}
+  } catch { /* cannot remove: a stale draft may refill the field once */ }
 }
 
 /** @param {any} gb No pickup at all, so no pickup code either. */

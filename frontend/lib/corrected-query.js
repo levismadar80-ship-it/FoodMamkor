@@ -21,6 +21,7 @@ export function readCorrectedQuery(headers) {
   try {
     return decodeURIComponent(raw) || null;
   } catch {
+    // a header that is not valid percent-encoding: show no correction
     return null;
   }
 }

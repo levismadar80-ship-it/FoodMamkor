@@ -89,7 +89,7 @@ const Skeleton = /** @type {any} */ (SkeletonList);
 /** MEH-3526: what order staff see — the orders, nothing the owner sets up.
  * MEH-4461: and today's bag and group-buy codes, to hand over («נמסר»). */
 async function loadStaff() {
-  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => null)]);
+  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => /* a failed read: the prep card reads it itself */ null)]);
   return { staff: true, orders, tools, prep: prep && { orders, days: prep } };
 }
 
@@ -104,13 +104,13 @@ async function loadAll() {
   const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools, prep] = await Promise.all([
     loadWindows(),
     loadOrders(),
-    api.get("/producers/me").then((res) => res.data).catch(() => null),
-    loadProductsOrdering().catch(() => null),
+    api.get("/producers/me").then((res) => res.data).catch(() => /* no profile: no business name, pay link or page terms on the orders page; lib/api.js reported a 5xx */ null),
+    loadProductsOrdering().catch(() => /* a failed read leaves products null and the card retries it */ null),
     // MEH-4464: her group buys and bags on «היום» / «הסתיימו»; a failed read = none.
     loadOwnerToolItems(),
     // «מה להכין» sits above the lists: read later, it pushed them down 0.4 s
     // after they were drawn (CLS 0.15, mobile). A failed read = the card reads it.
-    loadPrepList().catch(() => null),
+    loadPrepList().catch(() => /* a failed read: the prep card reads it itself */ null),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».

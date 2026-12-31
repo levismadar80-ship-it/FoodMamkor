@@ -107,6 +107,7 @@ function looksLikeSite(url) {
   try {
     return /[^.]\.[^.]{2,}$/.test(new URL(url).hostname);
   } catch {
+    // not a URL: not a site
     return false;
   }
 }

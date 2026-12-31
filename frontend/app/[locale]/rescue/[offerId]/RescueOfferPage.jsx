@@ -72,7 +72,7 @@ export default function RescueOfferPage({ offerId }) {
             row?.producer?.reviews_count > 0
               ? await readFirstReviewsPage(row.producer.id)
                   .then(excerptFromReviewsPage)
-                  .catch(() => undefined)
+                  .catch(() => /* undefined: the reviews line is left out; lib/api.js reported a 5xx */ undefined)
               : null;
           if (ticket !== latest.current) return;
           setOffer(row);

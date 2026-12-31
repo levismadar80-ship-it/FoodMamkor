@@ -533,7 +533,7 @@ function RegisterProducerPageBody({ routeKind }) {
       if (Object.keys(parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY))).length > 0) {
         setShowDraftBanner(true);
       }
-    } catch {}
+    } catch { /* cannot read: no banner offering the saved contact details */ }
   }, []);
 
   // MEH-2915 follow-up (Sapir 09/12): a signed-in owner whose account already
@@ -585,7 +585,7 @@ function RegisterProducerPageBody({ routeKind }) {
   const saveDraft = (updated, atStep) => {
     try {
       localStorage.setItem(DRAFT_KEY, packDraft(updated, atStep, Date.now()));
-    } catch {}
+    } catch { /* full quota: the draft is not kept, the form still works */ }
     // MEH-2915 follow-up: name / email / phone never enter the 7-day draft
     // above; they live in this tab only, so a reload no longer empties them.
     try {
@@ -594,7 +594,7 @@ function RegisterProducerPageBody({ routeKind }) {
       const packed = packContact(user ? { phone: updated.phone } : updated);
       if (packed === "{}") sessionStorage.removeItem(CONTACT_SESSION_KEY);
       else sessionStorage.setItem(CONTACT_SESSION_KEY, packed);
-    } catch {}
+    } catch { /* full quota: the contact details are not kept for this tab */ }
   };
 
   // MEH-297 + MEH-3457: the opener is answered. A scan fills the fields it
@@ -623,7 +623,7 @@ function RegisterProducerPageBody({ routeKind }) {
   };
 
   const clearContact = () => {
-    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
+    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch { /* cannot remove: the details leave with the tab */ }
   };
 
   const restoreDraft = () => {
@@ -633,7 +633,7 @@ function RegisterProducerPageBody({ routeKind }) {
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
       contact = parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY));
-    } catch {}
+    } catch { /* cannot read: the contact fields stay empty */ }
     if (Object.keys(contact).length > 0) setForm((prev) => ({ ...prev, ...contact }));
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
@@ -650,7 +650,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // resume must still cross the account frame.
           let hasToken = false;
           // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
-          try { hasToken = Boolean(localStorage.getItem("token")); } catch {}
+          try { hasToken = Boolean(localStorage.getItem("token")); } catch { /* cannot read: treated as signed out */ }
           const resumeAt = safeResumeStep(draft.step, hasToken);
           // MEH-2915: the draft no longer carries a phone and nothing
           // prefills one, so a resume onto CATEGORY or STORY would hand her a
@@ -676,7 +676,7 @@ function RegisterProducerPageBody({ routeKind }) {
       }
     } catch {
       // Bad JSON or storage disabled — clear and ignore.
-      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* cannot remove the bad draft: the form starts empty anyway */ }
     }
     setShowDraftBanner(false);
   };
@@ -689,7 +689,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // the one key that already owns it instead of adding a second dismissed-flag
   // key that the next keystroke would immediately contradict.
   const dismissDraft = () => {
-    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* cannot remove: the draft offer may show once more */ }
     clearPendingImport(); // the imported products go with the draft
     clearContact();
     setShowDraftBanner(false);

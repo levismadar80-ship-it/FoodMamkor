@@ -127,7 +127,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   };
 
   const enablePush = async () => {
-    const push = await import("@/lib/push").catch(() => null);
+    const push = await import("@/lib/push").catch(() => /* null: the next line shows the generic error toast */ null);
     if (!push) {
       showToast.error(tError("generic"));
       return;

@@ -51,6 +51,7 @@ export function isCloudinaryUrl(url) {
   try {
     return new URL(url).hostname === "res.cloudinary.com";
   } catch {
+    // not a URL at all, so not a Cloudinary one
     return false;
   }
 }

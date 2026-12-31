@@ -33,7 +33,7 @@ function sameLists(a, b) {
 
 /** @param {Promise<{ data: any }>} read @returns {Promise<any[] | null>} */
 const listOrNull = (read) =>
-  read.then((r) => (Array.isArray(r.data) ? r.data : null)).catch(() => null);
+  read.then((r) => (Array.isArray(r.data) ? r.data : null)).catch(() => /* null tells the caller this list was not read, unlike an empty one; lib/api.js reported a 5xx */ null);
 
 /** @param {string} path @returns {Promise<any[] | null>} */
 const readList = (path) => listOrNull(api.get(path));

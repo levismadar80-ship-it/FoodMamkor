@@ -35,6 +35,7 @@ function wasClosed() {
     // eslint-disable-next-line no-restricted-syntax -- the screen it feeds renders only after the client has auth, so nothing server-painted changes (measured 0 on the dashboard, MEH-3858)
     return window.localStorage.getItem(ORDERS_INTRO_KEY) === "1";
   } catch {
+    // cannot read: the intro shows again
     return false;
   }
 }

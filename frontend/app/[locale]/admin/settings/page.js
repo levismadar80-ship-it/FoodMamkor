@@ -111,7 +111,7 @@ export default function AdminSettingsPage() {
           } else {
             localStorage.removeItem("friday_mode_override");
           }
-        } catch {}
+        } catch { /* this browser's copy only: the server holds the setting she sees */ }
         setSettings(data);
         setOriginalSettings(data);
       })

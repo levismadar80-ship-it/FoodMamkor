@@ -77,7 +77,7 @@ export default function HandoverLinkCard({ list }) {
     loadHandoverLink({ day, fulfilment, place })
       .then((got) => live && setUntil(got.active ? (got.expires_at ?? null) : null))
       // Unknown state: she can still make a link, which replaces any old one.
-      .catch(() => {})
+      .catch(() => { /* unknown state: she can still make a link, which replaces any old one */ })
       .finally(() => live && setKnown(true));
     return () => {
       live = false;

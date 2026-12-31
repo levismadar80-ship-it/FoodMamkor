@@ -384,6 +384,7 @@ export default function ReviewsSection({
     try {
       return Boolean(contactedMethodLocal(producerId));
     } catch {
+      // cannot read: no contact known, the form stays locked
       return false;
     }
   }, [producerId]);

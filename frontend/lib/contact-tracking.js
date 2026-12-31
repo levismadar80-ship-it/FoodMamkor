@@ -69,6 +69,7 @@ export function searchTermTag() {
     const term = raw ? raw.replace(/\s+/g, " ").trim().slice(0, 60) : "";
     return term.length >= 2 ? term : null;
   } catch {
+    // no readable query string: the click goes out without a search term
     return null;
   }
 }
@@ -108,7 +109,7 @@ function postContactClick(producerId, method) {
       headers,
       body: JSON.stringify({ method, ...withSearchTerm() }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost click count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // tracking is best-effort
   }
@@ -159,7 +160,7 @@ export function pingWhatsAppBeacon(producerId, city = null) {
         headers,
         ...(hasBody ? { body: JSON.stringify(body) } : {}),
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { /* a lost count is not worth a message or a retry; keepalive already tries past unload */ });
     } catch {
       // tracking is best-effort
     }
@@ -241,6 +242,7 @@ export function contactedMethodLocal(producerId) {
     // eslint-disable-next-line no-restricted-syntax -- measured with a returning visitor in e2e/flows/50-returning-visitor-no-shift.spec.ts (MEH-3858)
     return localStorage.getItem(`contacted_${producerId}`) || null;
   } catch {
+    // cannot read: no earlier contact shown on the card
     return null;
   }
 }
@@ -285,7 +287,7 @@ export function trackProducerView(producerId, referrer) {
       // the site (google, ai, whatsapp…), one word of a fixed set.
       body: JSON.stringify({ referrer: referrer || externalSourceTag(), ...withSearchTerm() }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost visit count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // tracking is best-effort — a failed view beacon is invisible to the
     // visitor and must not reach Sentry as an error.
@@ -320,6 +322,7 @@ export function entrySource() {
     if (!document.referrer) return "none";
     return new URL(document.referrer).origin === globalThis.location.origin ? "internal" : "external";
   } catch {
+    // no navigation entry or a referrer that is not a URL: the source counts as none
     return "none";
   }
 }

@@ -160,6 +160,7 @@ function readRecent() {
   try {
     return parseRecent(readRecentRaw());
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }
@@ -169,6 +170,7 @@ function recentStored(list) {
   try {
     return readRecentRaw() === JSON.stringify(list);
   } catch {
+    // cannot read: not stored
     return false;
   }
 }
@@ -180,6 +182,7 @@ function parseRecent(raw) {
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr.slice(0, MAX_RECENT) : [];
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }

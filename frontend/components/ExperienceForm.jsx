@@ -267,6 +267,7 @@ function isUrl(value) {
   try {
     return ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
+    // not a URL, so not an http one
     return false;
   }
 }

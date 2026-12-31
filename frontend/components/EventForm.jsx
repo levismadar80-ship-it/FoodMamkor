@@ -149,6 +149,7 @@ function isNativeValidUrl(value) {
     new URL(value);
     return true;
   } catch {
+    // not a URL
     return false;
   }
 }

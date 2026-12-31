@@ -40,6 +40,7 @@ export function readHomeReturnAnchor() {
     const top = Number(stored);
     return Number.isFinite(top) ? top : null;
   } catch {
+    // cannot read: the home page opens at the top
     return null;
   }
 }

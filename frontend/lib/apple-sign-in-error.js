@@ -24,5 +24,5 @@ export function openAppleWindow(notReady) {
   const apple = globalThis.AppleID;
   if (!apple) return notReady();
   // A failure is reported to the listeners of AppleIDSignInOnFailure.
-  Promise.resolve(apple.auth.signIn()).catch(() => {});
+  Promise.resolve(apple.auth.signIn()).catch(() => { /* Apple calls its AppleIDSignInOnFailure listeners for this failure, which show it */ });
 }

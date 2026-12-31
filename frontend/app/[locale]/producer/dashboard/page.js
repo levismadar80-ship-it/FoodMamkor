@@ -228,7 +228,7 @@ export default function ProducerDashboardPage() {
   // submit): re-read both copies of the business, like markSubmitted flips both.
   useOwnerPageUpdated(() => {
     setProfileAttempt((n) => n + 1);
-    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => {});
+    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => { /* the dashboard keeps what it shows; lib/api.js reported a 5xx */ });
   });
 
   useEffect(() => {
@@ -353,7 +353,7 @@ export default function ProducerDashboardPage() {
       showToast.error(detailToMessage(err?.response?.data?.detail) || t("error_availability_update"));
       // MEH-2229: roll the optimistic value back to the last server-confirmed
       // state FIRST, from memory. Before this the only thing undoing the
-      // optimistic write was the refetch below — and its `.catch(() => {})`
+      // optimistic write was the refetch below — and its empty catch handler
       // meant a refetch that failed (network, 401 mid-refresh, 500) left the
       // rejected state lit on screen next to an error toast saying it was
       // rejected. The screen must never keep a state the server refused.

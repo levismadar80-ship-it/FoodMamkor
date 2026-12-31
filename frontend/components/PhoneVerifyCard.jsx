@@ -54,6 +54,7 @@ function readOtpSentAt(key = SENT_AT_KEY) {
     const ts = raw ? Number(raw.split(":")[0]) : 0;
     return Number.isFinite(ts) && Date.now() - ts < OTP_TTL_MS ? ts : 0;
   } catch {
+    // unreadable record: no code counted as sent
     return 0;
   }
 }
@@ -69,6 +70,7 @@ function readOtpSentTo(key) {
     // eslint-disable-next-line no-restricted-syntax -- the same hand-off record as readOtpSentAt, read when the step runs
     return globalThis.sessionStorage?.getItem(key)?.split(":")[1] ?? "";
   } catch {
+    // unreadable record: no number known
     return "";
   }
 }
@@ -89,6 +91,7 @@ function forgetOtpSent(key = SENT_AT_KEY) {
   try {
     globalThis.sessionStorage?.removeItem(key);
   } catch {
+    // cannot remove: the record expires with OTP_TTL_MS
     /* same */
   }
 }

@@ -132,7 +132,7 @@ function initDaysFromParams(searchParams) {
 // row (it needs the catalog and the clock) is there when the sheet opens. The
 // waiting useCatalogSnapshot takes the same answer; it handles a failure.
 const askCatalogEarly = () => {
-  fetchCatalogSnapshot().catch(() => {});
+  fetchCatalogSnapshot().catch(() => { /* only a head start: the waiting useCatalogSnapshot reads it again and handles a failure */ });
 };
 
 // MEH-4467: the list's title, so the cards' h3 have an h2 above them. A role,
@@ -652,7 +652,7 @@ export default function ProducersClient({
         const parsed = CategoriesResponseSchema.safeParse(r.data);
         setCategories(parsed.success ? parsed.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no category chips; lib/api.js reported a 5xx or a lost answer to Sentry */ });
   }, []);
 
   // MEH-159: revalidate total on tab focus so the counter stays fresh if
@@ -663,7 +663,7 @@ export default function ProducersClient({
       api.get("/producers/count").then((r) => {
         const n = Number(r.data?.count);
         if (!Number.isNaN(n) && n >= 0) setLiveTotal(n);
-      }).catch(() => {});
+      }).catch(() => { /* the shown total stays; lib/api.js reported a 5xx */ });
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
