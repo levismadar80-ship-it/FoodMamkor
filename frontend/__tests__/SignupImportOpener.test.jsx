@@ -5,6 +5,8 @@ import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 import Opener, { NOTHING_TYPED } from "@/app/[locale]/register/producer/steps/ImportOpener";
 import api from "@/lib/api";
+import en from "@/messages/en.json";
+import he from "@/messages/he.json";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 import {
   PENDING_KEY, savePendingImport, readPendingImport, clearPendingImport, formFromScan, scanFoundSomething,
@@ -136,6 +138,19 @@ describe("ImportOpener — an address inside an ordering app (Sapir 31/12)", () 
     fireEvent.click(screen.getByTestId("import-scan"));
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByTestId("import-wolt")).toBeInTheDocument();
+  });
+
+  it("other companies are named on the screenshots screen, never on the opener", () => {
+    const names = /mypips|Wolt|10bis|וולט|תן ביס/i;
+    for (const m of [he, en]) {
+      const { wolt_apps: apps, ...opener } = m.auth.register.producer.import;
+      expect(apps).toMatch(names);
+      expect(Object.entries(opener).filter(([k, v]) => /_(title|body)$/.test(k) && names.test(v))).toEqual([]);
+    }
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    expect(screen.queryByTestId("import-wolt-apps")).toBeNull();
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    expect(screen.getByTestId("import-wolt-apps")).toBeInTheDocument();
   });
 });
 
