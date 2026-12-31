@@ -16,13 +16,15 @@ Does NOT: grant anything, and make no claim link or owner invite: the admin
           (routers/producer_staff.py, MEH-3526), and she accepts from an
           account with that address. Does not choose the business either:
           routers/producer_access_request.py passes the match that
-          business_identity.signup_match found from the typed phone.
+          business_identity.signup_match found from the typed phone, or the
+          ownerless business whose page the request came from.
 Related:  services/business_identity.py:signup_match ·
           services/identity_nightly_scan.py (the same admin_settings-row shape) ·
           frontend/components/RegisterIdentityCheck.jsx (the button).
 History:  MEH-4096 (creation, 01/12/2026; copy approved by Sapir 01/12:
           «מאשרת את הניסוח שתבחר»); MEH-4590 (a page with no account asks
-          the admin, 31/12/2026).
+          the admin, 31/12/2026; also from the live page itself, and the
+          email names the saved contact to write to).
 """
 
 from __future__ import annotations
@@ -37,10 +39,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import AdminSetting, User
+from app.models import AdminSetting, Producer, User
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.business_identity import IdentityMatch, email_key
 from app.services.email import send_email_result
+from app.services.order_access import business_has_owner
+from app.services.producer_listing import is_business_row
 from app.services.signup_race import canonical_email
 from app.utils.clock import israel_today
 
@@ -57,6 +61,9 @@ SAME_REQUESTER_DAYS = 7
 # The statuses in which the admin's edit page can hand a page over
 # (frontend/components/admin/AccountLinkPanel.jsx, MEH-4273).
 _HANDOVER_STATUSES = frozenset({"draft", "approved", "inactive"})
+# The match reason of a request that came from the business page itself, not
+# from a match found at sign-up: the admin's email opens differently.
+FROM_PAGE = "business_page"
 
 
 def _load_requests(row: AdminSetting | None) -> dict[str, Any]:
@@ -125,14 +132,35 @@ def build_access_request_email(business: str, name: str, email: str) -> tuple[st
     return subject, body
 
 
+def _saved_contacts(producer: Any) -> list[str]:
+    """The phones and the email saved on the business: the only ones the page
+    may be handed to."""
+    saved = (producer.phone, producer.secondary_phone, producer.contact_email)
+    flat = [_sanitize_wa_param(str(value)) for value in saved if value]
+    return [value for value in flat if value]
+
+
+def can_request_ownership(db: Session, producer: Any) -> bool:
+    """Does the business page offer «לניהול החנות»: a live business that no
+    account owns, with a saved phone or email. Without one the window's
+    promise («ניצור קשר בטלפון או במייל … ששמורים אצלנו») would be untrue."""
+    return (
+        is_business_row(producer)
+        and bool(_saved_contacts(producer))
+        and not business_has_owner(db, producer.id)
+    )
+
+
 def build_unowned_request_email(
-    match: IdentityMatch, name: str, email: str
+    match: IdentityMatch, name: str, email: str, contacts: list[str]
 ) -> tuple[str, str]:
-    """(subject, body) to the admin: someone signing up matched a page that has
-    no account (MEH-4590). A match does not prove who asked, and the email says
-    so. The way to hand a page over is on its edit page only while it is a
-    draft, approved or hidden (AccountLinkPanel.jsx); for any other status the
-    email says that there is no link: no screen moves such a page back."""
+    """(subject, body) to the admin: someone asked for a page that has no
+    account, at sign-up or on the page itself (MEH-4590). Neither proves who
+    asked, and the email says so. `contacts` are the saved ones: she writes to
+    those, and with none there is nobody to check with, so no hand-over.
+    The way to hand a page over is on its edit page only while it is a draft,
+    approved or hidden (AccountLinkPanel.jsx); for any other status the email
+    says that there is no link: no screen moves such a page back."""
     biz = _sanitize_wa_param(match.name or "") or "העסק"
     if match.status in _HANDOVER_STATUSES:
         step = "במסך העריכה של החנות נמצא «הקישור לשיוך החשבון»."
@@ -141,13 +169,29 @@ def build_unowned_request_email(
             "החנות ממתינה לאישור או נדחתה, ולכן אין לה «הקישור לשיוך החשבון». "
             "הוא קיים רק בטיוטה, בחנות שאושרה ובחנות מוסתרת."
         )
+    if FROM_PAGE in match.reasons:
+        opening = f"בעמוד של {biz} לחצו על «לניהול החנות» וביקשו לקבל אותה."
+    else:
+        opening = f"בהרשמה נמצאה התאמה לחנות שהכנו עבור {biz}, וביקשו לקבל אותה."
+    if contacts:
+        todo = (
+            f"הפרטים ששמורים אצלנו לעסק: {', '.join(contacts)}\n"
+            "קודם שואלים שם אם הבקשה באמת מהם. "
+            f"{step} את הקישור שולחים רק לטלפון או למייל ששמורים אצלנו "
+            "לעסק הזה, ולא לכתובת שבבקשה: "
+        )
+    else:
+        todo = (
+            "אין אצלנו טלפון או מייל שמורים לעסק הזה, ולכן לא מעבירים את החנות "
+            "לפי הבקשה הזאת בלבד. אם בעמוד החנות יש אינסטגרם או פייסבוק של "
+            "העסק, אפשר לשאול שם אם הבקשה באמת מהם. עמוד החנות בניהול: "
+        )
     subject = f"מהמקור - ביקשו לקבל את החנות של {biz}"
     body = (
-        f"בהרשמה נמצאה התאמה לחנות שהכנו עבור {biz}, וביקשו לקבל אותה.\n"
+        f"{opening}\n"
         f"הבקשה נשלחה בשם {_sanitize_wa_param(name)}, "
         f"{_sanitize_wa_param(email)}. זה עוד לא מוכיח שהעסק שלהם.\n\n"
-        f"{step} את הקישור שולחים רק לטלפון או למייל ששמורים אצלנו "
-        "לעסק הזה, ולא לכתובת שבבקשה: "
+        f"{todo}"
         f"{settings.frontend_url}/admin/producers/{match.producer_id}/edit?tab=owner"
     )
     return subject, body
@@ -232,7 +276,8 @@ def request_access(
         db.commit()
         return True
     if owner is None:
-        subject, body = build_unowned_request_email(match, name, email)
+        contacts = _saved_contacts(db.get(Producer, match.producer_id))
+        subject, body = build_unowned_request_email(match, name, email, contacts)
     else:
         subject, body = build_access_request_email(match.name or "", name, email)
     outcome = send_email_result(

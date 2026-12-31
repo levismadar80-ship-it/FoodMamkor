@@ -535,6 +535,7 @@
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone (sign-in optional) | 60 per 1 minute |
+| POST | `/producers/{producer_id}/ownership-request` | anyone (sign-in optional) | 10 per 1 day; 3 per 1 hour |
 | POST | `/producers/{producer_id}/report` | anyone (sign-in optional) | 5 per 1 hour; 10 per 1 day |
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |

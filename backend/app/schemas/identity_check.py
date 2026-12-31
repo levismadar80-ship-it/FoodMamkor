@@ -6,7 +6,8 @@ Purpose:  Body and answer of POST /producer-identity-check — the sign-up form
 Does NOT: carry a business name, id, status or full email: the answer says
           only that a page exists and, when it has an account, a masked email.
 Related:  app/routers/producer_identity_check.py · services/business_identity.py
-History:  MEH-3884 (creation) · MEH-4096 (AccessRequestIn / Out)
+History:  MEH-3884 (creation) · MEH-4096 (AccessRequestIn / Out) ·
+          MEH-4590 (OwnershipRequestIn, the same person without the phone)
 """
 
 import unicodedata
@@ -55,11 +56,10 @@ class IdentityCheckOut(BaseModel):
     match: IdentityCheckMatch | None
 
 
-class AccessRequestIn(BaseModel):
-    """MEH-4096: «בקשת גישה». The phone finds the page again on the server
-    (the same match the warning showed); there is no business id to send."""
+class OwnershipRequestIn(BaseModel):
+    """MEH-4590: who asks for the shop, from the business page itself. The
+    business is in the path; the answer goes to its saved contact."""
 
-    phone: str | None = Field(default=None, max_length=40)
     name: str = Field(min_length=1, max_length=80)
     email: EmailStr = Field(max_length=254)
 
@@ -74,6 +74,13 @@ class AccessRequestIn(BaseModel):
         if not all(map(_in_a_name, v)) or count_letters(v) < 2:
             raise ValueError("name must be letters only")
         return v
+
+
+class AccessRequestIn(OwnershipRequestIn):
+    """MEH-4096: «בקשת גישה». The phone finds the page again on the server
+    (the same match the warning showed); there is no business id to send."""
+
+    phone: str | None = Field(default=None, max_length=40)
 
 
 class AccessRequestOut(BaseModel):

@@ -387,6 +387,7 @@ def build() -> dict[str, object]:
 # (a limit kept in a validator does not show there; _schema_max_length stops
 # the build on such a field instead of writing a guess).
 FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.identity_check": {"OwnershipRequestIn": ("name", "email")},
     "app.schemas.billing": {
         "AdminBillingAnswerIn": ("answer",),
         "AdminBillingLowerIn": ("reason",),

@@ -21552,6 +21552,29 @@
         "title": "OwnerVideoOut",
         "type": "object"
       },
+      "OwnershipRequestIn": {
+        "description": "MEH-4590: who asks for the shop, from the business page itself. The\nbusiness is in the path; the answer goes to its saved contact.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "title": "OwnershipRequestIn",
+        "type": "object"
+      },
       "PackagingStampOut": {
         "description": "What a visitor sees: the body as printed and the stamp photo.",
         "properties": {
@@ -23433,6 +23456,11 @@
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
+            "type": "boolean"
+          },
+          "can_request_ownership": {
+            "default": false,
+            "title": "Can Request Ownership",
             "type": "boolean"
           },
           "categories": {
@@ -26120,6 +26148,11 @@
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
+            "type": "boolean"
+          },
+          "can_request_ownership": {
+            "default": false,
+            "title": "Can Request Ownership",
             "type": "boolean"
           },
           "categories": {
@@ -29739,6 +29772,11 @@
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
+            "type": "boolean"
+          },
+          "can_request_ownership": {
+            "default": false,
+            "title": "Can Request Ownership",
             "type": "boolean"
           },
           "categories": {
@@ -66747,6 +66785,64 @@
         "summary": "Get Order Menu",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/producers/{producer_id}/ownership-request": {
+      "post": {
+        "operationId": "ownership_request_producers__producer_id__ownership_request_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ownership Request",
+        "tags": [
+          "producers"
         ]
       }
     },

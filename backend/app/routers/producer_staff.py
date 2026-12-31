@@ -60,7 +60,7 @@ from app.schemas.producer_staff import (
 )
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
-from app.services.order_access import _business_has_owner, active_staff_row
+from app.services.order_access import business_has_owner, active_staff_row
 from app.services.business_owner import lock_as_owner
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
@@ -367,7 +367,7 @@ def accept_staff_invite(
     )
     _refuse_staff_account(db, locked)
     producer_id = row.producer_id
-    if not _business_has_owner(db, producer_id):
+    if not business_has_owner(db, producer_id):
         raise HTTPException(status_code=409, detail=_NO_OWNER)
     claim = (
         update(ProducerStaff)

@@ -568,6 +568,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // Kept as optional on purpose: `undefined` says "this payload did not carry
   // the field", which a default would erase.
   coverage_cta_enabled: z.boolean().optional(),
+  // MEH-4590: a live business no account owns: «אודות» ends with «לניהול החנות».
+  // Declared because z.object strips undeclared keys.
+  can_request_ownership: z.boolean().optional(),
   // MEH-3035: «איך משלמים?» — served as `dict | None`; the closed lists live in
   // lib/payment-info.js and are applied by paymentAnswer(), not here, so a
   // method the backend adds before this bundle deploys is dropped there, not
