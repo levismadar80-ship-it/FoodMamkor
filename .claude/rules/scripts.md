@@ -5,8 +5,7 @@ paths:
 
 # Scripts for recurring steps — run the script, not the steps
 
-A step a thread does again and again has a script here; run it instead of the
-hand steps.
+A step a thread repeats has a script here; run it instead of the hand steps.
 
 ## The index
 
@@ -31,8 +30,7 @@ hand steps.
 | Who calls a function, its tests, a file's importers (cloud only) | `python3 scripts/code_map.py callers\|def\|tests\|importers <name>` | file:line per use, fewer tokens than `rg`; first run 1-2 minutes |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files (`script-first-guard.sh` warns when the PR body names no script) | a codemod in `scripts/codemods/`; for the word «חנות» (ADR-049): `python scripts/checks/owner_word.py list`, `prepare <word> <out.tsv>`, read it, `apply <in.tsv>` | the files changed and the ones it could not change (STANDING_RULES) |
-| Move a hand-written part onto its owner | `scripts/codemods/<name> [--dry] <file>…`: `button.mjs`, `button-busy.mjs`, `button-pills.mjs`, `card.mjs`, `dashboard-page.mjs`, `external-link.mjs`, `html-field.mjs`, `price-nbsp.mjs`, `real-session.mjs`, `as_utc.py`, `meh1943_error_codes.py` | moved / left, why |
-| Type the ORM columns (`Mapped[...]` + `mapped_column`), then drop what mypy calls unused | from `backend/`: `uv run --frozen python ../scripts/codemods/mapped_columns.py [--dry]`, then `python3 ../scripts/codemods/drop_unused_ignores.py <mypy output>` | columns converted and LEFT ones; ignores and casts removed |
+| Move a hand-written part onto its owner | `scripts/codemods/<name> [--dry] <file>…`: `button.mjs`, `button-busy.mjs`, `button-pills.mjs`, `card.mjs`, `dashboard-page.mjs`, `external-link.mjs`, `html-field.mjs`, `price-nbsp.mjs`, `real-session.mjs`, `as_utc.py`, `meh1943_error_codes.py`, `mapped_columns.py`, `drop_unused_ignores.py` | moved / left, why |
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size |
 | See how much explaining text each screen shows before a tap; find lines over 75 characters on a computer; hear a page as a blind visitor does | `node scripts/qa/text-sweep.mjs --role owner [--base URL]`; `node scripts/qa/line-length.mjs` (same flags); `repeated-looks.mjs`; `bash scripts/qa/screen-reader/listen.sh <url> [headings] [tabs]` | screens ranked by explanation words, lines repeated across screens (COPY_STYLE.md §9); too-long lines (DESIGN.md «Line length»); a real screen reader's phrases, in order |
 | Retake our screens for the guides, /join and /join/orders, or check outside links | from `frontend/`: `node e2e/marketing/site-pictures.mjs [--check] [--only edit-bio]`; `bash scripts/ops/open-pictures-pr.sh <report>` opens a PR; /join: `scripts/product-shots/stack.sh up`, then `run.mjs`; links: `python3 scripts/ops/outside_links.py`; laws: `law_watch.py` | pictures: same / changed / failed; links: OPEN / BROKEN / NOT CHECKED |
@@ -45,12 +43,12 @@ hand steps.
 ## The rules
 
 - **Look here first.** Before a recurring step, find its row and run the
-  script; do not re-derive its commands from memory.
+  script, not commands from memory.
 - **Open the PR with a body that already passes.** Write the body to a file, run
   `scripts/pr/check-body.sh` (or `scripts/prepush.sh --body`) until it passes, then open
   the PR as a draft with that body (rule 46).
-- **Read CI once per round, with the script.** At the time CI is expected to
-  finish, run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
+- **Read CI once per round, with the script.** When CI should be done,
+  run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
   unless the script printed no error lines for a failed check. Threads do not
   subscribe to PR activity; they schedule one check.
 - **The third time, write the script.** A step done by hand for the third time (in this thread

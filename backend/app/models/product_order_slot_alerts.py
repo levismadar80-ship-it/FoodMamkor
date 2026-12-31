@@ -14,11 +14,11 @@ History:  MEH-3216 follow-up (creation, 15/12/2026)
 
 import uuid
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import cascade_fk, UtcDateTime
 from app.utils.clock import utc_now
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
@@ -48,14 +48,8 @@ class ProductOrderSlotAlert(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    user_id: Mapped[uuid.UUID] = cascade_fk("users.id")
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     # Aware UTC, as Slot.start (MEH-4443 C3).
     slot_start: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     slot_end: Mapped[datetime] = mapped_column(

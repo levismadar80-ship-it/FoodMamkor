@@ -20,6 +20,7 @@ History:  MEH-4443 step C3. Replaces the naive-UTC convention of MEH-2384
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from typing import Any
 
@@ -28,13 +29,15 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
+    ForeignKey,
     String,
     cast,
     func,
     text,
 )
 from sqlalchemy.engine import Dialect
-from sqlalchemy.orm import mapped_column
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import MappedColumn, mapped_column
 from sqlalchemy.types import TypeDecorator
 
 from app.utils.clock import utc_now
@@ -86,6 +89,16 @@ class UtcDateTime(TypeDecorator[datetime]):
 def false_flag() -> Column[bool]:
     """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
     return Column(Boolean, nullable=False, default=False, server_default="false")
+
+
+def cascade_fk(target: str) -> MappedColumn[uuid.UUID]:
+    """A NOT NULL UUID pointing at `target` ("users.id"), deleted with that row.
+
+    The one spelling of the most common link column, so the models that need it
+    do not each copy the same four lines (clone-ratchet, MEH-4467)."""
+    return mapped_column(
+        UUID(as_uuid=True), ForeignKey(target, ondelete="CASCADE"), nullable=False
+    )
 
 
 class CreatedAt:

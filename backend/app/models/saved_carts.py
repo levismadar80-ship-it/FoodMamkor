@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import cascade_fk, UtcDateTime
 from app.utils.clock import utc_now
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
@@ -64,14 +64,8 @@ class SavedCart(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    user_id: Mapped[uuid.UUID] = cascade_fk("users.id")
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     picks: Mapped[Any] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, nullable=False
@@ -124,9 +118,7 @@ class CartReminderPastConsent(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
+    user_id: Mapped[uuid.UUID] = cascade_fk("users.id")
     consent_version: Mapped[str] = mapped_column(String(40), nullable=False)
     given_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     # When she turned it off, or when the newer consent replaced it.
