@@ -233,7 +233,8 @@ def thumb(driver, out, label, crop="scale=440:-2"):
 NODRAG = '[data-testid="producer-card"] a, [data-testid="producer-card"] img { -webkit-user-drag: none !important; }'
 NOHIT = '[data-testid="card-photo-swipe"] img, [data-testid="producer-card-media"] img { pointer-events: none !important; }'
 NOSTOP = '[data-testid="card-photo-swipe"] > span { scroll-snap-stop: normal !important; }'
-RUNS = [("control", "control", ""), ("base0", 0, ""), ("base1", 1, ""), ("nodrag0", 0, NODRAG), ("nohit0", 0, NOHIT), ("nostop0", 0, NOSTOP)]
+REATTACH = "document.querySelectorAll('[data-testid=\"card-photo-swipe\"]').forEach((e) => { const n = e.nextSibling, p = e.parentNode; e.remove(); p.insertBefore(e, n); })"
+RUNS = [("control", "control", ""), ("base0", 0, ""), ("fresh0", 0, ""), ("fresh0b", 0, "")]
 
 
 GROW_JS = """
@@ -241,35 +242,6 @@ const d = document.createElement('div'); d.dir = 'rtl'; d.style.cssText = 'posit
 const add = () => { const s = document.createElement('span'); s.style.cssText = 'flex:0 0 100%;scroll-snap-align:start'; d.append(s); };
 add(); add(); document.body.append(d); const a = d.scrollLeft; add(); const b = d.scrollLeft; window.__grow = d; return [a, b];
 """
-
-
-def appium(udid, out):
-    sh = swipe_check.sh
-    subprocess.run(["brew", "install", "node@24"], capture_output=True)
-    os.environ["PATH"] = "/opt/homebrew/opt/node@24/bin:" + os.environ["PATH"]
-    sh([sys.executable, "-m", "pip", "install", "Appium-Python-Client==6.7.0"])
-    sh(["npm", "install", "-g", "appium@4.1.0"], timeout=600)
-    sh(["appium", "driver", "install", "xcuitest@13.9.1"], check=False, timeout=600)
-    log = open(os.path.join(out, "appium.log"), "w")  # noqa: SIM115
-    server = subprocess.Popen(["appium", "--port", "4723"], stdout=log, stderr=subprocess.STDOUT)
-    time.sleep(8)
-    from appium import webdriver as aw
-    from appium.options.ios import XCUITestOptions
-    o = XCUITestOptions()
-    o.udid = udid
-    o.set_capability("browserName", "Safari")
-    o.set_capability("appium:wdaLaunchTimeout", 600000)
-    o.set_capability("appium:simulatorStartupTimeout", 400000)
-    o.set_capability("appium:noReset", True)
-    o.set_capability("appium:newCommandTimeout", 600)
-    o.set_capability("appium:webviewConnectTimeout", 60000)
-    for attempt in (1, 2, 3):
-        try:
-            return server, aw.Remote("http://127.0.0.1:4723", options=o)
-        except Exception as exc:  # noqa: BLE001
-            print("PROBE session", attempt, str(exc)[:200])
-            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], capture_output=True, timeout=300)
-    raise RuntimeError("no Appium session")
 
 
 OFFSET = {"y": 0}
@@ -293,7 +265,7 @@ def calibrate(driver):
 def probe(driver, origin, out):
     driver.get(origin + "/")
     time.sleep(8)
-    for snap in (True, False):
+    for snap in ():
         try:
             a = driver.execute_script(GROW_JS, snap)
             print("PROBE grow snap" if snap else "PROBE grow plain", a, end=" ")
@@ -310,6 +282,8 @@ def probe(driver, origin, out):
             for _ in range(3):
                 print("PROBE", name, "untouched", driver.execute_script(LEFTS_JS))
                 time.sleep(1.5)
+            if name.startswith("fresh"):
+                driver.execute_script(REATTACH)
             box = driver.execute_script(PICK_JS, which)
             time.sleep(1.5)
             if name == "control":
@@ -335,9 +309,11 @@ def main():
     p.add_argument("--out")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    server, driver = appium(args.udid, args.out)
+    import side_swipe_check as side
+    server, driver = swipe_check.start_safari(args.udid)
     try:
         probe(driver, args.base, args.out)
+        side.report(side.check(driver, args.base, {}))
     finally:
         driver.quit()
         server.terminate()
