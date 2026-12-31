@@ -38,7 +38,9 @@ from app.validation_messages import in_hebrew
 PROBLEM_JSON = "application/problem+json"
 # Headers of the original answer that describe its body, not the error.
 _BODY_HEADERS = ("content-length", "content-type")
-RATE_LIMITED_DETAIL = "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."
+# The longest window, in seconds, that each sentence is still true for.
+_MINUTES_WINDOW = 20 * 60
+_HOUR_WINDOW = 60 * 60
 
 
 def wants_problem(request: Request) -> bool:
@@ -152,6 +154,19 @@ async def validation_error(request: Request, exc: Exception) -> Response:
     )
 
 
+def _wait_detail(window: int) -> dict[str, Any]:
+    """The wait depends on the limit: «a few minutes» is wrong for 5 a day."""
+    if window <= _MINUTES_WINDOW:
+        return api_error_detail(
+            "rate_limited", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."
+        )
+    if window <= _HOUR_WINDOW:
+        return api_error_detail(
+            "rate_limited_hour", "יותר מדי ניסיונות. נסו שוב בעוד שעה."
+        )
+    return api_error_detail("rate_limited_day", "יותר מדי ניסיונות. נסו שוב מחר.")
+
+
 def rate_limited(request: Request, exc: Exception) -> Response:
     """slowapi answers `{"error": ...}` alone, and every form reads `detail`:
     the person saw «something went wrong, try again» and tried again at once.
@@ -160,9 +175,10 @@ def rate_limited(request: Request, exc: Exception) -> Response:
     response = _rate_limit_exceeded_handler(request, exc)
     if wants_problem(request):
         return as_problem(request, response)
+    assert exc.limit is not None  # slowapi sets it on every refusal
+    detail = _wait_detail(exc.limit.limit.get_expiry())
     return JSONResponse(
-        json.loads(bytes(response.body))
-        | {"detail": api_error_detail("rate_limited", RATE_LIMITED_DETAIL)},
+        json.loads(bytes(response.body)) | {"detail": detail},
         status_code=response.status_code,
         headers={
             k: v for k, v in response.headers.items() if k.lower() not in _BODY_HEADERS

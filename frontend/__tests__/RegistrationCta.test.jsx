@@ -190,14 +190,17 @@ describe("MEH-3315 — «כמה אנשים»", () => {
   });
 
   it("too many tries → says so in the banner", async () => {
-    api.post.mockRejectedValue({ response: { status: 429, data: { error: "Rate limit exceeded: 5 per 1 minute", detail: { code: "rate_limited", message: "יותר מדי ניסיונות" } } } });
+    api.post.mockRejectedValue({ response: { status: 429, data: { error: "Rate limit exceeded: 5 per 1 minute", detail: { code: "rate_limited_day", message: "עברית מהשרת" } } } });
+    registerApiErrorResolver((code) => (code === "rate_limited_day" ? "Try again tomorrow" : null));
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
     fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    expect(await screen.findByText("יותר מדי ניסיונות")).toBeInTheDocument();
+    // The page's language, not the Hebrew fallback the server also sends.
+    expect(await screen.findByText("Try again tomorrow")).toBeInTheDocument();
+    registerApiErrorResolver(undefined);
   });
 
   it("any other 409 offers no waitlist button", async () => {

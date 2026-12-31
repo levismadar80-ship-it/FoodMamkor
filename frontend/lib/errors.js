@@ -355,7 +355,8 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   const detail = err.response.data?.detail;
 
   if (kind === "auth") return t("mapper.unauthorized");
-  if (kind === "rate_limit") return t("mapper.rate_limited");
+  // A coded 429 names the real wait: minutes, an hour or a day.
+  if (kind === "rate_limit") return (detail?.code && detailToMessage(detail, resolveCode)) || t("mapper.rate_limited");
   if (kind === "server") {
     return answerSentence(err, t, resolveCode);
   }
@@ -432,7 +433,7 @@ export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
 
 /**
  * The words for a request that was never judged: the connection dropped, or the
- * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * limiter refused it. «נסו שוב» alone sends
  * the person to press again into the same wall. Null for everything else.
  *
  * @param {any} err
