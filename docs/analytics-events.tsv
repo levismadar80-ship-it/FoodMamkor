@@ -19,6 +19,7 @@ home_cart_shown	the home page showed the row about a cart that was not sent, onc
 home_category_filter	a category was picked on the home page
 home_chip_navigate	a home-page chip that leads to the business list was tapped
 home_chip_toggle	a home-page filter chip was switched on or off
+human_check_wait	diagnostic: ms a person waited after pressing send for the hidden robot check (0 when the typing already finished it), with the form's name and the result: token, none (the server then refuses) or left (the form closed first); read it as p75 per form (MEH-4467)
 install_prompt_answered	a visitor answered the browser's install window (accepted or dismissed) (MEH-4793)
 install_row_clicked	a visitor tapped the install row in the account menu (browser_prompt, or ios_steps when the iPhone steps opened) (MEH-4793)
 ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per page load, with the readings)

@@ -67,7 +67,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("category_request")} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("category_request")} onChange={() => startHumanCheck("category_request")} className="space-y-4">
           <Input
             size="sm"
             id="cat-req-name"

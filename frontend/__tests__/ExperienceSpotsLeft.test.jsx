@@ -155,6 +155,11 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
     expect(screen.getByText(he.registration.list.summary.replace("{count}", "3"))).toBeInTheDocument();
   });
 
+  it("MEH-4821 after a switch, whoever waits for a date stays listed", async () => {
+    await dash([{ ...BASE, registration_method: "whatsapp", participants_count: 0, registered_count: 0, waiting_count: 1, signup_rows: 1 }]);
+    expect(screen.getByText(he.registration.list.summary_waiting.replace("{count}", "1"))).toBeInTheDocument();
+  });
+
   it("no site sign-ups and another method → no list", async () => {
     await dash([{ ...BASE, registration_method: "whatsapp", participants_count: 0, registered_count: 0 }]);
     expect(screen.queryByText(/נרשמו באתר/)).not.toBeInTheDocument();

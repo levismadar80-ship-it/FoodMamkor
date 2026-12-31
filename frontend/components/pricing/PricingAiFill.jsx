@@ -189,6 +189,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
+          onFocus={() => startHumanCheck("pricing_fill")}
           onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); startHumanCheck("pricing_fill"); }}
           disabled={photoReading}
           data-testid="pricing-ai-text"

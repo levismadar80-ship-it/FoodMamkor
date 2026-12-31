@@ -13492,6 +13492,7 @@
       "attendance_error": "Couldn't save. Try again.",
       "undated_group": "No date (signed up before dates were added) · {count, plural, one {# signed up} other {# signed up}}",
       "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
+      "summary_waiting": "Waiting for a date ({count})",
       "interested": "Waiting for a date ({count})",
       "csv": {
         "button": "Export CSV",

@@ -410,7 +410,7 @@ function RegisterPageBody() {
 
         {/* MEH-2623: noValidate — the inline Hebrew messages replace the
             browser's bubble; `required` stays on the inputs for a11y. */}
-        <form onSubmit={handleSubmit} onChange={() => startHumanCheck("signup")} noValidate data-testid="register-form" className="space-y-4">
+        <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("signup")} onChange={() => startHumanCheck("signup")} noValidate data-testid="register-form" className="space-y-4">
           {/* MEH-1128 D2: name + email adopt ui/Input. text-end on the ltr email
               = right (its own end), preserving the old physical text-right.
               MEH-1919: NEITHER field passes ui/Input's D1 success props. Per

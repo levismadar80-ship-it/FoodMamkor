@@ -13482,6 +13482,7 @@
       "attendance_error": "לא הצלחנו לשמור. נסו שוב.",
       "undated_group": "בלי תאריך (נרשמו לפני שנוספו מועדים) · {count, plural, one {רשום אחד} two {שני רשומים} other {# רשומים}}",
       "session_group": "{date}, {time} · {count, plural, one {רשום אחד} two {שני רשומים} other {# רשומים}}",
+      "summary_waiting": "מחכים למועד ({count})",
       "interested": "מתעניינים, עוד בלי מועד ({count})",
       "csv": {
         "button": "ייצוא CSV",

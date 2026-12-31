@@ -261,9 +261,10 @@ export default function ManageExperiencesPage() {
       )}
       {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
       {/* Shown after a switch away too: earlier sign-ups still hold
-          seats, and the owner still needs their details. */}
-      {(siteForm || (ex.registered_count ?? 0) > 0) && (
-        <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} />
+          seats, and the owner still needs their details. So does whoever
+          waits for a date (MEH-4821). */}
+      {(siteForm || (ex.registered_count ?? 0) > 0 || (ex.waiting_count ?? 0) > 0) && (
+        <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} waiting={ex.waiting_count} rowCount={ex.signup_rows} />
       )}
     </li>
     );

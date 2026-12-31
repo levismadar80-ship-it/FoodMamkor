@@ -97,7 +97,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         {t("dialog_title")}
       </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
-      <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (

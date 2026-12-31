@@ -436,6 +436,7 @@ export default function Footer({ year }) {
                   autoComplete="email"
                   required
                   value={email}
+                  onFocus={() => startHumanCheck("newsletter")}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </form>

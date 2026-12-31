@@ -26,10 +26,10 @@ const row = (n, status = "registered") => ({
   cancelled_at: status === "cancelled" ? "2026-11-06T11:00:00Z" : null,
 });
 
-function renderList(count) {
+function renderList(count, more = {}) {
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <RegistrationsList kind="experiences" itemId="ex1" count={count} />
+      <RegistrationsList kind="experiences" itemId="ex1" count={count} {...more} />
     </NextIntlClientProvider>,
   );
   return document.querySelector("[data-testid=registrations-list]");
@@ -52,6 +52,24 @@ describe("RegistrationsList", () => {
     expect(d.open).toBe(false);
     expect(screen.getByText(summaryText(n))).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it("MEH-4821 no row at all: a plain line, nothing to open", () => {
+    expect(renderList(0, { waiting: 0, rowCount: 0 })).toBeNull();
+    expect(screen.getByTestId("registrations-none")).toHaveTextContent(summaryText(0));
+  });
+
+  it.each([
+    ["none signed up, 1 waits for a date", 0, { waiting: 1, rowCount: 1 }, heFmt(L.summary_waiting, { count: "1" })],
+    ["none signed up, 3 wait", 0, { waiting: 3, rowCount: 4 }, heFmt(L.summary_waiting, { count: "3" })],
+    ["signed up and waiting", 2, { waiting: 1, rowCount: 3 }, summaryText(2)],
+    ["only cancelled rows", 0, { waiting: 0, rowCount: 2 }, summaryText(0)],
+  ])("MEH-4821 %s: the summary, and it opens", async (_name, count, more, text) => {
+    api.get.mockResolvedValue({ data: [row(1, "interested")] });
+    const d = renderList(count, more);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    open(d);
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
   });
 
   it("open × 0: the empty line", async () => {

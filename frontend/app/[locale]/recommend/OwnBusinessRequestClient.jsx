@@ -123,7 +123,7 @@ export default function OwnBusinessRequestClient() {
           <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
             <Input
               id="own-name"
               label={t("field_name_label")}

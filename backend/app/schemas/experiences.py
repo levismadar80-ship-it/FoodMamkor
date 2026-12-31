@@ -592,3 +592,10 @@ class ExperienceDetailOut(ExperienceListOut):
     rejection_reason: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ExperienceMineOut(ExperienceDetailOut):
+    """GET /experiences/mine: what only the owner may know about her sign-ups."""
+
+    waiting_count: int = 0
+    signup_rows: int = 0

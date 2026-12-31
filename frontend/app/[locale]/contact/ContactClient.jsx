@@ -203,7 +203,7 @@ export default function ContactClient() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("contact")} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input

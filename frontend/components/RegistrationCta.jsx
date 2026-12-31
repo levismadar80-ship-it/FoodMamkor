@@ -223,7 +223,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   }
 
   return (
-    <form onSubmit={isPreview ? holdForm : submit} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
+    <form onSubmit={isPreview ? holdForm : submit} onFocus={() => isPreview || startHumanCheck("registration")} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
