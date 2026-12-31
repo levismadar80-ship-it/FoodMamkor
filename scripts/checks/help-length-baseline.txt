@@ -215,7 +215,6 @@ reviews.contact_first_toast	18
 reviews.login_prompt_message	18
 reviews.reply_suggest.hint	15
 screenshot_import.whatsapp_how	24
-screenshot_import.wolt_how	22
 search.address_search.provider_down_hint	19
 season_page.owners_text	16
 settings.locations.form.kind_helper	19

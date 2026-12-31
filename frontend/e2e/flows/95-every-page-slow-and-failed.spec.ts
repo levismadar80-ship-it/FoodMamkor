@@ -183,7 +183,7 @@ async function expectSaysItFailed(page: Page, entry: ScanEntry): Promise<void> {
   page.on("pageerror", (e) => crashes.push(e.message));
   const reads = await openWithBrokenReads(page, entry, "failed");
   await expect(page.locator('main [aria-busy="true"]:visible'), "the loader ends").toHaveCount(0);
-  const silent = SILENT[entry.route] ?? [];
+  const silent = SILENT[entry.route.split("?")[0]] ?? []; // a second state of a page reads what the page reads (MEH-4590)
   // Polled: a read that starts after the session's own answer can fail while the
   // page draws, and one look came before its message (nightly run 52655393831).
   let lines: string[] = [];

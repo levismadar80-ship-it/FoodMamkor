@@ -36,7 +36,7 @@ test.describe("Producer OAuth 409 surfaces toast", () => {
       })
     );
 
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await page.waitForLoadState("domcontentloaded");
 
     // If NEXT_PUBLIC_GOOGLE_CLIENT_ID is unset at build time the component

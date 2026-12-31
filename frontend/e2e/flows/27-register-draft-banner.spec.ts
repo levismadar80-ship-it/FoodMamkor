@@ -34,9 +34,10 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 
 const DRAFT_KEY = "producer_registration_draft";
 
-/** MEH-3656: the pre-flight intro is gone — the wizard opens on frame 01. */
+/** The first screen is the list of ways to sign up (Sapir 31/12); a saved
+ *  fill is offered there, and «כן, המשיכו» opens the form with it. */
 async function enterWizard(page: Page) {
-  await expect(page.getByTestId("register-frame-account"), "wizard entry must render").toBeVisible();
+  await expect(page.getByTestId("import-opener"), "wizard entry must render").toBeVisible();
 }
 
 /**

@@ -83,7 +83,7 @@ test.describe("P1 — wizard → draft → login → dashboard (MEH-1274)", () =
       const categoryId = cats[0].id;
 
       // ── 1) Drive the REAL 5-frame wizard (existing testids only) ──
-      await page.goto("/register/producer");
+      await page.goto("/register/producer?way=form");
 
       // ACCOUNT
       await expect(page.getByTestId("register-frame-account")).toBeVisible();
@@ -172,7 +172,7 @@ test.describe("P2 — producer OAuth 409 surfaces a toast (MEH-1274)", () => {
       }),
     );
 
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await page.waitForLoadState("domcontentloaded");
 
     // Skip when the Google button is absent (NEXT_PUBLIC_GOOGLE_CLIENT_ID unset).
@@ -203,7 +203,7 @@ test.describe("P5 — abandon mid-wizard keeps the draft (MEH-1274)", () => {
   const BUSINESS_NAME = "משק הפרסונה";
 
   async function fillAccountAndAdvance(page: import("@playwright/test").Page, email: string) {
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
     await page.getByTestId("register-account-name").fill("בודקת פרסונה");
     await page.getByTestId("register-account-email").fill(email);
@@ -220,11 +220,11 @@ test.describe("P5 — abandon mid-wizard keeps the draft (MEH-1274)", () => {
     await fillAccountAndAdvance(page, email);
 
     // ACTUAL behaviour (RegisterProducerClient): every field write mirrors the
-    // form to localStorage[DRAFT_KEY]; a fresh mount opens on ACCOUNT and
-    // offers the draft via the banner (MEH-3656: no pre-flight screen).
+    // form to localStorage[DRAFT_KEY]; a fresh mount opens on the list
+    // of ways to sign up and offers the draft there (Sapir 31/12).
     await page.reload();
 
-    await expect(page.getByTestId("register-frame-account")).toBeVisible();
+    await expect(page.getByTestId("import-opener")).toBeVisible();
     await expect(page.getByTestId("register-draft-banner")).toBeVisible();
     // …but the draft survived the reload with the entered email.
     const draft = await page.evaluate((k) => localStorage.getItem(k), DRAFT_KEY);
@@ -245,7 +245,7 @@ test.describe("P5 — abandon mid-wizard keeps the draft (MEH-1274)", () => {
     await page.waitForLoadState("domcontentloaded");
 
     // The wizard entry is shown again (fresh mount) and the draft is still there.
-    await expect(page.getByTestId("register-frame-account")).toBeVisible();
+    await expect(page.getByTestId("import-opener")).toBeVisible();
     await expect(page.getByTestId("register-draft-banner")).toBeVisible();
     const draft = await page.evaluate((k) => localStorage.getItem(k), DRAFT_KEY);
     expect(draft as string).toContain(BUSINESS_NAME);

@@ -95,7 +95,7 @@ const VISITOR: FormEntry[] = [
   { file: "app/[locale]/my-orders/GuestOrdersByPhone.jsx", role: "consumer", as: "demo-consumer@example.com", profile: { phone: null }, at: "/my-orders", open: ["אימות טלפון"], send: "#my-orders-guest-phone-save", notSeen: "a code is sent", turn: "the customer's phone" },
   { file: "app/[locale]/settings/page.jsx", role: "consumer", at: "/settings", send: "שמרו", locked: "nothing changed yet", turn: "the customer's phone" },
   { file: "app/[locale]/recommend/OwnBusinessRequestClient.jsx", role: "guest", at: "/recommend?mine=1", send: "#own-request-submit", notSeen: SENT },
-  { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
+  { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer?way=form", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
   // Sapir 31/12: the checker is on a business page only from seven towns; galil-farm (backend/seed_data.py) has them.
   { file: "components/DeliveryWaitlistForm.jsx", role: "guest", at: "/galil-farm", open: ["#info-delivery-toggle", "delivery-checker-city=אילת", "#delivery-waitlist-cta"], send: "#delivery-waitlist-submit", notSeen: SENT },
   { file: "components/public/CustomRequestSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["#custom-request-open"], send: "#custom-request-send", notSeen: SENT, values: { "טלפון": "0500000091" }, choose: ["#order-sheet-send-code", "order-sheet-code=246810"] },

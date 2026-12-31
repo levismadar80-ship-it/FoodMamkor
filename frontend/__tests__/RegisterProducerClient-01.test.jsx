@@ -52,7 +52,7 @@ vi.mock("next-intl", () => ({
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("way=form"), // past the list of ways (openerStart.js)
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -432,28 +432,20 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
 });
 
 // MEH-3656: the MEH-994 pre-flight screen is gone — the wizard opens on frame 01.
-// Its organizer door (MEH-2917) moved onto the account frame.
+// Its organizer door (MEH-2917) is on the opening screen (Sapir 31/12).
 describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   it("opens straight on the account frame, with no pre-flight screen", async () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight-start")).not.toBeInTheDocument();
-    // Key-level: any pre-flight copy except the organizer door, under any testid.
-    expect(document.body.textContent).not.toMatch(/preflight\.(?!organizer_link)/);
+    // Key-level: any pre-flight copy, under any testid.
+    expect(document.body.textContent).not.toMatch(/preflight\./);
   });
 
-  it("keeps the organizer door on the account frame, as a link to the organizer route", async () => {
+  it("has no organizer door on the form: it is on the opening screen", async () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(`${K}.steps.account.title`);
-    const link = screen.getByTestId("register-preflight-organizer-link");
-    expect(link.getAttribute("href")).toBe("/register/organizer");
-    expect(link.textContent).toBe(`${K}.preflight.organizer_link`);
-  });
-
-  it("drops the organizer door once she leaves the account frame", async () => {
-    await renderWizard();
-    await fillAccountToDetails();
     expect(screen.queryByTestId("register-preflight-organizer-link")).not.toBeInTheDocument();
   });
 });

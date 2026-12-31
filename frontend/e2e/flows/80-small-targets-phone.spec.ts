@@ -28,7 +28,7 @@ async function expectNoSmallTarget(page: Page, path: string, baseURL: string | u
   const answer = await page.goto(path);
   expect(answer?.status(), `control: ${path} answered`).toBe(200);
   await settled(page);
-  expect(barePath(page), "control: still on the page asked for").toBe(path);
+  expect(barePath(page), "control: still on the page asked for").toBe(path.split("?")[0]);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // A failed read leaves an error state, whose rows were never drawn or measured.
   expect(failed, `control: every read answered on ${path}`).toEqual([]);
