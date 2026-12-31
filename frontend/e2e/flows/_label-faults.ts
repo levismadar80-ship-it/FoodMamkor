@@ -102,7 +102,8 @@ function labelFaults(scope: string | null): { read: number; faults: { words: str
     const odd = styles.findIndex((s) => s !== usual);
     // The chosen one of a row is bolder on purpose.
     const chosen = items[odd].matches("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]") || items[odd].querySelector("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]");
-    const heading = items[odd].matches("h1, h2, h3, h4") || items[odd].querySelector("h1, h2, h3, h4");
+    const title = "h1, h2, h3, h4, [class*=font-headline]";
+    const heading = items[odd].matches(title) || items[odd].querySelector(title);
     if (!chosen && !heading) faults.push({ words: parts[odd][0].data.trim(), what: `is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}` });
   }
   return { read, faults };

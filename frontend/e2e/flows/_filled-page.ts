@@ -85,6 +85,15 @@ export function namesOf(page: Page): () => Promise<string[]> {
 /** Runs `check` while each of `names` drawn on the page is a long one, for each long one. Returns how many places were swapped. */
 export async function withLongNames(page: Page, names: string[], check: () => Promise<void>): Promise<number> {
   let places = 0;
+  // React reads the server's words when it takes a part of the page over, so a name swapped before that is a fault of this test.
+  await page.waitForFunction((known) => {
+    if (!("next" in window)) return true;
+    const wanted = new Set(known);
+    const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null)
+      if (wanted.has(node.data.trim()) && !node.parentElement?.closest("select, script, style, .leaflet-container") && !Object.keys(node.parentElement!).some((key) => key.startsWith("__reactFiber"))) return false;
+    return true;
+  }, names, { timeout: 10_000 });
   for (const long of LONG) {
     const swapped = await page.evaluateHandle(({ known, name }) => {
       const wanted = new Set(known);
