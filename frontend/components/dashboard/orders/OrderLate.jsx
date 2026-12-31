@@ -13,14 +13,13 @@
  * History:  MEH-4035 (creation; Sapir 27/12/2026: beside the hour)
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import ShareMessageActions from "@/components/ShareMessageActions";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
@@ -39,7 +38,6 @@ function LateDialog({ order: live, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.late");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const tCommon = useTranslations("common");
-  const titleId = useId();
   const [picked, setPicked] = useState(choices.length ? "" : OTHER);
   const [typed, setTyped] = useState(choices.at(-1)?.starts ?? hhmm(handoverOf(order).start));
   const [busy, setBusy] = useState(false);
@@ -61,9 +59,8 @@ function LateDialog({ order: live, onClose, onDone }) {
   const next = starts && isLater(order, starts) ? lateWindow(order, starts) : null;
 
   return (
-    <Dialog mobileSheet labelledBy={titleId} size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-late-dialog">
+    <Dialog mobileSheet title={t("title")} size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-late-dialog">
       <div className="space-y-4">
-        <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
         <PillChoice
           hideLabel
           label={t("title")}

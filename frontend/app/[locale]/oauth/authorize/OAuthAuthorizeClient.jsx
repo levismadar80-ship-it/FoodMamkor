@@ -225,7 +225,7 @@ function Consent({ check, params }) {
         {isOwner(check) && (
           <div className="mt-4">
             <Checkbox
-              className="items-start text-text"
+              className="items-start"
               checked={details}
               onChange={(e) => setDetails(e.target.checked)}
               aria-describedby="oauth-customer-details-hint"
@@ -243,7 +243,7 @@ function Consent({ check, params }) {
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
         {error && (
-          <InlineMessage tone="error" variant="box" className="mt-4 rounded-md px-4 py-3">
+          <InlineMessage tone="error" variant="box" className="mt-4 px-4 py-3">
             {error}
           </InlineMessage>
         )}

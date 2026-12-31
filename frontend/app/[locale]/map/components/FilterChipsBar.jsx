@@ -12,9 +12,9 @@ import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
-import Pressable from "@/components/ui/Pressable";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import TextAction from "@/components/ui/TextAction";
 
 // Loaded on the first open, like the events page (keeps it out of /map's first-load JS, spec 60).
 const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
@@ -151,14 +151,13 @@ function FilterChipsBarLayout({
       >
         <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={activeTags} onRemove={onToggleChipClick}
           pillTestId={() => "map-active-filter-tag"} />
-        {activeTags.length > 0 && <Pressable
+        {activeTags.length > 0 && <TextAction
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
         >
           {t("producers.filters.clear_all")}
-        </Pressable>}
+        </TextAction>}
         <AppliedFiltersNote applied={activeTags} />
       </div>
     );

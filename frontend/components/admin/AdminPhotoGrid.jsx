@@ -17,7 +17,7 @@ import { X } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import IconButton from "@/components/ui/IconButton";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * The chosen photo first, every other photo in its old order.
@@ -60,7 +60,8 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
             />
             <IconButton
               onClick={() => onRemove(url)}
-              className="absolute top-1 start-1 bg-danger-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+              look="remove"
+              className="absolute top-1 start-1 opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
               label={t("common.delete")}
             >
               <X size={14} weight="bold" aria-hidden="true" />
@@ -71,13 +72,11 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
               {t("producers.form.photos.main_label")}
             </span>
           ) : (
-            <Pressable
-              type="button"
+            <TextAction
               onClick={() => onChange(promoteToMain(images, url))}
-              className="text-xs text-action-primary underline underline-offset-2 min-h-touch text-start focus-ring rounded-sm"
             >
               {t("producers.form.photos.make_main")}
-            </Pressable>
+            </TextAction>
           )}
         </div>
       ))}

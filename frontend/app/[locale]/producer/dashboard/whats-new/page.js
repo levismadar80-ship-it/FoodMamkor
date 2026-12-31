@@ -25,6 +25,7 @@ import { formatDate } from "@/lib/format-date";
 import { TOP_UPDATES, groupByMonth, updatesOf, visibleReleases } from "@/lib/whats-new";
 import Heading from "@/components/ui/Heading";
 import DashboardPage from "@/components/ui/DashboardPage";
+import RowList from "@/components/ui/RowList";
 
 export default function ProducerDashboardWhatsNewPage() {
   const t = useTranslations("dashboard.producer.whats_new");
@@ -48,7 +49,7 @@ export default function ProducerDashboardWhatsNewPage() {
       {updates.length === 0 ? (
         <p data-testid="whats-new-empty" className="text-sm text-fg-muted">{t("empty")}</p>
       ) : (
-        <ol role="list" className="bg-surface border border-border rounded-lg px-4 divide-y divide-border list-none">
+        <RowList as="ol" edge="box" role="list" className="px-4 list-none">
           {updates.slice(0, TOP_UPDATES).map((u, i) => (
             <li key={u.id} data-testid="whats-new-update" className="pt-4 pb-1.5">
               <p className="text-xs text-fg-muted mb-1">
@@ -64,7 +65,7 @@ export default function ProducerDashboardWhatsNewPage() {
               <UpdateLinks links={u.links} />
             </li>
           ))}
-        </ol>
+        </RowList>
       )}
       {months.length > 0 && (
         <section data-testid="whats-new-earlier" className="mt-8">

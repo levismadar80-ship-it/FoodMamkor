@@ -21,6 +21,7 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { linkLook } from "@/components/ui/link-look";
 
 const GOOGLE_BUSINESS_URL = "https://business.google.com/";
 const STEPS = /** @type {const} */ (["step_1", "step_2", "step_3"]);
@@ -47,7 +48,7 @@ export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
           href={GOOGLE_BUSINESS_URL}
           newTab
           data-testid="google-profile-open-google"
-          className="tap-area inline-flex items-center gap-1 text-sm font-medium text-primary underline"
+          className={`${linkLook()} tap-area inline-flex items-center gap-1 text-sm font-medium`}
         >
           {t("open_google")}
           <ArrowSquareOut size={16} aria-hidden="true" />

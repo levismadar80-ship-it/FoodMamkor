@@ -386,7 +386,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             transform here: the header holds the fixed alerts sheet. */}
         <div className={look.strip} data-testid="business-strip">
         <Card
-          className={`${look.card} relative shadow-sm [overflow-wrap:anywhere]`}
+          className={`${look.card} relative [overflow-wrap:anywhere]`}
           data-testid="business-card"
         >
         <div className={`md:flex md:gap-10 ${look.row}`}>

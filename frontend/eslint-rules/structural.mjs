@@ -234,7 +234,7 @@ const dialogContract = {
     docs: { description: "A modal dialog is named, traps focus and closes on Escape and on the phone's Back" },
     schema: [],
     messages: {
-      name: "A modal dialog needs a name: aria-label or aria-labelledby (on <Dialog>, labelledBy or label).",
+      name: "A modal dialog needs a name: aria-label or aria-labelledby (on <Dialog>, title, labelledBy or label).",
       focus: "This modal lets Tab walk out to the page behind. Use components/ui/Dialog.jsx, or hooks/useDialogFocus.",
       escape: "This modal does not close on Escape. Use components/ui/Dialog.jsx, or handle the \"Escape\" key.",
       back: "The phone's Back leaves the page instead of closing this. Use components/ui/Dialog.jsx, or useBackCloses from @/lib/use-back-closes.",
@@ -272,7 +272,7 @@ const dialogContract = {
         const attrs = n.attributes;
         const has = (...names) => attrs.some((a) => names.includes(attrName(a)));
         if (n.name.type === "JSXIdentifier" && n.name.name === "Dialog") {
-          if (!has("labelledBy", "label")) context.report({ node: n, messageId: "name" });
+          if (!has("title", "labelledBy", "label")) context.report({ node: n, messageId: "name" });
           return;
         }
         const host = n.name.type === "JSXIdentifier" && /^[a-z]/.test(n.name.name);

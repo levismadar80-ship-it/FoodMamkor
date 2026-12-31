@@ -10,6 +10,7 @@ import EventForm from "@/components/EventForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
+import { buttonLook } from "@/components/ui/button-look";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function NewEventPage() {
@@ -80,7 +81,7 @@ export default function NewEventPage() {
           <p className="text-fg-muted mb-6">{t("pending_success_hint")}</p>
           <Link
             href="/producer/dashboard"
-            className="inline-block bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
+            className={buttonLook("primary", "lg")}
           >
             {t("pending_success_dashboard")}
           </Link>

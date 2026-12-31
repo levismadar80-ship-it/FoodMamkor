@@ -26,6 +26,7 @@ import { useManualOrder } from "@/lib/preview-mode";
 import { agorotToShekels } from "@/lib/money";
 import { useNow } from "@/lib/use-israel-today";
 import { sizeUnitPrices } from "@/lib/size-unit-price";
+import RowList from "@/components/ui/RowList";
 
 /**
  * @param {{
@@ -74,7 +75,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
         {t("list_title")}
       </h3>
       {orderable && <p className="text-xs text-fg-muted mt-0.5">{t("pick_hint")}</p>}
-      <ul className="mt-2 divide-y divide-border-subtle">
+      <RowList className="mt-2">
         {variantsOf(product).map((v) => {
           const menu = menuVariants.get(v.id);
           const onSale = saleOf(v);
@@ -106,7 +107,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
             </li>
           );
         })}
-      </ul>
+      </RowList>
     </section>
   );
 }

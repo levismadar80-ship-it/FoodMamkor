@@ -36,7 +36,7 @@ export default function SuggestionsCard({ analytics, onShare = null }) {
 
   return (
     <Card as="section" padding="lg" data-testid="insights-suggestions">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-3">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-3">
         <Lightbulb size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
       </Heading>

@@ -28,6 +28,8 @@ import {
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import Button, { buttonLook } from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { useSavedGaps } from "@/lib/presence-saved";
 
 /**
@@ -313,8 +315,6 @@ function EmailResend({ t }) {
 
 const ROW_LINK =
   "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 min-h-touch md:min-h-0 hover:bg-primary/5 transition-colors focus-ring";
-const PRIMARY_BTN =
-  "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
 function RowMark({ done }) {
   return (
@@ -381,16 +381,16 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               className={`${first ? "bg-primary/5 border-primary/20" : "border-border"} border rounded-md p-4 my-2`}
             >
               <div className="flex items-start gap-2">
-                <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
+                <SmallTitle className="flex flex-1 items-center gap-2">
                   <RowMark done={false} />
                   <span>{text}{note}</span>
                   {status}
-                </p>
+                </SmallTitle>
                 <DismissRow row={r} onDismiss={onDismiss} text={text} />
               </div>
               <div className="mt-3">
                 {openContent?.(r, first) ?? (
-                  <Link href={r.href} className={quiet ? buttonLook("outlined") : PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
+                  <Link href={r.href} className={buttonLook(quiet ? "outlined" : "primary")} data-testid={`completeness-open-cta-${r.key}`}>
                     {t("open_cta")}
                     <ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                   </Link>
@@ -583,7 +583,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         quiet={quiet}
       />
       {extras}
-      {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
+      {footer && <Divided size="lg" className="mt-6">{footer}</Divided>}
     </div>
   );
 }

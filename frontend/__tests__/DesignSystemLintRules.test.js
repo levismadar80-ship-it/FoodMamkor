@@ -7,8 +7,12 @@
  */
 import { describe, it, expect } from "vitest";
 import { Linter, ESLint } from "eslint";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import plugin from "../eslint-rules/design-system.mjs";
+import { WAITING } from "../eslint-rules/dialog-one-look.mjs";
+import { RETIRED, retiredRule } from "../eslint-rules/retired-looks.mjs";
+import { CONFIG, render, tally } from "../../scripts/qa/most-overridden.mjs";
 
 // RuleTester asserts with node:assert, which vitest's requireAssertions does
 // not count; the same check is written here with expect.
@@ -217,6 +221,126 @@ tester.run("no-readonly-or-disabled-inputs", rule("no-readonly-or-disabled-input
   ],
 });
 
+// 27/12: every screen dressed the shared part its own way, so «show more» had
+// four looks. The part owns the look; a screen gives it place and width.
+tester.run("no-look-on-shared", rule("no-look-on-shared"), {
+  valid: [
+    "<Button className='mt-4 w-full sm:w-auto shrink-0'>שמירה</Button>",
+    "<Heading className='mb-2 text-center'>כותרת</Heading>",
+    "<Button className={className}>שמירה</Button>",
+    "<Pressable className='text-sm text-primary'>קישור</Pressable>",
+    "<Card className='border-0 p-0'>א</Card>",
+  ],
+  invalid: [
+    bad("<Button className='mt-4 rounded-md'>שמירה</Button>", "hand"),
+    bad("<ShowMore className={open ? 'mt-2' : 'mt-2 text-text-muted'} />", "hand"),
+    bad("const CLS = 'md:hover:!bg-primary'; const a = <Button className={CLS} />;", "hand"),
+    bad("const TONE = { a: 'mt-1', b: 'shadow-lg' }; const f = (t) => <Card className={TONE[t]} />;", "hand"),
+    bad("<Input className={`w-full ${big && 'text-lg'}`} />", "hand"),
+    bad("<Heading className={['mb-2', 'font-bold'].join(' ')}>א</Heading>", "hand"),
+  ],
+});
+
+tester.run("no-hand-drawn-button", rule("no-hand-drawn-button"), {
+  valid: [
+    "<Pressable className='flex w-full rounded-md border border-border bg-surface p-3'>שורה</Pressable>",
+    "<Pressable className='rounded-full p-2 hover:bg-green-50'>סמל</Pressable>",
+    "<Link className={buttonLook('primary')} href='/a'>המשך</Link>",
+    "<span className='rounded-full border border-border bg-surface'>תג</span>",
+  ],
+  invalid: [
+    bad("<Pressable className='rounded-full bg-primary px-4 text-white'>שליחה</Pressable>", "hand"),
+    bad("<Link className='rounded-full border border-primary px-4' href='/a'>המשך</Link>", "hand"),
+    bad("<IconButton className={`rounded-full ${on ? 'bg-primary' : 'bg-surface'}`} />", "hand"),
+  ],
+});
+
+const ICON = "import { ArrowLeft } from '@phosphor-icons/react'; const a = ";
+tester.run("no-line-beside-icon", rule("no-line-beside-icon"), {
+  valid: [
+    `${ICON}<Link className={linkLook()} href="/a">לכל העסקים <ArrowLeft /></Link>;`,
+    `${ICON}<Link className="hover:underline group-hover:underline" href="/a">לכל העסקים <ArrowLeft /></Link>;`,
+    `${ICON}<Link className="underline" href="/a">מדיניות הפרטיות</Link>;`,
+    `${ICON}<p><ArrowLeft /> כתבו לנו <ExternalLink className="underline" href="/a">במייל</ExternalLink></p>;`,
+    `${ICON}<Pressable>{!open && <span className="underline">שינוי</span>}{open && <ArrowLeft />}</Pressable>;`,
+  ],
+  invalid: [
+    bad(`${ICON}<Link className="text-primary underline" href="/a">לכל העסקים <ArrowLeft /></Link>;`, "line"),
+    bad(`${ICON}<Pressable className="underline">{open ? <ArrowLeft /> : null}עוד</Pressable>;`, "line"),
+    bad(`${ICON}<Link href="/a"><span className="underline">לכל העסקים</span><ArrowLeft /></Link>;`, "line"),
+    bad(`${ICON}<Link href="/a"><b><span className={"p-1 underline"}>עוד <ArrowLeft /></span></b></Link>;`, "line"),
+  ],
+});
+
+/** The rule looks only at the shared window, so each case imports it. */
+const windowOf = (/** @type {string} */ jsx) => `import Dialog from "@/components/ui/Dialog"; const a = ${jsx};`;
+tester.run("dialog-one-look", rule("dialog-one-look"), {
+  valid: [
+    windowOf("<Dialog title='מחיקה'><ActionRow><Button variant='danger'>מחיקה</Button></ActionRow></Dialog>"),
+    windowOf("<Dialog label='תפריט'><Button size='sm'>העתקה</Button></Dialog>"),
+    windowOf("<Dialog {...props} />"),
+    windowOf("<ActionRow><Button size='sm'>הוספה</Button></ActionRow>"),
+    "const a = <Dialog order={order} />;",
+  ],
+  invalid: [
+    bad(windowOf("<Dialog labelledBy='x'><h2 id='x'>כותרת</h2></Dialog>"), "name"),
+    bad(windowOf("<Dialog title='א'><ActionRow><Button size='sm'>שמירה</Button></ActionRow></Dialog>"), "size"),
+    bad(windowOf("<Dialog title='א'><DialogFooter><div><Button size='md'>שמירה</Button></div></DialogFooter></Dialog>"), "size"),
+  ],
+});
+it("a window that waits for another PR still needs the move", () => {
+  const done = WAITING.filter((file) => {
+    const code = readFileSync(path.join(import.meta.dirname, "..", file), "utf8");
+    const found = linter.verify(code, [{ languageOptions: LANG, linterOptions: { reportUnusedDisableDirectives: "off" }, plugins: { ds: { rules: { r: rule("dialog-one-look") } } }, rules: { "ds/r": "error" } }]);
+    return !found.some((m) => m.ruleId === "ds/r" && m.messageId);
+  });
+  expect(done).toEqual([]);
+});
+
+tester.run("no-raw-spacing", rule("no-raw-spacing"), {
+  valid: [
+    "<div className='mt-3 gap-x-4 -me-2 px-0.5'>א</div>",
+    "<div className='mb-[calc(1rem+var(--bar-h))] px-[min(1rem,5vw)] mt-[9mm] ms-[0.14em] gap-[2%]'>א</div>",
+    "<div className='w-[34px] tracking-[0.14em] top-[3px]'>א</div>",
+  ],
+  invalid: [
+    bad("<div className='flex mt-[13px]'>א</div>"),
+    bad("<div className={`p-2 ${open ? 'md:-me-[0.3rem]' : ''}`}>א</div>"),
+    { code: "const BOX = 'gap-x-[6px] !py-[10px]';", errors: [{ messageId: "raw" }, { messageId: "raw" }] },
+  ],
+});
+
+// The list holds what is on its way out today; the rule is run on a list of its own.
+tester.run("no-retired-look", retiredRule([
+  { part: "OldBox", use: "ui/Card" },
+  { part: "Pill", prop: "emoji", use: "`icon`" },
+  { part: "Pill", prop: "look", value: "flat", use: 'look="soft"' },
+]), {
+  valid: ["<Pill icon={Bag} look='soft' />", "<Card />", "<Pill look={look} />"],
+  invalid: [
+    bad("<OldBox>א</OldBox>", "retired"),
+    bad("<Pill emoji='x' />", "retired"),
+    bad("<Pill look='flat' />", "retired"),
+    bad("<Pill look={quiet ? 'flat' : 'soft'} />", "retired"),
+  ],
+});
+it("every retired look says what to use instead", () => {
+  expect(RETIRED.filter((r) => !r.part || !r.use || (r.value !== undefined && !r.prop))).toEqual([]);
+});
+
+describe("most-overridden (the monthly table)", () => {
+  const read = (filePath, code) => ({ filePath, messages: linter.verify(code, CONFIG, filePath) });
+  it("counts each part by places and names the look that comes back", () => {
+    const counts = tally([
+      read("app/a.jsx", "const a = <><Checkbox className='mt-2 text-sm' /><Checkbox className='text-sm font-bold' /><Card className='shadow-lg' /></>;"),
+      read("app/b.jsx", "const b = <><Checkbox className='text-sm' /><Pressable className='rounded-full bg-primary' /><Card className='mt-2' /></>;"),
+    ]);
+    const table = render(counts);
+    expect(table).toContain("| `Checkbox` | 3 | 2 | `text-sm` (3), `font-bold` (1) |\n| `Card` | 1 | 1 | `shadow-lg` (1) |");
+    expect(table).toContain("כפתורים שצוירו ביד במסך: 1.");
+  });
+});
+
 // MEH-4480: the rule reads the file name, so it is run with one.
 describe("dashboard-page-template", () => {
   const run = (code, filename) =>
@@ -281,5 +405,12 @@ describe("wired through the repo's eslint.config.mjs", () => {
       "app/[locale]/admin/settings/ChecklistSettings.jsx",
     );
     expect(found).toEqual(expect.arrayContaining(["design-system/no-html-heading", "design-system/no-html-card"]));
+  });
+  it("a look on a shared part is counted on a page and free inside components/ui", async () => {
+    const code = 'export default function X() { return <><Button className="rounded-md">א</Button><Pressable className="rounded-full bg-primary">ב</Pressable></>; }\n';
+    const both = ["design-system/no-look-on-shared", "design-system/no-hand-drawn-button"];
+    expect(await rulesInText(code, "app/[locale]/admin/settings/ChecklistSettings.jsx")).toEqual(expect.arrayContaining(both));
+    const owner = await rulesInText(code, "components/ui/Snippet.jsx");
+    for (const id of both) expect(owner).not.toContain(id);
   });
 }, 60_000);

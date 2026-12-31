@@ -165,7 +165,7 @@ function VacationForm({
       </div>
       {/* MEH-4571: a pause with no return date = «סגור זמנית». */}
       <Checkbox
-        className="mt-3 text-sm text-fg-muted"
+        className="mt-3"
         data-testid="availability-no-return-date"
         checked={noReturnDate}
         onChange={(event) => {

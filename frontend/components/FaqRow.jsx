@@ -14,6 +14,7 @@
  *           then every question list, which drew the row in five looks.
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
+import RowList from "@/components/ui/RowList";
 
 /** The shape of a question's row. Exported for a row of the same list that
  * is not a question: a link, «עוד שאלות» (WhatsAppQuestionChips). */
@@ -25,7 +26,7 @@ export const FAQ_ROW =
  * @param {{ children: import("react").ReactNode, as?: "div" | "ul" }} props
  *   `as="ul"`: the caller wraps each question in an <li>. */
 export function FaqList({ children, as: Box = "div" }) {
-  return <Box className="divide-y divide-border rounded-lg border border-border bg-surface">{children}</Box>;
+  return <RowList as={Box} edge="box">{children}</RowList>;
 }
 
 /** @param {{ question: import("react").ReactNode, open?: boolean, children: import("react").ReactNode, extra?: import("react").ReactNode, asHeading?: boolean, testId?: string }} props

@@ -17,6 +17,7 @@ import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import Heading from "@/components/ui/Heading";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
@@ -86,7 +87,6 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
   const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
 
   // h3 under the home block's h2; h2 on /rescue, whose only heading is the h1.
-  const Heading = headingTag;
 
   return (
     <OfferRow
@@ -109,10 +109,10 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
           src={logo}
           size={28}
           fit="contain"
-          tone="none"
+          tone="onPhoto"
           decorative
           data-testid="rescue-row-logo"
-          className="absolute -bottom-2 -start-2 bg-surface ring-2 ring-background shadow-sm"
+          className="absolute -bottom-2 -start-2 ring-2 ring-background"
         />
       )}
       // The events row's date rail, with the pickup hour as the numeral.
@@ -133,7 +133,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       )}
       </>}
     >
-      <Heading className={`${OFFER_ROW_TITLE} font-headline-md text-lg [@container_offer-row_(min-width:40rem)]:text-2xl font-bold text-text leading-snug line-clamp-2 [overflow-wrap:anywhere]`} data-testid="rescue-row-name">
+      <Heading level={Number(headingTag[1])} size={3} className={`${OFFER_ROW_TITLE} line-clamp-2 [overflow-wrap:anywhere]`} data-testid="rescue-row-name">
         {itemName || producer.name}
       </Heading>
       {/* MEH-3823: two lines, not one — a single truncated line cut the

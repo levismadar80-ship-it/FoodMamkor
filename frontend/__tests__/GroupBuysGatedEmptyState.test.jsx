@@ -148,7 +148,8 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
       await screen.findByText(K.emptyTitle);
       const disclosure = screen.getByTestId("whats-this-group-buy");
       expect(disclosure.getAttribute("aria-expanded")).toBe("false");
-      expect(disclosure.textContent).toBe("whats_this.trigger");
+      // ui/HelpMark draws «?»; the words are the button's name.
+      expect(disclosure.getAttribute("aria-label")).toContain("whats_this.trigger");
     });
   });
 

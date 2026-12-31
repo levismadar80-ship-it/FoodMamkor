@@ -80,7 +80,7 @@ describe("OrderCustomerMessagesCard", () => {
 
   it("every kind the server sends lands in a step", async () => {
     const rows = await openWith(ALL);
-    const texts = [...rows.querySelectorAll("p")].filter((p) => p.textContent.startsWith("טקסט "));
+    const texts = [...rows.querySelectorAll('div[dir="auto"]')].filter((p) => p.textContent.startsWith("טקסט "));
     expect(texts).toHaveLength(ALL.length);
   });
 

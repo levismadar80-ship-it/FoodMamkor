@@ -334,7 +334,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
           type="submit"
           label={t("send")}
           busy={sending} disabled={!input.trim()}
-          className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark disabled:opacity-50 focus-ring"
+          look="solid"
         >
           <PaperPlaneTilt size={16} weight="fill" aria-hidden="true" className="-scale-x-100" />
         </IconButton>

@@ -121,7 +121,7 @@ async function openDuplicate() {
 }
 
 describe("duplicate-name confirm — focus (MEH-2491)", () => {
-  it("focus starts on «בטלו», the choice that sends nothing", async () => {
+  it("focus starts on «ביטול», the choice that sends nothing", async () => {
     await openDuplicate();
     expect(screen.getByTestId("duplicate-cancel")).toHaveFocus();
   });

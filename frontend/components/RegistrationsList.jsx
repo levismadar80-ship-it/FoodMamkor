@@ -41,6 +41,8 @@ import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builde
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import SharedRowList from "@/components/ui/RowList";
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * @param {object} props
@@ -228,9 +230,8 @@ const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-o
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
   const tContact = useTranslations("contact"); // MEH-4020: one «וואטסאפ»
-  const List = ordered ? "ol" : "ul";
   return (
-    <List className={`divide-y divide-border ${ordered ? "list-decimal list-inside" : ""}`}>
+    <SharedRowList as={ordered ? "ol" : "ul"} className={ordered ? "list-decimal list-inside" : ""}>
       {rows.map((r) => {
         const cancelled = r.status === "cancelled";
         return (
@@ -273,11 +274,9 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
           </li>
         );
       })}
-    </List>
+    </SharedRowList>
   );
 }
-
-const CHIP = "min-h-touch px-3 rounded-full border text-xs font-medium focus-ring transition disabled:opacity-50";
 
 /** MEH-3315: «הגיעו» / «לא הגיעו» — the owner's own note; a second tap on
  * the chosen one clears it. Nothing reads it to block anyone. */
@@ -305,7 +304,7 @@ function Attendance({ row, onMarked }) {
             busy={saving}
             aria-pressed={on}
             onClick={() => mark(value)}
-            className={`${CHIP} ${on ? "bg-primary text-white border-primary" : "bg-surface-card text-text border-border"}`}
+            className={chipLook(on, "answer")}
             data-testid={`attendance-${value}`}
           >
             {t(value)}

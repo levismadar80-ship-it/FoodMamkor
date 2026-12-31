@@ -220,7 +220,7 @@ test.describe("the check itself", () => {
       expect(none).toMatch(SAYS_NONE);
       expect(none).not.toMatch(SAYS_FAILED);
     }
-    for (const text of ["אין עדיין חשבון? הצטרפו ←", "אין באמור בסעיף זה כדי להטיל על מפעילת האתר חובת פיקוח"]) {
+    for (const text of ["אין עדיין חשבון? הצטרפו", "אין באמור בסעיף זה כדי להטיל על מפעילת האתר חובת פיקוח"]) {
       expect(text).not.toMatch(SAYS_NONE);
     }
   });

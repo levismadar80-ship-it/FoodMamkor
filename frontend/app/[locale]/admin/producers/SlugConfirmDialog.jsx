@@ -58,7 +58,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
   };
   return (
     <Dialog mobileSheet
-      labelledBy="slug-confirm-title"
+      labelledBy="slug-confirm-title" title={t("title")}
       size="sm"
       dismissible={!busy}
       onClose={onCancel}
@@ -67,7 +67,6 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
       className="space-y-4"
       testId="slug-confirm-dialog"
     >
-      <p id="slug-confirm-title" className="font-medium text-base">{t("title")}</p>
       <p className="text-sm text-muted">{t("intro")}</p>
       <Input
         label={tf("slug_label")}
@@ -83,10 +82,10 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
         data-testid="slug-confirm-input"
       />
       <ActionRow>
-        <Button type="submit" busy={busy} variant="primary" size="sm">
+        <Button type="submit" busy={busy} variant="primary">
           {t("confirm")}
         </Button>
-        <Button type="button" data-autofocus disabled={busy} onClick={onCancel} variant="outlined" size="sm">
+        <Button type="button" data-autofocus disabled={busy} onClick={onCancel} variant="outlined">
           {tc("cancel")}
         </Button>
       </ActionRow>

@@ -22,7 +22,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import { pickupWindowFields } from "@/lib/group-buy-pickup";
-import Pressable from "@/components/ui/Pressable";
+import Divided from "@/components/ui/Divided";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import SHARED from "@/lib/server-constants.json";
 
@@ -94,19 +94,21 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
   };
 
   return (
-    <div className="mt-4 pt-4 border-t border-border" data-testid="group-buy-owner-settings">
+    <Divided className="mt-4" data-testid="group-buy-owner-settings">
       {gb.joins_closed && (
         <p className="mb-2 text-sm text-fg-muted" data-testid="group-buy-joins-closed-owner">{t(gb.status === "open" ? "closed_note_unlisted" : "closed_note")}</p>
       )}
-      <Pressable
-        type="button"
+      <Button
+        variant="text"
+        size="sm"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
+        // The pair of GroupBuyPickupList's button above it.
+        className="!px-0"
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}
-      </Pressable>
+      </Button>
       {open && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -142,6 +144,6 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
           {error && <InlineMessage>{error}</InlineMessage>}
         </div>
       )}
-    </div>
+    </Divided>
   );
 }

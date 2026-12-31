@@ -59,7 +59,7 @@ import { pickDate, expectDate } from "../_pick-date";
  * D2 · MT:MEH-228:1 names four buttons on /admin/reports — «השעה» / «אשר» /
  *      «הסר» / «שחזר». Card 1406 removed the AI-flagged and auto-hidden
  *      home-product tabs with the home-products feature (reports/page.js:33-35);
- *      only the producer-reports queue remains, with «השהה עסק» and «התעלם».
+ *      only the producer-reports queue remains, with «השהיית העסק» and «התעלמות מהדיווחים».
  *      Those two are asserted; the row is STALE on the other three.
  * D3 · MT:MEH-228:3 is about hidden home products on /admin/content. That
  *      surface no longer exists anywhere (same card 1406). Not converted.
@@ -355,7 +355,7 @@ test.describe("checklist editor — /admin/settings", () => {
     await openSettings(page);
     await saveBtn(page).click();
     await expect(savedMark(page)).toBeVisible();
-    await block(page).getByRole("button", { name: `הורידי את «${seed()[0].label}»` }).click();
+    await block(page).getByRole("button", { name: `הורדה של «${seed()[0].label}»` }).click();
     await expect(savedMark(page)).toHaveCount(0);
     await saveBtn(page).click();
     await expect(savedMark(page)).toBeVisible();
@@ -369,8 +369,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await stubAdmin(page, { writes });
     await openSettings(page);
     const [first, second] = seed().map((i) => i.label);
-    await expect(block(page).getByRole("button", { name: `העלי את «${first}»` }), "the first item's ↑ must be disabled").toBeDisabled();
-    await block(page).getByRole("button", { name: `הורידי את «${first}»` }).click();
+    await expect(block(page).getByRole("button", { name: `העלאה של «${first}»` }), "the first item's ↑ must be disabled").toBeDisabled();
+    await block(page).getByRole("button", { name: `הורדה של «${first}»` }).click();
     await expect(labelInputs(page).nth(0)).toHaveValue(second);
     await expect(labelInputs(page).nth(1)).toHaveValue(first);
     await saveBtn(page).click();
@@ -582,8 +582,8 @@ test.describe("double-submit protection — reports and users", () => {
     await expect(btn).toBeEnabled();
   }
 
-  // MT:MEH-228:1 — /admin/reports: «השהה עסק» once per double click. ⚠️ STALE on «אשר»/«הסר»/«שחזר» (D2).
-  test("/admin/reports — a double click on «השהה עסק» fires one toggle-status", async ({ page }) => {
+  // MT:MEH-228:1 — /admin/reports: «השהיית העסק» once per double click. ⚠️ STALE on «אשר»/«הסר»/«שחזר» (D2).
+  test("/admin/reports — a double click on «השהיית העסק» fires one toggle-status", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { reports: REPORTS, postDelayMs: 1_200, writes });
     await page.goto("/admin/reports");
@@ -592,20 +592,20 @@ test.describe("double-submit protection — reports and users", () => {
     // The shared Button (MEH-4467 «one shape for quiet buttons») is named
     // «בטעינה…» while it works (ui/Button.jsx, MEH-3158), as the dismiss
     // confirm below is named «מתעלמת…»: one locator follows both names.
-    await expectSingleFire(page, page.getByRole("button", { name: /^(השהה עסק|בטעינה…)$/ }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
+    await expectSingleFire(page, page.getByRole("button", { name: /^(השהיית העסק|בטעינה…)$/ }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
     expect(posts(writes, "/toggle-status")[0].url).toBe("/admin/producers/601/toggle-status");
   });
 
-  // MT:MEH-228:1 (second action) — «התעלם» confirms, then dismisses each report once, with the confirm disabled in flight.
+  // MT:MEH-228:1 (second action) — «התעלמות מהדיווחים» confirms, then dismisses each report once, with the confirm disabled in flight.
   test("/admin/reports — a double click on the dismiss confirm sends one dismiss per report", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { reports: REPORTS, postDelayMs: 1_200, writes });
     await page.goto("/admin/reports");
     await expect(page.getByText("עסק מדווח"), "control: the reports page never rendered").toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: "התעלם" }).click();
+    await page.getByRole("button", { name: "התעלמות מהדיווחים" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("להתעלם מכל הדיווחים על עסק מדווח?");
-    const confirm = dialog.getByRole("button", { name: /^(התעלם|מתעלמת…)$/ });
+    const confirm = dialog.getByRole("button", { name: /^(התעלמות מהדיווחים|מתעלמת…)$/ });
     await confirm.dblclick();
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveText("מתעלמת…");

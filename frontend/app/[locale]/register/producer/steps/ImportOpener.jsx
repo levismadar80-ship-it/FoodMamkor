@@ -263,7 +263,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   }
 
   const ownerBox = (
-    <Checkbox className="flex items-start gap-2 text-sm" boxClassName="mt-0.5" checked={owner}
+    <Checkbox className="flex items-start gap-2" boxClassName="mt-0.5" checked={owner}
       data-testid="import-owner-confirm" onChange={(e) => tick(e.target.checked)}>
       {t("owner_confirm")}
     </Checkbox>
@@ -280,7 +280,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
           placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
-          data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
+          data-testid="import-url" name="website" spellCheck={false} autoComplete="url" />
         {ownerBox}
         {message}
         <ActionRow>

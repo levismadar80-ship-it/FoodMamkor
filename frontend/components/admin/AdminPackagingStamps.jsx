@@ -28,6 +28,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -73,11 +74,11 @@ export default function AdminPackagingStamps() {
       {rows && rows.length > 0 && (
         <AdminPagedList rows={rows}>
           {(shown) => (
-            <ul className="divide-y divide-border border-y border-border">
+            <RowList edge="lines">
               {shown.map((row) => (
                 <StampItem key={row.product_id} row={row} onDone={() => drop(row.product_id)} t={t} />
               ))}
-            </ul>
+            </RowList>
           )}
         </AdminPagedList>
       )}
@@ -122,7 +123,7 @@ function StampItem({ row, onDone, t }) {
           <Button size="sm" onClick={() => decide("approve")} busy={busy} disabled={!name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
-          <Button size="sm" variant="outlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
+          <Button size="sm" variant="dangerOutlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
         </ActionRow>

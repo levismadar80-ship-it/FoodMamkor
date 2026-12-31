@@ -29,6 +29,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 
 /**
  * @param {{ faq: { id: string, question: string, answer: string }, producerId: string, onDeleted: () => void }} props
@@ -102,7 +103,7 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
 
   return (
     <Card as="section" padding="wide" ref={panelRef} className="my-6" data-testid="admin-business-faqs">
-      <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
+      <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" tone="primary" className="mb-2">{t("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
@@ -112,11 +113,11 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
         <p className="text-sm" data-testid="admin-business-faqs-empty">{t("empty")}</p>
       )}
       {faqs.length > 0 && (
-        <ul className="divide-y divide-border">
+        <RowList>
           {faqs.map((faq) => (
             <FaqAdminRow key={faq.id} faq={faq} producerId={producerId} onDeleted={onDeleted} />
           ))}
-        </ul>
+        </RowList>
       )}
     </Card>
   );

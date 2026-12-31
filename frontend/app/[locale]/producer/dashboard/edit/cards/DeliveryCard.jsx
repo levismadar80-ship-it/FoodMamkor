@@ -49,6 +49,7 @@ import { useOrderSide } from "./use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { MARKET } from "@/lib/site-region";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
@@ -447,7 +448,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           onWhen={(v) => set({ hasPhysical: true, byArrangement: v === "arranged" })}
         />
         <Checkbox
-          className="flex items-center gap-2 text-sm"
+          className="flex items-center gap-2"
           checked={form.offersDelivery}
           onChange={(e) => set({ offersDelivery: e.target.checked })}
         >
@@ -456,7 +457,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         {form.offersDelivery && (
           <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             <Checkbox
-              className="flex items-center gap-2 text-sm"
+              className="flex items-center gap-2"
               checked={form.nationwide}
               onChange={(e) =>
                   set({
@@ -498,9 +499,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 testId="delivery-default-help"
               />
               <div>
-                <label htmlFor="delivery-fee" className="block text-sm font-medium text-text mb-1">
+                <FieldLabel htmlFor="delivery-fee" className="block mb-1">
                   {t("fee_label")}
-                </label>
+                </FieldLabel>
                 <Input inline size="sm"
                   id="delivery-fee"
                   startAdornment={MARKET.currencySymbol}
@@ -516,12 +517,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 />
               </div>
               <div>
-                <label
+                <FieldLabel
                   htmlFor="free-delivery-above"
-                  className="block text-sm font-medium text-text mb-1"
+                  className="block mb-1"
                 >
                   {t("free_above_label")}
-                </label>
+                </FieldLabel>
                 <Input inline size="sm"
                   id="free-delivery-above"
                   startAdornment={MARKET.currencySymbol}
@@ -718,7 +719,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             and hours are «מיקומים» rows of kind «דוכן שוק». */}
         <div>
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             data-testid="delivery-sells-at-markets"
             checked={form.sellsAtMarkets}
             onChange={(e) => set({ sellsAtMarkets: e.target.checked })}

@@ -277,7 +277,7 @@ describe("MEH-2675 — category chip", () => {
   it("a known category → link to the events list filtered by it", async () => {
     await renderEvent();
     const chip = screen.getByTestId("event-category");
-    expect(chip.classList.contains("tap-area")).toBe(true);
+    expect(chip.classList.contains("after:-inset-y-1")).toBe(true); // ui/chip-look: 38px drawn, 46px to tap
     expect(chip.tagName).toBe("A");
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });

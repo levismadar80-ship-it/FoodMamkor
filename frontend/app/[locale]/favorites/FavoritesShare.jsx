@@ -13,16 +13,15 @@
  * History:  MEH-4783 (creation, 23/12/2026)
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, X } from "@phosphor-icons/react";
+import { ShareNetwork } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import CopyLine from "@/components/ui/CopyLine";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
@@ -54,9 +53,9 @@ function sharedUrl(locale, token) {
 /**
  * The live link: send it, copy it. `fresh` = made just now: the button that
  * made it is gone, so focus moves here and a screen reader hears the link.
- * @param {{ token: string, fresh: boolean }} props
+ * @param {{ token: string, fresh: boolean, quiet?: boolean }} props
  */
-function LiveLink({ token, fresh }) {
+function LiveLink({ token, fresh, quiet }) {
   const t = useTranslations("favorites.share");
   const tShared = useTranslations("favorites.shared");
   const tShare = useTranslations("share");
@@ -75,7 +74,7 @@ function LiveLink({ token, fresh }) {
       {hasSheet ? (
         <>
           <CopyLine value={url} testId="favorites-share" labels={copyLabels} className="text-sm" />
-          <Button size="sm" onClick={send} data-testid="favorites-share-send">
+          <Button size="sm" variant={quiet ? "outlined" : "primary"} onClick={send} data-testid="favorites-share-send">
             {t("send")}
           </Button>
         </>
@@ -86,7 +85,7 @@ function LiveLink({ token, fresh }) {
             {url}
           </p>
           {/* No share sheet: copying is the only thing to do here, so it keeps its word. */}
-          <CopyButton value={url} testId="favorites-share" variant="primary" describedBy={LINK_ID} labels={copyLabels} />
+          <CopyButton value={url} testId="favorites-share" variant={quiet ? "outlined" : "primary"} describedBy={LINK_ID} labels={copyLabels} />
         </>
       )}
     </div>
@@ -95,12 +94,10 @@ function LiveLink({ token, fresh }) {
 
 /**
  * Stopping cannot be undone (a new share is a new link), so it asks once.
- * @param {{ busy: boolean, stop: () => void }} props
+ * @param {{ busy: boolean, stop: () => void, asking: boolean | null, setAsking: (v: boolean) => void }} props
  */
-function StopShare({ busy, stop }) {
+function StopShare({ busy, stop, asking, setAsking }) {
   const t = useTranslations("favorites.share");
-  // null = not asked yet; false = «ביטול», which gives the focus back to the button.
-  const [asking, setAsking] = useState(/** @type {boolean | null} */ (null));
   if (!asking) {
     return (
       <div ref={asking === false ? focusButton : undefined}>
@@ -128,6 +125,22 @@ function StopShare({ busy, stop }) {
 
 /** Stopping with nothing saved takes the opener away: focus goes to the page. */
 const mainContent = () => document.getElementById("main-content");
+
+/**
+ * The live link and its way off. While «stop sharing?» is open, its red button
+ * is the only filled one.
+ * @param {{ token: string, fresh: boolean, busy: boolean, stop: () => void }} props
+ */
+function LiveShare({ token, fresh, busy, stop }) {
+  // null = not asked yet; false = «ביטול», which gives the focus back to the button.
+  const [asking, setAsking] = useState(/** @type {boolean | null} */ (null));
+  return (
+    <>
+      <LiveLink token={token} fresh={fresh} quiet={Boolean(asking)} />
+      <StopShare busy={busy} stop={stop} asking={asking} setAsking={setAsking} />
+    </>
+  );
+}
 
 /** @param {{ count: number }} props  businesses saved right now */
 export default function FavoritesShare({ count }) {
@@ -201,16 +214,8 @@ export default function FavoritesShare({ count }) {
       >
         {tShare("quiet_label")}
       </Button>
-      <Dialog open={open} onClose={close} labelledBy={TITLE_ID} fallbackFocus={mainContent} mobileSheet testId="favorites-share-panel">
-        <div className="relative space-y-4">
-          <IconButton
-            label={tCommon("close")}
-            onClick={close}
-            className="absolute -top-2 -end-2 flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:bg-primary/5"
-          >
-            <X size={20} aria-hidden="true" />
-          </IconButton>
-          <Heading level={2} size={3} id={TITLE_ID} className="pe-10">{t("title")}</Heading>
+      <Dialog open={open} onClose={close} labelledBy={TITLE_ID} title={t("title")} titleEnd={<CloseButton label={tCommon("close")} onClick={close} />} fallbackFocus={mainContent} mobileSheet testId="favorites-share-panel">
+        <div className="space-y-4">
           {token === undefined ? (
             error && !isValidating ? (
               <div className="space-y-2">
@@ -225,10 +230,7 @@ export default function FavoritesShare({ count }) {
               <p className="text-pretty text-base text-text">{token ? t("intro_live") : t("intro")}</p>
               <p className="text-pretty text-sm text-fg-muted">{t("scope")}</p>
               {token ? (
-                <>
-                  <LiveLink token={token} fresh={fresh} />
-                  <StopShare busy={busy} stop={stop} />
-                </>
+                <LiveShare token={token} fresh={fresh} busy={busy} stop={stop} />
               ) : (
                 <div ref={fresh ? focusButton : undefined}>
                   <Button onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>

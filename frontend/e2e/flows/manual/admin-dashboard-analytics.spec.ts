@@ -277,8 +277,8 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
   });
 
   // MT:MEH-2359:1 — the pending list IS the page: one row per preview entry, «בדוק» → the edit screen,
-  // «צפייה בכל» → the pending filter, the count in the heading. And none of the 12g furniture.
-  test("the pending businesses list with «בדוק» + «צפייה בכל», and no stat cards / charts / health panel", async ({ page }) => {
+  // «לכל הבקשות» → the pending filter, the count in the heading. And none of the 12g furniture.
+  test("the pending businesses list with «בדוק» + «לכל הבקשות», and no stat cards / charts / health panel", async ({ page }) => {
     await stubAdmin(page);
     await openDashboard(page);
     const panel = pendingPanel(page);
@@ -287,8 +287,8 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     await expect(panel.getByRole("listitem")).toHaveCount(1);
     await expect(panel.getByRole("listitem").first()).toContainText("עסק ממתין");
     await expect(panel.getByRole("listitem").first()).toContainText("חיפה");
-    await expect(panel.getByRole("link", { name: "בדקי" })).toHaveAttribute("href", /\/admin\/producers\/501\/edit$/);
-    await expect(panel.getByRole("link", { name: /^צפייה בכל/ })).toHaveAttribute("href", /\/admin\/producers\?status=pending$/);
+    await expect(panel.getByRole("link", { name: "בדיקה" })).toHaveAttribute("href", /\/admin\/producers\/501\/edit$/);
+    await expect(panel.getByRole("link", { name: /^לכל הבקשות/ })).toHaveAttribute("href", /\/admin\/producers\?status=pending$/);
     await expect(page.getByRole("link", { name: /^סטטיסטיקה ואנליטיקס/ })).toHaveAttribute("href", /\/admin\/analytics$/);
     // The 12g furniture — pinned ABSENT, by the selectors 12g pinned it present with.
     await expect(page.locator("main span.text-3xl"), "no stat cards").toHaveCount(0);
@@ -342,7 +342,7 @@ async function openSettings(page: Page): Promise<void> {
 const vacationBlock = (page: Page) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: /^מצב חופשה/ }) }).last();
 const vacationSwitch = (page: Page) => vacationBlock(page).getByRole("switch");
-const vacationSave = (page: Page) => page.getByRole("button", { name: "שמרי מצב חופשה" });
+const vacationSave = (page: Page) => page.getByRole("button", { name: "שמירת מצב חופשה" });
 const returnDate = (page: Page) => page.getByLabel("אני בחופשה עד");
 
 test.describe("/admin/settings — vacation mode", () => {

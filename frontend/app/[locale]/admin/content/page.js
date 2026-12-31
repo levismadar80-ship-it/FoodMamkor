@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Dialog from "@/components/ui/Dialog";
 import Card from "@/components/ui/Card";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -15,13 +14,15 @@ import { SkeletonList } from "@/components/Skeleton";
 // (and create/update swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-4467: the «vision page» and «terms» tabs are gone. They edited the
 // static_pages table, which no public page reads: /about and /terms come from
@@ -214,7 +215,7 @@ function CategoriesEditor() {
           {t("content.categories.system_hint")}
         </p>
       )}
-      <ul className="divide-y divide-border">
+      <RowList>
         {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
@@ -228,40 +229,18 @@ function CategoriesEditor() {
             />
           ))
         )}
-      </ul>
+      </RowList>
 
-      {/* Confirmation modal — mirrors users/page.js confirm dialog pattern (MEH-1023 Chunk B) */}
       {confirmDelete && (
-        <Dialog
-          labelledBy="category-delete-title"
-          size="sm"
-          dismissible={!deleting}
+        <ConfirmDeleteDialog
+          id="category-delete-title"
+          title={t("content.categories.confirm_delete", { name: confirmDelete.name, count: confirmDelete.producer_count })}
+          action={t("users.actions.delete")}
+          busyAction={t("content.categories.deleting")}
+          busy={deleting}
+          onConfirm={confirmRemove}
           onClose={() => setConfirmDelete(null)}
-          className="space-y-4"
-        >
-            <p id="category-delete-title" className="font-medium text-base">
-              {t("content.categories.confirm_delete", {
-                name: confirmDelete.name,
-                count: confirmDelete.producer_count,
-              })}
-            </p>
-            <ActionRow>
-              <Button
-                disabled={deleting}
-                onClick={confirmRemove}
-                variant="danger" size="sm"
-              >
-                {deleting ? t("content.categories.deleting") : t("users.actions.delete")}
-              </Button>
-              <Button type="submit" data-autofocus
-                disabled={deleting}
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
-              >
-                {t("common.cancel")}
-              </Button>
-            </ActionRow>
-        </Dialog>
+        />
       )}
     </Card>
   );
@@ -334,14 +313,14 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
               {t("common.cancel")}
             </Button>
           </ActionRow>
-          <Pressable
-            type="button"
+          <TextAction
+            tone="danger"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="mt-2 min-h-touch px-3 text-sm text-danger-600 sm:mt-0"
+            className="mt-2 min-w-touch justify-center sm:mt-0"
           >
             {t("users.actions.delete")}
-          </Pressable>
+          </TextAction>
         </div>
       </li>
     );
@@ -368,9 +347,8 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </p>
       </div>
       {!locked && (
-        <Pressable
+        <TextAction
           ref={editButton}
-          type="button"
           onClick={() => {
             // «עריכה» gives its place to the field: put the cursor in it.
             flushSync(() => setEditing(true));
@@ -378,10 +356,10 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           }}
           aria-label={t("settings.checklist.edit_item", { label: cat.name })}
           data-testid={`category-edit-${cat.id}`}
-          className="shrink-0 min-h-touch min-w-touch text-sm text-primary underline"
+          className="shrink-0 min-w-touch justify-center"
         >
           {t("common.edit")}
-        </Pressable>
+        </TextAction>
       )}
     </li>
   );

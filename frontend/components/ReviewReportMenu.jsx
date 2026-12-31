@@ -24,7 +24,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -38,6 +37,7 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import Checkbox from "@/components/ui/Checkbox";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -89,33 +89,26 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
     }
   };
 
-  const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" mobileSheet onClose={onClose}>
-      <Heading level={2} size={3} id={titleId} className="mb-2">
-        {t("dialog_title")}
-      </Heading>
+    <Dialog title={t("dialog_title")} size="sm" mobileSheet onClose={onClose}>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
       <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (
-            <label
+            <Checkbox
               key={r}
-              className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
+              radio
+              className="flex gap-3"
+              id={i === 0 ? reasonId : undefined}
+              name={reasonId}
+              value={r}
+              checked={reason === r}
+              onChange={() => setForm((old) => ({ ...old, reason: r }))}
+              data-autofocus={i === 0 ? true : undefined}
             >
-              <input
-                id={i === 0 ? reasonId : undefined}
-                type="radio"
-                name={reasonId}
-                value={r}
-                checked={reason === r}
-                onChange={() => setForm((old) => ({ ...old, reason: r }))}
-                data-autofocus={i === 0 ? true : undefined}
-                className="accent-primary size-4"
-              />
               {t(`reason_${r}`)}
-            </label>
+            </Checkbox>
           ))}
           {missing.of(reasonId) && (
             <InlineMessage size="xs">{missing.of(reasonId)}</InlineMessage>

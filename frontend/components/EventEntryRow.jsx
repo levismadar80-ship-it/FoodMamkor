@@ -120,8 +120,8 @@ function RailMonth({ month, underMonth }) {
 /** The type chip. «אחר» tells a visitor nothing, so it is not drawn (the event
  * page hides it too). */
 function EntryRowCategory({ category, isExp, Icon, className }) {
-  const locale = useLocale();
   const tEvents = useTranslations("events");
+  const locale = useLocale();
   if (!category || category === OTHER_CATEGORY) return null;
   return (
     <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${className}`}>
@@ -217,9 +217,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         name={entry.ownerInitial}
         fallback=""
         size={20}
-        tone="none"
+        tone="onPhoto"
         data-testid="event-row-owner-initial"
-        className="absolute bottom-1 end-1 bg-surface text-primary shadow-sm"
+        className="absolute bottom-1 end-1"
         letterClassName="text-2xs font-bold"
       />
     )

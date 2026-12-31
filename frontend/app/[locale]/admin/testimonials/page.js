@@ -59,7 +59,7 @@ function ShotTile({ shot, busy, live, onDecide }) {
           <Button type="button" variant="primary" size="sm" busy={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
             {tName("approve")}
           </Button>
-          <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
+          <Button type="button" variant="dangerOutlined" size="sm" busy={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
             {tName("reject")}
           </Button>
         </ActionRow>

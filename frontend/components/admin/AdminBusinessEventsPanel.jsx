@@ -36,6 +36,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
+import RowList from "@/components/ui/RowList";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ producerId: string, consentAtPublish?: boolean }} props */
@@ -66,7 +67,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
     <Card as="section" padding="wide" className="my-6" data-testid="admin-business-events">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
@@ -81,7 +82,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
       )}
 
       {events.length > 0 && (
-        <ul className="divide-y divide-border mb-4" data-testid="admin-business-events-list">
+        <RowList className="mb-4" data-testid="admin-business-events-list">
           {events.map((ev) => (
             <li key={ev.id} className="py-3 flex flex-wrap items-center gap-3">
               <span className="font-medium">{ev.title}</span>
@@ -112,7 +113,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
               </span>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
 
       {open === null ? (

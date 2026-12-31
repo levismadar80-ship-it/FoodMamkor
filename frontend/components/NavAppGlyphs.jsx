@@ -5,6 +5,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { COLOR } from "@/lib/color-tokens";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { buttonLook } from "@/components/ui/button-look";
 
 // MEH-2588: moved out of MiniMap.jsx so the event / experience detail pages
 // show the same Waze + Google Maps marks as the business page.
@@ -63,8 +64,7 @@ export function GoogleMapsGlyph() {
 // className: the room around the row; a card that has its own padding passes "".
 export function AddressNavLinks({ links, testId, className = "px-4 pb-3" }) {
   const t = useTranslations("map.mini");
-  const btn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary-dark hover:bg-green-100 transition focus-ring";
+  const btn = `${buttonLook("secondary", "sm")} flex-1`;
   return (
     <div className={`flex gap-2 ${className}`} data-testid={testId}>
       <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
@@ -86,8 +86,7 @@ export function AddressNavLinks({ links, testId, className = "px-4 pb-3" }) {
 /** @param {{ links: { waze?: string, google?: string } }} props */
 export function MiniMapNavRow({ links }) {
   const t = useTranslations("map.mini");
-  const btn =
-    "flex-1 basis-[8rem] flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
+  const btn = `${buttonLook("outlined", "sm")} flex-1 basis-[8rem]`;
   return (
     <div className="flex flex-wrap gap-3 mt-3">
       <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>

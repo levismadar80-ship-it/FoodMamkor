@@ -20,11 +20,13 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import AdminPaged, { AdminPagedList, PagedRange } from "@/components/admin/AdminPaged";
 import { usePaged } from "@/lib/use-paged";
-import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
 import { filterCopy } from "./copy-filter";
 import PageTitle from "@/components/ui/PageTitle";
+import RowList from "@/components/ui/RowList";
+import SearchField from "@/components/ui/SearchField";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 const SCREENS_SHOWN = 6;
 
@@ -49,7 +51,7 @@ function ScreensLine({ screens, all }) {
 /** @param {{ rows: { key: string, value: string }[] }} props */
 function CopyRows({ rows }) {
   return (
-    <ul className="divide-y divide-border">
+    <RowList>
       {rows.map((r) => (
         <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5" data-testid="copy-row">
           <span
@@ -61,7 +63,7 @@ function CopyRows({ rows }) {
           <span className="whitespace-pre-wrap break-words">{r.value}</span>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -137,13 +139,12 @@ export default function CopyScreenClient({ messages, index }) {
         <p className="text-muted">{t("intro")}</p>
       </header>
       <div className="flex flex-col gap-3 md:flex-row">
-        <Input
-          type="search"
+        <SearchField
           size="sm"
           aria-label={t("search")}
           placeholder={t("search")}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onValueChange={setQuery}
           className="flex-1"
         />
         <Select
@@ -177,7 +178,7 @@ export default function CopyScreenClient({ messages, index }) {
         <AdminPaged
           paging={paging}
           showRange={false}
-          className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface"
+          className={`${rowListLook("box")} overflow-hidden`}
         >
           {filtering ? (
             <CopyRows rows={/** @type {any[]} */ (paging.rows)} />

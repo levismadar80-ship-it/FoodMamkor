@@ -15,6 +15,7 @@ import BackLink from "@/components/ui/BackLink";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RowList from "@/components/ui/RowList";
 import { PRICING_PATH, latestPriceList, pricingCopyValues } from "@/lib/pricing";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -192,12 +193,12 @@ function Cost({ title, now, later, linkLabel, children }) {
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
       </div>
-      <Card padding="lg" className="leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2">
-        <ul className="divide-y divide-border text-text/85">
+      <Card padding="lg" className="sm:p-8 lg:col-start-2 lg:row-span-2">
+        <RowList className="text-text/85">
           {later.map((line) => (
             <li key={line} className="py-3 text-pretty first:pt-0">{line}</li>
           ))}
-        </ul>
+        </RowList>
         <Link
           href={PRICING_PATH}
           className="tap-area mt-1 inline-block rounded font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

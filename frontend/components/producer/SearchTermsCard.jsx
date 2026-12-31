@@ -21,6 +21,8 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
 import { isDefaultLocale } from "@/i18n/languages";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 const Count = z.number().int().nonnegative();
 const Term = z.union([
@@ -62,13 +64,13 @@ export default function SearchTermsCard({ terms }) {
       tooltip={t("tooltip")}
       windowLabel={useLast ? t("last_month") : t("this_month")}
     >
-      <ul className="divide-y divide-border">
+      <RowList>
         {rows.map((r) => (
           <li key={r.term} className="py-2 first:pt-0 last:pb-0" data-testid="insights-search-terms-row">
             {/* A visitor typed it: up to 60 characters, maybe with no space (a
                 pasted link). Breaks only where it cannot fit, so it stays
                 inside the card at 390 (MEH-3200 placement audit). */}
-            <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" data-testid="insights-search-terms-term"><bdi>{r.term}</bdi></p>
+            <SmallTitle className="[overflow-wrap:anywhere]" data-testid="insights-search-terms-term"><bdi>{r.term}</bdi></SmallTitle>
             {"rare" in r ? (
               <p className="text-xs text-fg-muted" data-testid="insights-search-terms-rare">
                 {t("rare")}
@@ -85,7 +87,7 @@ export default function SearchTermsCard({ terms }) {
             )}
           </li>
         ))}
-      </ul>
+      </RowList>
     </InsightCardFrame>
   );
 }

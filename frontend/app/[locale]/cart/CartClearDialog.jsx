@@ -30,11 +30,8 @@ const PDI = "\u2069";
 export default function CartClearDialog({ name, onConfirm, onClose }) {
   const t = useTranslations("cart");
   return (
-    <Dialog labelledBy="cart-clear-title" size="sm" onClose={onClose} className="space-y-4" testId="cart-clear-dialog">
-      <div className="space-y-2">
-        <p id="cart-clear-title" className="font-medium text-base text-text">{t("clear_confirm_title", { name: `${FSI}${name}${PDI}` })}</p>
-        <p className="text-sm text-fg-muted">{t("clear_confirm_body")}</p>
-      </div>
+    <Dialog labelledBy="cart-clear-title" title={t("clear_confirm_title", { name: `${FSI}${name}${PDI}` })} size="sm" onClose={onClose} className="space-y-4" testId="cart-clear-dialog">
+      <p className="text-sm text-fg-muted">{t("clear_confirm_body")}</p>
       <ActionRow>
         <Button variant="danger" onClick={onConfirm} data-testid="cart-clear-confirm">
           {t("clear_confirm_yes")}

@@ -26,10 +26,12 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import ArrowLink from "@/components/ui/ArrowLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -230,9 +232,9 @@ export default function ContactClient() {
             {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
                 Sent in the POST body; the backend prepends «נושא: <label>». */}
             <div>
-              <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
+              <FieldLabel htmlFor="contact-topic" className="block mb-1">
                 {t("topic_label")}
-              </label>
+              </FieldLabel>
               <Select inline size="md"
                 id="contact-topic"
                 data-testid="contact-topic"
@@ -248,12 +250,12 @@ export default function ContactClient() {
               </Select>
             </div>
             <div>
-              <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
+              <FieldLabel htmlFor="contact-message" className="block mb-1">
                 {t("field_message_label")}{" "}
                 <span className="text-error" aria-hidden="true">
                   *
                 </span>
-              </label>
+              </FieldLabel>
               <Textarea inline size="md"
                 id="contact-message"
                 value={form.message}
@@ -283,14 +285,11 @@ export default function ContactClient() {
             />
 
             {status === "error" && (
-              <InlineMessage as="div" variant="box" className="rounded-md p-3">
+              <InlineMessage as="div" variant="box" className="p-3">
                 <p>{errorMsg}</p>
-                <ExternalLink
-                  href={mailtoHref}
-                  className="tap-area text-primary underline inline-block mt-2"
-                >
+                <ArrowLink as={ExternalLink} href={mailtoHref} className="mt-2">
                   {t("open_mail_fallback")}
-                </ExternalLink>
+                </ArrowLink>
               </InlineMessage>
             )}
 

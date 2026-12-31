@@ -11,6 +11,8 @@ import CardSaveButton from "./cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
+import FieldLabel from "@/components/ui/FieldLabel";
+import Divided from "@/components/ui/Divided";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import { showsGrassFed } from "@/lib/dietary-scope-conflict";
 import { useSeen } from "@/lib/use-seen";
@@ -40,20 +42,19 @@ import { useSeen } from "@/lib/use-seen";
 function RadioGroup({ legend, name, value, options, onChange }) {
   return (
     <fieldset className="space-y-1.5">
-      <legend className="text-sm font-medium text-text">{legend}</legend>
+      <FieldLabel as="legend">{legend}</FieldLabel>
       <div className="flex flex-col gap-1.5">
         {options.map(([v, label]) => (
-          <label key={v} className="flex items-center gap-1.5 text-sm cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={v}
-              checked={value === v}
-              onChange={() => onChange(v)}
-              className="w-4 h-4 accent-primary"
-            />
+          <Checkbox
+            key={v}
+            radio
+            name={name}
+            value={v}
+            checked={value === v}
+            onChange={() => onChange(v)}
+          >
             {label}
-          </label>
+          </Checkbox>
         ))}
       </div>
     </fieldset>
@@ -150,7 +151,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   return (
     <div className="space-y-5">
       <section className="space-y-4" data-testid="tags-section-diet">
-        <Heading level={3} size={5} className="text-primary">{tDiet("heading")}</Heading>
+        <Heading level={3} size={5} tone="primary">{tDiet("heading")}</Heading>
         <p className="text-xs text-fg-muted">{tDiet("helper")}</p>
         {/* MEH-1597: the payoff half — which surface the answers drive. */}
         <p className="text-xs text-fg-muted">{tDiet("scope_helper")}</p>
@@ -192,17 +193,17 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
 
       {/* MEH-3982: grass-fed only for a business that grazes animals (or already ticked). */}
       {showsGrassFed({ categories: profile?.categories, checked: seed.grass_fed || grassFed }) && (
-        <section
-          className="space-y-3 border-t border-border pt-4"
+        <Divided as="section"
+          className="space-y-3"
           data-testid="tags-section-grass-fed"
         >
-          <Heading level={3} size={5} className="text-primary">{tGrass("heading")}</Heading>
+          <Heading level={3} size={5} tone="primary">{tGrass("heading")}</Heading>
           {/* MEH-1539 dashboard-field standard: a "where it appears" line. */}
           <p className="text-xs text-fg-muted">{tGrass("scope_helper")}</p>
           {/* A single checkbox, not a yes/no pair: the column is a plain Boolean
               defaulting to false, so "no" and "not answered" are one value. */}
           <Checkbox
-            className="flex items-center gap-1.5 text-sm"
+            className="flex items-center gap-1.5"
             name="grass_fed"
             checked={grassFed}
             onChange={(e) => {
@@ -212,7 +213,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
           >
             {tGrass("label")}
           </Checkbox>
-        </section>
+        </Divided>
       )}
 
       {errorMsg && (

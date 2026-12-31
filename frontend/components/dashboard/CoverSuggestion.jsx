@@ -25,7 +25,7 @@ import { useStoredValue, notifyClientStore } from "@/lib/use-client-store";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 const DISMISSED_KEY = "mehamakor:cover-suggest-dismissed";
 // A turned-down pair stays turned down; the list is cut so it cannot grow forever.
@@ -114,7 +114,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
         className="h-20 w-[6.5rem] shrink-0 rounded-sm border border-border object-cover"
       />
       <div className="min-w-0">
-        <Heading level={3} size={5} id="cover-suggestion-title" className="text-fg">
+        <Heading level={3} size={5} id="cover-suggestion-title">
           {t("title")}
         </Heading>
         <p className="mt-1 text-sm text-fg-muted">
@@ -146,14 +146,14 @@ export function MainPhotoMark({ index, onMove, disabled = false }) {
     return <span className="mt-1 block text-xs font-semibold text-primary">{t("main_label")}</span>;
   }
   return (
-    <Pressable
+    <TextAction tone="muted"
       tapArea
       disabled={disabled}
       onClick={() => onMove(index)}
       aria-label={`${t("make_main")} ${index + 1}`}
-      className="mt-1 block text-start text-xs text-fg-muted underline underline-offset-2 hover:text-fg focus-ring"
+      className="mt-1"
     >
       {t("make_main")}
-    </Pressable>
+    </TextAction>
   );
 }

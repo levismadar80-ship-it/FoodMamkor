@@ -51,6 +51,7 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import { orderProducts } from "@/lib/product-display-order";
 import { SEARCH_FROM, visibleProducts } from "@/lib/product-menu-filter";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { hasNumericPrice } from "@/lib/product-price";
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";
 import { MissingStepLine, useMissingStep } from "../preview/OrderPreviewClient";
@@ -110,14 +111,14 @@ function ManualOrderForm({ producer, attempt }) {
             if (!orderable) return null;
             return (
               <li key={product.id} className="flex flex-wrap items-center justify-end gap-3 py-2 min-h-[72px] border-b border-border" data-testid="manual-product">
-                <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px] rounded-md" />
+                <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px]" />
                 <div className="flex-1 basis-20 min-w-0">
                   <p className="font-medium text-text break-words">{product.name}</p>
                   {variantsOf(product).length > 0 && (
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
                   {hasNumericPrice(product) && (
-                    <p className="text-sm text-text font-medium mt-0.5"><ProductPrice product={product} /></p>
+                    <SmallTitle className="mt-0.5"><ProductPrice product={product} /></SmallTitle>
                   )}
                 </div>
                 <div className="shrink-0">

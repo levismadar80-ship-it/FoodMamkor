@@ -7,8 +7,7 @@
  *           product's initial on a sand tint, the lead card's no-photo color (MEH-1305 E, MEH-4467), never an
  *           icon. One look for the product row and the product photo on a
  *           business page, and a line of the order sheet.
- * Does NOT: decide the size or the corner radius (the caller's `className`),
- *           or name the product when a photo is shown: the row or line it sits
+ * Does NOT: decide the size (the caller's `className`), or name the product when a photo is shown: the row or line it sits
  *           in already says the name, so the photo is decorative (`alt=""`,
  *           MEH-3271). The no-photo cell keeps its «אין תמונה ל…» label.
  *           The product sheet's wide no-photo band is its own shape
@@ -49,8 +48,10 @@ export default function ProductThumb({ src, name, className, px, initialClassNam
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925).
   const [failedSrc, setFailedSrc] = useState(/** @type {string | null} */ (null));
   const hasPhoto = Boolean(img) && img !== failedSrc;
+  // As wide as its card, the photo takes the card's corners; else its own.
+  const corners = /(^|\s)w-full(\s|$)/.test(className) ? "" : "rounded-md";
   return (
-    <div className={`relative flex-shrink-0 overflow-hidden bg-background ${className}`} data-testid="product-thumb">
+    <div className={`relative flex-shrink-0 overflow-hidden bg-background ${corners} ${className}`} data-testid="product-thumb">
       {hasPhoto ? (
         <Image ref={softPhoto} src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => { setFailedSrc(img); onFail?.(); }} />
       ) : (

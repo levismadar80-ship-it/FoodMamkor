@@ -31,8 +31,6 @@ const ROOT = path.resolve(__dirname, "..");
 const BAND_EXCEPTIONS = [
   // the green «היכרות» band: its eyebrow is the h2, on a dark ground
   { file: "app/[locale]/home/HomeStaticBlocks.jsx", inner: 't("eyebrow")' },
-  // a dialog title, not a row (the city picker HomeClient opens)
-  { file: "components/LocationModal.jsx", inner: 't("title")' },
 ];
 
 const SIZE_TOKEN = /^(?:[a-z0-9-]+:)*!?(?:tracking-\S+|font-(?:sans|serif|mono)|text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headline-[a-z]+|body-[a-z]+|label-[a-z]+|\[[^\]]+\])|font-(?:headline-[a-z]+|body-[a-z]+|thin|light|normal|medium|semibold|bold|extrabold|black))$/;

@@ -1057,7 +1057,7 @@ function RegisterProducerPageBody({ routeKind }) {
               <div
                 key={s}
                 aria-current={s === step ? "step" : undefined}
-                className={`flex items-baseline gap-1.5 border-b-2 pb-1.5 ${s === step ? "border-accent text-accent" : "border-transparent text-fg-muted"}`}
+                className={`flex items-baseline gap-1.5 border-b-2 pb-1.5 ${s === step ? "border-primary text-primary" : "border-transparent text-fg-muted"}`}
               >
                 <span dir="ltr" className="numeric text-base font-semibold leading-none">
                   {/* MEH-0000: the VISIBLE position, not the enum value. The

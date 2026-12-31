@@ -188,7 +188,9 @@ describe("ProducersClient: a failed list request", () => {
     fireEvent.click(screen.getByTestId("producers-more-error-retry"));
     await waitFor(() => expect(cards()).toBe(48));
     expect(screen.queryByTestId("producers-more-error")).toBeNull();
-    expect(apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).at(-1)[1].params.offset).toBe(24);
+    // Every list request, so a stray one (seen once under load, offset 0) shows itself whole.
+    expect(apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).map(([, cfg]) => cfg.params))
+      .toEqual([expect.objectContaining({ offset: 24 }), expect.objectContaining({ offset: 24 })]);
   });
 
   // The error unmounts the list, so the list that returns has a new sentinel.

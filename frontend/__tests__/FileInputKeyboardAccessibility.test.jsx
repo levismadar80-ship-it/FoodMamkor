@@ -12,7 +12,7 @@
  *   3. source scan over the three fixed files: every type="file" input rides
  *      sr-only, zero className="hidden" file inputs remain. Scanner validated
  *      against a planted old-shape fixture AND a real known-good repo file
- *      (EventForm) per the MEH-1909 rule — synthetic-only self-tests pass on
+ *      (ui/PhotoField) per the MEH-1909 rule — synthetic-only self-tests pass on
  *      shapes the repo never uses.
  *
  * 🔴 HONEST LIMIT (same as EventFormImageAccessibility, stated not glossed):
@@ -99,10 +99,16 @@ describe("dashboard ImagesCard gallery (MEH-2033)", () => {
 
 const ROOT = path.resolve(__dirname, "..");
 const FIXED_FILES = [
-  "components/ProductsSection.jsx",
-  "components/RecipeForm.jsx",
+  // The recipe and event forms take their photo through this one (MEH-4467).
+  "components/ui/PhotoField.jsx",
   // MEH-3152: the cards moved out of edit/cards.jsx into one file each.
   "app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx",
+  // The shared button that carries the input for the files below (MEH-4467).
+  "components/ui/FilePick.jsx",
+];
+/** These draw ui/FilePick and no file input of their own. */
+const FILE_PICK_USERS = [
+  "components/ProductsSection.jsx",
   "app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx",
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx",
 ];
@@ -130,13 +136,19 @@ describe("source contract — no hidden file inputs remain (MEH-2033)", () => {
     // Synthetic old shape — the exact pre-fix idiom:
     const oldShape = '<label><input\n  type="file"\n  accept="image/*"\n  className="hidden"\n/></label>';
     expect(scanFileInputs(oldShape)).toEqual({ total: 1, srOnly: 0, hidden: 1 });
-    // Real repo file with the known-good shape (EventForm, fixed in #2824) —
+    // Real repo file with the known-good shape (the box the event form uses) —
     // anchors the scanner to the shape the repo actually uses:
-    const eventForm = fs.readFileSync(path.join(ROOT, "components/EventForm.jsx"), "utf8");
-    const ev = scanFileInputs(eventForm);
+    const photoField = fs.readFileSync(path.join(ROOT, "components/ui/PhotoField.jsx"), "utf8");
+    const ev = scanFileInputs(photoField);
     expect(ev.total).toBeGreaterThan(0);
     expect(ev.hidden).toBe(0);
     expect(ev.srOnly).toBe(ev.total);
+  });
+
+  it.each(FILE_PICK_USERS)("%s: picks its file through ui/FilePick", (rel) => {
+    const source = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    expect(source).toContain("<FilePick");
+    expect(scanFileInputs(source).total).toBe(0);
   });
 
   it.each(FIXED_FILES)("%s: every file input is sr-only, none hidden", (rel) => {

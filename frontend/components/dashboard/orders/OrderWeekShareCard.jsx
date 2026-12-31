@@ -19,15 +19,15 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { weekMenuText } from "@/lib/weekly-menu-share";
+import ReadyMessage from "@/components/ui/ReadyMessage";
 
 /**
  * @param {{ business: { name?: string | null, slug?: string | null, id?: string | null, kind?: string | null } | null, refresh?: number, now?: Date }} props
@@ -36,7 +36,6 @@ import { weekMenuText } from "@/lib/weekly-menu-share";
  */
 export default function OrderWeekShareCard({ business, refresh = 0, now }) {
   const t = useTranslations("dashboard.producer.orders.share");
-  const tOrders = useTranslations("dashboard.producer.orders");
   const tUnit = useTranslations("price_unit");
   const locale = useLocale();
   const [menu, setMenu] = useState(/** @type {any} */ (null));
@@ -66,28 +65,21 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
       aria-labelledby="orders-week-share-title"
       data-testid="orders-week-share"
     >
-      <Heading level={2} variant="sans" id="orders-week-share-title" className="!text-base">{t("title")}</Heading>
+      <Heading level={2} variant="sans" id="orders-week-share-title" size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed && (
-        <div className="space-y-2">
-          <InlineMessage tone="error">{t("load_error")}</InlineMessage>
-          <Button variant="outlined" size="sm" onClick={() => setAttempt((n) => n + 1)} data-testid="week-share-retry">
-            {tOrders("retry")}
-          </Button>
-        </div>
+        <ListLoadError inline message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="week-share-error" retryTestId="week-share-retry" />
       )}
       {menu && !text && (
         <p className="text-sm text-fg-muted" data-testid="week-share-empty">{t("empty")}</p>
       )}
       {text && (
         <>
-          <p
-            className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
-            data-testid="week-share-text"
-          >
-            {text}
-          </p>
-          <ShareMessageActions text={text} testIdPrefix="week-share" />
+          <ReadyMessage
+            text={text}
+            testId="week-share-text"
+            actions={<ShareMessageActions text={text} testIdPrefix="week-share" />}
+          />
         </>
       )}
     </Card>

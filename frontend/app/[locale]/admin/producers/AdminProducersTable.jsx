@@ -8,7 +8,6 @@ import { CheckCircle, Cow, Medal, Seal, StarOfDavid, Warning, WarningCircle } fr
 import Pagination from "@/components/Pagination";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import StoryCardCanvas from "@/components/StoryCardCanvas";
-import InfoTooltip from "@/components/InfoTooltip";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import TestBusinessTag from "@/components/admin/TestBusinessTag"; // MEH-2952
 import AdminReviewChecklist from "./AdminReviewChecklist";
@@ -26,6 +25,7 @@ import { formatDate } from "@/lib/format-date";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { TABLE_HEAD, TABLE_HEAD_CELL, TABLE_ROW } from "@/components/ui/DataTable";
+import HelpMark from "@/components/ui/HelpMark";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
@@ -655,7 +655,7 @@ function TableHead() {
             result moved the whole table 20px (CLS 0.17, MEH-3809 guard). */}
         <th scope="col" className={`${TABLE_HEAD_CELL} whitespace-nowrap max-md:shrink-0`}>
           {t("producers.table.columns.status")}
-          <InfoTooltip content={statusTooltip} label={t("producers.table.status_tooltip_label")} position="bottom" />
+          <HelpMark panel="float" label={t("producers.table.status_tooltip_label")} help={statusTooltip} />
         </th>
         <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.risk")}</th>
         {/* Below md the actions are the second line of each row, under its name. */}

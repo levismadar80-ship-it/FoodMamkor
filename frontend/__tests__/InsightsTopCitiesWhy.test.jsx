@@ -41,10 +41,11 @@ describe("insights: how top cities are counted (MEH-4459)", () => {
       </NextIntlClientProvider>,
     );
     const title = await screen.findByRole("heading", { name: new RegExp(A.top_cities_title) });
-    const trigger = title.querySelector(`button[aria-label="${A.top_cities_tooltip_title}"]`);
+    // ui/HelpMark stands beside the heading; its name ends with what it explains.
+    const trigger = title.parentElement.querySelector(`button[aria-label$="${A.top_cities_tooltip_title}"]`);
     expect(trigger).not.toBeNull();
     fireEvent.click(trigger);
-    expect(await screen.findByText(A.top_cities_tooltip)).toBeInTheDocument();
+    expect(await screen.findByText(A.top_cities_tooltip)).toBeVisible();
     expect(A.windowed.profile_views_tooltip).toContain("כניסות שלכם כשאתם מחוברים, של צוות מהמקור ושל תוכנות אוטומטיות לא נספרות.");
   });
 });

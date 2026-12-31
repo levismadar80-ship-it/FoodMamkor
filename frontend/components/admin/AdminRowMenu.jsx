@@ -14,6 +14,7 @@ import { DotsThreeVertical } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import { useDismiss } from "@/lib/use-dismiss";
+import { MENU_BOX, menuRow } from "@/components/ui/menu-look";
 
 /**
  * Module:   AdminRowMenu
@@ -273,7 +274,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
         top: coords?.top,
         insetInlineEnd: coords?.insetInlineEnd,
       }}
-      className="z-row-menu min-w-[10rem] bg-surface border border-border rounded-md shadow-lg py-1 text-start"
+      className={`z-row-menu min-w-[10rem] ${MENU_BOX}`}
     >
       {items.map((it) => (
         <Pressable
@@ -298,13 +299,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
             triggerRef.current?.focus({ preventScroll: true });
             it.onSelect();
           }}
-          className={`flex w-full min-h-touch items-center text-start px-3 py-2 text-sm transition md:min-h-8 ${
-            it.disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-background-alt"
-          } ${
-            it.tone === "danger"
-              ? `text-danger-600 ${it.disabled ? "" : "hover:bg-danger-50"}`
-              : "text-text"
-          }`}
+          className={menuRow(it.tone === "danger" ? "danger" : "default", it.disabled)}
         >
           {it.label}
         </Pressable>

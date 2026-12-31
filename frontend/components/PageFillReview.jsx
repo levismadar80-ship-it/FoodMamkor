@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
 import Checkbox from "@/components/ui/Checkbox";
+import RowList from "@/components/ui/RowList";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
 /**
@@ -125,7 +126,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="page-fill-empty">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <RowList>
           {rows.map((row) => (
             <li key={row.key} className="py-2 flex items-start gap-3" data-testid={`page-fill-row-${row.key}`}>
               {canSave(row) && (
@@ -149,7 +150,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
               </div>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
       {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
       {blocked && count > 0 && <InlineMessage tone="info" size="sm">{t("blocked")}</InlineMessage>}

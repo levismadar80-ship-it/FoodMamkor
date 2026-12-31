@@ -28,6 +28,7 @@ import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const TOOL = "/producer/dashboard/google-profile";
 const FIELDS = /** @type {const} */ (["name", "phone", "website"]);
@@ -153,7 +154,7 @@ export default function GoogleDetailsCheck({ producer, quiet = false, exceptDiff
   if (!placeId) {
     return (
       <div className={className} data-testid="google-details" data-state="not-linked">
-        <p className="text-sm font-semibold text-text">{tG("title")}</p>
+        <SmallTitle>{tG("title")}</SmallTitle>
         <p className="text-xs text-fg-muted mt-1">{t("not_linked")}</p>
         {link(t("connect"))}
       </div>
@@ -161,7 +162,7 @@ export default function GoogleDetailsCheck({ producer, quiet = false, exceptDiff
   }
   return (
     <div className={className} data-testid="google-details" data-state={!fresh ? "pending" : off.length ? "different" : "same"}>
-      <p className="text-sm font-semibold text-text">{tG("title")}</p>
+      <SmallTitle>{tG("title")}</SmallTitle>
       {fresh && off.length === 0 && <p className="text-xs text-fg-muted mt-1">{t("all_same")}</p>}
       {off.length > 0 && (
         <>

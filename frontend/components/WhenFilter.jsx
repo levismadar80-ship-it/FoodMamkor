@@ -36,7 +36,7 @@ export function WhenPill({ date, onRemove, testId }) {
 export function ArrangementHeading({ className = "" }) {
   const t = useTranslations("producers.order_date");
   return (
-    <Heading level={2} size={4} variant="sans" className={`!text-base !font-semibold !text-text ${className}`.trim()} data-testid="arrangement-heading">
+    <Heading level={2} size={4} variant="sans" className={className} data-testid="arrangement-heading">
       {t("by_arrangement")}
     </Heading>
   );

@@ -41,7 +41,7 @@ export default function AccountLinkPanel({ producerId, producer, onChanged }) {
           data-testid="account-link-has-owner"
           className="mb-6 max-w-4xl"
         >
-          <Heading level={2} className="mb-2 text-primary">{t("label")}</Heading>
+          <Heading level={2} tone="primary" className="mb-2">{t("label")}</Heading>
           <p className="text-sm text-text">{t("has_owner")}</p>
         </Card>
       );

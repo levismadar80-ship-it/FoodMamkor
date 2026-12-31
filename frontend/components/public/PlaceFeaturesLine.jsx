@@ -42,12 +42,12 @@ export default function PlaceFeaturesLine({ locations }) {
   return (
     <>
       {place.length > 0 && (
-        <FactLine icon={Armchair} data-testid="place-features-line" className="text-sm text-fg-muted mb-3">
+        <FactLine icon={Armchair} data-testid="place-features-line" className="mb-3">
           {line(place)}
         </FactLine>
       )}
       {access.length > 0 && (
-        <FactLine icon={Wheelchair} data-testid="place-access-line" className="text-sm text-fg-muted mb-3">
+        <FactLine icon={Wheelchair} data-testid="place-access-line" className="mb-3">
           {line(access)}
         </FactLine>
       )}

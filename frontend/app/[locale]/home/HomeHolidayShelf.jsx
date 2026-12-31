@@ -37,9 +37,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { useMountMoment } from "@/lib/use-client-store";
@@ -55,6 +53,7 @@ import useActiveHoliday from "@/lib/use-active-holiday";
 import { storyForHoliday, STORIES } from "@/lib/stories";
 import { SEASONAL_MIN_PRODUCERS, SeasonHubLink } from "./HomeSeasonalNow";
 import HomeHolidayStory from "./HomeHolidayStory";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 export { HOLIDAY_SHELF_MAX };
 /** Same preload distance as the «מה קורה» rows (HomeWhatsOn.jsx:70). */
@@ -243,15 +242,13 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
       <div className="mt-1">
         {/* DESIGN.md «Text links look tappable without hover» (MEH-2831). */}
         {/* MEH-4088: loads /producers on intent, like the category tiles. */}
-        <Link
+        <ArrowLink
           prefetch={false}
           {...intent(href)}
           href={href}
-          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {tHoliday(`${key}.cta`)}
-          <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-        </Link>
+        </ArrowLink>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import Button from "@/components/ui/Button";
 import RequiredNote from "@/components/ui/RequiredNote";
 import Card from "@/components/ui/Card";
+import ListLoadError from "@/components/ui/ListLoadError";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -206,11 +207,8 @@ export default function ProducerDashboardPunchCardPage() {
   return (
     <DashboardPage template="settings" data-testid="punch-card-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={t("title")}>
       {error && (
-        <Card padding="lg" role="alert" data-testid="punch-card-load-error" className="text-center">
-          <p className="text-fg-muted mb-3">{t("load_error")}</p>
-          <Button variant="primary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            {tDash("section_errors.retry_cta")}
-          </Button>
+        <Card padding="lg">
+          <ListLoadError inline message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="punch-card-load-error" />
         </Card>
       )}
       {!error && !data && <SkeletonRows count={1} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" label={tDash("loading_data")} />}

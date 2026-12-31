@@ -27,6 +27,8 @@ import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
 import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
@@ -118,9 +120,9 @@ function HandoverRow({ order, pickup }) {
       ) : order.collect_agorot == null ? (
         <p className="text-sm text-fg-muted" data-testid="handover-paid">{t("paid")}</p>
       ) : (
-        <p className="text-sm font-semibold text-text" data-testid="handover-collect">
+        <SmallTitle data-testid="handover-collect">
           {t(order.collect_is_estimate ? "collect_estimate" : "collect", { total: shekelsText(order.collect_agorot) })}
-        </p>
+        </SmallTitle>
       )}
       {!pickup && <Reach order={order} />}
     </li>
@@ -149,9 +151,9 @@ function HandoverList({ list, busy, onRefresh }) {
         <>
           <p className="text-sm text-text" data-testid="handover-count">{t("count", { count: orders.length })}</p>
           {pickup && orders.some((order) => order.pickup_code) && <p className="text-sm text-fg-muted">{t("code_hint")}</p>}
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface px-4">
+          <RowList edge="box" className="px-4">
             {orders.map((order, index) => <HandoverRow key={index} order={order} pickup={pickup} />)}
-          </ul>
+          </RowList>
         </>
       )}
       <Button variant="outlined" size="sm" onClick={onRefresh} busy={busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-refresh">

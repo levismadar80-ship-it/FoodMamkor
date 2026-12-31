@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import AllergenPicker from "@/components/AllergenPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 /** @typedef {{ items: string, allergens: string[], setItems: (v: string) => void, setAllergens: (v: string[]) => void }} BagContents */
@@ -39,7 +40,7 @@ export function BagAllergensField({ contents }) {
   const t = useTranslations("rescue.dashboard");
   return (
     <div>
-      <p className="text-sm font-medium text-text">
+      <SmallTitle>
         <span id="rescue-allergens-heading">{t("allergens_title")}</span>
         {contents.allergens.length > 0 && (
           <span className="text-fg-muted font-normal" data-testid="rescue-allergens-count">
@@ -47,7 +48,7 @@ export function BagAllergensField({ contents }) {
             {t("allergens_count", { count: contents.allergens.length })}
           </span>
         )}
-      </p>
+      </SmallTitle>
       <p className="mt-1 mb-2 text-sm text-fg-muted">{t("allergens_help")}</p>
       <AllergenPicker value={contents.allergens} onChange={contents.setAllergens} labelledBy="rescue-allergens-heading" testId="rescue-allergen" groupTestId="rescue-allergens-group" />
     </div>

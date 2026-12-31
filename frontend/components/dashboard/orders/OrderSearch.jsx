@@ -15,20 +15,19 @@
 
 import { useTranslations } from "next-intl";
 
-import Input from "@/components/ui/Input";
 import { SEARCH_MAX } from "@/lib/order-search";
 import { withAnswers } from "@/lib/product-orders";
 import OrderCard from "./OrderCard";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SearchField from "@/components/ui/SearchField";
 
 /** @param {{ search: ReturnType<typeof import("@/lib/order-search").useOrderSearch> }} props */
 export function OrderSearchField({ search }) {
   const t = useTranslations("dashboard.producer.orders.search");
   return (
     <>
-      <Input
-      type="search"
+      <SearchField
       size="sm"
       label={t("label")}
       placeholder={t("placeholder")}
@@ -36,8 +35,8 @@ export function OrderSearchField({ search }) {
       maxLength={SEARCH_MAX}
       inputMode="search"
       autoComplete="off"
-      onChange={(/** @type {any} */ e) => search.setQuery(e.target.value)}
-      data-testid="orders-search"
+      onValueChange={search.setQuery}
+      testId="orders-search"
       />
       {/* Mounted before the first search, so a screen reader hears each change. */}
       <p className="sr-only" role="status" data-testid="orders-search-status">{announcement(search, t)}</p>

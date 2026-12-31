@@ -33,6 +33,7 @@ import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
@@ -292,11 +293,11 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
         {t("title")}
       </Heading>
       {rows.length > 0 && (
-        <ul className="divide-y divide-border">
+        <RowList>
           {rows.map((row) => (
             <AttentionRow key={row.key} row={row} onHide={dh.hide} slot={rows.some((other) => other.hideKey)} />
           ))}
-        </ul>
+        </RowList>
       )}
       {justHid && (
         <DismissHintNotice

@@ -434,7 +434,7 @@ export default function FavoritesClient() {
     if (items.length === 0) return null;
     return (
       <section aria-labelledby="favorites-h-past" data-testid="favorites-section-past">
-        <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
+        <SectionHeading id="favorites-h-past" size="tool" tone="muted" className="mb-4">
           {t("past_heading")}
         </SectionHeading>
         <div className="border-t border-border opacity-80">

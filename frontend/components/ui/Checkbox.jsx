@@ -22,7 +22,8 @@
  * History:  MEH-3830 (creation). MEH-4572: `radio` for one pick in a group
  *           (dish add-ons, a size) — same row, same hit area.
  *
- * className    : on the <label> row — text size and colour, alignment, width.
+ * className    : on the <label> row — alignment, width, margin. The letters are
+ *                the part's own: 14px in the text ink (MEH-4467).
  * boxClassName : extra classes on the box itself (rare; e.g. a top offset).
  * invalid      : a red outline on the box and aria-invalid, as on ui/Input. The
  *                caller renders the message and points aria-describedby at it.
@@ -36,17 +37,19 @@
  * </Checkbox>
  */
 
+import { forwardRef } from "react";
+
 /**
- * @param {{
+ * @typedef {{
  *   children?: any,
  *   className?: string,
  *   boxClassName?: string,
  *   radio?: boolean,
  *   invalid?: boolean,
  *   [rest: string]: any,
- * }} props
+ * }} CheckboxProps
  */
-export default function Checkbox({ children, className = "", boxClassName = "", radio = false, invalid = false, ...rest }) {
+const Checkbox = forwardRef(/** @param {any} props @param {any} ref */ function Checkbox({ children, className = "", boxClassName = "", radio = false, invalid = false, ...rest }, ref) {
   // The caller's unprefixed display / alignment / gap replace the defaults:
   // two display utilities on one element resolve by stylesheet order, not by
   // class order. A prefixed one (md:flex) needs nothing: it already comes
@@ -60,9 +63,10 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
   const gap = /(^|\s)gap-/.test(className) ? "" : "gap-2";
   return (
     <label
-      className={`${display} ${align} ${gap} ${height} cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
+      className={`${display} ${align} ${gap} ${height} text-sm text-text cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
     >
       <input
+        ref={ref}
         type={radio ? "radio" : "checkbox"}
         className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"}${invalid ? " outline outline-1 outline-error" : ""} ${boxClassName}`}
         aria-invalid={invalid || undefined}
@@ -71,4 +75,7 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
       {children}
     </label>
   );
-}
+});
+
+/** The props stay named for the type check; `ref` is the element. */
+export default /** @type {(props: CheckboxProps) => import("react").ReactElement} */ (/** @type {unknown} */ (Checkbox));

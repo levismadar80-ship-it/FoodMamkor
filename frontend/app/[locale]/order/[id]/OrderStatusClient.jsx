@@ -165,7 +165,7 @@ function Lines({ order }) {
         <li key={`${line.name}-${index}`} className="relative flex min-h-touch items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
-          {photos && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
+          {photos && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10" initialClassName="text-base" decorative />}
           <span className="min-w-0">
             {shop && line.product_id ? (
               // The link covers the whole row, the photo too.
@@ -440,7 +440,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           it already. Decorative: the name beside it is read. */}
       <div className="flex items-center gap-3">
         <span data-testid="order-business-photo" className="shrink-0">
-          <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
+          <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14" initialClassName="text-xl" decorative />
         </span>
         <div ref={headlineRef} tabIndex={-1} data-testid="order-headline-focus" className="min-w-0 scroll-mt-24 focus:outline-none">
           <SectionHeading size="content" data-testid="order-headline">

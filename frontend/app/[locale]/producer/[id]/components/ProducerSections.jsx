@@ -77,6 +77,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
+import Divided from "@/components/ui/Divided";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
@@ -687,7 +688,7 @@ export default function ProducerSections({
                         </p>
                       )}
                     </div>
-                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative onFail={() => setFailedPhotos((urls) => [...urls, product.image_url])} />}
+                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={photo.box} decorative onFail={() => setFailedPhotos((urls) => [...urls, product.image_url])} />}
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         Only in a list with no photo at all and no «הוספה»: beside
                         photos it would stand in their column. */}
@@ -943,7 +944,7 @@ export default function ProducerSections({
           quiet row — last-updated · correction link · report (signed-in only)
           — instead of three stacked lines with a red report link. Order:
           disclaimer → that row. */}
-      <div className="mt-12 border-t border-border pt-5" data-testid="producer-fine-print">
+      <Divided size="lg" className="mt-12" data-testid="producer-fine-print">
         {/* Directory-only disclaimer — required by Israeli consumer
             protection law. The seller bears legal responsibility for
             products and licensing; the platform is just a directory. */}
@@ -982,7 +983,7 @@ export default function ProducerSections({
               separator. */}
           <ReportButton producerId={producer.id} quiet />
         </div>
-      </div>
+      </Divided>
 
       {reportOpen && (
         <ReportInfoModal

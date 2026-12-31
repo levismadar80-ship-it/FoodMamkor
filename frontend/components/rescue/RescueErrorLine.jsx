@@ -25,7 +25,7 @@ export default function RescueErrorLine({ errorKey }) {
     return <UnverifiedEmailNotice className="mt-3" text={t(UNVERIFIED_KEY)} />;
   }
   return (
-    <InlineMessage className="font-body-sm" data-testid="rescue-section-error">
+    <InlineMessage data-testid="rescue-section-error">
       {/* MEH-3226: «כתבו לנו» on the block message is a real link to /contact. */}
       {errorKey === "errors.blocked"
         ? t.rich(errorKey, {

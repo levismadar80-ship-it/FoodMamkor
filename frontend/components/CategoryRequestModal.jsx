@@ -11,7 +11,6 @@ import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
-import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import SHARED from "@/lib/server-constants.json";
@@ -65,11 +64,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   // `e.target === e.currentTarget` guard still separates backdrop from panel.
   // REUSES: LoginPromptModal.jsx:87 for the role="presentation" wrapper.
   return (
-    <Dialog labelledBy="cat-req-title" size="sm" mobileSheet onClose={onClose}>
-        <Heading level={2} size={3} id="cat-req-title" className="mb-4">
-          {t("title")}
-        </Heading>
-
+    <Dialog labelledBy="cat-req-title" title={t("title")} size="sm" mobileSheet onClose={onClose}>
         <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("category_request")} className="space-y-4">
           <RequiredNote />
           <Input

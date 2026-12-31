@@ -12,12 +12,15 @@ import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import ArrowLink from "@/components/ui/ArrowLink";
+import { linkLook } from "@/components/ui/link-look";
 import { landingMetadata } from "@/lib/landing-listing";
 import { isJoinTypeIndexable, typeBusinessesOrNull } from "@/lib/join-type-listing";
 import { JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypeFaq, joinTypePath } from "@/lib/join-types";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -64,7 +67,6 @@ async function typeBusinesses(entry) {
   return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
-const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** What stands beside the title: the screen that shows this type's shop. */
@@ -112,7 +114,7 @@ function TypePoints({ entry, t, tShared, sampleLabel }) {
       <div className={`${WRAP} py-14 md:py-24 ${beside ? "grid items-center gap-x-16 gap-y-10 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" : ""}`}>
         <div>
           <SectionHeading>{entry.page ? t("points_heading") : tShared("points_heading")}</SectionHeading>
-          <ul className={`mt-6 md:mt-8 ${beside ? "divide-y divide-text/15 border-t border-text/15" : "grid gap-x-10 md:grid-cols-3"}`}>
+          <ul className={`mt-6 md:mt-8 ${beside ? `${rowListLook()} border-t border-border` : "grid gap-x-10 md:grid-cols-3"}`}>
             {JOIN_TYPE_POINTS.map((key) => (
               <li key={key} className={`py-5 ${beside ? "md:py-6" : "border-t border-text/15"}`} data-testid="join-type-point">
                 <Heading level={3}>{t(`${key}_title`)}</Heading>
@@ -141,7 +143,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
               {key === "q3" ? tPricing("workshop_cost", values) : t(`${key}_a`)}
               {key === "q3" && (
                 <span className="block">
-                  <Link href={PRICING_PATH} className={LINK_CLASS} data-testid="join-type-pricing">{tPricing("link_full")}</Link>
+                  <Link href={PRICING_PATH} className={`${linkLook()} inline-flex min-h-touch items-center rounded-sm font-semibold`} data-testid="join-type-pricing">{tPricing("link_full")}</Link>
                 </span>
               )}
             </dd>
@@ -149,10 +151,9 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
         ))}
       </dl>
       <p className="mt-8">
-        <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
+        <ArrowLink href="/join" data-testid="join-type-back">
           {tShared("more_link")}
-          <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
-        </Link>
+        </ArrowLink>
       </p>
     </section>
   );

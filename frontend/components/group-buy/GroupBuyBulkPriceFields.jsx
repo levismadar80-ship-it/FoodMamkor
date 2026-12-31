@@ -16,6 +16,7 @@ import { X, Plus } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /** @typedef {{ units: string, price: string }} BulkValue */
 
@@ -62,7 +63,7 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
   const setField = (field) => (e) => onChange({ ...value, [field]: e.target.value });
   return (
     <fieldset className="sm:col-span-2 space-y-3" data-testid="gb-bulk">
-      <legend className="text-sm font-medium text-text mb-1">{t("bulk_toggle")}</legend>
+      <FieldLabel as="legend" className="mb-1">{t("bulk_toggle")}</FieldLabel>
       <p className="text-xs text-fg-muted">{t("bulk_help")}</p>
       <div className="flex flex-wrap items-end gap-2">
         {/* wider than the price: its label is the longer one (no wrap at 390) */}

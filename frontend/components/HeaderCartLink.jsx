@@ -28,8 +28,8 @@ import { useTranslations } from "next-intl";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
-import { CART_BADGE_MAX } from "@/lib/cart-badge";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import CountDot from "@/components/ui/CountDot";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
 /** @param {{ className?: string }} props */
@@ -60,15 +60,7 @@ export default function HeaderCartLink({ className = "" }) {
       <span className="sr-only">{t("nav.cart_aria", { count })}</span>
       <span className="relative inline-flex">
         <ShoppingCartSimple size={24} aria-hidden="true" className={FLOATING_ICON} />
-        {count > 0 && (
-          <span
-            aria-hidden="true"
-            data-testid="header-cart-count"
-            className="pointer-events-none absolute -top-2 -end-2.5 min-w-[18px] min-h-[18px] px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center ring-2 ring-background"
-          >
-            {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
-          </span>
-        )}
+        <CountDot count={count} testId="header-cart-count" className="pointer-events-none absolute -top-2 -end-2.5" />
       </span>
     </FloatingShape>
   );

@@ -62,9 +62,9 @@ export default function NearMePill({ onClick }) {
       }}
       // MEH-1194: circular icon button in the map's bottom-END corner, Crosshair
       // glyph, no text label. On a phone it is the shared floating shape.
-      // transition-colors is intentionally omitted: the inline style block above
-      // already animates background-color (alongside `bottom`), so the Tailwind
-      // utility would be overridden anyway.
+      // look as the desktop GPS circle (MapPane.jsx), Crosshair glyph, no text
+      // label. The inline style block above animates background-color (alongside
+      // `bottom`) and overrides the look's own transition.
       // MEH-3119: on a short screen (≤600px tall: old small phones, a phone on
       // its side) the picked-business card leaves no map strip for this
       // button to ride into, so it steps aside until the card is closed. The

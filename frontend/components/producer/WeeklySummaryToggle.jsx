@@ -24,6 +24,7 @@ import { showToast } from "@/lib/toast";
 import Switch from "@/components/ui/Switch";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const URL = "/producers/me/weekly-summary";
 // Rule 19: parse before use. A payload of any other shape hides the card.
@@ -80,9 +81,9 @@ export default function WeeklySummaryToggle() {
           <p id="weekly-summary-helper" className="text-sm text-fg-muted">
             {t("helper")}
           </p>
-          <p id="weekly-summary-label" className="text-sm font-medium text-text mt-3">
+          <SmallTitle id="weekly-summary-label" className="mt-3">
             {t("label")}
-          </p>
+          </SmallTitle>
         </div>
         <Switch
           checked={setting.enabled}

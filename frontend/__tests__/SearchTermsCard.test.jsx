@@ -18,7 +18,6 @@ vi.mock("next-intl", async () => {
     useLocale: () => intl.locale,
   };
 });
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 
 const NS = "dashboard.producer.analytics.search_terms";
 

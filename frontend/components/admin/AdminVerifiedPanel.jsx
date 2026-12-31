@@ -151,7 +151,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
 function Shell({ t, children }) {
   return (
     <Card as="section" padding="wide" data-testid="verified-panel" className="mb-6 max-w-4xl">
-      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
+      <Heading level={2} size={3} tone="primary" className="mb-2 flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("title")}
       </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>

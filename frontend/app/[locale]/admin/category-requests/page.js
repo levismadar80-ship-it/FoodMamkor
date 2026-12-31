@@ -103,16 +103,16 @@ export default function AdminCategoryRequestsPage() {
   const renderGroup = (group, isWaiting) => (
             <div
               key={group.requested_name}
-              className="bg-surface border border-border rounded-md overflow-x-auto"
+              className="bg-surface border border-border rounded-lg overflow-x-auto"
             >
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
-                  <span className="ms-2 bg-primary/10 text-primary-dark text-compact font-bold px-2 py-0.5 rounded-full">
+                  <StatePill tone={isWaiting ? "warning" : "neutral"} className="ms-2">
                     {isWaiting
                       ? t("category_requests.waiting", { count: group.requests.length })
                       : `${group.requests.length} ${group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}`}
-                  </span>
+                  </StatePill>
                 </div>
                 {group.examples.length > 0 && (
                   <p className="text-xs text-fg-muted max-w-xs truncate">
@@ -171,7 +171,7 @@ export default function AdminCategoryRequestsPage() {
                               <Button
                                 onClick={() => updateStatus(req.id, "rejected")}
                                 busy={actionLoading === req.id}
-                                variant="outlined"
+                                variant="dangerOutlined"
                                 size="sm"
                               >
                                 {t("category_requests.actions.reject")}

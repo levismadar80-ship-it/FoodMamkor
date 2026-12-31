@@ -25,6 +25,7 @@ import WasPrice from "@/components/WasPrice";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import RowList from "@/components/ui/RowList";
 import { variantCap } from "@/lib/daily-stock";
 import { ANY_QUANTITY, quantityRule, tooFewLeft } from "@/lib/order-quantity";
 import { MAX_LINES, MAX_QTY_PER_ITEM, unitPriceAgorot } from "@/lib/order-cart";
@@ -306,7 +307,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
           {t("missing")}
         </p>
       )}
-      <div className="mt-1 divide-y divide-border-subtle">{children}</div>
+      <RowList as="div" className="mt-1">{children}</RowList>
     </fieldset>
   );
 }

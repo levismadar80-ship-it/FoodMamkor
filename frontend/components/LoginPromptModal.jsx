@@ -1,8 +1,8 @@
 // @ts-check
 "use client";
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { landingPath } from "@/lib/safe-redirect";
@@ -10,9 +10,9 @@ import LoginPromptGoogle from "@/components/LoginPromptGoogle";
 import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
+import { buttonLook } from "@/components/ui/button-look";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -92,16 +92,13 @@ export default function LoginPromptModal({
   const loginHref = `${landingPath("/login")}?redirect=${encodeURIComponent(nextPath)}`;
 
   return (
-    <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" size="sm" interrupt>
+    <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" label={title ?? t("title")} size="sm" interrupt>
       <div className="relative text-center">
-        <IconButton
-          type="button"
+        <CloseButton
           onClick={onClose}
           label={t("close_aria")}
-          className="absolute -top-3 -end-3 w-11 h-11 flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <X size={20} weight="bold" aria-hidden="true" />
-        </IconButton>
+          className="absolute -top-3 -end-3"
+        />
 
         {/* MEH-2038: the button spans 12→56px in from the card edge (end-3 +
             w-11) and the p-6 content box starts at 24px, so 32px needs
@@ -128,17 +125,18 @@ export default function LoginPromptModal({
           data-autofocus
           href={loginHref}
           onClick={() => trackEvent("login_prompt_action", { reason, action: "login" })}
-          className="block w-full bg-primary text-white py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={`${buttonLook("primary", "lg")} w-full`}
         >
           {t("login_cta")}
         </a>
-        <Pressable
+        <TextAction
           type="button"
           onClick={onClose}
-          className="block w-full min-h-touch md:min-h-0 mt-2 text-sm text-fg-muted hover:text-text transition py-2 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+          tone="muted"
+          className="mt-2 w-full justify-center"
         >
           {t("dismiss_cta")}
-        </Pressable>
+        </TextAction>
       </div>
     </Dialog>
   );

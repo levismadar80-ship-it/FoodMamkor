@@ -1,10 +1,11 @@
 // @ts-check
 "use client";
 
+import Heading from "@/components/ui/Heading";
+import CloseButton from "@/components/ui/CloseButton";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
@@ -15,11 +16,11 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
-import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import useDragToClose from "@/lib/use-drag-to-close";
+import TextAction from "@/components/ui/TextAction";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
@@ -199,7 +200,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-xl shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -249,25 +250,19 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
             MEH-2306: z-10 because the h2/p below are `relative` (to paint over
             the contour SVG) and come later in the DOM, so without it the h2
             paints over the X and takes its clicks. */}
-        <Pressable
+        <CloseButton
           ref={closeRef}
-          type="button"
           onClick={onClose}
-          className="absolute z-10 top-4 end-4 w-11 h-11 rounded-full bg-background hover:bg-green-50 flex items-center justify-center text-text transition-colors"
-          aria-label={t("close_aria")}
-        >
-          <X size={16} weight="regular" />
-        </Pressable>
+          className="absolute z-10 top-4 end-4"
+          label={t("close_aria")}
+        />
 
         {/* MEH-2038: pe-10 (40px) reserves the button's footprint — it spans
             16→60px from the card edge while the p-6 content box starts at 24px,
             so 36px of overlap needs clearing. */}
-        <h2
-          id="location-modal-title"
-          className="relative font-headline-md text-headline-md font-bold text-text mb-1 pe-10"
-        >
+        <Heading level={2} size={3} id="location-modal-title" className="relative mb-1 pe-10">
           {t("title")}
-        </h2>
+        </Heading>
         <p id="location-modal-subtitle" className="relative text-fg-muted text-sm mb-5 pe-10">
           {t("subtitle")}
         </p>
@@ -307,13 +302,14 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </InlineMessage>
         )}
 
-        <Pressable
+        <TextAction
           type="button"
           onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
-          className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
+          tone="muted"
+          className="w-full justify-center"
         >
           {t(onClearLocation ? "clear_location" : "skip")}
-        </Pressable>
+        </TextAction>
       </div>
     </div>
   );

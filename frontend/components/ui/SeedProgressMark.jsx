@@ -29,7 +29,7 @@ const BAR_SEGMENTS = 5;
 // lg seeds shrink to fit (max 30×46): ten of them at 30px would need 336px,
 // and the progress box is ~280px wide at 375.
 const MARK_SIZE = {
-  sm: { seed: [13, 20], seeds: "gap-0.5", bar: "gap-[3px]", segment: "h-1.5 w-3.5" },
+  sm: { seed: [13, 20], seeds: "gap-0.5", bar: "gap-0.5", segment: "h-1.5 w-3.5" },
   lg: { seed: null, seeds: "gap-1 w-full", bar: "gap-1 w-full", segment: "h-3 flex-1" },
 };
 // On the group page, up to this many seeds sit beside the count; more go

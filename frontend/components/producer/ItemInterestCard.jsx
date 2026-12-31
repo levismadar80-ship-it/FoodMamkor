@@ -38,7 +38,7 @@ export default function ItemInterestCard({ interest }) {
 
   return (
     <Card as="section" padding="lg" data-testid="insights-item-interest">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-1">
         <Eye size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
       </Heading>
@@ -46,7 +46,7 @@ export default function ItemInterestCard({ interest }) {
 
       {products.length > 0 && (
         <div className="mb-4" data-testid="insights-item-interest-products">
-          <Heading level={3} size={4} className="font-semibold mb-2">{t("products_title")}</Heading>
+          <Heading level={3} size={4} className="mb-2">{t("products_title")}</Heading>
           <ol className="space-y-1.5">
             {products.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 text-sm">
@@ -60,11 +60,11 @@ export default function ItemInterestCard({ interest }) {
 
       {photos.length > 0 && (
         <div data-testid="insights-item-interest-photos">
-          <Heading level={3} size={4} className="font-semibold mb-2">{t("photos_title")}</Heading>
+          <Heading level={3} size={4} className="mb-2">{t("photos_title")}</Heading>
           <ol className="flex flex-wrap gap-3">
             {photos.map((ph, i) => (
               <li key={ph.url} className="flex flex-col items-center gap-1">
-                <ProductThumb src={ph.url} name={t("photo_alt", { n: i + 1 })} px={64} className="w-16 h-16 rounded-md" />
+                <ProductThumb src={ph.url} name={t("photo_alt", { n: i + 1 })} px={64} className="w-16 h-16" />
                 <span className="text-xs text-fg-muted tabular-nums">{t("opens", { count: ph.clicks })}</span>
               </li>
             ))}

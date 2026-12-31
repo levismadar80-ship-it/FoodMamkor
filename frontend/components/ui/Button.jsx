@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -59,7 +60,7 @@ export { buttonLook };
 /**
  * Props typed so a `// @ts-check` caller may leave the icons out (they are
  * optional at runtime; without this JSDoc the inferred type requires them).
- * @param {{
+ * @typedef {{
  *   variant?: string,
  *   size?: string,
  *   type?: "button" | "submit" | "reset",
@@ -75,9 +76,9 @@ export { buttonLook };
  *   className?: string,
  *   children?: any,
  *   [rest: string]: any,
- * }} props
+ * }} ButtonProps
  */
-export default function Button({
+const Button = forwardRef(/** @param {any} props @param {any} ref */ function Button({
   variant = "primary",
   size = "md",
   type = "button",
@@ -94,7 +95,7 @@ export default function Button({
   children,
   onClick,
   ...rest
-}) {
+}, ref) {
   const t = useTranslations("a11y");
   const [working, startWorking] = usePressedWhile(busy);
   const loading = loadingProp || working;
@@ -114,6 +115,7 @@ export default function Button({
 
   const button = (
     <button
+      ref={ref}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
@@ -156,7 +158,10 @@ export default function Button({
       </span>
     </>
   );
-}
+});
+
+/** The props stay named for the type check; `ref` is the element. */
+export default /** @type {(props: ButtonProps) => import("react").ReactElement} */ (/** @type {unknown} */ (Button));
 
 /** An icon beside the label. @param {{ children?: any }} props */
 function Affix({ children }) {

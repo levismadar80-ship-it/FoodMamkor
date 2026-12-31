@@ -23,7 +23,9 @@ import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 import { LicenseExpiryRemindersAdminLicenseExpiryRemindersGetResponse as RemindersSchema } from "@/lib/generated/api.zod";
+import CountDot from "@/components/ui/CountDot";
 
 export default function AdminLicenceExpiry() {
   const t = useTranslations("admin.dashboard.licences");
@@ -58,12 +60,10 @@ export default function AdminLicenceExpiry() {
       <Heading level={2} size={4} className="mb-1 flex items-center gap-2">
         <IdentificationCard size={20} aria-hidden="true" className="text-warning-700" />
         {t("heading")}
-        <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-          {rows.length}
-        </span>
+        <CountDot tone="warning" count={rows.length} label={String(rows.length)} />
       </Heading>
       <p className="text-xs text-muted mb-3">{t("subtitle")}</p>
-      <ul className="divide-y divide-border">
+      <RowList>
         {rows.map((row) => (
           <li key={row.producer_id} className="flex items-center justify-between gap-3 text-sm py-2.5">
             <div className="min-w-0">
@@ -83,7 +83,7 @@ export default function AdminLicenceExpiry() {
             </Link>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

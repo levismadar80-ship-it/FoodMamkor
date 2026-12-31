@@ -46,7 +46,7 @@ describe("cookie banner surface", () => {
     expect(has(essential, "text-action-primary") && has(essential, "border-action-primary")).toBe(true);
     // One look for both, so neither answer is pushed (Sapir 30/12/2026, MEH-4467).
     expect(all.className).toBe(essential.className);
-    for (const cls of ["!text-xs", "min-h-touch", "focus-ring"]) {
+    for (const cls of ["text-sm", "min-h-touch", "focus-ring"]) {
       expect(has(all, cls) && has(essential, cls)).toBe(true);
     }
   });

@@ -518,7 +518,7 @@ export default function ProducerHeader({
           is in the first frame; not stated = no line. Nor with the clock line:
           the first free slot is already that many days ahead. */}
       {producer.order_lead_days && !clockLine ? (
-        <FactLine icon={Clock} className="text-sm text-muted" data-testid="producer-header-order-lead">
+        <FactLine icon={Clock} data-testid="producer-header-order-lead">
           {t("producer.detail.header.order_lead", { days: producer.order_lead_days })}
         </FactLine>
       ) : null}

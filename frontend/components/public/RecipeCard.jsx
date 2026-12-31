@@ -90,7 +90,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
       {/* Two shared rows (globals.css «Align within each row only»): the title,
           then the business and the time, level across a row. */}
       <div className="pt-2" data-row-card-body="">
-      <Heading level={3} size={3} className="line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
+      <Heading level={3} size={3} className="line-clamp-2" lang={hebrewLang(recipe.title)}>
         <bdi>{recipe.title}</bdi>
       </Heading>
       <div>

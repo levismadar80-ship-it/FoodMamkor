@@ -47,7 +47,7 @@ function HistoryRows({ events }) {
   // MEH-4034: one step per change on the shared timeline line, the status as
   // the step's title and who / when under it (Shopify's order timeline).
   return (
-    <Timeline className="pt-2 text-sm" testId="order-history-rows">
+    <Timeline compact className="pt-2" testId="order-history-rows">
       {events.map((event, index) => (
         <TimelineStep
           key={`${event.at}-${index}`}

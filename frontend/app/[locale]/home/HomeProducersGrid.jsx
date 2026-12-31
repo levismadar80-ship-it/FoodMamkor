@@ -4,7 +4,7 @@
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { Link } from "@/i18n/navigation";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
+import { Faders, Info, Leaf } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -56,6 +56,8 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import ArrowLink from "@/components/ui/ArrowLink";
+import TextAction from "@/components/ui/TextAction";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
 // It opens only after a tap, so its code loads then (spec 60, first-load budget).
@@ -526,10 +528,10 @@ export function HomeProducersGrid({
             <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
-              <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
-                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs underline hover:opacity-80 transition">
+              <TextAction type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
+                className="whitespace-nowrap">
                 {t("producers.filters.clear_all")}
-              </Pressable>
+              </TextAction>
             )}
           </AppliedFiltersRow>
         )}
@@ -787,14 +789,12 @@ export function HomeProducersGrid({
               {/* MEH-2827 PR 4: nothing here → someone may know a business that
                   belongs here. Carries the active city so the form starts there. */}
               <div className="mt-4">
-                <Link
+                <ArrowLink
                   href={filters.delivery_city ? `/recommend?city=${encodeURIComponent(filters.delivery_city)}` : "/recommend"}
                   data-testid="recommend-link-home-empty"
-                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {t("nav.footer.recommend")}
-                  <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-                </Link>
+                </ArrowLink>
               </div>
             </div>
           )}

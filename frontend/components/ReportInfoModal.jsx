@@ -22,7 +22,6 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
-import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
@@ -81,14 +80,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   // click inside the panel. role="presentation" marks the wrapper non-semantic,
   // matching LoginPromptModal.jsx:87.
   return (
-    <Dialog labelledBy="report-info-title" size="sm" mobileSheet onClose={onClose}>
-        <Heading level={2} size={3}
-          id="report-info-title"
-          className="mb-4"
-        >
-          {t("title")}
-        </Heading>
-
+    <Dialog labelledBy="report-info-title" title={t("title")} size="sm" mobileSheet onClose={onClose}>
         <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
           <RequiredNote />
           <Textarea

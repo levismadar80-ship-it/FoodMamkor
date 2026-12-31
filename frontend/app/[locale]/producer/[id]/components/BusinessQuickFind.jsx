@@ -9,9 +9,11 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import RowList from "@/components/ui/RowList";
 import { useCityLabel } from "@/lib/place-names-context";
 import { revealSection } from "../lib/reveal-section";
 import { matchBusinessFind, sectionFindTerms } from "@/lib/business-find-keywords";
+import TextAction from "@/components/ui/TextAction";
 export { matchBusinessFind } from "@/lib/business-find-keywords";
 
 export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags, pageLabels, searchSite, onSection }) {
@@ -81,7 +83,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           {typed && multiple === 0 && (
             <p role="status" className="py-2 text-sm text-fg-muted">{t("find_no_results")}</p>
           )}
-          {multiple > 0 && <ul className="max-h-48 divide-y divide-border overflow-auto">
+          {multiple > 0 && <RowList className="max-h-48 overflow-auto">
             {results.products.map((item) => <li key={item.id}>
               <Pressable type="button" onClick={() => openProduct(item)}
                 className="w-full min-h-touch py-2 text-start text-sm font-semibold text-text hover:text-primary">{item.name}</Pressable>
@@ -90,26 +92,23 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
               <Pressable type="button" onClick={() => openTopic(topic)}
                 className="w-full min-h-touch py-2 text-start text-sm font-medium text-primary">{topic.label}</Pressable>
             </li>)}
-          </ul>}
+          </RowList>}
           {!searchSite && !typed && prompts.length > 0 && (
             <ul className="flex flex-wrap gap-x-3 gap-y-1">
               {prompts.map(({ id, values }) => {
                 const question = t(`prompts.${id}`, values);
-                return <li key={id}><Pressable type="button" onClick={() => ask(question)}
-                  className="min-h-touch text-xs text-primary underline-offset-4 hover:underline">{question}</Pressable></li>;
+                return <li key={id}><TextAction type="button" onClick={() => ask(question)}>{question}</TextAction></li>;
               })}
             </ul>
           )}
-          {(!searchSite || (typed && multiple === 0)) && <Pressable type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask" aria-haspopup="dialog"
-            className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
+          {(!searchSite || (typed && multiple === 0)) && <TextAction type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask" aria-haspopup="dialog">
             <Sparkle size={16} aria-hidden="true" /> {t("find_ask")}
-          </Pressable>}
+          </TextAction>}
         </div>
       )}
-      {searchSite && <Pressable type="button" onClick={() => searchSite(typed)}
-        className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="business-find-global">
+      {searchSite && <TextAction type="button" onClick={() => searchSite(typed)} data-testid="business-find-global">
         {t("find_global")}
-      </Pressable>}
+      </TextAction>}
     </form>
   );
 }

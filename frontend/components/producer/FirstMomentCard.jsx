@@ -14,10 +14,10 @@
 import { useTranslations } from "next-intl";
 import { Eye, Star, UserPlus, WhatsappLogo } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
-import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
+import Button from "@/components/ui/Button";
 
 /** @param {{ moment: import("@/lib/first-moments").Moment, onClose: () => void }} props */
 export default function FirstMomentCard({ moment, onClose }) {
@@ -50,14 +50,13 @@ export default function FirstMomentCard({ moment, onClose }) {
           >
             {t(`${moment.key}.cta`)}
           </Link>
-          <Pressable
+          <Button variant="text" size="sm"
             type="button"
             onClick={onClose}
             data-testid="first-moment-close"
-            className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
           >
             {t("close")}
-          </Pressable>
+          </Button>
         </div>
       </div>
     </Card>

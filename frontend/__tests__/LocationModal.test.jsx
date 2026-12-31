@@ -173,7 +173,7 @@ describe("LocationModal visible close on the phone (MEH-3271)", () => {
     const { onClose } = setup();
     const close = screen.getByRole("button", { name: "modals.location.close_aria" });
     expect(close.className).not.toMatch(/(^|\s)hidden(\s|$)/);
-    expect(close.className).toMatch(/(^|\s)flex(\s|$)/);
+    expect(close.className).toMatch(/(^|\s)inline-flex(\s|$)/);
     expect(document.getElementById("location-modal-title").className).toMatch(/(^|\s)pe-10(\s|$)/);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalled();

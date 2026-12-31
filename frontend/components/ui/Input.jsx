@@ -62,6 +62,11 @@ const TYPE_DEFAULTS = {
  * @param {boolean} isLtr */
 const compactPad = (isLtr) => (isLtr ? "text-left rtl:text-right pe-7 [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
 
+/** Hebrew words shown in an LTR field (an email, a password) start on the right
+ * like the fields around it; what is typed stays on the left (MEH-3663).
+ * @param {boolean} isLtr @param {string | undefined} placeholder */
+const hebrewHintLook = (isLtr, placeholder) => (isLtr && /[\u0590-\u05FF]/.test(placeholder ?? "") ? " placeholder:text-end" : "");
+
 /**
  * Input — labelled text field primitive (MEH-602).
  *
@@ -200,6 +205,7 @@ const Input = forwardRef(function Input({
   const describedBy = (shown) => [rest["aria-describedby"], shown && describedById, unitId].filter(Boolean).join(" ");
   const unitProps = unitId ? { "aria-describedby": describedBy(message) } : {};
   const isLtr = (rest.dir ?? typeDefaults.dir) === "ltr";
+  const hebrewHint = hebrewHintLook(isLtr, rest.placeholder);
 
   // MEH-3136: the compact sizes and the inline form. The "md" block below is
   // untouched so its class string and DOM stay byte-identical.
@@ -215,7 +221,7 @@ const Input = forwardRef(function Input({
         required={required || undefined}
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
-        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${className}`.replace(/\s+/g, " ").trim()}
+        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""}${hebrewHint} ${className}`.replace(/\s+/g, " ").trim()}
         {...typeDefaults}
         {...rest}
         {...(unitId ? { "aria-describedby": describedBy(compactMessage) } : {})}
@@ -258,7 +264,7 @@ const Input = forwardRef(function Input({
         // An LTR amount stands beside its unit, not across the field from it.
         // rtl-ok: a physical side, because the hint's own `end` is by its language (globals.css).
         unitId && isLtr ? `text-left rtl:text-right ${className}` : className,
-      ].join(" ")}
+      ].join(" ") + hebrewHint}
       {...typeDefaults}
       {...rest}
       {...unitProps}

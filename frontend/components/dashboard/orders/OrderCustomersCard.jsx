@@ -29,6 +29,7 @@ import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import ShowMore from "@/components/ui/ShowMore";
+import RowList from "@/components/ui/RowList";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { LAPSED_DAYS, REPEAT_FROM, customersCsv, downloadCsv, lapsedCustomers, loadCustomers } from "@/lib/order-customers";
@@ -36,6 +37,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { shekelsText } from "@/lib/product-orders";  // Refs MEH-3962
 import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
 import OwnerNoteField from "./OwnerNoteField";
+import StatePill from "@/components/ui/StatePill";
 
 export const FIRST_ROWS = 10;
 
@@ -127,7 +129,7 @@ export default function OrderCustomersCard() {
               options={[{ value: "everyone", label: t("everyone") }, { value: "lapsed", label: t("lapsed", { count: lapsed.length }) }]} />
           )}
           {view === "lapsed" && <p className="text-sm text-fg-muted" data-testid="orders-customers-lapsed-help">{t("lapsed_help", { days: LAPSED_DAYS })}</p>}
-          <ul id="orders-customers-list" className="divide-y divide-border">
+          <RowList id="orders-customers-list">
             {shown.map((c) => (
               <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
                 <div className="flex flex-wrap items-center gap-2">
@@ -136,18 +138,18 @@ export default function OrderCustomersCard() {
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
                   {c.no_show_count > 0 && (
-                    <span className="rounded-full bg-warning-50 text-warning-700 text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
+                    <StatePill tone="warning" testId="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</StatePill>
                   )}
                   {c.order_count >= REPEAT_FROM && (
-                    <span className="rounded-full bg-primary/10 text-primary-dark text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                    <StatePill tone="success" testId="orders-customers-repeat">
                       {t("repeat")}
-                    </span>
+                    </StatePill>
                   )}
                 </div>
                 <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />
               </li>
             ))}
-          </ul>
+          </RowList>
           {listed.length > FIRST_ROWS && (
             <ShowMore
               size="inline"

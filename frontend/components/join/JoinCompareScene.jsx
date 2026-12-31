@@ -14,6 +14,10 @@
  */
 import Image from "next/image";
 import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingCartSimple, Truck } from "@phosphor-icons/react/ssr";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
+import StatePill from "@/components/ui/StatePill";
+import Divided from "@/components/ui/Divided";
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
@@ -28,7 +32,7 @@ function Side({ title, tag, children }) {
     <div className="flex flex-col">
       <p className="mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold text-text">
         {title}
-        {tag && <span data-testid="join-sample-label" className="shrink-0 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>}
+        {tag && <StatePill testId="join-sample-label" className="shrink-0">{tag}</StatePill>}
       </p>
       <div className={`${BOX} grow`}>{children}</div>
     </div>
@@ -81,13 +85,13 @@ export function MenuScene({ t, tag }) {
   ];
   return (
     <Side title={t("gains.menu.scene")} tag={tag}>
-      <div className="divide-y divide-border">
+      <RowList as="div">
         {items.map(({ name, price, photo }) => (
           <Product key={name} name={name} photo={photo} className="py-3 first:pt-0 last:pb-0">
             <p className="font-semibold text-text">{price}</p>
           </Product>
         ))}
-      </div>
+      </RowList>
     </Side>
   );
 }
@@ -123,15 +127,15 @@ export function HandoffScene({ t, tag }) {
 export function SearchScene({ name, t, tag }) {
   return (
     <div className="mx-auto w-full max-w-md rounded-lg bg-background-alt p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
-      <p className="mb-2 text-sm font-semibold text-text">{t("hero.search_label")}</p>
+      <SmallTitle className="mb-2">{t("hero.search_label")}</SmallTitle>
       <p className="flex items-center gap-3 rounded-full border border-border bg-surface-card px-5 py-3 text-lg text-text">
         <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
         {t("hero.query")}
       </p>
-      <p className="mb-2 mt-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-text">
+      <SmallTitle className="mb-2 mt-4 flex flex-wrap items-center justify-between gap-2">
         {t("hero.result_label")}
-        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>
-      </p>
+        <StatePill testId="join-sample-label">{tag}</StatePill>
+      </SmallTitle>
       {/* A row on a phone, so the shop's name and price stand on the first screen. */}
       <div className="flex flex-wrap overflow-hidden rounded-lg border border-border bg-surface-card sm:block">
         <div className="relative min-h-24 w-28 shrink-0 sm:aspect-[2/1] sm:w-auto">
@@ -140,10 +144,10 @@ export function SearchScene({ name, t, tag }) {
         <div className="min-w-[min(100%,9rem)] flex-1 p-3 sm:p-4">
           <p className="text-lg font-bold text-text">{name}</p>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted"><MapPin size={16} className="shrink-0" aria-hidden="true" />{t("hero.place")}</p>
-          <p className="mt-2 flex items-center gap-2 border-t border-border pt-2 text-text sm:mt-3 sm:justify-between sm:pt-3">
+          <Divided as="p" className="mt-2 flex items-center gap-2 text-text sm:mt-3 sm:justify-between">
             <span>{t("social.product")}</span>
             <span className="shrink-0 font-semibold">{t("social.price")}</span>
-          </p>
+          </Divided>
         </div>
       </div>
     </div>

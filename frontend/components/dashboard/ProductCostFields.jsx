@@ -21,6 +21,7 @@ import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES:
 import Input from "@/components/ui/Input";
 import CostCalculator from "@/components/dashboard/CostCalculator"; // MEH-4896: five questions in place
 import { agorotToShekels } from "@/lib/money";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { MARKET } from "@/lib/site-region";
 import SHARED from "@/lib/server-constants.json";
 
@@ -91,7 +92,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
   const errors = costErrors(form, tErr);
   return (
     <fieldset data-testid="product-cost-fields" className="space-y-2">
-      <legend className="font-body-sm text-sm font-semibold text-text-primary">{tForm("cost_heading")}</legend>
+      <FieldLabel as="legend">{tForm("cost_heading")}</FieldLabel>
       <p className="font-body-sm text-xs text-text-secondary">{tForm("cost_help")}</p>
       <CostInput idPrefix={idPrefix} name="cost_materials" value={form.cost_materials} error={errors.cost_materials} set={set} tForm={tForm} />
       <CostInput idPrefix={idPrefix} name="cost_labour" value={form.cost_labour} error={errors.cost_labour} set={set} tForm={tForm} />

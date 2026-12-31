@@ -123,10 +123,9 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             <Avatar
               name={name}
               size={avatarSize}
-              tone="none"
+              tone="primary"
               aria-hidden="true"
               data-testid="owner-initial"
-              className="bg-primary text-background"
               letterClassName="font-headline-md font-bold"
               style={{ fontSize: avatarSize * 0.4 }}
             />

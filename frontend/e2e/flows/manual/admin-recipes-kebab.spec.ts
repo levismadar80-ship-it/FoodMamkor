@@ -50,7 +50,7 @@ import { openAdminNav } from "../_admin-nav";
  *      1016 grouped the nav: recipes sits in the CONTENT section after
  *      experiences, while users is in CORE (admin/AdminLayoutClient.jsx NAV_SECTIONS).
  *      The link, its target and its icon are asserted; the neighbour is not.
- * D2 · MT:MEH-530:37 says a pending row's kebab holds "only «מחקו»". Card 226
+ * D2 · MT:MEH-530:37 says a pending row's kebab holds "only «מחיקה»". Card 226
  *      added «דחייה» to it (AdminProducersTable.jsx, `tone: "danger"`). Two
  *      items now; asserted as measured.
  * D3 · MT:MEH-530:52-53 describe a «בקשת השלמה» modal with CHIPS that fill a
@@ -372,12 +372,12 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await expect(link.locator('[aria-label$="לאישור"]'), "no pill at 0").toHaveCount(0);
   });
 
-  // MT:MEH-997:4 — «אשרי» → toast, out of pending, into «מאושרים» as published.
-  test("«אשרי» approves: toast, gone from pending, present under «מאושרים» as «פורסם»", async ({ page }) => {
+  // MT:MEH-997:4 — «אישור» → toast, out of pending, into «מאושרים» as published.
+  test("«אישור» approves: toast, gone from pending, present under «מאושרים» as «פורסם»", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { recipes: [recipe()], writes });
     await openRecipes(page);
-    await recipeRows(page).first().getByRole("button", { name: "אשרי" }).click();
+    await recipeRows(page).first().getByRole("button", { name: "אישור", exact: true }).click();
     await expect(page.getByText("המתכון אושר ופורסם")).toBeVisible();
     expect(posts(writes, "/approve").map((w) => w.url)).toEqual(["/admin/recipes/r-1/approve"]);
     await expect(page.getByTestId("admin-recipes-empty")).toHaveText("אין מתכונים בסטטוס הזה");
@@ -385,7 +385,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await expect(recipeRows(page)).toHaveCount(1);
     await expect(recipeRows(page).first().getByText("מאושר", { exact: true })).toBeVisible();
     await expect(recipeRows(page).first().getByText("פורסם", { exact: true })).toBeVisible();
-    await expect(recipeRows(page).first().getByRole("button", { name: "אשרי" })).toHaveCount(0);
+    await expect(recipeRows(page).first().getByRole("button", { name: "אישור", exact: true })).toHaveCount(0);
   });
 
   // MT:MEH-997:5 — «שינויים»: blocked without a note, moves to «דרוש תיקון» with one.
@@ -395,7 +395,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await openRecipes(page);
     await recipeRows(page).first().getByRole("button", { name: "שינויים" }).click();
     const m = recipeModal(page);
-    await expect(m.getByRole("heading", { name: "בקשי שינויים" })).toBeVisible();
+    await expect(m.getByRole("heading", { name: "בקשת שינויים" })).toBeVisible();
     await expect(m.getByText('"חלה מתוקה של שבת"')).toBeVisible();
     await m.getByRole("button", { name: "שליחת ההערות" }).click();
     await expect(page.getByText("יש למלא הערה")).toBeVisible();
@@ -414,14 +414,14 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await expect(page.getByText("חסרות כמויות מדויקות במרכיבים", { exact: true })).toBeVisible();
   });
 
-  // MT:MEH-997:6 — «דחי» with a reason → «נדחו».
-  test("«דחי» with a reason moves the recipe to «נדחו»", async ({ page }) => {
+  // MT:MEH-997:6 — «דחייה» with a reason → «נדחו».
+  test("«דחייה» with a reason moves the recipe to «נדחו»", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { recipes: [recipe()], writes });
     await openRecipes(page);
-    await recipeRows(page).first().getByRole("button", { name: "דחי" }).click();
+    await recipeRows(page).first().getByRole("button", { name: "דחייה" }).click();
     const m = recipeModal(page);
-    await expect(m.getByRole("heading", { name: "דחי מתכון" })).toBeVisible();
+    await expect(m.getByRole("heading", { name: "דחיית מתכון" })).toBeVisible();
     await m.getByRole("textbox").fill("תוכן לא רלוונטי לפלטפורמה");
     await m.getByRole("button", { name: "דחיית המתכון" }).click();
     await expect(page.getByText("המתכון נדחה")).toBeVisible();
@@ -430,7 +430,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await tab(page, "rejected").click();
     await expect(recipeRows(page)).toHaveCount(1);
     await expect(recipeRows(page).first().getByText("נדחה", { exact: true })).toBeVisible();
-    await expect(recipeRows(page).first().getByRole("button", { name: "דחי" })).toHaveCount(0);
+    await expect(recipeRows(page).first().getByRole("button", { name: "דחייה" })).toHaveCount(0);
   });
 
   // MT:MEH-997:7 — five tabs, each its own filter, an empty one says so.
@@ -465,26 +465,26 @@ test.describe("recipes moderation — /admin/recipes", () => {
 
 test.describe("approvals queue — overflow menu", () => {
   // MT:MEH-530:36 — the secondary actions live in ⋮, not inline.
-  test("suspend / story / delete are not inline — only «✓ אשר», «בקשת השלמה», «עריכה» and ⋮ are", async ({ page }) => {
+  test("suspend / story / delete are not inline — only «אישור», «בקשת השלמה», «עריכה» and ⋮ are", async ({ page }) => {
     await stubAdmin(page, { rows: [row(), approvedRow()] });
     await openQueue(page);
     for (const name of ["עסק לבדיקה", "עסק מאושר"]) {
-      await expect(rowOf(page, name).getByRole("button", { name: /^(השהה|הפעל|סטורי|מחקו)$/ })).toHaveCount(0);
+      await expect(rowOf(page, name).getByRole("button", { name: /^(השהיה|הפעלה|סטורי|מחיקה)$/ })).toHaveCount(0);
       await expect(kebab(page, name)).toBeVisible();
     }
     const pending = rowOf(page, "עסק לבדיקה");
-    await expect(pending.getByRole("button", { name: "✓ אשר" })).toBeVisible();
+    await expect(pending.getByRole("button", { name: "אישור", exact: true })).toBeVisible();
     await expect(pending.getByRole("button", { name: "בקשת השלמה" })).toBeVisible();
     await expect(pending.getByRole("link", { name: "עריכה" })).toBeVisible();
   });
 
-  // MT:MEH-530:37 — a pending row's menu. ⚠️ STALE: «דחייה» joined «מחקו» (D2).
-  test("a pending row's menu holds «דחייה» and «מחקו» only", async ({ page }) => {
+  // MT:MEH-530:37 — a pending row's menu. ⚠️ STALE: «דחייה» joined «מחיקה» (D2).
+  test("a pending row's menu holds «דחייה» and «מחיקה» only", async ({ page }) => {
     await stubAdmin(page, { rows: [row()] });
     await openQueue(page);
     await openKebab(page, "עסק לבדיקה");
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["דחייה", "מחקו"]);
-    await expect(item(page, "מחקו")).toHaveClass(/text-danger-600/);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["דחייה", "מחיקה"]);
+    await expect(item(page, "מחיקה")).toHaveClass(/text-danger-600/);
   });
 
   // MT:MEH-530:38 — an approved row's menu: suspend · story · delete (red). MEH-2509 removed ambassador.
@@ -492,9 +492,9 @@ test.describe("approvals queue — overflow menu", () => {
     await stubAdmin(page, { rows: [approvedRow()] });
     await openQueue(page);
     await openKebab(page, "עסק מאושר");
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["השהה", "סטורי", "מחקו"]);
-    await expect(item(page, "מחקו")).toHaveClass(/text-danger-600/);
-    await expect(item(page, "השהה")).not.toHaveClass(/text-danger-600/);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["השהיה", "סטורי", "מחיקה"]);
+    await expect(item(page, "מחיקה")).toHaveClass(/text-danger-600/);
+    await expect(item(page, "השהיה")).not.toHaveClass(/text-danger-600/);
   });
 
   // MT:MEH-530:39 — «סטורי» opens the StoryCardCanvas panel under the row, and its close button removes it.
@@ -522,17 +522,17 @@ test.describe("approvals queue — overflow menu", () => {
     await expect(panel).toHaveCount(0);
   });
 
-  // MT:MEH-530:41 · MT:MEH-530:30 — «מחקו» opens the modal dialog with the name; never window.confirm.
-  test("«מחקו» opens a modal dialog naming the business — no browser confirm", async ({ page }) => {
+  // MT:MEH-530:41 · MT:MEH-530:30 — «מחיקה» opens the modal dialog with the name; never window.confirm.
+  test("«מחיקה» opens a modal dialog naming the business — no browser confirm", async ({ page }) => {
     let nativeDialogs = 0;
     page.on("dialog", (d) => { nativeDialogs++; d.dismiss(); });
     await stubAdmin(page, { rows: [approvedRow()] });
     await openQueue(page);
     await openKebab(page, "עסק מאושר");
-    await item(page, "מחקו").click();
+    await item(page, "מחיקה").click();
     await expect(deleteDialog(page)).toBeVisible();
     await expect(deleteDialog(page)).toContainText('למחוק את "עסק מאושר"? פעולה זו אינה הפיכה.');
-    await expect(deleteDialog(page).getByRole("button", { name: "מחקו" })).toBeVisible();
+    await expect(deleteDialog(page).getByRole("button", { name: "מחיקה" })).toBeVisible();
     await expect(deleteDialog(page).getByRole("button", { name: "ביטול" })).toBeVisible();
     expect(nativeDialogs, "a native confirm() must not be used").toBe(0);
   });
@@ -561,9 +561,9 @@ test.describe("approvals queue — overflow menu", () => {
 test.describe("approvals queue — delete dialog", () => {
   async function openDelete(page: Page, name: string): Promise<void> {
     await openKebab(page, name);
-    await item(page, "מחקו").click();
+    await item(page, "מחיקה").click();
     await expect(deleteDialog(page)).toBeVisible();
-    // MEH-4224: «מחקו» stays locked until the business's name is typed.
+    // MEH-4224: «מחיקה» stays locked until the business's name is typed.
     await deleteDialog(page).getByTestId("producer-delete-name").fill(name);
   }
 
@@ -580,7 +580,7 @@ test.describe("approvals queue — delete dialog", () => {
     await expect(deleteDialog(page)).toHaveCount(0);
     expect(writes.filter((w) => w.method === "DELETE"), "nothing may have been deleted").toHaveLength(0);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "מחקו" }).click();
+    await deleteDialog(page).getByRole("button", { name: "מחיקה" }).click();
     await expect(deleteDialog(page).getByRole("button", { name: "מוחקים…" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(deleteDialog(page), "Escape must not close a dialog whose delete is in flight").toBeVisible();
@@ -593,7 +593,7 @@ test.describe("approvals queue — delete dialog", () => {
     await stubAdmin(page, { rows: [approvedRow(), row()], delayMs: 1_200, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    const confirm = deleteDialog(page).getByRole("button", { name: /^(מחקו|מוחקים…)$/ });
+    const confirm = deleteDialog(page).getByRole("button", { name: /^(מחיקה|מוחקים…)$/ });
     await confirm.click();
     await expect(confirm).toHaveText("מוחקים…");
     await expect(confirm).toBeDisabled();
@@ -610,10 +610,10 @@ test.describe("approvals queue — delete dialog", () => {
     await stubAdmin(page, { rows: [approvedRow()], deleteStatus: 500, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "מחקו" }).click();
+    await deleteDialog(page).getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByText("מחיקת בית העסק נכשלה. נסו שוב.")).toBeVisible();
     await expect(deleteDialog(page)).toBeVisible();
-    await expect(deleteDialog(page).getByRole("button", { name: "מחקו" })).toBeEnabled();
+    await expect(deleteDialog(page).getByRole("button", { name: "מחיקה" })).toBeEnabled();
     expect(writes.filter((w) => w.method === "DELETE")).toHaveLength(1);
     await expect(rowOf(page, "עסק מאושר")).toHaveCount(1);
   });
@@ -627,10 +627,10 @@ test.describe("approvals queue — delete dialog", () => {
     await stubAdmin(page, { rows: [approvedRow()], delayMs: 8_000, writes });
     await openQueue(page);
     await openKebab(page, "עסק מאושר");
-    await item(page, "השהה").click();
+    await item(page, "השהיה").click();
     await expect.poll(() => posts(writes, "/toggle-status").length).toBe(1);
     await openKebab(page, "עסק מאושר");
-    const busy = item(page, "השהה");
+    const busy = item(page, "השהיה");
     await expect(busy).toHaveAttribute("aria-disabled", "true");
     await expect(busy).not.toHaveAttribute("disabled", /.*/);
     await busy.focus();
@@ -650,7 +650,7 @@ test.describe("approvals queue — delete dialog", () => {
 // ── MT:MEH-530:52 · MT:MEH-530:53 · MT:MEH-530:55 — request changes (1011 chunk 2) ─
 
 test.describe("approvals queue — request changes", () => {
-  // MT:MEH-530:52 — «בקשת השלמה» beside «✓ אשר» opens the decision modal on the completion group. ⚠️ STALE on the modal's shape (D3).
+  // MT:MEH-530:52 — «בקשת השלמה» beside «אישור» opens the decision modal on the completion group. ⚠️ STALE on the modal's shape (D3).
   test("«בקשת השלמה» opens the decision modal with the completion group focused", async ({ page }) => {
     await stubAdmin(page, { rows: [row()] });
     await openQueue(page);
@@ -686,7 +686,7 @@ test.describe("approvals queue — request changes", () => {
     await openQueue(page);
     await expect(rowOf(page, "עסק לבדיקה").getByText("ממתין להשלמה"), "control: the trail badge never rendered").toBeVisible();
     await expect(page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ })).toContainText(/[(/]0\)/);
-    await rowOf(page, "עסק לבדיקה").getByRole("button", { name: "✓ אשר" }).click();
+    await rowOf(page, "עסק לבדיקה").getByRole("button", { name: "אישור", exact: true }).click();
     await expect.poll(() => posts(writes, "/approve").length).toBe(1);
     await expect(page.getByText("העסק אושר")).toBeVisible();
     await expect(rowOf(page, "עסק לבדיקה").getByText("ממתין להשלמה")).toHaveCount(0);

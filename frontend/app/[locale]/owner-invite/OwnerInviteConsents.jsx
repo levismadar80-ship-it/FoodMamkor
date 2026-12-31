@@ -45,7 +45,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
     <>
       <div>
         <Checkbox
-          className="flex items-start gap-2 text-sm"
+          className="flex items-start gap-2"
           boxClassName="mt-0.5"
           data-testid={`${testIdPrefix}-consent`}
           checked={props.consent}
@@ -93,7 +93,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
 
       {props.farmerRequired && (
         <Checkbox
-          className="flex items-start gap-2 text-sm"
+          className="flex items-start gap-2"
           boxClassName="mt-0.5"
           data-testid={`${testIdPrefix}-farmer`}
           checked={props.farmer}

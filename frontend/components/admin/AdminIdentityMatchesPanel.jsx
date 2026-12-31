@@ -121,7 +121,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, blocked 
   const fills = FILL_STATUSES.includes(status);
   return (
     <Card as="section" padding="wide" data-testid="identity-matches-panel" className="mb-6 max-w-4xl">
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {state.phase === "idle" && (
         <Button variant="secondary" size="sm" onClick={load}>{t("check")}</Button>

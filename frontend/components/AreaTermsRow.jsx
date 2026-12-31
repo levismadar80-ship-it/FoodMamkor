@@ -15,13 +15,14 @@ import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { deliveryTermTexts } from "@/components/DeliveryTerms";
 import { useCityLabel } from "@/lib/place-names-context";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 // «·» after every term but the last, drawn by CSS so a missing term leaves no
 // stray dot, and a wrapped line ends with the dot instead of starting with it.
 // Lines between the rows only, and no frame: the list sits inside a row of «משלוח, שעות
 // והגעה», and a box there was a box in a box (MEH-4467). DeliveryBlock and
 // NationwideZones share it.
-export const LIST_ROWS = "divide-y divide-border [&>:last-child]:pb-0";
+export const LIST_ROWS = `${rowListLook()} [&>:last-child]:pb-0`;
 export const TERMS_LINE =
   "mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']";
 const SENTINEL = "\u0000";

@@ -23,9 +23,10 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 
 /** For the first heading of `children`: with the photo gone (enlarged text)
- * the heart sits over the words, so the first line leaves its corner free. */
+ * the heart sits over the words, so the first line leaves its corner free.
+ * In a wide row the title grows. */
 export const OFFER_ROW_TITLE =
-  "[@container_offer-row_(max-width:14rem)]:before:float-end [@container_offer-row_(max-width:14rem)]:before:size-8 [@container_offer-row_(max-width:14rem)]:before:content-['']";
+  "[@container_offer-row_(max-width:14rem)]:before:float-end [@container_offer-row_(max-width:14rem)]:before:size-8 [@container_offer-row_(max-width:14rem)]:before:content-[''] [@container_offer-row_(min-width:40rem)]:text-2xl";
 
 /**
  * The photo of a row, or null when there is none or it fails to load (MEH-3894).

@@ -58,6 +58,8 @@ import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -269,7 +271,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
               {baseServings !== null && (
                 <ServingsStepper value={servings} onChange={setServings} t={t} />
               )}
-              <ul className="divide-y divide-border">
+              <RowList>
                 {shownIngredients.map((line, i) => {
                   const on = checked.has(i);
                   return (
@@ -295,7 +297,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     </li>
                   );
                 })}
-              </ul>
+              </RowList>
               {scaled && (
                 <p className="mt-3 text-sm text-fg-muted" data-testid="servings-note">
                   {t("servings_note", { n: servings })}
@@ -373,7 +375,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       <div className="min-w-0">
                         <p className="font-medium text-text truncate own-direction">{p.name}</p>
                         {numericPrice ? (
-                          <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
+                          <SmallTitle><ProductPrice product={p} /></SmallTitle>
                         ) : p.price_range ? (
                           <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
                         ) : null}

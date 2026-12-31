@@ -17,9 +17,9 @@
  *                            a section never reads as big as its page.
  *           Card, sheet, dialog and form-step titles are not section headings
  *           and stay out of this component.
- * Does NOT: take a size, weight or family class — `className` is for layout
- *           (margin, alignment, width, leading) and an optional text colour,
- *           which replaces the default ink.
+ * Does NOT: take a size, weight, family or leading class — `className` is for
+ *           layout (margin, alignment, width). The ink is `tone`. A colour in
+ *           `className` still replaces it until the last screen moves (MEH-4467).
  * Why:      until 13/11 each section chose its own size: on home 24 / 32 / 48
  *           and a 20px sans caption, «גלו לפי קטגוריה» at the h1 display size;
  *           across the site 18 / 20 / 24 and four different clamp() ranges.
@@ -34,8 +34,8 @@
  * <SectionHeading size="content" className="mb-4">שעות פתיחה</SectionHeading>
  */
 const SECTION_HEADING_ROLES = {
-  page: "font-headline-lg text-headline-lg font-bold",
-  content: "font-headline-md text-2xl font-bold",
+  page: "font-headline-lg text-headline-lg font-bold leading-tight",
+  content: "font-headline-md text-2xl font-bold leading-snug",
   tool: "font-body-lg text-body-lg font-bold leading-snug",
 };
 export const SECTION_HEADING_CLASSES = `${SECTION_HEADING_ROLES.page} text-text`;
@@ -43,10 +43,20 @@ export const SECTION_HEADING_CLASSES = `${SECTION_HEADING_ROLES.page} text-text`
 // A text-* class that is a colour, not a size step.
 const COLOR = /(^|\s)text-(?!(?:2xs|xs|compact|sm|base|lg|xl|[2-9]xl|headline-|body-|label-|center|start|end|left|right|balance|pretty|wrap|nowrap|ellipsis|clip|\[))[a-z]/;
 
-/** @param {{ as?: import("react").ElementType, size?: "page" | "content" | "tool", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
-export default function SectionHeading({ as: Tag = "h2", size = "page", className = "", children, ...rest }) {
+/** The ink. A heading names a tone; it never writes a colour (MEH-4467). */
+export const HEADING_TONE = {
+  default: "text-text",
+  primary: "text-primary",
+  muted: "text-fg-muted",
+  danger: "text-danger-700",
+  onDark: "text-background",
+};
+/** @typedef {keyof typeof HEADING_TONE} HeadingTone */
+
+/** @param {{ as?: import("react").ElementType, size?: "page" | "content" | "tool", tone?: HeadingTone, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
+export default function SectionHeading({ as: Tag = "h2", size = "page", tone = "default", className = "", children, ...rest }) {
   const role = SECTION_HEADING_ROLES[size] || SECTION_HEADING_ROLES.page;
-  const ink = COLOR.test(className) ? "" : " text-text";
+  const ink = COLOR.test(className) ? "" : ` ${HEADING_TONE[tone] ?? HEADING_TONE.default}`;
   return (
     <Tag
       data-section-heading={size}

@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Divided from "@/components/ui/Divided";
 import { israelTime } from "@/lib/rescue";
 
 /**
@@ -32,12 +33,12 @@ export default function RescueOfferCancel({ offer, open, place = "", tomorrow = 
   if (cancel.asking !== offer.id) {
     return (
       <Button
-        variant="text"
+        variant="ghost"
         size="sm"
         onClick={() => cancel.ask(offer.id)}
         aria-label={offer.item_name ? t("cancel_item_aria", { name: offer.item_name, window }) : t("cancel_offer_aria", { window })}
         data-testid="rescue-offer-cancel"
-        className="-ms-3 !text-fg-muted underline underline-offset-2"
+        className="-ms-3 underline underline-offset-2"
       >
         {t(offer.item_name ? "cancel_item" : "cancel_offer")}
       </Button>
@@ -48,7 +49,7 @@ export default function RescueOfferCancel({ offer, open, place = "", tomorrow = 
     : t(tomorrow ? "cancel_offer_title_tomorrow" : "cancel_offer_title");
   const busy = cancel.busy === offer.id;
   return (
-    <div role="group" aria-labelledby={`rescue-offer-cancel-title-${offer.id}`} data-testid="rescue-offer-cancel-ask" className="space-y-3 border-t border-border pt-3">
+    <Divided role="group" aria-labelledby={`rescue-offer-cancel-title-${offer.id}`} data-testid="rescue-offer-cancel-ask" className="space-y-3">
       <p id={`rescue-offer-cancel-title-${offer.id}`} className="text-base font-bold text-text">{title}</p>
       <p className="text-sm text-text">
         {open === 0 ? t("cancel_offer_none") : open === 1 ? t("cancel_offer_one") : t("cancel_offer_many", { n: open })}
@@ -61,6 +62,6 @@ export default function RescueOfferCancel({ offer, open, place = "", tomorrow = 
           {t("cancel_offer_no")}
         </Button>
       </ActionRow>
-    </div>
+    </Divided>
   );
 }

@@ -24,6 +24,7 @@ import Link from "@/components/ui/Link";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
 // UI scale 16 = inline with body text (DESIGN.md Icons), as WhatsNewRow.
@@ -54,10 +55,10 @@ export default function CommunityRow({ inviteUrl, producer = null }) {
       className="py-3 flex flex-wrap items-center gap-3"
     >
       <div className="flex-1 min-w-0">
-        <p id="community-row-title" className="font-semibold text-text text-sm flex items-center gap-2">
+        <SmallTitle id="community-row-title" className="flex items-center gap-2">
           <WhatsappLogo size={ROW_ICON_PX} weight="fill" className="shrink-0 text-whatsapp" aria-hidden="true" />
           {t("title")}
-        </p>
+        </SmallTitle>
         <p className="text-sm text-fg-muted">{t("body")}</p>
       </div>
       <Link

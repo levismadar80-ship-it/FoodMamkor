@@ -5,9 +5,9 @@
  * Module:   Heading
  * Purpose:  Render h1-h4 with the project's font tokens so pages stop repeating
  *           inline `font-headline-* text-* font-bold` triplets. Net-new atom.
- * Does NOT: set color beyond the default `text` ink. A text colour in
- *           `className` replaces it (MEH-4467: before, both classes were written
- *           and the stylesheet's order picked the winner, so `text-primary` lost).
+ * Does NOT: take a colour, size or weight in `className`: the ink is `tone`, the
+ *           size is `size`. A text colour in `className` still replaces the ink
+ *           until the last screen moves (MEH-4467).
  * Related:  ProducerCard.jsx:283 (font-headline-md title),
  *           tailwind.tokens.json (font families/sizes).
  * History:  MEH-602 (creation); MEH-1567 (dropped the ParallaxQuote.jsx
@@ -19,6 +19,7 @@
  *           (MEH-4098: a card title that is an h2 in the outline but card-sized).
  *           A card, sheet or form-step title is 3 (18px), a small card's 4 (16px),
  *           a group label inside a card 5 (14px).
+ * tone    : default | primary | muted | danger | onDark (HEADING_TONE)
  * variant : editorial (Frank Ruhl headline) | hero (display headline) | sans
  *           (DM Sans body face)
  *
@@ -29,7 +30,7 @@
  * <Heading level={1} variant="hero">מהמקור</Heading>
  * <Heading level={3} variant="editorial">שם העסק</Heading>
  */
-import { TEXT_COLOR } from "./SectionHeading";
+import { HEADING_TONE, TEXT_COLOR } from "./SectionHeading";
 
 const LEVEL_TAG = { 1: "h1", 2: "h2", 3: "h3", 4: "h4" };
 
@@ -51,6 +52,7 @@ export default function Heading({
   level = 2,
   size: sizeStep = undefined,
   variant = "editorial",
+  tone = "default",
   className = "",
   children,
   ...rest
@@ -61,7 +63,7 @@ export default function Heading({
   return (
     <Tag
       className={[
-        TEXT_COLOR.test(className) ? "font-bold leading-snug" : "text-text font-bold leading-snug",
+        TEXT_COLOR.test(className) ? "font-bold leading-snug" : `${HEADING_TONE[tone] ?? HEADING_TONE.default} font-bold leading-snug`,
         VARIANT_FONT[variant] || VARIANT_FONT.editorial,
         size,
         className,

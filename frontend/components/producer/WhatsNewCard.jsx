@@ -12,13 +12,12 @@
  *           the archive's top three; 1.5.49 filled the home with thirteen lines).
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useUnseenRelease } from "@/hooks/useWhatsNew";
 import { TOP_UPDATES, updatesOf, visibleReleases } from "@/lib/whats-new";
 import { UpdateBody } from "./WhatsNewUpdates";
-import IconButton from "@/components/ui/IconButton";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
@@ -38,14 +37,12 @@ export default function WhatsNewCard() {
         <Heading level={2} size={4} id="whats-new-card-heading" className="pt-2">
           {t("card_title")}
         </Heading>
-        <IconButton
+        <CloseButton
           onClick={dismiss}
           label={t("card_close")}
           data-testid="whats-new-close"
-          className="w-11 h-11 -me-2 -mt-1 inline-flex items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring shrink-0"
-        >
-          <X size={20} aria-hidden="true" />
-        </IconButton>
+          className="-me-2 -mt-1"
+        />
       </div>
       <ul className="mt-1 space-y-3">
         {updatesOf(visibleReleases()).slice(0, TOP_UPDATES).map((u) => (

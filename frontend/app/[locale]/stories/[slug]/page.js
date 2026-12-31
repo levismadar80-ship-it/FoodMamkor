@@ -30,6 +30,7 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { publishedStories, storyBySlug, storyPath } from "@/lib/stories";
 import PageTitle from "@/components/ui/PageTitle";
+import Divided from "@/components/ui/Divided";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -121,7 +122,7 @@ export default async function StoryPage({ params }) {
 
         <GuideBlocks blocks={buildGuideBlocks(story.structure, t)} />
 
-        <footer className="mt-12 border-t border-border pt-8" data-testid="story-producer">
+        <Divided as="footer" size="lg" className="mt-12" data-testid="story-producer">
           {producer ? (
             <div className="max-w-sm mb-4">
               <ProducerCard producer={producer} referrer="story" />
@@ -135,7 +136,7 @@ export default async function StoryPage({ params }) {
               {tLink("business_link", { name: producerName })}
             </Link>
           )}
-        </footer>
+        </Divided>
       </article>
     </section>
   );

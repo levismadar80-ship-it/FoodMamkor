@@ -14,10 +14,10 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /**
  * @param {{
@@ -41,18 +41,16 @@ export default function AdminFeedbackModal({
   return (
     <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy={titleId}
+      title={changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
       size="lg"
       dismissible={!busy}
       onClose={onClose}
       testId={testId}
     >
-        <Heading level={2} size={3} id={titleId} className="mb-2">
-          {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
-        </Heading>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
-        <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
+        <FieldLabel htmlFor={`${titleId}-field`} className="block mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
-        </label>
+        </FieldLabel>
         <Textarea inline size="sm"
           id={`${titleId}-field`}
           value={feedback}
@@ -64,13 +62,13 @@ export default function AdminFeedbackModal({
           }
         />
         <ActionRow className="mt-4">
-          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
+          <Button variant={changes ? "primary" : "danger"} onClick={onSubmit} disabled={busy}>
             {busy ? t("common.sending") : changes ? t("common.send_notes") : t(`${ns}.modal.reject_submit`)}
           </Button>
           <Button
             onClick={onClose}
             disabled={busy}
-            variant="outlined" size="sm"
+            variant="outlined"
           >
             {t("common.cancel")}
           </Button>

@@ -28,7 +28,14 @@
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
+ *           27/12: rules of their own files: shared-look, raw-spacing, retired-looks. 28/12: link-line, dialog-one-look.
  */
+
+import { dialogOneLook } from "./dialog-one-look.mjs";
+import { noLineBesideIcon } from "./link-line.mjs";
+import { noRawSpacing } from "./raw-spacing.mjs";
+import { RETIRED, retiredRule } from "./retired-looks.mjs";
+import { noHandDrawnButton, noLookOnShared } from "./shared-look.mjs";
 
 /** Read a JSX attribute by name, or undefined. */
 function attr(node, name) {
@@ -428,6 +435,12 @@ const plugin = {
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
     "no-side-stripe": noSideStripe,
+    "no-look-on-shared": noLookOnShared,
+    "no-hand-drawn-button": noHandDrawnButton,
+    "no-raw-spacing": noRawSpacing,
+    "no-line-beside-icon": noLineBesideIcon,
+    "dialog-one-look": dialogOneLook,
+    "no-retired-look": retiredRule(RETIRED),
   },
 };
 

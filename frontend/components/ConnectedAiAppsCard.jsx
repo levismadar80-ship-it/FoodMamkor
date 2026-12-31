@@ -33,6 +33,7 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import ListLoadError from "@/components/ui/ListLoadError";
+import RowList from "@/components/ui/RowList";
 import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
 const NOT_FOUND = 404;
@@ -234,11 +235,11 @@ export default function ConnectedAiAppsCard() {
       )}
 
       {rows && rows.length > 0 && (
-        <ul className="divide-y divide-border">
+        <RowList>
           {rows.map((row) => (
             <ConnectionRow key={row.id} row={row} onGone={onGone} onChanged={onChanged} onEnded={() => mutate()} />
           ))}
-        </ul>
+        </RowList>
       )}
     </Card>
   );

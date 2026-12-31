@@ -20,6 +20,7 @@ import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useRouter } from "@/i18n/navigation";
+import TextAction from "@/components/ui/TextAction";
 
 // `close`: level with the field. A page's own search has one line of label above it.
 const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
@@ -175,13 +176,13 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
             </span>
           </Pressable>
         </div>
-        {!businessMode && scopedSearch && <Pressable type="button" onClick={() => {
+        {!businessMode && scopedSearch && <TextAction type="button" onClick={() => {
           setSiteQuery(null);
           requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus());
         }}
-          className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="header-search-business-again">
+          data-testid="header-search-business-again">
           {scopeSearchLabel ?? t("chat.business.find_label")}
-        </Pressable>}
+        </TextAction>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
       </div>
     </div>,

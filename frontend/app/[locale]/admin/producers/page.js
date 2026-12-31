@@ -50,24 +50,21 @@ function ApproveConfirmDialog({ approveConfirm, onConfirm, onCancel }) {
   if (!approveConfirm) return null;
   return (
     <Dialog
-      labelledBy="approve-confirm-title"
+      labelledBy="approve-confirm-title" title={approveConfirmMessage(t, approveConfirm.count)}
       size="sm"
       onClose={onCancel}
       className="space-y-4"
     >
-        <p id="approve-confirm-title" className="font-medium text-base">
-          {approveConfirmMessage(t, approveConfirm.count)}
-        </p>
         <ActionRow>
           <Button
             onClick={onConfirm}
-            variant="primary" size="sm"
+            variant="primary"
           >
             {t("confirm")}
           </Button>
           <Button data-autofocus
             onClick={onCancel}
-            variant="outlined" size="sm"
+            variant="outlined"
           >
             {t("cancel")}
           </Button>

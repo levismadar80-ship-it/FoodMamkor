@@ -23,6 +23,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
 import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
@@ -127,7 +128,7 @@ export function BusinessNameCard({ profile }) {
           to request is visible without leaving the card. Text with no box: a box above
           the real field read as a second field (docs/DESIGN.md). */}
       <div>
-        <p className="text-sm font-semibold text-text mb-1">{t("current_label")}</p>
+        <SmallTitle className="mb-1">{t("current_label")}</SmallTitle>
         <p
           className="break-words text-base font-bold text-text"
           data-testid="name-change-current"
@@ -152,7 +153,7 @@ export function BusinessNameCard({ profile }) {
           role="status"
           data-testid="name-change-pending"
         >
-          <p className="text-sm font-semibold text-text">{t("pending_heading")}</p>
+          <SmallTitle>{t("pending_heading")}</SmallTitle>
           <p className="text-sm text-fg-muted">
             {t("pending_detail", { name: pending.requested_name })}
           </p>
@@ -161,7 +162,7 @@ export function BusinessNameCard({ profile }) {
         <form onSubmit={submit} className="space-y-3" data-testid="name-change-form">
           {refused && (
             <div className="bg-warning-50 border border-warning-300 rounded-md p-4 space-y-1" data-testid="name-change-refused">
-              <p className="text-sm font-semibold text-text">{t("refused_heading")}</p>
+              <SmallTitle>{t("refused_heading")}</SmallTitle>
               <p className="text-sm text-fg-muted">{t("refused_detail", { name: refused.requested_name })}</p>
             </div>
           )}

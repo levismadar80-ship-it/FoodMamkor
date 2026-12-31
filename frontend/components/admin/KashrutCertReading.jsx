@@ -25,6 +25,7 @@ import api from "@/lib/api";
 import { KashrutCertReadingSchema } from "@/lib/api-responses-admin";
 import { defaultCodeResolver, detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
+import FactList from "@/components/ui/FactList";
 
 /** @param {Record<string, any>} r */
 function warningKeys(r) {
@@ -40,16 +41,6 @@ function warningKeys(r) {
   if (!r.expires_on) keys.push("no_date");
   else if (r.expiry_uncertain) keys.push("date_uncertain");
   return keys;
-}
-
-/** @param {{ label: string, value?: string | null }} props */
-function Row({ label, value }) {
-  return (
-    <div className="flex gap-2">
-      <dt className="text-fg-muted shrink-0">{label}:</dt>
-      <dd className="font-medium">{value || "—"}</dd>
-    </div>
-  );
 }
 
 /** @param {{ producerId: string, certUrl?: string | null, onExpiry: (iso: string) => boolean }} props */
@@ -101,12 +92,14 @@ export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
   return (
     <div className="mb-3 rounded-lg border border-border p-3 text-sm" data-testid="cert-reading-result">
       <p className="font-medium mb-2">{t("title")}</p>
-      <dl className="space-y-1">
-        <Row label={t("issuer")} value={r.issuer} />
-        <Row label={t("level")} value={r.level} />
-        <Row label={t("business_name")} value={r.business_name} />
-        <Row label={t("expires_on")} value={r.expires_on ? r.expires_on.split("-").reverse().join("/") : null} />
-      </dl>
+      <FactList
+        rows={[
+          { key: "issuer", term: t("issuer"), value: r.issuer || "—" },
+          { key: "level", term: t("level"), value: r.level || "—" },
+          { key: "business_name", term: t("business_name"), value: r.business_name || "—" },
+          { key: "expires_on", term: t("expires_on"), value: r.expires_on ? r.expires_on.split("-").reverse().join("/") : "—" },
+        ]}
+      />
       {warnings.length > 0 && (
         <ul className="mt-2 space-y-1">
           {warnings.map((k) => (

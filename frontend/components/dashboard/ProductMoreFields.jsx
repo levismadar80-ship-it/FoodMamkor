@@ -36,6 +36,8 @@ import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot }
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
+import TextAction from "@/components/ui/TextAction";
+import { chipLook } from "@/components/ui/chip-look";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -206,16 +208,15 @@ function DietDefinitions({ id, tForm }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <Pressable
+      <TextAction tone="muted"
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
-        className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted underline underline-offset-2 focus-ring"
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
-      </Pressable>
+      </TextAction>
       {open && (
         <dl id={id} className="mt-2 space-y-1.5 text-xs text-fg-muted">
           {DIET_DEFINITION_KEYS.map((key) => (
@@ -383,12 +384,7 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
       type="button"
       onClick={onToggle}
       aria-pressed={pressed}
-      className={[
-        "inline-flex items-center gap-1.5 min-h-touch rounded-full border px-4 py-2 text-sm text-start transition focus-ring",
-        pressed
-          ? "border-primary bg-green-50 text-text"
-          : "border-border bg-surface text-text hover:border-primary",
-      ].join(" ")}
+      className={`${chipLook(pressed, "answer")} gap-1.5`}
     >
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}

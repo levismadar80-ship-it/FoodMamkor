@@ -25,6 +25,7 @@ import Button from "@/components/ui/Button";
 import CopyLine from "@/components/ui/CopyLine";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
@@ -39,7 +40,7 @@ function FreshLink({ url }) {
   const tMessage = useTranslations("dashboard.producer.share_message");
   return (
     <div className="space-y-2" data-testid="orders-feed-link">
-      <p className="text-sm font-semibold text-text">{t("link_label")}</p>
+      <SmallTitle>{t("link_label")}</SmallTitle>
       <CopyLine
         value={url}
         testId="orders-feed"

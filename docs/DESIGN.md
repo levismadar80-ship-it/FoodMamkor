@@ -971,6 +971,17 @@ the row while the kinds scroll beside it; there is no two-way switch (Sapir, 28/
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 
+**One look for each job (Sapir, 28/12/2026).** Moving between pages, or between
+the sections of a page: tabs with a line under the current one. Switching the
+view inside one page: pill tabs (`ui/PillTabs`). Filtering a list, or answering a
+question in a form: pills (`chipLook` in `ui/chip-look.js`). A status is
+`ui/StatePill`, pale, never a solid pill that reads as a button. A window is
+`rounded-xl`, like `ui/Dialog`; its title is `Heading` size 3 (18px) and its «×»
+is `ui/CloseButton`. Keyboard focus is one ring for everything, links too: the
+base layer of `globals.css` draws it, a part adds a ring only on a dark or a
+coloured ground. On paper nothing floats, and an address is printed only after a
+link in a sentence that leads to another site.
+
 **What stands on the row and what is in «סינון» (Sapir, 26/12/2026).** The row
 under the header answers one question, «which kind?»: the category of a business or
 an event, the status of a group buy, the kind of a surprise bag. It is the same
@@ -1025,7 +1036,9 @@ hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 
 **Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
 that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
-`globals.css`); under reduced motion it does not. While it works, the logo's
+`globals.css`); under reduced motion it dims instead. Every other link, row,
+card and photo picker answers a finger by itself, from one base rule there: a
+pill or a circle shrinks, all else dims (28/12, `PressReactionGuard`). While it works, the logo's
 five seeds light up in turn (`ButtonSpinner.jsx`), in the button's colour, and
 cover the label, which keeps its place unseen, so the button does not change
 width; a long job that has something to tell («קוראים את התפריט…») passes
@@ -1117,6 +1130,23 @@ checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `ui/`, a field whose only name
 is its placeholder, and a read-only or always-disabled field (MEH-3829, modelled
 on Atlassian's design-system lint rules); `npm run lint:ratchet` lets each
 count only go down. The owner table is `frontend/components/CLAUDE.md`.
+
+**The look lives in the part (Sapir 27/12/2026).** A screen gives a part of
+`ui/` its place and width. Colour, letters, corners and shadow are the part's:
+a screen that needs another look asks for a prop, or the part changes for the
+whole site. A space comes from the scale (`mt-3`), not from a number typed on
+one screen (`mt-[13px]`). A look that is being replaced goes into
+`frontend/eslint-rules/retired-looks.mjs` with what takes its place, and cannot
+be used again. ESLint counts these (`no-look-on-shared`,
+`no-hand-drawn-button`, `no-raw-spacing`, `no-retired-look`,
+`no-line-beside-icon`, `dialog-one-look`), and each count may only go down. `SharedLookUsersGuard.test.js` fails on a look
+in `components/ui` that one screen uses, and on tabs drawn by hand. Once a month `scripts/qa/most-overridden.mjs` lists the parts the
+screens change the most: such a part is missing an option.
+
+**One window (Sapir 28/12/2026).** `ui/Dialog` draws the heading from `title`
+(one size, 12px to the next line), and a button in its action row has no
+`size`. A screen sets the window's place and width. ESLint:
+`dialog-one-look`.
 
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
@@ -2309,7 +2339,8 @@ button under it (Sapir 25/12/2026). An admin queue uses
 `components/admin/AdminLoadError.jsx`, above the rows it still has. The caller re-sends its own
 request in `onRetry`; nothing retries by itself. Guards:
 `__tests__/LoadRetryGuard.test.js` (every «לא הצלחנו לטעון» message) and
-`__tests__/LoadRetry.test.jsx`.
+`__tests__/LoadRetry.test.jsx`,
+and `__tests__/SharedLookUsersGuard.test.js` (no screen draws its own).
 
 ## After a form was sent (Sapir 24/12/2026, MEH-4467)
 

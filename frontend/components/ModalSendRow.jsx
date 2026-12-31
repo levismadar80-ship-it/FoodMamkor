@@ -14,22 +14,26 @@
  * <ModalSendRow t={t} loading={loading} onClose={onClose} />
  */
 
+import { useTranslations } from "next-intl";
+
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
-/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void, submitLabel?: string }} props t: reads `submit`, `submit_loading`, `close`; submitLabel replaces `submit` in a dialog that borrows another's words (MEH-4467) */
+/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void, submitLabel?: string }} props t: reads `submit`, `submit_loading`; submitLabel replaces `submit` in a dialog that borrows another's words (MEH-4467) */
 export default function ModalSendRow({ t, loading, onClose, submitLabel }) {
+  // A form's way out is «ביטול».
+  const tReport = useTranslations("report");
   return (
     <ActionRow>
-      <Button type="submit" disabled={loading} variant="primary" size="sm">
+      <Button type="submit" disabled={loading} variant="primary">
         {loading ? t("submit_loading") : submitLabel ?? t("submit")}
       </Button>
       <Button
         type="button"
         onClick={onClose}
-        variant="outlined" size="sm"
+        variant="outlined"
       >
-        {t("close")}
+        {tReport("cancel")}
       </Button>
     </ActionRow>
   );
