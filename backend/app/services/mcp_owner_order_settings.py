@@ -35,6 +35,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_MAX_CUTOFF_HOURS,
     PRODUCT_ORDER_MAX_LEAD_HOURS,
+    SELLER_ADDRESS_MAX,
 )
 from app.schemas.product_orders import (
     MAX_AUTO_CONFIRM_SLOT_CAP,
@@ -61,6 +62,7 @@ from app.services.mcp_owner_page_writes import (
     _stale,
 )
 from app.services.product_order_menu import takes_orders
+from app.services.seller_details import check_seller_address
 
 _ORDERS_URL = "producer/dashboard/orders"
 _WEEKDAYS = (
@@ -78,6 +80,7 @@ _WEEKDAYS = (
 SETTING_ARGS = (
     "enabled",
     "business_id_number",
+    "seller_address",
     "auto_confirm",
     "auto_confirm_slot_cap",
     "auto_confirm_repeats",
@@ -257,7 +260,12 @@ def _lock_row(db: Session, producer_id: Any) -> None:
 
 # The three settings that may be empty; an app empties one by naming it in
 # `clear` (every input schema carries one plain type, MEH-2109 contract test).
-_CLEARABLE = ("business_id_number", "auto_confirm_slot_cap", "min_order_ils")
+_CLEARABLE = (
+    "business_id_number",
+    "seller_address",
+    "auto_confirm_slot_cap",
+    "min_order_ils",
+)
 
 
 def _settings_action(changed: list[str], enabled: Any) -> str:
@@ -332,10 +340,11 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         db.rollback()
         raise _stale()
     body, _ = check(stored)
+    producer, user = ctx.session.producer, ctx.session.user
     saved: dict[str, Any] = _apply(
         ctx,
         arguments.get("confirm_token"),
-        lambda tasks: _save_with(tasks, db, producer_id, body),
+        lambda tasks: _save_with(tasks, db, producer, user, body),
     )
     windows = _windows(db, producer_id)
     reasons = _order_blockers(ctx, saved, windows)
@@ -351,10 +360,14 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
 
 
 def _save_with(
-    tasks: BackgroundTasks, db: Session, producer_id: Any, body: ProducerOrderSettingsIn
+    tasks: BackgroundTasks,
+    db: Session,
+    producer: Any,
+    user: Any,
+    body: ProducerOrderSettingsIn,
 ) -> dict[str, Any]:
-    del tasks  # this save queues nothing after its response
-    return _save_settings(db, producer_id, body)
+    check_seller_address(db, tasks, producer, user, body)
+    return _save_settings(db, producer.id, body)
 
 
 _SETTING_PROPS: dict[str, Any] = {
@@ -368,6 +381,16 @@ _SETTING_PROPS: dict[str, Any] = {
         "description": (
             "Her business number (מספר עוסק / ח״פ) or ID number, 9 digits. "
             "Shown to customers on the order form, as the law asks."
+        ),
+    },
+    "seller_address": {
+        "type": "string",
+        "maxLength": SELLER_ADDRESS_MAX,
+        "description": (
+            "The address customers see under «פרטי המוכר» before they buy, and "
+            "in the confirmation email. Anyone who opens it can read it, so send "
+            "only an address she gave for this; never copy her saved business "
+            "address. Without it, only the city is shown."
         ),
     },
     "auto_confirm": {

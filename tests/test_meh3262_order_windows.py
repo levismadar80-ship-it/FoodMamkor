@@ -779,9 +779,12 @@ def test_closed_orders_do_not_block_a_delete_and_go_with_the_business(client, db
 def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
     _, producer = _owner(db)
     _enable(db, producer)
+    db.get(ProducerOrderSettings, producer.id).seller_address = "הרצל 5"
+    db.commit()
     menu = client.get(f"/producers/{producer.id}/order-menu")
     assert menu.status_code == 200, menu.text
     assert "512345678" not in menu.text
+    assert menu.json()["seller_address"] is None
     # A page opened before the change still parses the menu.
     assert menu.json()["business_id_number"] == SELLER_NUMBER_AFTER_RELOAD
     seller = client.get(f"/producers/{producer.id}/seller")
@@ -790,4 +793,5 @@ def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
         "name": producer.name,
         "number": "512345678",
         "city": producer.city,
+        "address": "הרצל 5",
     }

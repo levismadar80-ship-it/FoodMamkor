@@ -93,6 +93,7 @@ LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
 RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 POST_TEXT_FIELDS = ("body",)  # MEH-4569: an update on the business page
 PUNCH_CARD_TEXT_FIELDS = ("reward",)  # «כרטיסייה ללקוחות»: read on order pages
+SELLER_TEXT_FIELDS = ("seller_address",)  # «פרטי המוכר» and the email after a sale
 FAQ_TEXT_FIELDS = ("question", "answer")  # MEH-3506: always checked as a pair
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
@@ -102,6 +103,7 @@ ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "post": (POST_TEXT_FIELDS, "post_content", "posts"),
     "faq": (FAQ_TEXT_FIELDS, "faq_content", "faqs"),
     "punch_card": (PUNCH_CARD_TEXT_FIELDS, "punch_card_content", "punch_card"),
+    "seller": (SELLER_TEXT_FIELDS, "seller_address_content", "seller_address"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
@@ -133,6 +135,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "posts": "עדכונים",
     "faqs": "שאלות ותשובות",
     "punch_card": "כרטיסייה ללקוחות",
+    "seller_address": "כתובת לפרטי המוכר",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -166,6 +169,7 @@ _FIELD_NAMES = {
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
     "reward": "הטבה ללקוחות חוזרים",
+    "seller_address": "כתובת לפרטי המוכר",
 }
 _SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.

@@ -31,6 +31,7 @@ import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
+import SellerAddressField from "@/components/dashboard/orders/SellerAddressField";
 
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -87,6 +88,7 @@ function toForm(settings) {
     cap: String(settings.auto_confirm_slot_cap ?? ""),
     minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsPlain(settings.min_order_agorot),
     businessId: settings.business_id_number ?? "",
+    sellerAddress: settings.seller_address ?? "",
   };
 }
 
@@ -114,6 +116,7 @@ export function toBody(form) {
       time_mode: form.time_mode ?? "slots",
       horizon_days: form.horizon_days ?? DEFAULT_HORIZON_DAYS,
       business_id_number: businessId,
+      seller_address: form.sellerAddress?.trim() || null,
       // MEH-4389: custom requests (the «משהו שלא ברשימה?» row) and their days ahead.
       custom_requests: Boolean(form.custom_requests),
       custom_lead_days: form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS,
@@ -214,6 +217,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
+      <SellerAddressField value={form.sellerAddress} onChange={(value) => set("sellerAddress", value)} />
       <OrderApprovalChoice form={form} set={set} onPick={(picked) => setForm((old) => applyApproval(old, picked))} />
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>

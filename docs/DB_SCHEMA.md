@@ -1755,6 +1755,7 @@
 | `time_mode` | `VARCHAR(10)` | NOT NULL | server: `'slots'`<br>app: `'slots'` |  | business |
 | `horizon_days` | `SMALLINT` | NOT NULL | server: `14`<br>app: `14` |  | business |
 | `business_id_number` | `VARCHAR(9)` | yes |  |  | business |
+| `seller_address` | `VARCHAR(160)` | yes |  |  | business |
 | `custom_requests` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `custom_lead_days` | `SMALLINT` | NOT NULL | server: `3`<br>app: `3` |  | business |
 | `shipping_enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |

@@ -29,6 +29,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_SLOT_MINUTES,
     CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     CUSTOM_REQUEST_MAX_LEAD_DAYS,
+    SELLER_ADDRESS_MAX,
 )
 from app.schemas.seen import SeenMixin  # MEH-3625
 
@@ -117,6 +118,9 @@ class ProducerOrderSettingsIn(SeenMixin):
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
     business_id_number: str | None = Field(..., max_length=20)
+    # MEH-4467: the address for «פרטי המוכר». Optional like time_mode: a form
+    # from before it leaves the saved value. Blank = none, buyers see the city.
+    seller_address: str | None = Field(None, max_length=SELLER_ADDRESS_MAX)
     # MEH-4293 stage 0: «משלוח לכל הארץ». Optional like time_mode: a form
     # from before them leaves the saved values (the route uses exclude_unset).
     shipping_enabled: bool = False
@@ -136,6 +140,11 @@ class ProducerOrderSettingsIn(SeenMixin):
         """Spaces and dashes are dropped, and an 8-digit number gets its
         leading zero back, so «51-234567-8» and «12345678» are accepted."""
         return normalize_business_id(value)
+
+    @field_validator("seller_address")
+    @classmethod
+    def _one_line(cls, value: str | None) -> str | None:
+        return " ".join((value or "").split()) or None
 
     @field_validator("slot_minutes")
     @classmethod
@@ -186,6 +195,7 @@ class ProducerOrderSettingsOut(BaseModel):
     custom_lead_days: int = CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
     alcohol_licensed: bool
     business_id_number: str | None
+    seller_address: str | None = None
     # MEH-3216 follow-up: buyers waiting for one of her full times to free
     # up («לעדכן אותי במייל אם יתפנה»), so she can tell whether to raise
     # her cap. Read-only; not in the form she saves.

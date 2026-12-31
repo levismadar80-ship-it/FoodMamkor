@@ -330,6 +330,7 @@ def _orders(w: "World") -> dict[str, Any]:
         "custom_lead_days": 6,
         "auto_confirm_repeats": True,
         "business_id_number": "512345678",
+        "seller_address": "הרצל 5",
         "shipping_enabled": True,
         "shipping_fee_agorot": 3000,
         "shipping_free_above_agorot": 40000,

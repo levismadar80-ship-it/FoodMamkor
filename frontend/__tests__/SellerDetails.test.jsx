@@ -43,6 +43,18 @@ describe("SellerDetails", () => {
     expect(screen.getByTestId("order-sheet-seller-details")).not.toBeVisible();
   });
 
+  // MEH-4467: the address the owner typed for these details, with the city once.
+  it.each([
+    ["הרצל 5", "רחובות", "הרצל 5, רחובות"],
+    ["הרצל 5, רחובות", "רחובות", "הרצל 5, רחובות"],
+    ["הרצל 5", null, "הרצל 5"],
+    [null, "רחובות", "רחובות"],
+  ])("address %s in %s reads «%s»", (address, city, line) => {
+    wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city={city} address={address} />);
+    fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
+    expect(screen.getByText(line)).toBeVisible();
+  });
+
   it("open: the full seller line and the law line; closing hides them again", () => {
     wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city="רחובות" />);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));

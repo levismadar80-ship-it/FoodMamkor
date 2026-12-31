@@ -710,11 +710,12 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
         </p>
       )}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
-          The city only: the street address stays private (MEH-829). MEH-4008: behind
+          The street address on the shop stays private (MEH-829): the city, and an address
+          only if the owner typed one for these details (MEH-4467). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
           number, so a buyer's page asks for it only on that tap. The owner's own screens
           have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller}>
+      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} address={menu.seller_address} load={loadSeller}>
         {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
       </SellerDetails>
     </div>

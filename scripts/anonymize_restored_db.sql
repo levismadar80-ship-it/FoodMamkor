@@ -72,7 +72,8 @@ UPDATE producers SET
     referral_source_other = NULL;
 
 UPDATE producer_order_settings SET
-    business_id_number = NULL;
+    business_id_number = NULL,
+    seller_address = NULL;
 
 UPDATE producer_locations SET
     address = NULL,

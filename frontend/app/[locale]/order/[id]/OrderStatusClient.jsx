@@ -585,7 +585,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         />
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
         {order.seller_id_number && (
-          <SellerDetails name={order.producer_name} number={order.seller_id_number} intro={null} className="text-sm text-fg-muted" testId="order-seller">
+          <SellerDetails name={order.producer_name} number={order.seller_id_number} address={order.seller_address} intro={null} className="text-sm text-fg-muted" testId="order-seller">
             <p>{tSeller("not_a_party")}</p>
           </SellerDetails>
         )}

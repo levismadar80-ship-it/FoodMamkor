@@ -307,7 +307,8 @@ class _BuyerFacts:
     7 SELECTs a row, up to 50 rows."""
 
     producers: dict[Any, Producer]
-    settings: dict[Any, tuple[int, str | None]]  # cancel cutoff, seller number
+    # cancel cutoff, seller number, seller address
+    settings: dict[Any, tuple[int, str | None, str | None]]
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
@@ -440,7 +441,9 @@ class _BuyerFacts:
 
     def view(self, order: ProductOrder) -> dict[str, Any]:
         producer = self.producers.get(order.producer_id)
-        hours, seller_number = self.settings.get(order.producer_id, (0, None))
+        hours, seller_number, seller_address = self.settings.get(
+            order.producer_id, (0, None, None)
+        )
         cutoff = cutoff_for(order, hours)
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
@@ -483,6 +486,7 @@ class _BuyerFacts:
             "removed_items": order.removed_items or [],
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
+            "seller_address": seller_address,
             "refund_note": cancelled_after_paying(
                 order,
                 producer.payment_info if producer else None,
@@ -524,7 +528,9 @@ def _producers(db: Session, ids: set[Any]) -> dict[Any, Producer]:
     return {p.id: p for p in db.query(Producer).filter(Producer.id.in_(ids))}
 
 
-def _settings(db: Session, ids: set[Any]) -> dict[Any, tuple[int, str | None]]:
+def _settings(
+    db: Session, ids: set[Any]
+) -> dict[Any, tuple[int, str | None, str | None]]:
     """REUSES: product_order_actions.cutoff_hours (0 without a row) and
     product_order_menu.seller_id_number (None when blank)."""
     if not ids:
@@ -533,8 +539,12 @@ def _settings(db: Session, ids: set[Any]) -> dict[Any, tuple[int, str | None]]:
         ProducerOrderSettings.producer_id,
         ProducerOrderSettings.cancel_cutoff_hours,
         ProducerOrderSettings.business_id_number,
+        ProducerOrderSettings.seller_address,
     ).filter(ProducerOrderSettings.producer_id.in_(ids))
-    return {pid: (int(cutoff), str(num) if num else None) for pid, cutoff, num in rows}
+    return {
+        pid: (int(cutoff), str(num) if num else None, str(where) if where else None)
+        for pid, cutoff, num, where in rows
+    }
 
 
 def _primaries(db: Session, ids: set[Any]) -> dict[Any, ProducerLocation]:

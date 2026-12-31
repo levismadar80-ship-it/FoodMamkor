@@ -101,7 +101,15 @@ def test_a_confirmation_email_for_an_order_closed_since_is_dropped(db, monkeypat
 def test_the_buyers_order_page_carries_the_number(db):
     shop = Shop(db)
     order = due_order(db, shop, "confirmed")
-    assert buyer_view(db, order)["seller_id_number"] == "512345678"
+    view = buyer_view(db, order)
+    assert view["seller_id_number"] == "512345678"
+    # MEH-4467: only an address the owner typed for these details, never the shop's.
+    shop.producer.address = "סמטת הבית הפרטי 3"
+    db.commit()
+    assert buyer_view(db, order)["seller_address"] is None
+    db.get(ProducerOrderSettings, shop.producer.id).seller_address = "הרצל 5"
+    db.commit()
+    assert buyer_view(db, order)["seller_address"] == "הרצל 5"
 
 
 def test_a_business_with_no_number_shows_none_on_the_order_page(db):

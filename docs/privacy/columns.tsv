@@ -629,6 +629,7 @@ producer_order_settings.punch_card_past_rewards	business	a business's order sett
 producer_order_settings.punch_card_reward	business	a business's order settings
 producer_order_settings.punch_card_started_at	business	a business's order settings
 producer_order_settings.punch_card_stopped_at	business	a business's order settings
+producer_order_settings.seller_address	business	the address the owner typed for «פרטי המוכר»; can be a home
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours

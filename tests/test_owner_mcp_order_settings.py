@@ -14,6 +14,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
+from app.services import approved_edit_moderation
 from app.services.product_order_guards import default_order_settings
 from app.services.mcp_owner_order_settings import _COLUMNS
 from _test_meh3263_order_route__common import Shop
@@ -269,3 +270,26 @@ def test_switching_on_brings_the_hours_days_to_the_page(client, db, flag_on):  #
     _ok(_confirm(client, token, {"enabled": True}))
     db.expire_all()
     assert shop.producer.delivery_zones[0]["delivery_days"] == ["חמישי"]
+
+
+def test_the_sellers_address_is_checked_saved_and_cleared(
+    client,
+    db,
+    flag_on,  # noqa: F811
+    monkeypatch,
+):
+    """MEH-4467: the same text check as the dashboard's save."""
+    seen = []
+
+    def check(texts, surface):
+        if texts:
+            seen.append((texts, surface))
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "check_or_reject", check)
+    shop, token = _token(client, db)
+    _ok(_confirm(client, token, {"seller_address": "הרצל 5"}))
+    assert _row(db, shop).seller_address == "הרצל 5"
+    assert seen == [({"seller_address": "הרצל 5"}, "seller_address_content")]
+    _ok(_confirm(client, token, {"clear": ["seller_address"]}))
+    assert _row(db, shop).seller_address is None

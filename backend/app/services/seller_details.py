@@ -2,7 +2,8 @@
 """
 Module:   seller_details
 Purpose:  Who sells, for a deal made on the site: the business's name, its
-          dealer (or ID) number and its city, before the deal and in the
+          dealer (or ID) number, its city and the address the owner typed for
+          this, before the deal and in the
           email after it (Consumer Protection Law s.14ג). Orders had it
           (MEH-4008); this gives it to a group buy, a rescue bag and a paid
           sign-up too.
@@ -12,6 +13,8 @@ Does NOT: decide who may see an offer — each route passes the row it already
           found public. Never puts the number in a list or in an offer's own
           payload: for an exempt dealer it is the owner's ID number, so it
           leaves the server only on its own request, for a live paid offer.
+          Never reads producers.address or a location's: the owner was told
+          that one is not published. Only `seller_address` is.
 Related:  routers/{group_buys,rescue,registrations,product_order_offer}.py
           `…/seller` ·
           services/product_order_outbox.py (the order emails) ·
@@ -24,15 +27,20 @@ from __future__ import annotations
 from types import ModuleType
 from typing import Any, TypedDict
 
+from fastapi import BackgroundTasks
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models import Event, Experience, ProducerLocation, RescueOffer
-from app.models.models import GroupBuy
+from app.models.models import GroupBuy, Producer, User
+from app.schemas.product_orders import ProducerOrderSettingsIn
 from app.services import group_buy_capacity as capacity
 from app.services.capabilities import SITE_FORM, is_paid_site_signup
+from app.services import approved_edit_moderation as moderation
 from app.services import product_order_copy
-from app.services.product_order_menu import seller_id_number
+from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
+from app.services.product_order_guards import order_settings
+from app.services.product_order_menu import seller_address, seller_id_number
 from app.services.whatsapp_templates import flatten_wa_param
 from app.utils.clock import israel_today, utc_now
 
@@ -41,6 +49,7 @@ class SellerDetails(TypedDict):
     name: str
     number: str | None
     city: str | None
+    address: str | None
 
 
 def seller_details(db: Session, producer: Any) -> SellerDetails:
@@ -48,18 +57,46 @@ def seller_details(db: Session, producer: Any) -> SellerDetails:
         "name": str(producer.name or ""),
         "number": seller_id_number(db, producer.id),
         "city": str(producer.city) if producer.city else None,
+        "address": seller_address(db, producer.id),
     }
+
+
+def check_seller_address(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    body: ProducerOrderSettingsIn,
+) -> None:
+    """The AI check of a changed address, before the settings are written: for
+    the dashboard and the owner's AI app. As with the gift of the customers'
+    card, a business that waits for approval is checked too."""
+    fields, surface, label = moderation.ITEM_CHECKS["seller"]
+    texts = moderation.changed_texts(
+        order_settings(db, producer.id), body.model_dump(include=set(fields)), fields
+    )
+    if moderation.check_or_reject(texts, surface) == "FLAGGED":
+        moderation.fire_content_edit(
+            background_tasks, producer, [label], True, _test_cause(producer, user)
+        )
 
 
 def seller_line(
     db: Session, producer: Any, words: ModuleType = product_order_copy
 ) -> str:
-    """The same three details as one line, for the email after the deal.
+    """The same details as one line, for the email after the deal.
     `words`: product_order_copy_en for a buyer who ordered in English."""
     seller = seller_details(db, producer)
     # One line, as every order message flattens the name (MEH-4443).
     name = flatten_wa_param(seller["name"])
-    city = f" · {words.town(seller['city'])}" if seller["city"] else ""
+    town = words.town(seller["city"]) if seller["city"] else ""
+    address = flatten_wa_param(seller["address"] or "")
+    # «הרצל 5, חיפה» already says the city.
+    says_city = not town or (seller["city"] or "") in address or town in address
+    where = (
+        address if address and says_city else ", ".join(filter(None, (address, town)))
+    )
+    city = f" · {where}" if where else ""
     if seller["number"]:
         line = words.SELLER_LINE.format(name=name, number=seller["number"], city=city)
     else:

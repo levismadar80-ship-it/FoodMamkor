@@ -70,6 +70,7 @@ PRODUCT_CHECK = f"{_APPROVED_EDIT}.check_product"
 ITEM_CHECK = f"{_APPROVED_EDIT}.check_item"
 LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
 PUNCH_CHECK = "app.services.product_order_punch.save_card"
+SELLER_CHECK = "app.services.seller_details.check_seller_address"
 RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
 EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
 REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
@@ -318,6 +319,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "not_content",
             "options.size_prices",
             "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/order-settings": (
+        d(
+            "ai_text",
+            "seller_address",
+            "the address shown in «פרטי המוכר» and in the email after a sale",
+            SELLER_CHECK,
         ),
     ),
     "PUT /producers/me/punch-card": (
