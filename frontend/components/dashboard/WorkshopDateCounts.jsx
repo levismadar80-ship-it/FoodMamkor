@@ -116,7 +116,7 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
       onSaved(data);
       return result(data);
     });
-    queue.current = run.catch(() => {});
+    queue.current = run.catch(() => { /* keeps the queue going; the caller gets the failure through run */ });
     return run;
   };
   /** @type {typeof send} */

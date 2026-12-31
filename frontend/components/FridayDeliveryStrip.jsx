@@ -141,7 +141,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
       .then((res) => {
         if (live) setFetched({ city: city || "", list: (res.data || []).slice(0, STRIP_MAX) });
       })
-      .catch(() => {})
+      .catch(() => { /* the strip stays empty and settles; lib/api.js reported a 5xx */ })
       .finally(() => live && setSettled(true));
     return () => {
       live = false;

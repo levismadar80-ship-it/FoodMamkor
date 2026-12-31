@@ -108,7 +108,7 @@ function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
       // she signed out while it was on its way: then the new session ends too.
       // eslint-disable-next-line no-restricted-syntax -- after a tap, and nothing on screen depends on it
       if (localStorage.getItem("token")) localStorage.setItem("token", data.access_token);
-      else api.post("/auth/logout").catch(() => {});
+      else api.post("/auth/logout").catch(() => { /* she had signed out already: a failed logout leaves only a server row that expires */ });
       onRemoved(row);
     } catch (err) {
       // Removed already, from another device: the list says what is left.

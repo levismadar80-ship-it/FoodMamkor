@@ -79,6 +79,7 @@ async function fetchRecipes() {
     const rows = await res.json();
     return Array.isArray(rows) ? rows : [];
   } catch {
+    // serverFetch reported a failed read; the recipes block is left out
     return [];
   }
 }

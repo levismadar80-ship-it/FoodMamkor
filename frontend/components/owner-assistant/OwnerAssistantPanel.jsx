@@ -120,7 +120,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       // The review compares with the raw row (locations, contact fields); a
       // shape the schema rejects is not shown at all.
       if (live && OwnerProfile.safeParse(res.data).success) setProfile(res.data);
-    }).catch(() => {});
+    }).catch(() => { /* no profile: the cards compare with nothing; lib/api.js reported a 5xx */ });
     return () => { live = false; };
   }, [needsProfile, profile]);
 

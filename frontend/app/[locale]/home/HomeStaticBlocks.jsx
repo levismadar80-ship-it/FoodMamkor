@@ -92,7 +92,7 @@ export const FAVORITES_STRIP_MAX = 10;
 const FAVORITES_PLACEHOLDER_CARDS = 3;
 // Key + value must match STRIP_HINT_KEY in lib/favorites-cache.js (tested).
 const FAVORITES_PREPAINT_SCRIPT =
-  '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("fav_strip_hint")==="1")s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
+  '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("fav_strip_hint")==="1")s.hidden=false}catch(e){/*storage refused: the strip shows after load*/}})(document.currentScript.previousElementSibling)';
 
 
 export function HomeFavoritesStrip({ items, reserve = false }) {

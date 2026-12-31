@@ -68,6 +68,7 @@ export async function fetchStripOrNull(query, { signal } = {}) {
     if (!res.ok) return null;
     return pickRecent(await res.json());
   } catch {
+    // serverFetch reported a failed read; null leaves the strip out
     return null;
   }
 }

@@ -83,7 +83,7 @@ export function useIdentityMatch(phone, signedIn, hostRef) {
           const parsed = IdentityCheckResponseSchema.safeParse(res?.data);
           if (!cancelled && parsed.success) setAnswer({ key, match: parsed.data.match ?? null });
         })
-        .catch(() => {});
+        .catch(() => { /* a hint while typing, never a block: a failed check shows nothing */ });
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;

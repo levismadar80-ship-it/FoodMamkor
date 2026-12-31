@@ -79,8 +79,8 @@ async function signInFromLink(accessToken) {
   } catch {
     try {
       localStorage.removeItem("token");
-    } catch {}
-    await api.post("/auth/logout").catch(() => {});
+    } catch { /* cannot remove: the logout call below ends the session on the server anyway */ }
+    await api.post("/auth/logout").catch(() => { /* this browser already dropped the token; a failed logout leaves only a server row that expires */ });
     return null;
   }
 }

@@ -47,7 +47,7 @@ export default function HomeReviewNudge() {
         const href = producerPath(producer, "reviews");
         if (producer.name && href) setTarget({ id, name: producer.name, href });
       })
-      .catch(() => {});
+      .catch(() => { /* no review nudge; lib/api.js reported a 5xx */ });
     return () => {
       alive = false;
     };

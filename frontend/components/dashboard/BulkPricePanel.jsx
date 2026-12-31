@@ -174,7 +174,7 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
   const afterFailure = async (shown, err) => {
     const status = err?.response?.status;
     if (isUnclear(status)) {
-      const read = await api.get("/producers/me/products").catch(() => null);
+      const read = await api.get("/producers/me/products").catch(() => /* null: the next line says the save is unclear */ null);
       if (!read) return setErrors({ all: t("save_unclear") });
       const shop = byId(read.data);
       update(shop);

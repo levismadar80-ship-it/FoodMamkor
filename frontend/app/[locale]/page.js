@@ -118,6 +118,7 @@ async function fetchFirstPaint() {
       const json = await res.json();
       return Array.isArray(json) ? json : null;
     } catch {
+      // serverFetch reported a failed read; null means the browser reads this list after load
       return null;
     }
   };
@@ -140,6 +141,7 @@ async function fetchFirstPaint() {
       const json = await res.json();
       return json && typeof json === "object" && !Array.isArray(json) ? json : null;
     } catch {
+      // serverFetch reported a failed read; null means the browser reads the stats after load
       return null;
     }
   };

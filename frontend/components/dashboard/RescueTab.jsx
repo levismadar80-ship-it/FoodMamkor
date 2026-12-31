@@ -239,7 +239,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         const parsed = PilotLocationsOut.safeParse(r.data);
         if (parsed.success) setPilotIds(parsed.data.location_ids.map(String));
       })
-      .catch(() => {})
+      .catch(() => { /* unknown pilot: the tab shows without pilot places; lib/api.js reported a 5xx */ })
       .finally(() => setPilotChecked(true)));
     reads.push(api
       .get("/producers/me")
@@ -318,7 +318,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   }
   // The weekly bags show the same contents, so what was typed on this screen is
   // kept when a link leaves it. Best effort: there is no screen left to say it failed on.
-  const keepContents = () => { if (contentsChanged) putContents().catch(() => {}); };
+  const keepContents = () => { if (contentsChanged) putContents().catch(() => { /* best effort when a link leaves the screen: there is no screen left to say it failed on */ }); };
   async function saveItems() {
     clearNotice();
     try {
