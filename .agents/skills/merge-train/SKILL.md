@@ -1,6 +1,6 @@
 ---
 name: merge-train
-description: "Land PRs on staging: queue the clean ones, join only conflicting ones, watch staging, release. Use for 'תמזג', 'רכבת', or a red staging. For CONFLICT markers: resolve-conflicts."
+description: "Land PRs on staging: queue the clean ones, join only conflicting ones, watch staging, release. Use for «תמזג», «רכבת», or a red staging. For CONFLICT markers: resolve-conflicts."
 ---
 
 # Merge train
@@ -65,7 +65,7 @@ labelled PRs.
 
 1. What fixes a red staging, then security and anything with a date.
 2. A PR that others stand on, before them.
-3. Migrations one at a time, in one written chain: "A → B → C". The next gets its
+3. Migrations one at a time, in one written chain: «A → B → C». The next gets its
    label only after the last one is on staging, with `down_revision` set to it. Two on
    one parent are each green alone, and failed a batch of ten on 30/12.
 4. Of two that conflict: first the one others wait for, then the one with fewer
@@ -107,7 +107,7 @@ More than that: two branches, one after the other.
 - All guards: `bash scripts/checks/run-all.sh`, in the background. Then the full pytest
   and vitest, never two pytest runs on one database.
 - Look for conflict markers, and that every frontend file still parses.
-- Joins break lists of "every field / route / event has a row", tests that read a
+- Joins break lists of «every field / route / event has a row», tests that read a
   source file whose part moved, e2e literals of changed Hebrew, and size budgets.
 - Page weight adds up from many small PRs. Build staging and the branch, compare,
   and make what opens on a tap load on the tap. Never raise a baseline to pass.
@@ -134,7 +134,7 @@ More than that: two branches, one after the other.
   What can't make this release gets one line why. On 29/12 two finished PRs lay outside
   the queue for half a morning, until Sapir asked what else could move.
 - A clean local merge is not proof: git here settles `docs/CHANGELOG.md` by itself and
-  GitHub does not. Its "merge conflict" is fixed by merging staging here and pushing.
+  GitHub does not. Its «merge conflict» is fixed by merging staging here and pushing.
 - Read a failure only when its run has finished. Half a run points at the wrong thing.
 - The same check fails twice with the same error after a fix: stop, and look for
   the cause another way. A third guess is not a plan.
@@ -148,8 +148,8 @@ More than that: two branches, one after the other.
 4. Check that the members were closed, and tell the threads that wait for this landing.
 
 On 29/12/2026 staging was red for hours while a merge session prepared the next
-train; Sapir was the one who asked. The issues "CI alert: Staging E2E failed"
-and "CI alert: Staging Deploy failed" open by themselves, but they only tell: this
+train; Sapir was the one who asked. The issues «CI alert: Staging E2E failed»
+and «CI alert: Staging Deploy failed» open by themselves, but they only tell: this
 session fixes.
 
 ## 6. Staging is red

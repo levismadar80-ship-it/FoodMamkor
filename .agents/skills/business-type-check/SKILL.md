@@ -1,14 +1,14 @@
 ---
 name: business-type-check
-description: "Walk a Mehamakor feature, plan or card through the ten business types (farm, bakery, cakes to order, home cook, shop, workshop host, market…) with real values. Use for any feature an owner uses or a customer sees on a business page, before code, in review, and for the PR's 'Business types:' line."
+description: "Walk a Mehamakor feature, plan or card through the ten business types (farm, bakery, cakes to order, home cook, shop, workshop host, market…) with real values. Use for any feature an owner uses or a customer sees on a business page, before code, in review, and for the PR's «Business types:» line."
 ---
 
 # business-type-check — every feature, every kind of business
 
 A feature built with one business in mind (usually a shop with a price list and
-opening hours) breaks quietly for the others: a cake "from 250 ₪" shows as a
+opening hours) breaks quietly for the others: a cake «from 250 ₪» shows as a
 fixed price, a home cook's address leaks through a map pin, a workshop host
-cannot publish because she sells no product. Sapir found this in "התפנה היום"
+cannot publish because she sells no product. Sapir found this in «התפנה היום»
 on 08/12/2026 and asked for it to be a standing check.
 
 The method is a **persona walkthrough** (a cognitive walkthrough run once per
@@ -34,9 +34,9 @@ finds them.
    - Can she use it at all? (no product, no hours, no place, no fixed price)
    - Is a required field meaningless for her, so she must make something up?
    - Can she say what she sells: unit (tray, jar, per participant), price
-     ("from", "on request"), time (order by Wednesday, 3 days ahead, season)?
-   - Does the copy name another type ("products", "opening hours", "delivery",
-     "kitchen", "grew it myself")?
+     («from», «on request»), time (order by Wednesday, 3 days ahead, season)?
+   - Does the copy name another type («products», «opening hours», «delivery»,
+     «kitchen», «grew it myself»)?
    - Does the customer see something false (free, open now, delivers, exact
      address of a private home)?
    For a text that addresses owners, first read only its title, first paragraph
@@ -48,7 +48,7 @@ finds them.
    settings sound alike, overlap or cancel each other; what disappears or stops
    working when another one is on; is a number one setting needs asked somewhere
    else? Two switches about one question become one question with its answers
-   (25/12/2026: "לאשר הזמנות אוטומטית" beside "לאשר אוטומטית הזמנות קבועות"
+   (25/12/2026: «לאשר הזמנות אוטומטית» beside «לאשר אוטומטית הזמנות קבועות»
    passed this check, and Sapir found it confusing on first sight).
 3. **Check the cross-cutting traits** in the roster: no licence, private
    address, Shabbat-observant, no products, no hours, unknown price, missing
@@ -58,7 +58,7 @@ finds them.
    | Type | Gap | Where (file:line or field) | Smallest fix |
 
    A type that is served gets no row. If every type is served, say why in one
-   line. Mark anything you did not verify "חשד, לא מאומת".
+   line. Mark anything you did not verify «חשד, לא מאומת».
 5. **Decide each gap:** fix it in this feature; or say explicitly that the type
    is out of scope for it (e.g. rescue bags are not for organizers) and make the
    UI not offer it to that type; or open a card. Never leave a type that can
@@ -66,11 +66,11 @@ finds them.
 
 ## Where the result goes
 
-- **Card (before code):** a "סוגי בתי עסק" section in the description
+- **Card (before code):** a «סוגי בתי עסק» section in the description
   (template 06), with the table.
 - **PR body:** one line the guard reads,
   `Business types: <types checked, gaps found and what was done>`, e.g.
-  `Business types: T1–T10 walked; T4/T5 "מחיר בפנייה" hidden from the menu with a hint, T8 out of scope (no products)`
+  `Business types: T1–T10 walked; T4/T5 «מחיר בפנייה» hidden from the menu with a hint, T8 out of scope (no products)`
   or `Business types: n/a — <reason>` (an admin-only screen, a refactor with no
   behaviour change, a test).
   `scripts/checks/business-types-guard.sh` fails a PR that touches

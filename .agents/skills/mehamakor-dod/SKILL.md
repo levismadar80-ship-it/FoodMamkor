@@ -1,6 +1,6 @@
 ---
 name: mehamakor-dod
-description: "Run Mehamakor's Definition of Done as one gate: build, vitest, pytest, RTL scan, lucide import ban, forbidden 'יצרן' strings, en.json parity. Use before saying a code task or /goal loop is done and before opening a PR to staging. Exit 0 means done; otherwise it names each failed gate."
+description: "Run Mehamakor's Definition of Done as one gate: build, vitest, pytest, RTL scan, lucide import ban, forbidden «יצרן» strings, en.json parity. Use before saying a code task or /goal loop is done and before opening a PR to staging. Exit 0 means done; otherwise it names each failed gate."
 ---
 
 # mehamakor-dod — Definition-of-Done self-check

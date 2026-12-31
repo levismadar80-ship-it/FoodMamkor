@@ -1,6 +1,6 @@
 ---
 name: mehamakor-past-bugs
-description: "The bugs Mehamakor really had: about 1,500 past fixes in 15 patterns, with how to look for each. Use as a second pass on a bug fix or on a change to orders, sign-ups, permissions, statuses or money, before a fix is called done, and when asked 'איזה באגים כבר היו לנו'. לא בשביל: ניסוח ועיצוב."
+description: "The bugs Mehamakor really had: about 1,500 past fixes in 15 patterns, with how to look for each. Use as a second pass on a bug fix or on a change to orders, sign-ups, permissions, statuses or money, before a fix is called done, and when asked «איזה באגים כבר היו לנו». לא בשביל: ניסוח ועיצוב."
 ---
 
 # Bugs this site already had
@@ -25,9 +25,9 @@ lists before judging, from a search and not from memory:**
 3. **What hangs on it.** The orders, sign-ups, photos, links and messages that depend on
    the thing that changed. One line each: what becomes of it, and who is told.
 
-A line that says "different", "wrong" or "nobody" is a candidate. Then take the patterns
-from the table and do their "Check". Report file:line, the exact input or order of events
-that breaks it, and what the person sees. No such input means no finding. "Held by" is
+A line that says «different», «wrong» or «nobody» is a candidate. Then take the patterns
+from the table and do their «Check». Report file:line, the exact input or order of events
+that breaks it, and what the person sees. No such input means no finding. «Held by» is
 already checked by a machine: ask only what that check cannot see.
 
 | The diff touches | Read |
@@ -48,10 +48,10 @@ already checked by a machine: ask only what that check cannot see.
 The rule was fixed or added in one place and an older copy went on answering
 differently: filter and card, preview and send, server and browser, admin and owner,
 site and MCP tool.
-- #7424: "איסוף עצמי" looked only at pickup points, so a business that hands orders
+- #7424: «איסוף עצמי» looked only at pickup points, so a business that hands orders
   over at its main address vanished from the filter. #6738: the order preview ran
   fewer checks than the send, so a customer said yes to an order that was refused.
-- **Check:** say the rule in one sentence ("who can be ordered from today"). Search for
+- **Check:** say the rule in one sentence («who can be ordered from today»). Search for
   every place that answers it: list, detail page, filter, count, sitemap, email, MCP
   tool, admin. Do they call one function? For each place, find an input on which the
   two disagree. `python3 scripts/code_index.py <words>` finds the existing owner.
@@ -62,7 +62,7 @@ site and MCP tool.
   (the first one reads `frontend/` alone).
 
 ### 2. A failed read treated as an answer (62, 30)
-A network error, a 500 or a timeout became "does not exist", "signed out", "empty"
+A network error, a 500 or a timeout became «does not exist», «signed out», «empty»
 or a default value. Worst form: the form then saves that default over real data.
 - #7597: nine pages said a business does not exist when the connection was weak.
   #7297: a failed load followed by a save wiped stored choices.
@@ -132,7 +132,7 @@ line that tells people.
   #7696: sentences on prices and checks that were no longer true.
 - **Check:** search `messages/he.json`, `en.json`, the emails, the FAQ, the terms and
   `llms.txt` for the behaviour the diff changes. For each sentence, name the line of
-  code that makes it true. Look for numbers, "תמיד", "מיד", "כל", "חינם".
+  code that makes it true. Look for numbers, «תמיד», «מיד», «כל», «חינם».
 - Held by: `SiteClaimsEnforced.test.js`, `PricingCopyGuard.test.js`, for listed claims.
 
 ### 9. The wrong person hears, or nobody does (36, 19)
@@ -190,7 +190,7 @@ The test was written together with the code and repeats its assumption, so it go
 only when someone fixes the bug. Two tests expected no email when a group buy reached
 its goal, while the joining email promised one (27/12/2026).
 - **Check:** for each test in the diff, and each one the fix turned red, that expects
-  "nobody is told", "nothing changes", "only once" or "refused": say in one sentence what
+  «nobody is told», «nothing changes», «only once» or «refused»: say in one sentence what
   the person was promised on the screen or in the email for this exact state. The promise
   and the test disagree: the test is the bug. No reason in its comment is also a finding.
 - **The other way round finds more:** take the sentence that promises, name the code that
@@ -229,7 +229,7 @@ The history is only as good as its last row. In the fix PR:
    `docs/bug-history.tsv` (for example `Pattern: state-gap`), or `Pattern: new, <a few words>`.
 2. Second bug of a kind that is not above: add a pattern here in the same PR, with how
    it looks, one PR number and one check. A pattern that a new guard now holds
-   completely: shorten it to its "Held by" line.
+   completely: shorten it to its «Held by» line.
 3. Prefer a test or a guard to a line here (Bug Protocol step 3).
 
 `python3 scripts/pr/bug-history.py` adds the rows of the fixes that merged since the
@@ -247,5 +247,5 @@ last one. Run it in a docs-only PR, about once a release.
 
 - **Do not write an open bug here or in the history.** The repo is public. Only fixes
   that merged.
-- **The PR title says where the bug was seen, not where it lives.** "Flaky" E2E tests
+- **The PR title says where the bug was seen, not where it lives.** «Flaky» E2E tests
   were often a real bug on the first frame (#5993).
