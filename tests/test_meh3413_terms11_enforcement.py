@@ -312,7 +312,8 @@ def test_a_new_terms_paragraph_goes_live_with_a_new_version():
 def test_the_version_check_sees_each_switch_on_its_own():
     one_open = {"BILLING_NOTICES_OPEN": True, "UNMARKED_ORDERS_COUNT": False}
     check = _versions_that_hide_a_paragraph
-    assert check(one_open, "2026-12v14") == ["BILLING_NOTICES_OPEN"]
+    last_without = LAST_VERSION_WITHOUT["BILLING_NOTICES_OPEN"]
+    assert check(one_open, last_without) == ["BILLING_NOTICES_OPEN"]
     # An unrelated bump while the other switch is closed must move its row.
     assert check(one_open, "2027-01-v1") == ["UNMARKED_ORDERS_COUNT"]
 
