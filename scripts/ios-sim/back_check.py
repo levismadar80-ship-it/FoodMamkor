@@ -233,22 +233,67 @@ def thumb(driver, out, label, crop="scale=440:-2"):
 NODRAG = '[data-testid="producer-card"] a, [data-testid="producer-card"] img { -webkit-user-drag: none !important; }'
 NOHIT = '[data-testid="card-photo-swipe"] img, [data-testid="producer-card-media"] img { pointer-events: none !important; }'
 NOSTOP = '[data-testid="card-photo-swipe"] > span { scroll-snap-stop: normal !important; }'
-RUNS = [("control", "control", ""), ("base1", 1, ""), ("nodrag1", 1, NODRAG), ("nohit1", 1, NOHIT), ("base0", 0, ""), ("nodrag0", 0, NODRAG), ("nostop1", 1, NOSTOP)]
+RUNS = [("control", "control", ""), ("base0", 0, ""), ("base1", 1, ""), ("nodrag0", 0, NODRAG), ("nohit0", 0, NOHIT), ("nostop0", 0, NOSTOP)]
+
+
+GROW_JS = """
+const d = document.createElement('div'); d.dir = 'rtl'; d.style.cssText = 'position:absolute;top:0;left:0;width:300px;height:50px;display:flex;overflow-x:auto;scroll-snap-type:' + (arguments[0] ? 'x mandatory' : 'none');
+const add = () => { const s = document.createElement('span'); s.style.cssText = 'flex:0 0 100%;scroll-snap-align:start'; d.append(s); };
+add(); add(); document.body.append(d); const a = d.scrollLeft; add(); const b = d.scrollLeft; window.__grow = d; return [a, b];
+"""
+
+
+def appium(udid, out):
+    server, driver = swipe_check.start_appium(udid, out)
+    driver.quit()
+    from appium import webdriver as aw
+    from appium.options.ios import XCUITestOptions
+    o = XCUITestOptions()
+    o.udid = udid
+    o.set_capability("browserName", "Safari")
+    o.set_capability("appium:wdaLaunchTimeout", 600000)
+    o.set_capability("appium:newCommandTimeout", 600)
+    o.set_capability("appium:webviewConnectTimeout", 60000)
+    return server, aw.Remote("http://127.0.0.1:4723", options=o)
+
+
+OFFSET = {"y": 0}
+
+
+def finger(driver, x0, x1, y, velocity=900):  # noqa: F811 (temporary probe)
+    driver.execute_script("mobile: dragFromToWithVelocity", {"pressDuration": 0.02, "holdDuration": 0.02, "velocity": velocity,
+                          "fromX": x0, "fromY": y + OFFSET["y"], "toX": x1, "toY": y + OFFSET["y"]})
+
+
+def calibrate(driver):
+    driver.execute_script("window.__log = []; window.__ys = []; document.addEventListener('touchstart', (e) => window.__ys.push(e.changedTouches[0].clientY), { capture: true, passive: true })")
+    finger(driver, 200, 220, 400)
+    time.sleep(1)
+    ys = driver.execute_script("return window.__ys")
+    print("PROBE touch at screen 400 arrived at", ys)
+    if ys:
+        OFFSET["y"] = int(400 - ys[0])
 
 
 def probe(driver, origin, out):
     driver.get(origin + "/")
+    for snap in (True, False):
+        a = driver.execute_script(GROW_JS, snap)
+        time.sleep(1)
+        print("PROBE grow snap" if snap else "PROBE grow plain", a, driver.execute_script("const v = window.__grow.scrollLeft; window.__grow.remove(); return v"))
     time.sleep(3)
     driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
     for name, which, css in RUNS:
         try:
             driver.get(origin + "/")
             driver.execute_script(PROBE_JS, css)
-            for _ in range(5):
+            for _ in range(3):
                 print("PROBE", name, "untouched", driver.execute_script(LEFTS_JS))
                 time.sleep(1.5)
             box = driver.execute_script(PICK_JS, which)
             time.sleep(1.5)
+            if name == "control":
+                calibrate(driver)
             print("PROBE", name, "box", json.dumps(box), json.dumps(driver.execute_script(STATE_JS)))
             y = int(box["y"] + box["h"] / 2)
             lo, hi = int(box["x"] + box["w"] * 0.2), int(box["x"] + box["w"] * 0.8)
@@ -267,15 +312,12 @@ def main():
     p.add_argument("--out")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    opts = Options()
-    opts.set_capability("platformName", "iOS")
-    opts.set_capability("safari:useSimulator", True)
-    opts.set_capability("safari:deviceUDID", args.udid)
-    driver = open_session(args.udid, opts)
+    server, driver = appium(args.udid, args.out)
     try:
         probe(driver, args.base, args.out)
     finally:
         driver.quit()
+        server.terminate()
     return 0
 
 
