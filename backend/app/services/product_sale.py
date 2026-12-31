@@ -57,8 +57,8 @@ def own_agorot(product: Product) -> int | None:
     """The product's own price when it is one exact number, sizes aside."""
     if product.price_min is None:
         return None
-    low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
-    if product.price_max is not None and agorot_from_shekels(product.price_max) != low:  # type: ignore[arg-type]
+    low = agorot_from_shekels(product.price_min)
+    if product.price_max is not None and agorot_from_shekels(product.price_max) != low:
         return None
     return low
 
@@ -120,8 +120,13 @@ def price_agorot_now(product: Product, now: datetime | None = None) -> tuple[int
     """(low, high) in agorot as an order is priced right now: the sale price
     while a sale runs, else the product's own price_min / price_max. A percent
     sale is on the sizes, not here: `unit_now` and `sizes_now` have it."""
-    if product.sale_percent is None and sale_running(product, now):
-        price = int(product.sale_price_agorot)
+    price = product.sale_price_agorot
+    # sale_running is False for a price sale with no price, so None never runs
+    if (
+        product.sale_percent is None
+        and price is not None
+        and sale_running(product, now)
+    ):
         return price, price
     return product_variants.base_range(product)  # MEH-4467: priced by its sizes too
 
@@ -153,7 +158,7 @@ def regular_since(product: Product) -> datetime | None:
         since is None or product.sale_ends_at > since
     ):
         since = product.sale_ends_at
-    return since  # type: ignore[return-value]
+    return since
 
 
 def opens_at(product: Product) -> datetime | None:
@@ -173,7 +178,10 @@ def public_sale(product: Product, now: datetime | None = None) -> dict[str, Any]
     if not sale_running(product, now):
         return None
     after, regular = sizes_now(product, now), size_prices(product)
-    if after is not None and regular is not None:
+    percent, price = product.sale_percent, product.sale_price_agorot
+    # sizes_now has prices only with a percent; a running sale with no
+    # percent has a price (sale_running), so the None returns never run.
+    if after is not None and regular is not None and percent is not None:
         sizes = product_variants.variants_of(product)
         shown = min(
             [s for s in sizes if s.in_stock] or sizes, key=lambda s: after[s.id]
@@ -182,7 +190,7 @@ def public_sale(product: Product, now: datetime | None = None) -> dict[str, Any]
             "price_agorot": after[shown.id],
             "regular_agorot": regular[shown.id],
             "ends_at": product.sale_ends_at,
-            "percent": int(product.sale_percent),
+            "percent": percent,
             "sizes": [
                 {
                     "id": size.id,
@@ -192,8 +200,10 @@ def public_sale(product: Product, now: datetime | None = None) -> dict[str, Any]
                 for size in sizes
             ],
         }
+    if price is None:
+        return None
     return {
-        "price_agorot": int(product.sale_price_agorot),
+        "price_agorot": price,
         "regular_agorot": regular_agorot(product),
         "ends_at": product.sale_ends_at,
     }
@@ -232,7 +242,8 @@ def set_sale(
     else:
         _check_price(product, price_agorot)
     running = sale_running(product, now)
-    started = product.sale_started_at if running else now
+    # a running sale has a start (sale_running), so `or now` only fills "not running"
+    started = (product.sale_started_at if running else None) or now
     if ends_at <= now or ends_at > started + timedelta(days=MAX_SALE_DAYS):
         raise SaleRefused(ENDS_DETAIL)
     if not running:
@@ -243,10 +254,10 @@ def set_sale(
         # edit of the name or photo does not push the next sale back.
         if product.price_changed_at is None:
             product.price_changed_at = since
-        product.sale_started_at = now  # type: ignore[assignment]
-    product.sale_price_agorot = price_agorot  # type: ignore[assignment]
-    product.sale_percent = percent  # type: ignore[assignment]
-    product.sale_ends_at = ends_at  # type: ignore[assignment]
+        product.sale_started_at = now
+    product.sale_price_agorot = price_agorot
+    product.sale_percent = percent
+    product.sale_ends_at = ends_at
 
 
 def end_sale(product: Product, now: datetime | None = None) -> None:
@@ -256,4 +267,4 @@ def end_sale(product: Product, now: datetime | None = None) -> None:
     # Also a sale hidden for now (a size got its own price): its end date is
     # still ahead, and it must not come back when the size price goes.
     if product.sale_ends_at is not None and product.sale_ends_at > now:
-        product.sale_ends_at = now  # type: ignore[assignment]
+        product.sale_ends_at = now

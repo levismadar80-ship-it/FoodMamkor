@@ -161,7 +161,7 @@ def _turn_on(
 ) -> None:
     """Turn a kashrut badge on, unless it lacks the rabbinate certificate."""
     now = utc_now()
-    printed = printed_expiries(db, producer.id)  # type: ignore[arg-type]
+    printed = printed_expiries(db, producer.id)
     if needs_rabbinate(producer, badge_code, printed, now):
         raise HTTPException(
             status_code=409,
@@ -176,7 +176,7 @@ def _turn_on(
 def _shown_badges(db: Session, producer: Producer) -> list[str]:
     """Every badge the business's documents earn it today, kashrut and other."""
     until = producer.kashrut_expires_at
-    valid = until is None or as_utc(until) >= as_utc(utc_now())  # type: ignore[arg-type]  # `until is None or` comes first, so as_utc gets a datetime; mypy cannot narrow a Column[datetime]
+    valid = until is None or as_utc(until) >= as_utc(utc_now())
     kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []  # type: ignore[union-attr]  # `or []` covers a NULL array; mypy sees Column[list[str]] and not the list it holds
     return kashrut + shown_certificates(db, producer.id)
 
@@ -244,7 +244,7 @@ def _tell_owner_approved(
     background_tasks.add_task(
         notify_kashrut_approved,
         email,
-        producer.name,  # type: ignore[arg-type]
+        producer.name,
         # The stored expiry (may be an earlier live badge's — MEH-2518),
         # read back as the Israeli calendar day the public page shows.
         as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
@@ -300,9 +300,9 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     if not is_cert:
         _turn_on(db, producer, str(req.badge_code), body.expires_on)
     # The printed expiry stays on the row, for both kinds (MEH-4467).
-    req.expires_on = body.expires_on  # type: ignore[assignment]
+    req.expires_on = body.expires_on
 
-    req.status = "approved"  # type: ignore[assignment]
+    req.status = "approved"
     req.reviewed_by = user.id
     db.commit()
     _tell_owner_approved(db, background_tasks, producer, req)
@@ -365,7 +365,7 @@ def grant_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
     db.refresh(req)
     _tell_owner_approved(db, background_tasks, producer, req)
     out = KashrutRequestOut.model_validate(req)
-    out.producer_name = producer.name  # type: ignore[assignment]
+    out.producer_name = producer.name
     return out
 
 
@@ -386,9 +386,9 @@ def reject_kashrut_request(
             ),
         )
 
-    req.status = "rejected"  # type: ignore[assignment]
+    req.status = "rejected"
     req.reviewed_by = user.id
-    req.notes = body.notes  # type: ignore[assignment]
+    req.notes = body.notes
     db.commit()
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
@@ -403,8 +403,8 @@ def reject_kashrut_request(
     elif owner and owner.email:
         background_tasks.add_task(
             notify_kashrut_rejected,
-            owner.email,  # type: ignore[arg-type]
-            producer.name,  # type: ignore[arg-type]
+            owner.email,
+            producer.name,
             body.notes,
             test_cause=bool(producer.is_test),  # MEH-2952
         )
@@ -482,9 +482,9 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
             and sibling.expires_on
             and sibling.expires_on >= israel_today()
         )
-        sibling.status = "revoked"  # type: ignore[assignment]
+        sibling.status = "revoked"
         sibling.reviewed_by = user.id
-        sibling.notes = body.notes  # type: ignore[assignment]
+        sibling.notes = body.notes
 
     # MEH-4159: a certificate badge never entered producers.kashrut_*, so its
     # revoke must not touch them (it would clear a business's «כשר»).
@@ -492,7 +492,7 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
         remove_badge(
             producer,
             str(req.badge_code),
-            printed_expiries(db, producer.id),  # type: ignore[arg-type]
+            printed_expiries(db, producer.id),
         )
     db.commit()
     shown_after = _shown_badges(db, producer)
@@ -575,11 +575,14 @@ def kashrut_expiry_reminders(
     failed_count = 0
 
     for producer in producers:
+        expires = producer.kashrut_expires_at
+        if expires is None:  # the query above reads a date in the window
+            continue
         row = KashrutExpiryReminderRow(
             producer_id=producer.id,
             name=producer.name,
-            phone_masked=mask_phone(producer.phone),  # type: ignore[arg-type]
-            expires_at=producer.kashrut_expires_at,
+            phone_masked=mask_phone(producer.phone),
+            expires_at=expires,
         )
         if dry_run:
             rows.append(row)
@@ -590,7 +593,7 @@ def kashrut_expiry_reminders(
                 _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
                 KashrutExpiryReminderV2(
                     owner_name=producer.contact_name or producer.name,
-                    expires_at=producer.kashrut_expires_at.strftime("%d/%m/%Y"),
+                    expires_at=expires.strftime("%d/%m/%Y"),
                 ),
                 test_cause=bool(producer.is_test),  # MEH-2952
             )
@@ -608,7 +611,7 @@ def kashrut_expiry_reminders(
         if ok:
             sent_count += 1
             try:
-                producer.kashrut_reminder_sent_at = now  # type: ignore[assignment]
+                producer.kashrut_reminder_sent_at = now
                 db.commit()
             except Exception as exc:  # noqa: BLE001 — the WhatsApp went; the batch goes on
                 db.rollback()

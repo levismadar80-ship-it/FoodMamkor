@@ -117,9 +117,9 @@ def _with_matching_pages(
     """
     candidates = {
         lead.id: identity_of(
-            phones=[lead.phone],  # type: ignore[list-item]
-            instagram=lead.instagram,  # type: ignore[arg-type]
-            website=lead.website,  # type: ignore[arg-type]
+            phones=[lead.phone],
+            instagram=lead.instagram,
+            website=lead.website,
         )
         for lead in leads
         if (lead.status or "new") in OPEN_STATUSES
@@ -251,7 +251,7 @@ def update_lead(
     # MEH-2638: stamp the move itself, not the edit. Setting the same status
     # again, or editing a phone, leaves the 180-day suggester clock alone.
     if payload.get("status") is not None and payload["status"] != lead.status:
-        lead.status_changed_at = utc_now()  # type: ignore[assignment]
+        lead.status_changed_at = utc_now()
     for field, value in payload.items():
         setattr(lead, field, value)
 
@@ -291,8 +291,8 @@ def mint_prefill_token(
         )
 
     # secrets.token_urlsafe(32) → ~43 chars URL-safe base64.
-    lead.prefill_token = secrets.token_urlsafe(32)  # type: ignore[assignment]
-    lead.prefill_token_expires_at = utc_now() + timedelta(days=PREFILL_TTL_DAYS)  # type: ignore[assignment]
+    lead.prefill_token = secrets.token_urlsafe(32)
+    lead.prefill_token_expires_at = utc_now() + timedelta(days=PREFILL_TTL_DAYS)
     db.commit()
     db.refresh(lead)
     return lead
@@ -306,7 +306,7 @@ def thank_suggester(
     lead_id: UUID,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
-) -> OutreachLeadOut:
+) -> OutreachLeadOut | OutreachLead:
     """Email the person who suggested this business that it has joined.
 
     Four separate 409s rather than one, each with its own Hebrew detail, so the

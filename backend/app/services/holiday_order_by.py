@@ -21,7 +21,7 @@ History:  MEH-4870 (creation, 26/12/2026)
 """
 
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -72,7 +72,7 @@ def _point_rows(
 ) -> list[StatedRow]:
     """(weekdays, cutoff) of each pickup point the site has no hours for: its
     own closing time, else the business's single order day."""
-    business = window_cutoff(producer.order_window)  # type: ignore[arg-type]
+    business = window_cutoff(producer.order_window)
     found: list[StatedRow] = []
     for loc in producer.locations:
         if loc.kind not in order_places.ORDER_POINT_KINDS or loc.id in on_the_site:
@@ -89,7 +89,7 @@ def _area_rows(producer: Producer, on_the_site: bool) -> list[StatedRow]:
     on the site, only the areas the site cannot price: those still call."""
     if not producer.offers_delivery:
         return []
-    business = window_cutoff(producer.order_window)  # type: ignore[arg-type]
+    business = window_cutoff(producer.order_window)
     found: list[StatedRow] = []
     for area in producer.delivery_areas:
         if on_the_site and _priced(producer, area):
@@ -262,9 +262,9 @@ def _slots_with_room(
     from app.services.order_date_filter import _loads
 
     caps = {
-        pid: int(settings[pid].auto_confirm_slot_cap)
+        pid: cap
         for pid, slots in slots_of.items()
-        if slots and settings[pid].auto_confirm_slot_cap is not None
+        if slots and (cap := settings[pid].auto_confirm_slot_cap) is not None
     }
     if not caps:
         return slots_of
@@ -402,7 +402,7 @@ def holiday_order_by(
         closed = closed_days(producer)
         if stated and not closed.open_ended:
             deadlines += stated_deadlines(
-                stated, closed, holiday, cast("date | None", producer.opening_date)
+                stated, closed, holiday, producer.opening_date
             )
         # A parcel arrives nobody knows when; a personal request and a place
         # with no stated closing time are answered by the business.

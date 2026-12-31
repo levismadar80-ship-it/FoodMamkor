@@ -66,7 +66,7 @@ def _stored(s: dict[str, Any]) -> dict[str, Any]:
 
 def upcoming(ex: Experience) -> list[dict[str, Any]]:
     """The dates a visitor can still book, soonest first."""
-    return _upcoming(ex.is_recurring, ex.sessions)  # type: ignore[arg-type]
+    return _upcoming(ex.is_recurring, ex.sessions)
 
 
 def _upcoming(
@@ -213,19 +213,19 @@ def trim_outside_to_cap(db: Session, ex: Experience) -> None:
     cap = int(ex.max_participants)
     db.flush()  # the dates adopt_undated has just given
     if not has_sessions(ex):
-        on_site = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+        on_site = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)
         outside: Any = ex.participants_count or 0
         left: Any = max(0, cap - on_site)
         ex.participants_count = min(outside, left)
         return
     signed = taken(db, ex)
-    out = [_stored(s) for s in ex.sessions or []]  # type: ignore[union-attr]
+    out = [_stored(s) for s in ex.sessions or []]
     for s in out:
         if not _started(_key(s)):
             room = max(0, cap - signed.get(_key(s), 0))
             s["participants_count"] = min(s["participants_count"], room)
     if out != ex.sessions:
-        ex.sessions = out  # type: ignore[assignment]
+        ex.sessions = out
 
 
 def _people(db: Session, ex: Experience) -> dict[Key, int]:
@@ -388,9 +388,9 @@ def adopt_undated(
         .with_for_update()
         .all()
     )
-    own = _own_date(ex.event_date, ex.event_time, dates)  # type: ignore[arg-type]
+    own = _own_date(ex.event_date, ex.event_time, dates)
     if own is None:
-        day: Key = (ex.event_date, ex.event_time or time.max)  # type: ignore[assignment]
+        day: Key = (ex.event_date, ex.event_time or time.max)
         if rows and turned and not _started(day):
             raise HTTPException(
                 status_code=422,
@@ -404,24 +404,24 @@ def adopt_undated(
             )
         return
     for reg in rows:
-        reg.session_date, reg.session_time = own  # type: ignore[assignment]
+        reg.session_date, reg.session_time = own
     if ex.participants_count:
-        _move_tally(ex, own)
+        _move_tally(ex, own, ex.participants_count)
 
 
-def _move_tally(ex: Experience, own: Key) -> None:
+def _move_tally(ex: Experience, own: Key, tally: int) -> None:
     """The workshop-wide off-site number goes to `own`, unless the owner typed
     one there in the same edit."""
-    out = [_stored(s) for s in ex.sessions or []]  # type: ignore[union-attr]
+    out = [_stored(s) for s in ex.sessions or []]
     for s in out:
         if _key(s) == own and not s["participants_count"]:
-            s["participants_count"] = int(ex.participants_count)
+            s["participants_count"] = tally
             if ex.max_participants is not None:
                 s["participants_count"] = min(
                     s["participants_count"], int(ex.max_participants)
                 )
-    ex.sessions = out  # type: ignore[assignment]
-    ex.participants_count = 0  # type: ignore[assignment]
+    ex.sessions = out
+    ex.participants_count = 0
 
 
 def text(d: date, t: time | None) -> str:

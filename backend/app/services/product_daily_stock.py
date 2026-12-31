@@ -177,7 +177,9 @@ def refuse_over_limit(
     # since deleted) has no limit to check.
     lines = [line for line in lines if line.product_id is not None]
     ids = {line.product_id for line in lines}
-    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
+    products: dict[Any, Product] = {
+        p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()
+    }
     if not any(
         p.daily_limit is not None or any(v.daily_limit is not None for v in p.variants)
         for p in products.values()
@@ -342,7 +344,7 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
 def filled_by(db: Session, order: ProductOrder) -> list[str]:
     """The products / variants this order took to exactly zero left on its
     day — the «אזל» line of the new-order email. Empty when none."""
-    day = israel_day(order.slot_start)  # type: ignore[arg-type]
+    day = israel_day(order.slot_start)
     taken = booked(db, order.producer_id, [day])
     names: list[str] = []
     seen: set[Any] = set()

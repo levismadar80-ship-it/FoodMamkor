@@ -21,7 +21,7 @@ History:  MEH-3180 (Sapir, 24/12/2026)
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, cast
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, and_, or_
@@ -85,8 +85,8 @@ def record_answer(db: Session, order_id: Any, answer: str) -> ProductOrder:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=ANSWER_CLOSED_DETAIL
         )
-    order.buyer_answer = answer  # type: ignore[assignment]
-    order.buyer_answer_at = now  # type: ignore[assignment]
+    order.buyer_answer = answer
+    order.buyer_answer_at = now
     return order
 
 
@@ -98,7 +98,8 @@ def standing_answer(order: ProductOrder) -> str | None:
         return None
     if str(order.status) == "no_show" and order.closed_at is not None:
         said_at, marked_at = order.buyer_answer_at, order.closed_at
-        if as_utc(cast(datetime, said_at)) < as_utc(cast(datetime, marked_at)):
+        # buyer_answer and buyer_answer_at are written and cleared together
+        if said_at is not None and as_utc(said_at) < as_utc(marked_at):
             return None
     return str(order.buyer_answer)
 

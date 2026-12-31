@@ -344,7 +344,8 @@ def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
         "reason": r.reason,
         "category": r.category,
         "guest": r.reporter_id is None,
-        "created_at": r.created_at.isoformat(),
+        # NULL on a report older than the column (CreatedAt); the page prints none
+        "created_at": r.created_at.isoformat() if r.created_at else None,
         "target_kind": kind,
         "target_title": r.target_title,
         "target_path": item_path(kind, item_id, producer) if item_id else None,
@@ -362,8 +363,8 @@ def _close_report(
         raise HTTPException(status_code=404, detail="דיווח לא נמצא")
     if report.status != OPEN_STATUS:
         raise HTTPException(status_code=409, detail="הדיווח כבר טופל")
-    report.status = new_status  # type: ignore[assignment]
-    report.resolved_at = utc_now()  # type: ignore[assignment]
+    report.status = new_status
+    report.resolved_at = utc_now()
     report.resolved_by = admin.id
     db.commit()
     return {"detail": "Report closed", "status": new_status}

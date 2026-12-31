@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date, datetime, time, timedelta
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import cast, func
@@ -97,7 +98,7 @@ def build_caption(producer: Producer) -> str:
     )
     lines = [head]
     # MEH-2572: a post stays up after a certificate ends, so it never says it.
-    typed: str | None = producer.short_description  # type: ignore[assignment]
+    typed: str | None = producer.short_description
     short = (strip_kashrut_claims(typed) or "").strip()
     if short:
         lines.append(short)
@@ -134,7 +135,7 @@ def collaborator_handle(producer: Producer) -> str | None:
     """The business's Instagram handle, for the Collab invite — bare, no @.
     None when the stored value is not a plain handle (a post URL, a
     Linktree)."""
-    stored: str | None = producer.instagram  # type: ignore[assignment]
+    stored: str | None = producer.instagram
     raw = (stored or "").strip().lower()
     bare = re.sub(r"^https?://", "", raw).split("?", 1)[0].strip("/")
     if "/" in bare and not bare.startswith(_IG_HOSTS):
@@ -184,7 +185,7 @@ def _has_live_post(db: Session, producer: Producer) -> bool:
 def skip_reason(db: Session, producer: Producer) -> str | None:
     """Why this business gets no queued post right now, or None. Checked in
     order, the cheap ones first."""
-    checks = (
+    checks: tuple[tuple[str, Callable[[], bool]], ...] = (
         ("no consent", lambda: producer.social_consent_at is None),
         (f"status {producer.status}", lambda: producer.status != "approved"),
         ("no page address", lambda: not producer.slug),
@@ -344,7 +345,7 @@ def slide_overdue(db: Session, *, today: date | None = None) -> int:
                 continue
             try:
                 with db.begin_nested():
-                    row.scheduled_for = _noon_slot(day)  # type: ignore[assignment]
+                    row.scheduled_for = _noon_slot(day)
                     db.flush()
             except IntegrityError:
                 day += timedelta(days=1)
@@ -409,7 +410,7 @@ def owner_mail_args(
     return (
         str(owner.email),
         str(producer.name),
-        row.post_url,  # type: ignore[return-value]
+        row.post_url,
         row.collaborator,
         page_path(producer),
         bool(producer.is_test or owner.is_test),

@@ -146,7 +146,7 @@ def send_registration_reminders(db: Session, today: date | None = None) -> int:
     now = utc_now()
     queued: list[tuple[str, Any, bool]] = []
     for reg, item in _due(db, tomorrow):
-        reg.reminder_sent_at = now  # type: ignore[assignment]
+        reg.reminder_sent_at = now
         if reg.email:
             queued.append(
                 (str(reg.email), registrant_message(reg, item), is_test_item(item))
@@ -267,7 +267,7 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
             logger.exception("registration review request could not be built")
             continue
         asked.add(address)
-        reg.review_requested_at = now  # type: ignore[assignment]  # review_requested_at is a Column() datetime; mypy types the field as Column[datetime]
+        reg.review_requested_at = now
         db.flush()  # her second sign-up in this same run finds the stamp
         queued.append((str(reg.email), message, link, is_test_item(item)))
     db.commit()
@@ -295,8 +295,8 @@ def _occasions(db: Session, ex: Experience, day: date) -> list[_Occasion]:
     """What takes place on `day`: each of a recurring workshop's dates there,
     or the workshop itself (a course by its first meeting)."""
     if not ex.is_recurring:
-        signed_up = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[list-item, call-overload]  # experiences.id is the primary key, a UUID at run time; mypy sees Column[UUID]
-        return [_Occasion(ex.event_time, signed_up, int(ex.participants_count or 0))]  # type: ignore[arg-type]  # _Occasion takes None for a workshop with no hour; mypy sees Column[time]
+        signed_up = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)
+        return [_Occasion(ex.event_time, signed_up, int(ex.participants_count or 0))]
     counts = taken(db, ex)
     out: list[_Occasion] = []
     for s in upcoming(ex):
@@ -344,7 +344,8 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
             # Not on the site now, and nobody signed up there: no one was
             # promised. An edit in review does not hide those who did.
             shown = ex.status == "approved" or signed_up > 0
-            if not shown or people >= ex.min_participants:
+            minimum = ex.min_participants  # the query read min_participants > 1
+            if minimum is None or not shown or people >= minimum:
                 continue
             told.append(ex.id)
             mail: dict[str, Any] = {
@@ -352,7 +353,7 @@ def send_minimum_notices(db: Session, today: date | None = None) -> int:
                 "title": str(ex.title or ""),
                 "when": in_sentence_he(day, at),
                 "people": people,
-                "minimum": int(ex.min_participants),
+                "minimum": minimum,
                 # One date is called off by taking it off the list in the
                 # form; «ביטול» in the list calls off every date.
                 "dates_url": f"{dashboard}/{ex.id}/edit" if ex.is_recurring else "",

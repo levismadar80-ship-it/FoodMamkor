@@ -11,9 +11,6 @@ Related:  app/routers/group_buys.py, app/routers/group_buy_capacity.py,
 History:  MEH-4467 (moved out of routers/group_buys.py, no behaviour change)
 """
 
-from datetime import datetime
-from typing import cast
-
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import group_buy_capacity as capacity
 from app.services.business_owner import owner_email
@@ -59,7 +56,8 @@ def _maybe_notify_funded(
 
     # Requires the caller to have flushed the new commit, or the participant
     # who triggered the funding is missing from their own notification.
-    participant_emails = [
+    # list[str]: a CustomerEmail is a str carrying its locale (buyer_language)
+    participant_emails: list[str] = [
         CustomerEmail(email, locale)
         for email, locale in db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
@@ -114,7 +112,7 @@ def _notify_late_joiner(
     if gb.refunded_notified_at is not None:
         # MEH-4467: she is told here, so the next return to the goal
         # (notify_back_at_goal) does not tell her a second time.
-        gb.refunded_notified_at = utc_now()  # type: ignore[assignment]
+        gb.refunded_notified_at = utc_now()
     background_tasks.add_task(
         send_funded_notifications,
         None,
@@ -157,7 +155,7 @@ def _confirm_join(  # noqa: PLR0913 — +db, for the seller's line
         int(commit.quantity),
         joined,
         int(gb.min_participants),
-        cast(datetime, gb.deadline),
+        gb.deadline,
         str(gb.id),
         # MEH-2952: a test joiner sends nothing. A test business's group is
         # not public (404 above), so no real join reaches here for one.

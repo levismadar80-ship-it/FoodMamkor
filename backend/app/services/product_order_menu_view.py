@@ -168,10 +168,12 @@ def _with_pairs_on_menu(products: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _shipping_terms(row: ProducerOrderSettings) -> dict[str, Any] | None:
     """MEH-4293 stage 0: what the sheet tells a buyer about shipping."""
-    if not shipping.offers_shipping(row):
+    fee = row.shipping_fee_agorot
+    # offers_shipping is False with no fee, so `fee is None` adds no case
+    if fee is None or not shipping.offers_shipping(row):
         return None
     return {
-        "fee_agorot": int(row.shipping_fee_agorot),
+        "fee_agorot": fee,
         "free_above_agorot": row.shipping_free_above_agorot,
         "transit_days": row.shipping_transit_days,
     }

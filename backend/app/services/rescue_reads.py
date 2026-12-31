@@ -314,7 +314,7 @@ def kosher_verified(producer: Producer) -> bool:
     without an expiry stay valid). Aware UTC (MEH-4443 C3)."""
     if producer.kashrut_verified_at is None:
         return False
-    expires: datetime | None = producer.kashrut_expires_at  # type: ignore[assignment]
+    expires: datetime | None = producer.kashrut_expires_at
     return expires is None or as_utc(expires) > utc_now()
 
 
@@ -476,7 +476,7 @@ def offer_detail(
 def order_timing(order: RescueOrder, producer: Producer | None) -> str | None:
     """MEH-4467: how this reservation is paid ahead, by its own terms."""
     return shown_timing(
-        order.prepay_timing,  # type: ignore[arg-type]
+        order.prepay_timing,
         producer.payment_info if producer else None,
         order.paid_at is not None,
     )
@@ -632,7 +632,7 @@ def business_cancelled_ids(db: Session, offer_ids: set[Any]) -> set[Any]:
         cancelled = [o for o in mine if o.status == "cancelled" and o.cancelled_at]
         if taken <= 0 or not cancelled:
             continue
-        last = max(o.cancelled_at for o in cancelled)
+        last = max(o.cancelled_at for o in cancelled if o.cancelled_at is not None)
         found.update(o.id for o in cancelled if o.cancelled_at == last)
     return found
 
@@ -882,7 +882,7 @@ def _order_numbers(orders: list[RescueOrder]) -> dict[str, Any]:
     # Cancelled reservations bought nothing and do not count.
     per_buyer: dict[UUID, int] = {}
     for order in stood:
-        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1  # type: ignore[call-overload,index]
+        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1
     return {
         "orders_total": orders_total,
         "orders_cancelled": orders_cancelled,

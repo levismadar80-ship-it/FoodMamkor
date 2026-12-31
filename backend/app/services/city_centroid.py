@@ -36,7 +36,7 @@ import logging
 import math
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from sqlalchemy.orm import Session
 
@@ -48,7 +48,7 @@ Centroid = tuple[float, float]
 logger = logging.getLogger(__name__)
 
 
-def _usable(value: object) -> bool:
+def _usable(value: object) -> TypeGuard[int | float]:
     # bool is excluded on purpose: isinstance(True, int) is True in Python, so
     # a stray boolean would read as latitude 1. Mirrors submission_gate.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -151,7 +151,7 @@ def city_centroid(db: Session, name: str | None) -> Centroid | None:
     # The table is ~1.3K rows; a full scan here is cheaper than a functional
     # index for a path that only runs when the exact match missed.
     for row in db.query(City).filter(City.lat.isnot(None)).all():
-        if city_key(row.name_he) == key:  # type: ignore[arg-type]
+        if city_key(row.name_he) == key:
             found = _as_centroid(row)
             if found:
                 return found

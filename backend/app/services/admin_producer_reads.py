@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, not_
+from sqlalchemy import ColumnElement, UnaryExpression, func, not_
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Producer, Product, User
@@ -223,6 +223,7 @@ def admin_producer_list(
     # inactive/draft filters keep the existing newest-first order, where recency
     # is the useful axis and there is no SLA to track.
     queue_view = status is None or status == "pending"
+    order_key: UnaryExpression[Any]
     if queue_view:
         # COALESCE, not submitted_for_review_at alone: rows seeded before
         # MEH-2100 (and every draft) have a NULL stamp, and a bare column sort
@@ -322,15 +323,17 @@ def license_expiry_reminders_for(db: Session, today: date) -> LicenseExpiryRemin
             # business with no phone on file still needs its licence chased —
             # the admin just reaches it another way. Filtering it out would hide
             # the row entirely, which is the opposite of what this list is for.
-            phone_masked=mask_phone(producer.phone),  # type: ignore[arg-type]
+            phone_masked=mask_phone(producer.phone),
             expires_at=producer.license_expires_at,
             # Computed here, not per client: same reasoning as
             # business_days_waiting on ProducerAdminOut — the number the admin
             # reads and the order the rows arrive in must come from one clock.
-            days_remaining=(producer.license_expires_at - today).days,
+            days_remaining=(expires - today).days,
             producer_license_number=producer.producer_license_number,
         )
         for producer in producers
+        # the query reads license_expires_at IS NOT NULL: the test adds no case
+        if (expires := producer.license_expires_at) is not None
     ]
 
     return LicenseExpiryReminderOut(

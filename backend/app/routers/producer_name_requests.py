@@ -102,8 +102,9 @@ def _needs_a_person(db: Session, producer: Producer, requested: str) -> bool:
     «כשר», or that another business has or nearly has, is hers too."""
     if producer.status != "approved" or producer.verified_at is not None:
         return True
-    attach_cert_badges([producer], db)
-    certified = producer.cert_badges or producer.kashrut_supervision
+    # attach_cert_badges sets the two page-only fields on the same object
+    (page,) = attach_cert_badges([producer], db)
+    certified = page.cert_badges or page.kashrut_supervision
     if certified or not kashrut_gated(producer) or text_claims(requested):
         return True
     others = db.query(Producer.name).filter(Producer.id != producer.id)
@@ -152,8 +153,8 @@ def _publish_name(
 ) -> None:
     """The AI approved it: the name moves now, in the caller's transaction,
     with one line in the admin's morning email (wording: Sapir 30/12/2026)."""
-    row.status = "approved"  # type: ignore[assignment]  # status is a Column() string; "approved" is one of its states
-    row.reviewed_at = utc_now()  # type: ignore[assignment]  # reviewed_at is a Column() datetime; mypy types the field as Column[datetime]
+    row.status = "approved"
+    row.reviewed_at = utc_now()
     producer.name = row.requested_name
     if not is_live_owner_row(producer):  # a test business
         return
@@ -331,11 +332,11 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
         producer = get_producer_or_404(db, row.producer_id)
         producer.name = row.requested_name
 
-    row.status = body.status  # type: ignore[assignment]
+    row.status = body.status
     if body.status == "rejected" and body.reason_for_business:
         # Kept with the decision, so the team can see later what it told her.
-        row.admin_notes = body.reason_for_business  # type: ignore[assignment]
-    row.reviewed_at = utc_now()  # type: ignore[assignment]
+        row.admin_notes = body.reason_for_business
+    row.reviewed_at = utc_now()
     db.commit()
     db.refresh(row)
     _mail_decision(background_tasks, db, row, body.reason_for_business)

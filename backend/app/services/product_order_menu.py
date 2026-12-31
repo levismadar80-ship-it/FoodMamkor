@@ -26,7 +26,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
-from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm import InstrumentedAttribute, Session, object_session
 
 from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProducerLocation
@@ -113,7 +113,7 @@ def closed_days(producer: Producer) -> ClosedDays:
     until = producer.vacation_until if on_vacation else None
     return ClosedDays(
         dates=frozenset(dates),
-        until=until,  # type: ignore[arg-type]
+        until=until,
         open_ended=bool(on_vacation and until is None),
     )
 
@@ -209,7 +209,7 @@ def seller_id_number(db: Session, producer_id: Any) -> str | None:
 
 
 def menu_product_clause(
-    alcohol_licensed: bool | ColumnElement[bool],
+    alcohol_licensed: bool | ColumnElement[bool] | InstrumentedAttribute[bool],
 ) -> ColumnElement[bool]:
     """The products the order menu lists: not a draft (MEH-2312), orderable,
     priced, and no alcohol unless the business holds a licence.

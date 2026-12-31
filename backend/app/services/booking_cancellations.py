@@ -97,7 +97,7 @@ def _time_text(t: time | None) -> str:
 
 
 def _event_place(event: Event) -> str:
-    return address_line(event.location, event.city)  # type: ignore[arg-type]
+    return address_line(event.location, event.city)
 
 
 def experience_place(ex: Experience, registered: bool = False) -> str:
@@ -105,8 +105,8 @@ def experience_place(ex: Experience, registered: bool = False) -> str:
     get the city only. A registered visitor has to know where to come, so her
     emails carry the full address (Sapir 06/12, MEH-4361)."""
     if ex.address and (ex.location_type == "public" or registered):
-        return address_line(ex.address, ex.city)  # type: ignore[arg-type]
-    return ex.city or ""  # type: ignore[return-value]
+        return address_line(ex.address, ex.city)
+    return ex.city or ""
 
 
 def _experience_host_name(ex: Experience) -> str:
@@ -129,8 +129,8 @@ def _message(
     )
     # Also a course after its first meeting (MEH-4467).
     past_first = (_is_recurring(item) or _course_began(item)) and has_started(
-        item.event_date,  # type: ignore[arg-type]
-        item.event_time,  # type: ignore[arg-type]
+        item.event_date,
+        item.event_time,
     )
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
@@ -138,11 +138,11 @@ def _message(
     locale = locale or buyer_locale(reg)
     site = language_site_url(locale)
     return RegistrantEmail(
-        title=item.title or "",  # type: ignore[arg-type]
+        title=item.title or "",
         # MEH-2871: a recurring experience's event_date is its FIRST occasion;
         # once that is past the email names no date rather than a past one.
-        date_text="" if past_first else day_in(locale, day),  # type: ignore[arg-type]
-        time_text="" if past_first else _time_text(at),  # type: ignore[arg-type]
+        date_text="" if past_first else day_in(locale, day),
+        time_text="" if past_first else _time_text(at),
         place=words_in(locale).town(place),
         host_name=host_name,
         cancel_url=f"{site}/registration/{reg.cancel_token}",
@@ -232,14 +232,14 @@ def _cancel_and_queue(
     now = utc_now()
     for reg, item, host_name in regs:
         message = _message(reg, item, host_name)
-        reg.status = "cancelled"  # type: ignore[assignment]
-        reg.cancelled_at = now  # type: ignore[assignment]
+        reg.status = "cancelled"
+        reg.cancelled_at = now
         if not (_course_began(item) or is_under_way(item)):
             billing_ledger.void(
                 db,
                 kind=billing_ledger.kind_of(item),
                 source_id=reg.id,
-                item_date=reg.session_date or item.event_date,  # type: ignore[arg-type]  # void takes a date or None and either column may be NULL; mypy sees Column[date]
+                item_date=reg.session_date or item.event_date,
                 # A workshop that repeats is still live on the evening of its
                 # first day, and whoever came that morning had it.
                 started=billing_ledger.occasion_started(reg, item),
@@ -410,7 +410,7 @@ def _cancel_live_bags(
         .update({"status": "cancelled", "cancelled_at": now}, synchronize_session=False)
     )
     for offer in offers:
-        offer.status = "cancelled"  # type: ignore[assignment]
+        offer.status = "cancelled"
 
     for offer in offers:
         queue_mails(
@@ -443,16 +443,20 @@ def _cancel_upcoming_signups(
     hosts, from today on → cancelled, one email each. A recurring experience
     counts whatever its first date (MEH-2871)."""
     events, experiences = _upcoming_items(db, producer, lock=True)
-    by_event = {e.id: e for e in events}
-    by_ex = {x.id: x for x in experiences}
+    # Keyed by Any: each registration below was read by one of these ids, so
+    # its event_id / experience_id is never None here.
+    by_event: dict[Any, Event] = {e.id: e for e in events}
+    by_ex: dict[Any, Experience] = {x.id: x for x in experiences}
     name = str(producer.name or "")
-    regs: list[tuple[Registration, Event | Experience, str]] = [
+    regs: list[tuple[Registration, Event | Experience, str]] = []
+    regs.extend(
         (r, by_event[r.event_id], name)
         for r in _active_registrations(db, Registration.event_id, list(by_event))
-    ] + [
+    )
+    regs.extend(
         (r, by_ex[r.experience_id], name)
         for r in _active_registrations(db, Registration.experience_id, list(by_ex))
-    ]
+    )
     return _cancel_and_queue(
         db, background_tasks, regs, send_registrant_delisted, bool(producer.is_test)
     )
@@ -596,14 +600,14 @@ def hide_business(
     MEH-2871). Revokes an outstanding owner invite (MEH-2974: accepting it
     would otherwise put the page back up) and runs ``delist_business``.
     The caller commits."""
-    producer.status = "inactive"  # type: ignore[assignment]
+    producer.status = "inactive"
     # MEH-3945: an unclaimed /c/ link must not come back when it is re-approved.
-    producer.claim_link_sent_at = None  # type: ignore[assignment]
+    producer.claim_link_sent_at = None
     if producer.owner_invite_token_hash and not producer.owner_invite_accepted_at:
-        producer.owner_invite_token_hash = None  # type: ignore[assignment]
-        producer.owner_invite_code_hash = None  # type: ignore[assignment]
-        producer.owner_invite_code_expires_at = None  # type: ignore[assignment]
-        producer.owner_invite_code_attempts = None  # type: ignore[assignment]
+        producer.owner_invite_token_hash = None
+        producer.owner_invite_code_hash = None
+        producer.owner_invite_code_expires_at = None
+        producer.owner_invite_code_attempts = None
     return delist_business(db, producer, background_tasks, "hidden")
 
 
@@ -629,8 +633,8 @@ def _is_recurring(item: Event | Experience) -> bool:
 def _course_began(item: Event | Experience) -> bool:
     """A course whose first meeting took place (its own date is that meeting)."""
     return bool(getattr(item, "course_meetings", None)) and has_started(
-        item.event_date,  # type: ignore[arg-type]
-        item.event_time,  # type: ignore[arg-type]
+        item.event_date,
+        item.event_time,
     )
 
 
@@ -745,7 +749,7 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, every email about an edit
     regs = [
         r
         for r in query.all()
-        if r.session_date is None or not has_started(r.session_date, r.session_time)  # type: ignore[arg-type]
+        if r.session_date is None or not has_started(r.session_date, r.session_time)
     ]
     for reg in regs:
         if reg.email:
@@ -775,9 +779,9 @@ def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     """MEH-3898: a course's meetings changed: each registrant gets the new
     list. ``after_item_edit`` calls it when the first meeting moved; the route
     calls it when that call sent nothing."""
-    new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
+    new: list[dict[str, Any]] = item.course_meetings or []
     if not new and item.event_date:  # MEH-4467: one meeting is left
-        at = _time_text(item.event_time)  # type: ignore[arg-type]
+        at = _time_text(item.event_time)
         new = [{"date": item.event_date.isoformat(), "time": at}]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
@@ -943,8 +947,8 @@ def _retire_past_signups(db: Session, item: Event | Experience) -> None:
     places on the new one or get its reminder. No email, and the booking stays
     counted: it took place."""
     for reg in _active_registrations(db, _column_for(item), [item.id]):
-        reg.status = "cancelled"  # type: ignore[assignment]
-        reg.cancelled_at = utc_now()  # type: ignore[assignment]
+        reg.status = "cancelled"
+        reg.cancelled_at = utc_now()
     db.flush()
 
 
@@ -978,7 +982,7 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     # A past item moved forward: its registrants were for the old, past date.
     # One whose hour was corrected on the day itself is ahead by the new hour.
     was_upcoming = before.under_way or any(
-        day and day == before.day and not has_started(day, at)  # type: ignore[arg-type]  # `day and` comes first, so has_started gets a date; mypy cannot narrow a Column[date]
+        day and day == before.day and not has_started(day, at)
         for day, at in ((before.day, before.at), (item.event_date, item.event_time))
     )
     arranged = isinstance(item, Experience) and bool(item.by_arrangement)

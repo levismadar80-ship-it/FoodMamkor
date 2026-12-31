@@ -177,17 +177,17 @@ def assign_pickup_code(db: Session, order: ProductOrder) -> None:
     while True:
         code = f"{secrets.randbelow(_ALL_CODES):0{PICKUP_CODE_DIGITS}d}"
         if code not in in_use:
-            order.pickup_code = code  # type: ignore[assignment]
+            order.pickup_code = code
             return
 
 
 def clear_proposal(order: ProductOrder) -> None:
     """Called on every move out of `change_proposed`, so a proposal nobody
     accepted does not stay on a closed order."""
-    order.proposed_slot_start = None  # type: ignore[assignment]
-    order.proposed_slot_end = None  # type: ignore[assignment]
-    order.proposed_total_agorot = None  # type: ignore[assignment]
-    order.proposal_note = None  # type: ignore[assignment]
+    order.proposed_slot_start = None
+    order.proposed_slot_end = None
+    order.proposed_total_agorot = None
+    order.proposal_note = None
 
 
 def cutoff_for(order: ProductOrder, today: int) -> int:
@@ -227,7 +227,7 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
         and not order.time_coordinated
         and order.proposed_slot_start
     ):
-        start = order.proposed_slot_start  # type: ignore[assignment]
+        start = order.proposed_slot_start
     if start is None:
         return None
     deadline = cancel_deadline(start, cutoff)
@@ -277,22 +277,24 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
     # MEH-3296: the agreed slot is copied BEFORE the move, so the «מחר»
     # reminder the move writes is timed off the slot the buyer accepted.
-    if order.proposed_slot_start is not None:
+    # The two proposed_slot_* are set and cleared together (business_propose_change,
+    # clear_proposal), so testing both never changes which orders move.
+    if order.proposed_slot_start is not None and order.proposed_slot_end is not None:
         # Daily stock: the new day may have sold out since the proposal.
         product_daily_stock.refuse_over_limit(
             db,
             order.producer_id,
             list(order.items),
-            order.proposed_slot_start,  # type: ignore[arg-type]
+            order.proposed_slot_start,
             exclude_order=order.id,
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
         # MEH-4467: the buyer's answer to the old time's reminder no longer
         # holds; the new time's reminder asks again.
-        order.arrival_asked_at = None  # type: ignore[assignment]
-        order.arrival_confirmed_at = None  # type: ignore[assignment]
-        order.arrival_cant_at = None  # type: ignore[assignment]
+        order.arrival_asked_at = None
+        order.arrival_confirmed_at = None
+        order.arrival_cant_at = None
     if order.is_custom and not order.proposed_total_agorot:
         # MEH-4390: never confirm a custom request without a price (a second
         # wall behind business_propose_change).
@@ -367,7 +369,7 @@ def business_confirm(  # noqa: PLR0913 — MEH-4012 adds the agreed hour
     _move(db, order, "confirmed", actor, None)
     if final_total_agorot is None:
         final_total_agorot = int(order.estimated_total_agorot)
-    order.final_total_agorot = final_total_agorot  # type: ignore[assignment]
+    order.final_total_agorot = final_total_agorot
     assign_pickup_code(db, order)
     return order
 
@@ -454,23 +456,23 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
         product_daily_stock.refuse_over_limit(
             db, order.producer_id, list(order.items), slot.start, exclude_order=order.id
         )
-        order.proposed_slot_start = slot.start  # type: ignore[assignment]
-        order.proposed_slot_end = slot.end  # type: ignore[assignment]
+        order.proposed_slot_start = slot.start
+        order.proposed_slot_end = slot.end
     # MEH-4012: a buyer's yes confirms the order, so a day order's proposal
     # carries the hour it is confirmed for, on the proposed day.
     set_handover(
         order,
         *handover,
         _observant(db, order.producer_id),
-        on_slot=order.proposed_slot_start or order.slot_start,  # type: ignore[arg-type]
+        on_slot=order.proposed_slot_start or order.slot_start,
     )
     _move(db, order, "change_proposed", actor, note)
-    order.proposed_total_agorot = total_agorot  # type: ignore[assignment]
-    order.proposal_note = note  # type: ignore[assignment]
+    order.proposed_total_agorot = total_agorot
+    order.proposal_note = note
     # MEH-3956: the buyer's answer is due before the slot she would agree to
     # (MEH-4012: a day order's, before the hour it carries; MEH-4467: a
     # parcel's, before its dispatch day ends). The accept check reads the same.
-    order.expires_at = answer_deadline(  # type: ignore[assignment]
+    order.expires_at = answer_deadline(
         now, PROPOSAL_ANSWER_WINDOW.total_seconds() / 3600, change_answer_by(order)
     )
     return order
@@ -552,8 +554,8 @@ def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOr
         raise _refused_move(refused) from refused
     if order.buyer_answer == "came":
         # MEH-3180: it answered the mark that is gone now.
-        order.buyer_answer = None  # type: ignore[assignment]
-        order.buyer_answer_at = None  # type: ignore[assignment]
+        order.buyer_answer = None
+        order.buyer_answer_at = None
     return order
 
 
