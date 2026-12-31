@@ -56,8 +56,8 @@ def new_link(user: User) -> tuple[str, bool]:
     if _still_meant(user):
         return ask_move(user, str(user.pending_email)), True
     raw, stored = one_time_secret.new_token()
-    user.email_verify_token = stored  # type: ignore[assignment]
-    user.email_verify_expires = utc_now() + LINK_LIFE  # type: ignore[assignment]
+    user.email_verify_token = stored  # type: ignore[assignment]  # email_verify_token is a Column() string; the stored hash is its value
+    user.email_verify_expires = utc_now() + LINK_LIFE  # type: ignore[assignment]  # email_verify_expires is a Column() datetime; mypy types the field as Column[datetime]
     return raw, False
 
 
@@ -118,17 +118,17 @@ def confirm_move(db: Session, user: User) -> str:
     if user.google_id or user.apple_id or is_super_admin(user):
         raise HTTPException(status_code=410, detail=FIXED_DETAIL)
     old_email = str(user.email)
-    user.email = new_email  # type: ignore[assignment]
-    user.email_verified = True  # type: ignore[assignment]
+    user.email = new_email  # type: ignore[assignment]  # users.email is a Column() string; the confirmed new address is its value
+    user.email_verified = True  # type: ignore[assignment]  # email_verified is a Column() bool; the new address was just confirmed
     # The «our emails do not reach you» banner counts failures since this moment:
     # the older ones are about the old address (email_failure_digest.py).
     user.email_changed_at = utc_now()
     # Links mailed to the old address must not outlive it (MEH-3095, MEH-3104).
-    user.email_verify_token = None  # type: ignore[assignment]
-    user.email_verify_expires = None  # type: ignore[assignment]
-    user.reset_token = None  # type: ignore[assignment]
-    user.reset_token_expires_at = None  # type: ignore[assignment]
+    user.email_verify_token = None  # type: ignore[assignment]  # email_verify_token is nullable; None voids the old link
+    user.email_verify_expires = None  # type: ignore[assignment]  # email_verify_expires is nullable; None voids the old link
+    user.reset_token = None  # type: ignore[assignment]  # reset_token is nullable; None voids a reset link sent to the old address
+    user.reset_token_expires_at = None  # type: ignore[assignment]  # reset_token_expires_at is nullable; None goes with the voided reset link
     forget_move(user)
     # MEH-3425: every device is signed out, as logout-all does.
-    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]  # token_version is a Column() int; mypy reads the sum as a column expression, at run time it is an int
     return old_email

@@ -383,7 +383,7 @@ def _require_phone_code(
     if not via_preview:
         return
     if _holds_business_phone(user, producer):
-        producer.phone_verified = True  # type: ignore[assignment]
+        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
         return
     if not code:
         raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)

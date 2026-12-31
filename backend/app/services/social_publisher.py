@@ -392,7 +392,7 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
 
 def _note_story_error(row: SocialPost, error: str) -> None:
     """Beside the post's own note (a Facebook one stays)."""
-    row.error = "\n".join(str(e) for e in (row.error, error) if e)  # type: ignore[assignment]
+    row.error = "\n".join(str(e) for e in (row.error, error) if e)  # type: ignore[assignment]  # error is a nullable Column() text; the story's note joins the post's own
 
 
 def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
@@ -411,7 +411,7 @@ def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
         )
         error = f"{STORY_PREFIX}{STORY_STALE}" if stale else publish_story(row)
         if error is None:
-            row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+            row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]  # story_published_at is a Column() datetime; mypy types the field as Column[datetime]
         else:
             _note_story_error(row, error)
         db.commit()

@@ -199,7 +199,7 @@ def _reports(db: Session) -> list[ApprovalItem]:
     ):
         ids = {v for r in rows if (v := getattr(r, column)) is not None}
         if ids:
-            targets.update({t.id: t for t in db.query(model).filter(model.id.in_(ids))})  # type: ignore[attr-defined]
+            targets.update({t.id: t for t in db.query(model).filter(model.id.in_(ids))})  # type: ignore[attr-defined]  # every model in this table has an id column, but mypy only knows the Base class
     # Several people about one thing are one item, decided once.
     groups: dict[tuple[Any, ...], list[Report]] = defaultdict(list)
     for r in rows:

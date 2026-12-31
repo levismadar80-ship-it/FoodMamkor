@@ -239,7 +239,7 @@ def _cancel_and_queue(
                 db,
                 kind=billing_ledger.kind_of(item),
                 source_id=reg.id,
-                item_date=reg.session_date or item.event_date,  # type: ignore[arg-type]
+                item_date=reg.session_date or item.event_date,  # type: ignore[arg-type]  # void takes a date or None and either column may be NULL; mypy sees Column[date]
                 # A workshop that repeats is still live on the evening of its
                 # first day, and whoever came that morning had it.
                 started=billing_ledger.occasion_started(reg, item),
@@ -978,7 +978,7 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     # A past item moved forward: its registrants were for the old, past date.
     # One whose hour was corrected on the day itself is ahead by the new hour.
     was_upcoming = before.under_way or any(
-        day and day == before.day and not has_started(day, at)  # type: ignore[arg-type]
+        day and day == before.day and not has_started(day, at)  # type: ignore[arg-type]  # `day and` comes first, so has_started gets a date; mypy cannot narrow a Column[date]
         for day, at in ((before.day, before.at), (item.event_date, item.event_time))
     )
     arranged = isinstance(item, Experience) and bool(item.by_arrangement)

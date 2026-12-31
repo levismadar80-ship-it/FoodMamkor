@@ -123,7 +123,7 @@ def defer_count_in(db: Session, section: str, count: int, line: str) -> None:
     for row in waiting:
         said = str(row.body)[len(before) : -len(after)].strip()
         if said.isdigit():
-            row.body = f"{before} {int(said) + count} {after}"  # type: ignore[assignment]
+            row.body = f"{before} {int(said) + count} {after}"  # type: ignore[assignment]  # body is a Column() text field; the new line replaces the count in it
             return
     defer_in(db, section, f"{before} {count} {after}")
 

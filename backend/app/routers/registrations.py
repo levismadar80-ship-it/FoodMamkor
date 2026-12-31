@@ -262,7 +262,7 @@ def _take_details(row: Registration, data: RegistrationCreate) -> None:
     row.phone = data.phone  # type: ignore[assignment]
     row.party_size = data.party_size  # type: ignore[assignment]
     # An empty line in a second form is not «delete what I wrote before».
-    row.note = data.note or row.note  # type: ignore[assignment]
+    row.note = data.note or row.note  # type: ignore[assignment]  # note is a nullable Column() string; the old note stays when the new one is empty
 
 
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date

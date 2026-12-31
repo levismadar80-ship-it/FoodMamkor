@@ -103,5 +103,5 @@ def put_off(
         return False
     if not got_one_today(db, str(buyer.email), now):
         return False
-    row.send_after = row.send_after + PUT_OFF_BY  # type: ignore[assignment]
+    row.send_after = row.send_after + PUT_OFF_BY  # type: ignore[assignment]  # send_after is a Column() datetime; mypy reads the sum as a column expression, at run time it is a datetime
     return True
