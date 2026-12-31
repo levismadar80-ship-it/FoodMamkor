@@ -133,9 +133,9 @@ describe("the count", () => {
 describe("the photos of a large card", () => {
   const SHOP = "11111111-1111-4111-8111-111111111111";
   const product = (name, file, extra = {}) => ({ name, image_url: `https://x.test/${file}`, price_min: "25", variants: [], ...extra });
-  const swipe = (images, props = {}) => (
+  const swipe = (images) => (
     <NextIntlClientProvider locale="he" messages={he}>
-      <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" {...props} />
+      <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" />
     </NextIntlClientProvider>
   );
   const files = () => screen.getAllByRole("img").map((img) => decodeURIComponent(img.getAttribute("src")).split(/[/&?]/).find((part) => part.endsWith(".jpg")));
@@ -167,9 +167,28 @@ describe("the photos of a large card", () => {
     const { rerender } = render(swipe(["a.jpg"]));
     expect(screen.queryByTestId("card-photo-swipe")).toBeNull();
     products.data = [{ producer_id: SHOP, products: [product("עוגה", "p.jpg")] }];
-    rerender(swipe(["a.jpg"], { aboveBadges: true }));
+    rerender(swipe(["a.jpg"]));
     expect(screen.getByTestId("card-photo-dots")).toHaveProperty("childElementCount", 2);
-    expect(screen.getByTestId("card-photo-product")).toHaveClass("bottom-12");
+    // Over a product the card hides the business's badges; its own photo has them.
+    const strip = screen.getByTestId("card-photo-swipe");
+    expect(strip).not.toHaveAttribute("data-shows-product");
+    Object.defineProperties(strip, { clientWidth: { value: 100 }, scrollLeft: { value: -100 } });
+    fireEvent.scroll(strip);
+    expect(strip).toHaveAttribute("data-shows-product");
+  });
+
+  it("a product whose photo fails under the finger leaves the dot and the badges with the photo that is left", () => {
+    products.data = [{ producer_id: SHOP, products: [product("לחם", "p1.jpg"), product("עוגה", "p2.jpg")] }];
+    render(swipe(["a.jpg"]));
+    const strip = screen.getByTestId("card-photo-swipe");
+    fireEvent.touchStart(strip);
+    Object.defineProperties(strip, { clientWidth: { value: 100 }, scrollLeft: { value: -200 } });
+    fireEvent.scroll(strip);
+    // The browser puts the shorter strip on its last photo, «לחם», and may say so a frame later.
+    fireEvent.error(screen.getAllByRole("img")[1]);
+    expect(screen.getAllByTestId("card-photo-dot").map((dot) => !dot.className.includes("opacity-50"))).toEqual([false, true]);
+    expect(strip).toHaveAttribute("data-shows-product");
+    expect(labels()).toEqual([expect.stringContaining("לחם")]);
   });
 
   it("an answer that comes after the first touch does not change the photos under the finger", () => {

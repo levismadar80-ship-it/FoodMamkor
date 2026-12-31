@@ -52,6 +52,11 @@ import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 
+// The large card's photos are a strip a finger scrolls. Safari on an iPhone drops
+// the swipe when a box around the strip changes its opacity under the finger, so
+// there only the words answer the press (scripts/ios-sim/side_swipe_check.py).
+const pressedLook = (large) => (large ? "active:[&>[data-row-card-body]]:opacity-95" : "active:opacity-95");
+
 // Only the large card on a phone turns its photos, so its code comes with it.
 const CardPhotoSwipe = dynamic(optionalChunk(() => import("./CardPhotoSwipe"), "CardPhotoSwipe"), { ssr: false });
 
@@ -367,7 +372,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         // smaller than its row neighbour (Sapir's phone shot).
         // `relative`: the card holds its own sr-only lines (`absolute`). Without
         // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
-        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group`,
+        pressedLook(large),
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
@@ -465,7 +471,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
-            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} aboveBadges={hasLead || earnedBadges > 0} />}
+            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>
@@ -511,7 +517,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div
           ref={badgeStripRef}
           // The large card's photo dots stand at the other end of this line.
-          className={`absolute flex items-center ${large ? "bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
+          className={`absolute flex items-center ${large ? "group-has-[[data-shows-product]]:invisible bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
           data-testid="card-badge-strip"
           // How many pills fit depends on the card's width, and the rest are
           // one «+N» away at every width: the phone↔desktop parity read

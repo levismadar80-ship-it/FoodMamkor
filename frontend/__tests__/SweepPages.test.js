@@ -51,6 +51,7 @@ const BY_HAND = {
   "frontend/e2e/marketing/_site-pictures-list.mjs": "the pictures marketing uses",
   "frontend/e2e/mobile-audit/mobile-audit.spec.ts": "a one-off audit run by hand",
   "scripts/qa/discovery-sweep.test.mjs": "made-up input for the test of a tool",
+  "scripts/ios-sim/side_swipe_check.py": "a chosen sample for the slow iPhone simulator: public pages with sideways rows; spec 105 reads every page",
 };
 
 const PAGES = new Set([...OWN_TEST, ...Object.values(SCANNED).flat().map((e) => e.route), ...Object.keys(NOT_SCANNED)]);
