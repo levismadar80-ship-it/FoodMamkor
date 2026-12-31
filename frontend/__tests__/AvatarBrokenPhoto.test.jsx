@@ -4,44 +4,45 @@
  * bar, the account menu and settings.
  */
 import { describe, it, expect } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Avatar from "@/components/ui/Avatar";
 
-const img = (c) => c.querySelector("img");
+// alt="" makes the photo a «presentation» image.
+const img = () => screen.queryByRole("presentation", { hidden: true });
 
 describe("Avatar with a photo that fails", () => {
   it("shows the photo while it is fine", () => {
     const { container } = render(<Avatar src="https://x.test/a.jpg" name="נועה" />);
-    expect(img(container)).not.toBeNull();
+    expect(img()).not.toBeNull();
     expect(container.textContent).toBe("");
   });
 
   it("gives way to the initial, on the tone's colour", () => {
     const { container } = render(<Avatar src="https://x.test/a.jpg" name="נועה" />);
-    fireEvent.error(img(container));
-    expect(img(container)).toBeNull();
+    fireEvent.error(img());
+    expect(img()).toBeNull();
     expect(container.textContent).toBe("נ");
-    expect(container.querySelector(".bg-primary")).not.toBeNull();
+    expect(container.innerHTML).toContain("bg-primary");
   });
 
   it("decorative: the letter stays out of the text", () => {
     const { container } = render(<Avatar src="https://x.test/a.jpg" name="נועה" decorative />);
-    fireEvent.error(img(container));
+    fireEvent.error(img());
     expect(container.textContent).toBe("");
-    expect(container.querySelector("[data-initial='נ']")).not.toBeNull();
+    expect(container.innerHTML).toContain('data-initial="נ"');
   });
 
   it("a logo with no name leaves an empty circle, not «?»", () => {
     const { container } = render(<Avatar src="https://x.test/logo.jpg" fit="contain" />);
-    fireEvent.error(img(container));
-    expect(img(container)).toBeNull();
+    fireEvent.error(img());
+    expect(img()).toBeNull();
     expect(container.textContent).toBe("");
   });
 
   it("a new photo gets its own try", () => {
-    const { container, rerender } = render(<Avatar src="https://x.test/a.jpg" name="נועה" />);
-    fireEvent.error(img(container));
+    const { rerender } = render(<Avatar src="https://x.test/a.jpg" name="נועה" />);
+    fireEvent.error(img());
     rerender(<Avatar src="https://x.test/b.jpg" name="נועה" />);
-    expect(img(container)?.getAttribute("src")).toContain("b.jpg");
+    expect(img()?.getAttribute("src")).toContain("b.jpg");
   });
 });

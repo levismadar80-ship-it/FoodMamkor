@@ -189,7 +189,7 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #   v14 ("2026-12v14") — refs MEH-2109 (Sapir 27/12): business terms §3, what a business
 #      may do with customer details it lets its AI assistant see. No re-consent;
 #      stamped on the next acceptance only.
-#   v15 ("2026-12v15") — MEH-4821 (Sapir approved the wording 31/12): §10.10, the
+#   v15 ("2026-12v15") — MEH-4821 (Sapir approved the wording 31/12): §10.10-10.11, the
 #      pause on ordering and on joining group buys after two no-shows
 #      (product_order_no_show.py, group_buy_no_show.py); §5 names the pages
 #      that carry a report button. No re-consent; stamped on the next

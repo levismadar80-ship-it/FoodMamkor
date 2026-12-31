@@ -27,7 +27,7 @@ const hits = (src) =>
   [...src.matchAll(FIELD)]
     .map((m) => openingTag(src, m.index))
     .filter((tag) => /\slabel=/.test(tag) && !/\sinline\b/.test(tag))
-    .filter((tag) => /className="(?:[^"]*\s)?-?m[tby]-/.test(tag));
+    .filter((tag) => (/className="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s/).some((c) => /^-?m[tby]-/.test(c)));
 
 describe("a labelled field takes no vertical margin (MEH-4821)", () => {
   it("catches the shape that was on the site (self-test)", () => {

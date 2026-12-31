@@ -61,7 +61,9 @@ describe("a change that looks material", () => {
     // 2026-12v13 (assistant-signups, §12): no notice. Sapir 26/12: no users on
     // the site yet; once it grows, a change like this is announced.
     // 2026-12v14 (customer details for a business's assistant, business terms §3): the same.
-    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v14");
+    // 2026-12v15 (§10.10-10.11, the block after two no-shows, and §5): the same. It
+    // says what the site already does.
+    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v15");
   });
 
   it("a new company or a new kind of data in the privacy policy", () => {
