@@ -12,7 +12,8 @@ moved to services/claim_phone_code.py, shared with the claim page.
 """
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.services.producer_queries import get_producer_or_404, business_not_found
@@ -612,7 +613,7 @@ def request_producer_review(
             producer_name,  # type: ignore[arg-type]
             resubmitted_at,
             test_cause=producer_is_test,
-            producer_id=producer_id,
+            producer_id=cast(UUID, producer_id),
         )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
@@ -769,7 +770,7 @@ def submit_for_review(
         p_name,  # type: ignore[arg-type]
         submitted_at,  # type: ignore[arg-type]
         test_cause=p_test,
-        producer_id=p_id,
+        producer_id=cast(UUID, p_id),
     )
     # MEH-3865: a draft the admin prepared for this same business, with no
     # owner yet → the admin hears now, with the reasons. The submission itself
