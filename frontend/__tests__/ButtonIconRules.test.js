@@ -49,7 +49,6 @@ const FREE = ["HeartStraight", "X"];
 /** @type {Record<string, string>} */
 const REPEATED = {
   "app/[locale]/home/HomeOrderAgain.jsx": "one card per past order; the shelf's title says it once",
-  "components/public/RestockControl.jsx": "one per sold-out product in the list; the single wide one has the bell",
 };
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -75,10 +74,13 @@ export function buttonsOf(source, file = "x.jsx") {
   const spaces = {};
   /** @type {Record<string, string>} an icon kept in a variable, `const icon = <Camera />` */
   const kept = {};
+  /** `const LOOK = buttonLook(…)`: a link that takes it is a button too */
+  const looks = new Set();
   visit(ast.program, (n) => {
     if (n.type === "ImportDeclaration" && /phosphor-icons/.test(n.source.value)) n.specifiers.forEach((s) => icons.add(s.local.name));
     if (n.type !== "VariableDeclarator" || n.id.type !== "Identifier") return;
     if (n.init?.type === "JSXElement" && icons.has(n.init.openingElement.name.name)) kept[n.id.name] = n.init.openingElement.name.name;
+    if (n.init?.type === "CallExpression" && n.init.callee.name === "buttonLook") looks.add(n.id.name);
     const call = n.init?.type === "AwaitExpression" ? n.init.argument : n.init;
     if (call?.type !== "CallExpression" || !/^(use|get)Translations$/.test(call.callee.name ?? "")) return;
     const arg = call.arguments[0];
@@ -92,7 +94,7 @@ export function buttonsOf(source, file = "x.jsx") {
     const open = n.openingElement;
     const head = source.slice(open.start, open.end);
     const name = open.name.name ?? "";
-    if (!/^(Button|Pressable|button)$/.test(name) && !head.includes("buttonLook(")) return;
+    if (!/^(Button|Pressable|button)$/.test(name) && !head.includes("buttonLook(") && !(head.match(/[A-Za-z_$]\w*/g) ?? []).some((w) => looks.has(w))) return;
     const words = new Set();
     const drawn = new Set();
     const slots = open.attributes.filter((a) => /^(leading|trailing)Icon$/.test(a.name?.name ?? ""));
@@ -145,6 +147,7 @@ describe("a button's icon says what the button does", () => {
     expect(drawn("הוספת מוצר", "Star")).toContain("Plus");
     expect(drawn("הוספת מוצר", "Plus")).toBeNull();
     expect(drawn("שמירה", "HeartStraight")).toBeNull();
+    expect(wrongWith(buttonsOf('const LOOK = buttonLook("outlined"); const a = <Link className={LOOK}>שתפו</Link>;')[0])).toContain("ShareNetwork");
     expect(one('<Pressable className="underline">שתפו</Pressable>')).toBeNull();
     expect(one('<Button type="submit">הוספת מוצר</Button>')).toBeNull();
   });
@@ -164,6 +167,6 @@ describe("a button's icon says what the button does", () => {
   });
 
   it("no exception is left after its button changed", () => {
-    for (const file of Object.keys(REPEATED)) expect(all.some((b) => b.file === file && (wrongWith(b) || b.icons.length)), file).toBe(true);
+    for (const file of Object.keys(REPEATED)) expect(all.some((b) => b.file === file && wrongWith(b)), file).toBe(true);
   });
 });

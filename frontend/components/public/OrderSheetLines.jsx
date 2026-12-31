@@ -14,7 +14,7 @@
  * Related:  components/public/OrderSheet.jsx, components/public/OrderStepper.jsx,
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
  * History:  MEH-4002 (creation: photo, unit price and stepper per line);
- *           MEH-4073 («+ הערה למוצר» under each line, LineNote);
+ *           MEH-4073 («הערה למוצר» under each line, LineNote);
  *           `cartLook` for /cart (22/12); a product's minimum and step (27/12)
  */
 
@@ -181,7 +181,7 @@ function LineWas({ line }) {
 }
 
 /**
- * MEH-4073: «+ הערה למוצר» opens one short field under the whole line, full
+ * MEH-4073: «הערה למוצר» opens one short field under the whole line, full
  * width (Wolt and 10bis give the dish note the sheet's width, not the name's
  * column: at 390 the column was ~135px). Open by itself when the line already
  * holds a note.

@@ -6,7 +6,7 @@
  * Purpose:  «שעות נוספות» in the hours card (MEH-4563, Google's «More hours»):
  *           a service with hours of its own beside the opening hours, such as
  *           a 24/7 self-service fridge. One row per service with «עריכה» and
- *           «מחיקה», and «+ הוסיפו שעות לשירות נוסף» under them.
+ *           «מחיקה», and «הוסיפו שעות לשירות נוסף» under them.
  * Touches:  PUT `saveUrl` with `{ extra_hours }` (the whole list): the owner's
  *           /producers/me, or /admin/producers/{id} from the admin edit page.
  * Does NOT: add a location or a map pin (the card rules that out), or own the
