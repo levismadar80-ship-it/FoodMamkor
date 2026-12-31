@@ -6027,7 +6027,7 @@
     "empty": {
       "no_match_search": "We couldn't find any businesses for \"{q}\"",
       "no_match_filters": "No businesses match this filter",
-      "search_hint": "Try another word, or pick a category:",
+      "search_hint": "Check the spelling, try another word or pick a category:",
       "filters_hint": "Try removing one of the filters",
       "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
@@ -14373,7 +14373,7 @@
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
     "status": {
-      "pending": "Waiting for confirmation",
+      "pending": "Waiting for the business to confirm",
       "change_proposed": "The business suggested a change",
       "confirmed": "Confirmed",
       "ready": "Ready",
