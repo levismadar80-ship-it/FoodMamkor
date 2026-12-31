@@ -14,6 +14,7 @@ export PATH="$PWD/backend/.venv/bin:$PATH"
 python3 scripts/codemods/plain_quotes.py
 python scripts/shared_constants.py
 (cd frontend && WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatFaqSync.test.js __tests__/ChatKnowledgeSync.test.js)
+UPDATE_MCP_FINGERPRINTS=1 python -m pytest -q -p no:cacheprovider tests/test_meh2109_mcp_contract.py -k fingerprint
 bash scripts/checks/openapi-codegen-drift-guard.sh --write
 node scripts/page-dates.mjs --write
 bash scripts/checks/messages-hygiene-guard.sh --update-baseline
