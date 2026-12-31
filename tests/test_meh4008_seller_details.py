@@ -66,7 +66,7 @@ def test_the_confirmation_email_names_the_seller_and_her_number(db, monkeypatch)
     assert to == "reader-4008@example.com"
     assert shop.producer.name in subject
     assert f"המוכר: {shop.producer.name}" in body
-    assert "מס׳ עוסק 512345678" in body
+    assert "מס׳ עוסק 512345679" in body
     assert "מהמקור לא המוכרת ולא צד לעסקה" in body
     assert "/he/order/" in body  # the order page, token in the fragment
 
@@ -101,7 +101,7 @@ def test_a_confirmation_email_for_an_order_closed_since_is_dropped(db, monkeypat
 def test_the_buyers_order_page_carries_the_number(db):
     shop = Shop(db)
     order = due_order(db, shop, "confirmed")
-    assert buyer_view(db, order)["seller_id_number"] == "512345678"
+    assert buyer_view(db, order)["seller_id_number"] == "512345679"
 
 
 def test_a_business_with_no_number_shows_none_on_the_order_page(db):

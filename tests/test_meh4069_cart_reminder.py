@@ -68,7 +68,7 @@ def _business(db, n_products=1, *, enabled=True):
     producer.delivery_nationwide = True
     db.add(
         ProducerOrderSettings(
-            producer_id=producer.id, enabled=enabled, business_id_number="512345678"
+            producer_id=producer.id, enabled=enabled, business_id_number="512345679"
         )
     )
     db.add(

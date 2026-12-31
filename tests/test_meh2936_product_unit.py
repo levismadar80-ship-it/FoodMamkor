@@ -173,7 +173,7 @@ def test_only_weighed_units_make_an_exact_price_an_estimate(
     _, producer = _owner(db)
     db.add(
         ProducerOrderSettings(
-            producer_id=producer.id, enabled=True, business_id_number="512345678"
+            producer_id=producer.id, enabled=True, business_id_number="512345679"
         )
     )
     db.add(Product(producer_id=producer.id, name="מוצר", price_min=40, price_max=40, price_unit=unit))

@@ -15,7 +15,7 @@ vi.mock("@/i18n/navigation", async () => ({
 }));
 
 const SETTINGS = {
-  enabled: true, business_id_number: "512345678", lead_time_hours: 24, auto_confirm: false, auto_confirm_repeats: false,
+  enabled: true, business_id_number: "512345679", lead_time_hours: 24, auto_confirm: false, auto_confirm_repeats: false,
   auto_confirm_slot_cap: null, cancel_cutoff_hours: 24, shabbat_observant: false, min_order_agorot: null,
   slot_minutes: 60, time_mode: "slots", horizon_days: 14, custom_requests: false, custom_lead_days: null,
   shipping_enabled: false, shipping_fee_agorot: null, shipping_free_above_agorot: null, shipping_transit_days: null,
@@ -42,7 +42,7 @@ describe("delivery in the order settings", () => {
     expect(row()).toBeNull();
   });
   it("does not send the parcel's fields, so a save here cannot change them", () => {
-    const { body } = toBody({ ...SETTINGS, cap: "", minimum: "", businessId: "512345678" });
+    const { body } = toBody({ ...SETTINGS, cap: "", minimum: "", businessId: "512345679" });
     expect(Object.keys(body).filter((key) => key.startsWith("shipping"))).toEqual([]);
   });
 });

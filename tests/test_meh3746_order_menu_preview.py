@@ -101,7 +101,7 @@ def test_the_body_is_the_buyer_body_once_ordering_is_on(client, db, flag_on):
         ProducerOrderSettings(
             producer_id=producer.id,
             enabled=True,
-            business_id_number="512345678",
+            business_id_number="512345679",
             lead_time_hours=0,
         )
     )
@@ -110,7 +110,7 @@ def test_the_body_is_the_buyer_body_once_ordering_is_on(client, db, flag_on):
     preview = client.get(PREVIEW, headers=auth_header(owner))
     assert public.status_code == preview.status_code == 200
     # MEH-4467: only her own preview carries the number (it can be her ID number).
-    assert preview.json() == {**public.json(), "business_id_number": "512345678"}
+    assert preview.json() == {**public.json(), "business_id_number": "512345679"}
     assert public.json()["business_id_number"] == SELLER_NUMBER_AFTER_RELOAD
 
 
