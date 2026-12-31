@@ -30,6 +30,7 @@ import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
@@ -83,7 +84,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
       forgetForm();
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || tInfo("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || tInfo("toasts.error"));
     } finally {
       setLoading(false);
     }

@@ -300,7 +300,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             {detailsAttempted && !bounceShown && <MissingCount count={marked} t={t} />}
             <div className="flex gap-3">
               {!isUpgrade && (
-                <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+                <Pressable tapArea data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
               )}
               <Button
                 data-testid="register-details-next"

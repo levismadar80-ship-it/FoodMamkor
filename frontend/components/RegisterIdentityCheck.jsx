@@ -29,6 +29,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -126,7 +127,7 @@ function useAccessRequest(phone, requester, hostRef) {
         const parsed = AccessRequestResponseSchema.safeParse(res?.data);
         settle(parsed.success && parsed.data.sent ? "sent" : "failed");
       })
-      .catch((err) => settle("failed", robotRefusal(err) || ""));
+      .catch((err) => settle("failed", refusalText(err) || robotRefusal(err) || ""));
   };
   return { status, why: state.why, send };
 }

@@ -432,7 +432,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
-              className="tap-area text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              tapArea
+              className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
             </Pressable>

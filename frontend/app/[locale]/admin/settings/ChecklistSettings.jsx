@@ -222,6 +222,7 @@ export default function ChecklistSettings({ preload } = {}) {
             setLoadError(false);
             load();
           }}
+          tapArea
           className="text-sm text-primary underline"
         >
           {t("retry")}

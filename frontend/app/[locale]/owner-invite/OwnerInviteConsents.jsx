@@ -63,6 +63,9 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
               privacy: (chunks) => (
                 <Link href="/privacy" target="_blank" className={LINK_CLASS}>{chunks}</Link>
               ),
+              // MEH-4467: a line may break before any <button>, so the one-letter
+              // «ו» stayed alone at the end of the line above. Kept as one piece.
+              together: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
               // A button inside the label is interactive content, so a click
               // on it opens the text and does not tick the box. Its 44px tap
               // area lies behind the sentence, so the links on the line above
