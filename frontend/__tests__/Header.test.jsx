@@ -237,9 +237,9 @@ describe("Header", () => {
     }
     const { rerender } = render(<><Header /><PageToolbar /></>);
     const place = within(screen.getByTestId("header-discovery-location"));
-    expect(place.getByText("home.location.choose_locality")).toBeInTheDocument();
-    // MEH-4467: under 360px the short word stands in for the full one.
-    expect(place.getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
+    // The phone's city column has one width: the short word shows, the button's name is the full one.
+    expect(place.getByText("home.location.choose_locality_short")).toBeInTheDocument();
+    expect(screen.getByTestId("header-discovery-location")).toHaveAccessibleName(/home\.location\.choose_locality$/);
     expect(place.queryByText(/חיפה/)).toBeNull();
     fireEvent.click(screen.getByTestId("header-discovery-location"));
     expect(onLocation).toHaveBeenCalledOnce();

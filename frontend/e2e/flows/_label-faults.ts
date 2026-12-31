@@ -1,0 +1,76 @@
+/**
+ * Module:   _label-faults
+ * Purpose:  Two faults of a button's words that no other check reads: a short
+ *           label broken into two lines, and one item of a row drawn in
+ *           another size or weight than its neighbours.
+ * Why:      31/12/2026 (Sapir): «Sign in» stood in two lines on a tablet in
+ *           English, and «כל הקטגוריות» was smaller than the categories beside
+ *           it. She asked whether the rest of the site has such faults, and for
+ *           a check that keeps them out.
+ * Not a fault: a label the code allows two lines (`line-clamp-2`), a link
+ *           inside a sentence, a card's or a row's title (its words start at
+ *           the side, a button's stand in the middle), and a row where two or more items differ (a design).
+ * Used by:  94 (every page, three widths), 90 (in English), 96 (what a press opens).
+ * Contract: self-contained, it runs in the page through page.evaluate.
+ */
+
+/** In the page: `read` says how many labels were measured, so an empty page is not a pass. */
+export function labelFaults(scope: string | null): { read: number; faults: string[] } {
+  const SHORT = 26;
+  const faults = new Set<string>();
+  let read = 0;
+  const roots = scope === null ? [document.body] : [...document.querySelectorAll<HTMLElement>(scope)];
+  const seen = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  };
+  const all = (selector: string) => [...new Set(roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)]))].filter(seen);
+  /** The pieces of text that are drawn, screen-reader words left out. */
+  const texts = (el: Element) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const out: Text[] = [];
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null)
+      if (node.data.trim() && node.parentElement && seen(node.parentElement)) out.push(node);
+    return out;
+  };
+  const where = (el: Element) => el.closest("[data-testid]")?.getAttribute("data-testid")?.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#") ?? el.tagName.toLowerCase();
+
+  for (const el of all("a, button, [role=button], [role=tab], [role=menuitem]")) {
+    const words = el.innerText.trim();
+    if (!words || words.length > SHORT || words.includes("\n")) continue;
+    const look = getComputedStyle(el);
+    const boxed = parseFloat(look.borderTopWidth) > 0 || look.backgroundColor !== "rgba(0, 0, 0, 0)";
+    if (!boxed && !el.closest("header, nav, [role=menu]")) continue;
+    const middle = look.textAlign === "center" || (look.display.includes("flex") && look.justifyContent === "center");
+    if (look.display === "inline" || (!middle && !el.closest("header, nav, [role=menu]"))) continue;
+    const parts = texts(el);
+    if (parts.some((t) => Number(getComputedStyle(t.parentElement!).webkitLineClamp) > 1)) continue;
+    read += 1;
+    const lines = parts.flatMap((t) => {
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      return [...range.getClientRects()].filter((r) => r.width > 2).map((r) => ({ top: r.top, bottom: r.bottom }));
+    });
+    // Two lines: one starts below the middle of the other. A small word beside a big one does not.
+    const first = Math.min(...lines.map((l) => (l.top + l.bottom) / 2));
+    if (lines.some((l) => l.top >= first)) faults.add(`two lines «${words}» in ${where(el)}`);
+  }
+
+  for (const row of all("ul, ol, nav, div")) {
+    const items = [...row.children].filter((c) => c instanceof HTMLElement && seen(c)) as HTMLElement[];
+    if (items.length < 4) continue;
+    const parts = items.map(texts);
+    if (parts.some((p) => p.length !== 1 || p[0].data.trim().length > SHORT)) continue;
+    const styles = parts.map(([t]) => {
+      const s = getComputedStyle(t.parentElement!);
+      return `${s.fontSize} ${s.fontWeight}`;
+    });
+    const usual = styles.find((s) => styles.filter((o) => o === s).length === items.length - 1);
+    if (!usual) continue;
+    const odd = styles.findIndex((s) => s !== usual);
+    // The chosen one of a row is bolder on purpose.
+    const chosen = items[odd].matches("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]") || items[odd].querySelector("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]");
+    if (!chosen) faults.add(`«${parts[odd][0].data.trim()}» is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}`);
+  }
+  return { read, faults: [...faults] };
+}

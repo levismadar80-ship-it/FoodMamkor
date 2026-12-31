@@ -100,12 +100,11 @@ export default function DiscoverySearchBar({
   // אליי», or nothing; the empty state is decided here only.
   const empty = t("home.location.choose_locality");
   const place = locationLabel || empty;
-  // «Choose a town» needs two lines under 360px, so the narrowest phones read
-  // «Town». Hebrew is short in both.
+  // The phone's city column has one width (above), and «Choose a town» took two
+  // lines in it on every phone, so there it reads «Town»; the button's name stays
+  // whole. Hebrew is short in both.
   const short = t("home.location.choose_locality_short");
-  const shownPlace = locationLabel || short === empty ? place : (
-    <><span className="min-[360px]:hidden">{short}</span><span className="max-[359px]:hidden">{empty}</span></>
-  );
+  const shownPlace = locationLabel || wide ? place : short;
   const Box = wide ? "div" : FloatingShape;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (

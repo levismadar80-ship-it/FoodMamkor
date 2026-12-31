@@ -7,6 +7,7 @@
  *           stop of a Hebrew sentence, a Hebrew hint, a number range
  *           (_text-direction.ts; spec 12 reads the Hebrew pages). In CI: the
  *           self-tests on every run, a seventh of the pages a night.
+ *           The same pages: no short button label in two lines (_label-faults.ts).
  * Why here: axe checks that a `lang` value is valid, not that a foreign text
  *           has one. Only the rendered page shows which texts are left bare.
  * Does NOT: ask for a mark on names of people, businesses and places inside our
@@ -17,6 +18,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { pagesOf, type ScanEntry } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, expectLoaded, keepRefreshedSession, notProvisioned, openReads, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { againstItsLanguage } from "./_text-direction";
+import { labelFaults } from "./_label-faults";
 
 for (const [route, marker] of [
   ["/en/producers", '[data-testid="producer-card"]'],
@@ -72,6 +74,8 @@ async function expectDrawnByLanguage(page: Page, entry: ScanEntry): Promise<void
   await expectLoaded(page, reads, target);
   await expect(page.locator("html"), `${target} is in English`).toHaveAttribute("lang", "en");
   expect(await againstItsLanguage(page), `text laid out against its own language on ${target}`).toEqual([]);
+  // English words are longer than the Hebrew the row was drawn for.
+  await expect.poll(async () => (await page.evaluate(labelFaults, null)).faults, { message: `labels of ${target}` }).toEqual([]);
 }
 
 const turn = pageTurns();

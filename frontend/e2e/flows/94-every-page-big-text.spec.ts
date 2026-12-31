@@ -13,6 +13,7 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
+import { labelFaults } from "./_label-faults";
 import { readList } from "./_list-read";
 
 /**
@@ -28,6 +29,10 @@ import { readList } from "./_list-read";
  * («עוזרת»), the row tools of events and workshops, the owner's «ביטול» on a
  * new event, seven admin pages.
  *
+ * Before the text grows, the same loaded page is read at three widths for a
+ * short button label in two lines and an odd one in a row (_label-faults.ts,
+ * 31/12/2026): no page is opened for it.
+ *
  * Limits: each page as it opens, so a dialog, a closed row or a second tab is
  * not measured here (96 presses what opens them, and `_state-checks.ts`
  * measures every window any flow opens). Words cut by an edge with no «…» are
@@ -37,6 +42,9 @@ import { readList } from "./_list-read";
  */
 
 const WIDTH = 375;
+const HEIGHT = 812;
+/** Phone, tablet, computer: where a label breaks is a matter of width. */
+const LABEL_WIDTHS = [1280, 768, WIDTH];
 const SETTLE_MS = 8_000;
 /** One page load each: the most businesses one test opens. */
 const MOST_BUSINESSES = 5;
@@ -74,8 +82,16 @@ async function open(page: Page, entry: ScanEntry): Promise<void> {
   await expectAsked(page, target, entry.lands);
 }
 
+async function expectLabelsWhole(page: Page, entry: ScanEntry): Promise<void> {
+  for (const width of LABEL_WIDTHS) {
+    await page.setViewportSize({ width, height: HEIGHT });
+    await expect.poll(async () => (await page.evaluate(labelFaults, null)).faults, { message: `labels of ${entry.route} at ${width}px` }).toEqual([]);
+  }
+}
+
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
   await open(page, entry);
+  await expectLabelsWhole(page, entry);
   let last: TextScaleReading | null = null;
   await expect(async () => {
     // Written again on every attempt: a re-render of <html> can drop it (spec 44, MEH-3436).
@@ -95,7 +111,7 @@ async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
   }).toPass({ timeout: SETTLE_MS });
 }
 
-test.use({ viewport: { width: WIDTH, height: 812 }, loadGuard: "errors" }); // the text grows on a loaded page, so every page shifts by design (spec 44)
+test.use({ viewport: { width: WIDTH, height: HEIGHT }, loadGuard: "errors" }); // the text grows on a loaded page, so every page shifts by design (spec 44)
 
 test.beforeEach(({ page: _page }, info) => {
   // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project, which the product cannot move
@@ -152,6 +168,23 @@ test.describe("control: the reader sees what does not fit", () => {
     await page.setContent(html(card("position:fixed;inset:0", "הזמנה במהמקור עכשיו").replace("150px;", "150px;height:50px;")));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).cut, "a window inside a panel").toEqual([]);
+  });
+
+  test("a short label in two lines and an odd one in a row are found; room, two lines on purpose and the chosen tab are not", async ({ page }) => {
+    const row = (style: string, last: string, attrs = "") =>
+      `<div style="display:flex">${["חלב", "לחם", "דבש"].map((w) => `<button style="font-size:14px">${w}</button>`).join("")}<button ${attrs} style="font-size:14px;${style}">${last}</button></div>`;
+    for (const [what, body, found] of [
+      ["narrow", row("width:60px", "כל הקטגוריות"), 1],
+      ["wide", row("width:160px", "כל הקטגוריות"), 0],
+      ["on purpose", row("width:60px", '<span style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">כל הקטגוריות</span>'), 0],
+      ["smaller", row("font-size:12px", "הכול"), 1],
+      ["chosen", row("font-weight:700", "הכול", 'aria-current="page"'), 0],
+    ] as const) {
+      await page.setContent(html(body));
+      const { read, faults } = await page.evaluate(labelFaults, null);
+      expect(read, `control: ${what} was read`).toBeGreaterThan(2);
+      expect(faults, what).toHaveLength(found);
+    }
   });
 
   test("text squeezed to a letter a line is found; a long word in a narrow card is not", async ({ page }) => {

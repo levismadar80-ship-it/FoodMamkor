@@ -73,27 +73,31 @@ export default function StatusPage({
       className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16"
       data-testid={testid}
     >
-      <div className="text-center max-w-md w-full" data-testid="status-page">
-        {Icon === SEED_ICON ? (
-          <SeedMark size={SEED_MARK_PX} className="mx-auto mb-5" />
-        ) : (
-          Icon && <Icon size={64} className="mx-auto mb-5 text-primary" aria-hidden="true" />
-        )}
-        {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
-        {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
-        {body && title && (
-          <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
-            {body}
-          </p>
-        )}
-        {/* MEH-4467: with no title the one sentence is what the page is about,
-            so it is the page's heading, and it looks the same as before. */}
-        {body && !title && (
-          <div role={bodyRole}>
-            <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{body}</p>
-          </div>
-        )}
-        {children}
+      <div className="text-center max-w-xl w-full" data-testid="status-page">
+        {/* The words keep the narrow column; the row of two buttons under them may
+            be wider («Find businesses on the map» broke into two lines). */}
+        <div className="mx-auto max-w-md">
+          {Icon === SEED_ICON ? (
+            <SeedMark size={SEED_MARK_PX} className="mx-auto mb-5" />
+          ) : (
+            Icon && <Icon size={64} className="mx-auto mb-5 text-primary" aria-hidden="true" />
+          )}
+          {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
+          {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
+          {body && title && (
+            <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
+              {body}
+            </p>
+          )}
+          {/* MEH-4467: with no title the one sentence is what the page is about,
+              so it is the page's heading, and it looks the same as before. */}
+          {body && !title && (
+            <div role={bodyRole}>
+              <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{body}</p>
+            </div>
+          )}
+          {children}
+        </div>
         {(primary || secondary) && (
           // MEH-2109: a leftover of the phone's old floating chat button, which
           // stepped aside here (data-chat-hide; there is none since MEH-4821). A status page is short

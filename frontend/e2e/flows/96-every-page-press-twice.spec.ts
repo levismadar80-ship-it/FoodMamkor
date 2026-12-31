@@ -7,7 +7,8 @@
  *           Cloudinary»: a message and a call, each sent twice.
  *           And (25/12) what each press opened, a window, a menu or a closed
  *           row, is measured with 200% text, on a phone (375) and a computer (1280): `94-every-page-big-text` reads a
- *           page only as it opens.
+ *           page only as it opens. And (31/12) at the normal size: nothing of
+ *           the page lies over a menu, no short label breaks in two.
  * Does NOT: see a switch whose two presses send two different writes, a form
  *           that refused the values it was given, a write that leaves late (a
  *           debounce, a delete with «ביטול»), or a button more than two
@@ -50,7 +51,7 @@ test.beforeEach(({}, info) => {
 /** What was pressed and what left, kept with the test: a page that sent nothing is seen, not assumed. */
 async function note(report: PressReport): Promise<void> {
   test.info().annotations.push({ type: "pressed", description: `${report.pressed.length} buttons, ${report.missed.length} not found again, sent: ${report.writes.join(" · ") || "nothing"}; windows: ${report.windows.join(", ") || "none"}; measured ${report.measured} times, does not fit: ${report.unfit.length}` });
-  await test.info().attach("pressed", { body: [...report.pressed, "", "not found again:", ...report.missed, "", "does not fit at 200%:", ...report.unfit].join("\n"), contentType: "text/plain" });
+  await test.info().attach("pressed", { body: [...report.pressed, "", "not found again:", ...report.missed, "", "does not fit at 200%:", ...report.unfit, "", "covered or broken labels:", ...report.faults].join("\n"), contentType: "text/plain" });
 }
 
 /** Where the parts every page shares (the footer, the owner's assistant) are pressed. */
@@ -154,6 +155,17 @@ for (const { what, dialog, unfit } of [
   });
 }
 
+for (const { what, bar, label, faults } of [
+  { what: "a bar over a menu and a label in two lines are found", bar: 9, label: "width:5rem", faults: 2 },
+  { what: "the same menu above the bar, its label whole, is clean", bar: 0, label: "", faults: 0 },
+]) {
+  test(`self-test: ${what}`, async ({ page }) => {
+    const menu = `<div role="menu" hidden style="position:absolute;top:60px;left:20px;width:240px;height:160px;z-index:1;background:#fff"><button role="menuitem" style="${label}">My account page</button></div>`;
+    await page.route(`${ORIGIN}/`, (r) => r.fulfill({ contentType: "text/html", body: `<main><button onclick="document.querySelector('[role=menu]').hidden=false">open</button>${menu}<div data-testid="bar" style="position:absolute;top:150px;left:0;width:300px;height:40px;background:#ccc;z-index:${bar}"></div></main>` }));
+    expect((await pressEveryButtonTwice(page, `${ORIGIN}/`)).faults).toHaveLength(faults);
+  });
+}
+
 test("self-test: a page that is still loading is waited for, not passed with nothing pressed", async ({ page }) => {
   const late = `setTimeout(() => { document.querySelector('main').innerHTML = '<button onclick="${SEND.replaceAll("'", "&quot;")}">send</button>'; }, 1500)`;
   await page.route(`${ORIGIN}/`, (r) => r.fulfill({ contentType: "text/html", body: `<main><div aria-busy="true">wait</div></main><script>${late}</script>` }));
@@ -192,6 +204,7 @@ test.describe("a double press sends once, as a guest", () => {
       expect(report.pressed.join("\n"), "control: the page shows what it was given, not its load error").toContain(MUST_PRESS[entry.route] ?? "");
       expect(report.doubled, "a write left twice").toEqual([]);
       expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
+      expect(report.faults, "nothing covers what a press opened, and its labels are whole").toEqual([]);
       expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
     });
   }
@@ -215,6 +228,7 @@ for (const role of SIGNED_IN_ROLES) {
         expect(report.pressed.join("\n"), "control: the page shows what it was given, not its load error").toContain(MUST_PRESS[entry.route] ?? "");
         expect(report.doubled, "a write left twice").toEqual([]);
         expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
+        expect(report.faults, "nothing covers what a press opened, and its labels are whole").toEqual([]);
         await keepRefreshedSession(page, role);
       });
     }
