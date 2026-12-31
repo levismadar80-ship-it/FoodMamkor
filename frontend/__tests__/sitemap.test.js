@@ -10,6 +10,9 @@ vi.mock("@/lib/env", () => ({
   API_URL: "https://api.example.test",
 }));
 
+const cacheLife = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", async (original) => ({ ...(await original()), cacheLife }));
+
 import sitemap from "@/app/sitemap";
 import { getAllHubCounts, resetSupplyPauses } from "@/lib/listing-supply";
 
@@ -533,6 +536,18 @@ describe("a slow API: all the reads share one clock", () => {
     ["the events", (u) => u.endsWith("/events")],
   ])("a read of %s that ignores the clock does not hold the sitemap", async (_name, isSlow) => {
     expect(await sitemapWhenSlow(isSlow, { hang: true })).toContain(`${BASE}/map`);
+  });
+
+  // Else the cut sitemap of a slow build is what Google gets for an hour.
+  it("a build that ran out of time is refreshed after a minute, a full one after an hour", async () => {
+    cacheLife.mockClear();
+    await sitemapWhenSlow(listing(0));
+    expect(cacheLife.mock.calls).toEqual([["hours"], [{ revalidate: 60 }]]);
+
+    cacheLife.mockClear();
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+    await sitemap();
+    expect(cacheLife.mock.calls).toEqual([["hours"]]);
   });
 
   it("on the live site it throws, so the last full sitemap stays", async () => {

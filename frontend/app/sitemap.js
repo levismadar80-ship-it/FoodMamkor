@@ -170,15 +170,19 @@ export default async function sitemap() {
 }
 
 /**
- * On the live site a refresh that ran out of time is thrown away, so the last
- * full sitemap keeps being served instead of a cut one for an hour. A build has
- * no earlier one to keep, and must not fail over a slow API.
+ * On the live site a refresh that ran out of time is thrown away: Next keeps
+ * serving the last full sitemap (or answers 500 when it has none, and Google
+ * tries again). A build has no earlier one and must not fail over a slow API,
+ * so it ships what it read, and the live site refreshes that a minute later
+ * and not after the usual hour.
  * @param {AbortSignal} deadline
  */
-function keepLastFullOneWhenLate(deadline) {
-  if (deadline.aborted && process.env.NEXT_PHASE !== "phase-production-build") {
+function whenReadsWereLate(deadline) {
+  if (!deadline.aborted) return;
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
     throw new Error("sitemap: the reads ran out of time; the last full one stays");
   }
+  cacheLife({ revalidate: 60 });
 }
 
 async function buildSitemap() {
@@ -496,7 +500,7 @@ async function buildSitemap() {
 
   const holidayUrls = await holidaySitemapPages(readInTime);
 
-  keepLastFullOneWhenLate(deadline);
+  whenReadsWereLate(deadline);
 
   return [
     ...staticPages,

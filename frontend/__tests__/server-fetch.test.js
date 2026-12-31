@@ -119,4 +119,20 @@ describe("serverFetch (MEH-977)", () => {
     const res = await serverFetch("http://api/x", { signal: new AbortController().signal });
     expect([await res.json(), res.headers.get("x-total-count")]).toEqual([[1], "1"]);
   });
+
+  it("a caller that gave up already gets its own reason, once", async () => {
+    const fetchMock = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = AbortSignal.abort(new Error("gone"));
+    await expect(serverFetch("http://api/x", { signal }, { backoffMs: 1 })).rejects.toThrow("gone");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("without a caller's limit the body may take longer than the limit on the headers", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      json: () => new Promise((resolve) => { setTimeout(resolve, 30, "late but whole"); }),
+    })));
+    const res = await serverFetch("http://api/x", {}, { timeoutMs: 5 });
+    await expect(res.json()).resolves.toBe("late but whole");
+  });
 });
