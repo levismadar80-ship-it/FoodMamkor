@@ -275,6 +275,20 @@ def _bootstrap_schema():
 
 
 @pytest.fixture(autouse=True)
+def _review_requests_at_any_hour(monkeypatch):
+    """MEH-4069: the review request leaves only between 9:00 and 20:00. The suite
+    runs at night too, so the hours are open here; the tests of the hours
+    themselves (test_meh4069_review_request_stop.py) set the real ones back."""
+    from datetime import time
+
+    from app.services import product_order_outbox
+
+    monkeypatch.setattr(
+        product_order_outbox, "REVIEW_REQUEST_HOURS", (time.min, time.max)
+    )
+
+
+@pytest.fixture(autouse=True)
 def _reset_rate_limiter():
     """Reset slowapi in-memory counters before each test.
 

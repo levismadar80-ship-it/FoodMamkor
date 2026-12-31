@@ -128,8 +128,9 @@ def _change_email(
     # nobody moves onto it, also when no account holds it yet.
     if (existing and existing.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
-    if user.email_verified:  # else the old address may be a stranger's
-        review_request_stop.move(db, str(user.email), new_email)
+    review_request_stop.follow(
+        db, str(user.email), new_email, old_is_hers=bool(user.email_verified)
+    )
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
     # Write it even when it was already False here: the old address's link may

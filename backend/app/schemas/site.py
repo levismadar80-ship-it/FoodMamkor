@@ -795,8 +795,7 @@ class EmailLogOut(BaseModel):
 class EmailStopsOut(BaseModel):
     kind: str
     sent: int
-    # None: this email has no stop link.
-    stopped: int | None
+    stopped: int
     spam: int
 
 

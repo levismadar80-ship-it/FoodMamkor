@@ -72,13 +72,15 @@ def _add(db: Session, address: str, since: datetime | None = None) -> None:
     )
 
 
-def move(db: Session, old: str, new: str) -> None:
-    """The account's address changed: the stop goes with it. Never committed."""
+def follow(db: Session, old: str, new: str, *, old_is_hers: bool) -> None:
+    """The account's address changed: the stop goes with it. An old address that
+    was never proved may be a stranger's, so its own stop stays. Never committed."""
     row = db.get(ReviewRequestStop, canonical_email(old))
     if row is None:
         return
     _add(db, canonical_email(new), since=cast(datetime, row.created_at))
-    db.delete(row)
+    if old_is_hers:
+        db.delete(row)
 
 
 def erase(db: Session, address: str) -> None:

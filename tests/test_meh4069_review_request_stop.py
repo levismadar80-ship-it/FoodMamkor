@@ -2,7 +2,7 @@
 and one-click header stop it for that address, from every business, and it goes
 out only in the daytime."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -116,8 +116,8 @@ def test_the_stop_follows_an_address_change_and_keeps_its_time(db):
     long_ago = utc_now() - timedelta(days=90)
     db.add(ReviewRequestStop(email="old@example.com", created_at=long_ago))
     db.commit()
-    stop.move(db, "Old@example.com", "New@example.com")
-    stop.move(db, "nobody@example.com", "else@example.com")
+    stop.follow(db, "Old@example.com", "New@example.com", old_is_hers=True)
+    stop.follow(db, "nobody@example.com", "else@example.com", old_is_hers=True)
     db.commit()
     kept = db.query(ReviewRequestStop).one()
     assert (kept.email, kept.created_at) == ("new@example.com", long_ago)
@@ -128,10 +128,12 @@ def test_the_stop_follows_an_address_change_and_keeps_its_time(db):
 
 
 @pytest.mark.parametrize(
-    "proved, stopped", [(True, "new@example.com"), (False, "old@example.com")]
+    "proved, stopped",
+    [(True, {"new@example.com"}), (False, {"old@example.com", "new@example.com"})],
 )
 def test_changing_the_address_in_the_account(db, client, proved, stopped):
-    """An address she never proved may be a stranger's: that stop stays put."""
+    """It follows her also from an address she never proved (a typo, fixed by a
+    second change). That one may be a stranger's: its own stop stays put."""
     user = make_user(db, email="old@example.com", email_verified=proved)
     stop.stop_by_token(db, stop.stop_token("old@example.com"))
     changed = client.patch(
@@ -140,7 +142,7 @@ def test_changing_the_address_in_the_account(db, client, proved, stopped):
         headers=auth_header(user),
     )
     assert changed.status_code == 200, changed.text
-    assert [row.email for row in db.query(ReviewRequestStop)] == [stopped]
+    assert {row.email for row in db.query(ReviewRequestStop)} == stopped
 
 
 def test_deleting_the_account_deletes_the_stop(db, client):
@@ -165,6 +167,12 @@ def _counted(db):
     return next(x["stopped"] for x in lines if x["kind"] == "review_request")
 
 
+@pytest.fixture
+def real_hours(monkeypatch):
+    """conftest opens the hours for the rest of the suite."""
+    monkeypatch.setattr(outbox, "REVIEW_REQUEST_HOURS", (time(9), time(20)))
+
+
 def _il(month, day, hour, minute=0):
     return datetime(2027, month, day, hour, minute, tzinfo=ISRAEL_TZ)
 
@@ -182,20 +190,53 @@ def _il(month, day, hour, minute=0):
         (_il(3, 25, 2), _il(3, 26, 9)),
     ],
 )
-def test_it_goes_out_in_the_daytime(handed, due):
-    assert outbox._review_request_at(handed) == due
+def test_it_goes_out_in_the_daytime(real_hours, handed, due):
+    assert outbox._in_review_hours(handed + outbox.REVIEW_REQUEST_AFTER) == due
 
 
 def test_the_hour_is_the_one_written_on_the_row(db, monkeypatch):
     from app.services.product_order_state import Actor, apply_transition
 
-    monkeypatch.setattr(
-        outbox, "_review_request_at", lambda now: now + timedelta(hours=33)
-    )
+    monkeypatch.setattr(outbox, "_in_review_hours", lambda at: at + timedelta(hours=9))
     buyer = make_user(db, email="dana@example.com")
     order = due_order(db, Shop(db), "ready", user_id=buyer.id)
     before = utc_now()
     apply_transition(db, order, "handed", Actor("business"))
     db.commit()
     row = db.query(ProductOrderNotification).filter_by(order_id=order.id).one()
-    assert row.send_after >= before + timedelta(hours=33)
+    assert row.send_after >= before + outbox.REVIEW_REQUEST_AFTER + timedelta(hours=9)
+
+
+def _owed_at(db, at, **shop):
+    buyer = make_user(db, email="dana@example.com")
+    order = due_order(db, Shop(db, **shop), "handed", user_id=buyer.id)
+    row = owe_now(db, order, *REVIEW)
+    row.send_after = at
+    db.commit()
+    return row
+
+
+def test_one_that_comes_up_at_night_waits_for_the_morning(db, monkeypatch, real_hours):
+    """A retry after 20:00, or a day's wait that ends before 9:00."""
+    wire = Wire(monkeypatch)
+    row = _owed_at(db, _il(1, 11, 19, 59))
+    for now, moved_to in [
+        (_il(1, 11, 20, 5), _il(1, 12, 9)),
+        (_il(1, 12, 8, 30), None),
+    ]:
+        outbox.dispatch_due(db, now=now)
+        assert outcome_of(db, row) == ("pending", None, 0)
+        assert row.send_after == (moved_to or _il(1, 12, 9))
+    assert wire.mail == []
+    outbox.dispatch_due(db, now=_il(1, 12, 9, 1))
+    assert outcome_of(db, row)[0] == "sent"
+
+
+def test_after_shabbat_it_waits_for_sunday_morning(db, monkeypatch, real_hours):
+    """The rest ends at 21:00 on Saturday, 16/1/2027."""
+    wire = Wire(monkeypatch)
+    row = _owed_at(db, _il(1, 16, 10), shabbat_observant=True)
+    outbox.dispatch_due(db, now=_il(1, 16, 10, 1))
+    outbox.dispatch_due(db, now=_il(1, 16, 21, 1))
+    assert outcome_of(db, row) == ("pending", None, 0)
+    assert (row.send_after, wire.mail) == (_il(1, 17, 9), [])

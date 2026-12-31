@@ -43,6 +43,7 @@ from types import ModuleType
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.data.site_languages import LANGUAGES
 from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
@@ -177,9 +178,9 @@ def _owe(
         )
 
 
-def _review_request_at(now: datetime) -> datetime:
-    """A day after the hand-over, or the next morning when that is at night."""
-    due = as_utc(now + REVIEW_REQUEST_AFTER).astimezone(ISRAEL_TZ)
+def _in_review_hours(at: datetime) -> datetime:
+    """`at`, or the next morning when that is at night."""
+    due = as_utc(at).astimezone(ISRAEL_TZ)
     opens, closes = REVIEW_REQUEST_HOURS
     if opens <= due.time() < closes:
         return due.astimezone(timezone.utc)
@@ -282,7 +283,8 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees
         # «כתבו ביקורת» on her order page instead (MEH-3620).
-        _owe(db, order, "review_request", ("email",), _review_request_at(now))
+        at = _in_review_hours(now + REVIEW_REQUEST_AFTER)
+        _owe(db, order, "review_request", ("email",), at)
     elif to_status == "change_proposed":
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
@@ -649,7 +651,7 @@ def _review_request(
     stop = review_request_stop.stop_url(address, language_prefix(locale))
     body = (
         words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
-        + f"\n\n{email_layout.LANGUAGES[locale].team}"
+        + f"\n\n{LANGUAGES[locale].team}"
         + f"\n\n{words.REVIEW_REQUEST_STOP}: {stop}"
     )
     headers = review_request_stop.stop_headers(address)
@@ -924,6 +926,18 @@ def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> b
     return True
 
 
+def _held_for_the_morning(row: ProductOrderNotification, now: datetime) -> bool:
+    """MEH-4069: the end of Shabbat, a retry or a day's wait can all bring the
+    review request to a late hour, so the hours are asked again here."""
+    if row.kind != "review_request":
+        return False
+    at = _in_review_hours(now)
+    if at <= as_utc(now):
+        return False
+    row.send_after = at  # type: ignore[assignment]
+    return True
+
+
 def _no_show_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -1188,7 +1202,7 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     if not still_relevant(row, order, now):
         _finish(row, "not_relevant", now)
         return
-    if held_for_rest(db, row, producer, now):
+    if held_for_rest(db, row, producer, now) or _held_for_the_morning(row, now):
         return
     if put_off(db, row, order, now):  # MEH-4069: one «can wait» email a day
         return
