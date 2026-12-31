@@ -25,13 +25,13 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Reader address is gender-neutral (plural, verbal noun, impersonal) | [ADR-037](./decisions/ADR-037-neutral-reader-address.md), [BRAND.md §9](./BRAND.md) | Partly: `scripts/checks/brand-lexicon-guard.sh` rules `slash-gender`, `feminine-address`. Feminine imperatives are not checked |
 | No slash or dot gender forms (`מסכים/ה`, `ספר/י`) | BRAND.md §9, ADR-037 | `brand-lexicon-guard.sh` `slash-gender` |
 | CTA / button voice: plural imperative | [ADR-014](./decisions/ADR-014-voice-rules-hebrew-hybrid.md) | Not enforced |
-| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran`; «עסק» alone on the screens a customer chooses on: `CopyVariantsGuard.test.js` |
-| What a business gets here: «חנות אונליין במהמקור» in a first offer, «החנות שלכם» after it, «העמוד שלכם» for workshop hosts and market organizers | BRAND.md §11, [ADR-049](./decisions/ADR-049-owner-gets-a-site.md) | `owner-word-guard.sh`, `retired-wording-guard.sh` |
+| "בית עסק" / "בעלת עסק", never "יצרן" | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran`; "עסק" alone on the screens a customer chooses on: `CopyVariantsGuard.test.js` |
+| What a business gets here: "חנות אונליין במהמקור" in a first offer, "החנות שלכם" after it, "העמוד שלכם" for workshop hosts and market organizers | BRAND.md §11, [ADR-049](./decisions/ADR-049-owner-gets-a-site.md) | `owner-word-guard.sh`, `retired-wording-guard.sh` |
 | Not a marketplace; no home-cooking framing; not a periodical | BRAND.md §3 + §7 | `brand-lexicon-guard.sh` `marketplace`, `home-cooking`, `periodical` |
-| «קבוצת רכישה» is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
-| «מאומת / מוצהר», never «מורשה» in consumer copy | BRAND.md §7, ADR-022 | `brand-lexicon-guard.sh` `licensed-term` |
-| Say what the site knows, never what the business will do | BRAND.md §7 «דיבור בשם בית העסק», ADR-031 | `frontend/__tests__/CopyHonestyLexicon.test.js` |
-| «וואטסאפ» in Hebrew text, Latin only inside a product name | BRAND.md §7 (MEH-2837), §3 below | Not enforced generally (point tests only) |
+| "קבוצת רכישה" is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
+| "מאומת / מוצהר", never "מורשה" in consumer copy | BRAND.md §7, ADR-022 | `brand-lexicon-guard.sh` `licensed-term` |
+| Say what the site knows, never what the business will do | BRAND.md §7 "דיבור בשם בית העסק", ADR-031 | `frontend/__tests__/CopyHonestyLexicon.test.js` |
+| "וואטסאפ" in Hebrew text, Latin only inside a product name | BRAND.md §7 (MEH-2837), §3 below | Not enforced generally (point tests only) |
 | One spelling per string: `…`, `״`, no stray trailing `.` | MEH-3462 | `frontend/__tests__/CopyVariantsGuard.test.js` |
 | No emoji in copy | BRAND.md §3 Emoji LOCK | `NoEmojiInMessages.test.js`, `NoEmojiInComponents.test.js` |
 | No long dash (—) in text a person reads | §8 below | `scripts/checks/long-dash-guard.sh` |
@@ -40,12 +40,12 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Every he key exists in en | MEH-978 | `frontend/__tests__/en-parity-guard.test.js` |
 | Which sentence goes where (tagline, descriptor) | BRAND.md §1b, ADR-043, ADR-011 | `adr011-tagline.test.js`, `CanonicalSentenceCopy.test.js` |
 | New user-facing copy is approved word for word | `.claude/rules/workflow.md` rule 22 | `scripts/checks/hebrew-copy-skills-guard.sh` (skills line only) |
-| «אימייל» vs «מייל» | §3 below | Not enforced. **Open: see §3** |
+| "אימייל" vs "מייל" | §3 below | Not enforced. **Open: see §3** |
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
 | Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page; a button or link drawn once in each row of a list counts once). A repeat built from two different keys is review only |
 | New words are picked by a reader who did not write them, against what the reader of the site wants to know | §10 below | Partly: `scripts/checks/hebrew-copy-skills-guard.sh` (the `Cold read:` entry names a separate reader and says how many strings were judged). Whether the choice is good is review only |
-| A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, where only keys named as one count (…hint, intro, help, body), and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
+| A working screen explains only what is needed now; the rest is behind a "?" | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, where only keys named as one count (…hint, intro, help, body), and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
 
@@ -54,7 +54,7 @@ Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
 ## 1. Reader address — gender-neutral (ADR-037)
 
 > **Corrected 21/11/2026 (MEH-3654).** Until today this section said the
-> feminine singular imperative («לחצי», «הוסיפי») was REQUIRED product-wide.
+> feminine singular imperative ("לחצי", "הוסיפי") was REQUIRED product-wide.
 > ADR-037 (04/11/2026) replaced that rule; ADR-014 had already moved buttons to
 > the plural in May. Anyone who followed the old table wrote copy the site no
 > longer uses.
@@ -63,34 +63,34 @@ Every string addressed to the reader, consumer or business owner, is
 gender-neutral: UI, narrative, share text, emails and server `detail=`
 messages. In order of preference (ADR-037 §Decision):
 
-1. Plural imperative or past tense: «שתפו», «נסו שוב», «הצטרפו».
-2. Verbal noun or infinitive: «הורדת הכרטיס», «אפשר להזמין».
-3. Impersonal phrasing: «פעם היה צריך לדעת…».
+1. Plural imperative or past tense: "שתפו", "נסו שוב", "הצטרפו".
+2. Verbal noun or infinitive: "הורדת הכרטיס", "אפשר להזמין".
+3. Impersonal phrasing: "פעם היה צריך לדעת…".
 4. Masculine plural as the unmarked form where a pronoun is needed:
-   «ברוכים הבאים», «אליכם».
+   "ברוכים הבאים", "אליכם".
 
 No singular second person either: `שלך`, `לך`, `אותך` and the like are not
 used in new copy (ADR-037 amendment, 24/11/2026; until then they stayed as
-"unmarked"). Write «המוצרים של העסק» or «אפשר לשמור», or «שלכם» / «לכם» when a
+"unmarked"). Write "המוצרים של העסק" or "אפשר לשמור", or "שלכם" / "לכם" when a
 pronoun is needed, on consumer and business surfaces alike (ADR-037
 amendment, 25/11/2026). `brand-lexicon-guard.sh` (rule
 `singular-address`, MEH-3808) fails new ones. `אלייך` is marked feminine and is
 not used. Slash and dot forms are never used (BRAND.md §9).
 
 **Still feminine, by design (ADR-037):** Sapir's own first-person and founder
-voice («אנחנו מכירות»); admin screens and admin-directed messages; the badge
-«מובילת קהילה»; a named woman («בעלת עסק» for a specific person).
+voice ("אנחנו מכירות"); admin screens and admin-directed messages; the badge
+"מובילת קהילה"; a named woman ("בעלת עסק" for a specific person).
 
 ### Verb table — what to write
 
 | Masculine (no) | Feminine (no, except admin) | Write |
 |---|---|---|
-| לחץ | לחצי | **לחצו** / «יש ללחוץ» |
+| לחץ | לחצי | **לחצו** / "יש ללחוץ" |
 | הוסף | הוסיפי | **הוסיפו** |
-| שמור | שמרי | **שמרו** / «שמירה» |
-| ערוך | ערכי | **ערכו** / «עריכה» |
-| מחק | מחקי | **מחקו** / «מחיקה» |
-| שלח | שלחי | **שלחו** / «שליחה» |
+| שמור | שמרי | **שמרו** / "שמירה" |
+| ערוך | ערכי | **ערכו** / "עריכה" |
+| מחק | מחקי | **מחקו** / "מחיקה" |
+| שלח | שלחי | **שלחו** / "שליחה" |
 | בחר | בחרי | **בחרו** |
 | הזן | הזיני | **הזינו** |
 | כתוב | כתבי | **כתבו** |
@@ -130,8 +130,8 @@ Rule of thumb: if you could replace it with "the listing" → `בית עסק`. I
 "the owner/she" → `בעלת עסק`.
 
 > **Since ADR-037 (04/11/2026):** copy addressed to business owners in general
-> uses the plural «בעלי עסקים» or speaks to them directly («העסק שלכם»).
-> «בעלת עסק» is for a specific, named woman and for admin copy. ADR-024 §2's
+> uses the plural "בעלי עסקים" or speaks to them directly ("העסק שלכם").
+> "בעלת עסק" is for a specific, named woman and for admin copy. ADR-024 §2's
 > owner-noun taxonomy is otherwise unchanged.
 
 > Audience-targeting caveat (BRAND.md §85): when a CTA names the audience, do
@@ -162,7 +162,7 @@ Canonical: **`וואטסאפ`**. The variant `ווטסאפ` and the tsadi forms 
 
 Canonical: **`מייל`** (`כתובת המייל`, `במייל`, `שלחו מייל`). `אימייל` is
 **non-canonical**. Reason: the Israeli-sites research on the MEH-3665 card
-found «מייל» the common form in Hebrew interfaces; Sapir approved the call on
+found "מייל" the common form in Hebrew interfaces; Sapir approved the call on
 21/11. The 2026-06-13 lock said the opposite and is retired; MEH-3665
 swept the product to `מייל` and `brand-lexicon-guard.sh` (rule `email-term`)
 now fails a new `אימייל` in shipped copy.
@@ -172,7 +172,7 @@ now fails a new `אימייל` in shipped copy.
 ### English capitals (24/12/2026)
 
 English labels, headings and buttons are in sentence case: a capital only for the
-first word and for names («Sign in», «Bread & baking»). Names are Mehamakor,
+first word and for names ("Sign in", "Bread & baking"). Names are Mehamakor,
 other companies, places, businesses, a legal document called by its title
 (Terms of Use, Privacy Policy, Accessibility Statement), and a button or tab
 quoted as it reads on the screen. Guard: `EnglishSentenceCase.test.jsx`.
@@ -180,7 +180,7 @@ quoted as it reads on the screen. Guard: `EnglishSentenceCase.test.jsx`.
 ## 4. RTL directional-arrow rule
 
 **LOCKED (Sapir, 2026-11-21, MEH-3665 — replaces the 2026-06-13 lock):** Hebrew
-reads right to left, so «forward» points left. In Hebrew copy **`←`** (U+2190)
+reads right to left, so "forward" points left. In Hebrew copy **`←`** (U+2190)
 is the glyph for forward / continue / next / "leads to" (e.g. `לכל האירועים ←`,
 `פרטים טכניים ← אמינות`). **`→`** (U+2192) is used **only** for back /
 previous (e.g. `→ חזרה`).
@@ -240,8 +240,8 @@ does not cover.
 
 ## 7. Say it once (MEH-4451, Sapir 08/12/2026)
 
-Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות» on every row:
-«בכללי האתר יכול להיות כפילויות שלא באמת צריך».
+Sapir, after the AI-assistants card repeated "מה הוא יכול לעשות" on every row:
+"בכללי האתר יכול להיות כפילויות שלא באמת צריך".
 
 - **A help line adds information; it never restates its title or label.** If
   the help line only says the title again in other words, drop it or replace
@@ -252,20 +252,20 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
   point every row at that one line.
 - **A value equal to its title is not shown twice** (`distinctFrom` in
   `frontend/lib/distinct-text.js`).
-- **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
-  «בית העסק מצהיר…» says «בית העסק» twice; «כדאי לשאול אותם ישירות» does not.
+- **One sentence says one thing.** "כדאי לוודא ישירות מול בית העסק" after
+  "בית העסק מצהיר…" says "בית העסק" twice; "כדאי לשאול אותם ישירות" does not.
 - **A closed row's line leaves when its details are in view.** The line sums up
-  what is hidden; on a desktop the details are always open, so «ל־3 יישובים»
-  stood over «לכל אזורי המשלוח (3 יישובים)» (Sapir 26/12). Pass the closed line
+  what is hidden; on a desktop the details are always open, so "ל־3 יישובים"
+  stood over "לכל אזורי המשלוח (3 יישובים)" (Sapir 26/12). Pass the closed line
   as `closedSummary` of `ui/InfoDisclosureRow.jsx`, and leave in `summary` only
   what the details do not say. Rendered check: `repeatedFactChecks` in
   `frontend/e2e/_screen-checks.mjs` (a number with its noun, phone and desktop).
-- Labels next to their own field are not repeats: «איסוף או משלוח» beside each
+- Labels next to their own field are not repeats: "איסוף או משלוח" beside each
   order's field is how a form reads.
 
-Industry: style guides state it as a rule (GOV.UK, Singapore SGDS «avoid
-repetition», Pega), tables put the shared part in the header, and a second
-person reads the page before it ships (GOV.UK «2i»). Linters such as Vale and
+Industry: style guides state it as a rule (GOV.UK, Singapore SGDS "avoid
+repetition", Pega), tables put the shared part in the header, and a second
+person reads the page before it ships (GOV.UK "2i"). Linters such as Vale and
 Acrolinx read text files only, so they cannot see a sentence that repeats
 because a page renders it once per row; spec 68 checks the rendered page.
 
@@ -279,16 +279,16 @@ Write what the dash was doing:
 
 | The dash was | Write | Example |
 |---|---|---|
-| between what happened and what to do | a full stop | «השמירה לא הצליחה. נסו שוב.» |
-| before a list or an explanation | a colon | «נקודות המיקום: חנות, דוכן או נקודת איסוף» |
-| a light pause or an aside | a comma, or parentheses | «מוצג בעמוד העסק, למשל…» |
-| holding two loose halves together | one sentence | «הפרטים נמצאים בעמוד החוויות» |
-| between brand and title | `\|` in a page title, `:` in an email subject | «מהמקור: הסרטון אושר» |
+| between what happened and what to do | a full stop | "השמירה לא הצליחה. נסו שוב." |
+| before a list or an explanation | a colon | "נקודות המיקום: חנות, דוכן או נקודת איסוף" |
+| a light pause or an aside | a comma, or parentheses | "מוצג בעמוד העסק, למשל…" |
+| holding two loose halves together | one sentence | "הפרטים נמצאים בעמוד החוויות" |
+| between brand and title | `\|` in a page title, `:` in an email subject | "מהמקור: הסרטון אושר" |
 
-- Never swap it for « - »: the sentence stays as loose as it was.
-- A range keeps the short dash with no spaces: «10:00–14:00».
-- A table cell with no value may show «—» alone.
-- No «!» in the site's own Hebrew text either: «תודה, הבקשה התקבלה» (22/12).
+- Never swap it for " - ": the sentence stays as loose as it was.
+- A range keeps the short dash with no spaces: "10:00–14:00".
+- A table cell with no value may show "—" alone.
+- No "!" in the site's own Hebrew text either: "תודה, הבקשה התקבלה" (22/12).
 
 **Quotation marks are the plain `"`** (Sapir 31/12/2026): the ones on a Hebrew
 keyboard, in pages, emails and messages. Angle quotes («…») are not on it and
@@ -298,16 +298,16 @@ acronyms and units (`סה״כ`, `ק״ג`). Kept as they are: the terms and priva
 pages (their wording has a version) and the message texts Meta approved.
 `python3 scripts/codemods/plain_quotes.py` fixes a branch in one run.
 
-The same family, for review (no guard): «לא X אלא Y» used for effect, three
-adjectives in a row, a slogan as the closing line («פחות X, יותר Y»), and one
+The same family, for review (no guard): "לא X אלא Y" used for effect, three
+adjectives in a row, a slogan as the closing line ("פחות X, יותר Y"), and one
 sentence chopped into dramatic fragments. The full list is in the
 `hebrew-human-comments` skill, which is built on blader/humanizer and
-Wikipedia's «Signs of AI writing».
+Wikipedia's "Signs of AI writing".
 
 ## 9. A working screen explains only what is needed now (Sapir 23/12/2026)
 
-Sapir, on the line under «משלוח חינם» in the filter panel: «לא כדאי לעשות את
-זה בסימן … כדי לא להוסיף סתם מלל». §7 asks whether a sentence repeats. This
+Sapir, on the line under "משלוח חינם" in the filter panel: "לא כדאי לעשות את
+זה בסימן … כדי לא להוסיף סתם מלל". §7 asks whether a sentence repeats. This
 section asks whether it has to be on screen at all. It covers every screen a
 person does something on: the owner dashboard, admin, forms, filter panels and,
 since the evening of 23/12, customer screens, pop-up messages and errors. Pages
@@ -321,27 +321,27 @@ For each line of explanation, the first answer that fits decides:
    blocks saving) → keep it on screen, in a few words.
 3. **It is about money, privacy, consent, a licence or something that cannot be
    undone** → keep it on screen, whole.
-4. **It explains why, or a rare case** → behind the label's «?»
+4. **It explains why, or a rare case** → behind the label's "?"
    (`FieldHelpLabel`), or the ⓘ of a filter (`FilterOption`).
 5. **It says where the thing appears for customers** → once per card, not under
    every field.
 
 An explanation longer than 14 words is almost always number 4.
 
-**A window is counted whole too** (Sapir 27/12/2026, on the order sheet: «למה
-כתוב כאן כל כך הרבה מלל»). Every line there was short, and each feature had added
+**A window is counted whole too** (Sapir 27/12/2026, on the order sheet: "למה
+כתוב כאן כל כך הרבה מלל"). Every line there was short, and each feature had added
 its own. `frontend/__tests__/helpers/window-words.js` fails any test that leaves
 a window (`role=dialog`) open with more than 50 explaining words; the two windows
 over it are listed there, and the list only shrinks. Before adding a line to a
 window, look at the whole window and take one out.
 
-On a customer screen, before a «?»: cut what the button beside it already does,
-what happens anyway, and a second reason. «אפשר לכתוב ביקורת עד 90 יום אחרי
+On a customer screen, before a "?": cut what the button beside it already does,
+what happens anyway, and a second reason. "אפשר לכתוב ביקורת עד 90 יום אחרי
 הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר
-בעמוד, ואז תוכלו לכתוב» became «אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית
-העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב».
+בעמוד, ואז תוכלו לכתוב" became "אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית
+העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב".
 
-- Never a hover-only tip: a phone has no hover. The «?» opens in place on tap.
+- Never a hover-only tip: a phone has no hover. The "?" opens in place on tap.
 - A picture of the thing (a channel's logo beside its field) replaces the
   sentence that describes it.
 
@@ -350,12 +350,12 @@ often not needed; GOV.UK (DWP) keeps a field's hint to a few words. What decides
 if a field stays right is visible, never inside a tip.
 
 **Four questions for every text, pages people read included** (Sapir 23/12/2026,
-«בכללי לאתר»). The cold read (`.claude/rules/testing.md` «Rule 5a») asks them:
+"בכללי לאתר"). The cold read (`.claude/rules/testing.md` "Rule 5a") asks them:
 
-Before the four, **who does it speak to** (Sapir 24/12/2026, «למה דווקא בחרת
-אינסטגרם או וואטסאפ»). The reader gets only the page title, the first paragraph
+Before the four, **who does it speak to** (Sapir 24/12/2026, "למה דווקא בחרת
+אינסטגרם או וואטסאפ"). The reader gets only the page title, the first paragraph
 and the first choice on the screen, and answers for each type in
-`docs/business-types.md` that the text addresses: «is this about me?». One «no»
+`docs/business-types.md` that the text addresses: "is this about me?". One "no"
 means the opening assumes something. Name every way, or say it without naming
 one. An example deeper on the page may be one type's. An assumption about how
 people sell or buy that nobody measured is written in the PR as an assumption.
@@ -367,32 +367,32 @@ people sell or buy that nobody measured is written in the PR as an assumption.
 4. **Plain:** is there a word a customer or a business owner would not say?
 
 Nielsen Norman Group measured a concise version of one site 58% more usable and a
-scannable one 47% (nngroup.com, «Concise, SCANNABLE, and Objective», 1997; the
+scannable one 47% (nngroup.com, "Concise, SCANNABLE, and Objective", 1997; the
 numbers are from a search summary, the page itself was not reachable from here).
 
 ## 10. The writer does not judge its own words (Sapir 28/12/2026)
 
-Sapir, on a question that had passed every check above: «מה זה השאלה אפשר לבטל
-את ההזמנה אפשר לנסח יותר חכם», then «צריך להוסיף את זה ככלל». The sentence was
+Sapir, on a question that had passed every check above: "מה זה השאלה אפשר לבטל
+את ההזמנה אפשר לנסח יותר חכם", then "צריך להוסיף את זה ככלל". The sentence was
 short, true and clear. It still made the reader dig for the one thing they came
-for. §9 and the cold read ask «is it understood?». This section asks «is it the
-right thing to say?».
+for. §9 and the cold read ask "is it understood?". This section asks "is it the
+right thing to say?".
 
 **Before writing**, one line for each new sentence: who reads it, where on the
-screen, and the question in their head, in their words («until when can I still
-change my mind?»). Then two or three versions that really differ, not one
+screen, and the question in their head, in their words ("until when can I still
+change my mind?"). Then two or three versions that really differ, not one
 sentence with a word swapped.
 
 **A separate reader picks**: a fresh subagent that did not write the words. It
 gets the line, the versions with no mark of the favourite, and the strings
-around them. It is told to look for what is wrong, and may answer «none». Each
-version passes or fails on six questions, with a reason; one «no» is a fail:
+around them. It is told to look for what is wrong, and may answer "none". Each
+version passes or fails on six questions, with a reason; one "no" is a fail:
 
 1. **The right question.** Does it speak to what the reader wants to know or do
    here? A yes/no question whose real answer is a time, a price or a place fails.
-2. **The answer first.** Do the first words give it? «כן», «ניתן», the name of a
+2. **The answer first.** Do the first words give it? "כן", "ניתן", the name of a
    page and the conditions come after.
-3. **The thing by its name.** «האיסוף או המשלוח», not «המועד»; no «היא» or «זה»
+3. **The thing by its name.** "האיסוף או המשלוח", not "המועד"; no "היא" or "זה"
    that sends the reader back to look.
 4. **What to do.** If the reader has a next step, is it there or on the button
    beside it?
@@ -403,7 +403,7 @@ version passes or fails on six questions, with a reason; one «no» is a fail:
 
 | Failed | Why | Now |
 |---|---|---|
-| «אפשר לבטל הזמנה?» «כן, בעמוד ההזמנה, עד 24 שעות לפני המועד, כל עוד היא לא מוכנה.» | 1, 2, 3 | «עד מתי אפשר לבטל הזמנה?» «עד 24 שעות לפני האיסוף או המשלוח, כל עוד ההזמנה לא מוכנה.» |
+| "אפשר לבטל הזמנה?" "כן, בעמוד ההזמנה, עד 24 שעות לפני המועד, כל עוד היא לא מוכנה." | 1, 2, 3 | "עד מתי אפשר לבטל הזמנה?" "עד 24 שעות לפני האיסוף או המשלוח, כל עוד ההזמנה לא מוכנה." |
 
 A sentence Sapir sends back is added to this table in the same PR that fixes
 it, so the next reader is shown what she rejects. At ten rows, drop the one that
@@ -419,6 +419,6 @@ judged examples (anthropic.com/engineering/harness-design-long-running-apps,
 about design and code, not copy).
 
 Tried on 28/12 with ten sentences and no hint: a Sonnet reader failed the three
-that had already been rejected here (the cancel question, «כמה יחידות יוצאות
-ממנה», «לאן הולך המחיר») and passed three good ones. It also failed four others,
+that had already been rejected here (the cancel question, "כמה יחידות יוצאות
+ממנה", "לאן הולך המחיר") and passed three good ones. It also failed four others,
 mostly on states it guessed, which is why question 5 says who checks them.
