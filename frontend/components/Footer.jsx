@@ -17,6 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-form-constants.json";
 import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -428,7 +429,7 @@ export default function Footer({ year }) {
                   loading={status === "loading"}
                   onDark
                   type="email"
-                  maxLength={254} /* no address is longer (RFC 5321) */
+                  maxLength={SHARED.field_max.NewsletterIn.email}
                   autoComplete="email"
                   required
                   value={email}

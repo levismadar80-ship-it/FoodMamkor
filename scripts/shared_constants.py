@@ -357,9 +357,7 @@ def build() -> dict[str, object]:
         "instagram_max": schemas.INSTAGRAM_MAX_LENGTH,
         # Digits in the one-time code SMS/email (order phone check).
         "one_time_code_digits": one_time_secret.CODE_DIGITS,
-        "phone_code_minutes": int(
-            one_time_secret.PHONE_CODE_TTL.total_seconds() // 60
-        ),
+        "phone_code_minutes": int(one_time_secret.PHONE_CODE_TTL.total_seconds() // 60),
         # The most GET /producers returns at once; the owner's chat the server reads.
         "producers_page_max": limits.PRODUCERS_PAGE_MAX,
         "owner_chat_max_messages": owner_chat.OWNER_CHAT_MAX_MESSAGES,
@@ -498,6 +496,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.site": {
         "BioGenerateIn": ("sells", "area", "special"),
         "ContactIn": ("name", "email", "message"),
+        "NewsletterIn": ("email",),
     },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.community": {

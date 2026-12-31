@@ -12,6 +12,7 @@
 
 import Card from "@/components/ui/Card";
 import FieldAction from "@/components/ui/FieldAction";
+import SHARED from "@/lib/server-form-constants.json";
 
 /**
  * @param {{ label: string, cta: string, href: string, value: string,
@@ -32,7 +33,7 @@ export default function PresenceLookup({ label, cta, href, value, onValue, testI
         actionTestId={testIds.open}
         value={value}
         onChange={(e) => onValue(e.target.value)}
-        maxLength={120} /* a business name and a city, sent in a link */
+        maxLength={SHARED.field_max.BusinessSuggestionCreate.name} /* a business name and a city, sent in a link */
         autoComplete="off"
         data-testid={testIds.field}
       />
