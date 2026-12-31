@@ -1,0 +1,38 @@
+# MEH-3080, a trial that is removed after it ran: can a small model find a text
+# of the site that says the same thing in other words? Public texts only, and
+# nothing leaves the runner.
+name: Meaning search trial
+on:
+  push:
+    branches: [feature/meh-3080-home-top-nav]
+    paths: [.github/workflows/meaning-search-trial.yml]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { model: Xenova/multilingual-e5-small, prefix: "query: " }
+          - { model: Xenova/multilingual-e5-base, prefix: "query: " }
+          - { model: Xenova/paraphrase-multilingual-MiniLM-L12-v2, prefix: "-" }
+          - { model: Xenova/bge-m3, prefix: "-" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run it
+        env:
+          MODEL: ${{ matrix.model }}
+          PREFIX: ${{ matrix.prefix }}
+        run: |
+          git fetch -q --shallow-since=2026-12-10 origin staging:refs/remotes/origin/staging
+          python3 scripts/ci/trial/texts.py "$RUNNER_TEMP/d.json"
+          mkdir "$RUNNER_TEMP/t" && cp scripts/ci/trial/embed.mjs "$RUNNER_TEMP/t/"
+          cd "$RUNNER_TEMP/t" && npm init -y >/dev/null && npm i --silent @huggingface/transformers@3
+          node embed.mjs ../d.json "$MODEL" "$PREFIX" v.bin
+          pip install -q numpy
+          python3 "$GITHUB_WORKSPACE/scripts/ci/trial/score.py" ../d.json "$MODEL" v.bin
