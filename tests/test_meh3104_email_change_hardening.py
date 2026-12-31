@@ -140,7 +140,7 @@ class TestProviderIdMustMatch:
         assert res.status_code == 200, res.text
 
 
-NOTICE = "app.routers.auth.send_email_changed_notice"
+NOTICE = "app.services.address_move.send_email_changed_notice"
 
 
 class TestOldAddressIsTold:

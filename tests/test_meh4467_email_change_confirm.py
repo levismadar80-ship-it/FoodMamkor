@@ -7,7 +7,7 @@ Touches:  the test database, through the real routes (the sends are replaced).
 Does NOT: check who may ask (password, Google, owner account):
           test_meh3095_*, test_meh3104_*, test_meh3425_*.
 Related:  backend/app/services/email_change.py, routers/auth.py
-          `_move_to_new_address`.
+          `_use_verify_token` and services/address_move.py.
 History:  Refs MEH-4467 (creation, 30/12/2026).
 """
 
@@ -33,7 +33,7 @@ from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 
 SEND = "app.routers.users_me.send_verify_email"
-NOTICE = "app.routers.auth.send_email_changed_notice"
+NOTICE = "app.services.address_move.send_email_changed_notice"
 PASSWORD = "Zx7Yp9Mq2Lr4"  # guard-ok: test fixture password (conftest make_user default), not a credential
 OLD, NEW = "old@example.com", "new@example.com"
 REFRESH, FGP = "__Secure-Refresh", "__Secure-Fgp"
@@ -373,9 +373,7 @@ class TestSendAgain:
 def test_the_current_address_sent_again_drops_the_change(client, db, user):
     token = _ask(client, user)
     with patch(SEND) as send:
-        res = client.patch(
-            "/users/me", json={"email": OLD}, headers=auth_header(user)
-        )
+        res = client.patch("/users/me", json={"email": OLD}, headers=auth_header(user))
     assert res.status_code == 200, res.text
     assert res.json()["pending_email"] is None
     assert send.call_count == 0

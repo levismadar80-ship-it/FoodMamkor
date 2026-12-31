@@ -2,6 +2,7 @@ from typing import Any
 import asyncio
 import logging
 import secrets
+from functools import partial
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -14,7 +15,6 @@ from fastapi import (
     Response,
     status,
 )
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
@@ -42,7 +42,6 @@ from app.services.auth_emails import (
     # working. New code should use the public names directly.
     send_deletion_email as _send_deletion_email,
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
-    send_email_changed_notice,
     send_password_changed_notice,
     send_reset_email as _send_reset_email,
     send_verify_email as _send_verify_email,
@@ -52,7 +51,6 @@ from app.services.buyer_language import (
     SiteLocale,
     page_language,
     language_site_url,
-    user_language,
 )  # MEH-4467
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
@@ -64,11 +62,7 @@ from app.services.account_guards import (  # MEH-3248
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services import resend_verify_cap  # MEH-2906
 from app.services import one_time_secret  # stored tokens are hashes
-from app.services import email_change  # an address moves when its link is used
-from app.services.business_identity import (  # MEH-4077
-    alert_after_edit,
-    snapshot_before_edit,
-)
+from app.services import address_move, email_change  # MEH-4467
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
@@ -85,7 +79,6 @@ from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.business_push import end_push_elsewhere  # MEH-4650
 from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
-    VERIFIED_DETAIL,
     set_signup_marker,
     verify_email_session,
 )
@@ -1053,7 +1046,9 @@ def _use_verify_token(
         .first()
     )
     if not user and (moving := email_change.user_by_link(db, token)):
-        return _move_to_new_address(request, response, background_tasks, moving, db)
+        response.headers["Cache-Control"] = "no-store"
+        go_on = partial(issue_session, response, moving)
+        return address_move.finish_move(request, background_tasks, moving, db, go_on)
     if not user:
         logger.warning("[VERIFY-EMAIL] token_not_found token_prefix=%s", token[:8])
         raise HTTPException(status_code=404, detail="קישור האימות לא תקין")
@@ -1080,72 +1075,6 @@ def _use_verify_token(
     )
 
 
-def _move_to_new_address(
-    request: Request,
-    response: Response,
-    background_tasks: BackgroundTasks,
-    user: User,
-    db: Session,
-) -> dict[str, Any]:
-    """The link of an address change (Refs MEH-4467): the account moves now."""
-    session = _live_session_of(request, user, db)
-    before = snapshot_before_edit(db, user.producer_id, True)  # type: ignore[arg-type]
-    old_email = email_change.confirm(db, user)
-    if user.producer_id:
-        end_staff_membership(db, None, str(user.email))  # MEH-4138: proved now
-    try:
-        db.commit()
-    except IntegrityError:
-        # Someone took the address between the check and here.
-        db.rollback()
-        raise HTTPException(status_code=409, detail=email_change.TAKEN_DETAIL)
-    db.refresh(user)
-    logger.info("[VERIFY-EMAIL] address_changed user_id=%s", user.id)
-    # MEH-3104: the OLD address hears about it, so a takeover is not silent.
-    background_tasks.add_task(
-        send_email_changed_notice,
-        old_email,
-        user.email,  # type: ignore[arg-type]
-        test_cause=bool(user.is_test),
-        locale=user_language(user),
-    )
-    alert_after_edit(
-        db,
-        background_tasks,
-        user.producer_id,  # type: ignore[arg-type]
-        before,
-        bool(user.is_test),
-    )
-    response.headers["Cache-Control"] = "no-store"
-    if session is None:
-        return {"detail": VERIFIED_DETAIL}
-    # Every device was signed out; the one that asked and is still signed in
-    # to this very account goes on.
-    return {
-        "detail": VERIFIED_DETAIL,
-        "access_token": issue_session(
-            response, user, session_id_of(session), session.get("auth_time")
-        ),
-        "token_type": "bearer",
-    }
-
-
-def _live_session_of(
-    request: Request, user: User, db: Session
-) -> dict[str, Any] | None:
-    """The claims of this browser's session when it is a live one of `user`'s
-    (the checks of /auth/refresh). None for no session and for anyone else's."""
-    claims = decode_refresh_token(read_refresh_cookie(request) or "")
-    if claims is None or claims.get("sub") != str(user.id):
-        return None
-    if claims.get("tv") != user.token_version or is_ended(db, claims):
-        return None
-    changed = user.password_changed_at
-    if changed is not None and claims.get("iat", 0) < int(changed.timestamp()):
-        return None
-    return claims
-
-
 @router.post("/resend-verify", response_model=None)
 @limiter.limit("3/hour")
 def resend_verify(
@@ -1156,8 +1085,7 @@ def resend_verify(
 ) -> dict[str, Any]:
     """Re-send verification email. 3/hour per IP, plus 3/hour and 10/day
     per account (MEH-2906, services/resend_verify_cap.py). While a change of
-    address waits, the link goes again to the NEW address: the old one is the
-    one she cannot read (Refs MEH-4467)."""
+    address waits, the link goes to the NEW address again (Refs MEH-4467)."""
     if user.email_verified:
         return {"detail": "המייל כבר מאומת"}
     resend_verify_cap.enforce_per_account_cap(str(user.id))  # MEH-2906

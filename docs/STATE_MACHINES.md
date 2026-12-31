@@ -136,7 +136,7 @@ There is no soft-delete: deletion removes the row.
 | blocked ⇄ not blocked | admin | `routers/admin_extra.py` `block_user` → `services/admin_user_writes.py` `toggle_user_block` | no self-block; blocking the only owner of a live business hides it (`hide_business`, MEH-2871); the admin confirms first, shown the count `block_impact` reads (MEH-3375) |
 | email verified | the user | `routers/auth.py` `verify_email`; OAuth sign-in | token expiry, row lock |
 | new email asked for → waits | the user | `routers/users_me.py` | current password (MEH-3104); 5 wrong per account per hour, row lock (MEH-3425); OAuth and super-admin refused; the account stays on its address |
-| new email waits → email changed, verified | the user, from the link in the new mailbox | `routers/auth.py` `verify_email` → `services/email_change.py` `confirm` | 24 hours; dead after a new password, a sign-out everywhere, a block or a linked provider; address free; every device signed out (`token_version`) |
+| new email waits → email changed, verified | the user, from the link in the new mailbox | `routers/auth.py` `verify_email` → `services/address_move.py`, `services/email_change.py` `confirm_move` | 24 hours; dead after a new password, a sign-out everywhere, a block or a linked provider; address free; every device signed out (`token_version`) |
 | tokens invalidated | the user | logout-all, password change, password reset, email change (MEH-3425) | checked on every request in `auth.py` `get_current_user` |
 | deleted | the user / admin | `services/user_deletion.py` `delete_user_and_data` | admins cannot be deleted; re-authentication required |
 

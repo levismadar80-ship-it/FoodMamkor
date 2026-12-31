@@ -1,16 +1,18 @@
+# guard-ok: new module; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   email_change
 Purpose:  An account's address changes only when the NEW address is proved.
-          PATCH /users/me writes the wish down (`ask`); the link mailed to the
-          new address makes the change (`confirm`). Until then sign-in, resets
+          PATCH /users/me writes the wish down (`ask_move`); the link mailed to the
+          new address makes the change (`confirm_move`). Until then sign-in, resets
           and every mail stay on the old address, so a typing mistake costs
           nothing (Sapir, 30/12/2026).
 Touches:  users.pending_email, .pending_email_token (sha256), .pending_email_expires,
-          .pending_email_version; on `confirm` also email, email_changed_at,
+          .pending_email_version; on `confirm_move` also email, email_changed_at,
           email_verified, the verify and reset tokens and token_version.
 Does NOT: check the password or who may change (routers/users_me.py
           `_change_email`); commit; send mail; open a session.
 Related:  routers/auth.py `_use_verify_token` (the link lands there);
+          services/address_move.py (the reply to that link);
           docs/SECURITY.md 17d.
 History:  Refs MEH-4467 (creation, 30/12/2026).
 """
@@ -21,6 +23,7 @@ from typing import cast
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models import User
 from app.services import one_time_secret
 from app.services.account_guards import is_owner_address, is_super_admin
@@ -28,10 +31,14 @@ from app.services.signup_race import user_by_email
 from app.utils.clock import utc_now
 
 LINK_LIFE = timedelta(hours=24)
-TAKEN_DETAIL = "המייל כבר בשימוש"
+TAKEN_DETAIL = api_error_detail("email_taken", "המייל כבר בשימוש")
+FIXED_DETAIL = api_error_detail(
+    "email_change_not_allowed", "אי אפשר לשנות את כתובת המייל בחשבון הזה."
+)
+DEAD_LINK_DETAIL = api_error_detail("verify_link_expired", "קישור האימות פג תוקף")
 
 
-def ask(user: User, new_email: str) -> str:
+def ask_move(user: User, new_email: str) -> str:
     """Write down the wished address. Returns the raw token for the link; only
     its hash is stored. A second wish replaces the first, and its link dies."""
     raw, stored = one_time_secret.new_token()
@@ -48,10 +55,10 @@ def ask_again(user: User) -> str | None:
     so the caller mails the address the account has."""
     if not _still_meant(user):
         return None
-    return ask(user, str(user.pending_email))
+    return ask_move(user, str(user.pending_email))
 
 
-def forget(user: User) -> None:
+def forget_move(user: User) -> None:
     """Drop the wish. Its link is dead from here on."""
     user.pending_email = None
     user.pending_email_token = None
@@ -94,21 +101,19 @@ def user_by_link(db: Session, token: str) -> User | None:
     )
 
 
-def confirm(db: Session, user: User) -> str:
+def confirm_move(db: Session, user: User) -> str:
     """Move the account to the proved address. Returns the old one. The caller
     holds the row and commits; the unique index is the last word on a race."""
     new_email = waiting_address(user)
     if new_email is None or getattr(user, "is_blocked", False):
-        raise HTTPException(status_code=410, detail="קישור האימות פג תוקף")
+        raise HTTPException(status_code=410, detail=DEAD_LINK_DETAIL)
     # Asked again here: a day may have passed. Google or Apple may be linked
     # since, and someone else may hold the address by now.
     taken = user_by_email(db, new_email)
     if (taken and taken.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail=TAKEN_DETAIL)
     if user.google_id or user.apple_id or is_super_admin(user):
-        raise HTTPException(
-            status_code=410, detail="אי אפשר לשנות את כתובת המייל בחשבון הזה."
-        )
+        raise HTTPException(status_code=410, detail=FIXED_DETAIL)
     old_email = str(user.email)
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = True  # type: ignore[assignment]
@@ -120,7 +125,7 @@ def confirm(db: Session, user: User) -> str:
     user.email_verify_expires = None  # type: ignore[assignment]
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
-    forget(user)
+    forget_move(user)
     # MEH-3425: every device is signed out, as logout-all does.
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
     return old_email
