@@ -366,11 +366,9 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     });
   }
 
-  // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header has no
-  // page links, so supply opening any hub gate adds nothing to it. (Until
-  // MEH-3080 this block asserted that each of the four gates added «אירועים» /
-  // «הזדמנויות» to the header row; those links now live on BottomNav and the
-  // Footer only, and their gates are covered there.)
+  // The header's page links are «גלו» and «מפה» only (Sapir 31/12), so supply
+  // opening any hub gate adds nothing to it. The hub links live on BottomNav
+  // and the Footer, and their gates are covered there.
   it("no gate adds a page link to the header", () => {
     eventsGateRef.current = true;
     experiencesGateRef.current = true;
@@ -436,11 +434,13 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(screen.getByTestId("list-view-switch")).toHaveClass("md:hidden");
   });
 
-  it.each(["/", "/about", "/admin"])("draws no map button in the header on %s", (path) => {
+  it.each(["/", "/about", "/admin"])("the header's page links are from md up on %s: a phone has them in the bottom bar", (path) => {
     pathnameRef.current = path;
     userRef.current = null;
-    const { container } = render(<Header />);
-    expect(container.querySelector('a[href^="/map"]')).toBeNull();
+    render(<Header />);
+    const row = screen.getByTestId("header-page-links");
+    expect(row).toHaveClass("hidden", "md:flex");
+    expect(renderedLinks(row).map((l) => l.label)).toEqual(["nav.discover", "nav.map"]);
   });
 
   it("renders the header controls the registry declares", () => {
@@ -673,20 +673,15 @@ describe("MEH-1703 — recorded asymmetries hold as described", () => {
     expect(renderedLinks(sheet.container).map((l) => l.href)).not.toContain("/admin");
   });
 
-  // MEH-3080: the home item left the desktop header, so its header key
-  // (nav.explore) is gone with it; the logo is the way home there.
-  it("the home item is a BottomNav tab only, and the header logo still links home", () => {
-    const home = NAV_ITEMS.find((i) => i.id === "home");
-    expect(home.surfaces.header).toBeUndefined();
-    expect(home.only).toBe("mobile");
-
+  it("«גלו» and «מפה» are one word each at every width, and the logo still links home", () => {
     userRef.current = null;
     const header = render(<Header />);
-    expect(header.container.querySelector('a[href="/"]')).not.toBeNull();
+    expect(header.container.querySelector('a[href="/"] [data-testid^="header-logo-"]')).not.toBeNull();
+    const labels = (links) => Object.fromEntries(links.map((l) => [l.href, l.label]));
+    const desktop = labels(renderedLinks(header.container));
 
     cleanup();
-    const bottom = render(<BottomNav />);
-    const bottomHome = renderedLinks(bottom.container).find((l) => l.href === "/");
-    expect(bottomHome.label).toBe(home.surfaces.bottomNav.labelKey);
+    const phone = labels(renderedLinks(render(<BottomNav />).container));
+    for (const href of ["/", "/map"]) expect(desktop[href]).toBe(phone[href]);
   });
 });

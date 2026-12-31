@@ -33,8 +33,8 @@
  *
  *   1. The home item used `nav.explore` in the Header and `nav.discover` in
  *      the BottomNav (MEH-732, ADR-014): the same word in Hebrew, different
- *      words in /en. Since MEH-3080 the desktop header has no page links, so
- *      only the BottomNav key is left; the split is history, not a rule.
+ *      words in /en. Both use `nav.discover` since 31/12/2026: one button has
+ *      one word at every width.
  *   2. `favorites` and `settings` were auth-gated in the desktop dropdown
  *      (they live inside UserMenu, which only mounts for a logged-in user)
  *      but UNGATED in the mobile sheet. MEH-2982 gated the sheet too;
@@ -53,7 +53,7 @@
 
 /** The nav surfaces, and which component owns each. */
 export const NAV_SURFACES = Object.freeze({
-  /** Desktop header. Since MEH-3080 (11/12) it carries no page links: logo, search, account. */
+  /** Header from md up: logo, the page links marked `row` (Sapir 31/12), search, cart, account. */
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",
@@ -128,33 +128,45 @@ export const NAV_AUDIENCES = Object.freeze([
  */
 export const NAV_KINDS = Object.freeze(["link", "control"]);
 
+/**
+ * The buttons every visitor has on every width, signed in or not (Sapir
+ * 31/12/2026, after «גלו» and «מפה» left the desktop header unnoticed).
+ * The header draws its page links from this list, and the checks read it:
+ * NavCrossShellGuard.test.jsx (each id is in the header and in the bottom bar;
+ * `only` + a note is no way out) and e2e 99-required-nav-buttons (seen, clear,
+ * and leading to the right place in a real browser).
+ *
+ * Adding an id is enough for it to be checked. Removing one fails
+ * guardrail-shrink-guard.sh until the PR names Sapir's message approving it.
+ */
+export const REQUIRED_NAV = Object.freeze(["home", "map", "search", "cart", "account"]);
+
 export const NAV_ITEMS = Object.freeze([
   {
     id: "home",
     kind: "link",
     href: "/",
     surfaces: {
+      header: { labelKey: "nav.discover", audience: "all", row: true },
       bottomNav: { labelKey: "nav.discover", audience: "all" },
     },
-    only: "mobile",
     note:
-      "Mobile only as a nav item since MEH-3080 (Sapir 11/12): the desktop " +
-      "header dropped its link row, and the logo is the way home there. It had " +
-      "a second key, nav.explore, on the header (MEH-732 / ADR-014).",
+      "Back in the desktop header 31/12/2026 (Sapir), after MEH-3080 (11/12) " +
+      "had taken the link row out. In REQUIRED_NAV.",
   },
   {
     id: "map",
     kind: "link",
     href: "/map",
     surfaces: {
+      header: { labelKey: "nav.map", audience: "all", row: true },
       listPhone: { labelKey: "nav.map", audience: "all" },
       bottomNav: { labelKey: "nav.map", audience: "all" },
     },
-    only: "mobile",
     note:
       "MEH-4467 (Sapir 28/12): on a phone the map is one of the ways to look at a list of businesses, " +
       "in the line above it (BusinessListBar.jsx), and always a tab of the bottom bar. " +
-      "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
+      "In the desktop header beside the logo since 31/12/2026 (Sapir). In REQUIRED_NAV.",
   },
   // About has one public entry point in Footer, not a primary app tab.
   {

@@ -988,6 +988,13 @@ its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel ope
 under the box, below that it is a bottom sheet. Words with no room are left out
 whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
 
+**From 768px the header has «גלו» and «מפה» beside the logo (Sapir, 31/12/2026).** They
+had left it on 11/12 with nobody noticing, so the buttons every visitor must have are
+one list, `REQUIRED_NAV` in `frontend/lib/nav-registry.js`: its comment says what checks
+it and what removing one takes. On a tablet the logo is the flower alone, for room. On
+home the search opens at 48rem under the title and narrows to its place in the header
+before it gets there.
+
 **The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
 both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long
 white shape and a round one 8px from it, no border, the same shadow, quiet icons and

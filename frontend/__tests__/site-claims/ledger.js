@@ -726,7 +726,7 @@ export const SITE_CLAIMS = {
   },
   "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
   "home.hero.subtitle": {
-    sha: "bbb44b0edaf9",
+    sha: "1f2db909c3e8",
     claims: [
       // «עוגות וקינוחים» is a category added in the admin (id 1523), so no code
       // lists it; the names that follow are the built-in categories.

@@ -152,27 +152,6 @@
    can't carry alpha gradients / masks — same rationale as the MEH-136 motion
    utils above). Photography+Texture Hybrid (S14). No new hues. ───────────── */
 
-/* `--scrim-ink` (S14): contrast scrim for the hero text band. Warm ink =
-   rgb(28 26 23) ≡ the `text` token 1c1a17 (brand warmth, not pure black).
-   S14 hero discipline: ONLY H1 + subtitle ride this — the search card + CTAs
-   sit on cream below. MEH-788: the hero photo is now shorter (so the seam
-   search + primary CTA clear the laptop fold), which rides the 2-line H1
-   higher up the photo — so the dark band was extended (α ≥ .60 through 70%)
-   to hold AA at that height; the top ~30% still reveals produce.
-   AA (worst case = a blown-white highlight under the text): H1 top line
-   (~65% up on the shortest 380px desktop photo, α ≈ .65) ≈ 5.3:1 ≥ 4.5;
-   subtitle (lower, α ≥ .80) ≫ 6:1. Re-verify on the real hero-produce crop. */
-.scrim-ink {
-  background-image: linear-gradient(
-    to top,
-    rgb(28 26 23 / 0.88) 0%,
-    rgb(28 26 23 / 0.84) 46%,
-    rgb(28 26 23 / 0.60) 70%,
-    rgb(28 26 23 / 0.22) 88%,
-    rgb(28 26 23 / 0) 100%
-  );
-}
-
 /* `.seam-cut` (S14 DS gesture №4): a hand-cut paper deckle bridging a
    cream ↔ background-alt section transition — the cream folds, nothing
    floats. A thin divider strip (no asset, no shadow): solid background-alt
@@ -2263,6 +2242,31 @@ body:has([aria-modal="true"]:not(
       animation: home-search-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
+    }
+  }
+}
+
+/* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
+   photo's edge and narrows to the header's centre column on the way up, done
+   by the time it meets the header row, so it never slides under «מפה». Docked
+   it is the header search's own box: the row minus its padding (2rem), two
+   gaps and two sides (Header.jsx). Without scroll timelines it keeps the
+   docked width throughout. */
+:root { --header-side: 8.75rem; --header-gaps: 4rem; }
+@media (min-width: 1024px) {
+  :root { --header-side: 14rem; --header-gaps: 3rem; }
+}
+[data-home-wide-search] {
+  --docked: min(34rem, 100% - 2rem - var(--header-gaps) - 2 * var(--header-side));
+  width: var(--docked);
+}
+@keyframes home-search-narrow { from { width: min(48rem, 100% - 4rem); } to { width: var(--docked); } }
+@media (min-width: 768px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-wide-search] {
+      animation: home-search-narrow linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 240px) calc(var(--home-dock, 320px) - 80px);
     }
   }
 }
