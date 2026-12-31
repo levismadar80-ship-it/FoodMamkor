@@ -61,6 +61,7 @@
 | `services/business_push.py` | `push_new_order` | push | בית עסק / מנהלת |
 | `services/business_push.py` | `push_test` | push | בית עסק / מנהלת |
 | `services/cart_reminder.py` | `_send` | מייל | לקוחה |
+| `services/changes_reminder.py` | `send_changes_reminders` | מייל | בעלת העסק |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/cloudinary_usage_alert.py` | `_send_jump_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_admin_brand_post_failed` | מייל | בלי שורת עסק |
@@ -87,6 +88,7 @@
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
+| `services/experience_notifications.py` | `notify_host_taken_down` | מייל | בעלת העסק |
 | `services/group_buy_goal_flap.py` | `send_below_goal_emails` | מייל | לקוחה |
 | `services/group_buy_no_show.py` | `send_group_buy_no_show_email` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `_tell_participant` | מייל | לקוחה |
@@ -101,15 +103,18 @@
 | `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
 | `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
+| `services/owner_notices.py` | `mail_owner_after` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
 | `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_arrival.py` | `_reply` | וואטסאפ | לקוחה |
+| `services/product_order_auto_answer.py` | `answer` | וואטסאפ | לקוחה |
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |
 | `services/registration_emails.py` | `_send_rows` | מייל | לקוחה |
+| `services/registration_emails.py` | `send_owner_below_minimum` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_cancellation` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_new_registration` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_registrant_course_changed` | מייל | לקוחה |
@@ -118,6 +123,7 @@
 | `services/registration_emails.py` | `send_waitlist_offer` | מייל | לקוחה |
 | `services/report_notifications.py` | `notify_admin_new_report` | מייל | בית עסק / מנהלת |
 | `services/rescue_business_emails.py` | `send_business_refund_email` | מייל | בעלת העסק |
+| `services/rescue_business_emails.py` | `send_business_release_email` | מייל | בעלת העסק |
 | `services/rescue_business_emails.py` | `send_business_reservation_email` | מייל | בעלת העסק |
 | `services/rescue_digest.py` | `_digest_one` | וואטסאפ | בעלת העסק |
 | `services/rescue_emails.py` | `_send_bag_cancelled` | מייל | לקוחה |
