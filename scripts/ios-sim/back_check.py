@@ -304,6 +304,10 @@ def probe(driver, origin, out):
 
 VARIANTS = {
     "base": "",
+    "no-active-opacity": "card.classList.remove('active:opacity-95');",
+    "no-card-transition": "card.style.transition = 'none';",
+    "no-active-no-hover": "card.classList.remove('active:opacity-95', 'group'); for (const c of [...card.classList]) if (c.startsWith('hover:')) card.classList.remove(c);",
+    "card-own-layer": "card.style.opacity = '0.99';",
     "out-of-card": "const r = el.getBoundingClientRect(); el.style.cssText = `position:absolute;inset:auto;top:${r.top + scrollY}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`; document.body.append(el);",
     "no-overlays": "for (let n = link; n && n !== card; n = n.parentElement) for (const x of [...n.parentElement.children]) if (x !== n && x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING && !x.querySelector('h3, h2')) x.remove(); dots && dots.remove();",
     "overlays-no-hit": "for (const x of card.querySelectorAll('*')) if (!el.contains(x) && !x.contains(el)) x.style.pointerEvents = 'none';",
