@@ -99,6 +99,7 @@ GoogleAuthResponse.email_sent	not personal: a yes or no
 GoogleAuthResponse.token_type	the caller's own session, right after she proved who she is
 GoogleCodeResponse.id_token	the caller's own Google sign-in, for the code she just brought from Google
 GoogleRatingOut.user_rating_count	not personal: how many ratings Google counts
+GroupBuyCommitOut.note	what she wrote to the business, inside her own sign-up; without sign-in there is no sign-up in the answer
 GroupBuyCommitOut.user_id	the caller's own account id, inside her own sign-up; without sign-in there is no sign-up in the answer
 GroupBuyDetail.delivery_note	what the business wrote for everyone who joins
 GroupBuyDetail.fulfillment_note	what the business wrote for everyone who joins

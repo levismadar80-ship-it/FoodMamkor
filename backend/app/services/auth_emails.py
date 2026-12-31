@@ -695,7 +695,7 @@ def send_ownership_link_email(
     mine = "הבקשה שלכם? כאן פותחים חשבון ומקבלים את החנות:"
     not_mine = "לא ביקשתם? אין צורך לעשות כלום, והחנות לא תעבור לאף אחד. לא מעבירים את הקישור הלאה: מי שמחזיק בו יכול לקבל את החנות."
     body = f"{hi_line('')}\n\n{asked}\n\n{mine}\n{link}\n\n{not_mine}\n\nצוות מהמקור"
-    line = f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+    line = f'<p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">'
     html_body = frame(
         html_escape(subject),
         greeting_html(hi_line(""))

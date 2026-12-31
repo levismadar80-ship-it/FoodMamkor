@@ -133,6 +133,10 @@ OWN_WORDS: dict[str, str] = {
     "POST /contact": "message",
     "POST /business-suggestions": "reason",
     "POST /category-requests": "examples",
+    "POST /producers/{producer_id}/ownership-request": "none: an owner asks for "
+    "her own shop; the answer goes to its saved contact",
+    "POST /producers/{producer_id}/ownership-request/code": "none: the code "
+    "that reached the shop's saved phone",
     "POST /producers/{producer_id}/delivery-waitlist": "none: asks only for "
     "word when a town gets delivery; no order to talk about yet",
     "PUT /producers/{producer_id}/slot-alert": "none: asks only for word when "

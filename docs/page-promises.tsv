@@ -127,6 +127,7 @@ ProducerPostCreate	*	outside	-	a post
 ProducerOrderSettingsIn	seen	internal	-	the form
 ProducerOrderSettingsIn	enabled	held	tests/_test_meh3263_order_route__p01.py::test_no_code_goes_out_for_a_business_that_does_not_take_orders	
 ProducerOrderSettingsIn	business_id_number	by-person	backend/app/services/product_order_views.py	the seller's number, on the customer's order
+ProducerOrderSettingsIn	seller_address	by-person	backend/app/services/product_order_views.py	the seller's address, on the customer's order
 ProducerOrderSettingsIn	auto_confirm,auto_confirm_slot_cap	held	tests/_test_meh3263_order_route__p01.py::test_auto_confirm_fills_a_slot_up_to_the_cap_and_no_further	
 ProducerOrderSettingsIn	auto_confirm_repeats	held	tests/test_auto_confirm_repeats.py::test_after_one_approval_the_next_weeks_go_on	
 ProducerOrderSettingsIn	cancel_cutoff_hours	held	tests/_test_meh3263_order_route__p01.py::test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after	

@@ -55,6 +55,7 @@ CHECKED_ELSEWHERE: dict[str, str] = {
     "ProducerPostCreate.image_url": _OUR_UPLOAD,
     "RescueReviewCreate.photo_url": _OUR_UPLOAD,
     "AdminPackagingStampApproveIn.stamp_url": "compared with the saved photo",
+    "AdminPackagingStampRejectIn.stamp_url": "compared with the saved photo",
     "KashrutCertReadIn.cert_url": "read from our photo stores only, never saved",
     "OutreachLeadCreate.website": "a scraped list: text that is no link is dropped (MEH-3318)",
     "OutreachLeadUpdate.website": "a scraped list: text that is no link is dropped (MEH-3318)",
