@@ -71,10 +71,7 @@ def test_every_row_knows_its_own_name_and_a_check_that_exists():
 
 # Sapir 31/12/2026 («מאשרת מה שתחליט»): one name for each of these two.
 # «להתחבר» stays for a program that connects to an account or a server.
-SETTLED = {
-    "sign-in": {"privacy.sections.third_parties.items.google", "privacy.sections.cookies.storage_10"},
-    "delivery-fee": set(),
-}
+SETTLED = ("sign-in", "delivery-fee")
 
 
 def test_a_settled_name_is_the_only_one():
@@ -82,9 +79,9 @@ def test_a_settled_name_is_the_only_one():
     texts = flat(json.loads((ROOT / "frontend/messages/he.json").read_text(encoding="utf-8")))
     texts = {p: t for p, t in texts.items() if ".search." not in p and "whats_new" not in p and "{app}" not in t}
     server = [p for p in (ROOT / "backend/app").rglob("*.py")]
-    for name, legal in SETTLED.items():
+    for name in SETTLED:
         others = concepts[name][2]
-        assert {p for p, t in texts.items() if others.search(t)} <= legal, name
+        assert not [p for p, t in texts.items() if others.search(t)], name
         said = {f"{p.name}:{m.group(0)}" for p in server
                 for m in re.finditer(r"[\"'][^\"'\n]*[\"']", p.read_text(encoding="utf-8")) if others.search(m.group(0))}
         assert not said, name
