@@ -53,16 +53,16 @@ const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
 /** @type {Record<string, { src: string, width: number, height: number }>} */
 const SHOTS = {
-  customer_1: { src: "/join/orders/customer-1-add.webp", width: 800, height: 795 },
-  customer_2: { src: "/join/orders/customer-2-total.webp", width: 800, height: 768 },
+  customer_1: { src: "/join/orders/customer-1-add.webp", width: 780, height: 795 },
+  customer_2: { src: "/join/orders/customer-2-total.webp", width: 780, height: 768 },
   customer_3: { src: "/join/orders/customer-3-when.webp", width: 720, height: 1400 },
-  owner_nav: { src: "/join/orders/owner-tab.webp", width: 975, height: 180 },
-  owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 800, height: 843 },
-  setup_1: { src: "/join/orders/setup-1-number.webp", width: 800, height: 365 },
-  setup_2: { src: "/join/orders/setup-2-days.webp", width: 800, height: 1363 },
-  setup_3: { src: "/join/orders/setup-3-open-products.webp", width: 800, height: 1250 },
-  setup_4: { src: "/join/orders/setup-4-switch.webp", width: 800, height: 175 },
-  setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 800, height: 905 },
+  owner_nav: { src: "/join/orders/owner-tab.webp", width: 780, height: 180 },
+  owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 780, height: 843 },
+  setup_1: { src: "/join/orders/setup-1-number.webp", width: 780, height: 365 },
+  setup_2: { src: "/join/orders/setup-2-days.webp", width: 780, height: 1363 },
+  setup_3: { src: "/join/orders/setup-3-open-products.webp", width: 780, height: 1250 },
+  setup_4: { src: "/join/orders/setup-4-switch.webp", width: 780, height: 175 },
+  setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 780, height: 904 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
 const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
