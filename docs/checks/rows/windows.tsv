@@ -79,3 +79,4 @@ window	components/producer/TestimonialsCard	look	2	unchecked
 window	lib/use-ask-first	look	2	unchecked					
 window	app/[locale]/producer/[id]/components/ProducerHeader	look	2	unchecked					
 window	components/OwnershipRequestModal	look	2	unchecked					
+window	components/OwnershipCodeStep	look	2	unchecked					

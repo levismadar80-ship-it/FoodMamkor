@@ -10,8 +10,10 @@ Touches:  reads users (the owner's test flag); reads and writes one
           admin_settings row per business (KEY_PREFIX + id: the day's count
           and who asked this week); sends one email via
           app.services.email.send_email_result (Resend, fail-open).
-Does NOT: grant anything, and make no claim link or owner invite: the admin
-          makes one and sends it to the contact saved on the business.
+          On a test shop (start_handover): a WhatsApp code or an email to the
+          saved contact, and the producers `owner_invite_*` columns.
+Does NOT: grant anything by itself. For a real shop it makes no claim link or
+          owner invite: the admin makes one and sends it to the saved contact.
           The owner adds her through the staff invite
           (routers/producer_staff.py, MEH-3526), and she accepts from an
           account with that address. Does not choose the business either:
@@ -32,8 +34,9 @@ from __future__ import annotations
 import json
 import logging
 from datetime import date, timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 
+from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -41,12 +44,21 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import AdminSetting, Producer, User
 from app.services.auth_notifications import _sanitize_wa_param
-from app.services.business_identity import IdentityMatch, email_key
+from app.services.auth_emails import send_ownership_link_email
+from app.services.business_identity import IdentityMatch, email_key, real_phone
+from app.services.claim_phone_code import (
+    codes_sent_today,
+    issue_claim_code,
+    spend_claim_code,
+)
 from app.services.email import send_email_result
+from app.services.invite_gate import assert_invitable_content
 from app.services.order_access import business_has_owner
 from app.services.producer_listing import is_business_row
+from app.services.product_order_menu import is_test_run
 from app.services.signup_race import canonical_email
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
+from app.utils.phone import canonical_il_msisdn
 
 logger = logging.getLogger(__name__)
 
@@ -140,12 +152,14 @@ def _saved_contacts(producer: Any) -> list[str]:
     return [value for value in flat if value]
 
 
-def can_request_ownership(db: Session, producer: Any) -> bool:
+def can_request_ownership(db: Session, producer: Any, viewer: User | None) -> bool:
     """Does the business page offer «לניהול החנות»: a live business that no
     account owns, with a saved phone or email. Without one the window's
-    promise («ניצור קשר בטלפון או במייל … ששמורים אצלנו») would be untrue."""
+    promise («ניצור קשר בטלפון או במייל … ששמורים אצלנו») would be untrue.
+    An admin sees it on a test shop too: the trial of
+    start_handover runs there."""
     return (
-        is_business_row(producer)
+        is_business_row(producer, include_test=is_test_run(producer, viewer))
         and bool(_saved_contacts(producer))
         and not business_has_owner(db, producer.id)
     )
@@ -299,3 +313,140 @@ def request_access(
         return False
     db.commit()
     return True
+
+
+# --- the shop goes to its owner with no person in between (MEH-4590) ---------
+# Sapir, 31/12/2026: «אני לא רוצה עוד עבודה בלנהל את זה». Whoever asked on the
+# page proves that she holds the phone or the mailbox SAVED on it, and gets the
+# owner invite an admin would have sent. Nothing typed is ever a destination.
+# The invite's own page connects her, after its email code and declarations.
+
+Step = Literal["code", "link"]
+
+# Fewer than the claim page's 5: that one needs a signed-in account behind it,
+# this one is open to any visitor and rings the business's own phone.
+HANDOVER_CODES_PER_DAY = 3
+
+
+def handover_enabled(producer: Producer) -> bool:
+    """DO NOT open this to real shops by dropping `is_test`: Sapir approved a
+    trial on a test shop only (her card, 31/12/2026)."""
+    return bool(producer.is_test)
+
+
+def _contact_of_two(db: Session, producer: Producer) -> tuple[bool, bool]:
+    """Is the saved phone / email on another business too. Then holding it
+    does not say which of them she runs, and a person decides."""
+    phone, email = real_phone(producer.phone), email_key(producer.contact_email)  # type: ignore[arg-type]
+    phones: set[str | None] = set()
+    emails: set[str | None] = set()
+    for first, second, mail in db.query(
+        Producer.phone, Producer.secondary_phone, Producer.contact_email
+    ).filter(Producer.id != producer.id):
+        phones |= {real_phone(first), real_phone(second)}
+        emails.add(email_key(mail))
+    return phone in phones, email in emails
+
+
+def _can_get_a_code(producer: Producer) -> bool:
+    from app.routers.producer_me_review import _otp_test_code_for
+
+    # A landline has no WhatsApp; a dummy number is nobody's.
+    if not real_phone(producer.phone) or not canonical_il_msisdn(producer.phone):  # type: ignore[arg-type]
+        return False
+    # Nothing is ever sent for a test shop, so only a number with a fixed test
+    # code can finish; any other would wait for a code that never comes.
+    return not producer.is_test or _otp_test_code_for(str(producer.phone)) is not None
+
+
+def _send_code(db: Session, producer: Producer) -> bool:
+    if codes_sent_today(db, producer) >= HANDOVER_CODES_PER_DAY:
+        return False
+    try:
+        issue_claim_code(db, producer, test_cause=bool(producer.is_test))
+    except HTTPException:  # WhatsApp did not take it, and the code is gone
+        return False
+    return True
+
+
+def _send_link(db: Session, producer: Producer) -> bool:
+    from app.routers.producer_owner_invite import _invite_url, _mint
+
+    expires = producer.owner_invite_expires_at
+    # DO NOT mint over a live invite: that kills the link its holder has, and
+    # here any visitor could do it with one press.
+    if producer.owner_invite_token_hash and expires and expires > utc_now():
+        return False
+    token, _ = _mint(producer, None)
+    producer.owner_invite_email = None  # type: ignore[assignment]
+    producer.owner_invite_name = None  # type: ignore[assignment]
+    # DO NOT write owner_invite_consent_note here or in finish_handover: it is
+    # the owner's recorded consent, and _claim_link_usable revives an old /c/
+    # link on it.
+    outcome = send_ownership_link_email(
+        str(producer.contact_email),
+        str(producer.name),
+        _invite_url(token),
+        test_cause=bool(producer.is_test),
+    )
+    # Not "skipped_test" either: nobody would hold the link, and it would block
+    # a new one for a week. So a test shop's email request goes to a person.
+    if outcome != "sent":
+        db.rollback()
+        return False
+    db.commit()
+    return True
+
+
+def start_handover(db: Session, producer: Producer) -> Step | None:
+    """Send the code or the link and say which, or None when a person has to
+    handle the request: the caller then mails the admin as before. The caller
+    has checked that the page offers the request at all."""
+    from app.routers.producer_owner_invite import _load_invitable
+
+    if not handover_enabled(producer):
+        return None
+    producer_id = producer.id
+    try:
+        # Locks the row, so presses that land together are counted in turn.
+        locked = _load_invitable(db, producer_id)  # type: ignore[arg-type]
+        assert_invitable_content(db, locked)
+    except HTTPException:
+        db.rollback()
+        return None
+    if not handover_enabled(locked):  # again, on the row as it is under the lock
+        db.rollback()
+        return None
+    shared_phone, shared_email = _contact_of_two(db, locked)
+    step: Step | None = None
+    if _can_get_a_code(locked):
+        if not shared_phone and _send_code(db, locked):
+            step = "code"
+    elif locked.contact_email and not shared_email and _send_link(db, locked):
+        step = "link"
+    if step is None:
+        db.rollback()
+    logger.info("[MEH-4590] shop hand-over for %s: %s", producer_id, step)
+    return step
+
+
+def finish_handover(
+    db: Session, producer: Producer, code: str, name: str
+) -> str | None:
+    """The invite token for whoever typed the code, or None for a wrong or
+    dead code. An older live invite dies here, and may: she proved the phone."""
+    from app.routers.producer_owner_invite import _load_invitable, _mint
+
+    if not handover_enabled(producer):
+        return None
+    locked = _load_invitable(db, producer.id)  # type: ignore[arg-type]
+    if not handover_enabled(locked) or not spend_claim_code(db, locked, code):
+        return None
+    locked.phone_verified = True  # type: ignore[assignment]
+    token, _ = _mint(locked, None)
+    locked.owner_invite_email = None  # type: ignore[assignment]
+    locked.owner_invite_name = name  # type: ignore[assignment]
+    producer_id = locked.id
+    db.commit()
+    logger.info("[MEH-4590] saved phone of %s proved", producer_id)
+    return token

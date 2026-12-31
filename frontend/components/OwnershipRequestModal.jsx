@@ -4,7 +4,9 @@
  * Module:   OwnershipRequestModal
  * Purpose:  «לניהול החנות» on a business page that no account owns: a name and
  *           an email, sent to us. We then write to the phone or email saved on
- *           the business, never to the address typed here (MEH-4590).
+ *           the business, never to the address typed here (MEH-4590). The
+ *           server may do that at once: a code to the saved phone (the next
+ *           step is OwnershipCodeStep) or a link to the saved email.
  * Touches:  POST /producers/{id}/ownership-request (one email to the admin).
  * Does NOT: give access to anything, or say what contact we have saved.
  *           DO NOT treat a 200 as sent: `{ sent: false }` is a refusal (the
@@ -17,6 +19,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import ModalSendRow from "@/components/ModalSendRow";
+import OwnershipCodeStep from "@/components/OwnershipCodeStep";
 import Dialog from "@/components/ui/Dialog";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Heading from "@/components/ui/Heading";
@@ -50,7 +53,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
   useAccountPrefillValue(setName, "name");
   useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(/** @type {"code" | "link" | "request" | null} */ (null));
   const [failure, setFailure] = useState(/** @type {import("react").ReactNode} */ (null));
 
   const missing = useMissingFields([
@@ -71,10 +74,11 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
         { name: name.trim(), email: email.trim() },
         ...(await humanCheck("access_request", host)),
       );
-      if (!OwnershipRequestResponseSchema.parse(res?.data).sent) throw new Error("not sent");
-      forgetName();
+      const answer = OwnershipRequestResponseSchema.parse(res?.data);
+      if (!answer.sent) throw new Error("not sent");
+      if (answer.next !== "code") forgetName(); // the next step still needs it
       forgetEmail();
-      setSent(true);
+      setSent(answer.next ?? "request");
     } catch (err) {
       setFailure(
         robotRefusal(err) ||
@@ -88,11 +92,13 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
   return (
     <Dialog labelledBy="ownership-request-title" size="sm" mobileSheet onClose={onClose}>
       <Heading level={2} size={3} id="ownership-request-title" className="mb-4">{t("title")}</Heading>
-      {sent ? (
+      {sent === "code" ? (
+        <OwnershipCodeStep producerId={producerId} name={name.trim()} onClose={onClose} />
+      ) : sent ? (
         <DoneMessage
           heading="panel"
-          title={t("sent_title")}
-          body={t("sent_body")}
+          title={t(sent === "link" ? "link_title" : "sent_title")}
+          body={t(sent === "link" ? "link_body" : "sent_body")}
           primary={{ label: tRow("close"), onClick: onClose, variant: "outlined" }}
           testId="ownership-request-sent"
         />

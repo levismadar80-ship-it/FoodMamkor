@@ -10,6 +10,11 @@ import he from "../messages/he.json";
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ default: { post } }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, ...rest }) => <a {...rest}>{children}</a>,
+  useRouter: () => ({ push }),
+}));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <section>{children}</section>, REVEAL_PRESET: {} }));
@@ -101,5 +106,55 @@ describe("the window", () => {
     expect(screen.getByRole("link", { name: "לכתוב לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
     expect(screen.queryByTestId("ownership-request-sent")).toBeNull();
     expect(screen.getByLabelText(/^שם/)).toHaveValue("תמר כהן");
+  });
+});
+
+describe("when the server can check by itself", () => {
+  const reachCode = async () => {
+    post.mockResolvedValueOnce({ data: { sent: true, next: "code" } });
+    openWindow();
+    fill();
+    send();
+    await screen.findByText("שלחנו קוד בוואטסאפ לטלפון של העסק ששמור אצלנו.");
+  };
+  const typeCode = (code) => {
+    fireEvent.change(screen.getByLabelText(/^קוד אימות/), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "המשך לפתיחת חשבון" }));
+  };
+
+  it("takes the code to the page that opens the account", async () => {
+    await reachCode();
+    post.mockResolvedValueOnce({ data: { token: "tok-1" } });
+    typeCode("246 810");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/owner-invite/tok-1"));
+    expect(post).toHaveBeenLastCalledWith("/producers/b1/ownership-request/code", { name: "תמר כהן", code: "246810" });
+  });
+
+  it.each([
+    [422, "הקוד לא נכון או שפג תוקפו. אפשר לנסות שוב."],
+    [500, "לא הצלחנו לבדוק את הקוד. אפשר לנסות שוב בעוד רגע."],
+  ])("a %s keeps the window and says why", async (status, words) => {
+    await reachCode();
+    post.mockRejectedValueOnce({ response: { status } });
+    typeCode("000000");
+    expect(await screen.findByRole("alert")).toHaveTextContent(words);
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "המשך לפתיחת חשבון" })).toBeEnabled();
+  });
+
+  it("a short code is not sent", async () => {
+    await reachCode();
+    typeCode("12");
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that a link went to the saved email", async () => {
+    post.mockResolvedValue({ data: { sent: true, next: "link" } });
+    openWindow();
+    fill();
+    send();
+    expect(await screen.findByTestId("ownership-request-sent")).toHaveTextContent("שלחנו קישור.");
+    expect(screen.queryByLabelText(/^קוד אימות/)).toBeNull();
   });
 });

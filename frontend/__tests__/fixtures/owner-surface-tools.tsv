@@ -242,6 +242,7 @@ POST /producers/{producer_id}/delivery-waitlist	none: customer or visitor action
 POST /producers/{producer_id}/item-click	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/order-menu	none: a public read; signing in only adds detail
 POST /producers/{producer_id}/ownership-request	draft_claim
+POST /producers/{producer_id}/ownership-request/code	draft_claim
 POST /producers/{producer_id}/report	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/restock-requests/mine	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/reviews	none: a public read; signing in only adds detail

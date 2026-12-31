@@ -676,6 +676,31 @@ def send_owner_invite_email(
     )
 
 
+def send_ownership_link_email(
+    email: str, business: str, link: str, test_cause: bool = False
+) -> str:
+    """MEH-4590: somebody pressed «לניהול החנות» on the shop's page, and this
+    goes to the email saved on it. Not send_owner_invite_email: that one says
+    «כמו שסיכמנו», and here nobody agreed anything. Answers what happened
+    (send_email_result), so a link that did not leave is not kept."""
+    subject = f"מהמקור - בקשה לנהל את החנות של {business}"
+    asked = f"ביקשו לנהל את החנות של {business} במהמקור."
+    mine = "הבקשה שלכם? כאן פותחים חשבון ומקבלים את החנות:"
+    not_mine = "לא ביקשתם? אין צורך לעשות כלום, והחנות לא תעבור לאף אחד. לא מעבירים את הקישור הלאה: מי שמחזיק בו יכול לקבל את החנות."
+    body = f"{hi_line('')}\n\n{asked}\n\n{mine}\n{link}\n\n{not_mine}\n\nצוות מהמקור"
+    line = f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+    html_body = frame(
+        html_escape(subject),
+        greeting_html(hi_line(""))
+        + f"{line}{html_escape(asked)}</p>{line}{html_escape(mine)}</p>",
+        button(link, "לקבלת החנות") + note_row(f"{line}{html_escape(not_mine)}</p>"),
+        preheader=asked,
+    )
+    return send_email_result(
+        email, subject, body, html=html_body, test_cause=test_cause, kind="owner_invite"
+    )
+
+
 def send_owner_invite_code_email(
     email: str,
     business: str,

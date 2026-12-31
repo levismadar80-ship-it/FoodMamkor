@@ -41,6 +41,10 @@ PHONE_CODE_DAILY_CAP = api_error_detail(
     "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
 )
 
+PHONE_CODE_WRONG = api_error_detail(
+    "claim_phone_code_wrong", "קוד שגוי או שפג תוקפו. נסו שוב."
+)
+
 
 def phone_hint(phone: str | None) -> str | None:
     """The last three digits of the phone, or None. Never the whole number:

@@ -859,6 +859,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "wrapper param ← producer.is_test (no account exists until acceptance)",
     ),
+    # MEH-4590: the same invite, asked for on the shop's page.
+    ("services/auth_emails.py", "send_ownership_link_email", "send_email_result"): (
+        1,
+        BUS,
+        "wrapper param ← producer.is_test (access_request._send_link)",
+    ),
+    (
+        "services/auth_notifications.py",
+        "notify_admin_shop_connected",
+        "send_email",
+    ): (1, OWN, "wrapper param ← producer.is_test or user.is_test"),
     # MEH-3526: a business invites someone to handle its orders. The invited
     # address may have no account, so the signal is the BUSINESS's is_test.
     ("services/staff_emails.py", "send_staff_invite_email", "send_email"): (

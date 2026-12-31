@@ -4472,6 +4472,7 @@
         "admin_sensitive_edit": "Business edited sensitive details, to the admin",
         "admin_claim_link_request": "New claim link requested, to the admin",
         "admin_shop_request": "A shop we prepared was requested, to the admin",
+        "admin_shop_connected": "A shop was connected to its owner, to the admin",
         "admin_ops_alert": "System alert, to the admin",
         "admin_stale_pages": "Out-of-date business pages, to the admin",
         "admin_digest": "Daily summary, to the admin",
@@ -5764,7 +5765,14 @@
       "submit": "Send request",
       "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
       "sent_title": "We got your request.",
-      "sent_body": "We will get back to you through the business phone or email we have on file."
+      "sent_body": "We will get back to you through the business phone or email we have on file.",
+      "code_sent": "We sent a code on WhatsApp to the business phone we have on file.",
+      "code_submit": "Continue to open an account",
+      "code_wrong": "The code is wrong or has expired. You can try again.",
+      "code_failed": "We couldn't check the code. Please try again in a moment.",
+      "code_help": "No code? You can <contact>write to us</contact>.",
+      "link_title": "We sent a link.",
+      "link_body": "The link went to the business email we have on file. Open an account from it to get the shop."
     },
     "report_info": {
       "title": "Update details",

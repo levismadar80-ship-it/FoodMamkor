@@ -21552,6 +21552,44 @@
         "title": "OwnerVideoOut",
         "type": "object"
       },
+      "OwnershipCodeIn": {
+        "description": "MEH-4590: the code that reached the phone saved on the shop, and the\nname for the account about to be opened.",
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "OwnershipCodeIn",
+        "type": "object"
+      },
+      "OwnershipCodeOut": {
+        "description": "The owner-invite token, for the page that opens the account.",
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "OwnershipCodeOut",
+        "type": "object"
+      },
       "OwnershipRequestIn": {
         "description": "MEH-4590: who asks for the shop, from the business page itself. The\nbusiness is in the path; the answer goes to its saved contact.",
         "properties": {
@@ -21573,6 +21611,35 @@
           "email"
         ],
         "title": "OwnershipRequestIn",
+        "type": "object"
+      },
+      "OwnershipRequestOut": {
+        "description": "MEH-4590. `next` is what the window shows: \"code\" (we sent one to the\nsaved phone), \"link\" (we sent one to the saved email) or None (a person\nwill handle it). Never which phone or email.",
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "enum": [
+                  "code",
+                  "link"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "OwnershipRequestOut",
         "type": "object"
       },
       "PackagingStampOut": {
@@ -66818,7 +66885,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessRequestOut"
+                  "$ref": "#/components/schemas/OwnershipRequestOut"
                 }
               }
             },
@@ -66841,6 +66908,65 @@
           }
         ],
         "summary": "Ownership Request",
+        "tags": [
+          "producers"
+        ]
+      }
+    },
+    "/producers/{producer_id}/ownership-request/code": {
+      "post": {
+        "description": "The code that reached the shop's saved phone, for the owner invite.",
+        "operationId": "ownership_code_producers__producer_id__ownership_request_code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipCodeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ownership Code",
         "tags": [
           "producers"
         ]

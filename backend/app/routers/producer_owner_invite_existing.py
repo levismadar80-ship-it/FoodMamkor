@@ -86,7 +86,10 @@ from app.schemas.owner_invite_existing import (
 from app.schemas.schemas import Token
 from app.services import indexnow
 from app.services.auth_emails import send_owner_invite_code_email
-from app.services.auth_notifications import notify_admin_owner_invite_accepted
+from app.services.auth_notifications import (
+    notify_admin_owner_invite_accepted,
+    notify_admin_shop_connected,
+)
 from app.services.email import send_email
 from app.services.owner_invite_google import (  # MEH-3675
     fresh_google_signin_matches,
@@ -247,6 +250,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     published, held_gaps = _accept_plan(db, producer)
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_test = bool(producer.is_test or locked.is_test)
+    p_by_itself = producer.owner_invite_created_by is None  # MEH-4590
     p_urls = indexnow.producer_urls(producer)
 
     stamp = farmer_stamp | ({"status": _LIVE_STATUS} if published else {})
@@ -288,6 +292,13 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         test_cause=p_test,
         missing=held_gaps,
     )
+    if p_by_itself:
+        background_tasks.add_task(
+            notify_admin_shop_connected,
+            p_name,  # type: ignore[arg-type]
+            u_email,  # type: ignore[arg-type]
+            test_cause=p_test,
+        )
     # MEH-3268: that email says the page is visible, so a held page skips it.
     if not held_gaps:
         background_tasks.add_task(
