@@ -11,7 +11,7 @@
  *        node scripts/ci/flaky-to-linear.mjs --entries <flaky.json>...   (MEH-4763:
  *        vitest flakes from scripts/ci/vitest-flaky-reporter.mjs, already one
  *        entry per test, kind "vitest"; and tests close to their time limit
- *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest")
+ *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest" / "slow-job")
  * Env:   LINEAR_API_KEY (absent → dry run: prints what it would do, exit 0)
  *        LINEAR_TEAM_ID, RUN_URL (link to the GitHub run), MAX_NEW (default 5)
  *
@@ -94,15 +94,16 @@ export function cardBody(e, runUrl) {
 }
 
 function slowBody(e, runUrl) {
+  const isJob = e.kind === "slow-job";
   const run = e.kind === "slow-vitest" ? `cd frontend && npx vitest run ${e.file}` : `python -m pytest ${e.file} --durations=10`;
   return [
     "## מטרה",
     "",
-    "לקצר את הבדיקה הזאת לפני שהיא נופלת על מגבלת הזמן. בלי להאריך את המגבלה ובלי לבדוק פחות.",
+    `לקצר את ${isJob ? "הריצה" : "הבדיקה"} הזאת לפני שהיא נופלת על מגבלת הזמן. בלי להאריך את המגבלה ובלי לבדוק פחות.`,
     "",
     "## הבעיה / הקשר",
     "",
-    `\`${e.key}\` בקובץ \`${e.file}\` משתמשת בדרך כלל ביותר מחצי מהזמן שמותר לה:`,
+    `\`${e.key}\` בקובץ \`${e.file}\` משתמשת בדרך כלל ${isJob ? "ברוב" : "ביותר מחצי"} ${isJob ? "הזמן" : "מהזמן"} שמותר לה:`,
     "",
     "```",
     e.error,
@@ -110,7 +111,9 @@ function slowBody(e, runUrl) {
     "",
     runUrl ? `נמצאה בריצה: ${runUrl}` : "",
     "",
-    `איך מודדים מקומית: \`${run}\`. כשהרבה בדיקות איטיות באותה מידה, הסיבה היא בדרך כלל בהכנה המשותפת ולא בבדיקה.`,
+    isJob
+      ? "קודם בודקים איזה שלב לוקח את הזמן (בעמוד הריצה ב-GitHub). אם אלה הבדיקות עצמן, מקצרים אותן או מחלקים אותן לשתי ריצות במקביל."
+      : `איך מודדים מקומית: \`${run}\`. כשהרבה בדיקות איטיות באותה מידה, הסיבה היא בדרך כלל בהכנה המשותפת ולא בבדיקה.`,
     "",
     "נפתח אוטומטית על ידי `scripts/ops/slow_tests.py` (MEH-4467).",
   ].join("\n");

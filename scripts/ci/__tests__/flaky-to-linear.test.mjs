@@ -246,3 +246,18 @@ test("a test close to its time limit gets a card that asks to shorten it", async
   assert.deepEqual([same.commented, same.created], [["MEH-1"], []]);
   assert.match(asked.at(-1)[1].input.body, /עדיין איטית: usual 44/);
 });
+
+test("a CI job close to its limit gets a card that names the job and no test command", () => {
+  const job = {
+    key: "e2e.yml: Playwright E2E (WebKit core)",
+    file: ".github/workflows/e2e.yml",
+    title: "Playwright E2E (WebKit core)",
+    kind: "slow-job",
+    projects: [],
+    error: "usual 28 min, longest 29 min, limit 30 min, 8 runs",
+  };
+  const body = cardBody(job, "https://run");
+  assert.match(body, /לקצר את הריצה הזאת/);
+  assert.match(body, /usual 28 min/);
+  assert.doesNotMatch(body, /pytest|vitest run/);
+});

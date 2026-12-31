@@ -4,14 +4,16 @@ Module:   slow_tests
 Purpose:  Find tests that are getting close to their time limit, before one of
           them times out. Reads how long each test took in the last CI runs and
           writes the worst ones as entries for scripts/ci/flaky-to-linear.mjs,
-          which opens one Linear card per test.
+          which opens one Linear card per test. Does the same for a whole CI
+          job against its `timeout-minutes`, in every workflow.
 Touches:  reads GitHub Actions logs through `gh api`; writes one JSON file.
 Does NOT: fail a PR, or judge by one run: the same test took 22 s and 44 s on
           the same night (30/12/2026), only because of the runner.
 Related:  .github/workflows/recurring-checks.yml, job slow_tests (weekly);
           .github/workflows/pr-checks.yml (`--durations=15`, `--timeout=60`).
 History:  MEH-4467 (creation, Sapir 31/12/2026): a test grew from 16 s to 60 s
-          in four weeks. Every run printed it, and nobody read the log.
+          in four weeks. Every run printed it, and nobody read the log. The
+          same evening the blocking iPhone job was found at 29 of 30 minutes.
 
 Usage:
     python3 scripts/ops/slow_tests.py <entries.json>     # needs GH_TOKEN
@@ -26,6 +28,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from statistics import median
 
@@ -33,7 +36,9 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNS = 10  # runs read each week
 MIN_RUNS = 3  # fewer than this says nothing about a test
 SHARE = 0.5  # of its limit
-MOST = 5  # cards a week, the closest to their limit first
+JOB_SHARE = 0.65  # a whole job varies less than one test, so it may come closer
+JOB_RUNS = 8  # per workflow
+MOST = 5  # cards a week of each sort, the closest to their limit first
 PYTEST_LIMIT = 60.0  # pr-checks.yml --timeout
 VITEST_LIMIT = 5.0  # vitest's own default; vitest.config.js sets no other
 UNIT_JOB = re.compile(r"\((pytest|vitest) \d+/\d+\)")
@@ -117,6 +122,82 @@ def close_to_limit(runs: list[dict], read=source_of) -> list[dict]:
     return sorted(found, key=lambda e: -e["share"])
 
 
+def job_limits(workflow: str) -> list[tuple[str, re.Pattern[str], float]]:
+    """(name as written, pattern of its real names, minutes) of each job."""
+    out = []
+    jobs = re.split(r"^jobs: *\n", workflow, maxsplit=1, flags=re.M)[-1]
+    for block in re.split(r"^  (?=[\w-]+: *(?:#.*)?$)", jobs, flags=re.M)[1:]:
+        # The job's own keys sit at the first indent under its id (one job of
+        # e2e.yml uses six spaces); a step's timeout sits deeper.
+        indent = re.search(r"^( +)[\w-]+:", block, re.M)
+        own = indent[1] if indent else "    "
+        line = re.search(rf"^{own}timeout-minutes: *(.+)$", block, re.M)
+        if not line:
+            continue
+        # «${{ x && 20 || 30 }}»: the longest of its values.
+        written = line[1].split(" #")[0]
+        values = re.findall(r"(?:^|&&|\|\|) *(\d+)", written)
+        if not values:
+            continue
+        named = re.search(rf"^{own}name: *(.+?) *(?: #.*)?$", block, re.M)
+        name = named[1].strip("\"'") if named else block.split(":", 1)[0]
+        parts = re.split(r"\$\{\{.*?\}\}", name)
+        # A matrix job with no expression in its name gets « (1, x)» from GitHub.
+        real = re.compile(".*?".join(map(re.escape, parts)) + r"(?: \(.*\))?")
+        out.append(
+            (" ".join("*".join(parts).split()), real, float(max(map(int, values))))
+        )
+    return out
+
+
+def jobs_close_to_limit(workflow: str, text: str, runs: list[list[dict]]) -> list[dict]:
+    """Entries for the jobs whose usual time is over JOB_SHARE of their limit.
+
+    `runs`: the jobs of each run as GitHub lists them. The shards of one job
+    count once a run, by the slowest. A job GitHub cut at the limit counts; one
+    a newer push cancelled earlier does not.
+    """
+    found = []
+    for name, real, limit in job_limits(text):
+        times = []
+        for jobs in runs:
+            took = [
+                minutes_of(j)
+                for j in jobs
+                if real.fullmatch(j["name"])
+                and (
+                    j["conclusion"] in ("success", "failure", "timed_out")
+                    or (j["conclusion"] == "cancelled" and minutes_of(j) >= limit)
+                )
+            ]
+            if took:
+                times.append(max(took))
+        if len(times) < MIN_RUNS or median(times) <= limit * JOB_SHARE:
+            continue
+        found.append(
+            {
+                "key": f"{workflow}: {name}"[:150].strip(),
+                "file": f".github/workflows/{workflow}",
+                "title": name,
+                "kind": "slow-job",
+                "share": round(median(times) / limit, 2),
+                "error": f"usual {median(times):.0f} min, longest {max(times):.0f} min, "
+                f"limit {limit:g} min, {len(times)} runs",
+            }
+        )
+    return sorted(found, key=lambda e: -e["share"])
+
+
+def minutes_of(job: dict) -> float:
+    if not job.get("started_at") or not job.get("completed_at"):
+        return 0.0
+    start, end = (
+        datetime.fromisoformat(job[k].replace("Z", "+00:00"))
+        for k in ("started_at", "completed_at")
+    )
+    return (end - start).total_seconds() / 60
+
+
 def gh(path: str) -> str:
     done = subprocess.run(
         ["gh", "api", path], capture_output=True, encoding="utf-8", errors="replace"
@@ -157,13 +238,40 @@ def last_runs(repo: str) -> list[dict]:
     return runs[:RUNS]
 
 
+def slow_jobs(repo: str) -> list[dict]:
+    """Every workflow of the checkout, by its newest finished runs."""
+
+    def one(path: Path) -> list[dict]:
+        listed = json.loads(
+            gh(
+                f"repos/{repo}/actions/workflows/{path.name}/runs"
+                "?per_page=100&status=completed"
+            )
+        )["workflow_runs"]
+        # «cancelled» too: that is how a run ends when a job hit its limit.
+        ids = [
+            r["id"]
+            for r in listed
+            if r["conclusion"] in ("success", "failure", "cancelled")
+        ]
+        runs = [
+            json.loads(gh(f"repos/{repo}/actions/runs/{i}/jobs?per_page=100"))["jobs"]
+            for i in ids[:JOB_RUNS]
+        ]
+        return jobs_close_to_limit(path.name, path.read_text(encoding="utf-8"), runs)
+
+    paths = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+    with ThreadPoolExecutor(8) as pool:
+        found = [e for entries in pool.map(one, paths) for e in entries]
+    return sorted(found, key=lambda e: -e["share"])
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print(__doc__, file=sys.stderr)
         return 2
-    runs = last_runs(
-        os.environ.get("GITHUB_REPOSITORY") or "levismadar80-ship-it/FoodMamkor"
-    )
+    repo = os.environ.get("GITHUB_REPOSITORY") or "levismadar80-ship-it/FoodMamkor"
+    runs = last_runs(repo)
     if len(runs) < MIN_RUNS:
         # Silence here would look like «no slow tests».
         print(f"::error::only {len(runs)} CI runs with test times could be read")
@@ -172,10 +280,13 @@ def main(argv: list[str]) -> int:
     print(
         f"{len(runs)} runs read, {len(found)} tests usually over {SHARE:.0%} of their limit"
     )
-    for e in found:
+    jobs = slow_jobs(repo)
+    print(f"{len(jobs)} CI jobs usually over {JOB_SHARE:.0%} of their limit")
+    for e in found + jobs:
         print(f"  {e['share']:.0%}  {e['key']}  ({e['error']})")
     Path(argv[0]).write_text(
-        json.dumps(found[:MOST], ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(found[:MOST] + jobs[:MOST], ensure_ascii=False, indent=1),
+        encoding="utf-8",
     )
     return 0
 

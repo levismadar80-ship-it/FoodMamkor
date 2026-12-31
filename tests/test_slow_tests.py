@@ -86,7 +86,72 @@ def test_a_deleted_test_gets_no_card():
     assert slow_tests.close_to_limit([{SEND: 50.0}] * 3, read=lambda *_: None) == []
 
 
-def _github(monkeypatch, runs):
+WORKFLOW = """on: push
+jobs:
+  filter:
+    name: Which files changed
+    runs-on: ubuntu-latest
+  core:
+    name: Browser (core — blocking) ${{ matrix.shard }}/${{ x && 1 || 2 }}
+    timeout-minutes: 30
+  plain:
+    timeout-minutes: 10
+"""
+
+
+def _job(name, minutes, conclusion="success"):
+    return {
+        "name": name,
+        "conclusion": conclusion,
+        "started_at": "2026-12-31T10:00:00Z",
+        "completed_at": f"2026-12-31T10:{minutes:02d}:00Z",
+    }
+
+
+CORE = "Browser (core — blocking)"
+
+
+@pytest.mark.parametrize(
+    ("runs", "found"),
+    [
+        # The slowest shard of a run speaks for the job.
+        ([[_job(f"{CORE} 1/2", 5), _job(f"{CORE} 2/2", 28)]] * 3, 1),
+        ([[_job(f"{CORE} 1/2", 28)]] * 2, 0),  # too few runs
+        ([[_job(f"{CORE} 1/2", 19)]] * 3, 0),  # 63%
+        # Cut at the limit counts, cancelled by a newer push does not.
+        ([[_job(f"{CORE} 1/2", 31, "cancelled")]] * 3, 1),
+        ([[_job(f"{CORE} 1/2", 25, "cancelled")]] * 3, 0),
+        ([[_job("Browser (shadow)", 29)]] * 3, 0),  # another job
+    ],
+)
+def test_a_whole_job_close_to_its_limit_is_found(runs, found):
+    got = slow_tests.jobs_close_to_limit("e2e.yml", WORKFLOW, runs)
+    assert [e["key"] for e in got] == [f"e2e.yml: {CORE} */*"] * found
+
+
+def test_a_job_with_no_name_and_a_matrix_is_found_by_its_id():
+    runs = [[_job("plain (1, x)", 9)]] * 3
+    [entry] = slow_tests.jobs_close_to_limit("e2e.yml", WORKFLOW, runs)
+    assert entry["key"] == "e2e.yml: plain"
+    assert entry["error"] == "usual 9 min, longest 9 min, limit 10 min, 3 runs"
+
+
+def test_every_job_limit_in_the_workflows_is_read():
+    yaml = pytest.importorskip("yaml")
+    folder = SCRIPT.parents[2] / ".github" / "workflows"
+    for path in folder.glob("*.yml"):
+        text = path.read_text(encoding="utf-8")
+        jobs = yaml.safe_load(text)["jobs"].values()
+        written = [j["timeout-minutes"] for j in jobs if "timeout-minutes" in j]
+        # The one computed limit: 20 on a PR, 30 at night.
+        want = [30 if "20 || 30" in str(value) else value for value in written]
+        got = [limit for _, _, limit in slow_tests.job_limits(text)]
+        assert got == want, path.name
+
+
+def _github(monkeypatch, runs, slow_jobs=()):
+    monkeypatch.setattr(slow_tests, "slow_jobs", lambda repo: list(slow_jobs))
+
     def gh(path):
         if "/workflows/" in path:
             ids = range(len(runs))
