@@ -48,6 +48,7 @@ def _shop(db, weekdays, zone_hours=None, enabled=True):
                 producer_id=shop.producer.id,
                 city=city,
                 delivery_days=days,
+                delivery_day=days[0] if days else None,  # both, as a save writes
                 zone_name=zone,
             )
         )
