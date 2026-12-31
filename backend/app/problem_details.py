@@ -33,14 +33,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.api_errors import api_error_detail
+from app.rate_limit import refused_wait
 from app.validation_messages import in_hebrew
 
 PROBLEM_JSON = "application/problem+json"
 # Headers of the original answer that describe its body, not the error.
 _BODY_HEADERS = ("content-length", "content-type")
-# The longest window, in seconds, that each sentence is still true for.
-_MINUTES_WINDOW = 20 * 60
-_HOUR_WINDOW = 60 * 60
+# The longest wait, in seconds, that each sentence is still true for.
+_MINUTES_WAIT = 10 * 60
+_HOUR_WAIT = 60 * 60
 
 
 def wants_problem(request: Request) -> bool:
@@ -154,13 +155,14 @@ async def validation_error(request: Request, exc: Exception) -> Response:
     )
 
 
-def _wait_detail(window: int) -> dict[str, Any]:
-    """The wait depends on the limit: «a few minutes» is wrong for 5 a day."""
-    if window <= _MINUTES_WINDOW:
+def _wait_detail(wait: int) -> dict[str, Any]:
+    """The sentence for a wait of this many seconds; never one that sends the
+    person back too early."""
+    if wait <= _MINUTES_WAIT:
         return api_error_detail(
             "rate_limited", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."
         )
-    if window <= _HOUR_WINDOW:
+    if wait <= _HOUR_WAIT:
         return api_error_detail(
             "rate_limited_hour", "יותר מדי ניסיונות. נסו שוב בעוד שעה."
         )
@@ -176,7 +178,7 @@ def rate_limited(request: Request, exc: Exception) -> Response:
     if wants_problem(request):
         return as_problem(request, response)
     assert exc.limit is not None  # slowapi sets it on every refusal
-    detail = _wait_detail(exc.limit.limit.get_expiry())
+    detail = _wait_detail(refused_wait(request, exc.limit.limit.get_expiry()))
     return JSONResponse(
         json.loads(bytes(response.body)) | {"detail": detail},
         status_code=response.status_code,

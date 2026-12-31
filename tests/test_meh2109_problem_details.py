@@ -146,18 +146,46 @@ def test_rate_limited_route_answers_a_problem_with_limit_headers():
 
 
 @pytest.mark.parametrize(
-    ("limit", "code"),
+    ("left", "code"),
     [
-        ("5/minute", "rate_limited"),
-        ("10/15 minutes", "rate_limited"),
-        ("5/hour", "rate_limited_hour"),
-        ("5/day", "rate_limited_day"),
+        (30, "rate_limited"),  # a daily limit about to open is not «tomorrow»
+        (10 * 60, "rate_limited"),
+        (14 * 60, "rate_limited_hour"),  # 14 minutes is more than «a few»
+        (60 * 60, "rate_limited_hour"),
+        (3 * 60 * 60, "rate_limited_day"),
+        (None, "rate_limited_day"),  # the counter can't be read: the whole window
     ],
 )
-def test_the_wait_a_refusal_names_is_the_limits_own(limit, code):
-    """MEH-4467: «in a few minutes» is wrong on a form open five times a day."""
-    from limits import parse
+def test_a_refusal_names_the_wait_that_is_left(monkeypatch, left, code):
+    """MEH-4467: a real 429 of a daily limit, with `left` seconds to go."""
+    import time
 
-    from app.problem_details import _wait_detail
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from slowapi import Limiter
+    from slowapi.errors import RateLimitExceeded
+    from slowapi.util import get_remote_address
 
-    assert _wait_detail(parse(limit).get_expiry())["code"] == code
+    from app import problem_details
+
+    limiter = Limiter(key_func=get_remote_address)
+    mini = FastAPI()
+    mini.state.limiter = limiter
+    mini.add_exception_handler(RateLimitExceeded, problem_details.rate_limited)
+
+    @mini.get("/once")
+    @limiter.limit("1/day")
+    def once(request: Request) -> JSONResponse:
+        return JSONResponse({"ok": "yes"})
+
+    def stats(*_args):
+        if left is None:
+            raise RuntimeError("no counter")
+        return time.time() + left, 0
+
+    c = TestClient(mini)
+    assert c.get("/once").status_code == 200
+    monkeypatch.setattr(limiter.limiter, "get_window_stats", stats)
+    refused = c.get("/once")
+    assert refused.status_code == 429
+    assert refused.json()["detail"]["code"] == code
