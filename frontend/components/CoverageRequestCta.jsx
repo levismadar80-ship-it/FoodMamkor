@@ -43,11 +43,9 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
   const value = (city || "").trim();
   // No WhatsApp channel, or no city to ask about → nothing to offer.
   if (!digits || !value) return null;
-  // MEH-1677: the business's opt-out. Compared against `false` explicitly, not
-  // read as falsy: a payload that omits the field entirely (an older cached
-  // response, or any serializer that has not caught up) must keep the CTA. The
-  // failure worth preventing here is the feature disappearing silently.
-  if (producer?.coverage_cta_enabled === false) return null;
+  // MEH-1676: only when the owner turned it on (Sapir 31/12/2026). A payload
+  // without the field shows no button: nobody gets messages they did not ask for.
+  if (producer?.coverage_cta_enabled !== true) return null;
 
   // REUSES: frontend/components/WhatsAppQuestionChips.jsx:165-171 — prefill
   // body, blank line, then the LOCKED attribution marker on its own final

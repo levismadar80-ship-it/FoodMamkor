@@ -66,7 +66,7 @@ erDiagram
     producers {
         uuid id PK
         string name
-        boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
+        boolean coverage_cta_enabled "NOT NULL, server_default false — MEH-1676; the owner's switch for the coverage-request CTA, off until turned on"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
         json search_embedding "nullable, deferred — MEH-4369 256 floats (gemini-embedding-001) for the meaning-based search fallback"

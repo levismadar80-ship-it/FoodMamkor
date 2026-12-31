@@ -239,7 +239,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
   const notYet = [];
   if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
   if (noSearchTerms(search_terms)) notYet.push("search_terms");
-  if (!coverage_requests?.length) notYet.push("coverage_requests");
+  // MEH-1676: only while the button is on; with it off nothing can arrive there.
+  if (!coverage_requests?.length && profile?.coverage_cta_enabled === true) notYet.push("coverage_requests");
 
   return (
     <div className="space-y-8 mb-8">

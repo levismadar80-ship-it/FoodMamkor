@@ -23520,7 +23520,7 @@
             "title": "Contact Name"
           },
           "coverage_cta_enabled": {
-            "default": true,
+            "default": false,
             "title": "Coverage Cta Enabled",
             "type": "boolean"
           },
@@ -26172,7 +26172,7 @@
             "title": "Contact Name"
           },
           "coverage_cta_enabled": {
-            "default": true,
+            "default": false,
             "title": "Coverage Cta Enabled",
             "type": "boolean"
           },
@@ -29803,7 +29803,7 @@
             "title": "Contact Name"
           },
           "coverage_cta_enabled": {
-            "default": true,
+            "default": false,
             "title": "Coverage Cta Enabled",
             "type": "boolean"
           },

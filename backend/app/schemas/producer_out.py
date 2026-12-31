@@ -582,11 +582,9 @@ class ProducerDetailOut(ProducerListOut):
     # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
     tiktok: str | None = None  # MEH-4564
     whatsapp_group: str | None = None
-    # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
-    # true so a row written before the column existed (or any client reading an
-    # older payload) keeps the CTA rather than silently losing it -- the failure
-    # that matters here is the feature vanishing, not it appearing.
-    coverage_cta_enabled: bool = True
+    # MEH-1676: the «לשאול בוואטסאפ» button outside the delivery area. False
+    # unless the owner turned it on (Sapir 31/12/2026).
+    coverage_cta_enabled: bool = False
     # MEH-2952 chunk 3 (Sapir 11/11 ruling 2): in EVERY answer — false for a
     # live business, true for a seeded test row. Read from the model property
     # `Producer.noindex` (models.py), so every builder fills it; the column

@@ -2052,7 +2052,7 @@
 | `website` | `VARCHAR(200)` | yes |  |  | business |
 | `whatsapp_group` | `VARCHAR(300)` | yes |  |  | business |
 | `primary_contact_method` | `VARCHAR(20)` | yes | app: `'whatsapp'` |  | business |
-| `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
+| `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
 | `tiktok` | `VARCHAR(200)` | yes |  |  | business |

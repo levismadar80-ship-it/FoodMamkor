@@ -161,7 +161,7 @@ def _business(w: "World") -> dict[str, Any]:
         "delivery_days_max": 3,
         "delivery_min_order": 80,
         "order_lead_days": 2,
-        "coverage_cta_enabled": False,
+        "coverage_cta_enabled": True,
         "google_place_id": "ChIJabc123",
         "opening_hours": "א-ה 08:00-16:00",
         "vegan_scope": "all",
