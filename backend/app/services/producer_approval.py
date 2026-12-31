@@ -15,7 +15,7 @@ from typing import NamedTuple
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.orm import Session
 
 from app.services.producer_queries import business_not_found
@@ -403,7 +403,12 @@ def _assert_approvable(
     # Safe on both call sites: nothing has been assigned to `producer` by
     # either caller at this point — the handler has only read `status`, and
     # the retry path re-queries the row — so no pending change is discarded.
-    db.refresh(producer)
+    # MEH-2941: a business deleted from another session inside that window is
+    # gone, and answers like any missing business, not with a 500.
+    try:
+        db.refresh(producer)
+    except InvalidRequestError:
+        raise business_not_found() from None
 
     # MEH-799: approval gate — a business never goes public without at least
     # one photo. Validation only (no schema change); registration/publish

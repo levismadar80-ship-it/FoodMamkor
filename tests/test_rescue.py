@@ -409,7 +409,7 @@ class TestHandOver:
         r = client.post(
             f"/rescue/orders/{order['id']}/handed", headers=auth_header(buyer)
         )
-        assert r.status_code == 403
+        assert r.status_code == 404
 
     def test_no_show_only_after_the_pickup_window_closed(
         self, client, db, shop, rescue_on
@@ -446,7 +446,7 @@ class TestHandOver:
         db.commit()
         old = f"/rescue/orders/{order['id']}/no_show"
         assert client.post(old).status_code == 401
-        assert client.post(old, headers=auth_header(buyer)).status_code == 403
+        assert client.post(old, headers=auth_header(buyer)).status_code == 404
         r = client.post(old, headers=auth_header(shop["owner"]))
         assert r.status_code == 200
         assert r.json()["status"] == "no_show"

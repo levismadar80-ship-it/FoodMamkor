@@ -155,7 +155,7 @@ class TestReportDonated:
             )
         )
         db.commit()
-        assert self._put(client, intruder, offer, 1).status_code == 403
+        assert self._put(client, intruder, offer, 1).status_code == 404  # MEH-2949: another business's bag reads as missing
         db.refresh(offer)
         assert offer.qty_donated == 0
 

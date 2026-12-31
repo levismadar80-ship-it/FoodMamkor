@@ -115,16 +115,15 @@ def require_offer_owner(user: User, offer: RescueOffer) -> None:
         return
     location = offer.location
     if not location or not owns(user, location.producer_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("forbidden", "אין הרשאה"),
-        )
+        # MEH-2949: another business's bag answers as one that does not exist,
+        # so its id tells a stranger nothing (the GitHub / OWASP practice).
+        raise _offer_not_found()
 
 
 def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     """MEH-4461: the hand-over alone also lets the business's active order
     staff in (`order_access.may_hand_over`). Every other write on a bag keeps
-    `require_offer_owner`, which also gives the refusal here its 403."""
+    `require_offer_owner`, which also gives the refusal here its 404 (MEH-2949)."""
     from app.services.order_access import (
         may_hand_over,  # noqa: PLC0415 — router-level import cycle
     )
@@ -195,11 +194,25 @@ def order_or_404(db: Session, order_id: UUID) -> RescueOrder:
         .first()
     )
     if not order:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
-        )
+        raise _order_not_found()
     return order
+
+
+def _order_not_found() -> HTTPException:
+    """The one answer for an order that is missing or not the caller's
+    (MEH-2949): the same status and body, so it is no existence oracle."""
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
+    )
+
+
+def _offer_not_found() -> HTTPException:
+    """A bag that is missing or another business's: one answer (MEH-2949)."""
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=api_error_detail("rescue_bag_not_found", "הסל לא נמצא"),
+    )
 
 
 def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
@@ -654,10 +667,8 @@ def buyer_cancel(
     commits."""
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("forbidden", "אין הרשאה"),
-        )
+        # MEH-2949: someone else's order answers as a missing one.
+        raise _order_not_found()
     if order.status != "reserved":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -693,7 +704,7 @@ def buyer_cancel(
 
 
 def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
-    """The buyer's own collected order, or 404 / 403 / 409.
+    """The buyer's own collected order, or 404 / 409.
 
     Split from add_review so the photo ownership check (MEH-3247) stays in the
     handler, between these checks and the write, where
@@ -701,10 +712,8 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
     """
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("forbidden", "אין הרשאה"),
-        )
+        # MEH-2949: someone else's order answers as a missing one.
+        raise _order_not_found()
     if order.status != "handed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
