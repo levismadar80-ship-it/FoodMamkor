@@ -78,6 +78,8 @@ describe("GroupBuyPickupList", () => {
   it("the closed row says that it opens: a caret, which turns when the list is open", async () => {
     apiMock.get.mockResolvedValue(payload([row(1)]));
     render(<GroupBuyPickupList gb={GB} />);
+    // One, not two: joining two branches once left a caret from each (31/12).
+    expect(screen.getByTestId("group-buy-pickups-toggle").querySelectorAll("svg")).toHaveLength(1);
     const caret = () => screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg[^>]*aria-hidden[^>]*>/)?.[0] ?? "no caret";
     expect(caret()).toContain("<svg");
     expect(caret()).not.toContain("rotate-180");
