@@ -15,124 +15,122 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-114 tables, 1481 columns.
-
-| table | columns | FKs out |
-|---|---|---|
-| `admin_audit_log` | 9 | — |
-| `admin_checklist_items` | 7 | — |
-| `admin_passkeys` | 13 | users |
-| `admin_recovery_codes` | 6 | users |
-| `admin_settings` | 4 | — |
-| `agent_usage_daily` | 7 | — |
-| `ai_visibility_runs` | 12 | producers |
-| `alembic_lineage` | 4 | — |
-| `alert_log` | 9 | producers, users |
-| `billable_events` | 15 | producers |
-| `billing_adjustments` | 13 | billable_events, billing_statements, producers |
-| `billing_notices` | 10 | producers |
-| `billing_receipt_details` | 11 | producers, users |
-| `billing_receipts` | 13 | billing_statements, producers |
-| `billing_state_changes` | 8 | producers |
-| `billing_statements` | 18 | producers |
-| `billing_tracks` | 12 | producers, users |
-| `business_billing` | 7 | producers |
-| `business_push_subscriptions` | 7 | producers, users |
-| `cart_reminder_consents` | 6 | users |
-| `cart_reminder_past_consents` | 7 | users |
-| `catalog_connections` | 15 | producers, users |
-| `catalog_sync_runs` | 14 | catalog_connections |
-| `categories` | 8 | — |
-| `category_requests` | 9 | producers |
-| `cities` | 6 | — |
-| `contact_messages` | 6 | — |
-| `delivery_areas` | 15 | producers |
-| `delivery_waitlist` | 13 | producers, users |
-| `email_events` | 10 | users |
-| `email_log` | 12 | users |
-| `email_outbox` | 14 | — |
-| `ended_sessions` | 4 | — |
-| `events` | 22 | producers |
-| `experiences` | 36 | users |
-| `favorite_alerts` | 14 | producers, users |
-| `favorite_share_links` | 4 | users |
-| `favorites` | 4 | producers, users |
-| `group_buy_commits` | 11 | group_buys, users |
-| `group_buy_waitlist` | 7 | group_buys, users |
-| `group_buys` | 34 | producer_locations, producers |
-| `holiday_campaigns` | 13 | users |
-| `holiday_hours_reminders` | 6 | producers |
-| `home_product_ratings` | 8 | home_product_whatsapp_clicks, home_products, users |
-| `home_product_whatsapp_clicks` | 9 | home_products, users |
-| `home_products` | 31 | users |
-| `inbound_messages` | 11 | — |
-| `kashrut_badge_requests` | 11 | producers, users |
-| `newsletter_past_consents` | 7 | — |
-| `newsletter_subscribers` | 8 | — |
-| `oauth_grants` | 23 | producers, users |
-| `order_handover_links` | 9 | producers |
-| `outbound_messages` | 9 | — |
-| `outreach_leads` | 20 | — |
-| `phone_otp_tokens` | 10 | producers |
-| `producer_agent_daily` | 7 | producers |
-| `producer_analytics_daily` | 8 | producers |
-| `producer_categories` | 5 | categories, producers |
-| `producer_contact_clicks` | 8 | producers, users |
-| `producer_customer_notes` | 6 | producers |
-| `producer_faqs` | 6 | producers |
-| `producer_item_clicks_daily` | 7 | producers |
-| `producer_locations` | 20 | producers |
-| `producer_name_change_requests` | 10 | producers |
-| `producer_offers` | 11 | producers |
-| `producer_order_destinations` | 18 | producer_locations, producer_staff, producers |
-| `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 28 | producers |
-| `producer_order_windows` | 10 | producer_locations, producers |
-| `producer_page_views` | 7 | producers |
-| `producer_posts` | 7 | producers |
-| `producer_recipe_products` | 4 | producer_recipes, products |
-| `producer_recipes` | 15 | producers |
-| `producer_review_checks` | 8 | admin_checklist_items, producers, users |
-| `producer_reviews` | 14 | producers, users |
-| `producer_search_terms_monthly` | 8 | producers |
-| `producer_staff` | 15 | producer_locations, producers, users |
-| `producer_unanswered_topics_monthly` | 6 | producers |
-| `producer_whatsapp_clicks` | 7 | producers, users |
-| `producers` | 153 | products, users |
-| `product_option_groups` | 10 | producers |
-| `product_option_links` | 5 | product_option_groups, products |
-| `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
-| `product_order_events` | 9 | product_orders, users |
-| `product_order_items` | 18 | product_orders, product_variants, products |
-| `product_order_no_show_tombstones` | 5 | — |
-| `product_order_notifications` | 11 | product_orders |
-| `product_order_payments` | 8 | product_orders, users |
-| `product_order_phone_codes` | 8 | — |
-| `product_order_repeats` | 20 | producer_locations, producers, users |
-| `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 62 | producer_locations, producers, product_order_repeats, users |
-| `product_restock_requests` | 5 | products, users |
-| `product_tags` | 8 | products, users |
-| `product_variants` | 11 | products |
-| `products` | 60 | catalog_connections, producers |
-| `registrations` | 19 | events, experiences |
-| `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
-| `rescue_no_show_tombstones` | 5 | — |
-| `rescue_offers` | 21 | producer_locations, products |
-| `rescue_orders` | 13 | rescue_offers, users |
-| `rescue_reviews` | 9 | rescue_orders |
-| `rescue_typical_items` | 6 | producers |
-| `retired_slugs` | 6 | producers |
-| `review_photos` | 7 | producer_reviews |
-| `review_request_stops` | 3 | — |
-| `saved_carts` | 7 | producers, users |
-| `saved_items` | 6 | users |
-| `search_queries` | 7 | — |
-| `share_links` | 8 | producers, users |
-| `social_posts` | 17 | producers |
-| `static_pages` | 5 | — |
-| `user_phone_otp_tokens` | 10 | users |
-| `users` | 32 | producers |
+| table | FKs out |
+|---|---|
+| `admin_audit_log` | — |
+| `admin_checklist_items` | — |
+| `admin_passkeys` | users |
+| `admin_recovery_codes` | users |
+| `admin_settings` | — |
+| `agent_usage_daily` | — |
+| `ai_visibility_runs` | producers |
+| `alembic_lineage` | — |
+| `alert_log` | producers, users |
+| `billable_events` | producers |
+| `billing_adjustments` | billable_events, billing_statements, producers |
+| `billing_notices` | producers |
+| `billing_receipt_details` | producers, users |
+| `billing_receipts` | billing_statements, producers |
+| `billing_state_changes` | producers |
+| `billing_statements` | producers |
+| `billing_tracks` | producers, users |
+| `business_billing` | producers |
+| `business_push_subscriptions` | producers, users |
+| `cart_reminder_consents` | users |
+| `cart_reminder_past_consents` | users |
+| `catalog_connections` | producers, users |
+| `catalog_sync_runs` | catalog_connections |
+| `categories` | — |
+| `category_requests` | producers |
+| `cities` | — |
+| `contact_messages` | — |
+| `delivery_areas` | producers |
+| `delivery_waitlist` | producers, users |
+| `email_events` | users |
+| `email_log` | users |
+| `email_outbox` | — |
+| `ended_sessions` | — |
+| `events` | producers |
+| `experiences` | users |
+| `favorite_alerts` | producers, users |
+| `favorite_share_links` | users |
+| `favorites` | producers, users |
+| `group_buy_commits` | group_buys, users |
+| `group_buy_waitlist` | group_buys, users |
+| `group_buys` | producer_locations, producers |
+| `holiday_campaigns` | users |
+| `holiday_hours_reminders` | producers |
+| `home_product_ratings` | home_product_whatsapp_clicks, home_products, users |
+| `home_product_whatsapp_clicks` | home_products, users |
+| `home_products` | users |
+| `inbound_messages` | — |
+| `kashrut_badge_requests` | producers, users |
+| `newsletter_past_consents` | — |
+| `newsletter_subscribers` | — |
+| `oauth_grants` | producers, users |
+| `order_handover_links` | producers |
+| `outbound_messages` | — |
+| `outreach_leads` | — |
+| `phone_otp_tokens` | producers |
+| `producer_agent_daily` | producers |
+| `producer_analytics_daily` | producers |
+| `producer_categories` | categories, producers |
+| `producer_contact_clicks` | producers, users |
+| `producer_customer_notes` | producers |
+| `producer_faqs` | producers |
+| `producer_item_clicks_daily` | producers |
+| `producer_locations` | producers |
+| `producer_name_change_requests` | producers |
+| `producer_offers` | producers |
+| `producer_order_destinations` | producer_locations, producer_staff, producers |
+| `producer_order_feeds` | producers |
+| `producer_order_settings` | producers |
+| `producer_order_windows` | producer_locations, producers |
+| `producer_page_views` | producers |
+| `producer_posts` | producers |
+| `producer_recipe_products` | producer_recipes, products |
+| `producer_recipes` | producers |
+| `producer_review_checks` | admin_checklist_items, producers, users |
+| `producer_reviews` | producers, users |
+| `producer_search_terms_monthly` | producers |
+| `producer_staff` | producer_locations, producers, users |
+| `producer_unanswered_topics_monthly` | producers |
+| `producer_whatsapp_clicks` | producers, users |
+| `producers` | products, users |
+| `product_option_groups` | producers |
+| `product_option_links` | product_option_groups, products |
+| `product_order_destination_deliveries` | producer_order_destinations, product_orders |
+| `product_order_events` | product_orders, users |
+| `product_order_items` | product_orders, product_variants, products |
+| `product_order_no_show_tombstones` | — |
+| `product_order_notifications` | product_orders |
+| `product_order_payments` | product_orders, users |
+| `product_order_phone_codes` | — |
+| `product_order_repeats` | producer_locations, producers, users |
+| `product_order_slot_alerts` | producers, users |
+| `product_orders` | producer_locations, producers, product_order_repeats, users |
+| `product_restock_requests` | products, users |
+| `product_tags` | products, users |
+| `product_variants` | products |
+| `products` | catalog_connections, producers |
+| `registrations` | events, experiences |
+| `reports` | events, experiences, group_buys, producer_recipes, producers, users |
+| `rescue_no_show_tombstones` | — |
+| `rescue_offers` | producer_locations, products |
+| `rescue_orders` | rescue_offers, users |
+| `rescue_reviews` | rescue_orders |
+| `rescue_typical_items` | producers |
+| `retired_slugs` | producers |
+| `review_photos` | producer_reviews |
+| `review_request_stops` | — |
+| `saved_carts` | producers, users |
+| `saved_items` | users |
+| `search_queries` | — |
+| `share_links` | producers, users |
+| `social_posts` | producers |
+| `static_pages` | — |
+| `user_phone_otp_tokens` | users |
+| `users` | producers |
 
 ### `admin_audit_log`
 
