@@ -8,20 +8,20 @@
  *           place to the check, and the WhatsApp updates pill. The check's «no»
  *           brings the waitlist and «לבקש משלוח» (MEH-2618, MEH-1675), its
  *           «yes» carries the pill (MEH-2626), so the pill hides while it is open.
- * Does NOT: decide when the list is short — lib/delivery-coverage.js does.
+ * Does NOT: decide when the list is short — lib/delivery-coverage.js does; or
+ *           mount the check — DeliveryBlock owns it and passes it in.
  * Related:  components/DeliveryBlock.jsx (mount), components/DeliveryChecker.jsx
  * History:  MEH-2627 (creation; Sapir 31/12)
  */
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
-import DeliveryChecker from "@/components/DeliveryChecker";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import Pressable from "@/components/ui/Pressable";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 
-/** @param {{ producer: any, areas: any[], excluded?: any[] }} props */
-export default function DeliveryAskTown({ producer, areas, excluded = [] }) {
+/** @param {{ producer: any, areas: any[], excluded?: any[], children: any }} props `children`: the check */
+export default function DeliveryAskTown({ producer, areas, excluded = [], children }) {
   const t = useTranslations("group_buys.delivery");
   const [open, setOpen] = useState(false);
   const checkRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -35,11 +35,7 @@ export default function DeliveryAskTown({ producer, areas, excluded = [] }) {
   };
 
   if (askable && open) {
-    return (
-      <div ref={checkRef}>
-        <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />
-      </div>
-    );
+    return <div ref={checkRef}>{children}</div>;
   }
   return (
     <>

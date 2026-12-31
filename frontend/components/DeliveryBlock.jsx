@@ -902,7 +902,11 @@ export default function DeliveryBlock({
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
       )}
-      {!nationwide && hasAreas && !checkerShown && <DeliveryAskTown producer={producer} areas={areas} excluded={excluded} />}
+      {!nationwide && hasAreas && !checkerShown && (
+        <DeliveryAskTown producer={producer} areas={areas} excluded={excluded}>
+          <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />
+        </DeliveryAskTown>
+      )}
     </div>
   );
 }
