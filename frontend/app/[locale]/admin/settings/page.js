@@ -152,10 +152,23 @@ export default function AdminSettingsPage() {
     : [];
   const isDirty = changedKeys.length > 0;
 
+  // The three settings this button saves, in the page's own words: the window
+  // used to print the stored key and value («holiday_override_enabled: true»).
+  /** @param {string} key */
+  const settingName = (key) => {
+    if (key === "holiday_override_key") return t("settings.fields.holiday_key_label");
+    return t(key === "friday_mode_override" ? "settings.sections.friday_mode" : "settings.sections.holiday_active");
+  };
+  /** @param {string} key @param {string | null | undefined} value */
+  const settingValue = (key, value) => {
+    if (key !== "holiday_override_key") return t(value === "true" ? "settings.save.on" : "settings.save.off");
+    return t(value ? `settings.fields.holiday_${value}` : "settings.fields.holiday_none");
+  };
+
   const askToSave = () => {
     if (!isDirty) return;
     const summary = changedKeys
-      .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
+      .map((key) => `• ${settingName(key)}: ${settingValue(key, settings[key])}`)
       .join("\n");
     ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
   };
