@@ -102,7 +102,7 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
   const t = useTranslations("rescue.list.filters");
   const tList = useTranslations("rescue.list");
   const label = useRescueFilterLabel();
-  // MEH-4821 (31/12 sweep): no counts = 0 or 1 bag, nothing to narrow, so no
+  // MEH-4821 (31/12 sweep): no counts = still loading, failed, or 0 or 1 bag: no
   // choices; they used to show from an empty count map and never looked picked.
   const { days, hours, diets } = counts ? rescueSheetKeys(counts, active) : { days: [], hours: [], diets: [] };
   const toggle = (/** @type {string} */ key) => onChange(toggleInSet(active, key));

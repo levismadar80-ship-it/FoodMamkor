@@ -150,17 +150,13 @@ describe("RescueList filters", () => {
     expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
-  // MEH-4821 (31/12 sweep): the phone keeps «סינון» for one bag (the header
-  // slot), but with nothing to narrow its panel offered day and diet choices
-  // that never looked picked.
-  it("a phone, one bag: «סינון» opens a panel with no choices in it", async () => {
+  // MEH-4821 (31/12 sweep): one bag has nothing to narrow, and the panel
+  // «סינון» opened was empty. The button goes and its place in the header stays.
+  it("a phone, one bag: no «סינון»", async () => {
     fetchOffers.mockResolvedValue([MANY[0]]);
     show(<RescueList />);
-    fireEvent.click(await screen.findByTestId("header-filters-button"));
-    const panel = await screen.findByTestId("rescue-filters-sheet");
-    expect(within(panel).queryByTestId("rescue-filters-day")).toBeNull();
-    expect(within(panel).queryByTestId("rescue-filters-kosher")).toBeNull();
-    expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
+    await screen.findByTestId("rescue-list-rows");
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
   it("many bags: the panel opens on tap and offers only what matches a bag", async () => {
@@ -370,19 +366,13 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
     localStorage.removeItem("user_city");
   });
-  it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
+  // Until 31/12 the button stayed here and opened a panel with nothing in it.
+  it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: the Area picker stays, and no «סינון» opens an empty panel", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
     show(<RescueList />);
-    const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
-    fireEvent.click(trigger);
-    const panel = await screen.findByTestId("rescue-filters-sheet");
-    expect(screen.getByRole("dialog").id).toBe(trigger.getAttribute("aria-controls"));
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(within(panel).queryByTestId("rescue-city-draft")).toBeNull();
-    expect(within(panel).queryByTestId("rescue-mobile-sort")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^הצגת .*סל/ }));
-    await waitFor(() => expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull());
-    expect(trigger).toHaveFocus();
+    await screen.findByTestId(offers.length ? "rescue-list-rows" : "rescue-list-empty");
+    expect(screen.queryByRole("button", { name: he.filters.sheet.title })).toBeNull();
+    expect(screen.getByTestId("header-bar-location")).toBeTruthy();
   });
 
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
