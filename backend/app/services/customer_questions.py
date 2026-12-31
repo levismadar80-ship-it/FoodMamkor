@@ -181,10 +181,8 @@ def _order_hours_say_when(p: Any, areas: list[Any]) -> bool:
     session = getattr(sa_inspect(p, raiseerr=False), "session", None)
     if session is None or not takes_site_orders(session, p):
         return False
-    shared, zones = delivery_hour_days(session, p.id)
-    return bool(shared) and all(
-        getattr(a, "zone_name", None) not in zones for a in areas
-    )
+    hours = delivery_hour_days(session, p.id)
+    return all(hours.days_for(a) for a in areas)
 
 
 def _pickup_points(p: Any) -> list[Any]:

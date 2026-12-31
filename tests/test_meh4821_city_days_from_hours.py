@@ -12,7 +12,9 @@ import pytest
 
 from app.models.catalog import DeliveryArea
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from app.services import chat_business_context
 from app.services.customer_questions import missing_questions
+from app.services.product_lead_days import site_order_page
 from _test_meh3263_order_route__common import Shop, flag_on  # noqa: F401 — fixture
 
 MON, THU = 1, 4
@@ -145,3 +147,30 @@ def test_the_page_shows_the_notice_of_site_orders(
     assert res.json()["order_lead_days"] == page
     db.refresh(shop.producer)
     assert shop.producer.order_lead_days == stated  # shown, not stored
+
+
+@pytest.mark.parametrize(("stated", "days_ahead"), [(None, 2), (14, 14)])
+@pytest.mark.usefixtures("flag_on")
+def test_the_chat_says_what_the_page_shows(client, db, stated, days_ahead):
+    shop = _shop(db, [MON], {"השרון": THU})
+    db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).update(
+        {"lead_time_hours": 48}
+    )
+    shop.producer.order_lead_days = stated
+    db.commit()
+    db.refresh(shop.producer)
+    data = chat_business_context.facts(
+        shop.producer,
+        "",
+        takes_site_orders=True,
+        **site_order_page(db, shop.producer.id),
+    )
+    said = {a["city"]: a["days"] or [] for a in data["delivery"]["areas"]}
+    assert said == _days(client, shop)
+    [haifa] = [a for a in data["delivery"]["areas"] if a["city"] == "חיפה"]
+    assert haifa["next_delivery"]["day"] == "שני"
+    assert data["how_to_order"]["days_ahead_to_order"] == days_ahead
+    # A business that takes no orders on the site: only what it wrote.
+    bare = chat_business_context.facts(shop.producer, "")
+    assert bare["how_to_order"]["days_ahead_to_order"] == stated
+    assert {a["city"]: a["days"] for a in bare["delivery"]["areas"]}["חיפה"] is None

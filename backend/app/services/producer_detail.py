@@ -134,11 +134,12 @@ def _delivery_days_from_order_hours(
     the shared delivery hours, and the order form offers those days
     (order_delivery_days.fits), so the page names them instead of «בתיאום
     מראש». A zone with hours of its own already has its days."""
-    shared, zones = order_places.delivery_hour_days(db, producer.id)
-    for area in result.delivery_areas if shared else []:
-        if not area.delivery_days and area.zone_name not in zones:
-            area.delivery_days = list(shared)
-            area.delivery_day = shared[0]  # the page's rows read both
+    hours = order_places.delivery_hour_days(db, producer.id)
+    for area in result.delivery_areas:
+        days = [] if area.delivery_days else hours.days_for(area)
+        if days:
+            area.delivery_days = days
+            area.delivery_day = days[0]  # the page's rows read both
 
 
 def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None:

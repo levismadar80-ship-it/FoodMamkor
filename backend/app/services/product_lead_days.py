@@ -118,14 +118,30 @@ def attach_site_order_days(db: Session, result: Any, producer_id: Any) -> None:
     """MEH-4821: with site orders on, the notice is set on the orders page
     only. A page that stated no days shows that notice, read each time and not
     stored, so switching orders on is enough and switching them off undoes it."""
-    if result.order_lead_days is not None:
-        return
+    if result.order_lead_days is None:
+        result.order_lead_days = site_order_days(db, producer_id)
+
+
+def site_order_days(db: Session, producer_id: Any) -> int | None:
+    """The notice of site orders in whole days, for a page that stated none."""
     hours = (
         db.query(ProducerOrderSettings.lead_time_hours)
         .filter(ProducerOrderSettings.producer_id == producer_id)
         .scalar()
     )
-    result.order_lead_days = whole_days(int(hours or 0))
+    return whole_days(int(hours or 0))
+
+
+def site_order_page(db: Session, producer_id: Any) -> dict[str, Any]:
+    """What site orders add to the page, for chat_business_context.facts: the
+    chat and the FAQ check say what the page shows (producer_detail)."""
+    from app.services import order_places  # heavy: emails and reservations
+
+    return {
+        "point_days": order_places.point_days(db, producer_id),
+        "delivery_hours": order_places.delivery_hour_days(db, producer_id),
+        "site_order_days": site_order_days(db, producer_id),
+    }
 
 
 def page_days_after(days: int | None, hours: int) -> int | None:

@@ -229,6 +229,14 @@ def test_a_new_notice_shows_and_moves_the_days_on_the_page(client, db, flag_on):
     assert "page_change" not in same
 
 
+def test_a_page_that_states_no_days_shows_the_new_notice(client, db, flag_on):  # noqa: F811
+    """MEH-4821: the page reads the notice of site orders, so she is told."""
+    _, token = _token(client, db, lead_time_hours=24)
+    args = {"lead_time_hours": 48}
+    preview = _ok(_call(client, token, "update_order_settings", args))
+    assert preview["page_change"] == {"order_days_ahead": {"before": 1, "after": 2}}
+
+
 def test_the_first_save_of_a_new_business_works(client, db, flag_on):  # noqa: F811
     """Refs MEH-4467 (23/12/2026, on production): a business that never saved
     order settings has no row, and the defaults left out the two
