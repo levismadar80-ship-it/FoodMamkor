@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -35,6 +35,8 @@ vi.mock("@/lib/push", () => ({
 }));
 
 import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
+import { requestPushPermission, subscribeToPush } from "@/lib/push";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 
 const prefs = (whatsapp) => ({
@@ -144,5 +146,33 @@ describe("MEH-2526 · channel-required message", () => {
       screen.getByRole("switch", { name: he.sweep_tail.alert_prefs.row_whatsapp_opt_in }),
     );
     expect(screen.getByTestId("alert-channel-required")).toHaveTextContent(CHANNEL_REQUIRED);
+  });
+});
+
+describe("MEH-4467 · push allowed, but the subscribe failed", () => {
+  it("says it failed and keeps the enable button, never «פעיל»", async () => {
+    setPushPermission("default");
+    api.get.mockResolvedValue({ data: prefs(false) });
+    requestPushPermission.mockResolvedValue(true);
+    subscribeToPush.mockResolvedValue(null);
+    renderPanel();
+    await loaded();
+    fireEvent.click(await screen.findByRole("button", { name: he.sweep_tail.alert_prefs.push_enable }));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(he.error.generic));
+    expect(screen.getByRole("button", { name: he.sweep_tail.alert_prefs.push_enable })).toBeEnabled();
+    expect(screen.queryByText(he.sweep_tail.alert_prefs.push_active)).toBeNull();
+  });
+
+  it("a save that finds no stored push and cannot subscribe stops saying «פעיל»", async () => {
+    setPushPermission("granted");
+    api.get.mockResolvedValue({ data: prefs(true) });
+    api.put.mockResolvedValue({ data: prefs(true) });
+    subscribeToPush.mockResolvedValue(null);
+    renderPanel();
+    await loaded();
+    expect(await screen.findByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: he.sweep_tail.alert_prefs.save_cta }));
+    expect(await screen.findByRole("button", { name: he.sweep_tail.alert_prefs.push_enable })).toBeEnabled();
+    expect(screen.queryByText(he.sweep_tail.alert_prefs.push_active)).toBeNull();
   });
 });

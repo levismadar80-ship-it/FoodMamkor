@@ -139,12 +139,16 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       showToast.error(t("push_denied_toast"));
       return;
     }
-    setPushStatus("granted");
     const sub = await subscribeToPush();
-    if (sub) {
-      // Save subscription immediately so it persists on next save
-      setPrefs((p) => ({ ...p, _push_subscription: sub }));
+    if (!sub) {
+      // Allowed, but the browser's push service refused (lib/push.js reports
+      // why): nothing would be saved, so the button stays for another try.
+      showToast.error(tError("generic"));
+      return;
     }
+    setPushStatus("granted");
+    // Save subscription immediately so it persists on next save
+    setPrefs((p) => ({ ...p, _push_subscription: sub }));
   };
 
   const save = async (override) => {
@@ -158,6 +162,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       if (!push_subscription && pushStatus === "granted") {
         const { subscribeToPush } = await import("@/lib/push");
         push_subscription = await subscribeToPush();
+        // Allowed in the browser but never stored here, and the push service
+        // refused again: the other choices still save, and the panel stops
+        // saying «פעיל» and offers the button.
+        if (!push_subscription && !prefs.has_push) setPushStatus("prompt");
       }
       await putFavoriteAlerts(producerId, {
         notify_new_event: effective.notify_new_event,
