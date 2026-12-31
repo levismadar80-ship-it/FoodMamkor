@@ -169,7 +169,7 @@ NOTICES: dict[str, str | No] = {
     "producer_name_requests._publish_name": No(
         "tells of a new name that is up already"
     ),
-    "producer_video._defer_digest_line": No("tells of a video that is up already"),
+    "producer_video_owner._defer_digest_line": No("tells of a video that is up already"),
     "admin_digest.defer_count_in": No("counts products of a sheet that are up already"),
     "admin_digest.defer_shop_answer": No(
         "an owner's answer to our question; she waits for nothing"

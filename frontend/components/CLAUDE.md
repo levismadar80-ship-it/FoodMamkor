@@ -54,7 +54,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Tinted box about the screen (two facts: one) · preview strip | `ui/Notice.jsx` · `ui/PreviewBanner.jsx` | ESLint `no-html-notice-box` |
 | Words with a drawn ←, → or ✓ beside them | `ui/MarkedText.jsx` | `TypedMarks` |
-| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `components/ui/use-ask-first.jsx` | `AskFirst` |
+| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `ui/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |
 | Lazy code of a window: a failed download is said, the next press retries | `ui/window-chunk.jsx` | `WindowChunk` |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
@@ -123,7 +123,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Link from an outside fact to its source (new tab, screen-reader hint; URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
 | A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel; no look of its own | `ui/ExternalLink.jsx` (codemod `scripts/codemods/external-link.mjs`) | `ExternalLink`, eslint `design-system/no-html-anchor` |
 | Our mailbox shown as text (contact, legal pages, sign-up): breaks only before «@», never inside a word; never `break-all` | `ui/EmailAddress.jsx` | `EmailAddress`, `scripts/checks/text-wrap-guard.sh` |
-| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`); never a visible line of loading text | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
+| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`); never a visible line of loading text | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ui/ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
 | Copy a link | `lib/clipboard.js`; the button and its failure line: `ui/CopyButton.jsx`; link + icon: `ui/CopyLine.jsx`; own layout: `lib/use-copied.js` | `ClipboardGuard`, ESLint `structural/clipboard-owner`, `McpServerUrl.test.jsx` |
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`: a customer, or the confirm link for someone on her team) | `ShareMessageActions.jsx` | — |
@@ -139,7 +139,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
-| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
+| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `ui/DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
 | Ratings per number of stars, 5★ first | `ui/RatingDistribution.jsx` | — |
 | The phone's floating white shape | `ui/FloatingShadow.jsx` | — |
 | The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |

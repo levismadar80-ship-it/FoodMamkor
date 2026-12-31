@@ -581,7 +581,7 @@
     "api": {
       "menu_import_file_type_unsupported": "You can upload JPG/PNG/WebP images or a PDF file",
       "menu_import_files_too_large": "The files are too large. You can upload up to 5 files, up to 4MB each.",
-      "menu_import_pdf_too_many_pages": "You can upload a PDF of up to {max_pages} pages",
+      "menu_import_pdf_too_many_pages": "{max_pages, plural, one {You can upload a PDF of one page} other {You can upload a PDF of up to # pages}}",
       "location_forbidden": "You don't have permission for this location",
       "recipe_products_not_owned": "All linked products must belong to the business",
       "review_content_guidelines": "The review content doesn't meet our community guidelines",
