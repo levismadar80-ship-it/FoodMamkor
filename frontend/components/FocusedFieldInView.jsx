@@ -20,9 +20,14 @@
  *           For a control that is partly in view the browser does not scroll
  *           a sideways row at all: on /admin at 390px a tab got the focus with
  *           6 of its 117px showing (measured in Chromium, 25/12).
+ *           Safari does not hold the page still when something above grows
+ *           (no scroll anchoring): on the home page a row that arrived late
+ *           pushed the footer link in focus 216 px below the screen (spec 88,
+ *           31/12). A control the keyboard reached is brought back then.
  * Does NOT: move a row for a mouse or finger press (the click would be lost), or
  *           a field that is already whole on screen, one inside a
- *           dialog or in a bar that sticks to the top, or any other control.
+ *           dialog or in a bar that sticks to the top, or any other control
+ *           the visitor scrolled away from.
  *           DO NOT use `scroll-padding-top` on <html> instead: it adds to
  *           every `scroll-mt-*` the sections carry.
  * Related:  app/globals.css (WCAG 2.4.11 block) ·
@@ -65,6 +70,32 @@ let held = null;
 const onPress = (event) => { held = event.target; };
 const onLetGo = () => { held = null; };
 
+/** The control the keyboard reached, while the visitor has it on screen. @type {HTMLElement | null} */
+let kept = null;
+
+/** Is all of `el` between the header and the bottom bar? @param {HTMLElement} el */
+function onScreen(el) {
+  const page = getComputedStyle(document.documentElement);
+  const { top, bottom } = el.getBoundingClientRect();
+  return top >= (Number.parseFloat(page.getPropertyValue("--chrome-top")) || 0)
+    && bottom <= window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0);
+}
+
+/** A scroll that takes the control away is the visitor's own: let it go. */
+function onScroll() {
+  if (kept && !onScreen(kept)) kept = null;
+}
+
+/** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
+function onPageResize() {
+  if (kept && document.activeElement === kept && !onScreen(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
+/** @param {HTMLElement} el */
+const keep = (el) => {
+  kept = el.matches(":focus-visible") && !isTextEntry(el) && !el.closest('[role="dialog"], [data-top-bar]') ? el : null;
+};
+
 /** @param {FocusEvent} event */
 function onFocusIn(event) {
   // MEH-4467: `focusin` can be dispatched on the document itself, which has no
@@ -72,6 +103,7 @@ function onFocusIn(event) {
   if (!(event.target instanceof Element)) return;
   const field = /** @type {HTMLElement} */ (event.target);
   showWholeInRow(field);
+  keep(field);
   if (!isTextEntry(field) || field.closest('[role="dialog"], [data-top-bar]')) return;
   const pressed = held === field;
   // The browser's own scroll comes after this event.
@@ -93,9 +125,13 @@ function onFocusIn(event) {
 export default function FocusedFieldInView() {
   useEffect(() => {
     /** @type {Array<[string, any]>} */
-    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo]];
-    for (const [name, answer] of heard) document.addEventListener(name, answer, true);
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", onScroll]];
+    for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
+    const size = new ResizeObserver(onPageResize);
+    size.observe(document.body);
     return () => {
+      size.disconnect();
+      kept = null;
       for (const [name, answer] of heard) document.removeEventListener(name, answer, true);
     };
   }, []);

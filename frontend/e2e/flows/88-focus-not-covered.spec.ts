@@ -121,6 +121,28 @@ test("Tab onto a text box cut by the foot of the screen brings all of it up", as
   await expect.poll(foot, "the whole box stands above the foot of the screen").toBeLessThanOrEqual(0);
 });
 
+// The home walk above failed on Safari only when a row happened to arrive late
+// (31/12); here the row always does. Chrome holds the page still by itself, so it is told not to.
+test("a part that grows above the footer does not push the link in focus off the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/about");
+  await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+  const last = page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last();
+  await hydrated(last, "last footer link");
+  await last.focus();
+  expect(await step(page, "Shift+Tab"), "control: a footer link has the focus, in view").toMatchObject({ hidden: false });
+  const focused = page.locator(":focus");
+  const grow = () => page.getByRole("main").evaluate((main) => { main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop || "0") + 600}px`; });
+  await grow();
+  await expect(focused).toBeInViewport({ ratio: 1 });
+  // Scrolled away on purpose: the page stays where the visitor put it.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(focused).not.toBeInViewport();
+  await grow();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 const WALK = 60;
 
 /** Pages that may hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */
