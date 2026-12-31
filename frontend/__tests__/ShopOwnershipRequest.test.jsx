@@ -11,8 +11,8 @@ import he from "../messages/he.json";
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ default: { post } }));
 const push = vi.hoisted(() => vi.fn());
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...rest }) => <a {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("next/link")).default,
   useRouter: () => ({ push }),
 }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
@@ -124,6 +124,7 @@ describe("when the server can check by itself", () => {
 
   it("takes the code to the page that opens the account", async () => {
     await reachCode();
+    expect(screen.getByLabelText(/^קוד אימות/)).toHaveFocus();
     post.mockResolvedValueOnce({ data: { token: "tok-1" } });
     typeCode("246 810");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/owner-invite/tok-1"));

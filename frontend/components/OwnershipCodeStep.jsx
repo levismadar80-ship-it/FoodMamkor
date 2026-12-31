@@ -14,7 +14,7 @@
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx
  * History:  MEH-4590 (creation)
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ModalSendRow from "@/components/ModalSendRow";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -31,6 +31,10 @@ export default function OwnershipCodeStep({ producerId, name, onClose }) {
   const tCode = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const [code, setCode] = useState("");
+  const field = useRef(/** @type {HTMLInputElement | null} */ (null));
+  // The step replaces the form inside an open dialog, so the dialog's own
+  // first focus is over, and the pressed button is gone.
+  useEffect(() => field.current?.focus(), []);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -61,8 +65,7 @@ export default function OwnershipCodeStep({ producerId, name, onClose }) {
       <OneTimeCodeInput
         size="sm"
         id="ownership-code"
-        data-autofocus
-        autoFocus
+        ref={field}
         required
         label={tCode("code")}
         value={code}

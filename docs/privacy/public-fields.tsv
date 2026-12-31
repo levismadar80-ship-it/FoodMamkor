@@ -184,6 +184,7 @@ OutreachPrefillResponse.name	the business details we already hold, to the holder
 OutreachPrefillResponse.phone	the business details we already hold, to the holder of the link we sent that business
 OwnerInvitePublicOut.email	the whole address the invite was sent to, unmasked, to the holder of the invite's token
 OwnerInvitePublicOut.producer_name	the business's own public name, as on its page
+OwnershipCodeOut.token	the invite to a shop with no owner yet, to whoever typed the code sent to the phone saved on it; not a person's details
 POST /auth/check-password	a yes, a no or a line that says it was sent; no account details
 POST /auth/forgot-password	a yes, a no or a line that says it was sent; no account details
 POST /auth/owner-invite/email-code	a yes, a no or a line that says it was sent; no account details
