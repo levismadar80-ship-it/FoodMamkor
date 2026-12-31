@@ -176,6 +176,20 @@ describe("the photos of a large card", () => {
     expect(strip).toHaveAttribute("data-shows-product");
   });
 
+  it("a product whose photo fails under the finger leaves the dot and the badges with the photo that is left", () => {
+    products.data = [{ producer_id: SHOP, products: [product("לחם", "p1.jpg"), product("עוגה", "p2.jpg")] }];
+    render(swipe(["a.jpg"]));
+    const strip = screen.getByTestId("card-photo-swipe");
+    fireEvent.touchStart(strip);
+    Object.defineProperties(strip, { clientWidth: { value: 100 }, scrollLeft: { value: -200 } });
+    fireEvent.scroll(strip);
+    // The browser puts the shorter strip on its last photo, «לחם», and may say so a frame later.
+    fireEvent.error(screen.getAllByRole("img")[1]);
+    expect(screen.getAllByTestId("card-photo-dot").map((dot) => !dot.className.includes("opacity-50"))).toEqual([false, true]);
+    expect(strip).toHaveAttribute("data-shows-product");
+    expect(labels()).toEqual([expect.stringContaining("לחם")]);
+  });
+
   it("an answer that comes after the first touch does not change the photos under the finger", () => {
     const { rerender } = render(swipe(["a.jpg", "b.jpg"]));
     fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));

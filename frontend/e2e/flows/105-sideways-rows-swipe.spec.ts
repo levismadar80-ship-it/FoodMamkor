@@ -103,8 +103,12 @@ for (const route of ["/", "/producers", "/producers?q=לחם"]) {
     const reads = openReads(page);
     await page.goto(route);
     await expectLoaded(page, reads, route);
-    await expect(page.getByTestId("card-photo-swipe").first(), "control: the page has a large card with a strip").toBeAttached();
-    const { changed } = await changesUnderFinger(page);
+    const strip = page.getByTestId("card-photo-swipe").first();
+    await expect(strip, "control: the page shows a large card with a strip").toBeVisible();
+    await expect.poll(() => strip.evaluate((el) => el.scrollWidth - el.clientWidth), "control: the strip has more to show").toBeGreaterThan(24);
+    const { rows, changed } = await changesUnderFinger(page);
+    expect(rows, "control: rows were read").toBeGreaterThan(0);
+    await expect(strip, "control: the card's strip is one of them").toHaveAttribute("data-around-row", "");
     expect(changed, WHY).toEqual([]);
   });
 }

@@ -56,6 +56,8 @@ export default function CardPhotoSwipe({ producerId, images, name }) {
   const all = taken ?? slidesOf(images, data?.get(String(producerId)) ?? []);
   const slides = all.filter(({ url }) => !broken.includes(url)).slice(0, CARD_PHOTOS);
   if (slides.length < 2) return null;
+  // A photo that failed leaves the strip shorter, and the browser rests on its last one.
+  const shown = Math.min(index, slides.length - 1);
   const take = () => setTaken((was) => was ?? all);
   return (
     <>
@@ -67,7 +69,7 @@ export default function CardPhotoSwipe({ producerId, images, name }) {
         data-testid="card-photo-swipe"
         // The card hides the business's badges over a product: «ללא גלוטן» beside
         // a product's name reads as said of that product (.claude/rules/labels.md).
-        data-shows-product={slides[index]?.product ? "" : undefined}
+        data-shows-product={slides[shown].product ? "" : undefined}
         // One pixel lower than the photo: on an iPhone the card's own photo showed as
         // a dark line under the others.
         // Chrome makes a scrolling box a Tab stop of its own; the card is one.
@@ -102,7 +104,7 @@ export default function CardPhotoSwipe({ producerId, images, name }) {
       </div>
       <span data-testid="card-photo-dots" className="pointer-events-none absolute bottom-3 end-3 flex gap-1 rounded-full bg-black/45 px-2 py-1.5">
         {slides.map(({ url }, i) => (
-          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === index ? "" : "opacity-50"}`} />
+          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === shown ? "" : "opacity-50"}`} />
         ))}
       </span>
     </>
