@@ -1,0 +1,2341 @@
+diff --git a/.github/workflows/e2e.yml b/.github/workflows/e2e.yml
+index cb5d20a63..39065659a 100644
+--- a/.github/workflows/e2e.yml
++++ b/.github/workflows/e2e.yml
+@@ -1201,7 +1201,7 @@ jobs:
+   every-form:
+     name: Every form (nightly)
+     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+-    timeout-minutes: 75 # 60 before the whole orders joined, which may take 15
++    timeout-minutes: 90 # the whole orders and the windows may take 15 each
+     needs: filter
+     if: |
+       (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
+@@ -1306,14 +1306,15 @@ jobs:
+           exit 1
+ 
+       # The pages that open only from a personal link (a claim, an invitation, an
+-      # order) and the requests that wait for the team. The spec reads the
+-      # addresses from this file.
++      # order), the requests that wait for the team, and the rows that a window
++      # needs before it opens. The specs read the addresses from this file.
+       - name: Make the personal links and the waiting requests
+         working-directory: backend
+         run: |
+           mkdir -p ../frontend/e2e/.auth
+           .venv/bin/python scripts/example_links.py > "$RUNNER_TEMP/links.tsv"
+           .venv/bin/python scripts/example_admin_queue.py >> "$RUNNER_TEMP/links.tsv"
++          .venv/bin/python scripts/example_windows.py >> "$RUNNER_TEMP/links.tsv"
+           grep "^/" "$RUNNER_TEMP/links.tsv" > ../frontend/e2e/.auth/example-links.tsv
+         env:
+           ENV: development
+@@ -1322,6 +1323,7 @@ jobs:
+           JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+           # The owner whose business still waits signs in with it too.
+           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
++          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+           RESCUE_BAGS_ENABLED: "true"
+           PRODUCT_ORDERS_ENABLED: "true"
+ 
+@@ -1389,7 +1391,24 @@ jobs:
+         id: pictures
+         timeout-minutes: 20 # 5.3 on a laptop-sized machine; the forms below need the rest
+         working-directory: frontend
+-        run: npx playwright test -c playwright.gallery.config.ts --workers=4
++        run: npx playwright test -c playwright.gallery.config.ts every-page --workers=4
++        env:
++          PLAYWRIGHT_BASE_URL: http://localhost:3000
++          CI: "true"
++          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
++          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
++          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
++
++      # MEH-4467 (Sapir 30/12/2026): a page's picture shows none of its windows.
++      # Each one of e2e/window-list.ts is opened, measured, pictured and closed;
++      # one that does not open fails here. Nothing is saved, so the steps below
++      # find the data as it was.
++      - name: Open every window and take its picture
++        id: windows
++        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
++        timeout-minutes: 15
++        working-directory: frontend
++        run: npx playwright test -c playwright.gallery.config.ts every-window --workers=4
+         env:
+           PLAYWRIGHT_BASE_URL: http://localhost:3000
+           CI: "true"
+diff --git a/backend/scripts/example_windows.py b/backend/scripts/example_windows.py
+new file mode 100644
+index 000000000..90075b8f0
+--- /dev/null
++++ b/backend/scripts/example_windows.py
+@@ -0,0 +1,462 @@
++"""Rows that a window needs before it opens: a sale to stop, a link to replace,
++people on a date that is taken off.
++
++Purpose:  The example data opens every page, but a question before a delete or a
++          cancel opens only when there is something to lose. This adds one of
++          each and prints «<route>\t<path>» lines, in the shape of
++          scripts/example_links.py, for the pages that have an address of their own.
++Used by:  the nightly check of every window (frontend/e2e/gallery/every-window),
++          before the site is built, or a page kept from the build would still
++          count the businesses without the ones added here.
++Does NOT: run anywhere but on this computer's database (_refuse_remote), send
++          an email, charge anyone, or upload a picture.
++Related:  scripts/example_admin_queue.py (the same for the admin's forms) ·
++          frontend/e2e/window-list.ts (the names and addresses used here) ·
++          tests/test_example_windows.py.
++History:  MEH-4467 (creation; Sapir 30/12/2026).
++"""
++
++from __future__ import annotations
++
++import os
++import sys
++import uuid
++from datetime import date, datetime, timedelta
++from typing import Any
++
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++from app import pricing  # noqa: E402
++from app.database import SessionLocal  # noqa: E402
++from app.models import Producer, Product, RescueOffer, User  # noqa: E402
++from app.models.billing import BillableEvent, BusinessBilling  # noqa: E402
++from app.models.billing_accounts import (  # noqa: E402
++    BillingNotice,
++    BillingStatement,
++    BillingTrack,
++)
++from app.models.billing_payments import BillingAccountEntry  # noqa: E402
++from app.models.email_events import EmailLog  # noqa: E402
++from app.models.events import (  # noqa: E402
++    Experience,
++    GroupBuy,
++    GroupBuyCommit,
++    GroupBuyWaitlist,
++    Registration,
++)
++from app.models.producer_staff import ProducerStaff  # noqa: E402
++from app.models.product_order_feeds import ProducerOrderFeed  # noqa: E402
++from app.models.product_order_payments import ProductOrderPayment  # noqa: E402
++from app.models.product_orders import ProductOrder  # noqa: E402
++from app.models.rescue import RescueOrder  # noqa: E402
++from app.models.utc_datetime import as_utc  # noqa: E402
++from app.schemas.order_handover import HandoverListIn  # noqa: E402
++from app.services import one_time_secret, order_handover  # noqa: E402
++from app.services.email_log import address_hash  # noqa: E402
++from app.services.product_order_facts import buyer_link  # noqa: E402
++from app.utils.clock import ISRAEL_TZ, israel_today, utc_now  # noqa: E402
++from scripts.example_links import (  # noqa: E402
++    CONSUMER,
++    INVITED,
++    OWNER,
++    _biz,
++    _draft,
++    _one,
++    _refuse_remote,
++    _site_path,
++    _user,
++)
++
++PHOTO = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
++VIDEO = "dQw4w9WgXcQ"
++VIDEO_SHOP = "farm-by-weight-demo"
++SALE_PRODUCT = "תבנית ביצים"
++STAFF = "example-staff@example.com"
++DATES = "סדנת פוקאצ'ות בכמה מועדים (דמו)"
++FULL_GROUP = 'קמח שיפון, 5 ק"ג (דמו)'
++BAG_CODE = "7001"
++PENDING_ORDER = "/order/[id] (pending)"
++FULL_PAGE = "/group-buys/[id] (waiting)"
++ONE_PLACE = "/producer/dashboard/orders/day (one place)"
++INVITED_PAGE = "/admin/producers/[id]/edit (invited)"
++INVITED_SHOP = "מאפייה עם הזמנה שנשלחה (דמו)"
++# The questions of «מתאים לכם» are on from this many published businesses
++# (frontend/lib/personal-match.js; the test compares the two).
++MATCH_FROM = 100
++SHEKEL = 100
++
++
++def _password(user: Any, variable: str) -> None:
++    from app.auth import hash_password
++
++    if password := os.environ.get(variable):
++        user.password_hash = hash_password(password)
++
++
++def enough_businesses(db: Any) -> None:
++    """Counted the way the list of businesses counts them."""
++    from app.services.search_service import SearchFilters, search_result
++
++    have = search_result(db, SearchFilters(limit=1)).total
++    for n in range(have, MATCH_FROM):
++        db.add(
++            Producer(
++                name=f"בית עסק לדוגמה {n}",
++                slug=f"example-many-{n}",
++                status="approved",
++                kind="producer",
++                city="תל אביב",
++                has_physical_location=True,
++                offers_delivery=False,
++            )
++        )
++
++
++def video_and_sale(db: Any) -> None:
++    biz, now = _biz(db, VIDEO_SHOP), utc_now()
++    biz.video_provider, biz.video_id, biz.video_verified_at = "youtube", VIDEO, now
++    product = _one(
++        db.query(Product).filter_by(producer_id=biz.id, name=SALE_PRODUCT), SALE_PRODUCT
++    )
++    product.sale_price_agorot = 25 * SHEKEL
++    product.sale_started_at = now - timedelta(days=1)
++    product.sale_ends_at = now + timedelta(days=14)
++
++
++def praise(biz: Any) -> None:
++    biz.testimonial_images = [
++        {
++            "id": uuid.uuid4().hex,
++            "url": PHOTO,
++            "status": "approved",
++            "created_at": utc_now().isoformat(),
++        }
++    ]
++
++
++def staff_member(db: Any, biz: Any) -> None:
++    """Someone who handles the shop's orders and may leave."""
++    person = User(email=STAFF, name="Demo staff", role="consumer", email_verified=True)
++    _password(person, "DEMO_CONSUMER_PASSWORD")
++    db.add(person)
++    db.flush()
++    db.add(
++        ProducerStaff(
++            producer_id=biz.id,
++            user_id=person.id,
++            invited_email=STAFF,
++            status="active",
++            accepted_at=utc_now(),
++            expires_at=utc_now() + timedelta(days=7),
++        )
++    )
++
++
++def order_links(db: Any, biz: Any) -> str:
++    """The shop's calendar link and the link for whoever hands the orders over;
++    returns the day sheet that shows the second one."""
++    _, stored = one_time_secret.new_token()
++    db.add(ProducerOrderFeed(producer_id=biz.id, token_hash=stored))
++    order = _one(
++        db.query(ProductOrder).filter_by(idempotency_key="example-confirmed"), "order"
++    )
++    db.add(
++        ProductOrderPayment(
++            order_id=order.id,
++            amount_agorot=20 * SHEKEL,
++            method="cash",
++            paid_on=israel_today(),
++        )
++    )
++    day = as_utc(order.slot_start).astimezone(ISRAEL_TZ).date()
++    wanted = HandoverListIn(day=day, fulfilment=order.fulfilment, place="")
++    if order_handover.make_link(db, biz, wanted) is None:
++        raise SystemExit("no handover list for the confirmed order")
++    scope = "pickup" if order.fulfilment == "pickup" else "delivery"
++    return f"/producer/dashboard/orders/day?d={day}&scope={scope}-unlabelled"
++
++
++def waiting_order(db: Any) -> str:
++    """The customer's page of an order that waits for the business: only that
++    one can still be changed."""
++    order = _one(
++        db.query(ProductOrder).filter_by(idempotency_key="example-pending"), "order"
++    )
++    link = str(buyer_link(order))
++    order.status_token_hash = one_time_secret.token_hash(link.split("#t=")[1])
++    return _site_path(link)
++
++
++def orders_to_close(db: Any) -> None:
++    """An order whose hour passed and nobody came, and one whose final price is
++    known only when it is weighed: each asks before it is closed or confirmed."""
++    ready = _one(
++        db.query(ProductOrder).filter_by(idempotency_key="example-ready"), "order"
++    )
++    ready.slot_start, ready.slot_end = (
++        utc_now() - timedelta(hours=3),
++        utc_now() - timedelta(hours=1),
++    )
++    pending = _one(
++        db.query(ProductOrder).filter_by(idempotency_key="example-pending"), "order"
++    )
++    pending.items[0].price_is_estimate = True
++
++
++def dates_with_people(db: Any) -> None:
++    """A workshop on two dates, with people on the first one."""
++    first = israel_today() + timedelta(days=16)
++    sessions = [
++        {
++            "date": str(first + timedelta(days=d)),
++            "time": "18:00",
++            "participants_count": 0,
++        }
++        for d in (0, 7)
++    ]
++    workshop = Experience(
++        title=DATES,
++        description=DATES,
++        host_user_id=_user(db, OWNER).id,
++        event_date=first,
++        event_time=datetime.strptime("18:00", "%H:%M").time(),
++        city="תל אביב",
++        status="approved",
++        moderation_status="APPROVED",
++        max_participants=12,
++        is_recurring=True,
++        sessions=sessions,
++        registration_method="site_form",
++    )
++    db.add(workshop)
++    db.flush()
++    db.add(
++        Registration(
++            experience_id=workshop.id,
++            name="Demo guest",
++            phone="0500000000",
++            email="example-guest@example.com",
++            cancel_token=uuid.uuid4().hex,
++            status="registered",
++            party_size=2,
++            session_date=first,
++            session_time=workshop.event_time,
++        )
++    )
++
++
++def group_buys(db: Any, biz: Any) -> str:
++    """A group whose pickup is over, and a full one with a customer waiting."""
++    now = utc_now()
++    over = _one(
++        db.query(GroupBuy).filter_by(producer_id=biz.id, status="funded"), "group"
++    )
++    over.deadline = now - timedelta(days=3)
++    over.pickup_starts_at = now - timedelta(days=1, hours=3)
++    over.pickup_ends_at = now - timedelta(days=1)
++    full = GroupBuy(
++        producer_id=_biz(db, VIDEO_SHOP).id,
++        title=FULL_GROUP,
++        product_name=FULL_GROUP,
++        price_per_unit_regular=60,
++        price_per_unit_group=45,
++        min_participants=1,
++        max_participants=1,
++        deadline=now + timedelta(days=9),
++        status="open",
++    )
++    db.add(full)
++    db.flush()
++    db.add(
++        GroupBuyCommit(
++            group_buy_id=full.id,
++            user_id=_user(db, CONSUMER).id,
++            quantity=1,
++            pickup_code="3001",
++        )
++    )
++    db.add(GroupBuyWaitlist(group_buy_id=full.id, user_id=_user(db, INVITED).id))
++    return f"/group-buys/{full.id}"
++
++
++def bag_not_collected(db: Any, biz: Any) -> None:
++    """A bag whose hours ended earlier today, at whatever hour this runs."""
++    from app.models.catalog import ProducerLocation
++
++    place = _one(
++        db.query(ProducerLocation).filter_by(producer_id=biz.id, is_primary=True),
++        "main location",
++    )
++    today = israel_today()
++    midnight = datetime.combine(today, datetime.min.time(), ISRAEL_TZ)
++    passed = as_utc(utc_now()) - midnight
++    offer = RescueOffer(
++        producer_location_id=place.id,
++        date=today,
++        qty_total=2,
++        qty_left=1,
++        price_agorot=1500,
++        pickup_start=midnight + passed / 4,
++        pickup_end=midnight + passed / 2,
++        cancel_until=midnight,
++        status="active",
++    )
++    db.add(offer)
++    db.flush()
++    db.add(
++        RescueOrder(
++            offer_id=offer.id,
++            user_id=_user(db, CONSUMER).id,
++            qty=1,
++            pickup_code=BAG_CODE,
++            status="reserved",
++        )
++    )
++
++
++def monthly_summary(db: Any, biz: Any) -> None:
++    """Last month's summary, still open for a report, with one order in it."""
++    this_month = israel_today().replace(day=1)
++    month: date = (this_month - timedelta(days=1)).replace(day=1)
++    version, base = max(pricing.PRICE_LISTS), 900 * SHEKEL
++    rules = pricing.PRICE_LISTS[version]
++    free = rules.threshold_paid_bookings_agorot
++    commission = (base - free) * rules.paid_booking_percent // 100
++    db.add(BusinessBilling(producer_id=biz.id, state="active"))
++    db.add(
++        BillingNotice(
++            producer_id=biz.id,
++            kind="start",
++            price_list_version=version,
++            sent_at=utc_now() - timedelta(days=95),
++            ends_on=month - timedelta(days=1),
++        )
++    )
++    db.add(
++        BillingTrack(
++            producer_id=biz.id,
++            track="commission",
++            starts_on=month,
++            price_list_version=version,
++            chosen_by="owner",
++        )
++    )
++    db.add(
++        BillableEvent(
++            producer_id=biz.id,
++            kind="product_order",
++            source_id=_one(
++                db.query(ProductOrder.id).filter_by(idempotency_key="example-handed"),
++                "order",
++            )[0],
++            occurred_at=datetime.combine(month, datetime.min.time(), ISRAEL_TZ)
++            + timedelta(days=9, hours=12),
++            base_amount_agorot=base,
++            fee_agorot=base * rules.paid_booking_percent // 100,
++            price_list_version=version,
++        )
++    )
++    statement = BillingStatement(
++        producer_id=biz.id,
++        producer_ref=biz.id,
++        month=month,
++        status="sent",
++        price_list_version=version,
++        bookings=1,
++        value_agorot=base,
++        threshold_agorot=free,
++        commission_agorot=commission,
++        subscription_fee_agorot=0,
++        total_agorot=commission,
++        sent_at=utc_now() - timedelta(days=1),
++        dispute_until=israel_today() + timedelta(days=6),
++    )
++    db.add(statement)
++    db.flush()
++    # What the business owes, for the window where the team writes down a payment.
++    db.add(
++        BillingAccountEntry(
++            producer_id=biz.id,
++            producer_ref=biz.id,
++            kind="charge",
++            source=str(statement.id),
++            amount_agorot=commission,
++            happened_on=israel_today(),
++        )
++    )
++
++
++def team_rows(db: Any) -> str:
++    """For the team: an email that can go out again, a business that can be
++    told about paying, and a page with a video, a product that waits for
++    approval and an invitation to its owner."""
++    buyer = _user(db, CONSUMER)
++    db.add(
++        EmailLog(
++            kind="welcome",
++            outcome="sent",
++            user_id=buyer.id,
++            recipient_hash=address_hash(buyer.email),
++            recipient_domain="example.com",
++            resend_email_id="example-email",
++        )
++    )
++    # An order this month at a business that was never told about paying.
++    db.add(
++        BillableEvent(
++            producer_id=_biz(db, "golan-cheese").id,
++            kind="product_order",
++            source_id=uuid.uuid4(),
++            occurred_at=utc_now(),
++            base_amount_agorot=100 * SHEKEL,
++            fee_agorot=0,
++            price_list_version=max(pricing.PRICE_LISTS),
++        )
++    )
++    # Hidden, as a draft would pair with a business of the same name.
++    shop = _draft(db, "invited")
++    shop.name, shop.status, shop.images = INVITED_SHOP, "inactive", [PHOTO]
++    shop.video_provider, shop.video_id = "youtube", VIDEO
++    shop.video_verified_at = utc_now()
++    shop.owner_invite_email = "example-invited-owner@example.com"
++    shop.owner_invite_name = "בעלת המאפייה"
++    shop.owner_invite_sent_at = utc_now()
++    shop.owner_invite_expires_at = utc_now() + timedelta(days=30)
++    shop.owner_invite_consent_note = "אישור לדוגמה"
++    db.add(Product(producer_id=shop.id, name="לחם שממתין לאישור", is_draft=True))
++    return f"/admin/producers/{shop.id}/edit"
++
++
++def make_windows(db: Any) -> dict[str, str]:
++    """Add the rows; the pages that have an address of their own, by route."""
++    shop = _biz(db)
++    enough_businesses(db)
++    video_and_sale(db)
++    praise(shop)
++    staff_member(db, shop)
++    dates_with_people(db)
++    bag_not_collected(db, shop)
++    monthly_summary(db, shop)
++    orders_to_close(db)
++    made = {FULL_PAGE: group_buys(db, shop), PENDING_ORDER: waiting_order(db)}
++    made[INVITED_PAGE] = team_rows(db)
++    db.flush()
++    return {**made, ONE_PLACE: order_links(db, shop)}
++
++
++def main() -> None:
++    _refuse_remote()
++    db = SessionLocal()
++    try:
++        if db.query(User).filter_by(email=STAFF).first():
++            sys.exit("already there: the rows are added once to a fresh database")
++        made = make_windows(db)
++        db.commit()
++    finally:
++        db.close()
++    for route, path in made.items():
++        print(f"{route}\t{path}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/docs/ops/recurring-checks.md b/docs/ops/recurring-checks.md
+index 6b3f21136..818a941fa 100644
+--- a/docs/ops/recurring-checks.md
++++ b/docs/ops/recurring-checks.md
+@@ -34,6 +34,7 @@
+ | **תיקון אחרי לילה אדום** | קורא את ריצת הלילה. ירוקה: נסגר בלי הודעה. אדומה: מוצא את הסיבה, מתקן, פותח PR ומדווח בקצרה. החריג היחיד לכלל 49 (ספיר 30/12/2026: «קבוע, אחרי כל לילה שנכשל»), כי תקלה פתוחה מ-28/12 לא גרמה לאף אחד לפעול | משימה מתוזמנת של Claude «תיקון אחרי ריצת לילה שנכשלה», 06:43 | א׳ | פעילה (30/12) | שרשור חדש בפרויקט, רק כשנכשל |
+ | כל הטפסים באתר | כל טופס נשלח ריק, עם טעויות, כשהשרת נופל, בלי אינטרנט, אחרי שההתחברות פגה וכשהוא תקין, וכל שדה תמונה עם קובץ לא מתאים ועם תמונה תקינה: יש הודעה ברורה שגם קורא מסך משמיע, ומה שנשמר באמת נשמר. לפני זה נפתחים גם הדפים שצריכים קישור אישי או דוגמה (`EXAMPLE_PAGES`), ונבדקים כמו כל דף: נגישות, טקסט ב-200%, מקלדת, שרת שנופל ולחיצה כפולה. באותה ריצה מצולם כל דף באתר, והתמונות עולות לגלריה ב-GitHub Pages עם סימון של מה השתנה מאז הלילה הקודם | `.github/workflows/e2e.yml`, 03:30, משימה «Every form (nightly)», על עותק של האתר ולא על staging | GitHub | פעילה | issue ב-GitHub כשנופל (`scheduled-failure-alert.yml`) |
+ | הזמנה שלמה מקצה לקצה | הזמנה עוברת מהקונה לבית העסק ולשליח ועד המסירה או הביטול, וכל צד רואה מה שהאחרים עשו; יחד עם כל שאר בדיקות ההזמנה | `.github/workflows/e2e.yml`, 03:30, משימה «Every form (nightly)», על עותק של האתר ולא על staging | GitHub | פעילה | issue ב-GitHub כשנופל (`scheduled-failure-alert.yml`) |
++| כל החלונות באתר | כל חלון, גיליון ושאלה «בטוחים?» נפתח כמו שאדם פותח אותו, בטלפון ובמחשב, ונבדק: כפתור חתוך, גלילה הצידה, כפתור קטן, נגישות וסגירה. חלון שלא נפתח הוא תקלה. התמונות נכנסות לגלריה. לא נבדקים: החלונות של הטלפון עצמו, ומה שקורה אחרי הלחיצה | `.github/workflows/e2e.yml`, 03:30, משימה «Every form (nightly)», על עותק של האתר ולא על staging | GitHub | פעילה | issue ב-GitHub כשנופל (`scheduled-failure-alert.yml`) |
+ | הגיבוי הלילי רץ | שהגיבוי האחרון של מסד הנתונים בן פחות מ-26 שעות | משימה בשרת, כל 30 דקות (`backend/app/services/job_staleness.py`) | Railway | פעילה מהעלייה הבאה לאוויר | Sentry (מייל כש-Sentry כבוי) |
+ | ניקוי PR ישנים | PR שלא זזו | `.github/workflows/stale.yml`, 08:00 | GitHub | פעילה | תווית על ה-PR |
+ | ניקוי בדיקות PR מיושנות | מבטל רק בדיקות PR שממתינות על קומיט שכבר הוחלף; הפעלה ידנית לקריאה בלבד | `.github/workflows/stale-pr-runs.yml`, בדקה 23 בכל שעה (UTC) | GitHub | פעילה | סיכום הריצה ב-GitHub Actions |
+diff --git a/docs/rules-notes/frontend-e2e.md b/docs/rules-notes/frontend-e2e.md
+index a9f760f62..8fb0b4a2a 100644
+--- a/docs/rules-notes/frontend-e2e.md
++++ b/docs/rules-notes/frontend-e2e.md
+@@ -66,6 +66,18 @@ form» of `e2e.yml` publishes the page on GitHub Pages. To read it as a list, op
+ The pages are public, so the spec refuses any address but localhost, and the job
+ has a backend of its own. Never point a local site at another API and publish.
+ 
++## Every window, nightly (MEH-4467, Sapir 30/12/2026)
++`e2e/window-list.ts` lists every window of the site: its file, the page, who sees
++it and the steps that open it. `gallery/every-window.pictures.ts` opens each one
++on 390 and 1280, checks what is cut, sideways scroll, small buttons, axe and
++closing, and puts a picture in the gallery. A window that does not open fails
++the night; it is never a skip. `flows/103-every-window.spec.ts` plants each fault
++to see it caught, and `__tests__/WindowListCoverage.test.js` stops a window
++that is not on the list. A window that opens only when there is something to lose
++gets its row in `backend/scripts/example_windows.py`. Not seen: the phone's own
++windows (share, photo picker, Google sign-in), what happens after the button is
++pressed (the forms check does that), Safari.
++
+ ## A heading pressed under the block above it
+ `screenChecks` warns about it on every captured screen; `flows/80-small-targets-phone.spec.ts`
+ fails on it on the public pages.
+diff --git a/frontend/__tests__/AdminApproveWithoutLicense.test.jsx b/frontend/__tests__/AdminApproveWithoutLicense.test.jsx
+index f9d2475a1..d5e1ec364 100644
+--- a/frontend/__tests__/AdminApproveWithoutLicense.test.jsx
++++ b/frontend/__tests__/AdminApproveWithoutLicense.test.jsx
+@@ -33,7 +33,7 @@ const BASE_ROW = {
+ const LICENSE_PENDING_ROW = { ...BASE_ROW, license_pending: true };
+ 
+ const LABEL = "אשרי בלי רישיון";
+-const MENU = "פעולות נוספות";
++const MENU = /^פעולות נוספות: /;
+ 
+ const apiMock = vi.hoisted(() => ({
+   get: vi.fn(),
+diff --git a/frontend/__tests__/AdminProducerDelete.test.jsx b/frontend/__tests__/AdminProducerDelete.test.jsx
+index dc5b75d97..296b5d4f4 100644
+--- a/frontend/__tests__/AdminProducerDelete.test.jsx
++++ b/frontend/__tests__/AdminProducerDelete.test.jsx
+@@ -116,7 +116,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
+   const openDialog = async () => {
+     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+     await screen.findByText("שוק הירקות");
+-    fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
++    fireEvent.click(screen.getByRole("button", { name: /^פעולות נוספות: / }));
+     fireEvent.click(screen.getByRole("menuitem", { name: "מחקו" }));
+     return screen.getByRole("dialog");
+   };
+diff --git a/frontend/__tests__/AdminProducersTableActions.test.jsx b/frontend/__tests__/AdminProducersTableActions.test.jsx
+index b3ae785ec..eb476a469 100644
+--- a/frontend/__tests__/AdminProducersTableActions.test.jsx
++++ b/frontend/__tests__/AdminProducersTableActions.test.jsx
+@@ -134,7 +134,7 @@ function renderRow(producer, { isBusy } = {}) {
+ }
+ 
+ const openMenu = () =>
+-  fireEvent.click(screen.getByRole("button", { name: MENU_ARIA_KEY }));
++  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${MENU_ARIA_KEY}: `) }));
+ 
+ describe("ProducerActions — overflow menu (MEH-1027 Chunk A)", () => {
+   // MEH-2509: an EXACT list — status, story, delete, in that order. A
+@@ -237,7 +237,7 @@ describe("ProducerActions — overflow menu (MEH-1027 Chunk A)", () => {
+     expect(screen.getByText(APPROVE_KEY)).toBeInTheDocument();
+     expect(screen.getByText(REQUEST_CHANGES_KEY)).toBeInTheDocument();
+     expect(screen.getByText("admin.common.edit")).toBeInTheDocument();
+-    expect(screen.getByRole("button", { name: MENU_ARIA_KEY })).toBeInTheDocument();
++    expect(screen.getByRole("button", { name: new RegExp(`^${MENU_ARIA_KEY}: `) })).toBeInTheDocument();
+   });
+ });
+ 
+diff --git a/frontend/__tests__/ButtonRowGuard.test.js b/frontend/__tests__/ButtonRowGuard.test.js
+index c515cdc65..e9d3f2f31 100644
+--- a/frontend/__tests__/ButtonRowGuard.test.js
++++ b/frontend/__tests__/ButtonRowGuard.test.js
+@@ -53,7 +53,6 @@ const OWN_LAYOUT = {
+   "components/dashboard/staff/StaffCard.jsx": TOOLS,
+   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
+   "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
+-  "components/PersonalMatchSheet.jsx": FOOTER,
+   "components/producer/HolidayHoursRow.jsx": MIXED,
+   "components/ProductOrganizer.jsx": MIXED,
+   "components/public/CustomRequestSheet.jsx": FOOTER,
+diff --git a/frontend/__tests__/GroupBuyPickupList.test.jsx b/frontend/__tests__/GroupBuyPickupList.test.jsx
+index 0ecfde330..fc68b2de8 100644
+--- a/frontend/__tests__/GroupBuyPickupList.test.jsx
++++ b/frontend/__tests__/GroupBuyPickupList.test.jsx
+@@ -45,6 +45,11 @@ describe("GroupBuyPickupList", () => {
+     expect(screen.queryByText("0001")).toBeNull();
+   });
+ 
++  it("the open button has one arrow, not two (MEH-4467)", () => {
++    render(<GroupBuyPickupList gb={GB} />);
++    expect(screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg/g)).toHaveLength(1);
++  });
++
+   it("open with no participants: no row, no button", async () => {
+     apiMock.get.mockResolvedValue(payload([]));
+     render(<GroupBuyPickupList gb={GB} />);
+diff --git a/frontend/__tests__/LoadRetryGuard.test.js b/frontend/__tests__/LoadRetryGuard.test.js
+index d378f952c..961e368ac 100644
+--- a/frontend/__tests__/LoadRetryGuard.test.js
++++ b/frontend/__tests__/LoadRetryGuard.test.js
+@@ -88,12 +88,20 @@ function walk(dir, out = []) {
+   return out;
+ }
+ 
++const words = new Map();
++/** The quoted keys in a source, read once. @param {string} src @returns {Set<string>} */
++function quoted(src) {
++  if (!words.has(src)) words.set(src, new Set(Array.from(src.matchAll(/"([\w.-]+)(?=")/g), (m) => m[1])));
++  return words.get(src);
++}
++
+ /** Does this source show the message `key`? Namespace + the rest of the key, or the whole key. */
+ function shows(src, key) {
+   const parts = key.split(".");
+   for (let n = 1; n <= parts.length; n += 1) {
+     const ns = parts.slice(0, -n).join(".");
+     const rest = parts.slice(-n).join(".");
++    if (!quoted(src).has(rest)) continue; // the pattern below needs it too, and searches the whole file
+     if ((!ns || src.includes(`useTranslations("${ns}")`)) && new RegExp(`\\bt\\w*\\([^()\\n]*"${rest}"`).test(src)) return true;
+   }
+   return false;
+diff --git a/frontend/__tests__/PhotoCoachUpload.test.jsx b/frontend/__tests__/PhotoCoachUpload.test.jsx
+index a4c0e66b2..ef8be4f43 100644
+--- a/frontend/__tests__/PhotoCoachUpload.test.jsx
++++ b/frontend/__tests__/PhotoCoachUpload.test.jsx
+@@ -52,6 +52,26 @@ describe("photo check before upload", () => {
+     expect(screen.queryByRole("dialog")).toBeNull();
+   });
+ 
++  it("closed, the focus is back on the control that chose the photos", async () => {
++    // The browser drops the focus while the control is disabled for the check; jsdom keeps it.
++    checkPhotos.mockImplementation(async () => {
++      /** @type {HTMLElement} */ (document.activeElement).blur();
++      return [dark];
++    });
++    const { container } = render(
++      <NextIntlClientProvider locale="he" messages={he}>
++        <ImagesCard profile={{ images: [] }} onSave={vi.fn()} />
++      </NextIntlClientProvider>,
++    );
++    const input = container.querySelector('input[type="file"]');
++    input.focus();
++    fireEvent.change(input, { target: { files: [dark.file] } });
++    await screen.findByRole("dialog");
++    fireEvent.keyDown(window, { key: "Escape" });
++    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
++    expect(input).toHaveFocus();
++  });
++
+   it("one photo: shows before and after, and uploads the improved one", async () => {
+     await pick([dark]);
+     const dialog = await screen.findByRole("dialog");
+diff --git a/frontend/__tests__/ProducerDecisionModal.test.jsx b/frontend/__tests__/ProducerDecisionModal.test.jsx
+index 7ce6e5f80..77f40149c 100644
+--- a/frontend/__tests__/ProducerDecisionModal.test.jsx
++++ b/frontend/__tests__/ProducerDecisionModal.test.jsx
+@@ -154,7 +154,7 @@ const textbox = (dialog) => within(dialog).getByRole("textbox");
+ async function openViaKebab(rowName = "מאפיית הבוקר") {
+   render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+   await screen.findByText(rowName);
+-  fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
++  fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
+   fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));
+   const dialog = screen.getByRole("dialog");
+   await waitFor(() => expect(radio(dialog, "changes:missing_docs")).toBeTruthy());
+@@ -173,7 +173,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
+   it("offers דחייה on a pending row", async () => {
+     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+     await screen.findByText("מאפיית הבוקר");
+-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
++    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
+     expect(screen.getByRole("menuitem", { name: "דחייה" })).toBeInTheDocument();
+   });
+ 
+@@ -181,7 +181,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
+     mockApi({ rows: [APPROVED_ROW] });
+     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+     await screen.findByText("חוות הזית");
+-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
++    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
+     expect(screen.queryByRole("menuitem", { name: "דחייה" })).not.toBeInTheDocument();
+   });
+ 
+@@ -498,7 +498,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
+     mockApi({ presetsFail: true });
+     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+     await screen.findByText("מאפיית הבוקר");
+-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
++    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
+     fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));
+ 
+     const dialog = screen.getByRole("dialog");
+diff --git a/frontend/__tests__/SignupCountField.test.jsx b/frontend/__tests__/SignupCountField.test.jsx
+new file mode 100644
+index 000000000..47d4cef8a
+--- /dev/null
++++ b/frontend/__tests__/SignupCountField.test.jsx
+@@ -0,0 +1,28 @@
++/** The number of sign-ups off the site: while it is saved the field keeps the focus, takes no typing and saves once. */
++import { describe, it, expect, vi } from "vitest";
++import { render, screen, fireEvent, waitFor } from "@testing-library/react";
++import { NextIntlClientProvider } from "next-intl";
++import he from "@/messages/he.json";
++import SignupCountField from "@/components/dashboard/SignupCountField";
++
++describe("SignupCountField", () => {
++  it("while it saves: enabled, deaf to typing, one save", async () => {
++    let done;
++    const onSave = vi.fn(() => new Promise((resolve) => { done = resolve; }));
++    render(
++      <NextIntlClientProvider locale="he" messages={he}>
++        <SignupCountField id="n" label="נרשמו" value={2} max={10} onSave={onSave} />
++      </NextIntlClientProvider>,
++    );
++    const field = screen.getByLabelText("נרשמו");
++    fireEvent.change(field, { target: { value: "5" } });
++    fireEvent.blur(field);
++    expect(field).toBeEnabled();
++    fireEvent.change(field, { target: { value: "7" } });
++    expect(field).toHaveValue(5);
++    fireEvent.blur(field);
++    expect(onSave.mock.calls).toEqual([[5]]);
++    done();
++    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("נשמר"));
++  });
++});
+diff --git a/frontend/__tests__/WindowListCoverage.test.js b/frontend/__tests__/WindowListCoverage.test.js
+new file mode 100644
+index 000000000..a42a49a5f
+--- /dev/null
++++ b/frontend/__tests__/WindowListCoverage.test.js
+@@ -0,0 +1,81 @@
++/**
++ * MEH-4467 — every window of the site is opened every night.
++ *
++ * Counts the places in the code that draw a window (a dialog, a sheet, a
++ * question) file by file, and compares with e2e/window-list.ts. The count is by
++ * place and not by file, so a second window added to a listed file is seen too.
++ */
++import { describe, it, expect } from "vitest";
++import fs from "node:fs";
++import path from "node:path";
++import { WINDOWS } from "../e2e/window-list";
++
++const ROOT = path.resolve(__dirname, "..");
++/** Source text without comments: a comment that names a window draws nothing. */
++const codeOf = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
++const count = (text, pattern) => (text.match(pattern) ?? []).length;
++
++/** How many windows one file draws. `[role="dialog"]` is a selector that looks for one, and draws none. */
++export function windowsIn(text) {
++  const own = count(text, /(?<!\[)role="(?:alert)?dialog"/g);
++  const asks = /["']@\/lib\/use-ask-first["']/.test(text) ? count(text, /(?<![\w.])ask\(/g) : 0;
++  return count(text, /<(?:Dialog|dialog)\b/g) + (own || count(text, /\bsheetOnMobile\b/g)) + asks;
++}
++
++/** Every source file that can draw a window. The shell itself (ui/) and the question's hook are what windows are made of. */
++function sourcesOnDisk() {
++  const files = ["app", "components", "lib"].flatMap((dir) =>
++    fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((f) => `${dir}/${String(f).split(path.sep).join("/")}`));
++  return Object.fromEntries(
++    files
++      .filter((f) => /\.[jt]sx?$/.test(f) && !f.startsWith("components/ui/") && f !== "lib/use-ask-first.jsx" && !f.includes("/dev/"))
++      .map((f) => [f, codeOf(fs.readFileSync(path.join(ROOT, f), "utf8"))]),
++  );
++}
++
++/** What is wrong between the source and the list. Pure, so a control can break it. */
++export function windowCoverage(sources, entries) {
++  const listed = {};
++  for (const { file, same } of entries) listed[file] = (listed[file] ?? 0) + (same ? 0 : 1);
++  const drawn = Object.fromEntries(Object.keys(sources).map((f) => [f, windowsIn(sources[f])]).filter(([, n]) => n > 0));
++  const files = [...new Set([...Object.keys(drawn), ...Object.keys(listed)])].sort();
++  return files.filter((f) => (drawn[f] ?? 0) !== (listed[f] ?? 0)).map((f) => `${f}: ${drawn[f] ?? 0} in the code, ${listed[f] ?? 0} in the list`);
++}
++
++describe("control: each fault is seen", () => {
++  const sources = {
++    "components/A.jsx": "<Dialog onClose={x}>",
++    "components/Ask.jsx": 'import useAskFirst from "@/lib/use-ask-first"; await ask({ a }); await ask({ b })',
++    "components/Sheet.jsx": '<Popover sheetOnMobile><div role="dialog" /></Popover>',
++    "lib/find.js": "document.querySelector('[role=\"dialog\"]'); ask(1)",
++  };
++  const entries = [
++    { file: "components/A.jsx" },
++    { file: "components/A.jsx", same: true },
++    { file: "components/Ask.jsx" },
++    { file: "components/Ask.jsx" },
++    { file: "components/Sheet.jsx" },
++  ];
++  const check = (more = {}, list = entries) => windowCoverage({ ...sources, ...more }, list);
++
++  it("agreeing lists are clean", () => expect(check()).toEqual([]));
++  it("a window in a new file", () => expect(check({ "app/New.jsx": "<Dialog />" })).toEqual(["app/New.jsx: 1 in the code, 0 in the list"]));
++  it("a second window added to a listed file", () =>
++    expect(check({ "components/A.jsx": "<Dialog /><Dialog />" })).toEqual(["components/A.jsx: 2 in the code, 1 in the list"]));
++  it("a question added to a listed file", () =>
++    expect(check({ "components/Ask.jsx": `${sources["components/Ask.jsx"]}; ask({ c })` })).toEqual(["components/Ask.jsx: 3 in the code, 2 in the list"]));
++  it("a listed window that was removed", () =>
++    expect(check({ "components/A.jsx": "<p />" })).toEqual(["components/A.jsx: 0 in the code, 1 in the list"]));
++});
++
++describe("the real windows", () => {
++  const sources = sourcesOnDisk();
++
++  it("finds the windows (an empty walk would pass everything)", () => {
++    expect(Object.values(sources).filter((text) => windowsIn(text) > 0).length).toBeGreaterThan(70);
++  });
++
++  it("is opened every night: e2e/window-list.ts", () => {
++    expect(windowCoverage(sources, WINDOWS)).toEqual([]);
++  });
++});
+diff --git a/frontend/app/[locale]/admin/kashrut/page.js b/frontend/app/[locale]/admin/kashrut/page.js
+index 31d6c5c66..3642358c4 100644
+--- a/frontend/app/[locale]/admin/kashrut/page.js
++++ b/frontend/app/[locale]/admin/kashrut/page.js
+@@ -171,6 +171,7 @@ export default function AdminKashrutPage() {
+           value={statusFilter}
+           onChange={(e) => setStatusFilter(e.target.value)}
+           aria-label={t("producers.table.columns.status")}
++          data-testid="kashrut-status"
+         >
+           <option value="pending">{t("kashrut.status.pending")}</option>
+           <option value="approved">{t("kashrut.status.approved")}</option>
+diff --git a/frontend/app/[locale]/admin/name-change-requests/page.js b/frontend/app/[locale]/admin/name-change-requests/page.js
+index 1c024d1d8..b9824c771 100644
+--- a/frontend/app/[locale]/admin/name-change-requests/page.js
++++ b/frontend/app/[locale]/admin/name-change-requests/page.js
+@@ -244,7 +244,7 @@ export default function AdminNameChangeRequestsPage() {
+           <ActionRow className="mt-4">
+             <Button
+               type="button"
+-              variant="primary"
++              variant="danger"
+               size="sm"
+               busy={actionLoading === rejecting.id}
+               className="min-h-touch md:min-h-8"
+diff --git a/frontend/app/[locale]/admin/outreach/page.jsx b/frontend/app/[locale]/admin/outreach/page.jsx
+index 1ff013736..e0d8fd301 100644
+--- a/frontend/app/[locale]/admin/outreach/page.jsx
++++ b/frontend/app/[locale]/admin/outreach/page.jsx
+@@ -699,7 +699,7 @@ function ScriptModal({ onClose }) {
+         <Button
+           type="button"
+           onClick={onClose}
+-          variant="primary" size="sm" className="mt-4 w-full"
++          variant="outlined" size="sm" className="mt-4 w-full"
+         >
+           {t("outreach.modal_script.close")}
+         </Button>
+@@ -773,7 +773,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
+             key={tpl.key}
+             className="border border-border rounded-md p-3"
+           >
+-            <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
++            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
+               <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
+               <div className="flex flex-wrap gap-2">
+                 <Button
+diff --git a/frontend/app/[locale]/admin/producers/AdminProducersTable.jsx b/frontend/app/[locale]/admin/producers/AdminProducersTable.jsx
+index 2908c9632..c07c1a920 100644
+--- a/frontend/app/[locale]/admin/producers/AdminProducersTable.jsx
++++ b/frontend/app/[locale]/admin/producers/AdminProducersTable.jsx
+@@ -383,7 +383,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
+           Story-card behavior is unchanged (reposition only). MEH-2509 removed
+           the ambassador item (it duplicated «בחירת העורכות»). */}
+       <AdminRowMenu
+-        ariaLabel={t("producers.table.actions.menu_aria")}
++        ariaLabel={`${t("producers.table.actions.menu_aria")}: ${p.name}`}
+         items={[
+           ...(p.status === "approved" || p.status === "inactive"
+             ? [{
+diff --git a/frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx b/frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx
+index 968dd386d..e772e3b69 100644
+--- a/frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx
++++ b/frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx
+@@ -33,6 +33,7 @@ function StatusSelect({ value, onChange }) {
+       value={value}
+       onChange={(e) => onChange(e.target.value)}
+       aria-label={t("producers.table.columns.status")}
++      data-testid="producers-status"
+     >
+       <option value="all">{t("producers.toolbar.all_statuses")}</option>
+       <option value="approved">{t("producers.toolbar.active")}</option>
+diff --git a/frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx b/frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx
+index cfe818b29..2a2d94b92 100644
+--- a/frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx
++++ b/frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx
+@@ -96,9 +96,9 @@ function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadi
+     <fieldset className="mb-4">
+       <legend className="block text-sm font-medium text-text">{legend}</legend>
+       <p className="text-fg-muted text-xs mb-2">{helper}</p>
+-      <div className="space-y-1">
++      <div>
+         {options.map((opt, index) => (
+-          <label key={opt.value} className="flex items-start gap-2 text-sm text-text cursor-pointer">
++          <label key={opt.value} className="flex items-start gap-2 py-3 md:py-1.5 text-sm text-text cursor-pointer">
+             <input
+               ref={index === 0 ? firstRadioRef : undefined}
+               type="radio"
+diff --git a/frontend/app/[locale]/admin/producers/SlugConfirmDialog.jsx b/frontend/app/[locale]/admin/producers/SlugConfirmDialog.jsx
+index 2b065a7ea..83836e077 100644
+--- a/frontend/app/[locale]/admin/producers/SlugConfirmDialog.jsx
++++ b/frontend/app/[locale]/admin/producers/SlugConfirmDialog.jsx
+@@ -62,6 +62,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
+       size="sm"
+       dismissible={!busy}
+       onClose={onCancel}
++      fallbackFocus={() => document.querySelector("h1")} // the question before it, which opened it, is gone
+       as="form"
+       onSubmit={submit}
+       className="space-y-4"
+diff --git a/frontend/app/[locale]/admin/producers/page.js b/frontend/app/[locale]/admin/producers/page.js
+index b504cdb1a..a22779582 100644
+--- a/frontend/app/[locale]/admin/producers/page.js
++++ b/frontend/app/[locale]/admin/producers/page.js
+@@ -35,7 +35,7 @@ function ProducersListHeader({ count }) {
+   const t = useTranslations("admin");
+   return (
+     <div className="flex items-center justify-between">
+-      <PageTitle kind="tool">{t("producers.list.title")}</PageTitle>
++      <PageTitle kind="tool" tabIndex={-1}>{t("producers.list.title")}</PageTitle>
+       <span className="text-sm text-muted">{t("producers.list.records_count", { count })}</span>
+     </div>
+   );
+diff --git a/frontend/app/[locale]/admin/users/page.js b/frontend/app/[locale]/admin/users/page.js
+index 3d554c337..bc6195289 100644
+--- a/frontend/app/[locale]/admin/users/page.js
++++ b/frontend/app/[locale]/admin/users/page.js
+@@ -326,7 +326,7 @@ export default function AdminUsersPage() {
+                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
+                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
+                         <AdminRowMenu
+-                          ariaLabel={t("users.actions.menu_aria")}
++                          ariaLabel={`${t("users.actions.menu_aria")}: ${u.name || u.email}`}
+                           items={[
+                             ...(u.rescue_blocked
+                               ? [{
+diff --git a/frontend/app/[locale]/favorites/FavoritesShare.jsx b/frontend/app/[locale]/favorites/FavoritesShare.jsx
+index 4c399f49d..7f4cbf138 100644
+--- a/frontend/app/[locale]/favorites/FavoritesShare.jsx
++++ b/frontend/app/[locale]/favorites/FavoritesShare.jsx
+@@ -231,7 +231,7 @@ export default function FavoritesShare({ count }) {
+                 </>
+               ) : (
+                 <div ref={fresh ? focusButton : undefined}>
+-                  <Button onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
++                  <Button className="w-full sm:w-auto" onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
+                 </div>
+               )}
+               {failure && <InlineMessage>{failure}</InlineMessage>}
+diff --git a/frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx b/frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx
+index 0ec856044..edd3070ec 100644
+--- a/frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx
++++ b/frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx
+@@ -183,6 +183,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
+   const [saving, setSaving] = useState(false);
+   const [saved, setSaved] = useState(false);
+   const [errorMsg, setErrorMsg] = useState(null);
++  const pickerRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+   const [dragOver, setDragOver] = useState(false);
+   // MEH-4817: the picked photos, while she compares before and after.
+   const [checking, setChecking] = useState(false);
+@@ -439,7 +440,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
+ 
+   return (
+     <div>
+-      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
++      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} fallbackFocus={() => pickerRef.current} />}
+       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
+       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
+       {/* MEH-1306: back-link to the public gallery section. */}
+@@ -479,6 +480,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
+           type="file"
+           accept="image/*"
+           multiple
++          ref={pickerRef}
+           className="sr-only"
+           disabled={uploading || atCap}
+           onChange={handleUpload}
+diff --git a/frontend/components/Lightbox.jsx b/frontend/components/Lightbox.jsx
+index de4d3837f..82eb8466f 100644
+--- a/frontend/components/Lightbox.jsx
++++ b/frontend/components/Lightbox.jsx
+@@ -225,7 +225,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
+                 alone only because its "1/5" has no spaces, so UBA rule W4 folds
+                 the slash into a single number run. */}
+             {/* eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom */}
+-            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white/80 text-sm tabular-nums numeric select-none">
++            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-surface-card px-3 py-1 text-text text-sm tabular-nums numeric select-none">
+               {index + 1} / {images.length}
+             </div>
+           </>
+diff --git a/frontend/components/PersonalMatchSheet.jsx b/frontend/components/PersonalMatchSheet.jsx
+index 4bc817d37..04bafd2c0 100644
+--- a/frontend/components/PersonalMatchSheet.jsx
++++ b/frontend/components/PersonalMatchSheet.jsx
+@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
+ import { X } from "@phosphor-icons/react";
+ 
+ import Dialog from "@/components/ui/Dialog";
++import ActionRow from "@/components/ui/ActionRow";
+ import Button from "@/components/ui/Button";
+ import Heading from "@/components/ui/Heading";
+ import PillChoice from "@/components/ui/PillChoice";
+@@ -161,12 +162,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
+           testId="personal-match-receive"
+         />
+       </div>
+-      <div className="flex flex-wrap items-center gap-3 mt-6">
++      <ActionRow className="mt-6">
+         <Button type="submit" data-testid="personal-match-apply">{t("show")}</Button>
+         {profile && (
+           <Button variant="ghost" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>
+         )}
+-      </div>
++      </ActionRow>
+     </Dialog>,
+     document.body,
+   );
+diff --git a/frontend/components/ProductsSection.jsx b/frontend/components/ProductsSection.jsx
+index 65bb9a359..e1282a9bd 100644
+--- a/frontend/components/ProductsSection.jsx
++++ b/frontend/components/ProductsSection.jsx
+@@ -203,6 +203,7 @@ export default function ProductsSection({
+   const t = useTranslations("settings.products");
+   const tForm = useTranslations("settings.products.form");
+   const tErr = useTranslations("settings.products.errors");
++  const tAsk = useTranslations("ask_first"); // «למחוק את …?», the words every delete asks in
+   const tCommon = useTranslations("a11y");
+   const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
+   const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
+@@ -1072,7 +1073,7 @@ export default function ProductsSection({
+       {confirmDelete && (
+         <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
+           <p id="product-delete-title" className="font-medium text-base text-text">
+-            {t("delete_confirm.title", { name: confirmDelete.name })}
++            {tAsk("location.title", { name: confirmDelete.name })}
+           </p>
+           <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
+           <ActionRow>
+diff --git a/frontend/components/admin/BillingStatementsAdmin.jsx b/frontend/components/admin/BillingStatementsAdmin.jsx
+index 318eb57a4..0e1df42c8 100644
+--- a/frontend/components/admin/BillingStatementsAdmin.jsx
++++ b/frontend/components/admin/BillingStatementsAdmin.jsx
+@@ -90,14 +90,16 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
+       <form onSubmit={send} noValidate>
+         <Heading level={3} size={4} id={titleId}>{title}</Heading>
+         <p className="mt-2 text-sm text-text">{body}</p>
+-        {field}
+-        <Textarea
+-          className="mt-4 resize-none"
+-          label={textLabel}
+-          value={text}
+-          maxLength={maxLength}
+-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
+-        />
++        {field && <div className="mt-4">{field}</div>}
++        <div className="mt-4">
++          <Textarea
++            className="resize-none"
++            label={textLabel}
++            value={text}
++            maxLength={maxLength}
++            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
++          />
++        </div>
+         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
+         <ActionRow className="mt-5">
+           <Button type="submit" loading={sending}>{confirm}</Button>
+@@ -194,7 +196,6 @@ function StatementCard({ statement, onDone }) {
+           maxLength={SHARED.field_max.AdminBillingLowerIn.reason}
+           field={
+             <Input
+-              className="mt-4"
+               type="number"
+               inputMode="decimal"
+               min={1 / AGOROT_PER_SHEKEL}
+diff --git a/frontend/components/dashboard/PhotoCoachDialog.jsx b/frontend/components/dashboard/PhotoCoachDialog.jsx
+index fd5e84026..43c27096b 100644
+--- a/frontend/components/dashboard/PhotoCoachDialog.jsx
++++ b/frontend/components/dashboard/PhotoCoachDialog.jsx
+@@ -117,9 +117,11 @@ function PhotoRow({ photo, number, useImproved, onPick, onDrop }) {
+  *   photos: CheckedPhoto[],
+  *   onUpload: (files: File[]) => void,
+  *   onClose: () => void,
++ *   fallbackFocus?: () => HTMLElement | null,
+  * }} props `photos` is every photo she picked; the ones with no issue are not listed.
++ *   `fallbackFocus` is the control that chose the photos.
+  */
+-export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
++export default function PhotoCoachDialog({ photos, onUpload, onClose, fallbackFocus }) {
+   const t = useTranslations("dashboard.producer.images.coach");
+   const tDashboard = useTranslations("dashboard.producer");
+   const titleId = useId();
+@@ -140,7 +142,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
+     );
+ 
+   return (
+-    <Dialog onClose={onClose} labelledBy={titleId} mobileSheet closeOnBackdrop={false} testId="photo-coach">
++    <Dialog onClose={onClose} labelledBy={titleId} fallbackFocus={fallbackFocus} mobileSheet closeOnBackdrop={false} testId="photo-coach">
+       <Heading level={2} size={3} id={titleId}>
+         {t("title", { count })}
+       </Heading>
+@@ -167,7 +169,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
+           <Button onClick={upload} variant="primary" size="md" className="flex-1" data-autofocus>
+             {t("upload", { count })}
+           </Button>
+-          <Button onClick={onClose} variant="secondary" size="md">
++          <Button onClick={onClose} variant="outlined" size="md">
+             {tDashboard("manage_events.action_cancel")}
+           </Button>
+         </div>
+diff --git a/frontend/components/dashboard/SignupCountField.jsx b/frontend/components/dashboard/SignupCountField.jsx
+index 0d189ea21..d5c927eaa 100644
+--- a/frontend/components/dashboard/SignupCountField.jsx
++++ b/frontend/components/dashboard/SignupCountField.jsx
+@@ -45,6 +45,7 @@ export default function SignupCountField(props) {
+   const [state, setState] = useState("idle"); // idle | saving | saved
+ 
+   const save = async () => {
++    if (state === "saving") return;
+     const n = Number(value);
+     // Focus + leave without typing is not an edit — never let the clamp below
+     // lower a stored tally that is above today's ceiling.
+@@ -78,8 +79,9 @@ export default function SignupCountField(props) {
+           max={max}
+           value={value}
+           aria-describedby={describedBy}
+-          disabled={state === "saving"}
++          // Not disabled while saving: the focus would fall off the page, and a question the save asks has to give it back here.
+           onChange={(/** @type {any} */ e) => {
++            if (state === "saving") return;
+             setDraft(e.target.value);
+             setState("idle");
+           }}
+diff --git a/frontend/components/dashboard/orders/OrderDialogs.jsx b/frontend/components/dashboard/orders/OrderDialogs.jsx
+index 638303ac1..c8e89e818 100644
+--- a/frontend/components/dashboard/orders/OrderDialogs.jsx
++++ b/frontend/components/dashboard/orders/OrderDialogs.jsx
+@@ -67,9 +67,9 @@ function useAction({ order, onDone, forget }) {
+   return /** @type {const} */ ([busy, error, run]);
+ }
+ 
+-/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
++/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string, danger?: boolean }} props  danger: the button ends the order, so it is red */
+ // MEH-4467: each dialog names its own send button (what pressing it does); «שליחה» is only the fallback.
+-function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
++function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
+   const t = useTranslations("dashboard.producer.orders.actions");
+   const tCommon = useTranslations("common");
+   const submit = (/** @type {any} */ e) => {
+@@ -83,7 +83,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
+         {children}
+         {error && <InlineMessage tone="error">{error}</InlineMessage>}
+         <ActionRow>
+-          <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
++          <Button type="submit" variant={danger ? "danger" : "primary"} loading={busy}>{submitLabel ?? t("send")}</Button>
+           <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
+         </ActionRow>
+       </div>
+@@ -152,7 +152,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
+     run({ action: "decline", body });
+   };
+   return (
+-    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
++    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+       <Select
+         label={t("decline_title")}
+         value={reason}
+@@ -274,7 +274,7 @@ export function CancelDialog({ order, onClose, onDone }) {
+   const [busy, error, run] = useAction({ order, onDone, forget });
+   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
+   return (
+-    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
++    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+       {/* MEH-4200: the site sends nothing about an order the business added. */}
+       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
+       <Textarea label={t("cancel_note")} value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+@@ -298,6 +298,7 @@ export function NoShowDialog({ order, onClose, onDone }) {
+       id="order-no-show-dialog"
+       title={t("no_show_title")}
+       submitLabel={t("no_show_confirm")}
++      danger
+       busy={busy}
+       error={error}
+       onClose={onClose}
+diff --git a/frontend/components/group-buy/GroupBuyOutsideCounts.jsx b/frontend/components/group-buy/GroupBuyOutsideCounts.jsx
+index 6e5f6790b..7720eae0d 100644
+--- a/frontend/components/group-buy/GroupBuyOutsideCounts.jsx
++++ b/frontend/components/group-buy/GroupBuyOutsideCounts.jsx
+@@ -48,14 +48,15 @@ function goalChange(gb, outside) {
+   return null;
+ }
+ 
+-/** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void }} props `emails`: someone joined on the site */
+-function GoalDialog({ kind, emails, onAnswer }) {
++/** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void, fieldId: string }} props `emails`: someone joined on the site */
++function GoalDialog({ kind, emails, onAnswer, fieldId }) {
+   const t = useTranslations("group_buys.dashboard");
+   return (
+     <Dialog
+       labelledBy="group-buy-outside-title"
+       size="sm"
+       onClose={() => onAnswer(false)}
++      fallbackFocus={() => document.getElementById(fieldId)}
+       testId="group-buy-outside-dialog"
+       className="space-y-3"
+     >
+@@ -133,7 +134,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
+           data-testid="group-buy-outside-units"
+         />
+       )}
+-      {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
++      {asking && <GoalDialog fieldId={`outside-people-${gb.id}`} kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
+     </div>
+   );
+ }
+diff --git a/frontend/components/group-buy/GroupBuyPickupList.jsx b/frontend/components/group-buy/GroupBuyPickupList.jsx
+index 4fb135b6a..bcaabd43a 100644
+--- a/frontend/components/group-buy/GroupBuyPickupList.jsx
++++ b/frontend/components/group-buy/GroupBuyPickupList.jsx
+@@ -16,7 +16,6 @@
+  */
+ import { useCallback, useEffect, useState } from "react";
+ import { useTranslations } from "next-intl";
+-import { CaretDown } from "@phosphor-icons/react";
+ import { formatPrice } from "@/lib/utils";
+ import { isolate } from "@/lib/bidi";
+ import Button from "@/components/ui/Button";
+@@ -124,7 +123,6 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
+         data-testid="group-buy-pickups-toggle"
+       >
+         {t("title")}
+-        <CaretDown aria-hidden="true" size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+       </Button>
+       {open && (
+         <div className="mt-2 space-y-2">
+diff --git a/frontend/components/public/OrderSheet.jsx b/frontend/components/public/OrderSheet.jsx
+index f66583d0a..b0c02ae51 100644
+--- a/frontend/components/public/OrderSheet.jsx
++++ b/frontend/components/public/OrderSheet.jsx
+@@ -703,15 +703,18 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
+           outside the right to cancel a distance sale (perishable goods), so the
+           line says that and where to turn when something arrives wrong. */}
+       {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
+-      {!manual && <p data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</p>}
+-      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
+-      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
+-      {/* MEH-4467: the terms she orders under; who gives the receipt is behind «פרטי המוכר». */}
++      {/* MEH-4467: the terms she orders under, in the same lines: a link alone on
++          a row would be too small to press. Who gives the receipt is behind «פרטי המוכר». */}
+       {!manual && (
+-        <p data-testid="order-sheet-site-terms">
+-          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
++        <p>
++          <span data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</span>{" "}
++          <span data-testid="order-sheet-site-terms">
++            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
++          </span>
+         </p>
+       )}
++      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
++      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
+       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
+           The city only: the street address stays private (MEH-829). MEH-4008: behind
+           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
+diff --git a/frontend/e2e/CLAUDE.md b/frontend/e2e/CLAUDE.md
+index 3157276f4..eab1dc29b 100644
+--- a/frontend/e2e/CLAUDE.md
++++ b/frontend/e2e/CLAUDE.md
+@@ -154,7 +154,7 @@ turns the default CI run permanently red at fixture setup with
+   preferred: skips only when the fixture is missing **and** that role's password
+   is unset, so a *set* password with a missing fixture still fails loud (real
+   provisioning breakage must not hide behind a skip).
+-- `flows/97-every-form.spec.ts`: every form, nightly, never on staging. A new form or photo field gets a line in `form-list.ts` (`FormListCoverage.test.js`).
++- Nightly, never on staging: `flows/97-every-form.spec.ts`, `gallery/every-window.pictures.ts`. A new form, photo field or window gets a line in its list.
+ 
+ ## Gotchas
+ - **Google sign-in in a spec**: our own button opens Google's
+diff --git a/frontend/e2e/flows/103-every-window.spec.ts b/frontend/e2e/flows/103-every-window.spec.ts
+new file mode 100644
+index 000000000..7d8bdccb6
+--- /dev/null
++++ b/frontend/e2e/flows/103-every-window.spec.ts
+@@ -0,0 +1,77 @@
++/**
++ * Spec:     103-every-window (MEH-4467)
++ * Purpose:  Proves that the nightly check of the windows sees what it is there
++ *           for: one good window passes, and one with each fault does not.
++ * Why:      a check that finds nothing in 138 windows looks the same as a check
++ *           that measures nothing.
++ * Closest:  91-keyboard-in-windows walks the keyboard inside a few windows of the
++ *           site; 97-every-form proves itself the same way, for forms.
++ * Does NOT: open the windows of the site: gallery/every-window.pictures.ts does,
++ *           at night, with a picture of each.
++ */
++import { test, expect } from "./_cloudinary-stub";
++import { WindowOnPage } from "./_window-check";
++import type { WindowEntry } from "../window-list";
++
++test.use({ loadGuard: "off" });
++
++test.beforeEach(({}, info) => {
++  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: the sizes are set by the pages below
++  test.skip(info.project.name !== "mobile", "the phone project only");
++});
++
++type Parts = { inside?: string; style?: string; close?: string; after?: string };
++
++/** A page with one button and the window it opens. */
++const pageWith = ({ inside = "", style = "", close = "box.hidden=true", after = "opens.focus()" }: Parts) => `<!doctype html>
++<html lang="he" dir="rtl"><head><title>בדיקה</title><meta name="viewport" content="width=device-width">
++<style>[hidden]{display:none!important} button{min-height:48px;min-width:48px;font-size:1rem} #box{position:fixed;inset:auto 0 0;max-height:80vh;overflow:auto;background:#fff;color:#111;padding:16px;${style}}</style></head>
++<body><main><h1>דף</h1><button id="opens" onclick="box.hidden=false;shut.focus()">פתיחה</button></main>
++<div id="box" role="dialog" aria-modal="true" aria-label="שאלה" data-testid="box" hidden><p>למחוק את המוצר?</p>${inside}
++<button id="shut" onclick="${close};${after}">ביטול</button></div></body></html>`;
++
++const ENTRY: WindowEntry = { file: "control", role: "guest", at: "/", open: ["פתיחה"], is: "#box" };
++
++const FAULTS: Record<string, [Parts, RegExp]> = {
++  "a small button": [{ inside: '<button style="min-height:0;min-width:0;height:20px;width:20px;padding:0">x</button>' }, /Tap target/],
++  "a button cut by the screen": [{ inside: '<button style="position:fixed;left:-30px;top:300px;width:90px">שמירה</button>' }, /cut by the screen: «שמירה»|offscreen/],
++  "a button under something else": [{ inside: '<div style="position:relative"><button>שמירה</button><span style="position:absolute;inset:0;background:#fff"></span></div>' }, /covered: «שמירה»/],
++  "text that does not fit when it is big": [{ inside: '<p style="white-space:nowrap;overflow:hidden">כל הפרטים של ההזמנה יימחקו ולא יהיה אפשר להחזיר</p>' }, /at 200%/],
++  "a field with no name": [{ inside: '<input style="height:48px;width:200px">' }, /axe label/],
++  "a window that does not close": [{ close: "void 0", after: "void 0" }, /close/],
++  "the focus lost after it closed": [{ after: "document.activeElement.blur()" }, /focus is nowhere/],
++};
++
++test.describe("the check itself", () => {
++  const wrongIn = async (shown: WindowOnPage) => {
++    await shown.open();
++    return [...(await shown.faults()), ...(await shown.close("button"))];
++  };
++
++  test("a good window is clean", async ({ page }) => {
++    await page.setContent(pageWith({}));
++    expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
++  });
++
++  for (const [fault, [parts, seen]] of Object.entries(FAULTS)) {
++    test(`a window with this fault: ${fault}`, async ({ page }) => {
++      await page.setContent(pageWith(parts));
++      expect((await wrongIn(new WindowOnPage(page, ENTRY))).join("\n")).toMatch(seen);
++    });
++  }
++
++  test("a window with no button that closes it", async ({ page }) => {
++    await page.setContent(pageWith({}).replace(">ביטול<", ">אישור<"));
++    expect((await wrongIn(new WindowOnPage(page, ENTRY))).join("\n")).toMatch(/no button closes it/);
++  });
++
++  test("another window than the one listed is a fault, not a pass", async ({ page }) => {
++    await page.setContent(pageWith({}));
++    await expect(new WindowOnPage(page, { ...ENTRY, is: "#another" }).open()).rejects.toThrow(/the window is #another/);
++  });
++
++  test("a window that never opens is a fault, not a skip", async ({ page }) => {
++    await page.setContent(pageWith({}).replace("box.hidden=false;", ""));
++    await expect(new WindowOnPage(page, ENTRY).open()).rejects.toThrow(/a window opened/);
++  });
++});
+diff --git a/frontend/e2e/flows/97-every-form.spec.ts b/frontend/e2e/flows/97-every-form.spec.ts
+index b94301160..6f78946ac 100644
+--- a/frontend/e2e/flows/97-every-form.spec.ts
++++ b/frontend/e2e/flows/97-every-form.spec.ts
+@@ -18,12 +18,12 @@
+  * Control:  the self-tests, one good form and one with each fault; and a form
+  *           whose send button is not found fails, it is never skipped.
+  */
+-import { request, type Page } from "@playwright/test";
++import type { Page } from "@playwright/test";
+ import { test, expect } from "./_cloudinary-stub";
+-import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
+ import { FORMS, UPLOADS, type FormEntry, type UploadEntry } from "../form-list";
+-import { GUEST_PAGES, keepRefreshedSession, resolvePath, sessionOf } from "./_every-page";
++import { keepRefreshedSession } from "./_every-page";
+ import { faults, givePhotos, photoFaults, sendFourWays } from "./_form-check";
++import { addressOf, signedIn } from "./_listed-entry";
+ 
+ test.use({ loadGuard: "off" });
+ test.describe.configure({ timeout: 90_000 });
+@@ -38,25 +38,6 @@ test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${i
+ 
+ const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
+ 
+-/** Who fills it in: nobody, the role's shared account, or an account of its own. */
+-async function signedIn({ role, as, profile }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
+-  if (role === "guest") return undefined;
+-  if (!as) return sessionOf(role);
+-  const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
+-  const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
+-  expect(answer.ok(), `${as} signs in`).toBe(true);
+-  const { access_token: token } = (await answer.json()) as { access_token: string };
+-  if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);
+-  const { cookies } = await ctx.storageState();
+-  await ctx.dispose();
+-  return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
+-}
+-
+-async function addressOf(page: Page, { role, at }: FormEntry | UploadEntry): Promise<string> {
+-  const listed = (role === "guest" ? GUEST_PAGES : SCANNED[role]).find((p) => p.route === at);
+-  return EXAMPLE_LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
+-}
+-
+ /** The rounds of one line of the list, and what is wrong in them. */
+ async function roundsOf(page: Page, entry: FormEntry | UploadEntry, address: string) {
+   if ("send" in entry) {
+diff --git a/frontend/e2e/flows/_form-check.ts b/frontend/e2e/flows/_form-check.ts
+index 756fad83e..bd3fa2da5 100644
+--- a/frontend/e2e/flows/_form-check.ts
++++ b/frontend/e2e/flows/_form-check.ts
+@@ -2,6 +2,7 @@ import fs from "node:fs";
+ import path from "node:path";
+ import { expect, type Locator, type Page, type Request, type Response } from "@playwright/test";
+ import { expectLoaded, openReads } from "./_every-page";
++import { StepsOnPage } from "./_open-steps";
+ import type { FormEntry, UploadEntry } from "../form-list";
+ 
+ /**
+@@ -119,19 +120,18 @@ const bodyOf = (r: Request): unknown => {
+   }
+ };
+ 
+-class FormOnPage {
++class FormOnPage extends StepsOnPage {
+   private readonly reads: () => string[];
+   private readonly answers: Response[] = [];
+   private failing: Trouble | false = false;
+   private fills = 0;
+-  /** The menu the last step opened. */
+-  private menu: Locator | null = null;
+   /** Fields the last wrong round really filled wrong. */
+   wrongs = 0;
+   private out = 0;
+   private cut = 0;
+ 
+-  constructor(private readonly page: Page, private readonly entry: FormEntry, private readonly path: string, private readonly mark: string) {
++  constructor(page: Page, private readonly entry: FormEntry, private readonly path: string, private readonly mark: string) {
++    super(page, entry.chrome === true);
+     this.reads = openReads(page);
+     page.on("dialog", (d) => void d.accept().catch(() => {}));
+     page.on("request", (r) => void (isWrite(r) && (this.out += 1)));
+@@ -175,71 +175,6 @@ class FormOnPage {
+     await this.page.goto(address);
+   }
+ 
+-  /** The part of the page in front: the top dialog, else the page. */
+-  private async front(): Promise<Locator> {
+-    const dialogs = this.page.locator("[role=dialog]:visible, [role=alertdialog]:visible, dialog[open]:visible, [role=menu]:visible");
+-    if ((await dialogs.count()) > 0) return dialogs.last();
+-    return this.entry.chrome ? this.page.locator("body") : this.page.locator("main:visible").last();
+-  }
+-
+-  /** A button by its test id, or by its name (the whole name first). */
+-  private async button(name: string): Promise<Locator> {
+-    const front = await this.front();
+-    if (name.endsWith(" last")) return front.getByTestId(name.slice(1, -5)).getByRole("radio").filter({ visible: true }).last();
+-    if (name.startsWith("#")) return front.getByTestId(name.slice(1)).filter({ visible: true }).first();
+-    const kinds = front.locator("button, [role=button], [role=tab], [role=radio], [role=switch], summary, a, label").filter({ visible: true });
+-    const whole = kinds.and(this.page.getByText(name, { exact: true }).or(this.page.getByLabel(name, { exact: true })));
+-    return (await whole.count()) > 0 ? whole.first() : kinds.filter({ hasText: name }).or(kinds.and(this.page.getByLabel(name))).first();
+-  }
+-
+-  /** One step: a press on a button, or «field=words» typed into the field whose id, test id or label holds the name. */
+-  private async step(written: string, enter = true): Promise<void> {
+-    const maybe = written.startsWith("?");
+-    const [name, words] = written.slice(maybe ? 1 : 0).split("=");
+-    if (words !== undefined) {
+-      const front = await this.front();
+-      const field = front.locator(`[id*="${name}"], [data-testid*="${name}"], [aria-label*="${name}"]`).and(front.locator("input, textarea")).or(front.getByLabel(name)).filter({ visible: true }).first();
+-      await field.fill(words);
+-      if (enter) await field.press("Enter"); // inside the form, Enter would send it
+-      return;
+-    }
+-    const [list, option] = name.split(":"); // «its-test-id:value» picks from a list
+-    if (/^[a-z-]+$/.test(option ?? "")) {
+-      await (await this.front()).getByTestId(list).selectOption(option);
+-      return;
+-    }
+-    let button = await this.button(name);
+-    // Looked for again each time: a menu or a window that opens late is a new place to look in.
+-    const appears = (timeout: number) =>
+-      expect.poll(async () => (button = await this.button(name)).isVisible(), { timeout, intervals: [100] }).toBe(true).then(() => true, () => false);
+-    // What the last press opened is given a moment first: a scroll would close a menu.
+-    if (!(await appears(maybe ? 3000 : 1000)) && maybe) return;
+-    // A menu closes on any scroll, also one the page made while it settled: it is opened again.
+-    const { menu } = this;
+-    for (let again = 0; menu && again < 4 && !(await button.isVisible()); again += 1) {
+-      if ((await menu.getAttribute("aria-expanded").catch(() => null)) !== "true") await menu.click();
+-      await appears(1000);
+-    }
+-    // Parts far down a page are drawn when they come near the screen.
+-    for (let screens = 0; screens < 12 && !(await button.isVisible()); screens += 1) {
+-      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the spec runs in the mobile Chromium project only, and the end of the page is a fine place to stop
+-      await this.page.mouse.wheel(0, 800);
+-      await appears(400);
+-    }
+-    await expect(button, `«${name}» is on the page`).toBeVisible();
+-    // A list that is read again draws its rows anew, and the button with them.
+-    await expect(() => button.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: ANSWER_MS });
+-    // A menu closes when the page scrolls, so the page stands still before the press.
+-    let top = Number.NaN;
+-    await expect.poll(async () => {
+-      const [last, now] = [top, await this.page.evaluate(() => scrollY)];
+-      top = now;
+-      return now === last;
+-    }).toBe(true);
+-    this.menu = (await button.getAttribute("aria-haspopup")) === "menu" ? button : null;
+-    await button.click();
+-  }
+-
+   async open(): Promise<void> {
+     await this.fresh(this.path);
+     await expectLoaded(this.page, this.reads, this.path);
+@@ -342,7 +277,8 @@ class FormOnPage {
+       await field.fill(value);
+       if (kind === "right") typed.set(field, await field.inputValue());
+     }
+-    // ui/DateField: a button that opens a calendar. Next month, the 10th; the next field, the 11th.
++    // ui/DateField: a button that opens a calendar. Next month, the 20th; the next field, the 21st; or the last day it offers.
++    // Not the 10th: on the 31st that is before the example group's deadline, 14 days ahead, and its pickup is refused.
+     if (kind === "right") {
+       for (const day of await form.locator("button[data-value][aria-haspopup=dialog]:enabled").filter({ visible: true }).all()) {
+         await day.click();
+@@ -350,8 +286,11 @@ class FormOnPage {
+         const next = calendar.locator(".rdp-button_next, button[aria-label*='הבא']").first();
+         const open = calendar.getByRole("gridcell").getByRole("button", { disabled: false });
+         // A payment's day is never in the future: the first day that can be picked.
+-        if (await next.isEnabled()) await next.click().then(() => open.filter({ hasText: new RegExp(`^${10 + days++}$`) }).first().click());
+-        else await open.first().click();
++        if (await next.isEnabled()) {
++          await next.click();
++          const wanted = open.filter({ hasText: new RegExp(`^${20 + days++}$`) });
++          await ((await wanted.count()) ? wanted.first() : open.last()).click();
++        } else await open.first().click();
+       }
+     }
+     if (kind === "right") for (const choice of this.entry.choose ?? []) await this.step(choice, false);
+diff --git a/frontend/e2e/flows/_listed-entry.ts b/frontend/e2e/flows/_listed-entry.ts
+new file mode 100644
+index 000000000..c60d85788
+--- /dev/null
++++ b/frontend/e2e/flows/_listed-entry.ts
+@@ -0,0 +1,33 @@
++import { expect, request, type Page } from "@playwright/test";
++import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
++import type { FormEntry } from "../form-list";
++import { GUEST_PAGES, resolvePath, sessionOf } from "./_every-page";
++
++/**
++ * Module:   _listed-entry
++ * Purpose:  Who opens a line of ../form-list.ts or ../window-list.ts, and at which address.
++ * Related:  97-every-form.spec.ts · ../gallery/every-window.pictures.ts
++ * History:  MEH-4467 (moved out of 97-every-form when the windows needed it).
++ */
++
++type Listed = Pick<FormEntry, "role" | "as" | "at" | "profile">;
++
++/** Who opens it: nobody, the role's shared account, or an account of its own. */
++export async function signedIn({ role, as, profile }: Listed, baseURL: string, headers: Record<string, string>) {
++  if (role === "guest") return undefined;
++  if (!as) return sessionOf(role);
++  const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
++  const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
++  expect(answer.ok(), `${as} signs in`).toBe(true);
++  const { access_token: token } = (await answer.json()) as { access_token: string };
++  if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);
++  const { cookies } = await ctx.storageState();
++  await ctx.dispose();
++  return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
++}
++
++/** The address of its page, from the example links or from a feed. */
++export async function addressOf(page: Page, { role, at }: Listed): Promise<string> {
++  const listed = (role === "guest" ? GUEST_PAGES : SCANNED[role]).find((p) => p.route === at);
++  return EXAMPLE_LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
++}
+diff --git a/frontend/e2e/flows/_open-steps.ts b/frontend/e2e/flows/_open-steps.ts
+new file mode 100644
+index 000000000..25c08e4ae
+--- /dev/null
++++ b/frontend/e2e/flows/_open-steps.ts
+@@ -0,0 +1,100 @@
++import { expect, type Locator, type Page } from "@playwright/test";
++
++/**
++ * Module:   _open-steps
++ * Purpose:  Press, type and pick by the short steps that ../form-list.ts and
++ *           ../window-list.ts are written in: a button's name, `#its-test-id`,
++ *           `field=words`, `file=a picture`, `/another-page`, `its-test-id:value`, `:last` after a
++ *           button that a page has many of, ` last` for the last choice inside a part, and `?` before a step that is skipped
++ *           when its button is not there.
++ * Does NOT: open the page, or say what is right about what a step opened.
++ * Related:  _form-check.ts (forms) · _window-check.ts (windows)
++ * History:  MEH-4467 (moved out of _form-check.ts when the windows needed it).
++ */
++
++const SCROLLED_MS = 6000;
++
++export class StepsOnPage {
++  /** The menu the last step opened. */
++  private menu: Locator | null = null;
++
++  /** `chrome`: the button is in a part every page shares (the header, the footer), outside `main`. */
++  constructor(protected readonly page: Page, private readonly chrome: boolean) {}
++
++  /** The part of the page in front: the top dialog, else the page. */
++  protected async front(): Promise<Locator> {
++    const dialogs = this.page.locator("[role=dialog]:visible, [role=alertdialog]:visible, dialog[open]:visible, [role=menu]:visible");
++    if ((await dialogs.count()) > 0) return dialogs.last();
++    return this.chrome ? this.page.locator("body") : this.page.locator("main:visible").last();
++  }
++
++  /** A button by its test id, or by its name (the whole name first). */
++  protected async button(written: string): Promise<Locator> {
++    const front = await this.front();
++    const name = written.replace(/:last$/, "");
++    if (name.endsWith(" last")) return front.getByTestId(name.slice(1, -5)).getByRole("radio").filter({ visible: true }).last();
++    if (name.startsWith("#")) {
++      const all = front.getByTestId(name.slice(1)).filter({ visible: true });
++      return name === written ? all.first() : all.last();
++    }
++    const kinds = front.locator("button, [role=button], [role=tab], [role=radio], [role=switch], summary, a, label").filter({ visible: true });
++    const whole = kinds.and(this.page.getByText(name, { exact: true }).or(this.page.getByLabel(name, { exact: true })));
++    return (await whole.count()) > 0 ? whole.first() : kinds.filter({ hasText: name }).or(kinds.and(this.page.getByLabel(name))).first();
++  }
++
++  /** One step: a press on a button, or «field=words» typed into the field whose id, test id or label holds the name («⏎» at its end presses Enter). */
++  async step(written: string, enter = true): Promise<void> {
++    if (written.startsWith("/")) {
++      await this.page.goto(written);
++      return;
++    }
++    const maybe = written.startsWith("?");
++    const [name, words] = written.slice(maybe ? 1 : 0).split("=");
++    if (words !== undefined) {
++      const front = await this.front();
++      if (name === "file") {
++        const [one, many] = ["", "[multiple]"].map((kind) => front.locator(`input[type=file]${kind}`));
++        return ((await many.count()) > 0 ? many : one).first().setInputFiles(words);
++      }
++      const field = front.locator(`[id*="${name}"], [data-testid*="${name}"], [aria-label*="${name}"]`).and(front.locator("input, textarea")).or(front.getByLabel(name)).filter({ visible: true }).first();
++      await field.fill(words.replace(/⏎$/, ""));
++      if (enter || words.endsWith("⏎")) await field.press("Enter"); // inside the form, Enter would send it
++      return;
++    }
++    const [list, option] = name.split(":"); // «its-test-id:value» picks from a list
++    if (option !== "last" && /^[a-z-]+$/.test(option ?? "")) {
++      await (await this.front()).getByTestId(list).selectOption(option);
++      return;
++    }
++    let button = await this.button(name);
++    // Looked for again each time: a menu or a window that opens late is a new place to look in.
++    const appears = (timeout: number) =>
++      expect.poll(async () => (button = await this.button(name)).isVisible(), { timeout, intervals: [100] }).toBe(true).then(() => true, () => false);
++    // What the last press opened is given a moment first: a scroll would close a menu.
++    if (!(await appears(maybe ? 3000 : 1000)) && maybe) return;
++    // A menu closes on any scroll, also one the page made while it settled: it is opened again.
++    const { menu } = this;
++    for (let again = 0; menu && again < 4 && !(await button.isVisible()); again += 1) {
++      if ((await menu.getAttribute("aria-expanded").catch(() => null)) !== "true") await menu.click();
++      await appears(1000);
++    }
++    // Parts far down a page are drawn when they come near the screen.
++    for (let screens = 0; screens < 12 && !(await button.isVisible()); screens += 1) {
++      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the spec runs in the mobile Chromium project only, and the end of the page is a fine place to stop
++      await this.page.mouse.wheel(0, 800);
++      await appears(400);
++    }
++    await expect(button, `«${name}» is on the page`).toBeVisible();
++    // A list that is read again draws its rows anew, and the button with them.
++    await expect(() => button.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: SCROLLED_MS });
++    // A menu closes when the page scrolls, so the page stands still before the press.
++    let top = Number.NaN;
++    await expect.poll(async () => {
++      const [last, now] = [top, await this.page.evaluate(() => scrollY)];
++      top = now;
++      return now === last;
++    }).toBe(true);
++    this.menu = (await button.getAttribute("aria-haspopup")) === "menu" ? button : null;
++    await button.click();
++  }
++}
+diff --git a/frontend/e2e/flows/_press-twice.ts b/frontend/e2e/flows/_press-twice.ts
+index 4cdbc52d5..805dd053f 100644
+--- a/frontend/e2e/flows/_press-twice.ts
++++ b/frontend/e2e/flows/_press-twice.ts
+@@ -59,7 +59,7 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
+  * goes through: a page whose token ran out would be pressed signed out.
+  * `given` answers a read (by its path) without asking the server.
+  */
+-async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
++export async function holdEveryWrite(page: Page, given: Record<string, string> = {}): Promise<string[]> {
+   const sent: string[] = [];
+   const reads = new Map<string, Answer>(Object.entries(given).map(([path, json]) => [path, { status: 200, contentType: "application/json", body: Buffer.from(json) }]));
+   // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),
+diff --git a/frontend/e2e/flows/_window-check.ts b/frontend/e2e/flows/_window-check.ts
+new file mode 100644
+index 000000000..34e4883ca
+--- /dev/null
++++ b/frontend/e2e/flows/_window-check.ts
+@@ -0,0 +1,138 @@
++import fs from "node:fs";
++import path from "node:path";
++import { expect, type Locator, type Page } from "@playwright/test";
++import { axeChecks, buttonGroupChecks, imageChecks, runLayoutChecks } from "../_screen-checks.mjs";
++import type { WindowEntry } from "../window-list";
++import { StepsOnPage } from "./_open-steps";
++import { scaleText, textScaleReader } from "./_text-scale";
++
++/**
++ * Module:   _window-check
++ * Purpose:  Open one window (a dialog, a sheet, a question) the way a person
++ *           does, take its picture, measure it alone and close it again.
++ * What is a fault: it did not open, or another one did; a button that is cut,
++ *           covered or out of reach; sideways scroll; a small button; two
++ *           buttons of one row that differ; a broken picture; an accessibility
++ *           fault; text that does not fit at 200%; no way to close it; focus lost after.
++ * Does NOT: press what is inside (96-every-page-press-twice does) or send a form
++ *           (97-every-form does). Nothing is written: the caller holds every write.
++ * Related:  ../window-list.ts · ../gallery/every-window.pictures.ts · 103-every-window.spec.ts
++ * History:  MEH-4467 (creation).
++ */
++
++const WINDOWS = "[role=dialog], [role=alertdialog], dialog[open]";
++/** Marks the window that is measured; the page behind it is hidden meanwhile. */
++const MARK = "data-window-check";
++const ALONE = `body{visibility:hidden!important} [${MARK}]{visibility:visible!important}`;
++/** What the button that closes a window is called; `shut` of the list names another. */
++const CLOSES = /^(סגירה|סגרו.*|ביטול|בטלו|חזרה|לא, .*|להשאיר.*|close.*|סגירת .*)$/i;
++
++/** In the page: the controls a finger does not reach, after the window is scrolled to each one. */
++function outOfReach(root: Element): string[] {
++  const missed: string[] = [];
++  for (const el of root.querySelectorAll<HTMLElement>("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
++    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest("[inert], .sr-only, .leaflet-container")) continue;
++    if ((el as HTMLButtonElement).disabled || (el as HTMLInputElement).labels?.length) continue; // a label takes the press of its field
++    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
++    const r = el.getBoundingClientRect();
++    if (r.width < 2 || r.height < 2) continue;
++    const name = (el.ariaLabel || el.innerText || el.id || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
++    if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) {
++      if (r.height < innerHeight) missed.push(`cut by the screen: «${name}»`);
++      continue;
++    }
++    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
++    if (!at || !(el.contains(at) || at.contains(el))) missed.push(`covered: «${name}»`);
++  }
++  root.scrollTo?.(0, 0);
++  return missed;
++}
++
++export class WindowOnPage extends StepsOnPage {
++  private readonly top: Locator;
++
++  constructor(page: Page, private readonly entry: WindowEntry) {
++    super(page, entry.chrome === true);
++    this.top = page.locator(WINDOWS).filter({ visible: true }).last();
++  }
++
++  /** Presses what opens it, and proves that this is the window the list means. */
++  async open(): Promise<void> {
++    for (const step of this.entry.open) await this.step(step, false);
++    await expect(this.top, "a window opened").toBeVisible();
++    const { is } = this.entry;
++    if (is.startsWith("#")) await expect(this.page.locator(WINDOWS).filter({ visible: true }).and(this.page.getByTestId(is.slice(1))), `the window is ${is}`).toBeVisible();
++    else await expect(this.top.filter({ hasText: is }).or(this.top.and(this.page.getByLabel(is))), `the window says «${is}»`).toBeVisible();
++    await this.settled();
++  }
++
++  /** The window stands still: its slide is over, its pictures and its text are in. */
++  private async settled(): Promise<void> {
++    await expect(this.top.getByText(/^(טוען|בטעינה)/).filter({ visible: true }), "still loading").toHaveCount(0);
++    await this.top.evaluate(async (el) => {
++      await Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
++      await document.fonts.ready;
++    });
++    await expect.poll(() => this.top.evaluate((el) => [...el.querySelectorAll("img")].every((i) => i.complete)), { message: "its pictures are in" }).toBe(true);
++  }
++
++  /** The screen as a person sees it; a window longer than the screen gets a second picture, of its end. */
++  async keep(file: string): Promise<void> {
++    fs.mkdirSync(path.dirname(file), { recursive: true });
++    fs.writeFileSync(`${file}.png`, await this.page.screenshot({ animations: "disabled" }));
++    const longer = await this.top.evaluate((el) => {
++      const box = [el, ...el.querySelectorAll("*")].find((b) => /auto|scroll/.test(getComputedStyle(b).overflowY) && b.scrollHeight > b.clientHeight + 24 && b.clientHeight > 150);
++      box?.scrollTo({ top: box.scrollHeight, behavior: "instant" });
++      return box !== undefined;
++    });
++    if (!longer) return;
++    fs.writeFileSync(`${file} · הסוף.png`, await this.page.screenshot({ animations: "disabled" }));
++    await this.top.evaluate((el) => { for (const b of [el, ...el.querySelectorAll("*")]) b.scrollTop = 0; });
++  }
++
++  /** What is wrong in the window by itself, one line for each. */
++  async faults(): Promise<string[]> {
++    const { page } = this;
++    await this.top.evaluate((el, mark) => el.setAttribute(mark, ""), MARK);
++    const style = await page.addStyleTag({ content: ALONE });
++    const layout = await runLayoutChecks(page, "");
++    const images = await imageChecks(page);
++    const axe = await axeChecks(page);
++    const buttons = await buttonGroupChecks(page);
++    const found = [
++      ...layout.out.filter((f) => f.severity === "HIGH").map((f) => `${f.checkName}: ${f.detail}`),
++      ...images.broken.map((src) => `a picture did not load: ${src}`),
++      ...axe.map((v) => `axe ${v.id}: ${v.sample.join(" | ")}`),
++      ...buttons.out.map((f) => `${f.checkName}: ${f.detail}`),
++      ...(await this.top.evaluate(outOfReach)),
++    ];
++    for (const size of ["100%", "200%"]) {
++      await scaleText(page, size);
++      const read = await this.top.evaluate(textScaleReader);
++      const fits = { offscreen: read.offscreen, "out of reach": read.unreachable, wide: read.wide, "a word broken": read.squeezed, "words cut": read.cut, "one over the other": read.overlapping };
++      for (const [what, where] of Object.entries(fits)) if (where.length > 0) found.push(`at ${size}, ${what}: ${where.join(" | ")}`);
++    }
++    await scaleText(page, "");
++    await style.evaluate((el) => (el as HTMLElement).remove());
++    await this.top.evaluate((el, mark) => el.removeAttribute(mark), MARK);
++    return found;
++  }
++
++  /** Closes it: with its button on a phone, which has no Escape key, and with Escape on a computer. */
++  async close(by: "button" | "Escape"): Promise<string[]> {
++    const { held, shut } = this.entry;
++    const open = await this.page.locator(WINDOWS).filter({ visible: true }).count();
++    if (by === "Escape") await this.page.keyboard.press("Escape");
++    else {
++      const named = this.top.getByRole("button", { name: shut ?? CLOSES, exact: true }).filter({ visible: true });
++      if ((await named.count()) === 0) return held ? [] : ["no button closes it: a phone has no Escape key"];
++      await named.first().click();
++    }
++    const gone = await expect(this.page.locator(WINDOWS).filter({ visible: true })).toHaveCount(open - 1, { timeout: 3000 }).then(() => true, () => false);
++    if (held) return gone ? [`it closed, and the list says it does not: ${held}`] : [];
++    if (!gone) return [`${by} does not close it`];
++    // Where the focus went: a person with a keyboard or a screen reader goes on from there.
++    const kept = await expect.poll(() => this.page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body), { timeout: 2000 }).toBe(true).then(() => true, () => false);
++    return kept ? [] : ["after it closed the focus is nowhere"];
++  }
++}
+diff --git a/frontend/e2e/flows/manual/dashboard-products.spec.ts b/frontend/e2e/flows/manual/dashboard-products.spec.ts
+index 319443e3b..7cb6c9e35 100644
+--- a/frontend/e2e/flows/manual/dashboard-products.spec.ts
++++ b/frontend/e2e/flows/manual/dashboard-products.spec.ts
+@@ -452,7 +452,7 @@ test.describe("products card — edit flow", () => {
+     await openProducts(page);
+     await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
+     await page.getByRole("menuitem", { name: "מחיקה" }).click();
+-    const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
++    const dialog = page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' });
+     await expect(dialog).toBeVisible();
+     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
+     await dialog.getByRole("button", { name: "ביטול" }).click();
+@@ -463,7 +463,7 @@ test.describe("products card — edit flow", () => {
+     const confirmDelete = async () => {
+       await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
+       await page.getByRole("menuitem", { name: "מחיקה" }).click();
+-      await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
++      await page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' }).getByRole("button", { name: "מחיקה" }).click();
+       await expect(page.getByText("המוצר נמחק")).toBeVisible();
+       await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
+       await expect(rowOf(page, "חלה")).toBeVisible();
+@@ -525,7 +525,7 @@ test.describe("products card — edit flow", () => {
+       await expect(trigger, "Escape gives the focus back to the ⋮").toBeFocused();
+       await trigger.click();
+       await items.filter({ hasText: "מחיקה" }).click();
+-      const dialog = page.getByRole("dialog", { name: `למחוק את "${name}"?` });
++      const dialog = page.getByRole("dialog", { name: `למחוק את «${name}»?` });
+       await dialog.getByRole("button", { name: "ביטול" }).click();
+       await expect(dialog).toHaveCount(0);
+       await expect(notice, "the notice is still there to answer").toBeVisible();
+diff --git a/frontend/e2e/form-list.ts b/frontend/e2e/form-list.ts
+index e8b529b67..5558531e6 100644
+--- a/frontend/e2e/form-list.ts
++++ b/frontend/e2e/form-list.ts
+@@ -85,7 +85,7 @@ const VISITOR: FormEntry[] = [
+   { file: "app/[locale]/owner-invite/OwnerInviteClient.jsx", role: "guest", at: "/owner-invite/[token]", send: "שליחת קוד אימות", notSeen: SENT },
+   { file: "components/RegistrationCta.jsx", which: "event", role: "guest", at: "/events/[id]", open: ["הרשמה לאירוע"], send: "שליחת ההרשמה", notSeen: SENT },
+   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
+-  { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com" },
++  { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], values: { "כמות": "2" }, turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", notSeen: "the note is for the business: its pickup list shows it" },
+   { file: "components/ReportInfoModal.jsx", role: "guest", at: "/[slug]", open: ["טעות בפרטים? עדכנו אותנו"], send: "שליחת העדכון", notSeen: SENT },
+   { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על בית עסק"], send: "שלחו דיווח", choose: ["בעיה אחרת"], notSeen: SENT },
+   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
+@@ -194,7 +194,7 @@ const TEAM: FormEntry[] = [
+   { file: `${ADMIN}/producers/GooglePlaceLink.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "רשימת בדיקה לפני אישור", "חפשי בגוגל"], send: "חיפוש", values: { "gpl-manual": "ChIJform-check-0123456789" }, locked: "nothing written yet", notSeen: "«מקושר» stands in its place" },
+   { file: `${ADMIN}/videos/page.js`, role: "admin", at: "/admin/videos", send: "#video-reject", notSeen: SENT },
+   { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב חופשה מופעל"], send: "שמרי מצב חופשה", locked: "no date of return yet", again: [] },
+-  { file: `${ADMIN}/producers/DeleteProducerDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה למחיקה (דמו)`, "פעולות נוספות", "מחקו"], send: "מחקו", values: { "producer-delete-name": "מאפייה למחיקה (דמו)" }, locked: "the name is not typed yet", notSeen: "deletes a business" },
++  { file: `${ADMIN}/producers/DeleteProducerDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה למחיקה (דמו)`, "פעולות נוספות: מאפייה למחיקה (דמו)", "מחקו"], send: "מחקו", values: { "producer-delete-name": "מאפייה למחיקה (דמו)" }, locked: "the name is not typed yet", notSeen: "deletes a business" },
+   { file: `${ADMIN}/social-posts/page.jsx`, role: "admin", at: "/admin/social-posts", open: ["סימון: עלה"], send: "שמרו", values: { "קישור": "https://www.instagram.com/p/formcheck01/" }, optional: "the link is not required", notSeen: "it leaves the queue" },
+   { file: "components/admin/AdminProductImport.jsx", role: "admin", at: EDIT_PAGE, open: ["כלים"], send: "ייבוא כטיוטות", locked: "nothing written yet", values: { "": '[{"name":"בדיקה של ייבוא"}]' }, notSeen: "drafts" },
+   { file: "components/admin/AdminPackagingStamps.jsx", role: "admin", at: "/admin/kashrut", send: "#admin-product-stamp-approve", locked: "no name of who supervises", notSeen: "it leaves the queue" },
+diff --git a/frontend/e2e/gallery/every-window.pictures.ts b/frontend/e2e/gallery/every-window.pictures.ts
+new file mode 100644
+index 000000000..0712060c9
+--- /dev/null
++++ b/frontend/e2e/gallery/every-window.pictures.ts
+@@ -0,0 +1,69 @@
++import path from "node:path";
++import { test, expect } from "@playwright/test";
++import { WINDOWS, type WindowEntry } from "../window-list";
++import { expectLoaded, keepRefreshedSession, notProvisioned, openReads } from "../flows/_every-page";
++import { addressOf, signedIn } from "../flows/_listed-entry";
++import { holdEveryWrite } from "../flows/_press-twice";
++import { WindowOnPage } from "../flows/_window-check";
++import { serveImagesFromCache } from "../visual/image-cache";
++
++/**
++ * Module:   every-window.pictures (MEH-4467, Sapir 30/12/2026)
++ * Purpose:  Every window of the site (window-list.ts) is opened the way a person
++ *           opens it, on a phone and on a computer, pictured, measured and closed.
++ *           A window that does not open is a fault, never a skip.
++ * Why:      a page's picture shows none of its windows: questions before a
++ *           delete, an order's payment and a filter were checked by nobody.
++ * Output:   gallery/actual/<who, windows>/<width>/<file · which>.png, and a
++ *           second picture of its end when it is longer than the screen.
++ * Does NOT: judge a picture, save anything (every write is held), or run
++ *           against staging or production, as every-page.pictures.
++ * Control:  flows/103-every-window.spec.ts, one good window and one with each fault.
++ */
++
++const WHO = { guest: "1 אורחים", consumer: "2 לקוחה", producer: "3 בית עסק", admin: "5 ניהול" };
++
++test.beforeAll(({}, info) => {
++  const { hostname } = new URL(info.project.use.baseURL ?? "");
++  if (!["localhost", "127.0.0.1"].includes(hostname)) throw new Error(`pictures are taken of a local site only, not of ${hostname}`);
++});
++
++/** Each window comes from its own visitor: the limits per minute are per address, and all of them share one computer. */
++test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${info.repeatEachIndex + 20}.${info.parallelIndex}.${(Date.now() >> 3) % 250}` }) });
++
++const nameOf = ({ file, which }: WindowEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, "").replace(/\.jsx?$/, ""), which].filter(Boolean).join(" · ");
++
++for (const entry of WINDOWS) {
++  test.describe(entry.role, () => {
++    test.use({ storageState: async ({ baseURL, extraHTTPHeaders }, use) => use(await signedIn(entry, baseURL!, extraHTTPHeaders ?? {})) });
++
++    test(nameOf(entry), async ({ page }, info) => {
++      const phone = info.project.use.isMobile === true;
++      // eslint-disable-next-line playwright/no-skipped-test -- the list says on which of the two screens the window exists
++      test.skip(entry.only !== undefined && (entry.only === "phone") !== phone, `only on a ${entry.only}`);
++      if (entry.role !== "guest" && !entry.as) expect(notProvisioned(entry.role)).toBeNull();
++      await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
++      await serveImagesFromCache(page);
++      const address = await addressOf(page, entry);
++      await holdEveryWrite(page);
++      const { saves } = entry;
++      if (saves) await page.route("**/api/**", (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill(saves)));
++      for (const [address, change] of entry.reads ?? []) {
++        await page.route((url) => address.test(url.pathname), async (route) => {
++          if (route.request().method() !== "GET") return route.fallback();
++          const response = await route.fetch();
++          await route.fulfill({ response, json: change(await response.json()) });
++        });
++      }
++      const reads = openReads(page);
++      await page.goto(address);
++      await expectLoaded(page, reads, entry.at);
++      const shown = new WindowOnPage(page, entry);
++      await shown.open();
++      await shown.keep(path.join(info.config.metadata.pictures, `${WHO[entry.role]}, חלונות`, info.project.name, nameOf(entry).replaceAll("/", "·")));
++      const wrong = [...(await shown.faults()), ...(await shown.close(phone ? "button" : "Escape"))];
++      if (entry.role !== "guest" && !entry.as) await keepRefreshedSession(page, entry.role);
++      expect(wrong).toEqual([]);
++    });
++  });
++}
+diff --git a/frontend/e2e/window-list.ts b/frontend/e2e/window-list.ts
+new file mode 100644
+index 000000000..4b0f8761d
+--- /dev/null
++++ b/frontend/e2e/window-list.ts
+@@ -0,0 +1,190 @@
++/**
++ * Every window of the site (a dialog, a sheet, a question before an action):
++ * where it is, how a person opens it, and what proves that it is the one.
++ *
++ * Purpose:  The one list that gallery/every-window.pictures.ts walks each
++ *           night. WindowListCoverage.test.js fails when a source file opens a
++ *           window that is not here.
++ * Does NOT: hold the check; e2e/flows/_window-check.ts does.
++ * Add one:  a line for each place in the code that draws a window. When one
++ *           place draws several (decline, propose, cancel), the first line stands
++ *           for the place and the others say `same: true`. No example of it on
++ *           the example site? Add one to the seed; a missing example is not a reason.
++ * Related:  form-list.ts (the steps are written the same way) · flows/_open-steps.ts
++ * History:  MEH-4467 (Sapir 30/12/2026: every window is opened every night).
++ */
++import { FORMS, type FormEntry } from "./form-list";
++
++export type WindowEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at" | "chrome"> & {
++  /** What is pressed to open it, in order, as in form-list.ts. */
++  open: string[];
++  /** What proves that this window opened: its `#test-id`, or words in it. */
++  is: string;
++  /** Another state of the window in the line above, drawn by the same place in the code. */
++  same?: true;
++  /** The one screen it exists on. */
++  only?: "phone" | "computer";
++  /** The button that closes it, when it is not called «סגירה», «ביטול» or «חזרה». */
++  shut?: string;
++  /** Why it stays open until the person answers. */
++  held?: string;
++  /** What the server answers to every save, for a window that only its answer opens (the check sends nothing). */
++  saves?: { status: number; json: object };
++  /** The server's answers to these addresses (their end), changed, for a window that the example site cannot show: charging is off, and every category is the site's own. */
++  reads?: [address: RegExp, change: (answer: any) => object][];
++};
++
++const EDIT = "/producer/dashboard/edit";
++const EDITOR = "app/[locale]/producer/dashboard/edit";
++const ORDERS = "/producer/dashboard/orders";
++const SETTINGS = `${ORDERS}?tab=settings`;
++const GROUP_BUYS = "/producer/dashboard/group-buys";
++/** Two dates, with people on the first (backend/scripts/example_windows.py). */
++const DATES = "סדנת פוקאצ'ות בכמה מועדים (דמו)";
++const ORDER_OWNER = "order-owner@example.com";
++
++/** The search of the admin's list of businesses. */
++const FIND = "חיפוש לפי שם או עיר";
++
++/** A window whose form is in form-list.ts opens the way the form does. */
++function ofForm(file: string, is: string, which?: string): WindowEntry {
++  const form = FORMS.find((f) => f.file === file && f.which === which);
++  if (!form?.open) throw new Error(`form-list.ts has no form in a window: ${file} ${which ?? ""}`);
++  const { role, as, at } = form;
++  // A search of a list is sent with Enter; here a field is only filled.
++  const open = form.open.map((step) => (step.startsWith(`${FIND}=`) ? `${step}⏎` : step));
++  return { file, which, role, as, at, open, is };
++}
++
++/** What a visitor or a customer opens. */
++const VISITOR: WindowEntry[] = [
++  { file: "components/CategoryDirectoryDialog.jsx", role: "guest", at: "/", open: ["#home-all-categories-tile"], is: "#home-category-directory" },
++  { file: "components/LocationModal.jsx", role: "guest", at: "/map", open: ["בחירת עיר ואופן קבלה · בחרו עיר"], chrome: true, is: "בחירת עיר" },
++  { file: "components/FilterSheet.jsx", role: "guest", at: "/producers", open: ["סינון"], chrome: true, is: "סינון" },
++  { file: "components/HeaderSearchSheet.jsx", role: "guest", at: "/contact", open: ["#header-search-mobile"], chrome: true, is: "#header-search-sheet", only: "phone" },
++  { file: "components/AccountSheet.jsx", role: "consumer", at: "/help", open: ["תפריט של"], chrome: true, is: "חשבון", only: "phone" },
++  { file: "components/ChatWidget.jsx", role: "guest", at: "/help", open: ["#header-assistant"], chrome: true, is: "עוזרת" },
++  { file: "components/ProducerCard.jsx", role: "guest", at: "/producers", open: ["#badge-overflow"], is: "#badge-overflow-popover", only: "phone" },
++  { file: "components/LoginPromptModal.jsx", role: "guest", at: "/[slug]", open: ["#producer-updates-button"], is: "היכנסו" },
++  { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["#personal-match-chip"], is: "#personal-match-sheet" },
++  { file: "components/HostAddCta.jsx", role: "guest", at: "/events", open: ["#events-add-cta"], is: "#host-gate" },
++  { file: "app/[locale]/map/components/VisitRoute.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
++  { file: "app/[locale]/cart/CartClearDialog.jsx", role: "guest", at: "/order-journey-demo", open: ["#order-add", "/cart", "#cart-clear"], is: "#cart-clear-dialog" },
++  { file: "app/[locale]/favorites/FavoritesShare.jsx", role: "consumer", at: "/favorites", open: ["#favorites-share-open"], is: "#favorites-share-panel" },
++  { file: "components/BadgeRow.jsx", role: "guest", at: "/[slug]", open: ["בית עסק מאומת"], is: "#badge-tooltip-verified" },
++  { file: "components/KashrutBadgeStrip.jsx", role: "guest", at: "/[slug]", open: ["#kashrut-cert-trigger-badatz"], is: "#kashrut-cert-modal" },
++  { file: "components/Lightbox.jsx", role: "guest", at: "/[slug]", open: ["הגדילו תמונה 1"], is: "תמונה" },
++  { file: "components/VideoChip.jsx", role: "guest", at: "/farm-by-weight-demo", open: ["#video-chip"], is: "#video-dialog" },
++  { file: "components/HandoverChooser.jsx", role: "guest", at: "/meshek-arugot-vatelem", open: ["#primary-contact-button"], is: "#handover-dialog" },
++  { file: "components/MiniMap.jsx", role: "guest", at: "/events/[id]", open: ["הגדלת המפה למסך מלא"], is: "מפה" },
++  { file: "components/public/ProductSheet.jsx", role: "guest", at: "/[slug]", open: ["#product-row"], is: "#product-sheet" },
++  ofForm("components/public/OrderSheet.jsx", "#order-sheet"),
++  ofForm("components/public/CustomRequestSheet.jsx", "#custom-request-sheet"),
++  ofForm("components/ReportInfoModal.jsx", "עדכון פרטים"),
++  ofForm("components/BusinessReportDialog.jsx", "דיווח"),
++  ofForm("components/ReportButton.jsx", "דיווח"),
++  ofForm("components/ReviewReportMenu.jsx", "דיווח"),
++  { ...ofForm("components/RegistrationCta.jsx", "#registration-sheet", "event"), file: "components/RegistrationOverlays.jsx", which: undefined, only: "phone" },
++  { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "change", role: "guest", at: "/order/[id] (pending)", open: ["#order-change"], is: "#order-change-dialog" },
++  { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "cancel", role: "guest", at: "/order/[id]", open: ["#order-cancel"], is: "#order-cancel-dialog" },
++  { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", open: ["#group-buy-member-cancel"], is: "לבטל" },
++  { file: "components/group-buy/GroupBuyWaitlistPanel.jsx", role: "consumer", at: "/group-buys/[id] (waiting)", open: ["יציאה מרשימת ההמתנה"], is: "#ask-first" },
++  { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמרו"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },
++];
++
++/** What a business owner opens in the dashboard. */
++const OWNER: WindowEntry[] = [
++  { file: "components/SupportContactSheet.jsx", role: "producer", at: "/producer/dashboard", open: ["#dashboard-help-cta"], is: "#support-contact-sheet" },
++  { file: "components/owner-assistant/OwnerAssistantPanel.jsx", role: "producer", at: "/producer/dashboard", open: ["#owner-assistant-open"], chrome: true, is: "עוזרת" },
++  { file: "components/producer/VanityLinkCard.jsx", role: "producer", at: "/producer/dashboard/share", open: ["#vanity-why"], is: "#vanity-why-content" },
++  { file: "components/producer/TestimonialsCard.jsx", role: "producer", at: "/producer/dashboard/reviews", open: ["מחיקה"], is: "#ask-first" },
++  { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: [[/\/billing\/statements\/[^/]+$/, (answer) => ({ ...answer, rows: [{ ...COUNTED, counted_at: answer.sent_at ?? `${answer.month}-10T09:00:00Z` }] })]], is: "לדווח" },
++  ofForm("components/CategoryRequestModal.jsx", "קטגוריה"),
++  { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחקו מיקום"], is: "#ask-first" },
++  { file: "components/ProductsSection.jsx", which: "delete", role: "producer", at: `${EDIT}#products`, open: ["אפשרויות עבור: לחם מחמצת כפרי", "מחיקה"], is: "למחוק" },
++  { file: "components/ProductsSection.jsx", which: "same name", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר", "שם המוצר=חלה קלועה לשבת", "הוספת מוצר"], is: "יש כבר מוצר" },
++  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["ערכו תבנית ביצים", "#product-sale-end"], is: "#ask-first" },
++  { file: "components/dashboard/PhotoCoachDialog.jsx", role: "producer", at: `${EDIT}#images`, open: ["file=public/icon-512.png"], is: "#photo-coach" },
++  { file: "components/dashboard/options/OptionGroupEditor.jsx", role: "producer", at: `${EDIT}#products`, open: ["#option-groups-open", "#option-group-new"], is: "#option-group-editor" },
++  { file: "app/[locale]/producer/dashboard/events/page.js", which: "cancel", role: "producer", at: "/producer/dashboard/events", open: ["אפשרויות עבור", "ביטול"], is: "#ask-first" },
++  { file: "app/[locale]/producer/dashboard/events/page.js", which: "delete", role: "producer", at: "/producer/dashboard/events", open: ["אפשרויות עבור", "מחיקה"], is: "#ask-first" },
++  { file: "app/[locale]/producer/dashboard/experiences/page.js", which: "cancel", role: "producer", at: "/producer/dashboard/experiences", open: ["אפשרויות עבור: סדנת גבינות בית", "ביטול"], is: "#ask-first" },
++  { file: "app/[locale]/producer/dashboard/experiences/page.js", which: "delete", role: "producer", at: "/producer/dashboard/experiences", open: ["אפשרויות עבור: סדנת גבינות בית", "מחיקה"], is: "#ask-first" },
++  { file: "components/ExperienceSessionsField.jsx", role: "producer", at: "/producer/dashboard/experiences", open: [`עריכה: ${DATES}`, "#experience-session-remove"], is: "ההסרה תבטל את ההרשמה" },
++  { file: "components/ExperienceForm.jsx", role: "producer", at: "/producer/dashboard/experiences", open: [`עריכה: ${DATES}`, "תאריך אחד", "שמירה"], is: "#ask-first" },
++  { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "close", role: "producer", at: GROUP_BUYS, open: ["#group-buy-action-close"], is: "#group-buy-action-dialog", shut: "חזרה" },
++  { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "deliver", same: true, role: "producer", at: GROUP_BUYS, open: ["#group-buy-action-deliver"], is: "#group-buy-action-dialog" },
++  { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "cancel", same: true, role: "producer", at: GROUP_BUYS, open: ["אפשרויות עבור: ארגז תפוזים", "ביטול"], is: "#group-buy-action-dialog" },
++  { file: "components/group-buy/GroupBuyOutsideCounts.jsx", role: "producer", at: GROUP_BUYS, open: ["#group-buy-settings-toggle", "הצטרפו מחוץ לאתר=50⏎"], is: "#group-buy-outside-dialog" },
++  { file: "components/group-buy/GroupBuyPickupList.jsx", role: "producer", at: GROUP_BUYS, open: ["#group-buy-pickups-toggle", "לא הגיע"], is: "#ask-first" },
++  { file: "components/dashboard/RescueTab.jsx", role: "producer", at: "/producer/dashboard/rescue", open: ["אפשרויות עבור: 7001", "לא הגיע"], is: "#ask-first" },
++  ofForm("components/dashboard/orders/OrderDialogs.jsx", "לדחות", "decline"),
++  { ...ofForm("components/dashboard/orders/OrderDialogs.jsx", "הצעה", "propose"), same: true },
++  { file: "components/dashboard/orders/OrderDialogs.jsx", which: "cancel", same: true, role: "producer", at: ORDERS, open: ["#order-more-toggle:last", "#order-action-cancel"], is: "לבטל" },
++  { file: "components/dashboard/orders/OrderDialogs.jsx", which: "confirm a weighed one", same: true, role: "producer", at: ORDERS, open: ["#order-action-confirm"], is: "#order-confirm-dialog" },
++  { file: "components/dashboard/orders/OrderDialogs.jsx", which: "handed", same: true, role: "producer", at: ORDERS, open: ["#order-action-handed"], is: "#order-handed-dialog" },
++  { file: "components/dashboard/orders/OrderDialogs.jsx", which: "nobody came", same: true, role: "producer", at: ORDERS, open: ["#order-action-no_show"], is: "#order-no-show-dialog" },
++  { file: "components/dashboard/orders/OrderEditDialog.jsx", role: "producer", at: ORDERS, open: ["#order-edit-open"], is: "#order-edit-dialog" },
++  { file: "components/dashboard/orders/OrderLate.jsx", role: "producer", at: ORDERS, open: ["#order-late-open"], is: "#order-late-dialog" },
++  { file: "components/dashboard/orders/OrderPayments.jsx", role: "producer", at: ORDERS, open: ["#order-pay-toggle", "#order-payment-delete"], is: "#ask-first" },
++  { file: "components/dashboard/orders/HandoverLinkCard.jsx", which: "new link", role: "producer", at: "/producer/dashboard/orders/day (one place)", open: ["#handover-link-remake"], is: "#ask-first" },
++  { file: "components/dashboard/orders/HandoverLinkCard.jsx", which: "stop", role: "producer", at: "/producer/dashboard/orders/day (one place)", open: ["#handover-link-stop"], is: "#ask-first" },
++  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "new link", role: "producer", at: SETTINGS, open: ["#orders-feed-remake"], is: "#ask-first" },
++  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "stop", role: "producer", at: SETTINGS, open: ["#orders-feed-stop"], is: "#ask-first" },
++  { file: "components/dashboard/orders/OrderDestinationsCard.jsx", role: "producer", as: ORDER_OWNER, at: SETTINGS, open: ["#destinations-remove"], is: "#ask-first" },
++  { file: "components/dashboard/orders/StaffLeave.jsx", role: "consumer", as: "example-staff@example.com", at: ORDERS, open: ["#staff-leave"], is: "לעזוב את הצוות" },
++  { file: "components/dashboard/staff/StaffCard.jsx", role: "producer", at: "/producer/dashboard/tools", open: ["#staff-remove"], is: "#ask-first" },
++];
++
++/** What the team opens in the admin. Its waiting rows come from example_admin_queue.py and example_windows.py. */
++const ADMIN = "app/[locale]/admin";
++/** A business with a video, a product that waits and an invitation that was sent. */
++const HANDED = "/admin/producers/[id]/edit (invited)";
++const PEOPLE = "/admin/users";
++/** The queue shows the oldest item first (its page has the same path as its read, but for «/api»); a new business is the one that can be asked both questions. */
++const WAITING_SHOP: WindowEntry["reads"] = [[/\/api\/admin\/approvals$/, (answer) => ({ ...answer, items: answer.items.filter((item: any) => item.kind === "business") })]];
++const BILLING = /\/admin\/billing\/overview$/;
++const NOTICES: WindowEntry["reads"] = [
++  [BILLING, (answer) => ({ ...answer, notices_open: true })],
++  // The list opens with the many example businesses that have no owner to write to.
++  [/\/admin\/billing\/notices$/, (answer) => ({ ...answer, rows: answer.rows.filter((row: any) => !row.no_owner) })],
++];
++/** Until charging begins, no booking is counted, so a summary lists none. */
++const COUNTED = { id: "00000000-0000-4000-8000-000000000001", kind: "product_order", name: "הזמנה לדוגמה", quantity: 1, value_agorot: 90000, commission_agorot: 1200, cancelled: false, report: null };
++const TEAM: WindowEntry[] = [
++  { file: `${ADMIN}/AdminLayoutClient.jsx`, role: "admin", at: "/admin/reports", open: ["#admin-menu-toggle"], chrome: true, is: "#admin-menu", only: "phone" },
++  { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "reject", role: "admin", at: "/admin/approvals", open: ["#approval-reject"], reads: WAITING_SHOP, is: "#approval-reason-dialog" },
++  { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "note", role: "admin", at: "/admin/approvals", open: ["#approval-note"], reads: WAITING_SHOP, is: "#approval-note-dialog" },
++  { file: `${ADMIN}/content/page.js`, role: "admin", at: "/admin/content", open: ["עריכה: «", "מחיקה"], reads: [[/\/admin\/categories$/, (rows) => rows.map((row: object) => ({ ...row, is_system: false }))]], is: "מחיקת" },
++  { file: `${ADMIN}/emails/page.jsx`, role: "admin", at: "/admin/emails", open: ["#email-resend"], is: "לשלוח" },
++  { file: `${ADMIN}/group-buys/page.js`, role: "admin", at: "/admin/group-buys", open: ["#gb-move-cancelled"], is: "#ask-first" },
++  { file: `${ADMIN}/kashrut/page.js`, which: "approve", role: "admin", at: "/admin/kashrut", open: ["אשרי"], is: "תוקף התעודה" },
++  ofForm(`${ADMIN}/kashrut/page.js`, "דחיית בקשה"),
++  { file: `${ADMIN}/kashrut/page.js`, which: "revoke", role: "admin", at: "/admin/kashrut", open: ["kashrut-status:approved", "בטלי תג"], is: "ביטול התג" },
++  ofForm(`${ADMIN}/name-change-requests/page.js`, "#name-change-reject-dialog"),
++  ofForm(`${ADMIN}/outreach/page.jsx`, "ליד חדש"),
++  { file: `${ADMIN}/outreach/page.jsx`, which: "what to say", role: "admin", at: "/admin/outreach", open: ["תסריט"], is: "תסריט" },
++  { file: `${ADMIN}/outreach/page.jsx`, which: "WhatsApp", role: "admin", at: "/admin/outreach", open: ["וואטסאפ"], is: "וואטסאפ" },
++  { file: `${ADMIN}/outreach/page.jsx`, which: "delete", role: "admin", at: "/admin/outreach", open: ["מחיקה"], is: "#ask-first" },
++  { file: `${ADMIN}/producers/AdminDraftTwin.jsx`, role: "admin", at: "/admin/producers", open: ["producers-status:draft", "העברת הטיוטה לבעלים"], is: "להעביר את הטיוטה" },
++  ofForm(`${ADMIN}/producers/DeleteProducerDialog.jsx`, "מאפייה למחיקה"),
++  ofForm(`${ADMIN}/producers/ProducerDecisionModal.jsx`, "#decision-modal"),
++  { ...ofForm(`${ADMIN}/producers/SlugConfirmDialog.jsx`, "כתובת באנגלית"), saves: { status: 422, json: { detail: { code: "slug_required", suggested: "maafiya" } } } },
++  { file: `${ADMIN}/producers/page.js`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה לאישור (דמו)⏎`, "✓ אשר"], is: "אשרי בכל זאת", shut: "חזרה לבדיקה" },
++  { file: `${ADMIN}/reports/page.js`, role: "admin", at: "/admin/reports", open: ["התעלם"], is: "להתעלם" },
++  { file: `${ADMIN}/reviews/page.jsx`, role: "admin", at: "/admin/reviews", open: ["מחקי"], is: "למחוק את הביקורת" },
++  { file: "components/admin/AdminReviewReply.jsx", role: "admin", at: "/admin/reviews", open: ["#review-remove-reply"], is: "להסיר את התגובה" },
++  { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב שוק שישי: עקיפה ידנית פעילה", "שמרו הגדרות"], is: "#ask-first" },
++  { file: `${ADMIN}/users/page.js`, which: "promote", role: "admin", at: PEOPLE, open: ["פעולות נוספות", "העלי לאדמין"], is: "אדמין" },
++  { file: `${ADMIN}/users/page.js`, which: "delete", same: true, role: "admin", at: PEOPLE, open: ["פעולות נוספות", "מחיקה"], is: "למחוק" },
++  { file: "components/admin/BlockUserConfirm.jsx", role: "admin", at: PEOPLE, open: ["חסימה"], is: "לא תהיה אפשרות" },
++  { ...ofForm(`${ADMIN}/experiences/page.js`, "שינויים"), file: "components/admin/AdminFeedbackModal.jsx" },
++  { file: "components/admin/AdminProductImport.jsx", role: "admin", at: HANDED, open: ["כלים", "מחיקה"], is: "#ask-first" },
++  { file: "components/admin/AdminVideoRemove.jsx", role: "admin", at: HANDED, open: ["#admin-video-remove-open"], is: "להסיר את הסרטון" },
++  { file: "components/admin/OwnerInvitePanel.jsx", role: "admin", at: HANDED, open: ["בעלות ופרסום", "#owner-invite-cancel"], is: "#ask-first" },
++  { file: "components/admin/BillingNoticeAction.jsx", role: "admin", at: "/admin/billing", open: ["#billing-notice-open"], reads: NOTICES, is: "#billing-notice-dialog" },
++  { file: "components/admin/BillingPayments.jsx", role: "admin", at: "/admin/billing", open: ["רישום תשלום"], reads: [[BILLING, (answer) => ({ ...answer, payments_open: true })]], is: "#admin-billing-add-payment" },
++  { file: "components/admin/BillingStatementsAdmin.jsx", role: "admin", at: "/admin/billing", open: ["הורדת סכום"], reads: NOTICES, is: "#admin-billing-lower" },
++];
++
++export const WINDOWS: WindowEntry[] = [...VISITOR, ...OWNER, ...TEAM];
+diff --git a/frontend/messages/en.json b/frontend/messages/en.json
+index e12059445..5369f9ab1 100644
+--- a/frontend/messages/en.json
++++ b/frontend/messages/en.json
+@@ -6051,7 +6051,7 @@
+       "name_placeholder": "Suggested category name *",
+       "name_example": "For example: fermented drinks",
+       "examples_placeholder": "Product examples (optional)",
+-      "examples_hint": "Kombucha, kefir, water kefir…",
++      "examples_hint": "For example: kombucha, kefir, water kefir",
+       "submit": "Submit request",
+       "submit_loading": "Sending…",
+       "close": "Close",
+@@ -11713,7 +11713,6 @@
+       "toast_deleted": "Product deleted",
+       "toast_deleted_undo": "Undo",
+       "delete_confirm": {
+-        "title": "Delete \"{name}\"?",
+         "body": "You’ll have a few seconds to undo it. After that the product can’t be brought back.",
+         "confirm": "Delete",
+         "cancel": "Cancel"
+diff --git a/frontend/messages/he.json b/frontend/messages/he.json
+index a02d58938..f8b8559e3 100644
+--- a/frontend/messages/he.json
++++ b/frontend/messages/he.json
+@@ -5820,7 +5820,7 @@
+       "sessions_add": "הוספת מועד",
+       "sessions_remove": "הסרת המועד",
+       "sessions_max": "אפשר להוסיף עד 12 מועדים קדימה.",
+-      "sessions_remove_confirm": "{count, plural, one {במועד הזה רשום אדם אחד. ההסרה תבטל את ההרשמה שלו, והוא יקבל מייל.} two {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.} other {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.}}",
++      "sessions_remove_confirm": "{count, plural, one {במועד הזה רשום אדם אחד. ההסרה תבטל את ההרשמה שלו, והוא יקבל מייל.} two {במועד הזה רשומים שני אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.} other {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.}}",
+       "sessions_remove_all_confirm": "{count, plural, one {השמירה תסיר את המועדים הקודמים ותבטל את ההרשמה של אדם אחד. הוא יקבל מייל.} two {השמירה תסיר את המועדים הקודמים ותבטל את ההרשמה של שני אנשים. הם יקבלו מייל.} other {השמירה תסיר את המועדים הקודמים ותבטל את ההרשמה של # אנשים. הם יקבלו מייל.}}",
+       "cancel": "ביטול",
+       "submitting": "בשליחה…",
+@@ -6051,7 +6051,7 @@
+       "name_placeholder": "שם הקטגוריה המוצעת *",
+       "name_example": "לדוגמה: משקאות מותססים",
+       "examples_placeholder": "דוגמאות למוצרים (לא חובה)",
+-      "examples_hint": "קומבוצ'ה, קפיר, וואטר קפיר…",
++      "examples_hint": "לדוגמה: קומבוצ'ה, קפיר, וואטר קפיר",
+       "submit": "שלחו בקשה",
+       "submit_loading": "בשליחה…",
+       "close": "סגרו",
+@@ -11694,7 +11694,6 @@
+       "toast_deleted": "המוצר נמחק",
+       "toast_deleted_undo": "ביטול המחיקה",
+       "delete_confirm": {
+-        "title": "למחוק את \"{name}\"?",
+         "body": "אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.",
+         "confirm": "מחיקה",
+         "cancel": "ביטול"
+diff --git a/frontend/playwright.gallery.config.ts b/frontend/playwright.gallery.config.ts
+index 23b030ba7..744173e91 100644
+--- a/frontend/playwright.gallery.config.ts
++++ b/frontend/playwright.gallery.config.ts
+@@ -9,7 +9,7 @@ import base from "./playwright.config";
+ export default {
+   ...base,
+   testDir: "./e2e/gallery",
+-  testMatch: "**/*.pictures.mts",
++  testMatch: "**/*.pictures.{ts,mts}",
+   outputDir: "./gallery/test-results",
+   // One page that does not open must not take the gallery with it, and a second try is only slower.
+   retries: 0,
+diff --git a/tests/test_example_windows.py b/tests/test_example_windows.py
+new file mode 100644
+index 000000000..dc91d05c5
+--- /dev/null
++++ b/tests/test_example_windows.py
+@@ -0,0 +1,56 @@
++"""The example rows of the windows and the list of windows use the same names (MEH-4467).
++
++The nightly check opens every window by these routes and names, and one of them
++exists only from a number of businesses the site decides. A change on one side
++only would show up as a red night, not here.
++"""
++
++from __future__ import annotations
++
++import re
++from pathlib import Path
++
++import pytest
++
++import scripts.example_windows as windows
++
++FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
++LIST = (FRONTEND / "e2e" / "window-list.ts").read_text(encoding="utf-8")
++
++
++@pytest.mark.parametrize(
++    "name",
++    [
++        windows.PENDING_ORDER,
++        windows.FULL_PAGE,
++        windows.ONE_PLACE,
++        windows.INVITED_PAGE,
++        windows.DATES,
++        windows.STAFF,
++        f"/{windows.VIDEO_SHOP}",
++    ],
++)
++def test_the_name_added_is_the_name_listed(name: str) -> None:
++    assert f'"{name}"' in LIST
++
++
++@pytest.mark.parametrize("name", [windows.SALE_PRODUCT, windows.BAG_CODE])
++def test_the_row_pressed_is_the_row_added(name: str) -> None:
++    assert re.search(rf'"[^"]* {re.escape(name)}"', LIST)
++
++
++def test_enough_businesses_for_the_match_questions() -> None:
++    source = (FRONTEND / "lib" / "personal-match.js").read_text(encoding="utf-8")
++    assert re.search(rf"= {windows.MATCH_FROM};", source)
++
++
++def test_a_database_that_is_not_local_is_refused(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    def refuse() -> None:
++        raise SystemExit("not local")
++
++    monkeypatch.setattr(windows, "_refuse_remote", refuse)
++    monkeypatch.setattr(windows, "SessionLocal", lambda: pytest.fail("opened"))
++    with pytest.raises(SystemExit):
++        windows.main()
