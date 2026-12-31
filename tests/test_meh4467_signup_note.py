@@ -1,6 +1,7 @@
 """MEH-4467 (Sapir 30/12/2026) — «הערה לבית העסק, לא חובה» in the sign-up for
 an event, a workshop and a group buy. Only the business reads it: its list and
 its email. The visitor's answer, the public item and the AI apps never hold it.
+A customer who joined a group buy, signed in, also sees her own note.
 """
 
 from datetime import timedelta
@@ -161,8 +162,23 @@ def _joined(client, db, **group):
         headers=auth_header(buyer),
     )
     assert r.status_code in (200, 201), r.text
-    assert NOTE not in r.text
     return owner, gb, buyer
+
+
+def test_a_group_buy_shows_her_own_note_to_her_and_to_no_other_customer(client, db):
+    # She is signed in, unlike a sign-up to an event: without it she can't tell
+    # after a reload that the allergy she wrote was sent.
+    _, gb, buyer = _joined(client, db)
+    url = f"/group-buys/{gb.id}"
+    mine = client.get(url, headers=auth_header(buyer)).json()["user_commit"]
+    assert mine["note"] == NOTE
+    other = make_user(db, email="second-buyer@example.com")
+    assert "אלרגיה" not in client.get(url, headers=auth_header(other)).text
+    joined = client.post(
+        f"{url}/commit", json={"quantity": 1}, headers=auth_header(other)
+    )
+    assert joined.status_code in (200, 201), joined.text
+    assert "אלרגיה" not in client.get(url, headers=auth_header(other)).text
 
 
 def test_a_group_buy_shows_the_note_beside_the_code_only_to_the_business(client, db):

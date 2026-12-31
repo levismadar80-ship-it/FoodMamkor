@@ -128,6 +128,12 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {t("pickup_code_line", { code: gb.user_commit.pickup_code })}
         </p>
       )}
+      {/* MEH-4467: the business reads it beside the code; she sees that it was sent. */}
+      {stillOn && gb.user_commit?.note && (
+        <p className="whitespace-pre-line text-center text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-my-note">
+          {t("my_note", { note: isolate(gb.user_commit.note) })}
+        </p>
+      )}
       {/* MEH-3734: the page's approved pay line, repeated where she now looks.
           MEH-3895: once the group is funded and the business asked to be paid
           ahead, «לא משלמים עכשיו» is no longer true — the pay button takes its

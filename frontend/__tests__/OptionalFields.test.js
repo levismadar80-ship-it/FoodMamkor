@@ -29,7 +29,6 @@ const EXEMPT = {
   'components/MenuReviewRow.jsx t("price_max_label")': "one small row of many",
   'components/MenuReviewRow.jsx tUnit(row.price_unit)': "no visible label",
   'components/MenuReviewRow.jsx label("description_label", "description")': "one small row of many",
-  'components/dashboard/orders/OrderDialogs.jsx t("decline_title")': "a choice already made",
   'components/public/OrderSheetChoices.jsx t("note")': "opens only after «add a note»",
   'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made («לא להציג»)",
 };

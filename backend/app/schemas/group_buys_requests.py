@@ -34,6 +34,8 @@ class GroupBuyCommitOut(BaseModel):
     quantity: int
     # MEH-3735: her own pickup code, shown on the page she joined from.
     pickup_code: str | None = None
+    # MEH-4467: what she wrote to the business, back to her alone (`user_commit`).
+    note: str | None = None
     # MEH-1651: `phone` removed. The column is no longer written (Expand-
     # Contract — the DROP is post-launch, Sapir-only), so exposing it here
     # would strand a permanently-NULL field in the API contract.
@@ -386,7 +388,7 @@ class GroupBuyCommitRequest(BaseModel):
     # MEH-1626's intent (no silently broken WhatsApp link) is served better by
     # not collecting the number than by validating one nobody dials. Amendment
     # 13 also bars collecting a field that serves no purpose.
-    # MEH-4467: an allergy, an hour she cannot come. Only the business reads it.
+    # MEH-4467: an allergy, an hour she cannot come. Only the business and she read it.
     note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
 
     @field_validator("note")
