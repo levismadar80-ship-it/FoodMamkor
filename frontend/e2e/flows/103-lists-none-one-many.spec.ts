@@ -37,7 +37,7 @@ const LONG = " עם שם ארוך במיוחד של משפחת כהן־אברה�
 const UNSEEN = /[\u200e\u200f\u2066-\u2069]/g;
 
 /** The buttons that bring the rest of a list, and no other («עוד אחד» adds to a cart). */
-const MORE = /^(עוד \d+ [^:]+|הצגת (עוד|כל|פעולות קודמות|מיילים קודמים).*|הבא ←)$/;
+const MORE = /^(עוד \d+ [^:]+|הצגת (עוד|כל|פעולות קודמות|מיילים קודמים).*|הבא)$/;
 
 type Row = Record<string, unknown>;
 

@@ -373,6 +373,8 @@ def build() -> dict[str, object]:
         # JSON schema (FIELD_MAX_SPEC below). A form reads
         # SHARED.field_max.<Schema>.<field>, never a number of its own.
         "field_max": _field_max(),
+        # The footer is on every page, so its one field does not bring that file along.
+        "newsletter_email_max": _schema_max_length(site.NewsletterIn, "email"),
         # INSTAGRAM_MAX_LENGTH is a validator, not a Field limit, so the
         # JSON schema does not show it.
         "instagram_max": schemas.INSTAGRAM_MAX_LENGTH,
