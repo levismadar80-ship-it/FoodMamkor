@@ -13505,7 +13505,7 @@
       "interest_success_bare": "We sent them to the business to arrange a date.",
       "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law.",
       "preview_submit": "Preview only",
-      "note_help": "For example an allergy, or that you are bringing children. Only the business sees it."
+      "note_help": "For example an allergy. Only the business sees it."
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",
