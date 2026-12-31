@@ -52,6 +52,7 @@ import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import useCopied from "@/lib/use-copied";
+import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
@@ -59,6 +60,7 @@ import CaptionPreview from "@/components/producer/CaptionPreview";
 
 const W = 1080;
 const H = 1920;
+const STORY_JPEG_QUALITY = 0.92;
 // Bare host for the caption (SITE_URL is the full https:// origin).
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
@@ -397,12 +399,10 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // MEH-4821: on a phone the share sheet (Photos, Instagram), else a download.
   const download = () => {
     if (!canvasRef.current) return;
-    const link = document.createElement("a");
-    link.download = `${producer.slug || producer.id}-story-card.jpg`;
-    link.href = canvasRef.current.toDataURL("image/jpeg", 0.92);
-    link.click();
+    saveCanvasImage(canvasRef.current, { filename: `${producer.slug || producer.id}-story-card.jpg`, quality: STORY_JPEG_QUALITY });
   };
 
   const uploadToCloudinary = async () => {

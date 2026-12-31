@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { canvasBlob } from "@/lib/canvas-image";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
@@ -151,11 +152,6 @@ function contentFor({ moment, products, pickedId, holidayName, from, t }) {
     draw: { kind: "list", kicker: t("kicker_week"), items },
     caption: t("caption_week", { items: itemsLine(items, from) }),
   };
-}
-
-/** @param {HTMLCanvasElement} canvas @returns {Promise<Blob|null>} */
-function canvasBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9));
 }
 
 /**
