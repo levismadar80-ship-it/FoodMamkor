@@ -48,7 +48,7 @@ import { formatPriceRange } from "@/lib/utils";
 const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
 const PERCENT = FORM.field_range.BulkPriceIn.percent;
 const PRICES_CHANGED = 409;
-const LONGEST_AMOUNT = 10; // «10,000.00» and a sign beside it
+const LONGEST_AMOUNT = SHARED.product_price_max.toFixed(2).length + 2; // the highest price, with its comma and a sign beside it
 
 /** A price of its own, or on one of its sizes. @param {Product} p */
 const priced = (p) => p.price_min != null || Boolean(p.variants?.some((v) => v.price_agorot != null));

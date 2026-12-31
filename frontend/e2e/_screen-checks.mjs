@@ -1479,27 +1479,13 @@ export async function screenChecks(page, label = "") {
   const emptyStrip = await emptyStripChecks(page);
   const looseParts = await looseBetweenCardsChecks(page);
   const noticeStack = await noticeStackChecks(page);
+  const lines = (checks) => checks.flatMap((c) => c.out).map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   const problems = [
-    ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lines([layout]),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
-    ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...lonePlace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...repeatedCards.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...emptyStrip.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...looseParts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...noticeStack.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack]),
   ];
   return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack };
-    ...noticeStack.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-  ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, headingSpace, noticeStack };
 }
