@@ -109,7 +109,7 @@
     "directory-submissions": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "8b1b081cb30e73ad5a9d5cfaaf2d500144ef59a974c50ae64be7c64cef15a1da"
+      "computedHash": "866853e16855dcce5077ae92d5b4d1f6eb45b92a7825295cf2e60e205e8f515b"
     },
     "distill": {
       "source": "pbakaus/impeccable",
@@ -334,7 +334,7 @@
     "backlog-groom": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "c1cb3492578ca7b093e40f9f36b3d73195d33e14f7775ea2273b62c0c2af1eee"
+      "computedHash": "8adc2e9a753e21eb0f39a6f12fc4b754e72e049da3dcd0f0d9a43bd9676d697e"
     },
     "grilling": {
       "source": "mattpocock/skills",
@@ -349,7 +349,7 @@
     "mehamakor-dod": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "25e2bf1c7621c28f1208713f37327ace9de57474f984a1a46997062ff3f0e590"
+      "computedHash": "56208a873a46928be38fa88f33ac35d6bc76698d6dd6f2ac3a8053f7782ebeef"
     },
     "last30days": {
       "source": "local",
@@ -359,7 +359,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "39bd0cba7b6deac389445f5ddcdf25b0311075e74b2f65095acc4c5bce8b52ee"
+      "computedHash": "ac71cf44d8a657ab7ef27a60d6f32161b44f066f221831c3340f019a0761df2c"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -369,7 +369,7 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bc4ebbcb0bf9135f6b9404925f431905fd686c7f68b5256531078e18c118bb75"
+      "computedHash": "02e395299026af97c4b99caf3b466e74e74baca9fb47262ada7855413294e6f5"
     },
     "mehamakor-business-photos": {
       "source": "local",
@@ -379,7 +379,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "4ac2cbdbd7d1b450cf7fcabfaddb13b787d7e5019c0933719d98ba7a364add9a"
+      "computedHash": "123b224fbbaa44d08df2c36fab08aa67dae2cb76918c4c2a8f7a84557ec0a43d"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b33092967d6ee083341ff697dfaadb81718125cf532d6eb875b069d72ea4fb84"
+      "computedHash": "72e3672c877b33be9cc2089db491337e292caff71c1abb5a4613f12cb154daba"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -419,7 +419,7 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "aab9ee469eeccec00de9ae99cde4cbddfad30ea88b01cdab8ca325cecc9a7428"
+      "computedHash": "52d4b71bff937a12812e436051984aeadd31f5e766650aa393208b7440704906"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
@@ -429,7 +429,7 @@
     "israeli-billing-receipts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
+      "computedHash": "aba8f274e4722363dc1bb122e7156cfc0365c45db4f33619ba69513b72d37855"
     },
     "mehamakor-past-bugs": {
       "source": "local",
@@ -444,7 +444,12 @@
     "merge-train": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "03d032871f55c6c7c1064d49fd4f3c1ad87d7010b3c65b1755e0656676caaeb8"
+      "computedHash": "3ef343d7bc5734fabba29192b25a4a8db22a8e1518749c75ac287550a0ca915a"
+    },
+    "mehamakor-whatsapp-messages": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "f2493a90d43bc6a49911ecc535e74076217d05c4f20c86275a73c1b222fbb45e"
     }
   }
 }

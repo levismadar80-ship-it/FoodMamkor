@@ -21,14 +21,31 @@ ratio rules reproduce Meta's 18/11 verdicts exactly — 2 blocked, 4 passed):
   4. Ratio (Meta error 2388293): total words >= 3n + 1 (Syniverse, Spur,
      Chakra) AND words with no variable >= 2n + 1 (Twilio).
 
-Usage before submitting a new template:
+The whole message (Sapir 30/12/2026: «אני מגיע/ה לאסוף» stood in the text and
+again on the button right under it), `message_problems`:
+  5. Two words or more that stand in the header, the text or a button do not
+     come back in another of the three. «בית העסק» and the like may (_COMMON).
+  6. No address in the text: it goes on a button.
+  7. Meta's lengths: header 60, text 1024, footer 60, button 25.
+  8. No words that made Meta file an order message as MARKETING (_OFFER).
+  9. No «יש עדכון חדש»: the message is the update, so it says the news itself
+     (Sapir 30/12/2026, _EMPTY_NEWS).
+Not caught: the same thing said in other words.
+
+Usage before submitting a new template (from backend/):
   python -m app.services.whatsapp_template_lint < body.txt
+  python -m app.services.whatsapp_template_lint templates.json
+The file is a list in the shape Meta's API takes (name, components).
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
+from itertools import combinations
+from pathlib import Path
+from typing import Any
 
 VAR = re.compile(r"\{\{(\d+)\}\}")
 # Anything that is not a letter or digit: spaces, punctuation, ₪, dashes.
@@ -72,7 +89,89 @@ def lint(body: str) -> list[str]:
     return problems + _ratio_problems(body, n)
 
 
+# Meta's caps, in characters.
+CAPS = {"header": 60, "text": 1024, "footer": 60, "button": 25}
+_WORD = re.compile(r"[^\W\d_]+(?:/[^\W\d_]+)*")
+_ADDRESS = re.compile(r"https?://|www\.|\b[\w-]+\.(?:co\.il|com)\b")
+# Names of things, not news: a message can need them in two places.
+_COMMON = {"בית העסק", "מבית העסק", "the business", "your order", "the order"}
+
+# Meta's verdicts on the category: product_order_change_v1 (21/11/2026) and
+# product_order_custom_received_v2 (30/12/2026) read as an offer, not as news
+# about the person's own order. The two texts are the evidence; Meta gave no
+# reason.
+_OFFER = re.compile(r"(?<!\w)(?:מציעה?|מציעים|עם מחיר)(?!\w)")
+
+# News about there being news. Seven real messages of food businesses to their
+# customers were compared on 30/12/2026; none of them says it.
+_EMPTY_NEWS = re.compile(r"(?<!\w)(?:עדכון חדש|עדכונים חדשים)(?!\w)")
+
+
+def _pairs(text: str) -> list[str]:
+    """Every two neighbouring words, not across a sentence, line or {{n}}."""
+    found = []
+    for piece in re.split(r"[.,:;?!\n«»\"]|\{\{\d+\}\}", text.lower()):
+        words = _WORD.findall(piece)
+        found += [f"{a} {b}" for a, b in zip(words, words[1:], strict=False)]
+    return found
+
+
+def repeats(parts: list[tuple[str, str]]) -> list[str]:
+    """Words said in two parts of one message; parts are (what it is, text)."""
+    problems = []
+    for (one, first), (two, second) in combinations(parts, 2):
+        again = set(_pairs(second)) - _COMMON
+        for pair in dict.fromkeys(_pairs(first)):
+            if pair in again:
+                problems.append(f"«{pair}» is in the {one} and again in the {two}")
+    return problems
+
+
+def message_problems(
+    text: str, header: str = "", footer: str = "", buttons: tuple[str, ...] = ()
+) -> list[str]:
+    """Everything wrong with a whole message: the text by Meta's rules, and
+    the header, text and buttons read together."""
+    labels = [("button", b) for b in buttons]
+    parts = [("header", header), ("text", text), *labels]
+    problems = lint(text) + repeats(parts)
+    if _ADDRESS.search(text):
+        problems.append("an address in the text: put it on a button")
+    for offer in _OFFER.findall(text):
+        problems.append(f"«{offer}» reads as an offer: say what happened to the order")
+    for empty in _EMPTY_NEWS.findall(f"{header}\n{text}"):
+        problems.append(f"«{empty}» says nothing: open with the news itself")
+    for kind, value in [*parts, ("footer", footer)]:
+        if len(value) > CAPS[kind]:
+            problems.append(f"{kind} is {len(value)} long, the cap is {CAPS[kind]}")
+    return problems
+
+
+def template_problems(template: dict[str, Any]) -> list[str]:
+    """`message_problems` for one template in the shape Meta's API takes."""
+    by_type = {c["type"].upper(): c for c in template["components"]}
+    return message_problems(
+        by_type["BODY"]["text"],
+        by_type.get("HEADER", {}).get("text", ""),
+        by_type.get("FOOTER", {}).get("text", ""),
+        tuple(b["text"] for b in by_type.get("BUTTONS", {}).get("buttons", [])),
+    )
+
+
+def _check_file(path: str) -> int:
+    templates = json.loads(Path(path).read_text(encoding="utf-8"))
+    bad = 0
+    for template in templates:
+        for problem in template_problems(template):
+            bad += 1
+            print(f"FAIL: {template['name']}: {problem}")
+    print(f"{len(templates)} templates, {bad} problems")
+    return 1 if bad or not templates else 0
+
+
 def main() -> int:
+    if len(sys.argv) > 1:
+        return _check_file(sys.argv[1])
     problems = lint(sys.stdin.read())
     for p in problems:
         print(f"FAIL: {p}")

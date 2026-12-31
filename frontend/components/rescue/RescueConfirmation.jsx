@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeButton";
+import ShareCodeButton from "@/components/ui/ShareCodeButton";
+import { shareCodeText } from "@/lib/rescue-share-text";
 import PrepayButton from "@/components/ui/PrepayButton";
 
 import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";

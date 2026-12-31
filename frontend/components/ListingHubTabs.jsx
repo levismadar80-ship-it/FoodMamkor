@@ -32,6 +32,7 @@ import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
+import { useMarkedPath } from "@/lib/use-marked-path";
 
 /**
  * Declaration order IS render order (the AC pins it).
@@ -52,6 +53,9 @@ export const HUB_TABS = Object.freeze([
   { value: "rescue", href: "/rescue", labelKey: "tab_rescue", gate: "rescue", group: HUB_GROUPS.opportunities },
 ]);
 
+/** @param {string} path */
+const isHubTab = (path) => HUB_TABS.some((tab) => tab.href === path);
+
 /**
  * @param {object}   props
  * @param {string}   props.active    one of HUB_TABS[].value — the route showing
@@ -71,6 +75,8 @@ export const HUB_TABS = Object.freeze([
 export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const t = useTranslations("events.list");
   const intent = useIntentPrefetch();
+  // From the tap on; `aria-selected` waits for the page itself.
+  const markedHref = useMarkedPath(HUB_TABS.find((tab) => tab.value === active)?.href ?? "", isHubTab);
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
   // and fails closed without one, so an unreachable backend hides the tab
   // rather than offering an empty shelf.
@@ -211,7 +217,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                   }
                 }}
                 className={`pb-3 pt-2 min-h-touch min-w-touch justify-center inline-flex items-center gap-1.5 whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
-                  selected
+                  tab.href === markedHref
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-primary"
                 }`}

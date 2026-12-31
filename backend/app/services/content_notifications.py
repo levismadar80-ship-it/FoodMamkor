@@ -33,17 +33,28 @@ def _link(path: str) -> str:
     return f"{settings.frontend_url}{path}"
 
 
+def _where_to_look(path: str | None) -> str:
+    """The last line of an approval. `path` is None while customers cannot open
+    the page (a business still waiting, or paused): then the email must not say
+    that the thing is showing, and links to the dashboard (MEH-4467)."""
+    if path:
+        return f"לצפייה: {_link(path)}"
+    return f"ללוח הבקרה: {_link('/producer/dashboard')}"
+
+
 # --- Recipes (admin_recipes.py) ---
 
 
 def notify_recipe_approved(
-    to_email: str, title: str, path: str, test_cause: bool = False
+    to_email: str, title: str, path: str | None, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור: המתכון "{_one_line(title)}" אושר ופורסם'
+    published = " ופורסם" if path else ""
+    showing = " ומופיע עכשיו בחנות שלכם במהמקור" if path else ""
+    subject = f'מהמקור: המתכון "{_one_line(title)}" אושר{published}'
     body = (
         f"שלום,\n\n"
-        f'המתכון "{title}" אושר ומופיע עכשיו בחנות שלכם במהמקור.\n\n'
-        f"לצפייה: {_link(path)}\n\n"
+        f'המתכון "{title}" אושר{showing}.\n\n'
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="recipe_approved")
@@ -86,17 +97,17 @@ def notify_kashrut_approved(
     to_email: str,
     producer_name: str,
     expires_on: str,
-    path: str,
+    path: str | None,
     test_cause: bool = False,
 ) -> None:
+    showing = ", ותג הכשרות מופיע עכשיו בחנות שלכם" if path else ""
     subject = "מהמקור: תעודת הכשרות אושרה"
     body = (
         f"שלום,\n\n"
-        f'תעודת הכשרות של "{producer_name}" אושרה, ותג הכשרות מופיע עכשיו '
-        f"בחנות שלכם.\n"
+        f'תעודת הכשרות של "{producer_name}" אושרה{showing}.\n'
         f"התעודה רשומה אצלנו בתוקף עד {expires_on}. לפני שהיא פגה אפשר "
         f"להעלות תעודה מחודשת מלוח הבקרה.\n\n"
-        f"לצפייה: {_link(path)}\n\n"
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="kashrut_approved")
@@ -124,14 +135,14 @@ def notify_kashrut_rejected(
 
 
 def notify_video_approved(
-    to_email: str, producer_name: str, path: str, test_cause: bool = False
+    to_email: str, producer_name: str, path: str | None, test_cause: bool = False
 ) -> None:
+    showing = ", והוא מופיע עכשיו בחנות שלכם" if path else ""
     subject = "מהמקור: הסרטון אושר"
     body = (
         f"שלום,\n\n"
-        f'הסרטון של "{_one_line(producer_name)}" אושר, והוא מופיע עכשיו '
-        f"בחנות שלכם.\n\n"
-        f"לצפייה: {_link(path)}\n\n"
+        f'הסרטון של "{_one_line(producer_name)}" אושר{showing}.\n\n'
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="video_approved")

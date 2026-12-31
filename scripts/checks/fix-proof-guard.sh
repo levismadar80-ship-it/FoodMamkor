@@ -18,6 +18,9 @@
 #           24/12/2026 `Siblings:`, warns until SIBLINGS_FROM, then blocks;
 #           the same day a second form of it, for a fault no regex finds
 #           (Sapir's card: design and wording too, from 30/12).
+#           30/12/2026 a fault in 3 places or more asks "Prevents:" for a shared
+#           part or a site-wide check, warns only: a leaf fixed in one test per
+#           screen left 24 hand-made message boxes unseen (#8616, #8631).
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -123,6 +126,19 @@ siblings_problem() {
   fi
 }
 
+# spread_problem <siblings> <prevents>: a fault found in SPREAD_FROM places or
+# more, and "Prevents:" names nothing that covers the whole site. One screen's
+# test holds that screen; the next copy of the fault is born beside it.
+# Warns only. Reads words, so it can't tell whether the named check sees the fault.
+SPREAD_FROM=3
+spread_problem() {
+  local found
+  found="$(printf '%s' "$1" | grep -oiE 'found [0-9]+, fixed [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | head -n 1)"
+  [ -n "$found" ] && [ $(( 10#$found )) -ge "$SPREAD_FROM" ] || return 0
+  printf '%s' "$2" | grep -qiE 'lint|guard|ratchet|scripts/checks/|_screen-checks|retired-wording|shared|one source|closed list|components/ui/|`ui/|default|constraint|generated|mitigation|type check|typed|every ' && return 0
+  echo " the fault was in $found places, and 'Prevents:' names no shared part or site-wide check (a lint rule, a guard, a screen check, a row in retired-wording.tsv). A test of one screen does not stop the next copy."
+}
+
 # blocks_from <check rc>: the first day that finding fails a PR; empty = never.
 blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; esac; }
 # blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR that day.
@@ -130,7 +146,7 @@ blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 
 # check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing.
 check() {
-  local title body files f product="" proof prevents problems="" siblings
+  local title body files f product="" proof prevents problems="" siblings spread
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
   if ! printf '%s' "$title" | grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)'; then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
@@ -154,6 +170,8 @@ check() {
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
   siblings="$(siblings_problem "$(printf '%s\n' "$body" | line_value 'siblings')")"
+  spread="$(spread_problem "$(printf '%s\n' "$body" | line_value 'siblings')" "$prevents")"
+  [ -n "$spread" ] && echo "::warning::fix-proof-guard: WARNING:$spread (.claude/rules/code-change.md rule 50)"
   [ -z "$problems$siblings" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat and where else it looked."; return 0; }
   echo "$problems$siblings (.claude/rules/code-change.md rule 50)"
   [ -n "$problems" ] && return 1
@@ -203,6 +221,20 @@ self_test() {
   run_case "one of a kind, no reason"        3 "fix: x" "$code" "$two"$'Siblings: one of a kind\n'
   run_case "numbers that do not add up"      3 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 9, fixed 1, left 0\n'
   run_case "a count inside the search text"  0 "fix: x" "$code" "$two"$'Siblings: `found 7, fixed 1, left 1` hit the old bug in a.js; found 1, fixed 1, left 0\n'
+  spread_case() { # name, expected (warn|quiet), siblings, prevents
+    local got=quiet
+    cases=$(( cases + 1 ))
+    [ -n "$(spread_problem "$3" "$4")" ] && got=warn
+    if [ "$got" = "$2" ]; then echo "  [ok] $1 -> $got"; else echo "  [XX] $1 -> $got, expected $2"; status=1; fi
+  }
+  spread_case "3 places, one screen's test"   warn  "looked at 15 of 15 screens, found 3, fixed 3, left 0, not seen: none" "one test in Register.test.jsx"
+  spread_case "2 places, one screen's test"   quiet "looked at 15 of 15 screens, found 2, fixed 2, left 0, not seen: none" "one test in Register.test.jsx"
+  spread_case "3 places, a lint rule"         quiet "found 3, fixed 3, left 0" "lint rule no-html-notice-box"
+  spread_case "3 places, a shared part"       quiet "found 3, fixed 3, left 0" 'the three now use `ui/Notice`'
+  spread_case "3 places, a test of them all"  quiet "found 3, fixed 3, left 0" "a test checks every kind of message"
+  spread_case "one of a kind"                 quiet "one of a kind, the only reader of it" "a test"
+  cases=$(( cases + 1 ))
+  if FIX_PROOF_PR_TITLE="fix: x" FIX_PROOF_CHANGED="$code" FIX_PROOF_PR_BODY="$two"$'Siblings: `a` hit the old bug in a.js; found 3, fixed 3, left 0\n' check 2>/dev/null | grep -q '::warning::.*in 3 places'; then echo "  [ok] check prints the warning"; else echo "  [XX] check does not print the warning"; status=1; fi
   day_case() { # name, expected (warn|block), check rc, day
     local got=warn
     cases=$(( cases + 1 ))

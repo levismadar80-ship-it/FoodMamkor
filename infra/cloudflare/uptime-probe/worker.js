@@ -269,7 +269,7 @@ export function partState(status, name, nowMs) {
   return p.ticks >= 2 ? "down" : "maybe";
 }
 
-const CSS = `:root{color-scheme:light dark;--bg:#F5F0E8;--card:#FBF8F2;--ink:#1C1A17;--soft:#5C584F;--line:#E0D8C9;--ok:#2E6853;--maybe:#896714;--down:#A3341C}
+const CSS = `:root{color-scheme:light dark;--bg:#FBF8F2;--card:#FFFEFB;--ink:#1C1A17;--soft:#5C584F;--line:#E0D8C9;--ok:#2E6853;--maybe:#896714;--down:#A3341C}
 @media (prefers-color-scheme:dark){:root{--bg:#1A1815;--card:#25221E;--ink:#F5F0E8;--soft:#C4BCAE;--line:#3B372F;--ok:#8CC4A5;--maybe:#E7C88A;--down:#FCA5A5}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 main{max-width:640px;margin:0 auto;padding:32px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:16px}

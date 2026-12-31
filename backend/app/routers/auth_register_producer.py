@@ -275,9 +275,9 @@ def _registration_checks(db: Session, data: ProducerRegister) -> Any:
     # MEH-971 chunk 2: license_pending opt-in skips this data-quality 422 so the
     # producer lands in the pending queue with NULL license. SINGLE shared gate
     # (above the upgrade/non-upgrade split) → covers both paths. NOT a security
-    # relaxation — licensed-only is enforced downstream: chunk-4 approval guard
-    # (admin.py) blocks approving a license-required producer with NULL license,
-    # and publication requires status=="approved" (producer_listing.py). A
+    # relaxation: a business goes public only after a manual approval
+    # (status=="approved", producer_listing.py). A missing license does not block
+    # that approval; it only withholds the «מאומת» badge (MEH-3026). A
     # malicious license_pending=true only parks the actor in the unpublishable
     # pending queue.
     if not data.license_pending:

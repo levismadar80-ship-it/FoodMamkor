@@ -21,7 +21,7 @@ def _segment(url: str) -> str:
 
 def test_backend_builders_are_on_the_list(monkeypatch):
     heic = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1/mehamakor/a.heic"
-    assert _segment(image_mirror._source_url(heic, "v1/mehamakor/a.heic")) in LIST
+    assert _segment(image_mirror.source_url(heic)) in LIST
     cert = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1/mehamakor/kashrut/c.jpg"
     assert _segment(as_jpeg_url(cert)) in LIST
     assert social_post_queue._POST_TRANSFORM.rstrip("/") in LIST

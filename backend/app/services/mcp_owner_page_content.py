@@ -51,7 +51,8 @@ _TOPICS = get_args(unanswered_topics.Topic)
 _VIDEO_TRIES = "10/minute"  # as the dashboard's own routes
 _ALERT = (
     "People who saved the business may get an alert about it, and an alert "
-    "that went out cannot be taken back."
+    "that went out cannot be taken back. Each person gets at most one such "
+    "alert a week from this business; another update only shows on the page."
 )
 
 
@@ -385,13 +386,9 @@ def _video_effect(parsed: Any, now: dict[str, Any]) -> str:
     if parsed.url == now["on_page"]:
         dropped = " The one that waits for a check is dropped." if waiting else ""
         return f"This video is already on her page and stays there.{dropped}"
-    if parsed.url == waiting:
-        return "This video already waits for Mehamakor's check; nothing changes."
-    replaced = " It replaces the one that waits for a check now." if waiting else ""
-    return (
-        "Mehamakor checks a new video before it is on the page. Until then the "
-        f"page stays as it is.{replaced}"
-    )
+    old = " It replaces the video there now." if now["on_page"] else ""
+    dropped = " The one that waits for a check is dropped." if waiting else ""
+    return f"The video is on her page as soon as this is applied.{old}{dropped}"
 
 
 def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -413,7 +410,7 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         with _refusals():
             parsed = video_routes.parse_video_or_422(url)
     args = {"url": parsed.url} if parsed else {"remove": True}
-    action = "Send a video for her page" if parsed else "Take the video off her page"
+    action = "Put a video on her page" if parsed else "Take the video off her page"
     confirmed = _confirm_flag(arguments)
     if confirmed:
         _lock_producer_updates(db, producer.id)
@@ -423,12 +420,6 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not confirmed:
         preview = _page_preview(ctx, tool, action, args, before, args)
         preview["effect"] = _video_effect(parsed, before)
-        # Not the shared line: a new video does not go live when applied.
-        preview["next_step"] = (
-            "Tell the owner what is in effect, in her language. Only if she "
-            "says yes, call this tool again with the same arguments, "
-            "confirm=true and this confirm_token."
-        )
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, before, token):
@@ -525,9 +516,9 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "Post a short update on her page, such as a new product or a "
             f"change in the week's hours. Up to {MAX_LIVE_POSTS} at a time; it "
             "comes down by itself after `days`. People who saved the business "
-            "may get an alert. A photo is added only in the dashboard, and an "
-            "update cannot be edited, only deleted. Preview first, then "
-            "confirm."
+            "may get an alert, at most one a week each. A photo is added only "
+            "in the dashboard, and an update cannot be edited, only deleted. "
+            "Preview first, then confirm."
         ),
         "inputSchema": _write_schema(
             {
@@ -558,9 +549,9 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
         "name": "set_page_video",
         "title": "Set or remove the page video",
         "description": (
-            "Send a link to one YouTube, Instagram or Facebook video for her "
-            "page (Mehamakor checks it first), or remove=true to take the "
-            "video off. Preview first, then confirm."
+            "Put one YouTube, Instagram or Facebook video on her page by its "
+            "link, or remove=true to take the video off. Preview first, then "
+            "confirm."
         ),
         "inputSchema": _write_schema(
             {

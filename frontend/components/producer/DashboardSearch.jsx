@@ -263,7 +263,7 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
       <p role="status" className="sr-only">
         {typed ? t("count", { count: found.length }) : ""}
       </p>
-      <div id={listId} className="mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain divide-y divide-border">
+      <div id={listId} className="mt-1 -mx-1 max-h-[55dvh] overflow-y-auto overscroll-contain divide-y divide-border p-1">
         {typed && found.length === 0 && (
           <p data-testid="dashboard-search-empty" className="py-3 text-base text-fg-muted">{t("none")}</p>
         )}
@@ -298,7 +298,7 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
           </Pressable>
         )}
       </div>
-      <Button variant="text" className="-ms-5 underline underline-offset-4" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>
+      <Button variant="text" className="-ms-4 underline underline-offset-4" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>
     </div>
   );
 }

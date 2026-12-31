@@ -79,3 +79,5 @@ part	ui/WeekdayChips	look	2	unchecked
 part	ui/autofill-scope	look	2	unchecked					
 part	ui/field	look	2	unchecked					
 part	ui/window-chunk	look	2	unchecked					
+part	ui/ShareCodeButton	look	2	unchecked					
+part	ui/CopyLine	look	2	unchecked					

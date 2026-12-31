@@ -35,8 +35,8 @@ def run(*cmd: str) -> str:
     return r.stdout
 
 
-def status_of(service: str, sha: str) -> str | None:
-    """Status of the service's newest deployment, or None when it is another commit's."""
+def newest_deployment(service: str) -> dict | None:
+    """The service's newest deployment that was not skipped."""
     rows = json.loads(
         run(
             "railway",
@@ -55,10 +55,17 @@ def status_of(service: str, sha: str) -> str | None:
         raise RuntimeError(
             "no deployment names its commit; the CLI's answer changed shape"
         )
-    rows = [row for row in rows if row["status"] != "SKIPPED"]
-    if rows and (rows[0].get("meta") or {}).get("commitHash") == sha:
-        return rows[0]["status"]
-    return None
+    return next((row for row in rows if row["status"] != "SKIPPED"), None)
+
+
+def commit_of(row: dict | None) -> str | None:
+    return ((row or {}).get("meta") or {}).get("commitHash")
+
+
+def status_of(service: str, sha: str) -> str | None:
+    """Status of the service's newest deployment, or None when it is another commit's."""
+    row = newest_deployment(service)
+    return row["status"] if row and commit_of(row) == sha else None
 
 
 def branch_head() -> str:

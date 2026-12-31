@@ -147,3 +147,50 @@ def test_attribution_lines_above_the_notes_are_not_part_of_them():
     assert release.release_body({"body": head + notes}) == notes
     assert release.release_body({"body": notes}) == notes
     assert not release.release_body({"body": "text\n" + notes}).startswith(release.MARK)
+
+
+def _run(**over):
+    return {"event": "workflow_dispatch", "status": "completed", "conclusion": "success", "html_url": "url",
+            "display_title": release.PHONES, "created_at": "2026-12-31T08:00:00Z", **over}
+
+
+_GREEN = [{"name": "Playwright E2E 1/3", "conclusion": "success"}, {"name": "burn-in", "conclusion": "skipped"}]
+
+
+@pytest.mark.parametrize(
+    ("runs", "jobs", "says"),
+    [
+        ([_run()], _GREEN, None),
+        ([_run(event="schedule")], _GREEN, None),
+        ([], [], "was not started"),
+        ([_run(event="push")], _GREEN, "was not started"),
+        ([_run(status="in_progress", conclusion=None), _run()], [], "not over"),
+        ([_run(conclusion="failure"), _run()], _GREEN, "is red"),
+        ([_run()], [*_GREEN, {"name": "WebKit", "conclusion": "failure"}], "WebKit"),
+        ([_run()], [*_GREEN, {"name": "Every form", "conclusion": "cancelled"}], "Every form"),
+    ],
+)
+def test_ready_needs_a_green_full_run_on_the_commit(runs, jobs, says):
+    problem = release.full_run_problem(runs, jobs)
+    assert problem is None if says is None else says in problem
+
+
+@pytest.mark.parametrize(
+    ("runs", "says"),
+    [
+        ([_run()], None),
+        ([], "no whole order"),
+        ([_run(display_title="Real iPhone check (BrowserStack)")], "no whole order"),
+        ([_run(created_at="2026-12-29T20:00:00Z")], "no whole order"),
+        ([_run(status="queued", conclusion=None)], "not over"),
+        ([_run(conclusion="failure")], "is red"),
+    ],
+)
+def test_ready_needs_an_order_on_real_phones_since_the_last_release(runs, says):
+    problem = release.phones_problem(runs, "2026-12-29T20:18:00Z")
+    assert problem is None if says is None else says in problem
+
+
+def test_the_phone_round_has_the_name_the_script_looks_for():
+    flow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "iphone-real-device.yml"
+    assert f"inputs.what == 'order' && '{release.PHONES}'" in flow.read_text(encoding="utf-8")

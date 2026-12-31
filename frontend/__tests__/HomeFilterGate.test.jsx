@@ -149,7 +149,7 @@ describe("useHomeFilterGate", () => {
     expect(flagged()).toBe(true);
     vi.advanceTimersByTime(HOME_FILTER_GATE_CAP_MS + 1);
     expect(flagged()).toBe(false);
-    expect(html.hasAttribute(HOME_FILTER_READY_ATTR)).toBe(false);
+    expect(html.hasAttribute(HOME_FILTER_READY_ATTR), "a list that comes later keeps one screen, so nothing under it jumps").toBe(true);
     expect(html.hasAttribute("data-home-city-filtered")).toBe(false);
   });
 });

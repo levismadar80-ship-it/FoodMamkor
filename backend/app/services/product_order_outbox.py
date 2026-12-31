@@ -94,6 +94,7 @@ from app.services.product_order_facts import (
     _when_day,
     business_pickup_place,
     buyer_link,
+    deadline_sentence,
     order_facts,
     pickup_facts,
     pickup_place,
@@ -189,9 +190,29 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
 def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None:
     """The buyer tapped «לא מסתדר לי» (product_order_arrival): an email to the
     business now. Once per order (the outbox key); a second «לא מסתדר לי»
-    after an «אני מגיע/ה» shows on the card only. Order destinations
+    after an «אני מגיע/ה» shows on the card only, unless the first was never
+    sent (she took it back in time): then it is owed again. Order destinations
     (MEH-4424) are not told: Remaining on the PR."""
     _owe(db, order, "buyer_cant_come", ("email",), now)
+    _owe_unsent_again(db, order, "buyer_cant_come", now)
+
+
+def _owe_unsent_again(
+    db: Session, order: ProductOrder, kind: str, now: datetime
+) -> None:
+    """A message dropped because it stopped being true, and is true again."""
+    db.query(ProductOrderNotification).filter(
+        ProductOrderNotification.order_id == order.id,
+        ProductOrderNotification.kind == kind,
+        ProductOrderNotification.last_error == "not_relevant",
+    ).update(
+        {
+            "outcome": "pending",
+            "attempts": 0,
+            "send_after": now,
+            "last_error": None,
+        }
+    )
 
 
 def owe_buyer_thanks(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -358,7 +379,7 @@ def _wa(
                 on_sent(template)
             return "sent"
         status = result.http_status or 0
-        if fallbacks and 400 <= status < 500 and status != 429:
+        if fallbacks and 400 <= status < 500 and not result.worth_retrying:
             log.warning(
                 "template %s (%s) refused (%s); sending fallback",
                 template.name,
@@ -373,10 +394,7 @@ def _wa(
             whatsapp.OUTCOME_OPTED_OUT,
         ):
             return result.outcome
-        # A 4xx from Meta (unknown template, bad number) will not get better.
-        status = result.http_status or 0
-        retryable = status == 0 or status >= 500 or status == 429
-        return "failed" if retryable else "refused"
+        return "failed" if result.worth_retrying else "refused"
 
     return send
 
@@ -623,6 +641,7 @@ def received_body(order: ProductOrder, name: str, link: str) -> str:
             business_name=name,
             facts=order_facts(order, words=words),
             link=link,
+            until=deadline_sentence(order, words.RECEIVED_UNTIL, words),
         )
     )
 
@@ -670,6 +689,7 @@ def _received_email(
             day=_day(order.slot_start, words),
             guests=order.guests,
             link=link,
+            until=deadline_sentence(order, words.CUSTOM_RECEIVED_UNTIL, words),
         )
         subject = words.CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _buyer_mail(order, address, (subject, body), test, "order_received")
@@ -738,7 +758,8 @@ def _closed_variant(db: Session, order: ProductOrder) -> str:
     if event is None:
         return "neutral"
     if status == "expired" and event.from_status == "change_proposed":
-        return "neutral"  # the buyer was the one asked to answer
+        # the buyer was the one asked to answer
+        return "price_unanswered" if order.is_custom else "change_unanswered"
     if status == "cancelled" and event.actor not in ("business", "admin"):
         return "neutral"  # e.g. the business was taken off the site
     return status
@@ -795,11 +816,19 @@ def confirmed_body(  # noqa: PLR0913 — the facts of one email
     facts: str,
     cancel: str,
     words: ModuleType = hebrew,
+    pay_ahead: bool = False,
 ) -> str:
     """The «אושרה» email, also shown to the owner (product_order_customer_messages)."""
     return str(
         words.CONFIRMED_BODY.format(
-            business_name=name, facts=facts, cancel=cancel, link=link, seller=seller
+            business_name=name,
+            facts=facts + (words.CONFIRMED_PAY_AHEAD if pay_ahead else ""),
+            cancel=cancel,
+            details=words.CONFIRMED_PAY_DETAILS
+            if pay_ahead
+            else words.CONFIRMED_DETAILS,
+            link=link,
+            seller=seller,
         )
     )
 
@@ -809,6 +838,8 @@ def _confirmed_email(
 ) -> _Message | str:
     """MEH-4008: «ההזמנה אושרה» by email, naming the seller and her number;
     MEH-4066: and what she ordered."""
+    from app.services.product_order_views import pays_all_ahead  # import cycle
+
     address, link = _buyer_address(buyer), buyer_link(order)
     if address is None or link is None:
         return "no_address"
@@ -816,7 +847,8 @@ def _confirmed_email(
     words = buyer_words(order)
     seller = seller_line(db, producer, words)
     facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
-    body = confirmed_body(name, link, seller, facts, cancel, words)
+    ahead = pays_all_ahead(producer, order)
+    body = confirmed_body(name, link, seller, facts, cancel, words, ahead)
     body = price_line(db, order, body, "buyer")
     subject = words.CONFIRMED_SUBJECT.format(business_name=name)
     return _buyer_mail(order, address, (subject, body), test, "order_confirmed")
@@ -1081,7 +1113,13 @@ def _compose(
     name = wa_param(str(producer.name))
     from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
 
-    template, *fallbacks = buyer_templates(str(row.kind), order, name, link, place)
+    not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
+        "declined",
+        "expired",
+    )
+    template, *fallbacks = buyer_templates(
+        str(row.kind), order, name, link, place, not_approved=not_approved
+    )
     return _Message(
         _wa(
             f"+{order.customer_phone}",

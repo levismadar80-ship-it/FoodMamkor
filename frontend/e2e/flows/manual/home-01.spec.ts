@@ -153,6 +153,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
             const cs = getComputedStyle(el as HTMLElement);
             return { image: cs.backgroundImage, animation: cs.animationName, size: cs.backgroundSize };
           });
+          // The site's own optimizer makes the photo smaller (MEH-4467) and names
+          // the R2 copy, encoded, in its `url`.
+          style.image = decodeURIComponent(style.image);
           return style.image;
         },
         { message: "the hero photo is served from our R2 copy (MEH-4190)", timeout: 10_000 },

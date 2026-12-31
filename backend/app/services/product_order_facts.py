@@ -184,6 +184,15 @@ def buyer_link(order: ProductOrder) -> str | None:
     return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
 
 
+def deadline_sentence(order: ProductOrder, sentence: str, words: ModuleType) -> str:
+    """`sentence` with the hour the business has to answer by; "" without one."""
+    if not isinstance(order.expires_at, datetime):
+        return ""
+    at = as_utc(order.expires_at)
+    by = words.DEADLINE.format(day=_day(at, words), time=_hhmm(at))
+    return sentence.format(deadline=by)
+
+
 def business_link() -> str:
     return f"{settings.frontend_url}/he/producer/dashboard/orders"
 
@@ -206,12 +215,21 @@ def items_block(
 
 
 def pickup_facts(db: Session, order: ProductOrder, words: ModuleType = hebrew) -> str:
-    """MEH-3593: order_facts with the place and its «הוראות איסוף»."""
-    from app.services.product_order_views import order_pickup_note  # import cycle
+    """MEH-3593: order_facts with the place and its «הוראות איסוף», and for
+    a live pickup order the number to say."""
+    # import cycle
+    from app.services.product_order_views import _picks_up, order_pickup_note
 
     place = pickup_place(db, order)
     note = order_pickup_note(db, order) if place else None
-    return order_facts(order, place, _no_links(note) if note else None, words)
+    # MEH-4467: the number she says at the counter, so she need not open the
+    # order page there. First: it is what she looks for when she arrives.
+    code = (
+        words.PICKUP_CODE_LINE.format(code=order.pickup_code)
+        if _picks_up(order) and order.pickup_code
+        else ""
+    )
+    return code + order_facts(order, place, _no_links(note) if note else None, words)
 
 
 def order_facts(

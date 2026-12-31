@@ -132,7 +132,8 @@ def test_a_full_window_refuses_the_request_itself(
         res = client.post("/product-orders/custom", json=body)
     else:
         menu = client.get(f"/producers/{shop.id}/order-menu").json()
-        slot = next(s for s in menu["slots"] if s["fulfilment"] == "pickup")
+        # The second one: the first can begin before the order is sent.
+        slot = [s for s in menu["slots"] if s["fulfilment"] == "pickup"][1]
         body = valid_order_payload(shop, slot["start"], code)
         res = client.post("/product-orders", json=body)
     assert res.status_code == 429, res.text
