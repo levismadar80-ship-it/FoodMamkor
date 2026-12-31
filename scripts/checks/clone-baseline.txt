@@ -8,7 +8,6 @@
 2 backend/app/models/product_orders.py|backend/app/routers/product_order_business.py
 1 backend/app/routers/admin_experiences.py|backend/app/routers/experiences.py
 3 backend/app/routers/auth.py|backend/app/routers/auth_register_producer.py
-1 backend/app/routers/auth_register_producer.py|backend/app/routers/producer_claim.py
 4 backend/app/schemas/events.py|backend/app/schemas/experiences.py
 3 backend/app/schemas/owner_invite_existing.py|backend/app/schemas/registration.py
 1 backend/app/schemas/producer.py|backend/app/schemas/registration.py

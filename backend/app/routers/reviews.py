@@ -814,14 +814,7 @@ def _save_review(
             db.refresh(review)
         except IntegrityError:
             db.rollback()
-            raced = (
-                db.query(ProducerReview)
-                .filter(
-                    ProducerReview.producer_id == producer_id,
-                    ProducerReview.user_id == user.id,
-                )
-                .first()
-            )
+            raced = _own_review(db, producer_id, user)
             if raced is None:
                 # Not the unique-pair race this branch exists for (that row
                 # would be here) — don't mask a different integrity error.
