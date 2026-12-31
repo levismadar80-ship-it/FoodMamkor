@@ -59,7 +59,7 @@ ends 5/1; on 31/12 there was no fixed release. Check on 4/1; ask Sapir before ex
 | `feature/meh-4467-server-clock-guard` | 6553cdd83c | `bodies/server-clock-guard.md` | Then `bash scripts/checks/real-clock-test-guard.sh`, baseline by hand |
 | `feature/meh-4069-review-email-stop` | b77ed7345b | `bodies/pr-body-review-email-stop.md` | Its migration needs a new parent; add the stop to the email of 8404 too |
 | `feature/meh-4467-scheduled-update` | d12a89879d | `bodies/pr-body-scheduled-update.md` | Conflicts with 8500; its migration needs a new parent |
-| `feature/meh-4467-robot-check-timing` | 3b63226cc7 | `bodies/robot-check-timing.md` | Run `tests/test_meh4456_analytics_events.py` first |
+| `feature/meh-4467-robot-check-timing` | 9481ad5d5f | `bodies/robot-check-timing.md` | Run `tests/test_meh4456_analytics_events.py` first |
 | `feature/meh-4124-ingredient-list` | 6a0bb45f5d | `bodies/ingredient-list.md` | One real business and a review are missing |
 | `feature/meh-4467-lint-growth-ahead` | 56b2c6754e | to write | Five commits: which limits waiting PRs will pass together. No review yet |
 | `feature/meh-4467-plain-text-without-bleach` | 70b62266be | to write | Waits for two commands on Sapir's PC (`uv remove bleach`, `uv lock --upgrade-package starlette`); then 8501 and 8502 |
