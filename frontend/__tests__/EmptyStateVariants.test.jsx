@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { ShoppingCart, Lock } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 
@@ -263,10 +263,10 @@ describe("EmptyState — `gated` variant (MEH-1630 decision 4)", () => {
   });
 
   it("keeps the description — it is what carries the reason", () => {
-    const { getByText } = render(
+    render(
       <EmptyState gated icon={Lock} title="נעול" description="ממתין לאישור העסק." />,
     );
-    expect(getByText("ממתין לאישור העסק.")).toBeTruthy();
+    expect(screen.getByText("ממתין לאישור העסק.")).toBeTruthy();
   });
 
   it("composes with circle", () => {

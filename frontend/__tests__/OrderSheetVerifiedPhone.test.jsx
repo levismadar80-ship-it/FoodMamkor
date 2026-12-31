@@ -142,11 +142,29 @@ describe("OrderSheet for a signed-in buyer", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
   });
 
-  it("fills only the name, and keeps the code step, when her phone is not verified", () => {
+  // MEH-4467: she typed the code in her dashboard after this page had loaded,
+  // so the account in memory still reads «not verified».
+  it("re-reads an unverified account once on opening, and a phone proved elsewhere then needs no code", async () => {
+    const sheet = () => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const refreshUser = vi.fn(async () => { auth.value = { ...user({ id: "u1" }), refreshUser }; });
+    auth.value = { ...user({ id: "u1", phone: null, phone_verified: false }), refreshUser };
+    const view = render(sheet());
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    view.rerender(sheet());
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
+    expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills the name and the phone, and keeps the code step, when her phone is not verified (MEH-4467)", () => {
     auth.value = user({ phone_verified: false });
     renderSheet();
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
-    expect(screen.getByTestId("order-sheet-phone").value).toBe("");
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
     expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
   });
 
@@ -183,7 +201,7 @@ describe("OrderSheet after a phone proved with a code", () => {
   it("re-reads her account, which now holds the proved phone, so the next sheet asks no code", async () => {
     const refreshUser = vi.fn(async () => {});
     await sendWithCode({ user: { name: "דנה לוי", phone: null, phone_verified: false }, refreshUser });
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledTimes(2); // on opening, and after the code was spent
   });
 
   it("does not re-read the account of a buyer who sent with her verified phone", async () => {

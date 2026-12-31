@@ -150,7 +150,7 @@ async function holidaySitemapPages(readInTime) {
         if (!id) return 0;
         return readInTime(`${API_URL}/producers?category=${encodeURIComponent(id)}&limit=1&offset=0`)
           .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
-          .catch(() => 0);
+          .catch(() => /* 0: the page is left out of the sitemap; serverFetch reported a failure that was not the build deadline */ 0);
       }),
     );
     return pages.flatMap((p, i) =>
@@ -271,7 +271,7 @@ async function buildSitemap() {
       // to 120/minute (backend/app/routers/producer_recipes.py:358). Under
       // 120 businesses that was invisible; at the 2,000 ceiling the loop
       // above now reaches it would have been ~17× the limit, and because each
-      // fetch fails open (`.catch(() => [])`) the overflow would return 429
+      // fetch fails open (an empty list on any error) the overflow would return 429
       // and silently drop recipe URLs — the same shape of silent loss this
       // ticket exists to fix, reintroduced one line below the fix.
       const slugged = producers.filter((p) => p.slug);
@@ -280,7 +280,7 @@ async function buildSitemap() {
         task: (producer) =>
           readInTime(`${API_URL}/producers/${encodeURIComponent(producer.slug)}/recipes`)
             .then((response) => (response.ok ? response.json() : []))
-            .catch(() => []),
+            .catch(() => /* no recipe URLs for this business; serverFetch reported a failure that was not the build deadline */ []),
       });
       recipePages = slugged.flatMap((p, i) =>
         (recipeLists[i] || []).flatMap((recipe) =>
@@ -309,7 +309,7 @@ async function buildSitemap() {
       BACKED_DIET_PAGES.map((p) =>
         readInTime(`${API_URL}/producers?${p.filterParam}=true&limit=1&offset=0`)
           .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
-          .catch(() => 0),
+          .catch(() => /* 0: the diet page is left out of the sitemap; serverFetch reported a failure that was not the build deadline */ 0),
       ),
     );
     dietPages = BACKED_DIET_PAGES.flatMap((p, i) =>
@@ -432,9 +432,7 @@ async function buildSitemap() {
         }),
       );
     }
-  } catch {
-    // ignore
-  }
+  } catch { /* API unavailable during build: no event pages; serverFetch reported it unless the build deadline ran out */ }
 
   // MEH-2461: organizer pages are public (approved organizers only, via
   // GET /organizers) — listed under /organizers, never under /producers.

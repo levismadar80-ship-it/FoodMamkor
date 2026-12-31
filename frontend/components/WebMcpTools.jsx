@@ -49,7 +49,7 @@ export async function callSearch(args) {
       params: { name: WEBMCP_TOOL_NAME, arguments: args ?? {} },
     }),
   });
-  const reply = await res.json().catch(() => null);
+  const reply = await res.json().catch(() => /* a body that is not JSON: the next lines throw with the HTTP status */ null);
   const text = reply?.result?.content?.[0]?.text;
   if (!res.ok || typeof text !== "string" || reply.result.isError) {
     throw new Error(text ?? reply?.error?.message ?? `HTTP ${res.status}`);
@@ -75,7 +75,7 @@ export default function WebMcpTools() {
         // a promise from Chrome 151; an early build returns nothing.
         Promise.resolve(
           context.registerTool({ ...tool, execute: callSearch }, { signal: controller.signal }),
-        ).catch(() => {});
+        ).catch(() => { /* an agent API in flux must never break the page */ });
       } catch {
         // An agent API in flux must never break the page.
       }

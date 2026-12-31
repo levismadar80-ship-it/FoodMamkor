@@ -102,7 +102,7 @@ async function getProducerActivities(producerId, slug) {
       list(`/group-buys?producer_id=${id}`),
       // A failed recipes read costs only the recipes (null → the browser
       // reads them), not the three lists above.
-      slug ? list(`/producers/${encodeURIComponent(slug)}/recipes`).catch(() => null) : Promise.resolve([]),
+      slug ? list(`/producers/${encodeURIComponent(slug)}/recipes`).catch(() => /* a failed recipes read costs only the recipes (null: the browser reads them), not the three lists above; serverFetch reported it */ null) : Promise.resolve([]),
     ]);
     return { events, experiences, groupBuys, ...(recipes ? { recipes } : {}) };
   } catch (err) {

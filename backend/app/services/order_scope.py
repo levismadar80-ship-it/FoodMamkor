@@ -78,18 +78,20 @@ def scope_of(row: Any) -> OrderScope:
     return OrderScope(str(row.orders_scope or "all"))
 
 
-def set_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:
+def set_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> bool:
     """Write the owner's choice (a request body with `OrdersScopeIn`'s fields)
     on `row`; the caller commits. The kind left out means «point» when a point
-    came with it, else every order."""
+    came with it, else every order. True when it is not what was there."""
     point_id = choice.pickup_location_id
     kind = choice.orders_scope or ("point" if point_id is not None else "all")
     # The pickup point must be this business's own (IDOR, own_location's 404);
     # a missing id is the same 404.
     if kind == "point" and own_location(db, producer_id, point_id) is None:
         raise HTTPException(status_code=404, detail=POINT_NOT_FOUND_DETAIL)
-    row.orders_scope = kind
-    row.pickup_location_id = point_id if kind == "point" else None
+    chosen = kind, point_id if kind == "point" else None
+    changed = chosen != (row.orders_scope, row.pickup_location_id)
+    row.orders_scope, row.pickup_location_id = chosen
+    return changed
 
 
 def change_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:

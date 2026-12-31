@@ -56,9 +56,9 @@ import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 const HOUR_CAP = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168].filter((h) => h <= HOUR_CAP);
 // MEH-4012: the server's default, for settings read before the field existed.
-const DEFAULT_HORIZON_DAYS = 14;
-// MEH-4389: how many days ahead a custom request must ask (the server's 1..30, default 3).
-const CUSTOM_DEFAULT_DAYS = 3;
+const DEFAULT_HORIZON_DAYS = SHARED.order_horizon_default_days;
+// MEH-4389: how many days ahead a custom request must ask (the server's default).
+const CUSTOM_DEFAULT_DAYS = SHARED.custom_request_default_lead_days;
 const CUSTOM_DAY_CHOICES = [1, 2, 3, 5, 7, 10, 14, 21, 30];
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
@@ -139,6 +139,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
     return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
   };
+  // MEH-4467: the stored notice stops at a week; a page that states more is
+  // what customers are held to, so the choice says the same number.
+  const tProducts = useTranslations("dashboard.producer.orders.products");
+  const leadLabel = (/** @type {number} */ hours) =>
+    hours === SHARED.order_max_lead_hours && page?.leadDays * 24 > hours
+      ? tProducts("lead_option", { n: page.leadDays })
+      : t("lead_hours", { hours });
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const opened = useSeen(settings); // MEH-3625: two windows on the same settings
@@ -218,7 +225,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
           <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
-            optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+            optionLabel={leadLabel} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
         </Helped>
         {/* MEH-4389: a custom request, answered with a price. In view: a business
             that takes event orders looks for it here, not under «מתקדמות». */}

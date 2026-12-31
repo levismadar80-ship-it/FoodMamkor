@@ -20,6 +20,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
     ProductOrder,
+    ProductOrderNotification,
 )
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
@@ -252,6 +253,51 @@ class TestWhoIsDue:
         assert sent == []
 
     @pytest.mark.parametrize(
+        ("hours", "row_outcome", "expected"),
+        [
+            (2, "pending", "later"),  # still to go out today
+            (13, "pending", "sent"),  # tomorrow's
+            (-2, "skipped", "sent"),  # that email never left
+        ],
+    )
+    def test_a_review_request_due_today_goes_first(  # noqa: PLR0913
+        self, db, sent, hours, row_outcome, expected
+    ):
+        """One email that can wait a day (MEH-4069): «איך היה?» about an
+        earlier order goes before the cart."""
+        user = _buyer(db)
+        producer, products = _business(db)
+        cart = _cart(db, user, producer, products)
+        order = ProductOrder(
+            producer_id=producer.id,
+            user_id=user.id,
+            customer_name="דנה",
+            customer_phone="972501234567",
+            fulfilment="pickup",
+            slot_start=WEEKDAY_NOON - timedelta(days=1),
+            slot_end=WEEKDAY_NOON - timedelta(hours=23),
+            estimated_total_agorot=2000,
+            status="handed",
+            source="site",
+            created_at=cart.created_at - timedelta(days=2),
+        )
+        db.add(order)
+        db.flush()
+        db.add(
+            ProductOrderNotification(
+                order_id=order.id,
+                kind="review_request",
+                channel="email",
+                outcome=row_outcome,
+                send_after=WEEKDAY_NOON + timedelta(hours=hours),
+            )
+        )
+        db.commit()
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {expected: 1}
+        if expected == "later":
+            assert sent == []
+
+    @pytest.mark.parametrize(
         ("case", "outcome", "carts"),
         [
             ("signed in", "ordered", 0),
@@ -406,10 +452,10 @@ class TestItemsLine:
         opt = uuid.uuid4()
         key = f"{products[0].id}~~{opt}"
         link = svc.page_link(producer, [(key, "לחם", 1)])
-        assert link.endswith(f"/producer/{producer.id}?cart={key}:1")
+        assert link.endswith(f"/producer/{producer.id}?cart={key}:1&from=cart-reminder")
         broken = f"{products[0].id}~{uuid.uuid4()}~opt"
         link = svc.page_link(producer, [(broken, "לחם", 1)])
-        assert link.endswith(f"/producer/{producer.id}")
+        assert link.endswith(f"/producer/{producer.id}?from=cart-reminder")
 
 
 class TestRoutes:

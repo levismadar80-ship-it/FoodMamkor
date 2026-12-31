@@ -67,7 +67,7 @@ CVE_BLOCK_FROM="2026-12-30"
 # The `Money review:` line (MEH-3180, 27/12: the owner does not read code, so
 # the review of money code is done by a fresh model against a fixed list,
 # .claude/commands/adversarial-review-money.md). A warning until this day.
-MONEY_BLOCK_FROM="2027-01-03"
+MONEY_BLOCK_FROM="2026-12-31"
 HE_FILE="frontend/messages/he.json"
 
 . "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
@@ -839,7 +839,7 @@ self_test() {
   CASE_TODAY="$d" run_case "a new payment client is a money file" FAIL "$rv" "" "backend/app/services/payment_provider.py" ""
   CASE_TODAY="$d" run_case "the price list is a money file" FAIL "$rv" "" "backend/app/pricing.py" ""
   CASE_TODAY="$d" run_case "another service owes no Money review" PASS "$rv" "" "backend/app/services/search.py" ""
-  CASE_TODAY="2027-01-02" run_case "money file the day before only warns" PASS "$rv" "" "$ms" ""
+  CASE_TODAY="2026-12-30" run_case "money file the day before only warns" PASS "$rv" "" "$ms" ""
   local rv='Reviewer: Sonnet, no findings'
   PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, no line" FAIL "$rv" "" "frontend/package.json" ""
   PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, explained" PASS "$rv"$'\nNew library: `qrcode` — draws the QR code of a business page, nothing here does it, MIT' "" "frontend/package.json" ""

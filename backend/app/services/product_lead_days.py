@@ -17,7 +17,8 @@ Does NOT: replace the business's `lead_time_hours` (product_order_slots
 Related:  backend/app/services/product_weekdays.py (the same shape, by day of
           week), frontend/lib/product-weekdays.js `slotsForProducts` (the same
           rule for the order sheet)
-History:  MEH-3932 (creation, 27/11/2026); MEH-4145 (the business's own days)
+History:  MEH-3932 (creation, 27/11/2026); MEH-4145 (the business's own days);
+          MEH-4467 (more than a week on the page holds on the site too)
 """
 
 from __future__ import annotations
@@ -84,8 +85,30 @@ _DAY_HOURS = 24
 
 
 def _hours_of(days: int) -> int:
-    """Her days as the site's notice, which stops at a week."""
+    """Her days as the stored notice, whose column stops at a week. What the
+    site holds buyers to is `site_lead_hours`."""
     return min(days * _DAY_HOURS, PRODUCT_ORDER_MAX_LEAD_HOURS)
+
+
+def site_lead_hours(producer: Producer, row: ProducerOrderSettings) -> int:
+    """The notice a buyer on the site is held to, in hours.
+
+    # MEH-4467: the page says «מזמינים לפחות שבועיים מראש» for up to 30 days,
+    # and lead_time_hours stops at 168. A page that states more than a week
+    # beside a full week of notice means her days, so an order for next week is
+    # not taken while the page says two weeks. Read `lead_time_hours` through
+    # this function wherever buyers are held to it."""
+    hours = int(row.lead_time_hours)
+    days = producer.order_lead_days
+    if days is None or hours < PRODUCT_ORDER_MAX_LEAD_HOURS:
+        return hours
+    return max(hours, int(days) * _DAY_HOURS)
+
+
+def lead_with_notice(product_lead: int | None, notice_hours: int) -> int:
+    """The longer of a product's days and the business's own, for how far
+    ahead the calendar opens (product_order_slots.horizon_days)."""
+    return max(product_lead or 0, -(-notice_hours // _DAY_HOURS))
 
 
 def starting_lead_hours(db: Session, producer_id: Any) -> int:

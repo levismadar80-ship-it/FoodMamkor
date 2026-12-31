@@ -101,7 +101,7 @@ def send_reset_email(
         html_escape(heading_from_subject(words.RESET_SUBJECT)),
         greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">{words.RESET_ASKED}<br>{words.RESET_PRESS}</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 24px;">{words.RESET_ASKED}<br>{words.RESET_PRESS}</p>
         """,
         button(reset_link, words.RESET_BUTTON)
         + note_row(
@@ -129,12 +129,15 @@ def send_verify_email(  # noqa: PLR0913 — +locale (MEH-4467)
     test_cause: bool = False,
     claim_code: str | None = None,
     locale: str = DEFAULT_LANGUAGE,
+    moving: bool = False,
 ) -> bool:
     """Send email-verification link via Resend. Returns True when attempted with valid config.
 
     MEH-3975: `claim_code` (the short /c/ code, shape-checked) rides on the
     link so /verify-email returns an owner who signed up from the claim page
-    to the claim, whichever browser opens the mail."""
+    to the claim, whichever browser opens the mail. `moving`: the
+    link moves an account to this address (services/email_change.py), and the
+    text says so."""
     if not settings.resend_api_key:
         logger.error(
             "[EMAIL] verify email SKIPPED for %s — missing: RESEND_API_KEY",
@@ -145,26 +148,30 @@ def send_verify_email(  # noqa: PLR0913 — +locale (MEH-4467)
     if claim_code and looks_like_share_code(claim_code):
         verify_url += f"&claim={claim_code}"
     words = account_words(locale)
+    text = {
+        part: getattr(words, f"{'MOVE' if moving else 'VERIFY'}_{part}")
+        for part in ("SUBJECT", "LINK", "PRESS", "BUTTON", "NOT_YOU")
+    }
     greeting = _account_greeting(name, locale)
     body = (
         f"{greeting}\n\n"
-        f"{words.VERIFY_LINK}\n\n"
+        f"{text['LINK']}\n\n"
         f"{verify_url}\n\n"
         f"{words.VERIFY_VALID}\n\n"
-        f"{words.VERIFY_NOT_YOU}\n\n"
+        f"{text['NOT_YOU']}\n\n"
         f"{words.SIGN_OFF}"
     )
     html_body = frame(
-        html_escape(heading_from_subject(words.VERIFY_SUBJECT)),
+        html_escape(heading_from_subject(text["SUBJECT"])),
         greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">{words.VERIFY_PRESS}</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 24px;">{text["PRESS"]}</p>
         """,
-        button(verify_url, words.VERIFY_BUTTON)
+        button(verify_url, text["BUTTON"])
         + note_row(
             f"""\
             <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 8px;">{words.VERIFY_VALID}</p>
-            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">{words.VERIFY_NOT_YOU}</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">{text["NOT_YOU"]}</p>
 {_raw_link_html(words, verify_url)}"""
         ),
         preheader=words.VERIFY_VALID,
@@ -172,7 +179,7 @@ def send_verify_email(  # noqa: PLR0913 — +locale (MEH-4467)
     )
     send_email(
         email,
-        words.VERIFY_SUBJECT,
+        text["SUBJECT"],
         body,
         html=html_body,
         test_cause=test_cause,
@@ -236,9 +243,9 @@ def _customer_welcome(words: ModuleType, greeting: str, locale: str) -> tuple[st
         words.WELCOME_SUBJECT,
         greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 20px;">{words.WELCOME_ABOUT}</p>
-            <p style="color:{TEXT};font-size:15px;font-weight:bold;margin:0 0 8px;">{words.WELCOME_NEXT}</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.9;margin:0 0 24px;">
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 20px;">{words.WELCOME_ABOUT}</p>
+            <p style="color:{TEXT};font-size:16px;font-weight:bold;margin:0 0 8px;">{words.WELCOME_NEXT}</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.9;margin:0 0 24px;">
             • {words.WELCOME_FIND}<br>
             • <a href="{base}/map" style="color:{BRAND};">{words.WELCOME_MAP}</a><br>
             • {words.WELCOME_SAVE}
@@ -275,8 +282,8 @@ def _producer_welcome(subject: str, greeting: str) -> tuple[str, str]:
         subject,
         greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
             {dashboard_button}
             </div>
@@ -653,8 +660,8 @@ def send_owner_invite_email(
         html_escape(subject),
         greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
         button(link, "בדיקה ואישור החנות")
         + note_row(
@@ -710,7 +717,7 @@ def send_owner_invite_code_email(
     html_body = frame(
         html_escape(subject),
         f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
             <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:{TEXT};margin:0 0 24px;" dir="ltr">{code_html}</p>
             <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
             <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 14px;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>

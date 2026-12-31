@@ -95,16 +95,19 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
     Hour ranges are kept in reading order here, for every email (MEH-4467).
+    A document name, a heading and a second dir/lang are for screen readers and
+    for mail apps that drop the outer tags (MEH-4069).
     A `lang` read from the left turns the whole document (_left_to_right).
     """
     heading, rows_html, button_html, footer_html = (
         keep_prices(html_ranges_ltr(part))
         for part in (heading, rows_html, button_html, footer_html)
     )
+    name = text_ranges_ltr(TAG.sub("", heading)).strip()
     # Nothing under the text (no button): it keeps its distance from the card's edge.
     below = 6 if button_html else 22
     body_row = (
-        f'<tr><td style="padding:18px 22px {below}px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
+        f'<tr><td style="padding:18px 22px {below}px;text-align:right;font-size:16px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
         if rows_html
         else ""
     )
@@ -112,15 +115,15 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     page = f"""\
 <!DOCTYPE html>
 <html dir="rtl" lang="{lang}">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>{name}</title></head>
 <body style="margin:0;padding:0;background:{PAGE_BG};direction:rtl;font-family:Arial,Helvetica,sans-serif;">
-{_preheader_html(preheader)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
+<div dir="rtl" lang="{lang}">{_preheader_html(preheader)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;margin:0 auto;">
       <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html(lang)}</td></tr>
       <tr><td style="background:{SURFACE};border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-          <tr><td style="background:{BRAND};color:{SURFACE};padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
+          <tr><td style="background:{BRAND};color:{SURFACE};padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;"><h1 style="margin:0;font-size:19px;font-weight:bold;line-height:1.4;color:{SURFACE};">{heading}</h1></td></tr>
           {body_row}
           {button_html}
         </table>
@@ -128,7 +131,7 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
       <tr><td style="text-align:center;padding:14px 4px 0;font-size:12px;color:{MUTED};line-height:1.6;">{footer}{email_signoff_html(lang)}</td></tr>
     </table>
   </td></tr>
-</table>
+</table></div>
 </body>
 </html>"""
     return page if LANGUAGES[lang].rtl else _left_to_right(page)
@@ -254,9 +257,9 @@ def _item_row(line: str, image: str | None) -> str:
     return (
         '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
         f'cellspacing="0" role="presentation"><tr>{pic}'
-        f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
+        f'<td style="padding:{pad};font-size:16px;color:{TEXT};text-align:right;vertical-align:middle;">'
         f"{html_escape(keep_quantities(what))}</td>"
-        f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
+        f'<td style="padding:6px 14px;font-size:16px;color:{TEXT};text-align:left;'
         f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
         "</tr></table></td></tr>"
     )
@@ -283,7 +286,7 @@ def _card_html(
                 f'<tr><td style="padding:7px 14px;{top}font-size:13px;color:{MUTED};'
                 f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
                 f"{html_escape(label or '')}</td>"
-                f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
+                f'<td style="padding:7px 14px;{top}{weight}font-size:16px;color:{TEXT};'
                 f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
             )
     return (
@@ -301,7 +304,7 @@ def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
         f"border:2px solid {BRAND};border-radius:10px;"
         'mso-padding-alt:11px 28px;">'
         f'<a href="{e(url)}" style="display:{display};background:{fill};'
-        f"color:{ink};text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;"
+        f"color:{ink};text-decoration:none;font-size:16px;line-height:22px;font-weight:bold;"
         f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td>'
     )
 
@@ -367,7 +370,7 @@ def greeting_html(greeting: str) -> str:
     never the heading: the heading says what the email is about (screen survey
     23/12; tests/test_email_headings.py)."""
     return (
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">'
         f"{html_escape(greeting)}</p>\n"
     )
 

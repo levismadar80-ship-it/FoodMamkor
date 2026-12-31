@@ -58,10 +58,11 @@ describe("RegistrationCta — by method", () => {
     expect(a.textContent).toBe(C.phone);
   });
 
-  it("external_url → «להרשמה ←» to the owner's link; none without a link", () => {
+  it("external_url → «להרשמה» with a drawn arrow to the owner's link; none without a link", () => {
     const { unmount } = cta({ method: "external_url", url: "https://example.com/t" });
     const a = screen.getByTestId("registration-external");
-    expect(a.textContent).toBe(C.external);
+    expect(a.textContent.trim()).toBe(C.external);
+    expect(within(a).getByTestId("mark-next")).toBeInTheDocument();
     expect(a.getAttribute("href")).toBe("https://example.com/t");
     unmount();
     cta({ method: "external_url", url: null });
@@ -100,13 +101,38 @@ describe("MEH-4080 — «בלי הרשמה» on an event", () => {
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-open")).toBeNull();
     expect(screen.queryByTestId("registration-question")).toBeNull();
-    expect(document.querySelector("a, button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("a «full» flag never turns it into «אין יותר מקומות»", () => {
     cta({ kind: "events", method: "none", isFull: true });
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-full")).toBeNull();
+  });
+});
+
+describe("MEH-3180 — the server takes no sign-up now", () => {
+  it.each([false, true])("one line, and no form, waitlist or bar (full: %s)", (isFull) => {
+    cta({ method: "site_form", phone: "050-1234567", closed: true, isFull });
+    expect(screen.getByTestId("registration-closed").textContent).toBe(C.closed);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
+  it.each([["  אלרגיה לאגוזים ", "אלרגיה לאגוזים"], ["   ", undefined]])("«%s» is sent as %s", async (typed, sent) => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(new RegExp(S.name)), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.phone)), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
+    fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].note).toBe(sent);
   });
 });
 
@@ -287,7 +313,7 @@ describe("RegistrationCta — the on-site form", () => {
 
   it("opens with the approved fields and privacy line, focus on the name", () => {
     openForm();
-    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getByText(S[k], { exact: false })).toBeInTheDocument();
+    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getAllByText(S[k], { exact: false })[0]).toBeInTheDocument();
     expect(document.activeElement.id).toBe("signup-name");
   });
 
@@ -335,7 +361,7 @@ describe("RegistrationCta — the on-site form", () => {
     // user-facing text needs Sapir's approval, and this change deliberately
     // introduced none.
     expect(S.privacy).toBe(
-      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד.",
+      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
     );
   });
 

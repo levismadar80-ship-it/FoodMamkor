@@ -143,10 +143,18 @@ class BillableEvent(UpdatedAt, Base):
     price_list_version = Column(Integer, nullable=False)
     status = Column(String(10), nullable=False, default="counted")
     voided_at = Column(DateTime(timezone=True), nullable=True)
+    # What the business gave back to the customer, by its report that was
+    # accepted (business terms §4 «refunded»). The amount and the fee above stay
+    # as counted; services/billing_refund.py says what is left of them.
+    refunded_agorot = Column(BigInteger, nullable=False, default=0, server_default="0")
     # The date of the event / workshop when the booking was counted (NULL =
     # none, or a row from before MEH-3180 stage 2). An owner can move a past
     # item's date forward; what already took place stays billable by this one.
     item_date = Column(Date, nullable=True)
+    # When the owner changed the day or the hour of an item that had started:
+    # its bookings took place, and a later cancel or delete leaves them counted.
+    # NULL = nobody changed it; the item's own day says.
+    held_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -168,6 +176,10 @@ class BillableEvent(UpdatedAt, Base):
         CheckConstraint(
             "base_amount_agorot >= 0 AND fee_agorot >= 0",
             name="ck_billable_events_amounts",
+        ),
+        CheckConstraint(
+            "refunded_agorot BETWEEN 0 AND base_amount_agorot",
+            name="ck_billable_events_refunded",
         ),
         # The monthly summary reads one business over a time window.
         Index("ix_billable_events_producer_occurred", "producer_id", "occurred_at"),

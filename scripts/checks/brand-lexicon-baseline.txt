@@ -111,6 +111,12 @@
 #   email-term · אימייל ×2 (frontend/messages/he.json dashboard.producer.search.account_words)
 #     Words an owner may type, never shown: the search finds «המייל של החשבון»
 #     for someone who writes it the other way.
+#
+# ADDED 31/12/2026 (approvals screen, MEH-2359)
+#
+#   singular-address · לך ×8, שלך ×3, אצלך ×1 (frontend/messages/he.json admin.approvals)
+#     The screen speaks to the one admin, in the layout Sapir approved on
+#     30/12/2026; ADR-037 keeps admin copy as is.
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
@@ -138,7 +144,19 @@ frontend/messages/he.json	email-term	אימייל
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
+frontend/messages/he.json	singular-address	 אצלך
 frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 שלך
+frontend/messages/he.json	singular-address	 שלך
+frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך

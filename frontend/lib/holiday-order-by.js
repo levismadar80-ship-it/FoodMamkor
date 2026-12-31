@@ -37,6 +37,7 @@ export async function loadHolidayOrderBy(items, holidayDay) {
     const body = await res.json();
     return body && typeof body === "object" && !Array.isArray(body) ? withoutPassed(body) : {};
   } catch {
+    // The last-day line is left out; the businesses still show.
     return {};
   }
 }

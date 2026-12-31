@@ -62,6 +62,8 @@ def _payload(**overrides) -> dict:
         "price_per_person": 150,
         "max_participants": 10,
         "requirements": "סינר ונעליים סגורות",
+        "included": "כל חומרי הגלם\nטעימות",
+        "allergens": ["eggs", "gluten"],
         "is_recurring": False,
     }
     base.update(overrides)

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import he from "@/messages/he.json";
 import OrderSettingsCard, { toBody } from "@/components/dashboard/orders/OrderSettingsCard";
-import { pageDelivery } from "@/lib/order-delivery-terms";
+import { afterNotice, pageDelivery } from "@/lib/order-delivery-terms";
 import { deliverySlotsForCity } from "@/lib/order-delivery-days";
 
 vi.mock("@/i18n/navigation", async () => ({
@@ -76,5 +76,21 @@ describe("a city whose zone stopped taking orders (backend order_cutoffs.py)", (
     expect(at("נתניה", "2026-12-02T13:00:00Z")).toBe(0);
     expect(at("נתניה", "2026-12-03T06:00:00Z")).toBe(0);
     expect(at("חיפה", "2026-12-03T06:00:00Z")).toBe(1);
+  });
+});
+
+describe("more than a week's notice", () => {
+  const chosen = () => screen.getByTestId("orders-lead").selectedOptions?.[0]?.textContent ?? screen.getByTestId("orders-lead").textContent;
+  it("says the page's days, which is what customers are held to", () => {
+    show({ ...ME, order_lead_days: 14 }, { lead_time_hours: 168 });
+    expect(chosen()).toContain("14 ימים מראש");
+  });
+  it("stays a week when the page says no more", () => {
+    show({ ...ME, order_lead_days: null }, { lead_time_hours: 168 });
+    expect(chosen()).toContain("שבוע מראש");
+  });  it("forgets the page's days once another notice is saved, keeps them otherwise", () => {
+    const page = pageDelivery({ ...ME, order_lead_days: 14 });
+    expect(afterNotice(page, { lead_time_hours: 168 }, { lead_time_hours: 48 })?.leadDays).toBeNull();
+    expect(afterNotice(page, { lead_time_hours: 168 }, { lead_time_hours: 168 })).toBe(page);
   });
 });

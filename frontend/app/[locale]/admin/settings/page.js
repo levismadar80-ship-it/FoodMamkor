@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection */
+/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection -- one admin form; the keys index the settings object the server sent, never user input */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -111,7 +111,7 @@ export default function AdminSettingsPage() {
           } else {
             localStorage.removeItem("friday_mode_override");
           }
-        } catch {}
+        } catch { /* this browser's copy only: the server holds the setting she sees */ }
         setSettings(data);
         setOriginalSettings(data);
       })

@@ -29,30 +29,11 @@ import { Link } from "@/i18n/navigation";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import Card from "@/components/ui/Card";
-import { OrderBusinessSchema } from "@/lib/api-responses-business";
 import { addressNavLinks } from "@/lib/nav-links";
 import { producerPath } from "@/lib/producer-path";
-import { useApi } from "@/lib/use-api";
+import { useOrderBusiness } from "@/lib/use-order-business";
 
-// Rule 19: a body that does not parse is no business — the block hides.
-const parseBusiness = (/** @type {unknown} */ data) => {
-  const parsed = OrderBusinessSchema.safeParse(data);
-  return parsed.success ? parsed.data : null;
-};
-
-/**
- * MEH-4111: the one read of the order's business. OrderStatusClient calls it
- * too, and holds its loader until the read has answered (data or error): the
- * block below arrived ~150px tall after the order had painted and pushed
- * everything under it (CLS 0.129 on /order/<id>). One key, so one request.
- * @param {string | null | undefined} producerId
- */
-export function useOrderBusiness(producerId) {
-  return useApi(producerId ? `/producers/${producerId}` : null, {
-    transform: parseBusiness,
-    view: "order-business",
-  });
-}
+export { useOrderBusiness };
 
 /** Waze / Google Maps to the pickup address. @param {{ address?: string | null }} props */
 export function OrderNav({ address = null }) {

@@ -78,6 +78,7 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
     [/^\/api\/producers\/[^/]+\/reviews$/, "the business record read before it says there are no reviews; with one or more, the failure is told with a retry"],
     [/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA],
+    [/^\/api\/producers\/[^/]+\/google-rating$/, "Google's number is left out with no line in its place, on purpose (GoogleRatingLine.jsx)"],
   ],
   "/[slug]": [
     [/^\/api\/producers\/[^/]+\/(google-rating|reviews)$/, FROM_SERVER],
@@ -88,7 +89,10 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/group-buys": [[/^\/api\/group-buys(\/counts)?$/, FROM_SERVER]],
   "/cart": [[/^\/api\/producers$/, EXTRA]],
   "/events/[id]": [[/^\/api\/events(\/[^/]+)?$/, FROM_SERVER]],
-  "/experiences/[id]": [[/^\/api\/experiences\/[^/]+$/, FROM_SERVER]],
+  "/experiences/[id]": [
+    [/^\/api\/experiences\/[^/]+$/, FROM_SERVER],
+    [/^\/api\/experiences$/, EXTRA], // «more from this business» (lib/use-more-from-business.js)
+  ],
   "/group-buys/[id]": [[/^\/api\/(group-buys|producers)\/[^/]+$/, FROM_SERVER]],
   "/register/producer": [[/^\/api\/categories$/, "read for step 3, which says it with a retry (register-categories-failed)"]],
   "/register/organizer": [[/^\/api\/categories$/, "an organizer picks no category"]],
@@ -180,11 +184,16 @@ async function expectSaysItFailed(page: Page, entry: ScanEntry): Promise<void> {
   const reads = await openWithBrokenReads(page, entry, "failed");
   await expect(page.locator('main [aria-busy="true"]:visible'), "the loader ends").toHaveCount(0);
   const silent = SILENT[entry.route] ?? [];
-  const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
-  const { lines } = await readMain(page);
+  // Polled: a read that starts after the session's own answer can fail while the
+  // page draws, and one look came before its message (nightly run 52655393831).
+  let lines: string[] = [];
+  await expect.poll(async () => {
+    ({ lines } = await readMain(page));
+    const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
+    if (own.length === 0 || lines.some((l) => SAYS_FAILED.test(l))) return "";
+    return `${own.join(", ")}\non screen: ${lines.slice(-6).join(" / ")}`;
+  }, { message: "reads that failed with no message" }).toBe("");
   expect(lines.length, "the page is not blank").toBeGreaterThan(0);
-  const said = lines.some((l) => SAYS_FAILED.test(l));
-  expect(own.length === 0 || said, `reads that failed with no message: ${own.join(", ")}\non screen: ${lines.slice(-6).join(" / ")}`).toBe(true);
   expect(lines.filter((l) => SAYS_NONE.test(l)), "says there is nothing over a read that failed").toEqual([]);
   expect(crashes, "a page error").toEqual([]);
 }

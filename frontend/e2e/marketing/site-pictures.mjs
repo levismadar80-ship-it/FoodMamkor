@@ -190,7 +190,8 @@ if (!list.length) refuse(`--only matches no picture. Names: ${SITE_PICTURES.map(
 
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
-  args: ["--ssl-version-max=tls1.2"], // testing-specs.md: Vercel resets the sandbox's TLS 1.3
+  // TLS 1.2: Vercel resets the sandbox's 1.3 (testing-specs.md). Tasks: MEH-4854, see chromiumLaunch in playwright.config.ts.
+  args: ["--ssl-version-max=tls1.2", "--disable-best-effort-tasks"],
 });
 const results = [];
 try {

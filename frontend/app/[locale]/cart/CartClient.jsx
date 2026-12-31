@@ -9,15 +9,17 @@
  *           gets its own order (Wolt keeps a basket per venue;
  *           research 14/12/2026). The card owns its reads (CartBusinessCard).
  * States:   before hydration a skeleton (the server cannot know the carts) ·
- *           0 carts: empty state, «צפית לאחרונה» (from 3 views) and the
- *           businesses that take orders here · 1 or many: one card each.
+ *           0 carts: empty state (it explains, so no intro line), «צפית
+ *           לאחרונה» (from 3 views) and the businesses that take orders here ·
+ *           1 or many: the intro line and one card each.
  * History:  MEH-4069 follow-up 14/12/2026 (Sapir «מאשרת»)
  */
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
-import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder"; // Refs MEH-4069
 import EmptyState from "@/components/ui/EmptyState";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -41,8 +43,7 @@ export default function CartClient({ initialBusinesses = null }) {
       // Sapir 23/12/2026: businesses to go on with, not only a message.
       <div data-testid="cart-empty">
         <EmptyState quiet headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
-        <RecentlyViewedStrip className="mb-9" />
-        <EmptyPageBusinesses kind="order" initial={initialBusinesses} cols={3} />
+        <EmptyPageBusinesses kind="order" recent initial={initialBusinesses} cols={3} />
       </div>
     );
   } else {
@@ -51,6 +52,7 @@ export default function CartClient({ initialBusinesses = null }) {
         {carts.map((cart) => (
           <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
         ))}
+        <OrderSheetCartReminder carts={carts} place="cart" />
       </div>
     );
   }
@@ -58,7 +60,8 @@ export default function CartClient({ initialBusinesses = null }) {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8" data-testid="cart-page">
       <PageTitle kind="tool" className="mb-2" id="cart-title" tabIndex={-1}>{t("title")}</PageTitle>
-      <p className="mb-6 text-base text-fg-muted">{t("intro")}</p>
+      {/* With no carts the empty state says the same in its own words. */}
+      {hydrated && carts.length > 0 && <p className="mb-6 text-base text-fg-muted">{t("intro")}</p>}
       {body}
     </div>
   );

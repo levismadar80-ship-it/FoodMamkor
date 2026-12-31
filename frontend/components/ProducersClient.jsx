@@ -12,7 +12,8 @@ import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
-import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
+import SearchProductRow from "@/components/SearchProductRow"; // 14/12/2026 product results
+import { useSearchProductsByPrice } from "@/components/SearchProductsByPrice";
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
@@ -27,6 +28,7 @@ import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import BackToTop from "@/components/BackToTop";
 import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
+import { useAnsweredSearch } from "@/lib/use-answered-search";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
 import {
@@ -105,6 +107,15 @@ const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 // MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
 // not the old hardcoded free-text escape chips that could lead to a second empty state.
 
+/** A search that found nothing (Sapir 30/12): another category would filter an
+ *  empty list, and there are no cards to switch the view of. The ways on are in
+ *  the empty state alone, so they start on the first screen. Only once every
+ *  part of the search has answered: earlier the loading cards jumped up. A filter
+ *  tapped on a search that did find leaves the row in place (issue 8593). */
+function rowOffWhenNothingFound(/** @type {boolean} */ isEmpty, /** @type {string} */ query, /** @type {{ pending: boolean }[]} */ searches) {
+  return isEmpty && query && !searches.some((search) => search.pending) ? "hidden" : "";
+}
+
 function initChipsFromParams(searchParams) {
   const result = { ...CHIPS_DEFAULT };
   for (const chip of CHIPS_CONFIG) {
@@ -121,7 +132,7 @@ function initDaysFromParams(searchParams) {
 // row (it needs the catalog and the clock) is there when the sheet opens. The
 // waiting useCatalogSnapshot takes the same answer; it handles a failure.
 const askCatalogEarly = () => {
-  fetchCatalogSnapshot().catch(() => {});
+  fetchCatalogSnapshot().catch(() => { /* only a head start: the waiting useCatalogSnapshot reads it again and handles a failure */ });
 };
 
 // MEH-4467: the list's title, so the cards' h3 have an h2 above them. A role,
@@ -406,6 +417,7 @@ export default function ProducersClient({
   }, [shouldFocus]);
 
   const filterReqRef = useRef(0);
+  const metaQ = useRef(searchQ);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
     const params = listParamsOf(chipState, city, q, category);
     setListParams({ ...params });
@@ -427,7 +439,9 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true); setFilterFailed(false);
-    setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
+    // MEH-4562: never the previous query's note. The same words keep theirs until the answer, so nothing jumps.
+    if (metaQ.current !== q) setSearchMeta({ corrected: null, related: false });
+    metaQ.current = q;
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
@@ -638,7 +652,7 @@ export default function ProducersClient({
         const parsed = CategoriesResponseSchema.safeParse(r.data);
         setCategories(parsed.success ? parsed.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no category chips; lib/api.js reported a 5xx or a lost answer to Sentry */ });
   }, []);
 
   // MEH-159: revalidate total on tab focus so the counter stays fresh if
@@ -649,7 +663,7 @@ export default function ProducersClient({
       api.get("/producers/count").then((r) => {
         const n = Number(r.data?.count);
         if (!Number.isNaN(n) && n >= 0) setLiveTotal(n);
-      }).catch(() => {});
+      }).catch(() => { /* the shown total stays; lib/api.js reported a 5xx */ });
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
@@ -1019,8 +1033,10 @@ export default function ProducersClient({
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  const products = useSearchProducts(searchQ); // drawn with the list, never after it
+  // Drawn with the list, never after it. Their sort stands in the one «סינון» panel (Sapir 30/12).
+  const { products, sortChoice: productSortChoice } = useSearchProductsByPrice(searchQ, chips);
   const offers = useSearchOffers(searchQ);
+  const rowsStay = useAnsweredSearch(searchQ, listLoading, products.pending, offers.pending);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1029,7 +1045,7 @@ export default function ProducersClient({
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
+    <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
@@ -1074,8 +1090,10 @@ export default function ProducersClient({
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
-  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter));
-  const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0);
+  const onlySearched = activeRefinements <= (cityFilter ? 2 : 1);
+  const hiddenRow = rowOffWhenNothingFound(showFilterEmpty && onlySearched, searchQ, [products, offers]);
+  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter)) : [];
+  const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0;
 
   return (
     <>
@@ -1157,7 +1175,7 @@ export default function ProducersClient({
       <EnSearchNotice className="mb-3 text-muted" />
 
           {showFilterSummary && (
-            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" note={<AppliedFiltersNote applied={activeChipDefs} />}>
+            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" placeOnly={emptyNamesFilters} note={<AppliedFiltersNote applied={activeChipDefs} />}>
               {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
                   mirrored as a removable tag on /producers — its exit affordance is
                   the "הכל" chip or re-tapping the coloured category chip. Only
@@ -1239,7 +1257,7 @@ export default function ProducersClient({
           same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
       <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
       <div
-        className="-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0"
+        className={`-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0 ${hiddenRow}`}
         data-testid="producers-filter-bar"
       >
       <div
@@ -1279,7 +1297,7 @@ export default function ProducersClient({
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
             optionCountsSettled={optionCountsSettled}
-            leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
+            leading={headerConnected && <><div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>{productSortChoice}</>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
@@ -1326,10 +1344,12 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow found={products} />}
+      {/* Matching products from several businesses, above them; nothing if none match.
+          Both rows are settled by the tap, never by the list's answer: a row that
+          left while the list loaded pushed «מפה» from under the finger (issue 8593). */}
+      {rowsStay && onlySearched && <SearchProductRow found={products} />}
       {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
-      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
+      {rowsStay && <SearchOfferRow offers={shownOffers} />}
 
       {/* One mount of each action, below the pinned rows and, on a search, below
           the product and offer rows, so the count sits on the businesses it counts. MEH-3080
@@ -1337,7 +1357,7 @@ export default function ProducersClient({
           sort moves into the sheet. Beside the count the phone has the view
           switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
           map floats at the bottom centre. */}
-        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${hiddenRow} ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link">
           <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}

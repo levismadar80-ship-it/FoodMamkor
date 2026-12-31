@@ -249,14 +249,16 @@ def test_a_bag_whose_pickup_is_over_sends_nothing(client, db, shop, rescue_on, o
     assert [m for m in outbox if m[0] == "owner@example.com"] == []
 
 
-def test_deleting_the_account_with_a_counter_bag_sends_nothing(
+def test_deleting_the_account_with_a_counter_bag_says_no_word_of_a_refund(
     client, db, shop, rescue_on, outbox
 ):
     offer = _seed_offer(db, shop["location"])
     buyer, _out = _reserve(client, db, offer, "counter4467@example.com")
     outbox.clear()
     _delete_account(client, buyer)
-    assert [m for m in outbox if m[0] == "owner@example.com"] == []
+    [news] = [m for m in outbox if m[0] == "owner@example.com"]
+    assert "אין צורך לשמור" in news[2]  # the bag is free again
+    assert "החזר" not in news[2] and "תשלום" not in news[2]
 
 
 def test_a_broken_bag_note_never_blocks_the_deletion(

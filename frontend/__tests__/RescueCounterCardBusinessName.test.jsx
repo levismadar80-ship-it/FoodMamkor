@@ -8,6 +8,8 @@ import { render, screen } from "@testing-library/react";
 const meRead = vi.fn();
 vi.mock("@/lib/use-api", () => ({ useUserApi: (path) => meRead(path) }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+// The print button is a client part (29/12/2026), so it reads next-intl itself.
+vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}` }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async (scope) => (key) => `${scope}.${key}`,

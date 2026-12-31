@@ -162,6 +162,7 @@ export const BUSINESS_FEATURES = [
   { id: "follower_updates", group: "return", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js"], dashboard: { home: "insights", href: "/producer/dashboard/insights" } },
   { id: "standing_orders", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetRepeat.jsx", "frontend/components/dashboard/orders/OrderRepeatControl.jsx"] }, // MEH-4506
   { id: "restock_alerts", group: "return", status: "live", codeRef: ["frontend/components/public/RestockControl.jsx"] }, // MEH-4506
+  { id: "cart_reminder", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetCartReminder.jsx", "backend/app/services/cart_reminder.py"] }, // Refs MEH-4069: Sapir 30/12, word for word
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
   { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: true, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/components/dashboard/RescueTab.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.

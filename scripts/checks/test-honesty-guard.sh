@@ -5,7 +5,9 @@
 #           test with no assert / pytest.raises / mock assert_* / verifying
 #           helper; a skip or xfail whose reason names no MEH card; an xfail
 #           without strict=True; a vitest `.only`; a vitest `.skip`/`.todo`
-#           with no MEH card next to it.
+#           with no MEH card next to it; an assert that cannot fail; one
+#           status check that takes both a success and a refusal; a clock read
+#           while the test file is imported (MEH-4467).
 # Touches:  nothing — reads tests/ and frontend/__tests__/.
 # Does NOT: measure assertion strength (scripts/mutation/run.sh does) or see a
 #           vitest test with zero `expect` (vitest.config.js

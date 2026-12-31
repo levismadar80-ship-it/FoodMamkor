@@ -66,7 +66,7 @@ from app.auth import (
     require_verified_email,
     require_verified_producer,
 )
-from app.database import get_db
+from app.database import get_db, rollback_or_log
 from app.models.models import (
     Producer,
     RescueOffer,
@@ -112,6 +112,7 @@ from app.schemas.rescue_schedule import (  # MEH-3703
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
     queue_business_refund_email,
+    queue_business_release_email,
     queue_business_reservation_email,
 )
 from app.services.edit_conflict import merge_whole  # MEH-3625
@@ -316,11 +317,13 @@ def create_offer_for(
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("120/minute", key_func=public_read_key)
-def list_offers(
+def list_offers(  # noqa: PLR0913 — query params are the route's contract
     request: Request,
     city: str | None = Query(default=None),
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
+    # MEH-4467: the bag page lists the same business's other bags.
+    producer_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[RescueOfferPublicOut] | list[dict[str, Any]]:
     """Today's and tomorrow's bags that still have stock (MEH-3702). Public.
@@ -330,7 +333,13 @@ def list_offers(
     """
     pilot = rescue_cities()
     return public_offers(
-        db, today=israel_today(), pilot=pilot, city=city, lat=lat, lng=lng
+        db,
+        today=israel_today(),
+        pilot=pilot,
+        city=city,
+        lat=lat,
+        lng=lng,
+        producer_id=producer_id,
     )
 
 
@@ -432,6 +441,7 @@ def cancel_offer_for(
         )
     except Exception as exc:  # the cancel is committed; a mail never undoes it
         capture_background_exception(exc, task="rescue_business_cancel_email")
+        rollback_or_log(db, "rescue_business_cancel_email")
     _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
     return offer
 
@@ -521,12 +531,21 @@ def mail_reservation(
             order,
             RescueClock(israel_today(), utc_now()),
         )
+    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
+        capture_background_exception(exc, task="rescue_reservation_email")
+        rollback_or_log(db, "rescue_reservation_email")
+        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+    # Apart from the buyer's: one that failed must not cost the business its own.
+    try:
         queue_business_reservation_email(  # MEH-3313
             background_tasks, db, offer, order, today=israel_today()
         )
     except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+        capture_background_exception(exc, task="rescue_business_reservation_email")
+        rollback_or_log(db, "rescue_business_reservation_email")
+        logger.error(
+            "rescue business reservation email not queued: %s", type(exc).__name__
+        )
 
 
 @router.post(
@@ -598,16 +617,6 @@ def mark_paid(
     response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
-# MEH-3709: the old spelling, kept so a browser still on the previous frontend
-# bundle keeps working through the release. Hidden from the OpenAPI contract;
-# MEH-3711 removes it once the new frontend has been on production a week.
-@router.post(
-    "/orders/{order_id}/no_show",
-    response_model=RescueHandedOut,
-    dependencies=[Depends(require_rescue_enabled)],
-    include_in_schema=False,
-    deprecated=True,
-)
 @limiter.limit("60/minute")
 def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added background_tasks
     request: Request,
@@ -632,6 +641,7 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
         )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
+        rollback_or_log(db, "rescue_no_show_email")
     return order
 
 
@@ -658,14 +668,18 @@ def cancel_order(
         queue_cancel_email(background_tasks, current_user, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, as the reservation email
         capture_background_exception(exc, task="rescue_cancel_email")
+        rollback_or_log(db, "rescue_cancel_email")
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(
+        # MEH-4467: nothing was paid ahead, so it only hears the bag is free.
+        if not queue_business_refund_email(
             background_tasks, db, offer, order, by_customer=True
-        )
+        ):
+            queue_business_release_email(background_tasks, db, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
+        rollback_or_log(db, "rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)
     return order
 
@@ -1062,6 +1076,7 @@ def skip_my_day(  # noqa: PLR0913 — FastAPI-injected; the cancel needs backgro
             )
         except Exception as exc:  # the cancel is committed; a mail never undoes it
             capture_background_exception(exc, task="rescue_business_cancel_email")
+            rollback_or_log(db, "rescue_business_cancel_email")
         _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
     db.refresh(location)
     return schedule_row(db, location, call)

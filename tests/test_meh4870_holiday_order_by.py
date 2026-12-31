@@ -23,7 +23,10 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.services.holiday_order_by import SHOW_DAYS_BEFORE, holiday_order_by
+from app.services.product_order_clock import rest_end_if_inside
+from app.utils.clock import ISRAEL_TZ
 
+from app.utils.clock import israel_today
 from tests.conftest import add_main_address, make_producer
 
 HOLIDAY = date(2027, 1, 23)  # Saturday
@@ -169,6 +172,25 @@ def test_site_orders_count_the_notice_from_the_last_slot(db):
     }
 
 
+def test_an_observant_business_closes_when_shabbat_begins(db):
+    """Refs MEH-4069: Sunday's notice of a day lands on Shabbat, when the order
+    route refuses, so the last moment to order is Friday before it."""
+    holiday = date(2027, 1, 19)  # Tuesday
+    now = datetime(2027, 1, 12, 8, 0, tzinfo=UTC)
+    plain = _site_business(db, weekday=SUN, lead_time_hours=24)
+    observant = _site_business(
+        db, weekday=SUN, lead_time_hours=24, shabbat_observant=True
+    )
+    # Last slot Sunday 17/1 11:00 Israel; a day before it is Shabbat 11:00.
+    assert _entry(db, plain, now, holiday)["open_until"] == datetime(
+        2027, 1, 16, 9, 0, tzinfo=UTC
+    )
+    until = _entry(db, observant, now, holiday)["open_until"]
+    assert until.astimezone(ISRAEL_TZ).date() == date(2027, 1, 15)
+    assert not rest_end_if_inside(until - timedelta(seconds=1))
+    assert rest_end_if_inside(until)
+
+
 def test_site_orders_with_an_earlier_stated_cutoff(db):
     producer = _site_business(db, lead_time_hours=2)
     db.query(ProducerLocation).filter_by(producer_id=producer.id).update(
@@ -286,7 +308,7 @@ def test_only_in_the_weeks_before_the_holiday(db):
 
 
 def test_the_route_answers_zero_one_and_many(client, db, monkeypatch):
-    soon = datetime.now(UTC).date() + timedelta(days=15)
+    soon = israel_today() + timedelta(days=15)
     url = "/producers/holiday-order-by"
     first, second, bare = (make_producer(db, name=f"עסק {n}") for n in "אבג")
 

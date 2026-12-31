@@ -237,7 +237,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         else ""
     )
     community = (
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         f'margin:0 0 24px;direction:rtl;">'
         f"{_html_escape(_APPROVED_COMMUNITY_BLOCK)}<br>"
         f'<a href="{_html_escape(invite_url)}" '
@@ -257,7 +257,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         f"{button}\n"
         '<p style="margin:0 0 24px;direction:rtl;">'
         f'<a href="{_html_escape(dashboard_url)}" style="color:{BRAND};'
-        'font-size:15px;text-decoration:underline;direction:rtl;">'
+        'font-size:16px;text-decoration:underline;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_DASHBOARD_LABEL)}</a></p>\n"
         f"{community}\n",
         preheader="החנות שלכם כבר באוויר.",
@@ -295,8 +295,18 @@ def _single_line(value: str) -> str:
     return " ".join(value.split())
 
 
+def _contact_line() -> str:
+    """MEH-4467: for a business with no repeat left. The approved line of the
+    «page hidden» email (booking_cancellations), word for word."""
+    return f"לשאלות אפשר לכתוב לנו: {settings.frontend_url}/contact"
+
+
 def _producer_rejected_body(
-    name: str, reason: str, dashboard_link: str | None = None
+    name: str,
+    reason: str,
+    dashboard_link: str | None = None,
+    *,
+    may_resend: bool = True,
 ) -> str:
     """MEH-226: copy approved by Sapir 14.08.2026 — greeting, decision and the
     "הסיבה:" tail are shipped verbatim.
@@ -317,17 +327,22 @@ def _producer_rejected_body(
     the same label twice.
     """
     link = _rejected_dashboard_link(dashboard_link)
+    next_step = f"אפשר לתקן ולשלוח שוב מלוח הבקרה: {link}"
     return (
         f"שלום {_single_line(name)},\n\n"
         f"תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה."
         f"{_rejection_reason_suffix(reason)}\n\n"
-        f"אפשר לתקן ולשלוח שוב מלוח הבקרה: {link}\n\n"
+        f"{next_step if may_resend else _contact_line()}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
 
 
 def _producer_rejected_html(
-    name: str, reason: str, dashboard_link: str | None = None
+    name: str,
+    reason: str,
+    dashboard_link: str | None = None,
+    *,
+    may_resend: bool = True,
 ) -> str:
     """MEH-2210: the HTML twin of `_producer_rejected_body` — same copy, same
     order, same reason. Mirrors `_producer_approved_html` (MEH-2151): Gmail
@@ -347,26 +362,36 @@ def _producer_rejected_html(
     link = _rejected_dashboard_link(dashboard_link)
     reason_block = (
         (
-            f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+            f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
             'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
         if reason
         else ""
     )
+    if may_resend:
+        next_step = preheader = "אפשר לתקן ולשלוח שוב מלוח הבקרה."
+        link_row = button(link, "לתיקון ולשליחה מחדש")
+    else:  # MEH-4467: the words of _contact_line
+        contact = f"{settings.frontend_url}/contact"
+        next_step = (
+            f'לשאלות אפשר <a href="{contact}" style="color:{BRAND};">לכתוב לנו</a>.'
+        )
+        preheader = "לשאלות אפשר לכתוב לנו."
+        link_row = ""
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
         f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
-        + f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        + f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         'margin:0 0 12px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור.</p>\n"
         f"{reason_block}"
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.8;'
         'margin:0;direction:rtl;">'
-        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
-        button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',
-        preheader="אפשר לתקן ולשלוח שוב מלוח הבקרה.",
+        f"{next_step}</p>\n",
+        link_row + '<tr><td style="height:16px;"></td></tr>',
+        preheader=preheader,
     )
 
 

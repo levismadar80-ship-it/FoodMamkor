@@ -287,7 +287,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     // skeleton over the list she left. Only when a list is really held: a
     // first load that failed (or was dropped while hidden) loads again.
     if (shownAgain("mount") && allProducers.length > 0 && !loadError) {
-      if (!categories.length) api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
+      if (!categories.length) api.get("/categories").then((r) => setCategories(r.data)).catch(() => { /* the category chips stay empty; lib/api.js reported a 5xx or a lost answer to Sentry */ });
       return;
     }
     // MEH-2598: /map?has_delivery=1… (from the list's «הצגה במפה») — the
@@ -305,7 +305,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     if (typeof window !== "undefined") {
       Object.assign(initialParams, discoveryApiScope(readDiscoveryScope(new URLSearchParams(window.location.search), { nearby: true })));
     }
-    api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
+    api.get("/categories").then((r) => setCategories(r.data)).catch(() => { /* the category chips stay empty; lib/api.js reported a 5xx or a lost answer to Sentry */ });
     const hasInitial = Object.keys(initialParams).length > 0;
     loadProducers(
       {},

@@ -1,6 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
-import fs from "node:fs";
 import path from "node:path";
+import { notProvisioned } from "./_every-page";
 
 /**
  * MEH-1241 proof-of-value — the QA that was blocked on MEH-1226 + MEH-1228.
@@ -14,10 +14,9 @@ import path from "node:path";
  *     logout; no profile row.
  *   - producer mobile AccountSheet (375px): first row = dashboard → /producer/dashboard.
  *
- * Runs only against a real staging/preview target: global-setup no-ops on a
- * localhost baseURL, so the storageState files don't exist there — the describes
- * skip (keeping the default localhost CI E2E green, MEH-1044). Against
- * TEST_URL=staging (after Sapir runs `--sync-users`), they execute.
+ * Runs wherever global-setup logs the demo roles in, localhost included. Until
+ * 29/12/2026 it skipped on localhost, which is every E2E job's address, so it
+ * never ran.
  *
  * Selectors intentionally assert the Hebrew menu copy (account.menu.*) because
  * MEH-1226/1228 are about that exact copy + href contract, not a data-testid.
@@ -26,10 +25,8 @@ const AUTH_DIR = path.join(__dirname, "..", ".auth");
 const producerAuth = path.join(AUTH_DIR, "producer.json");
 const consumerAuth = path.join(AUTH_DIR, "consumer.json");
 
-const baseURL =
-  process.env.PLAYWRIGHT_BASE_URL || process.env.TEST_URL || "http://localhost:3000";
-const isLocal = /localhost|127\.0\.0\.1/.test(baseURL);
-const skipReason = "auth storageState is provisioned against staging only (global-setup no-ops on localhost)";
+/** Skips only where global-setup had no password to log this role in with. */
+const noLogin = { producer: notProvisioned("producer"), consumer: notProvisioned("consumer") };
 
 // The visible account trigger — Header UserMenu on desktop (hidden md:block),
 // BottomNav account tab on mobile (md:hidden). Both are named
@@ -64,7 +61,8 @@ async function expectPanelOnScreen(page: import("@playwright/test").Page) {
 }
 
 test.describe("producer account menu — desktop (MEH-1226)", () => {
-  test.skip(isLocal || !fs.existsSync(producerAuth), skipReason);
+  // eslint-disable-next-line playwright/no-skipped-test -- no password for this role on this run (a fork)
+  test.skip(noLogin.producer !== null, noLogin.producer ?? "");
   test.use({ storageState: producerAuth, viewport: { width: 1280, height: 900 } });
 
   test("dashboard leads; profile → public /producer/[id]; settings → /settings", async ({ page }, testInfo) => {
@@ -109,7 +107,8 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
 });
 
 test.describe("consumer account menu — desktop (MEH-1226)", () => {
-  test.skip(isLocal || !fs.existsSync(consumerAuth), skipReason);
+  // eslint-disable-next-line playwright/no-skipped-test -- no password for this role on this run (a fork)
+  test.skip(noLogin.consumer !== null, noLogin.consumer ?? "");
   test.use({ storageState: consumerAuth, viewport: { width: 1280, height: 900 } });
 
   test("favorites → settings → logout; no profile / dashboard row", async ({ page }, testInfo) => {
@@ -144,10 +143,11 @@ test.describe("consumer account menu — desktop (MEH-1226)", () => {
 });
 
 test.describe("producer AccountSheet — mobile 375px (MEH-1228)", () => {
-  test.skip(isLocal || !fs.existsSync(producerAuth), skipReason);
+  // eslint-disable-next-line playwright/no-skipped-test -- no password for this role on this run (a fork)
+  test.skip(noLogin.producer !== null, noLogin.producer ?? "");
   test.use({ storageState: producerAuth, viewport: { width: 375, height: 812 } });
 
-  test("first sheet row = לוח הבקרה שלי → /producer/dashboard", async ({ page }, testInfo) => {
+  test("first sheet row = ניהול העסק → /producer/dashboard", async ({ page }, testInfo) => {
     // AccountSheet's trigger is the BottomNav account tab (md:hidden). Run once,
     // on the mobile project (Pixel 5) — the desktop project would force 375px
     // onto a non-touch Desktop Chrome, a semantically-misplaced duplicate.
@@ -160,12 +160,12 @@ test.describe("producer AccountSheet — mobile 375px (MEH-1228)", () => {
     const sheet = page.getByRole("dialog", { name: "חשבון" });
     await expect(sheet).toBeVisible();
 
-    await expect(sheet.getByRole("link", { name: "לוח הבקרה שלי" })).toHaveAttribute(
+    await expect(sheet.getByRole("link", { name: "ניהול העסק" })).toHaveAttribute(
       "href",
       "/producer/dashboard",
     );
     // First row of the sheet (above favorites).
-    await expect(sheet.getByRole("link").first()).toHaveText("לוח הבקרה שלי");
+    await expect(sheet.getByRole("link").first()).toHaveText("ניהול העסק");
     // MEH-1310 regression guard: the mobile sheet's favorites row is UNTOUCHED
     // by the desktop-only Header change — it must still link /favorites.
     await expect(sheet.getByRole("link", { name: "מועדפים" })).toHaveAttribute(

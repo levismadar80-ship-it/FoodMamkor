@@ -33,6 +33,12 @@ VERIFY_BUTTON = "Verify email"
 VERIFY_VALID = "The link works for 24 hours."
 VERIFY_NOT_YOU = "If you didn't sign up for Mehamakor, you can ignore this email."
 
+MOVE_SUBJECT = "Confirm your new email address for Mehamakor"
+MOVE_LINK = "To confirm the new address of your account, open this link:"
+MOVE_PRESS = "To confirm the new address of your account, press the button:"
+MOVE_BUTTON = "Confirm address"
+MOVE_NOT_YOU = "If you didn't ask to change your address, you can ignore this email."
+
 WELCOME_SUBJECT = "Welcome to Mehamakor"
 # As the English site says it (frontend/messages/en.json «seo.site.description»).
 WELCOME_ABOUT = (

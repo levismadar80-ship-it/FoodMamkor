@@ -195,6 +195,18 @@ def _create_pg_trgm(_target: Any, connection: Connection, **_kw: Any) -> None:
         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm")
 
 
+def rollback_or_log(db: Session, where: str) -> None:
+    """Roll back inside an `except` that must not raise again.
+
+    A rollback itself fails when the connection died. That is a line in the
+    log, never silence: the session is unusable from here, and the next error
+    on it would otherwise point at the wrong place."""
+    try:
+        db.rollback()
+    except Exception:  # noqa: BLE001 — the caller promised not to raise
+        log.warning("rollback failed [%s]", where, exc_info=True)
+
+
 def end_transaction(db: Session) -> None:
     """MEH-2889: return a session's connection to the pool, keep its instances.
 
@@ -207,10 +219,7 @@ def end_transaction(db: Session) -> None:
     try:
         db.commit()
     except Exception:  # noqa: BLE001 — a failed session must still let go
-        try:
-            db.rollback()
-        except Exception:  # noqa: BLE001
-            log.warning("end_transaction: rollback failed", exc_info=True)
+        rollback_or_log(db, "end_transaction")
 
 
 async def _release_session(db: Session) -> None:

@@ -344,7 +344,8 @@ def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
         "reason": r.reason,
         "category": r.category,
         "guest": r.reporter_id is None,
-        "created_at": r.created_at.isoformat(),
+        # NULL on a report written without one (the column is nullable); the page prints none
+        "created_at": r.created_at.isoformat() if r.created_at else None,
         "target_kind": kind,
         "target_title": r.target_title,
         "target_path": item_path(kind, item_id, producer) if item_id else None,
@@ -355,8 +356,9 @@ def _close_report(
     report_id: UUID, new_status: str, admin: User, db: Session
 ) -> dict[str, Any]:
     """Shared resolve/dismiss transition. 404 if missing, 409 if already
-    closed (idempotency guard against a double-close race)."""
-    report = db.query(Report).filter(Report.id == report_id).first()
+    closed. The row is held until the commit, so of two closes in the same
+    moment the second one gets the 409."""
+    report = db.get(Report, report_id, with_for_update=True)
     if not report:
         raise HTTPException(status_code=404, detail="דיווח לא נמצא")
     if report.status != OPEN_STATUS:

@@ -143,3 +143,35 @@ def notify_host_rejected(
     _send_email(
         host_email, subject, body, test_cause=test_cause, kind="experience_rejected"
     )
+
+
+def notify_host_taken_down(
+    host_email: str,
+    title: str,
+    reason: str,
+    signups_cancelled: bool,
+    test_cause: bool = False,
+) -> None:
+    """A workshop that was already on the site came down (MEH-4467)."""
+    title = " ".join(title.split())
+    reason = " ".join(reason.split())
+    signups = (
+        "ביטלנו את ההרשמות שנעשו דרך האתר ושלחנו על כך מייל לנרשמים."
+        if signups_cancelled
+        else ""
+    )
+    parts = (
+        "שלום,",
+        f'הסדנה "{title}" כבר לא מופיעה במהמקור.',
+        f"סיבה: {reason}" if reason else "",
+        signups,
+        f"לשאלות אפשר לכתוב לנו: {settings.frontend_url}/contact",
+        "בברכה,\nצוות מהמקור",
+    )
+    _send_email(
+        host_email,
+        f'מהמקור: עדכון לגבי "{title}"',
+        "\n\n".join(p for p in parts if p),
+        test_cause=test_cause,
+        kind="experience_taken_down",
+    )

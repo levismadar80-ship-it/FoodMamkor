@@ -42,7 +42,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «אימייל» vs «מייל» | §3 below | Not enforced. **Open: see §3** |
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
-| Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page; a button or link drawn once in each row of a list counts once). A repeat built from two different keys is review only |
+| Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page; a button or link drawn once in each row of a list counts once) and `103-every-page-said-twice.spec.ts` (shown twice, on every page of a visitor, a customer and an owner; a seventh of the pages a night) and `frontend/__tests__/helpers/repeated-lines.js` (any component test that ends with one of our sentences on screen 3+ times, also in an opened list and with a value inside the sentence). A repeat built from two different keys, or a state no test leaves open, is review only |
 | New words are picked by a reader who did not write them, against what the reader of the site wants to know | §10 below | Partly: `scripts/checks/hebrew-copy-skills-guard.sh` (the `Cold read:` entry names a separate reader and says how many strings were judged). Whether the choice is good is review only |
 | A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, where only keys named as one count (…hint, intro, help, body), and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
@@ -249,6 +249,13 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
 - **What is true for every row is written once, above the list or in the
   column header,** not in each row. A field's `aria-describedby` can still
   point every row at that one line.
+- **A row's heading speaks for its cards, and a business is on a page once.**
+  «הזמנה במהמקור» stood on every card under «בתי עסק שמקבלים הזמנות באתר», and
+  the same three businesses were in «צפית לאחרונה» right above (Sapir 29/12).
+  Two rows that can hold the same business are drawn by one component, which
+  leaves it out of the first. The list of all businesses is not such a row.
+  Rendered check: `repeatedCardChecks` in
+  `frontend/e2e/_repeated-card-checks.mjs`.
 - **A value equal to its title is not shown twice** (`distinctFrom` in
   `frontend/lib/distinct-text.js`).
 - **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
@@ -266,7 +273,10 @@ Industry: style guides state it as a rule (GOV.UK, Singapore SGDS «avoid
 repetition», Pega), tables put the shared part in the header, and a second
 person reads the page before it ships (GOV.UK «2i»). Linters such as Vale and
 Acrolinx read text files only, so they cannot see a sentence that repeats
-because a page renders it once per row; spec 68 checks the rendered page.
+because a page renders it once per row; spec 68 checks the rendered page as it
+opens, and `repeated-lines.js` checks what every component test leaves on
+screen. So a list behind a button gets a test that ends with it open and three
+rows in it (the diet suggestions, 30/12/2026).
 
 ## 8. No long dash, and the other marks of AI text (MEH-3652, Sapir 22/12/2026)
 

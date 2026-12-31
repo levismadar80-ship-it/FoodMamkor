@@ -1,11 +1,11 @@
 // @ts-check
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Leaf } from "@phosphor-icons/react";
+import { Info, UserCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
@@ -61,8 +61,10 @@ import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
+import Notice, { NoticeLine } from "@/components/ui/Notice";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
@@ -101,6 +103,24 @@ export default function RegisterProducerPage({ kind = "producer" }) {
   );
 }
 
+/** The account the business joins, and what a personal link filled in. */
+function AccountNotice({ user, filledIn }) {
+  const t = useTranslations();
+  return (
+    <Notice icon={UserCircle} className="mb-4" data-testid="register-account-notice">
+      <NoticeLine>{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</NoticeLine>
+      <NoticeLine>{t("auth.register.producer.upgrade_banner.attached_to_account")}</NoticeLine>
+      {/* MEH-4138: registering ends a staff membership; say so before submit. */}
+      {user.staff_of?.name && (
+        <NoticeLine className="mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
+          {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
+        </NoticeLine>
+      )}
+      {filledIn && <NoticeLine className="mt-1">{t("auth.register.producer.prefill_notice")}</NoticeLine>}
+    </Notice>
+  );
+}
+
 function RegisterProducerPageBody({ routeKind }) {
   const routeIsOrganizer = routeKind === "organizer";
   const routePath = routeIsOrganizer ? "/register/organizer" : "/register/producer";
@@ -120,7 +140,7 @@ function RegisterProducerPageBody({ routeKind }) {
   const router = useRouter();
   const params = useSearchParams();
   const prefillToken = params.get("prefill");
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-143: if already logged in, skip account-creation step.
   const isUpgrade = !!user;
   // Initialize step from localStorage token so there's no flicker — auth
@@ -155,6 +175,8 @@ function RegisterProducerPageBody({ routeKind }) {
   };
   const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
+  // Only a link that was found filled anything in; an unknown one says nothing (MEH-4467).
+  const [prefillFilled, setPrefillFilled] = useState(false);
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row
   // once a read was applied.
@@ -422,8 +444,12 @@ function RegisterProducerPageBody({ routeKind }) {
   // StrictMode (dev) the effect body runs twice on mount, so a "have I run
   // before" flag is set by the first invocation and the second one scrolls a
   // page nobody navigated. A previous-value comparison is false on both.
+  // MEH-4467: a layout effect, so the jump comes before the new step is painted.
+  // A step set after an await (the final send, a sign-in) is not a click any
+  // more, so a plain effect ran one frame late: the shorter step was shown at
+  // the old scroll position first, and the footer flashed on screen.
   const prevStepRef = useRef(step);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = prevStepRef.current;
     prevStepRef.current = step;
     if (previous === step) return;
@@ -507,7 +533,7 @@ function RegisterProducerPageBody({ routeKind }) {
       if (Object.keys(parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY))).length > 0) {
         setShowDraftBanner(true);
       }
-    } catch {}
+    } catch { /* cannot read: no banner offering the saved contact details */ }
   }, []);
 
   // MEH-2915 follow-up (Sapir 09/12): a signed-in owner whose account already
@@ -546,6 +572,7 @@ function RegisterProducerPageBody({ routeKind }) {
           producer_name: d.name ?? prev.producer_name,
           phone: d.phone ?? prev.phone,
         }));
+        setPrefillFilled(true);
         setPrefillApplied(true);
       })
       .catch(() => setPrefillApplied(true));
@@ -558,7 +585,7 @@ function RegisterProducerPageBody({ routeKind }) {
   const saveDraft = (updated, atStep) => {
     try {
       localStorage.setItem(DRAFT_KEY, packDraft(updated, atStep, Date.now()));
-    } catch {}
+    } catch { /* full quota: the draft is not kept, the form still works */ }
     // MEH-2915 follow-up: name / email / phone never enter the 7-day draft
     // above; they live in this tab only, so a reload no longer empties them.
     try {
@@ -567,7 +594,7 @@ function RegisterProducerPageBody({ routeKind }) {
       const packed = packContact(user ? { phone: updated.phone } : updated);
       if (packed === "{}") sessionStorage.removeItem(CONTACT_SESSION_KEY);
       else sessionStorage.setItem(CONTACT_SESSION_KEY, packed);
-    } catch {}
+    } catch { /* full quota: the contact details are not kept for this tab */ }
   };
 
   // MEH-297 + MEH-3457: the opener is answered. A scan fills the fields it
@@ -596,7 +623,7 @@ function RegisterProducerPageBody({ routeKind }) {
   };
 
   const clearContact = () => {
-    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
+    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch { /* cannot remove: the details leave with the tab */ }
   };
 
   const restoreDraft = () => {
@@ -606,7 +633,7 @@ function RegisterProducerPageBody({ routeKind }) {
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
       contact = parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY));
-    } catch {}
+    } catch { /* cannot read: the contact fields stay empty */ }
     if (Object.keys(contact).length > 0) setForm((prev) => ({ ...prev, ...contact }));
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
@@ -623,7 +650,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // resume must still cross the account frame.
           let hasToken = false;
           // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
-          try { hasToken = Boolean(localStorage.getItem("token")); } catch {}
+          try { hasToken = Boolean(localStorage.getItem("token")); } catch { /* cannot read: treated as signed out */ }
           const resumeAt = safeResumeStep(draft.step, hasToken);
           // MEH-2915: the draft no longer carries a phone and nothing
           // prefills one, so a resume onto CATEGORY or STORY would hand her a
@@ -649,7 +676,7 @@ function RegisterProducerPageBody({ routeKind }) {
       }
     } catch {
       // Bad JSON or storage disabled — clear and ignore.
-      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* cannot remove the bad draft: the form starts empty anyway */ }
     }
     setShowDraftBanner(false);
   };
@@ -662,7 +689,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // the one key that already owns it instead of adding a second dismissed-flag
   // key that the next keystroke would immediately contradict.
   const dismissDraft = () => {
-    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* cannot remove: the draft offer may show once more */ }
     clearPendingImport(); // the imported products go with the draft
     clearContact();
     setShowDraftBanner(false);
@@ -897,7 +924,7 @@ function RegisterProducerPageBody({ routeKind }) {
         // MEH-287: default true for older servers that don't return the flag.
         setWhatsappSent(res.data.whatsapp_sent ?? true);
         // Refresh auth context so user.role reflects the upgrade immediately.
-        await refreshUser();
+        await refreshUser({ roleChanged: true });
       }
       // MEH-435: successful submit — the funnel conversion event.
       trackEvent("producer_register_submitted");
@@ -949,6 +976,9 @@ function RegisterProducerPageBody({ routeKind }) {
   // The gates themselves are unchanged — a genuine mount-time visit by an
   // existing producer/admin still short-circuits before any form interaction,
   // because `submitted` is false until a submit has actually succeeded.
+  // Signed in, but who she is could not be read: going on would register her as
+  // a guest. What she filled in stays, and «try again» comes back to it.
+  if (!submitted && !user && authUnreachable) return <AuthUnreachableState />;
   if (!submitted && user?.role === "producer") {
     return (
       <StatusPage
@@ -1009,21 +1039,10 @@ function RegisterProducerPageBody({ routeKind }) {
           </>
         )}
 
-        {/* MEH-143: logged-in upgrade banner */}
+        {/* MEH-143: which account the business joins. A personal link's notice
+            joins this box, so the two never stand one under the other (MEH-4467). */}
         {isUpgrade && step < STEP.CONFIRM && (
-          <div className="bg-green-50 border border-primary/30 rounded-md px-4 py-3 mb-4 text-sm text-text flex items-start gap-2">
-            <Leaf size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              <span className="block">{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</span>
-              <span className="block">{t("auth.register.producer.upgrade_banner.attached_to_account")}</span>
-              {/* MEH-4138: registering ends a staff membership; say so before submit. */}
-              {user.staff_of?.name && (
-                <span className="block mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
-                  {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
-                </span>
-              )}
-            </span>
-          </div>
+          <AccountNotice user={user} filledIn={prefillFilled} />
         )}
 
         {showDraftBanner && step < STEP.CONFIRM && (
@@ -1103,11 +1122,8 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
 
         {/* MEH-3026 (F10): the notice is about the form; once it is sent there is no form. */}
-        {prefillToken && prefillApplied && !submitted && (
-          <div className="bg-green-50 text-primary border border-primary/30 rounded-md p-3 mb-4 text-sm inline-flex items-center gap-2">
-            <Leaf size={16} aria-hidden="true" className="shrink-0" />
-            {t("auth.register.producer.prefill_notice")}
-          </div>
+        {prefillFilled && !submitted && !isUpgrade && (
+          <Notice icon={Info} className="mb-4" data-testid="register-prefill-notice">{t("auth.register.producer.prefill_notice")}</Notice>
         )}
 
         {/* MEH-297: the way into the import opener, on the first step she sees */}

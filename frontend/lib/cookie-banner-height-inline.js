@@ -18,4 +18,4 @@
 // Skipped when the visitor already answered (lib/prehydration-flags-inline.js
 // marks <html> first, and that copy is hidden). No value is spliced in.
 export const COOKIE_BANNER_HEIGHT_SCRIPT =
-  '(function(){try{var d=document.documentElement,b=document.currentScript&&document.currentScript.previousElementSibling;if(b&&!d.hasAttribute("data-cookie-answered")&&b.offsetHeight>0)d.style.setProperty("--cookie-banner-h",b.offsetHeight+"px")}catch(e){}})();';
+  '(function(){try{var d=document.documentElement,b=document.currentScript&&document.currentScript.previousElementSibling;if(b&&!d.hasAttribute("data-cookie-answered")&&b.offsetHeight>0)d.style.setProperty("--cookie-banner-h",b.offsetHeight+"px")}catch(e){/*no measure: the CSS default height*/}})();';

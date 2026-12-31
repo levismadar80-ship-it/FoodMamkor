@@ -58,7 +58,9 @@ def mail(monkeypatch):
 def switched_on(monkeypatch, clock, mail):
     """The notices are open and everyone pays the full rate (5%)."""
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
 
 
 def approve(db, producer_id, track, starts_on, ends_before=None):
@@ -757,3 +759,31 @@ def test_the_last_day_itself_does_not_close(db, owner, sent, clock):
     clock(LAST_DAY)
     run()
     assert statement(db, owner).status == "sent"
+
+
+# ---------- the day the charging begins ----------
+
+
+def test_nothing_is_counted_before_the_charging_began_for_everyone(
+    db, owner, switched_on, mail, monkeypatch
+):
+    """The notice ran out on 28/2 and the owner approved, but the phase did not
+    move: the site still says that nothing is charged."""
+    monkeypatch.setattr(pricing, "CHARGING_FROM", None)
+    book(db, owner, 1500)
+    run()
+    assert (statement(db, owner), mail["sent"]) == (None, [])
+
+
+def test_the_first_month_counts_from_the_day_the_charging_began(
+    db, owner, switched_on, monkeypatch
+):
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2027, 3, 15))
+    book(db, owner, 1500, day=date(2027, 3, 14))
+    book(db, owner, 1500, day=date(2027, 3, 15))
+    run()
+    assert statement(db, owner).total_agorot == 5000
+
+
+def test_the_phase_and_its_first_day_move_together():
+    assert (pricing.CHARGING_FROM is not None) == pricing.billing_is_on()

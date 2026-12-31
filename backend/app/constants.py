@@ -192,7 +192,10 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #   v15 ("2026-12v15") — MEH-4467: the operator named in the terms and the privacy
 #      page is Sapir Schnapp (Sapir, 30/12/2026). No duty or right changed. No
 #      re-consent; stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12v15"
+#   v16 ("2026-12v16") — MEH-4467 (Sapir 30/12): §11.1 also names the review link a
+#      business sends, which the site has accepted all along. No re-consent;
+#      stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12v16"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;

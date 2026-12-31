@@ -160,13 +160,13 @@ export default function ProducerActivities({ producerId, events = [], experience
       .then((res) => {
         if (!cancelled) setGroupBuys(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no group buys shown; lib/api.js reported a 5xx */ });
     api
       .get(`/experiences?producer_id=${id}`)
       .then((res) => {
         if (!cancelled) setExperiences(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no experiences shown; lib/api.js reported a 5xx */ });
     return () => {
       cancelled = true;
     };

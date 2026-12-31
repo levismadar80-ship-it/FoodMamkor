@@ -227,6 +227,8 @@ def _product(w: "World") -> dict[str, Any]:
         "available_until": _day(60),
         "min_order_qty": 2,
         "order_qty_step": 2,
+        "contains_alcohol": True,
+        "alcohol_strong": True,
     }
 
 
@@ -273,6 +275,8 @@ def _workshop(w: "World") -> dict[str, Any]:
         "price_per_person": 120,
         "price_on_request": False,
         "requirements": "נעליים סגורות",
+        "included": "כל חומרי הגלם",
+        "allergens": ["gluten", "eggs"],
         "is_recurring": True,
         "by_arrangement": False,
         "recurring_schedule": "כל יום שלישי",

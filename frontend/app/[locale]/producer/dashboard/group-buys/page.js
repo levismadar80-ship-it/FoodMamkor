@@ -2,7 +2,7 @@
 "use client";
 
 import { useKeptDraft } from "@/lib/use-kept-draft";
-import PageTitle from "@/components/ui/PageTitle";
+import DashboardPage from "@/components/ui/DashboardPage";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -31,7 +31,6 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import ToolGuideLink from "@/components/join/ToolGuideLink";
-import BackLink from "@/components/ui/BackLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
@@ -41,7 +40,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
-import GroupBuyOutsideCounts from "@/components/group-buy/GroupBuyOutsideCounts";
+import GroupBuyOutsideCounts, { OUTSIDE_HINT_ID } from "@/components/group-buy/GroupBuyOutsideCounts";
 import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -61,10 +60,10 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821: the ⋮ holds every move but the next step
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
+import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const STATUS_TONE = {
   open: "info",
@@ -74,13 +73,9 @@ const STATUS_TONE = {
 };
 
 // MEH-2453: the server's floor for the fulfillment note (GroupBuyCreate,
-// MEH-555 pattern): at least 3 letters once stripped, counted over the same
-// scripts as _LETTER_REGEX (Hebrew, Latin, Arabic). "." or "כן" is not an
-// answer to "how do I get this". GroupBuyNoteLetterContract.test.js pins the
-// class below to _LETTER_REGEX, so the two cannot drift apart.
+// MEH-555 pattern): at least 3 letters once stripped. "." or "כן" is not an
+// answer to "how do I get this" (lib/count-letters.js).
 const NOTE_MIN_LETTERS = 3;
-const NOTE_LETTER = /[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\u064a\u066e-\u066f\u0671-\u06d3]/g;
-const countLetters = (text) => (text.match(NOTE_LETTER) || []).length;
 
 // MEH-2918: emailUnverified → the verify notice opens the form, before any field.
 function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
@@ -228,7 +223,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} photo />
 
-      <RequiredNote />
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           {/* MEH-1128 Wave B: single-line fields via ui/Input — labels gain the
@@ -236,6 +230,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           <Input
             label={t("title_label")}
             value={form.title}
+            {...serverTextLimit(SHARED.field_max.GroupBuyCreate.title)}
             onChange={set("title")}
             placeholder={t("title_placeholder")}
             required
@@ -248,6 +243,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           <label htmlFor="group-buy-description" className="block text-sm font-medium mb-1">{t("description_label")}</label>
           <textarea
             id="group-buy-description"
+            {...serverTextLimit(SHARED.field_max.GroupBuyCreate.description)}
             value={form.description}
             onChange={set("description")}
             placeholder={t("description_placeholder")}
@@ -267,6 +263,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <Input
           label={t("product_name_label")}
           value={form.product_name}
+          {...serverTextLimit(SHARED.field_max.GroupBuyCreate.product_name)}
           onChange={set("product_name")}
           placeholder={t("product_name_placeholder")}
           required
@@ -275,6 +272,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <Input
           label={<>{t("unit_label")} <OptionalMark /></>}
           value={form.unit}
+          {...serverTextLimit(SHARED.field_max.GroupBuyCreate.unit)}
           onChange={set("unit")}
           placeholder={t("unit_placeholder")}
           dir="rtl"
@@ -453,7 +451,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       <Button
         type="submit"
         disabled={submitting}
-        variant="primary" size="lg"
+        variant="primary" size="lg" className="w-full sm:w-auto"
       >
         {submitting ? t("submitting") : t("submit")}
       </Button>
@@ -732,7 +730,7 @@ export default function ProducerGroupBuysPage() {
         .filter((a) => a !== nextStep)
         .map((a) => ({ key: a, label: tActions(a), onSelect: () => openAction(gb, a), tone: /** @type {"danger"} */ ("danger"), testId: `group-buy-action-${a}` })),
     ];
-    const showSettings = (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date();
+    const showSettings = isRunning(gb, now);
     const showPickups =
       (gb.status === "funded" || gb.status === "fulfilled") &&
       !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
@@ -839,47 +837,50 @@ export default function ProducerGroupBuysPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button). MEH-4821: the two explanations share one
-          row under it, and the create button has its own row. */}
-      <div className="mb-2">
-        {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
-        <BackLink href="/producer/dashboard/tools" label={t("back")} />
-        <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
-        {/* MEH-1115: what a group buy is, under the page heading. Beside it,
-            MEH-4316: how to open one, in plain words (/join/group-buys). */}
-        <WhatsThis
-          content={tWhat("group_buy")}
-          testId="whats-this-group-buy"
-          beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
-        />
-      </div>
-      {/* MEH-1420: hide the header toggle in the approved empty state so the
-          EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
-          in recipes/page.js:85). The button returns once a group exists, or
-          while the form is open (rendering as "close"). MEH-1655: also hidden
-          while loading (items === null) — it used to render then jump to the
-          EmptyState CTA on an empty result.
-          MEH-1709: notApproved is no longer the exception that kept a
-          *disabled* button + a separate aria-describedby hint (MEH-1350 /
-          MEH-1165). A muted control that does nothing is the only thing that
-          looks pressable on that screen (NN/g). The button is now absent
-          while unapproved, and the why-locked string moved into the
-          EmptyState description below — so the explanation still has a
-          home and nothing on screen invites a dead press.
-          MEH-4821: no button, no row, so nothing leaves a blank gap. */}
-      {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
-        <div className="mb-6">
+    <DashboardPage
+      template="day"
+      // The same head as the events, workshops and recipes lists: the create
+      // button ends the title's row, and goes under it when a phone has no
+      // room for both. This page had written its own (29/12/2026).
+      // MEH-999: entered from the Tools tab (tools/page.js:92).
+      back={{ href: "/producer/dashboard/tools", label: t("back") }}
+      title={t("heading")}
+      action={
+        /* MEH-1420: hide the header toggle in the approved empty state so the
+           EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
+           in recipes/page.js:85). The button returns once a group exists, or
+           while the form is open (rendering as "close"). MEH-1655: also hidden
+           while loading (items === null) — it used to render then jump to the
+           EmptyState CTA on an empty result.
+           MEH-1709: notApproved is no longer the exception that kept a
+           *disabled* button + a separate aria-describedby hint (MEH-1350 /
+           MEH-1165). A muted control that does nothing is the only thing that
+           looks pressable on that screen (NN/g). The button is now absent
+           while unapproved, and the why-locked string moved into the
+           EmptyState description below — so the explanation still has a
+           home and nothing on screen invites a dead press. */
+        items !== null && !notApproved && !(items.length === 0 && !showForm) ? (
           <Button
             onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm" className="w-full sm:w-auto"
+            variant={showForm ? "secondary" : "primary"} size="sm"
             leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}
           >
             {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
+        ) : null
+      }
+      // MEH-1115: what a group buy is. Beside it, MEH-4316: how to open one,
+      // in plain words (/join/group-buys).
+      links={
+        <div className="w-full">
+          <WhatsThis
+            content={tWhat("group_buy")}
+            testId="whats-this-group-buy"
+            beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
+          />
         </div>
-      )}
+      }
+    >
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
           dashboard/page.js:457-461).
@@ -935,7 +936,15 @@ export default function ProducerGroupBuysPage() {
           />
         )
       ) : (
-        <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
+        <>
+          {/* Once above the list, not on every card (as in experiences/page.js), so it names its field. */}
+          {items.some((gb) => isRunning(gb, now)) && (
+            <p id={OUTSIDE_HINT_ID} className="text-xs text-fg-muted mb-2">
+              <span className="font-medium">{t("outside.people_label")}:</span> <span>{t("outside.hint")}</span>
+            </p>
+          )}
+          <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
+        </>
       )}
 
       {pending && (
@@ -948,8 +957,14 @@ export default function ProducerGroupBuysPage() {
           onClose={closeAction}
         />
       )}
-    </div>
+    </DashboardPage>
   );
+}
+
+/** Still takes people: its card has the fields and the settings.
+ * @param {{ status: string, deadline: string }} gb @param {Date} now */
+function isRunning(gb, now) {
+  return (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= now;
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.

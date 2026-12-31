@@ -50,12 +50,14 @@ ExperienceDetailOut.moderation_reason	the owner and the admin only; null for eve
 ExperienceDetailOut.moderation_suggestion	the owner and the admin only; null for everyone else (routers/experiences.py)
 ExperienceDetailOut.owner_image_url	a photo from the business's public gallery
 ExperienceDetailOut.rejection_reason	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceHostOut.avg_rating	the average of the business's public reviews, as on its page; shown next to its name on the workshop's page
 ExperienceHostOut.id	the business's id; the host's account id only when the host or an admin opens a workshop with no public business
 ExperienceHostOut.name	the business's name; the host's own name only when the host or an admin opens a workshop with no public business
 ExperienceHostOut.producer_id	the business's id and address on the site; null without a public business
 ExperienceHostOut.producer_name	the business's own public name, as on its page
 ExperienceHostOut.producer_phone	the business's published phone; the contact button of a workshop
 ExperienceHostOut.producer_slug	the business's id and address on the site; null without a public business
+ExperienceHostOut.reviews_count	how many public reviews the business has, as on its page; shown next to its name on the workshop's page
 ExperienceListOut.host	the business behind the workshop; each field has its own row under ExperienceHostOut
 ExperienceListOut.location_type	not personal: a home or a public venue
 ExperienceListOut.owner_image_url	a photo from the business's public gallery

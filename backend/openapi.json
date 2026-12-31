@@ -76,9 +76,67 @@
               }
             ],
             "title": "Password"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "title": "AccountDeleteRequest",
+        "type": "object"
+      },
+      "AdminAccountOut": {
+        "description": "One business that was charged, also after its page was deleted.",
+        "properties": {
+          "balance_agorot": {
+            "title": "Balance Agorot",
+            "type": "integer"
+          },
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "producer_ref": {
+            "format": "uuid",
+            "title": "Producer Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_ref",
+          "business",
+          "balance_agorot",
+          "due_on",
+          "payments"
+        ],
+        "title": "AdminAccountOut",
         "type": "object"
       },
       "AdminBillingAnswerIn": {
@@ -166,6 +224,17 @@
             "title": "Reason",
             "type": "string"
           },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
+          },
           "reported_on": {
             "format": "date",
             "title": "Reported On",
@@ -184,6 +253,7 @@
           "name",
           "counted_at",
           "value_agorot",
+          "refunded_agorot",
           "reason",
           "reported_on"
         ],
@@ -885,6 +955,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -974,6 +1059,18 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_recurring": {
             "default": false,
@@ -1152,6 +1249,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "anyOf": [
               {
@@ -1272,6 +1384,18 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "anyOf": [
@@ -1749,6 +1873,25 @@
         "title": "AdminPackagingStampApproveIn",
         "type": "object"
       },
+      "AdminPackagingStampRejectIn": {
+        "description": "The photo the admin looked at. A caller that sends none is not checked.",
+        "properties": {
+          "stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp Url"
+          }
+        },
+        "title": "AdminPackagingStampRejectIn",
+        "type": "object"
+      },
       "AdminPackagingStampRow": {
         "description": "One product stamp in the admin review list (/admin/kashrut).",
         "properties": {
@@ -1798,6 +1941,86 @@
         "title": "AdminPackagingStampRow",
         "type": "object"
       },
+      "AdminPaymentIn": {
+        "properties": {
+          "amount_agorot": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "card",
+              "bit",
+              "transfer",
+              "other"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount_agorot",
+          "paid_on",
+          "way",
+          "reference"
+        ],
+        "title": "AdminPaymentIn",
+        "type": "object"
+      },
+      "AdminPaymentOut": {
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "way": {
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount_agorot",
+          "paid_on",
+          "way",
+          "reference",
+          "reversed"
+        ],
+        "title": "AdminPaymentOut",
+        "type": "object"
+      },
       "AdminProductHiddenIn": {
         "description": "MEH-3926: the admin hides a product from a live page (true) or shows\nit again (false), on any business, an owned one included.",
         "properties": {
@@ -1815,6 +2038,11 @@
       "AdminProductOut": {
         "description": "MEH-3926: a product as the admin edit page lists it, with whether the\nadmin hid it. Admin routes only.",
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -1863,6 +2091,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "description": {
             "anyOf": [
@@ -2280,6 +2513,127 @@
         "title": "AdminProductSourceIn",
         "type": "object"
       },
+      "AdminRequestMark": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "contact",
+              "wrong_info",
+              "review_report",
+              "new_link",
+              "whatsapp"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "ids",
+          "answered"
+        ],
+        "title": "AdminRequestMark",
+        "type": "object"
+      },
+      "AdminRequestOut": {
+        "description": "`ids`: the stored rows behind the item, more than one when a person sent\nseveral WhatsApp messages. A report has no name or address here.",
+        "properties": {
+          "answered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "title": "Phone",
+            "type": "string"
+          },
+          "producer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Id"
+          },
+          "producer_name": {
+            "default": "",
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "contact",
+              "wrong_info",
+              "review_report",
+              "new_link",
+              "whatsapp"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "source",
+          "sent_at"
+        ],
+        "title": "AdminRequestOut",
+        "type": "object"
+      },
       "AdminReviewInviteLinkOut": {
         "description": "MEH-4026: POST /admin/producers/{id}/review-link — the same URL the\nowner gets, plus the date it stops working (the admin panel shows it).\nIts own shape: ReviewInviteLinkOut is the owner route's contract.",
         "properties": {
@@ -2433,7 +2787,8 @@
             "enum": [
               "click",
               "invite_link",
-              "order"
+              "order",
+              "signup"
             ],
             "title": "Source",
             "type": "string"
@@ -2684,9 +3039,26 @@
             "title": "New Post",
             "type": "integer"
           },
+          "new_post_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Post At"
+          },
           "new_post_now": {
             "title": "New Post Now",
             "type": "integer"
+          },
+          "new_post_waiting": {
+            "default": false,
+            "title": "New Post Waiting",
+            "type": "boolean"
           },
           "new_product": {
             "title": "New Product",
@@ -2752,6 +3124,741 @@
           "email_sent"
         ],
         "title": "AppleAuthResponse",
+        "type": "object"
+      },
+      "ApprovalBusiness": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "ApprovalBusiness",
+        "type": "object"
+      },
+      "ApprovalCategory": {
+        "properties": {
+          "examples": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "request_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Request Ids",
+            "type": "array"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested",
+          "request_ids"
+        ],
+        "title": "ApprovalCategory",
+        "type": "object"
+      },
+      "ApprovalCertificate": {
+        "properties": {
+          "badge_code": {
+            "title": "Badge Code",
+            "type": "string"
+          },
+          "cert_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Url"
+          },
+          "supervisor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Name"
+          }
+        },
+        "required": [
+          "badge_code"
+        ],
+        "title": "ApprovalCertificate",
+        "type": "object"
+      },
+      "ApprovalHistory": {
+        "description": "What the admin already decided about this business. `approved` and\n`rejected` count earlier decisions of the same kind; for a report they are\nearlier reports that were closed (resolved / dismissed).",
+        "properties": {
+          "approved": {
+            "default": 0,
+            "title": "Approved",
+            "type": "integer"
+          },
+          "registered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At"
+          },
+          "rejected": {
+            "default": 0,
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "title": "ApprovalHistory",
+        "type": "object"
+      },
+      "ApprovalItem": {
+        "properties": {
+          "business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBusiness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_note": {
+            "default": false,
+            "title": "Can Note",
+            "type": "boolean"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalCertificate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "report",
+              "business",
+              "name",
+              "certificate",
+              "stamp",
+              "sheet",
+              "recipe",
+              "experience",
+              "video",
+              "praise",
+              "category"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalNewBusiness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason_is_emailed": {
+            "default": false,
+            "title": "Reason Is Emailed",
+            "type": "boolean"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalReason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalReported"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ApprovalSheetProduct"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalStamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "urgent": {
+            "default": false,
+            "title": "Urgent",
+            "type": "boolean"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "id",
+          "why"
+        ],
+        "title": "ApprovalItem",
+        "type": "object"
+      },
+      "ApprovalName": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "string"
+          },
+          "taken_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NameTakenByOut"
+            },
+            "title": "Taken By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "requested"
+        ],
+        "title": "ApprovalName",
+        "type": "object"
+      },
+      "ApprovalNewBusiness": {
+        "properties": {
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "products": {
+            "default": 0,
+            "title": "Products",
+            "type": "integer"
+          },
+          "resubmitted": {
+            "default": false,
+            "title": "Resubmitted",
+            "type": "boolean"
+          },
+          "same_as": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApprovalBusiness"
+            },
+            "title": "Same As",
+            "type": "array"
+          },
+          "suggested_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Slug"
+          }
+        },
+        "title": "ApprovalNewBusiness",
+        "type": "object"
+      },
+      "ApprovalQueueOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ApprovalQueueOut",
+        "type": "object"
+      },
+      "ApprovalReason": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ApprovalReason",
+        "type": "object"
+      },
+      "ApprovalReportLine": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "guest": {
+            "title": "Guest",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "guest",
+          "created_at"
+        ],
+        "title": "ApprovalReportLine",
+        "type": "object"
+      },
+      "ApprovalReported": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalReportLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "take_down": {
+            "anyOf": [
+              {
+                "enum": [
+                  "business",
+                  "recipe",
+                  "experience"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Take Down"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_kind": {
+            "title": "Target Kind",
+            "type": "string"
+          },
+          "target_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Path"
+          },
+          "target_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Title"
+          }
+        },
+        "required": [
+          "target_kind",
+          "lines"
+        ],
+        "title": "ApprovalReported",
+        "type": "object"
+      },
+      "ApprovalSheetProduct": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "seen"
+        ],
+        "title": "ApprovalSheetProduct",
+        "type": "object"
+      },
+      "ApprovalStamp": {
+        "properties": {
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "stamp_url": {
+            "title": "Stamp Url",
+            "type": "string"
+          },
+          "supervisor": {
+            "title": "Supervisor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_name",
+          "supervisor",
+          "stamp_url"
+        ],
+        "title": "ApprovalStamp",
+        "type": "object"
+      },
+      "ApprovalText": {
+        "description": "A recipe or a workshop: the words a visitor will read.",
+        "properties": {
+          "ai_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Note"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ApprovalText",
         "type": "object"
       },
       "AuthorizeApproveIn": {
@@ -3276,6 +4383,77 @@
         "title": "BillingNoticeOut",
         "type": "object"
       },
+      "BillingNoticeRowOut": {
+        "description": "MEH-3180: one live business and its written notice of business terms §4.",
+        "properties": {
+          "billing_state": {
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "Billing State",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_owner": {
+            "title": "No Owner",
+            "type": "boolean"
+          },
+          "notice_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Ends On"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "undelivered": {
+            "title": "Undelivered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "billing_state",
+          "notice_ends_on",
+          "undelivered",
+          "no_owner"
+        ],
+        "title": "BillingNoticeRowOut",
+        "type": "object"
+      },
+      "BillingNoticesOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingNoticeRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "BillingNoticesOut",
+        "type": "object"
+      },
       "BillingOverviewOut": {
         "properties": {
           "businesses_over_threshold": {
@@ -3284,6 +4462,10 @@
           },
           "businesses_over_two_months": {
             "title": "Businesses Over Two Months",
+            "type": "integer"
+          },
+          "expected_commission_agorot": {
+            "title": "Expected Commission Agorot",
             "type": "integer"
           },
           "history": {
@@ -3306,6 +4488,11 @@
             "title": "Notices Open",
             "type": "boolean"
           },
+          "payments_open": {
+            "default": false,
+            "title": "Payments Open",
+            "type": "boolean"
+          },
           "phase": {
             "enum": [
               "launch",
@@ -3325,9 +4512,24 @@
             "title": "Start Billing Businesses",
             "type": "integer"
           },
+          "start_billing_min_commission_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Billing Min Commission Agorot"
+          },
           "start_billing_months": {
             "title": "Start Billing Months",
             "type": "integer"
+          },
+          "start_ready": {
+            "title": "Start Ready",
+            "type": "boolean"
           },
           "threshold_agorot": {
             "title": "Threshold Agorot",
@@ -3348,6 +4550,9 @@
           "businesses_over_two_months",
           "start_billing_businesses",
           "start_billing_months",
+          "start_billing_min_commission_agorot",
+          "expected_commission_agorot",
+          "start_ready",
           "would_pay_total_agorot",
           "phase",
           "notice_days",
@@ -3360,18 +4565,6 @@
       },
       "BillingOverviewRowOut": {
         "properties": {
-          "billing_state": {
-            "default": "launch",
-            "enum": [
-              "launch",
-              "notice",
-              "active",
-              "page_only",
-              "unpaid"
-            ],
-            "title": "Billing State",
-            "type": "string"
-          },
           "bookings": {
             "title": "Bookings",
             "type": "integer"
@@ -3383,18 +4576,6 @@
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "notice_ends_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notice Ends On"
           },
           "over_threshold": {
             "title": "Over Threshold",
@@ -3607,6 +4788,18 @@
             "pattern": "^[^\\x00]*$",
             "title": "Reason",
             "type": "string"
+          },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
           }
         },
         "required": [
@@ -3633,6 +4826,17 @@
             "title": "Reason",
             "type": "string"
           },
+          "refunded_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Agorot"
+          },
           "status": {
             "enum": [
               "open",
@@ -3646,6 +4850,7 @@
         "required": [
           "status",
           "reason",
+          "refunded_agorot",
           "answer"
         ],
         "title": "BillingReportOut",
@@ -4669,6 +5874,222 @@
           "price_per_unit"
         ],
         "title": "BulkOfferOut",
+        "type": "object"
+      },
+      "BulkPriceIn": {
+        "additionalProperties": false,
+        "description": "One change for every product named: an amount or a percent.",
+        "properties": {
+          "amount_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Agorot"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids",
+          "direction"
+        ],
+        "title": "BulkPriceIn",
+        "type": "object"
+      },
+      "BulkPricePreviewOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BulkPriceRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "seen"
+        ],
+        "title": "BulkPricePreviewOut",
+        "type": "object"
+      },
+      "BulkPriceRow": {
+        "properties": {
+          "ends_sale": {
+            "default": false,
+            "title": "Ends Sale",
+            "type": "boolean"
+          },
+          "hides_deal": {
+            "default": false,
+            "title": "Hides Deal",
+            "type": "boolean"
+          },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PriceStep"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_price",
+                  "out_of_range",
+                  "same"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "shows_deal": {
+            "default": false,
+            "title": "Shows Deal",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id",
+          "prices"
+        ],
+        "title": "BulkPriceRow",
+        "type": "object"
+      },
+      "BulkPriceSaveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Agorot"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "seen": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_ids",
+          "direction",
+          "seen"
+        ],
+        "title": "BulkPriceSaveIn",
         "type": "object"
       },
       "BusinessCustomerOut": {
@@ -8096,6 +9517,20 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EmailStopsOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
           }
         },
         "required": [
@@ -8198,6 +9633,41 @@
           "can_change"
         ],
         "title": "EmailStatusOut",
+        "type": "object"
+      },
+      "EmailStopsOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          },
+          "spam": {
+            "title": "Spam",
+            "type": "integer"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped"
+          }
+        },
+        "required": [
+          "kind",
+          "sent",
+          "stopped",
+          "spam"
+        ],
+        "title": "EmailStopsOut",
         "type": "object"
       },
       "EventCreate": {
@@ -8597,6 +10067,17 @@
             "title": "Repeat Count",
             "type": "integer"
           },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
+          },
           "spots_left": {
             "anyOf": [
               {
@@ -8840,6 +10321,17 @@
               }
             ],
             "title": "Registration Url"
+          },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
           },
           "spots_left": {
             "anyOf": [
@@ -9133,6 +10625,21 @@
             ],
             "title": "Address"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -9222,6 +10729,18 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_recurring": {
             "default": false,
@@ -9406,6 +10925,20 @@
             ],
             "title": "Admin Feedback"
           },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -9503,6 +11036,17 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "default": true,
@@ -9689,6 +11233,17 @@
             "title": "Sessions",
             "type": "array"
           },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
+          },
           "spots_left": {
             "anyOf": [
               {
@@ -9735,6 +11290,17 @@
       },
       "ExperienceHostOut": {
         "properties": {
+          "avg_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Rating"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -9788,6 +11354,11 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "reviews_count": {
+            "default": 0,
+            "title": "Reviews Count",
+            "type": "integer"
           }
         },
         "required": [
@@ -10059,6 +11630,18 @@
               }
             ],
             "title": "Feedback"
+          },
+          "seen_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Updated At"
           }
         },
         "title": "ExperienceModerationAction",
@@ -10153,6 +11736,21 @@
               }
             ],
             "title": "Address"
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
           },
           "by_arrangement": {
             "anyOf": [
@@ -10274,6 +11872,18 @@
               }
             ],
             "title": "Image Url"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
           },
           "is_active": {
             "anyOf": [
@@ -11419,6 +13029,18 @@
       },
       "GroupBuyCommitRequest": {
         "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quantity": {
             "default": 1,
             "maximum": 100.0,
@@ -12488,6 +14110,17 @@
             ],
             "title": "No Show At"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "pickup_code": {
             "anyOf": [
               {
@@ -13313,25 +14946,7 @@
         "title": "HandoverTokenIn",
         "type": "object"
       },
-      "HolidayCampaignAudienceOut": {
-        "properties": {
-          "proven": {
-            "title": "Proven",
-            "type": "integer"
-          },
-          "unproven": {
-            "title": "Unproven",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "proven",
-          "unproven"
-        ],
-        "title": "HolidayCampaignAudienceOut",
-        "type": "object"
-      },
-      "HolidayCampaignIn": {
+      "HolidayEmailIn": {
         "properties": {
           "body": {
             "maxLength": 4000,
@@ -13339,19 +14954,22 @@
             "title": "Body",
             "type": "string"
           },
-          "cta_path": {
-            "maxLength": 200,
-            "minLength": 1,
-            "pattern": "^/([A-Za-z0-9\\-_?=&%.][A-Za-z0-9\\-_/?=&%.]*)?$",
-            "title": "Cta Path",
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
             "type": "string"
           },
-          "holiday_key": {
-            "maxLength": 30,
-            "minLength": 2,
-            "pattern": "^[a-z_]+$",
-            "title": "Holiday Key",
-            "type": "string"
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "send_at": {
             "format": "date-time",
@@ -13367,68 +14985,26 @@
           }
         },
         "required": [
-          "holiday_key",
+          "holiday_day",
           "subject",
           "body",
-          "cta_path",
           "send_at"
         ],
-        "title": "HolidayCampaignIn",
+        "title": "HolidayEmailIn",
         "type": "object"
       },
-      "HolidayCampaignOut": {
+      "HolidayEmailOut": {
+        "description": "The next email of one holiday, whether or not its row exists yet.",
         "properties": {
-          "approved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          },
           "body": {
             "title": "Body",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
             "type": "string"
           },
           "cta_path": {
             "title": "Cta Path",
             "type": "string"
           },
-          "holiday_key": {
-            "title": "Holiday Key",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "recipients_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recipients Count"
-          },
-          "send_at": {
-            "format": "date-time",
-            "title": "Send At",
-            "type": "string"
-          },
-          "sent_at": {
+          "expected_at": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -13438,10 +15014,36 @@
                 "type": "null"
               }
             ],
-            "title": "Sent At"
+            "title": "Expected At"
           },
-          "status": {
-            "title": "Status",
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          },
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "holiday_name": {
+            "title": "Holiday Name",
+            "type": "string"
+          },
+          "page_businesses": {
+            "title": "Page Businesses",
+            "type": "integer"
+          },
+          "page_min": {
+            "title": "Page Min",
+            "type": "integer"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
             "type": "string"
           },
           "subject": {
@@ -13450,16 +15052,47 @@
           }
         },
         "required": [
-          "id",
           "holiday_key",
+          "holiday_name",
+          "holiday_day",
           "subject",
           "body",
           "cta_path",
           "send_at",
-          "status",
-          "created_at"
+          "state",
+          "page_businesses",
+          "page_min"
         ],
-        "title": "HolidayCampaignOut",
+        "title": "HolidayEmailOut",
+        "type": "object"
+      },
+      "HolidayEmailsOut": {
+        "properties": {
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/SentHolidayEmailOut"
+            },
+            "title": "Sent",
+            "type": "array"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayEmailOut"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recipients",
+          "upcoming",
+          "sent"
+        ],
+        "title": "HolidayEmailsOut",
         "type": "object"
       },
       "HolidayHoursChoiceIn": {
@@ -13545,7 +15178,7 @@
         "type": "object"
       },
       "HolidayHoursResultOut": {
-        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set). `days` = those dates, so the screen names the orders\nof the days really closed (MEH-4467).",
+        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set). `days` = those dates, so the screen names the orders\nof the days really closed (MEH-4467). `orders`: on the email link's\n«closed», how many accepted orders still ahead fall on those days; null\nwhen they were not counted. A count only: the link is not a sign-in.",
         "properties": {
           "business_name": {
             "title": "Business Name",
@@ -13562,6 +15195,17 @@
             },
             "title": "Days",
             "type": "array"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
           },
           "written": {
             "title": "Written",
@@ -13596,6 +15240,21 @@
           "open_until"
         ],
         "title": "HolidayOrderByOut",
+        "type": "object"
+      },
+      "HolidaySeasonIn": {
+        "description": "The holiday date on the card the admin pressed: a card left open past\nthe holiday must not change next year's email.",
+        "properties": {
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_day"
+        ],
+        "title": "HolidaySeasonIn",
         "type": "object"
       },
       "IdentityCheckIn": {
@@ -14746,6 +16405,17 @@
       },
       "MenuProductIn": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -14795,6 +16465,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -15850,6 +17531,36 @@
           "city"
         ],
         "title": "NameMatch",
+        "type": "object"
+      },
+      "NameTakenByOut": {
+        "description": "A business whose name is the requested one, or close to it.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "same": {
+            "title": "Same",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "same"
+        ],
+        "title": "NameTakenByOut",
         "type": "object"
       },
       "NewsletterConfirmIn": {
@@ -20839,6 +22550,18 @@
       "OwnerPostOut": {
         "description": "MEH-4467: the owner's own list also says what the alert did. Never on\nthe public page: `ProducerPostOut` stays without these two.",
         "properties": {
+          "alert_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert At"
+          },
           "alerted": {
             "anyOf": [
               {
@@ -20904,6 +22627,11 @@
       "OwnerProductOut": {
         "description": "MEH-4254: the owner's own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.",
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -20952,6 +22680,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -22346,6 +24079,41 @@
           "days"
         ],
         "title": "PrepListOut",
+        "type": "object"
+      },
+      "PriceStep": {
+        "description": "One price of the product. `name`: the size it belongs to, None for the\nproduct's own; `up_to`: the «עד» of a price range.",
+        "properties": {
+          "after_agorot": {
+            "title": "After Agorot",
+            "type": "integer"
+          },
+          "before_agorot": {
+            "title": "Before Agorot",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "up_to": {
+            "default": false,
+            "title": "Up To",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before_agorot",
+          "after_agorot"
+        ],
+        "title": "PriceStep",
         "type": "object"
       },
       "PriceTierIn": {
@@ -29053,6 +30821,13 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "taken_by": {
+            "items": {
+              "$ref": "#/components/schemas/NameTakenByOut"
+            },
+            "title": "Taken By",
+            "type": "array"
           }
         },
         "required": [
@@ -31197,6 +32972,18 @@
               }
             ],
             "title": "Feedback"
+          },
+          "seen_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Updated At"
           }
         },
         "title": "ProducerRecipeModerationAction",
@@ -33108,6 +34895,17 @@
       },
       "ProductCreate": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -33157,6 +34955,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -33524,6 +35333,24 @@
               }
             ],
             "title": "Product Ids"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 100,
+                "propertyNames": {
+                  "format": "uuid"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "ProductDraftApproveRequest",
@@ -34510,6 +36337,11 @@
       },
       "ProductOut": {
         "properties": {
+          "alcohol_strong": {
+            "default": false,
+            "title": "Alcohol Strong",
+            "type": "boolean"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -34558,6 +36390,11 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
           },
           "description": {
             "anyOf": [
@@ -34946,6 +36783,16 @@
         "title": "ProductSaleOut",
         "type": "object"
       },
+      "ProductSort": {
+        "description": "How the results page orders its product cards.",
+        "enum": [
+          "best_match",
+          "price_asc",
+          "price_desc"
+        ],
+        "title": "ProductSort",
+        "type": "string"
+      },
       "ProductSourceOut": {
         "description": "MEH-3977: the business a product comes from, as the page links to it.",
         "properties": {
@@ -35006,6 +36853,17 @@
       },
       "ProductUpdate": {
         "properties": {
+          "alcohol_strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Strong"
+          },
           "allergens": {
             "anyOf": [
               {
@@ -35055,6 +36913,17 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "contains_alcohol": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "cost_labour_agorot": {
             "anyOf": [
@@ -36385,6 +38254,18 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "party_size": {
             "default": 1,
             "maximum": 10.0,
@@ -36500,6 +38381,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "party_size": {
             "default": 1,
@@ -38684,6 +40576,55 @@
         "title": "RescueProducerSummary",
         "type": "object"
       },
+      "RescueRatingsOut": {
+        "description": "What buyers said of this business's bags, summed (MEH-4467). Only\nratings whose buyer was told that the business sees them. No names and no\ndates. `written` is the latest ten texts on what was in the bag. With one rating the sum is that rating, and a business\nthat handed over one bag can guess whose: the form says «without your\nname», not that it cannot be guessed.",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "contents": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Contents",
+            "type": "object"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "written": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Written",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "counts",
+          "contents",
+          "written"
+        ],
+        "title": "RescueRatingsOut",
+        "type": "object"
+      },
       "RescueReviewCreate": {
         "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional. The form sends the text and one photo only when the rating goes\npublic (`RescueMyOrderOut.review_goes_public`).",
         "properties": {
@@ -38714,6 +40655,23 @@
               }
             ],
             "title": "Contents Tags"
+          },
+          "contents_text": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contents Text"
+          },
+          "owner_sees": {
+            "default": false,
+            "title": "Owner Sees",
+            "type": "boolean"
           },
           "photo_url": {
             "anyOf": [
@@ -39873,6 +41831,17 @@
             "title": "Saved At",
             "type": "string"
           },
+          "signup_closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Closed"
+          },
           "spots_left": {
             "anyOf": [
               {
@@ -40340,6 +42309,21 @@
         "title": "SearchImpressionsIn",
         "type": "object"
       },
+      "SearchMissIn": {
+        "description": "Body of POST /search/miss: the words the dropdown found nothing for.",
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "SearchMissIn",
+        "type": "object"
+      },
       "SearchOut": {
         "properties": {
           "categories": {
@@ -40509,6 +42493,47 @@
           "city"
         ],
         "title": "SellerDetailsOut",
+        "type": "object"
+      },
+      "SentHolidayEmailOut": {
+        "properties": {
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "recipients_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients Count"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_key",
+          "subject"
+        ],
+        "title": "SentHolidayEmailOut",
         "type": "object"
       },
       "SharedFavoritesOut": {
@@ -40905,6 +42930,25 @@
         "title": "SocialConsentOut",
         "type": "object"
       },
+      "SocialPostApproveIn": {
+        "description": "story_image: the story as the admin saw it beside the button, a base64\nJPEG (data: prefix allowed). None = the post goes up with no story.",
+        "properties": {
+          "story_image": {
+            "anyOf": [
+              {
+                "maxLength": 4000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Image"
+          }
+        },
+        "title": "SocialPostApproveIn",
+        "type": "object"
+      },
       "SocialPostOut": {
         "properties": {
           "approved_at": {
@@ -40981,6 +43025,25 @@
             ],
             "title": "Post Url"
           },
+          "producer_categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Producer Categories",
+            "type": "array"
+          },
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
+          },
           "producer_id": {
             "anyOf": [
               {
@@ -41026,6 +43089,11 @@
             ],
             "title": "Producer Status"
           },
+          "producer_vegan": {
+            "default": false,
+            "title": "Producer Vegan",
+            "type": "boolean"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -41062,6 +43130,29 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "story_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Image Url"
+          },
+          "story_published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Published At"
           }
         },
         "required": [
@@ -41403,71 +43494,6 @@
         "title": "StaffOfOut",
         "type": "object"
       },
-      "StaticPageOut": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated At"
-          }
-        },
-        "required": [
-          "slug",
-          "title",
-          "body"
-        ],
-        "title": "StaticPageOut",
-        "type": "object"
-      },
-      "StaticPageUpdate": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "seen": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "body"
-        ],
-        "title": "StaticPageUpdate",
-        "type": "object"
-      },
       "StatsOut": {
         "properties": {
           "categories_count": {
@@ -41484,6 +43510,28 @@
           "categories_count"
         ],
         "title": "StatsOut",
+        "type": "object"
+      },
+      "StepAnswerIn": {
+        "description": "Body of POST /producers/me/answer: «מה היה קשה או לא ברור?».",
+        "properties": {
+          "place": {
+            "const": "shop_opened",
+            "title": "Place",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "text"
+        ],
+        "title": "StepAnswerIn",
         "type": "object"
       },
       "StepUp": {
@@ -41948,6 +43996,17 @@
               }
             ],
             "title": "Oauth Provider"
+          },
+          "pending_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Email"
           },
           "phone": {
             "anyOf": [
@@ -42765,6 +44824,32 @@
         ]
       }
     },
+    "/admin/approvals": {
+      "get": {
+        "operationId": "list_approvals_admin_approvals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalQueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Approvals",
+        "tags": [
+          "admin-approvals"
+        ]
+      }
+    },
     "/admin/audit-log": {
       "get": {
         "description": "MEH-3306: the admin audit log, newest first. `before` pages back by\n`created_at`; with `before_id` too (the last row's id) it is a keyset\ncursor on (created_at, id), so two rows sharing one created_at at a page\nboundary are not skipped. The stored IP is not returned: it is kept for an\ninvestigation, not for a list. `actor_email` is looked up in one query\nfor the page, and is None when that account no longer exists (actor_id\nis not a FK, on purpose — models/admin_ops.py).",
@@ -42848,6 +44933,115 @@
         ]
       }
     },
+    "/admin/billing/accounts": {
+      "get": {
+        "operationId": "admin_billing_accounts_admin_billing_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminAccountOut"
+                  },
+                  "title": "Response Admin Billing Accounts Admin Billing Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Accounts",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/accounts/{producer_ref}/payments": {
+      "post": {
+        "description": "Write down a payment that arrived. The same one again changes nothing,\nand the answer says so.",
+        "operationId": "admin_record_billing_payment_admin_billing_accounts__producer_ref__payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_ref",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Record Billing Payment",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/notices": {
+      "get": {
+        "description": "Every live business, with or without a booking: who was told about the\ncommission, who was not, and whose email did not arrive.",
+        "operationId": "admin_billing_notices_admin_billing_notices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingNoticesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Notices",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/billing/overview": {
       "get": {
         "operationId": "admin_billing_overview_admin_billing_overview_get",
@@ -42900,6 +45094,48 @@
           }
         ],
         "summary": "Admin Billing Overview",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/payments/{payment_id}/reverse": {
+      "post": {
+        "description": "Take back a payment that was written by mistake. Its row stays.",
+        "operationId": "admin_reverse_billing_payment_admin_billing_payments__payment_id__reverse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Reverse Billing Payment",
         "tags": [
           "billing"
         ]
@@ -43478,7 +45714,7 @@
     },
     "/admin/emails": {
       "get": {
-        "description": "MEH-3404: sent emails, newest first. `q` is a full address, or part of a\nbusiness or account name. `status=problem` keeps those that failed,\nbounced or were marked as spam. `before` + `before_id` page back.",
+        "description": "MEH-3404: sent emails, newest first. `q` is a full address, or part of a\nbusiness or account name. `status=problem` keeps those that failed,\nbounced or were marked as spam. `before` + `before_id` page back.\nThe first page of the whole list also says how many people stopped the\nemails nobody waits for (MEH-4069).",
         "operationId": "list_sent_emails_admin_emails_get",
         "parameters": [
           {
@@ -44187,17 +46423,13 @@
     },
     "/admin/holiday-campaigns": {
       "get": {
-        "operationId": "list_campaigns_admin_holiday_campaigns_get",
+        "operationId": "list_holiday_emails_admin_holiday_campaigns_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/HolidayCampaignOut"
-                  },
-                  "title": "Response List Campaigns Admin Holiday Campaigns Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/HolidayEmailsOut"
                 }
               }
             },
@@ -44209,93 +46441,22 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List Campaigns",
-        "tags": [
-          "admin-holiday-campaigns"
-        ]
-      },
-      "post": {
-        "operationId": "create_campaign_admin_holiday_campaigns_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HolidayCampaignIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Campaign",
+        "summary": "List Holiday Emails",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/audience": {
-      "get": {
-        "operationId": "audience_admin_holiday_campaigns_audience_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignAudienceOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Audience",
-        "tags": [
-          "admin-holiday-campaigns"
-        ]
-      }
-    },
-    "/admin/holiday-campaigns/{campaign_id}": {
+    "/admin/holiday-campaigns/{holiday_key}": {
       "put": {
-        "operationId": "update_campaign_admin_holiday_campaigns__campaign_id__put",
+        "operationId": "change_holiday_email_admin_holiday_campaigns__holiday_key__put",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
@@ -44304,7 +46465,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HolidayCampaignIn"
+                "$ref": "#/components/schemas/HolidayEmailIn"
               }
             }
           },
@@ -44315,7 +46476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44337,33 +46498,42 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Update Campaign",
+        "summary": "Change Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{campaign_id}/approve": {
+    "/admin/holiday-campaigns/{holiday_key}/cancel": {
       "post": {
-        "operationId": "approve_campaign_admin_holiday_campaigns__campaign_id__approve_post",
+        "operationId": "cancel_holiday_email_admin_holiday_campaigns__holiday_key__cancel_post",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44385,33 +46555,42 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Approve Campaign",
+        "summary": "Cancel Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{campaign_id}/cancel": {
+    "/admin/holiday-campaigns/{holiday_key}/restore": {
       "post": {
-        "operationId": "cancel_campaign_admin_holiday_campaigns__campaign_id__cancel_post",
+        "operationId": "restore_holiday_email_admin_holiday_campaigns__holiday_key__restore_post",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44433,7 +46612,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Cancel Campaign",
+        "summary": "Restore Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
@@ -44785,7 +46964,7 @@
     },
     "/admin/name-change-requests": {
       "get": {
-        "description": "The admin queue. Old and new name travel together on every row.",
+        "description": "The admin queue. Old and new name travel together on every row, with the\nbusinesses that already have the new one.",
         "operationId": "list_name_change_requests_admin_name_change_requests_get",
         "parameters": [
           {
@@ -44838,7 +47017,7 @@
     },
     "/admin/name-change-requests/{request_id}": {
       "patch": {
-        "description": "Approve (the name moves) or reject (it does not). The only writer of\n`producers.name` outside the admin producer form.",
+        "description": "Approve (the name moves) or reject (it does not). With `_publish_name`,\nthe only writers of `producers.name` outside the admin producer form.",
         "operationId": "review_name_change_request_admin_name_change_requests__request_id__patch",
         "parameters": [
           {
@@ -45248,112 +47427,6 @@
         "summary": "Thank Suggester",
         "tags": [
           "admin"
-        ]
-      }
-    },
-    "/admin/pages/{slug}": {
-      "get": {
-        "operationId": "get_static_page_admin_pages__slug__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "maxLength": 50,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaticPageOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Static Page",
-        "tags": [
-          "admin-extra"
-        ]
-      },
-      "put": {
-        "operationId": "update_static_page_admin_pages__slug__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "maxLength": 50,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaticPageUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaticPageOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Update Static Page",
-        "tags": [
-          "admin-extra"
         ]
       }
     },
@@ -49627,6 +51700,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPackagingStampRejectIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -50077,6 +52159,101 @@
         ]
       }
     },
+    "/admin/requests": {
+      "get": {
+        "operationId": "list_requests_admin_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "waiting",
+              "enum": [
+                "waiting",
+                "answered"
+              ],
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRequestOut"
+                  },
+                  "title": "Response List Requests Admin Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Requests",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/requests/answered": {
+      "post": {
+        "operationId": "mark_answered_admin_requests_answered_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRequestMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Answered",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/rescue/metrics": {
       "get": {
         "description": "The pilot's four numbers, read-only.\n\nRates come back as fractions, and as None when their denominator is zero:\na pilot with no bags published yet has no sell-through, and reporting 0%\nwould read as \"nothing sold\" rather than \"nothing offered\". That\ndistinction is the whole point of a pilot metric.",
@@ -50304,7 +52481,7 @@
     },
     "/admin/reviews/{review_id}/clear-reply": {
       "put": {
-        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. No notification to the business in v1 (known gap).",
+        "description": "MEH-3259: remove the business owner's reply to a review. The review\nitself is untouched; the business can write a new reply, which is checked\nby the AI again. The business gets an email.",
         "operationId": "clear_review_reply_admin_reviews__review_id__clear_reply_put",
         "parameters": [
           {
@@ -50745,7 +52922,7 @@
     },
     "/admin/social-posts/{post_id}/approve": {
       "post": {
-        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py). Only a queued post; approving twice\nkeeps the first time.",
+        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py), and right after it the story she saw\nbeside the button (MEH-4467). Only a queued post; approving twice keeps the\nfirst time and the first story.",
         "operationId": "approve_social_post_admin_social_posts__post_id__approve_post",
         "parameters": [
           {
@@ -50759,6 +52936,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SocialPostApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -52900,7 +55094,7 @@
     },
     "/auth/resend-verify": {
       "post": {
-        "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906, services/resend_verify_cap.py).",
+        "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906). A waiting new address gets the link (MEH-4467).",
         "operationId": "resend_verify_auth_resend_verify_post",
         "parameters": [
           {
@@ -57425,6 +59619,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Preview Claim",
         "tags": [
           "producer-claim"
@@ -58939,6 +61138,46 @@
         ]
       }
     },
+    "/producers/me/answer": {
+      "post": {
+        "description": "MEH-4467: «מה היה קשה או לא ברור?», one line in the admin's morning email.",
+        "operationId": "send_step_answer_producers_me_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Step Answer",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/availability-confirm": {
       "post": {
         "description": "MEH-2697 «עדיין נכון»: the owner says her availability is still true.\n\nChanges nothing but the stamp — the state and the vacation date stay.\nREUSES: set_availability_state above — same owner gate and rate limit.",
@@ -59192,7 +61431,7 @@
     },
     "/producers/me/billing/statements/{statement_id}/reports": {
       "post": {
-        "description": "Report a booking that did not take place. Once per booking.",
+        "description": "Report a booking that did not take place, or money given back for it.\nOnce per booking.",
         "operationId": "report_billed_booking_producers_me_billing_statements__statement_id__reports_post",
         "parameters": [
           {
@@ -60677,7 +62916,7 @@
         ]
       },
       "post": {
-        "description": "File a name-change request. The public name does not move here.",
+        "description": "Change the business name. `status` in the answer says which: `approved`\nmeans the new name is on the site now, `pending` means it waits for an\nadmin and the public name did not move.",
         "operationId": "request_name_change_producers_me_name_change_requests_post",
         "requestBody": {
           "content": {
@@ -61829,7 +64068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProducerPostOut"
+                  "$ref": "#/components/schemas/OwnerPostOut"
                 }
               }
             },
@@ -63838,6 +66077,104 @@
         ]
       }
     },
+    "/producers/me/product-prices": {
+      "put": {
+        "description": "The products that changed. 409 when a price is not what `seen` showed.",
+        "operationId": "put_product_prices_producers_me_product_prices_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPriceSaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerProductOut"
+                  },
+                  "title": "Response Put Product Prices Producers Me Product Prices Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Prices",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/product-prices/preview": {
+      "post": {
+        "description": "Each price before and after; saves nothing.",
+        "operationId": "preview_product_prices_producers_me_product_prices_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPriceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkPricePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Preview Product Prices",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/products": {
       "get": {
         "operationId": "list_my_products_producers_me_products_get",
@@ -65046,7 +67383,7 @@
     },
     "/producers/me/request-review": {
       "post": {
-        "description": "Producer-initiated \"I'm done — please re-check\" ping (MEH-1236).\n\nNotification-only: NO schema change. The `requested_changes` /\n`changes_requested_at` columns are deliberately left untouched (they are\nadmin-owned; only approve/reject/request-changes in admin.py write them) —\nthis closes the resubmit loop without inventing a \"resubmitted\" DB state.\n\nPending-only: mirrors admin.request_producer_changes:599 — a re-review\nrequest only makes sense while the producer is still in the approval queue,\nso an already-decided producer (approved/rejected/inactive) → 409.\n\nMEH-2120 — THE COMPLETENESS GATE, added after Sapir hit this live. This\nendpoint predates the shared gate, so it pinged the admin regardless of\nwhether the profile could be approved at all: her test business, with no\nphoto and no product, pressed \"סיימתי להשלים\" and was told \"נשלח לבדיקה\".\nThe admin then gets \"please look again\" on a profile the MEH-799 photo gate\nwill refuse — exactly the queue noise MEH-2100 removed from the FRONT door,\narriving through the side one.\n\nThe gate below is a verbatim copy of `submit_for_review`'s, in this same\nfile: same helper, same 422 status, same `code`, same message, same\n`params.missing`. That sameness is the feature, not laziness — the client\nrenders both through one path (`detailToMessage`, frontend/lib/errors.js:151)\nand the checklist highlights `params.missing` without knowing which door\nthe owner used. A variant here would be a second definition of \"ready\".\n\nThe admin notification fires as a BackgroundTask, fail-open (MEH-1051 /\nMEH-977): a Meta/Resend outage or missing admin config must never affect\nthe 200 the owner sees.",
+        "description": "Producer-initiated \"I'm done — please re-check\" ping (MEH-1236).\n\nThe `requested_changes` / `changes_requested_at` columns are deliberately\nleft untouched (they are admin-owned; only approve/reject/request-changes\nin admin.py write them). MEH-4467: `changes_done_at` records that she\nanswered them, which stops the reminders (services/changes_reminder.py).\n\nPending-only: mirrors admin.request_producer_changes:599 — a re-review\nrequest only makes sense while the producer is still in the approval queue,\nso an already-decided producer (approved/rejected/inactive) → 409.\n\nMEH-2120 — THE COMPLETENESS GATE, added after Sapir hit this live. This\nendpoint predates the shared gate, so it pinged the admin regardless of\nwhether the profile could be approved at all: her test business, with no\nphoto and no product, pressed \"סיימתי להשלים\" and was told \"נשלח לבדיקה\".\nThe admin then gets \"please look again\" on a profile the MEH-799 photo gate\nwill refuse — exactly the queue noise MEH-2100 removed from the FRONT door,\narriving through the side one.\n\nThe gate below is a verbatim copy of `submit_for_review`'s, in this same\nfile: same helper, same 422 status, same `code`, same message, same\n`params.missing`. That sameness is the feature, not laziness — the client\nrenders both through one path (`detailToMessage`, frontend/lib/errors.js:151)\nand the checklist highlights `params.missing` without knowing which door\nthe owner used. A variant here would be a second definition of \"ready\".\n\nThe admin notification fires as a BackgroundTask, fail-open (MEH-1051 /\nMEH-977): a Meta/Resend outage or missing admin config must never affect\nthe 200 the owner sees.",
         "operationId": "request_producer_review_producers_me_request_review_post",
         "responses": {
           "200": {
@@ -65475,6 +67812,33 @@
           }
         ],
         "summary": "My Pilot Locations",
+        "tags": [
+          "rescue"
+        ]
+      }
+    },
+    "/producers/me/rescue/ratings": {
+      "get": {
+        "description": "MEH-4467: how buyers rated this business's bags: sums, and the\nlatest texts on what was in them. No buyer.",
+        "operationId": "list_my_bag_ratings_producers_me_rescue_ratings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Bag Ratings",
         "tags": [
           "rescue"
         ]
@@ -66916,7 +69280,7 @@
         ]
       },
       "post": {
-        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204) —\n     or a review link (MEH-1428), or an order this business handed\n     over: a product order or a rescue bag (MEH-4242).\n  4. Body is moderated by Haiku (fail-open).",
+        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204) —\n     or a review link (MEH-1428), or an order this business handed\n     over: a product order or a rescue bag (MEH-4242), or a sign-up\n     to its event or workshop that took place (MEH-4467).\n  4. Body is moderated by Haiku (fail-open).",
         "operationId": "create_review_nested_producers__producer_id__reviews_post",
         "parameters": [
           {
@@ -68770,6 +71134,23 @@
               ],
               "title": "Lng"
             }
+          },
+          {
+            "in": "query",
+            "name": "producer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Producer Id"
+            }
           }
         ],
         "responses": {
@@ -69668,9 +72049,44 @@
         ]
       }
     },
+    "/search/miss": {
+      "post": {
+        "description": "A search the visitor left in the dropdown after it found nothing.\n\nGET /search answers every keystroke and writes nothing, so without this\nthe admin's «searches that found nothing» held only those that went on to\n/producers?q=. The browser sends the words once, when the search closes\n(frontend/lib/use-search-miss.js). Words with a digit, «@» or «/» may be a\nphone, an email or an address: not kept (search_terms.normalize_term).\nAccepted risk, as there: anyone can post made-up words, and could as well\nsearch for them.",
+        "operationId": "record_search_miss_search_miss_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMissIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Search Miss",
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/search/products": {
       "get": {
-        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.\n`sort` and `price_up_to` (the listing's own limits) go over every match,\nbefore the cap (30/12/2026).",
         "operationId": "search_products_search_products_get",
         "parameters": [
           {
@@ -69704,6 +72120,31 @@
               "default": false,
               "title": "As Typed",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProductSort",
+              "default": "best_match"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_up_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Up To"
             }
           }
         ],
@@ -70363,7 +72804,7 @@
     },
     "/users/me": {
       "patch": {
-        "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- MEH-3095: a changed email is an unproved one. The account goes back to\n  unverified and a fresh link is mailed to the NEW address.\n- MEH-3104: the OLD address gets a notice that the address changed.",
+        "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- A new email waits: a link goes to it, and the account moves only when\n  that link is used (Refs MEH-4467, services/email_change.py).",
         "operationId": "update_profile_users_me_patch",
         "parameters": [
           {

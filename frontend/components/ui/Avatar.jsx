@@ -96,7 +96,7 @@ export default function Avatar({
         // images.remotePatterns (frozen, MEH-3069 keeps it as it was).
         // MEH-4605: width/height = the circle, so the <img> carries its size
         // (public pages: the owner row, surprise bags).
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes the avatar to twice its box; next/image would resize it a second time
         <img src={optimizeCloudinary(src, { width: size * 2 })} alt="" loading={loading} width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
       ) : decorative ? (
         <span

@@ -11,18 +11,18 @@ import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
+import ModalSendRow from "@/components/ModalSendRow";
 import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { usePreviewMode } from "@/lib/preview-mode";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
-// underlined link as its neighbours, led by a « · » separator. The red trigger
+// underlined link as its neighbours. The red trigger
 // stood out as the loudest thing in the page's fine print.
 // MEH-4182: `kind` + `itemId` report one item of the business (recipe,
 // experience, event, group_buy) instead of the business: POST
@@ -36,6 +36,7 @@ const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/Bu
  */
 export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
+  const tInfo = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
   const user = useOptionalAuth()?.user;
   const preview = usePreviewMode();
@@ -81,7 +82,6 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   return (
     <>
-      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
       <Pressable
         type="button"
         onClick={() => setShowModal(true)}
@@ -120,18 +120,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   required
                 />
                 {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
-                <div className="flex flex-wrap gap-3">
-                  <Button variant="danger" size="md" type="submit" loading={sending}>
-                    {t("submit")}
-                  </Button>
-                  <Pressable
-                    type="button"
-                    onClick={close}
-                    className="text-muted hover:text-text"
-                  >
-                    {t("cancel")}
-                  </Pressable>
-                </div>
+                <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} onClose={close} />
               </form>
             )}
         </Dialog>

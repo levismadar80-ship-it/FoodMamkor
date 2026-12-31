@@ -13,16 +13,33 @@
  * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
  *           line, the grey-button hint); Baymard 20/12 a pickup shows its total
  *           line too, not only on the button; MEH-4857 the bar towards free delivery;
- *           MEH-4467 OrderRecap (how, when and where, above the sum)
+ *           MEH-4467 OrderRecap (how, when and where, above the sum),
+ *           OrderMinimum (how much is missing, under the products)
  */
 
 import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
+import { formatAgorot } from "@/lib/money";
+import { pickedTotalAgorot } from "@/lib/order-cart";
 import { orderByDeadline } from "@/lib/order-sheet";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+import DotFacts from "@/components/ui/DotFacts";
+
+/**
+ * How much is missing to the business's minimum, in the words and the bar of
+ * /cart. Without it the buyer picked a day and an hour before the server said no.
+ * The business writing down an order is not bound by its own minimum (`manual`).
+ * @param {{ picks: Record<string, number>, menu: { products: any[], min_order_agorot?: number | null }, manual?: boolean }} props
+ */
+export function OrderMinimum({ picks, menu, manual = false }) {
+  const t = useTranslations("producer.detail.order_cart");
+  const minimum = manual ? null : menu.min_order_agorot;
+  const total = pickedTotalAgorot(picks, menu.products);
+  return <MinOrderProgress className="mt-3" total={total} minimum={minimum} shortText={t("min_short", { sum: formatAgorot((minimum ?? 0) - total) })} />;
+}
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
@@ -103,7 +120,7 @@ export function OrderRecap({ slot, way, dayOnly, place }) {
   const day = dayLabel(slot.start, locale);
   const when = dayOnly || way === "shipping" ? day : `${day}, ${from}–\u2060${until}`;
   const parts = [t(way), when, place && isolate(place)].filter(Boolean);
-  return <p className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap">{parts.join(" · ")}</p>;
+  return <DotFacts className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap" facts={parts} />;
 }
 
 /**
@@ -129,11 +146,12 @@ export function OrderByLine({ slot, leadHours, closesAt }) {
  * Why the send button is grey, in the order she can fix it. Nothing when it
  * is enabled, in the owner's preview (its own label says why), or when a
  * message already explains it (no slots, a day conflict, a quote error).
- * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean, wrongAmount?: boolean, quoteFailed?: boolean }} props
+ * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, dayOnly?: boolean, needsPlace?: boolean, wrongAmount?: boolean, quoteFailed?: boolean }} props
+ *   dayOnly: the business takes a day and agrees the hour, so a day is missing.
  *   needsPlace: MEH-4191, two pickup points and none picked yet.
  *   quoteFailed: the price could not be read, so there is nothing to send yet.
  */
-export function SendHint({ explained, slot, quote, needsCity, needsPlace = false, wrongAmount = false, quoteFailed = false }) {
+export function SendHint({ explained, slot, quote, needsCity, dayOnly = false, needsPlace = false, wrongAmount = false, quoteFailed = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the city sits above the times
   // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
@@ -141,7 +159,7 @@ export function SendHint({ explained, slot, quote, needsCity, needsPlace = false
     [wrongAmount, "fix_amount"],
     [needsCity, "needs_city"],
     [needsPlace, "pick_place"],
-    [!slot, "pick_slot"],
+    [!slot, dayOnly ? "pick_day" : "pick_slot"],
     [quoteFailed, "needs_quote"],
     [!quote, "quote_pending"],
   ]);

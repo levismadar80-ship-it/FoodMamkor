@@ -50,6 +50,7 @@
 **טסטים**
 * `frontend/__tests__/FailedListIsNotEmpty.test.jsx` — רשימה שלא נטענה אינה רשימה ריקה.
 * `frontend/__tests__/MEH2863EventsReshow.test.jsx` — «חזרה» ל-`/events` עם סינון, כשהדף נשמר ברקע: הרשימה נשארת על המסך ומתרעננת בשקט, בלי שלד. אחרי טעינה שנכשלה הדף ממשיך להראות שהטעינה נכשלה ולא «אין אירועים» (MEH-2863).
+* `tests/test_meh4467_signup_note.py` — «הערה לבית העסק, לא חובה» בהרשמה: נראית לבית העסק ברשימת הנרשמים, בקובץ ובמייל, ולא לעוזר ה-AI (MEH-4467).
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
 * `backend/app/services/date_rules.py` — «כבר התחיל?» במקום אחד (MEH-4467): פרסום באותו יום בשעה שעברה נדחה, אירוע שהתחיל היום לא נחשב עתידי בביטול, במייל ובעמלה, וקורס שכבר התחיל לא מאבד את העמלה כשמפסיקים אותו באמצע. **השומר:** `tests/test_meh3224_past_date.py` · `tests/test_meh3227_delist_cascade.py`.

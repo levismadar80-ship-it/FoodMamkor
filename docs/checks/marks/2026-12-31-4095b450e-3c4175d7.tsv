@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/ChatWidget	look	2	found	2026-12-31	4095b450eff54a8e91f6e6d80a5e652daa45f8f8	project-files:hidden-issues-3112/windows/w390-1.jpg		Escape לא החזיר את הפוקוס לכפתור; תוקן ב-feature/meh-4821-hidden-issues-small

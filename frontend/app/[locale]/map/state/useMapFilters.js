@@ -230,11 +230,11 @@ export function useMapFilters({
       // so it cannot be a store read.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration URL seed (MEH-2049), see above
       if (city) setCityFilter(city);
-      if (scope.city || scope.text || scope.orderDate || scope.categoryIds.length) {
+      if (scope.city || scope.region || scope.text || scope.orderDate || scope.categoryIds.length) {
         setDiscovery({ ...scope, intent: query.get("city_intent") === "delivery" ? "delivery" : "" });
       }
       if (Object.keys(found).length > 0) setChipState((prev) => ({ ...prev, ...found }));
-      if (Object.keys(found).length > 0 || scope.city || scope.text || scope.orderDate || scope.categoryIds.length) {
+      if (Object.keys(found).length > 0 || scope.city || scope.region || scope.text || scope.orderDate || scope.categoryIds.length) {
         // The catalog effect below runs in this same commit, before these
         // updates land — it must wait for the next one to see them.
         skipCatalogOnce.current = true;
@@ -466,8 +466,9 @@ export function useMapFilters({
     // submitted value rather than the render's previous draft.
     setCityText(submittedCity);
     setUrlCity(submittedCity);
-    const scope = submittedCity ? discovery : { ...discovery, intent: "", days: [] };
-    if (!submittedCity) setDiscovery(scope);
+    // A city replaces a region: two places at once would show neither.
+    const scope = { ...discovery, region: "", ...(submittedCity ? {} : { intent: "", days: [] }) };
+    setDiscovery(scope);
     loadProducers(buildParams(undefined, {}, submittedCity, scope));
     // When the user changes city, clear any committed bounds filter so
     // the grid shows ALL matches for the new city — not a stale viewport
@@ -635,7 +636,7 @@ export function useMapFilters({
     activeCategoryNames !== null ||
     Boolean(discovery.text || discovery.orderDate || discovery.days.length || discovery.categoryIds.length);
 
-  const hasActiveFilters = hasNonCityFilters || urlCity.trim() !== "";
+  const hasActiveFilters = hasNonCityFilters || urlCity.trim() !== "" || Boolean(discovery.region);
 
   // MEH-2170: which toggle chips FilterSheet offers. Derived from the mount
   // snapshot + the active state only — NOT from allProducers, which reloads

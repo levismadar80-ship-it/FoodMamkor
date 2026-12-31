@@ -76,7 +76,8 @@ than from the substance, the others are underwritten.
 
 Workflow rules 4 and 22 decide WHEN Sapir is asked; this decides WHAT she is
 shown. Rule 34 is the companion: a refuted premise is corrected in the card's
-DESCRIPTION.
+DESCRIPTION. Many at once: one page, one item a screen
+(`/mnt/project-files/approval-page-method/README.md`).
 
 ### Why a rule and not a habit
 

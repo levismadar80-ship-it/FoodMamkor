@@ -36,7 +36,9 @@
  *                  the browser holds every evaluate until it arrives;
  *   no answer      neither a pause nor an evaluate came back, and no page load
  *                  was waiting: blocked outside JavaScript (native code, a
- *                  stopped or hung renderer process). Never seen in a test here.
+ *                  stopped or hung renderer process). Seen 28/12 on Chromium 160;
+ *                  the likely cause is at `chromiumLaunch` in
+ *                  playwright.config.ts.
  * Only the fixture's own `page` is probed, not a popup or a second tab.
  * Self-test: 00-main-thread-probe-selftest.spec.ts.
  */

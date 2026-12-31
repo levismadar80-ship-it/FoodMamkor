@@ -353,24 +353,17 @@ test.describe("manual › /about/process (MEH-534)", () => {
     );
   });
 
-  // MT:MEH-534:2 — hero H1 with the <em> phrase in gold; not clipped; RTL.
-  //   MEH-2487: upright, not italic — no Hebrew face we ship has an italic, so
-  //   the old slant was browser-synthesised. Gold carries the emphasis.
-  test("hero: h1 from copy with the <em> phrase upright in the accent colour, unclipped, RTL", async ({
+  // MT:MEH-534:2 — hero H1: one dark ink, no phrase in a colour or a slant of
+  //   its own (MEH-4406, Sapir 29/12); not clipped; RTL.
+  test("hero: h1 from copy in one ink, unclipped, RTL", async ({
     page,
   }) => {
-    const emText = richChunk(PROCESS_HE.hero.h1, "em");
-    expect(emText, "the h1 copy must carry an <em> phrase (derivation control)").not.toBe("");
     await gotoProcess(page);
     const hero = scope(page).getByTestId("process-hero");
     const h1 = hero.getByRole("heading", { level: 1 });
     await expect(h1).toHaveText(stripTags(PROCESS_HE.hero.h1));
-    const em = h1.locator("em");
-    await expect(em).toHaveCount(1);
-    await expect(em).toHaveText(emText);
-    expect(await computed(em, "font-style")).toBe("normal");
-    // "gold": the em has an ink of its own.
-    expect(await computed(em, "color")).not.toBe(await computed(h1, "color"));
+    await expect(h1.locator("*")).toHaveCount(0);
+    expect(await computed(h1, "font-style")).toBe("normal");
     // Unclipped: inside the viewport on both edges, no internal overflow.
     const vw = page.viewportSize()!.width;
     const b = await box(h1);

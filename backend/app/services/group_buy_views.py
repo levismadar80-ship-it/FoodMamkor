@@ -11,7 +11,10 @@ History:  MEH-4467 (moved out of routers/group_buys.py, no behaviour change)
 
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from app.models.models import GroupBuy, User
+from app.services import capabilities  # MEH-3180
 from app.services import group_buy_capacity as capacity
 from app.services import group_buy_pricing as pricing
 from app.services.group_buy_pickup_place import location_out
@@ -85,6 +88,15 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         base["user_commit"] = None
         base["user_waitlisted"] = False
     return base
+
+
+def close_stopped(db: Session, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What a customer sees of a business whose orders are stopped (MEH-3180):
+    joining is closed, the answer POST /commit gives. Who joined stays."""
+    stopped = capabilities.stopped_among(db, [row["producer_id"] for row in rows])
+    for row in rows:
+        row["joins_closed"] = row["joins_closed"] or row["producer_id"] in stopped
+    return rows
 
 
 def _delivery_only(gb: GroupBuy) -> bool:

@@ -29,6 +29,7 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
 import Checkbox from "@/components/ui/Checkbox";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 
@@ -162,6 +163,9 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     suggestZoneName(picked, (key, v) => t(`zone_name_suggest_${key}`, v));
 
   /** @param {number} i @param {Partial<ZoneForm>} patch */
+  const removed = useRemovedRow(zones, onChange);
+  // A city belongs to one zone: once it went to another, the old zone is not offered back.
+  const goneName = removed.gone && !removed.gone.cities.some((c) => zones.some((z) => z.cities.includes(c))) ? removed.gone.name.trim() : null;
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
 
   const add = () =>
@@ -182,8 +186,11 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     update(i, { days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day] });
   };
 
+  // A field's hint is said once, in the first zone that has the field.
+  const daysHintAt = zones.findIndex((z) => !hourDays[z.savedName || z.name]);
+
   return (
-    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
+    <section aria-labelledby="delivery-zones-title" className="mt-4 border-t border-border pt-4 md:rounded-sm md:border md:p-3" data-testid="delivery-zones">
       <FieldHelpLabel
         as={headingAs}
         labelId="delivery-zones-title"
@@ -199,11 +206,11 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       <ul className="space-y-3">
         {zones.map((z, i) => (
           <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
-            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
+            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => removed.remove(i)} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
                 <span className="block text-xs text-muted mb-1">{t("zone_cities_label")}</span>
-                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips />
+                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips pasteHint={i === 0} />
               </div>
             ) : (
               <CheckGroup
@@ -227,7 +234,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>
+              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>}
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />
@@ -240,7 +247,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
             <OrderCutoffPicker
               day={z.cutDay}
               time={z.cutTime}
-              hint={t("zone_cutoff_hint")}
+              hint={i === 0 ? t("zone_cutoff_hint") : ""}
               testid={`delivery-zone-${i}-cutoff`}
               onChange={(p) => update(i, {
                 ...(p.order_cutoff_day !== undefined ? { cutDay: p.order_cutoff_day } : {}),
@@ -250,6 +257,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
           </li>
         ))}
       </ul>
+      <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} row={removed.gone} onUndo={removed.putBack} />
       <Button
         size="sm"
         variant="outlined"
@@ -334,7 +342,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
   ];
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-x-5 md:gap-y-3">
         {fields.map(([field, label, min]) => (
           <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
             {label}
@@ -350,12 +358,12 @@ function ZoneMoney({ t, zone, index, onChange }) {
               value={zone[field]}
               onChange={(e) => onChange({ [field]: e.target.value })}
               data-testid={`delivery-zone-${index}-${field}`}
-              className="w-24 max-w-full"
+              className="w-32 max-w-full md:w-24"
             />
           </label>
         ))}
       </div>
-      <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>
+      {index === 0 && <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>}
     </div>
   );
 }

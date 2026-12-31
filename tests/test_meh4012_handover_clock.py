@@ -87,3 +87,51 @@ def test_ordinary_midnight_default_window_is_unchanged():
         datetime(2027, 3, 25, 21, 30, tzinfo=UTC),
         datetime(2027, 3, 25, 22, 30, tzinfo=UTC),
     )
+
+
+def _refusal(order, starts, ends=None):
+    with pytest.raises(HTTPException) as refused:
+        handover.handover_window(order, starts, ends, False)
+    return refused.value.detail["code"]
+
+
+def test_the_end_is_after_the_start_and_the_start_is_ahead(monkeypatch):
+    order = _day_order(3, 25)
+    assert _refusal(order, time(10), time(10)) == "order_handover_order"
+    ten = datetime(2027, 3, 25, 8, tzinfo=UTC)  # 10:00 in Israel, still winter time
+    monkeypatch.setattr(handover, "utc_now", lambda: ten)
+    assert _refusal(order, time(10)) == "order_handover_passed"
+    assert handover.handover_window(order, time(10, 1), None, False)
+
+
+@pytest.mark.parametrize(
+    ("starts", "ends", "allowed"),
+    [
+        (time(6, 59), time(8), False),
+        (time(7), time(8), True),
+        (time(22), time(23), True),
+        (time(22), time(23, 1), False),
+        (time(23, 30), None, False),  # the usual length runs past midnight
+    ],
+)
+def test_alcohol_is_handed_over_from_seven_to_eleven_at_night(starts, ends, allowed):
+    order = _day_order(3, 25)
+    order.items = [SimpleNamespace(contains_alcohol=True)]
+    if allowed:
+        assert handover.handover_window(order, starts, ends, False)
+    else:
+        assert _refusal(order, starts, ends) == "order_handover_night"
+
+
+def test_the_hour_falls_on_the_israel_day_of_the_slot():
+    """22:30 UTC is already tomorrow in Israel; a proposal moves the day."""
+    order = _day_order(3, 25)
+    late, proposed = datetime(2027, 3, 24, 22, 30), datetime(2027, 3, 29, 22, 30)
+    order.slot_start = late
+    handover.set_handover(order, time(10), time(11), False)
+    assert order.handover_start == datetime(2027, 3, 25, 8, tzinfo=UTC)
+    handover.set_handover(order, time(10), time(11), False, proposed)
+    assert (order.handover_start, order.handover_end) == (
+        datetime(2027, 3, 30, 7, tzinfo=UTC),
+        datetime(2027, 3, 30, 8, tzinfo=UTC),
+    )

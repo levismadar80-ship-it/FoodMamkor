@@ -8,6 +8,7 @@ import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useCarriedEmail } from "@/lib/carried-email";
 import { formErrorMessage } from "@/lib/errors";
 import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -34,6 +35,8 @@ export default function ForgotPasswordClient() {
     setSubmitted(false);
     setEmail("");
   });
+
+  useCarriedEmail(setEmail); // MEH-4467: what she typed on the sign-in page
 
   const missing = useMissingFields([
     { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },

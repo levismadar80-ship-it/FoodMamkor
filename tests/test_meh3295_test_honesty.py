@@ -68,16 +68,16 @@ def test_skip_without_card_and_lax_xfail_are_flagged(tmp_path):
     import pytest
     @pytest.mark.skip(reason="later")
     def test_a():
-        assert 1
+        assert f()
     @pytest.mark.skip(reason="tracked in MEH-1")
     def test_b():
-        assert 1
+        assert f()
     @pytest.mark.xfail(reason="MEH-2")
     def test_c():
-        assert 1
+        assert f()
     @pytest.mark.xfail(strict=True, reason="MEH-3")
     def test_d():
-        assert 1
+        assert f()
     """
     assert _scan(tmp_path, src) == [
         "skip-no-card tests/test_x.py::test_a",
@@ -106,16 +106,16 @@ def test_class_skip_module_skip_and_imperative_skip_are_flagged(tmp_path):
     @pytest.mark.skip(reason="later")
     class TestA:
         def test_x(self):
-            assert 1
+            assert f()
     class TestB:
         def test_x(self):
             f()
     def test_s():
         pytest.skip("not here")
-        assert 1
+        assert f()
     def test_t():
         pytest.skip("MEH-9 not here")
-        assert 1
+        assert f()
     """
     assert sorted(_scan(tmp_path, src)) == [
         "no-verify tests/test_x.py::TestB.test_x",
@@ -223,13 +223,15 @@ def test_real_file_call_only_test_is_seen(tmp_path):
 
 def test_the_whole_repo_scan_sees_thousands_of_tests(tmp_path):
     # Control: a scanner pointed at the wrong root finds nothing and "passes".
-    # The repo is clean now, so the control is the real tests/ tree copied
-    # with one call-only test added: exactly that one must be found.
+    # The repo holds only what its baseline lists, so the control is the real
+    # tests/ tree copied with one call-only test added: exactly that one is new.
     import shutil
 
     py = sorted((ROOT / "tests").rglob("test_*.py"))
     assert len(py) > 300
-    assert th.scan(ROOT) == []
+    baseline = (ROOT / "scripts/checks/test-honesty-baseline.txt").read_text("utf-8")
+    known = set(baseline.splitlines())
+    assert [k for k, _, _ in th.scan(ROOT) if k not in known] == []
     shutil.copytree(
         ROOT / "tests", tmp_path / "tests", ignore=shutil.ignore_patterns("__pycache__")
     )
@@ -237,4 +239,58 @@ def test_the_whole_repo_scan_sees_thousands_of_tests(tmp_path):
         "def test_a():\n    f()\n", encoding="utf-8"
     )
     found = th.scan(tmp_path)
-    assert [k for k, _, _ in found] == ["no-verify tests/test_zz_probe.py::test_a"]
+    assert [k for k, _, _ in found if k not in known] == [
+        "no-verify tests/test_zz_probe.py::test_a"
+    ]
+
+
+# ---------- MEH-4467: three more ways to pass without checking ----------
+
+
+def test_an_assert_that_cannot_fail_is_flagged(tmp_path):
+    for line in (
+        "assert True",
+        'assert (f() == 1, "message")',
+        "assert f() or True",
+        "assert len(f()) >= 0",
+        "assert q.count() >= 0",
+    ):
+        found = _scan(tmp_path, f"def test_a():\n    {line}\n")
+        assert found == ["always-true tests/test_x.py::test_a"], line
+    assert _scan(tmp_path, "def test_a():\n    assert f() >= 0\n") == []
+
+
+def test_one_check_for_success_and_refusal_is_flagged(tmp_path):
+    both = "def test_a():\n    assert r.status_code in (200, 422)\n"
+    assert _scan(tmp_path, both) == ["mixed-status tests/test_x.py::test_a"]
+    for same_side in ("(200, 201)", "(401, 403)"):
+        src = f"def test_a():\n    assert r.status_code in {same_side}\n"
+        assert _scan(tmp_path, src) == [], same_side
+
+
+def test_a_clock_read_while_the_file_is_imported_is_flagged(tmp_path):
+    src = """
+    import pytest
+    TOMORROW = israel_today() + DAY
+    def _day(n):
+        return israel_today() + n * DAY
+    @pytest.mark.parametrize("day", [_day(1)])
+    def test_a(day, now=utc_now()):
+        assert day
+    """
+    assert _scan(tmp_path, src) == [
+        "clock-at-import tests/test_x.py::israel_today()",
+        "clock-at-import tests/test_x.py::_day(1)",
+        "clock-at-import tests/test_x.py::utc_now()",
+    ]
+
+
+def test_a_clock_read_inside_the_test_or_in_a_lambda_is_not_flagged(tmp_path):
+    src = """
+    TOMORROW = lambda: israel_today() + DAY
+    def _day():
+        return israel_today()
+    def test_a():
+        assert f(_day(), TOMORROW())
+    """
+    assert _scan(tmp_path, src) == []

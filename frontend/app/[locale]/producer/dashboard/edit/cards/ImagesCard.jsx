@@ -517,7 +517,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
                   existing key is the plural heading — imperfect for one thumb,
                   but the card bans new i18n keys; the 1-based index suffix
                   distinguishes N thumbs without a new key (CI reviewer). */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- an owner's thumbnail Cloudinary already sized; next/image would resize it a second time */}
               <img
                 src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
                 alt={`${t("heading")} ${i + 1}`}

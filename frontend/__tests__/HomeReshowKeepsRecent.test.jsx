@@ -9,7 +9,7 @@
  */
 import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 let recentIds = [];
 vi.mock("@/lib/recently-viewed", async (importOriginal) => ({
@@ -63,7 +63,6 @@ beforeEach(() => {
   api.get.mockClear();
 });
 afterEach(() => {
-  cleanup();
   vi.restoreAllMocks();
 });
 

@@ -62,6 +62,39 @@ function RoundAdd({ onPhoto, label, onClick }) {
   );
 }
 
+/**
+ * «הוספה» at zero: the round «+», or the word.
+ * @param {{ product: { name: string }, round: boolean, onPhoto: boolean, main: boolean, onClick: () => void }} props
+ */
+function AddControl({ product, round, onPhoto, main, onClick }) {
+  const t = useTranslations("producer.detail.order_cart");
+  if (round) return <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={onClick} />;
+  return (
+    <Button
+      variant={main ? "primary" : "outlined"}
+      size={main ? "md" : "sm"}
+      className={main ? "w-full" : ""}
+      data-testid="order-add"
+      onClick={onClick}
+    >
+      {t("add")}
+      <span className="sr-only"> {product.name}</span>
+    </Button>
+  );
+}
+
+/** The button that stands where the pressed one was. @param {number} qty @param {boolean} plusIsOff */
+const counterpart = (qty, plusIsOff) => {
+  if (qty === 0) return "[data-testid=order-add]";
+  return plusIsOff ? "[data-testid=order-minus]" : "[data-testid=order-plus]";
+};
+
+/** Focus sits on another control of the page. @param {HTMLElement | null} root */
+const focusIsElsewhere = (root) => {
+  const active = document.activeElement;
+  return Boolean(active && active !== document.body && !root?.contains(active));
+};
+
 /** @param {number | null} left @param {number} next the amount «+» would ask for */
 const isLow = (left, next) => left !== null && (left <= LOW_STOCK_AT || next > left);
 /** @param {number | null} left @param {number} next */
@@ -194,10 +227,8 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
     moved.current = null;
     if (want === null || want !== qty) return;
     // Focus went somewhere else meanwhile (another control on the page): leave it.
-    const active = document.activeElement;
-    if (active && active !== document.body && !root.current?.contains(active)) return;
-    const target =
-      qty === 0 ? "[data-testid=order-add]" : plusOff(qty) ? "[data-testid=order-minus]" : "[data-testid=order-plus]";
+    if (focusIsElsewhere(root.current)) return;
+    const target = counterpart(qty, plusOff(qty));
     /** @type {HTMLElement | null | undefined} */ (
       root.current?.querySelector(target)
     )?.focus();
@@ -236,20 +267,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   if (qty === 0) {
     return (
       <span ref={root} className={noted ? `flex flex-col items-center gap-0.5 ${main ? "w-full" : ""}` : "contents"}>
-        {compact || onPhoto ? (
-          <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(rule.least)} />
-        ) : (
-          <Button
-            variant={main ? "primary" : "outlined"}
-            size={main ? "md" : "sm"}
-            className={main ? "w-full" : ""}
-            data-testid="order-add"
-            onClick={() => set(rule.least)}
-          >
-            {t("add")}
-            <span className="sr-only"> {product.name}</span>
-          </Button>
-        )}
+        <AddControl product={product} round={compact || onPhoto} onPhoto={onPhoto} main={main} onClick={() => set(rule.least)} />
         {low}
       </span>
     );

@@ -109,11 +109,20 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
     assert sent == {"push": 1, "wa": 2}
 
 
-def test_zero_for_a_business_nobody_follows(client, db):
+def test_zero_for_a_business_nobody_follows(client, db, monkeypatch):
+    # A weekday noon: at night and on Shabbat the answer also holds the hour
+    # the alert waits for (tests/test_meh4467_updates_reach.py).
+    monkeypatch.setattr("app.services.producer_posts.alert_hold_until", lambda _at: None)
     owner = _owner(db, make_producer(db, name="Quiet Farm"))
     r = client.get(URL, headers=auth_header(owner))
     assert r.status_code == 200
-    assert r.json() == {"new_product": 0, "new_post": 0, "new_post_now": 0}
+    assert r.json() == {
+        "new_product": 0,
+        "new_post": 0,
+        "new_post_now": 0,
+        "new_post_at": None,
+        "new_post_waiting": False,
+    }
 
 
 def test_zero_while_the_business_is_not_live(client, db):

@@ -40,6 +40,8 @@ from contextvars import ContextVar
 from html import escape
 from typing import Any, Literal
 
+from sqlalchemy.orm import Session
+
 from app.config import settings
 from app.market import MARKET
 from app.sentry import capture_background_exception
@@ -126,6 +128,17 @@ def quota_was_reached() -> bool:
     A queue asks after a "failed": the quota comes back hours later, so
     retries minutes apart would all be spent before it does."""
     return bool(getattr(_last_send, "quota_reached", False))
+
+
+def _resend_id(response: Any) -> str | None:
+    return response.get("id") if isinstance(response, dict) else None
+
+
+def last_email_id() -> str | None:
+    """Resend's id for this thread's last email, or None when it did not leave.
+    email_events names an email by it, so a sender that has to know later
+    whether its email arrived keeps it (services/billing_mail.py)."""
+    return getattr(_last_send, "email_id", None)
 
 
 def _is_passing(exc: BaseException) -> bool:
@@ -225,8 +238,11 @@ def _report(exc: BaseException, *, to: str | None, subject: str, stage: str) -> 
             type(exc).__name__,
             exc,
         )
-    except Exception:  # noqa: BLE001 — reporting must never break the caller
-        pass
+    except Exception as broken:  # noqa: BLE001 — reporting must never break the caller
+        # Not the "[EMAIL] NOT SENT" prefix: sentry.py drops that one as a twin.
+        logger.warning(
+            "[EMAIL] the report of a failed send broke: %s", type(broken).__name__
+        )
 
 
 def _route_outside_production(
@@ -291,6 +307,22 @@ def _skipped_in_scheduled_job(to: str, subject: str) -> bool:
     return job is not None
 
 
+_owed_in: ContextVar[Session | None] = ContextVar("email_owed_in", default=None)
+
+
+@contextmanager
+def emails_owed_in(db: Session) -> Iterator[None]:
+    """MEH-4467: inside, `send_email` writes a row of the queue in the caller's
+    transaction instead of sending. A job that stamps a person as told keeps
+    the stamp and the email together: both are saved or neither, so a restart
+    between them cannot leave her stamped and not told."""
+    token = _owed_in.set(db)
+    try:
+        yield
+    finally:
+        _owed_in.reset(token)
+
+
 def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     to: str,
     subject: str,
@@ -300,6 +332,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     test_cause: bool = False,
     headers: dict[str, str] | None = None,
     kind: str | None = None,
+    about: str | None = None,
 ) -> None:
     """Send a plain-text + HTML email via Resend. Always fail-open.
 
@@ -328,6 +361,9 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     MEH-3839: `kind` names the email ("order_new", "weekly_summary") and is
     sent as a Resend tag; omitted or invalid → "other".
 
+    MEH-4467: `about` names what the email is about («registration:<id>»), so
+    one that waits in the queue is checked again before it goes out.
+
     MEH-3402 is a SEPARATE, environment-level layer: outside production a
     recipient that is not a staff address is redirected to ADMIN_EMAIL
     (services/outbound_guard.py), whatever `test_cause` says.
@@ -344,6 +380,22 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         return
     if _skipped_in_scheduled_job(to, subject):
         return
+    owed_in = _owed_in.get()
+    if owed_in is not None:
+        # Lazy: email_outbox imports this module.
+        from app.services.email_outbox import enqueue_email
+
+        enqueue_email(
+            owed_in,
+            kind or DEFAULT_KIND,
+            to,
+            subject,
+            body,
+            html,
+            reply_to,
+            about=about,
+        )
+        return
 
     outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
     if outcome == "failed" and getattr(_last_send, "passing", False):
@@ -351,7 +403,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         # Lazy: email_quota_wait imports this module.
         from app.services.email_quota_wait import keep_for_later
 
-        keep_for_later(kind, to, subject, body, html, reply_to)
+        keep_for_later(kind, to, subject, body, html, reply_to, about)
 
 
 def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
@@ -400,6 +452,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     sender: str | None = None,
 ) -> str:
     _last_send.quota_reached = _last_send.passing = False
+    _last_send.email_id = None
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -512,5 +565,6 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"
     # Outside the try: the email has left, so nothing here may read as a failure.
+    _last_send.email_id = _resend_id(response)
     record_send(meant_for, tags[0]["value"], sent_outcome, response=response)
     return "sent"

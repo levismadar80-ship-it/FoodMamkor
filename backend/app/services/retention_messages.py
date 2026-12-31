@@ -6,7 +6,8 @@ Purpose:  The nightly deletes for tables that grow with every message, search
           23/12/2026 (ASVS 5.0 V14.2.4, Refs MEH-4467).
 Touches:  DELETE on outbound_messages, inbound_messages, contact_messages,
           search_queries, delivery_waitlist, group_buy_waitlist and
-          catalog_sync_runs, in batches, committing per batch.
+          catalog_sync_runs, in batches, committing per batch; UPDATE on
+          group_buy_commits (the note alone is cleared).
 Does NOT: decide when to run or own the other windows (retention_purge.py calls
           purge_messages once a night); touch home_product_whatsapp_clicks
           (a rating hangs on its click, ON DELETE CASCADE).
@@ -33,13 +34,22 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import ColumnElement, CursorResult, delete, exists, func, select
+from sqlalchemy import (
+    or_,
+    ColumnElement,
+    CursorResult,
+    delete,
+    exists,
+    func,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session, aliased
 
 from app.models.admin_ops import InboundMessage, OutboundMessage
 from app.models.catalog_sync import CatalogSyncRun
 from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQuery
-from app.models.events import GroupBuy, GroupBuyWaitlist
+from app.models.events import GroupBuy, GroupBuyCommit, GroupBuyWaitlist
 from app.services.delivery_waitlist import HOST_CONFIRM_TTL
 from app.services.ops_alert import report_ops_alert
 from app.services.user_phone_verify import is_optout_word
@@ -91,7 +101,34 @@ class MessagesPurge:
     delivery_waits: int = 0
     group_buy_waits: int = 0
     sync_runs: int = 0
+    commit_notes: int = 0
     waiting: tuple[tuple[str, int], ...] = ()
+
+
+def _clear_commit_notes(db: Session, ended_before: datetime) -> int:
+    """MEH-4467: what a member wrote to the business (an allergy, say) goes 30
+    days after the group ended: its pickup, or its deadline with no pickup. The
+    join itself stays. A cancelled group has nothing left to prepare, and its
+    deadline can be months away, so its notes go the same night. Rolls back and re-raises on failure."""
+    over = select(GroupBuy.id).where(
+        or_(
+            GroupBuy.status == "cancelled",
+            func.greatest(GroupBuy.deadline, GroupBuy.pickup_ends_at) < ended_before,
+        )
+    )
+    try:
+        result = db.execute(
+            update(GroupBuyCommit)
+            .where(GroupBuyCommit.note.is_not(None))
+            .where(GroupBuyCommit.group_buy_id.in_(over))
+            .values(note=None)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cast("CursorResult[Any]", result).rowcount or 0
 
 
 def delete_where_in_batches(db: Session, model: Any, where: ColumnElement[bool]) -> int:
@@ -259,6 +296,7 @@ def purge_messages(db: Session, now: datetime) -> MessagesPurge:
             db, GroupBuyWaitlist, GroupBuyWaitlist.group_buy_id.in_(closed)
         ),
         sync_runs=_purge_sync_runs(db, ago(SYNC_RUN_RETENTION_DAYS)),
+        commit_notes=_clear_commit_notes(db, wait_over),
         # Read last: the calls above fill it.
         waiting=tuple(sorted(waiting.items())),
     )

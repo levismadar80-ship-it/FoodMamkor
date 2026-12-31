@@ -48,6 +48,7 @@ import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import CollectionNotice from "@/components/CollectionNotice";
 import revealOnMount from "@/lib/reveal-on-mount";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -60,12 +61,14 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
-import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import MarkedText from "@/components/ui/MarkedText";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -80,6 +83,11 @@ const PARTY_SIZES = Array.from({ length: 10 }, (_, i) => String(i + 1));
 // Letters in any script — the server's 2-letter rule for a name.
 const LETTERS_RE = /\p{L}/gu;
 
+// MEH-4467: «הערה לבית העסק», as the server cuts it.
+const NOTE_MAX = SHARED.field_max.RegistrationCreate.note;
+/** @param {string} text undefined is left out of the request */
+const typedOrNothing = (text) => text.trim() || undefined;
+
 /** Which form fields a FastAPI 422 body names: [{loc: [..., "email"]}] → ["email"].
  * The server's own text is Hebrew whatever the page language, so the caller
  * shows its own message per field. */
@@ -92,11 +100,12 @@ function fieldsFrom(detail) {
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
+  const tShared = useTranslations("common");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
-  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
+  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "", note: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -150,6 +159,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         phone: form.phone.trim(),
         email: form.email.trim(),
         party_size: Number(form.party),
+        // MEH-4467: only the business reads it.
+        note: typedOrNothing(form.note),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
@@ -191,7 +202,6 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   return (
     <form onSubmit={isPreview ? holdForm : submit} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
-      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -215,7 +225,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           {tEvents("no_places")}
         </p>
       )}
-      <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
+      <Input id="signup-name" {...serverTextLimit(SHARED.field_max.RegistrationCreate.name)} label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
       <Input
         id="signup-phone"
         type="tel"
@@ -230,6 +240,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <Input
         id="signup-email"
+        {...serverTextLimit(SHARED.field_max.RegistrationCreate.email)}
         type="email"
         label={t("email")}
         required
@@ -247,6 +258,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           </option>
         ))}
       </Select>
+      <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={form.note} onChange={set("note")} data-testid="registration-note" />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">
@@ -329,6 +341,15 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
   return { kind: "form", waitlist: Boolean(isFull), questionHref, questionExternal: Boolean(mobile) };
 }
 
+/**
+ * MEH-3180: a business that takes no new paid sign-up. Not «full»: no waitlist.
+ *
+ * @param {{ closed?: boolean } & Parameters<typeof resolveAction>[0]} props
+ */
+function actionFor({ closed = false, ...props }) {
+  return closed ? { kind: "closed" } : resolveAction(props);
+}
+
 // As ContactCard: visible, out of the tab order, announced as disabled.
 const PREVIEW_INERT = { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 };
 
@@ -374,6 +395,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string|null} props.phone    the business phone (raw)
  * @param {string|null} props.url      registration_url (external_url only)
  * @param {boolean} props.isFull       no spots left
+ * @param {boolean} [props.closed]     the server takes no sign-up now (signup_closed)
  * @param {string} [props.waitlistHref] WhatsApp waitlist link when full (workshops)
  * @param {Function} [props.onWaitlistClick] counts the tap for the host (MEH-2991)
  * @param {string|null} [props.producerId] the business a WhatsApp / call tap is counted for (MEH-2991)
@@ -402,7 +424,7 @@ export default function RegistrationCta(props) {
   const [done, setDone] = useState(/** @type {false | string} */ (false));
   const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
-  const action = resolveAction({ ...props, t });
+  const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);
   const interest = Boolean(props.interest);
@@ -448,7 +470,7 @@ export default function RegistrationCta(props) {
 
   const label = {
     waitlist: waitlistLabel,
-    external: t("external"),
+    external: <MarkedText mark="next">{t("external")}</MarkedText>,
     // MEH-4020: one button, «אני רוצה להשתתף», whatever the channel.
     whatsapp: interest ? t("interest") : t("whatsapp"),
     phone: interest ? t("interest") : t("phone"),
@@ -481,7 +503,7 @@ export default function RegistrationCta(props) {
             if (action.kind === "whatsapp") trackOffSite("action");
           }
         : undefined;
-  const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
+  const showBar = !["full", "none", "closed"].includes(action.kind) && !done && !open && inlineVisible === false;
 
   // Open, the heading names the list, not the button that opened it.
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
@@ -520,6 +542,7 @@ export default function RegistrationCta(props) {
           onActionClick={onActionClick}
           fullText={tEvents("no_places")}
           noneText={t("none")}
+          closedText={t("closed")}
           success={success}
           whenText={whenText}
           interestNote={interest ? t("interest_note") : null}
@@ -546,11 +569,18 @@ export default function RegistrationCta(props) {
   );
 }
 
-function InlineBlock({ action, label, done, open, form, question, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, whenText = "", interestNote = null }) {
+function InlineBlock({ action, label, done, open, form, question, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, closedText, success, whenText = "", interestNote = null }) {
   if (action.kind === "none") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-none">
         {noneText}
+      </p>
+    );
+  }
+  if (action.kind === "closed") {
+    return (
+      <p className="text-center font-semibold text-text" data-testid="registration-closed">
+        {closedText}
       </p>
     );
   }

@@ -33,7 +33,7 @@
 * `backend/app/routers/auth_register_producer.py` — הרשמה עצמית של בית עסק, בסיסמה וב-Google/Apple (MEH-3293). שני המסלולים (חשבון קיים שמשדרג, ומייל חדש) בונים את העסק באותה פונקציה, `create_registered_producer` ב-`backend/app/services/producer_signup.py` (MEH-3531).
 * `backend/app/services/business_identity.py` · `backend/app/routers/producer_identity_check.py` · `frontend/components/RegisterIdentityCheck.jsx` — «נראה שכבר יש עמוד לעסק הזה» (MEH-3884): בדיקה אחת לפי טלפון, מייל, אינסטגרם, אתר ופייסבוק מול כל העסקים, בכל סטטוס, עם בעלים ובלי. בטופס ההרשמה מתחת לכפתור «הבא» (MEH-3918: לא מתחת לשדה הטלפון, כי התשובה מגיעה באיחור ודחפה את השדות שמתחת; מאז 23/12 שורה קצרה ליד הטלפון, במקום ההסבר על וואטסאפ וכך בלי להזיז שדה, מקשרת אליה): אזהרה עם המייל של החשבון, מוסתר בחלקו; אפשר להמשיך (ספיר 26/11). בהרשמה, בשליחה לבדיקה, ביצירת טיוטה ובשינוי פרטי קשר בלוח הבקרה (MEH-4077) האדמין מקבלת מייל על כל זוג חשוד. הבדיקה בטופס לא קוראת מייל מהבקשה (MEH-328), רק את החשבון של מי שמחוברת.
 * `backend/app/routers/producer_access_request.py` · `backend/app/services/access_request.py` — «בקשת גישה» באותה אזהרה (MEH-4096): כשלעמוד יש חשבון, כפתור ששולח לבעלים מייל עם השם והמייל של מי שביקשה וקישור להוספה לצוות בעמוד «כלים». הבקשה לא נותנת גישה. העמוד נמצא שוב בשרת לפי הטלפון, בלי מזהה עסק מהדפדפן. עד 3 בקשות ביום לעסק, ואותה כתובת פעם בשבוע.
-* `backend/app/services/claim_phone_code.py` · `frontend/app/[locale]/claim/ClaimPhoneCode.jsx` — MEH-4370: קוד בוואטסאפ למספר שבטיוטה לפני חיבור מקישור תצוגה מקדימה (‎/v/).
+* `backend/app/services/claim_phone_code.py` · `frontend/app/[locale]/claim/ClaimPhoneCode.jsx` — MEH-4370: קוד בוואטסאפ למספר שבטיוטה לפני חיבור מקישור תצוגה מקדימה (‎/v/). חשבון שכבר אימת את המספר הזה לא מתבקש קוד (MEH-4467).
 * `backend/app/routers/producer_claim.py` · `frontend/components/admin/ClaimLinkPanel.jsx` (renders `frontend/components/admin/AdminLinkPanel.jsx`, shared with the preview-link panel, MEH-3464)
 * `frontend/components/admin/AccountLinkPanel.jsx` — הפאנל האחד «הקישור לשיוך החשבון» בעמוד העריכה באדמין: בוחר בין קישור ה-claim (טיוטה בלי בעלים) להזמנת בעלים (עמוד מאושר או מוסתר), ומציג «יש בעלים» כשיש (MEH-4273). השומר: `frontend/__tests__/AccountLinkPanel.test.jsx`.
 * `frontend/app/[locale]/claim/claim-metadata.js` — התצוגה המקדימה של קישור ה-claim בוואטסאפ: עם טוקן תקף היא מציגה את שם העסק ואת התמונה הראשית; טוקן שפג או בוטל, או תקלה בשרת, משאירים את הכרטיס הכללי. הטוקן לא נכתב לאף תגית (MEH-3403).
@@ -43,7 +43,8 @@
 * `backend/app/services/share_links.py` · `backend/app/models/share_links.py` — הקוד הקצר: נוצר באקראי, נשמר רק כ-hash, ונבדק מול הסוג (תצוגה או בעלות) ומול התוקף (MEH-3896).
 * `backend/app/routers/producer_draft_preview.py` · `backend/app/services/draft_preview.py` · `frontend/components/admin/DraftPreviewLinkPanel.jsx` (also renders `frontend/components/admin/AdminLinkPanel.jsx`) · `frontend/components/admin/PublishWithConsentPanel.jsx` · `frontend/scripts/capture-page-video.mjs`
 * `frontend/app/[locale]/owner-invite/OwnerInviteConsents.jsx` — תיבת ההסכמה האחת (תנאים + הצהרת רישוי, ההצהרה המלאה נפתחת בלחיצה) והצהרת החקלאית, משותפת להזמנת בעלים ול-claim. בהזמנת בעלים הטופס נפתח שלב אחרי שלב (מייל, קוד, סיסמה ותיבה), ומתחת לכרטיס נשמר מקום ריק לשלבים שעוד יגיעו כדי שהפוטר לא יקפוץ (`reserveBelowCard`, MEH-4624), ויש «המשך עם Google» שמעביר לטופס של חשבון קיים (MEH-3662). כניסה עם Google שנעשתה בדף הזה לפני פחות מ-5 דקות מחליפה שם את הקוד במייל (MEH-3675, `backend/app/services/owner_invite_google.py`, `frontend/app/[locale]/owner-invite/useFreshGoogleCredential.js`).
-* `backend/app/services/pending_nudge.py` — מיילי ההמשך לעסק שלא סיים, ובאותם ימים (1, 3, 7) תזכורת לעסק שמילא הכול ולא לחץ «שליחה לבדיקה» (MEH-4467).
+* `backend/app/services/pending_nudge.py` — מיילי ההמשך לעסק שלא סיים, ובאותם ימים (1, 3, 7) תזכורת לעסק שמילא הכול ולא לחץ «שליחה לבדיקה» (MEH-4467). ביום 30 יוצא מייל אחרון.
+* `backend/app/services/changes_reminder.py` — עסק שביקשנו ממנו תיקונים ולא לחץ «שליחה לבדיקה» מקבל תזכורת אחרי 3 ואחרי 10 ימים (MEH-4467).
 * `frontend/lib/business-features.js` — ממנו `/join/tools` מרנדר את רשימת הכלים (`frontend/components/join/JoinFeatures.jsx`); ב-`/join` עצמו יש שלושה יתרונות (`frontend/components/join/JoinBenefits.jsx`).
 
 **פוסט באינסטגרם של מהמקור.** תיבה לא מסומנת בשלב ההסכמות ובשיוך העמוד: [brand-posts.md](./brand-posts.md).
@@ -61,6 +62,8 @@
 * `frontend/__tests__/ClaimLinkPreviewMetadata.test.js`
 * `frontend/__tests__/OwnerInviteAcceptSignsIn.test.jsx` · `frontend/__tests__/OwnerInviteExistingAccount.test.jsx` · `frontend/__tests__/ClaimPage.test.jsx`
 * `tests/test_meh3409_admin_draft_missing.py` · `frontend/__tests__/AdminDraftMissing.test.jsx`
+* מי שומעת, ובאיזה ערוץ, על כל אירוע בכל מצב של בית עסק (הצטרפות, תיקונים, סירוב, השהיה, מחיקה, הזמנות, וגם 60 ימים שבהם אף אחת לא עונה), עם רשימת מה שעדיין חסר (MEH-4467): `tests/test_joining_message_register.py` · `tests/joining_message_register.py`
+* רצפים אקראיים של פעולות של בעלת העסק, של האדמין ושל ספק המיילים: מה שמגיע אליה נכון כשהוא מגיע (MEH-4467): `tests/test_joining_sequences.py`
 * `tests/test_expansion_registration.py` · `tests/test_organizer_registration.py`
 * `tests/test_meh3884_business_identity.py` · `tests/test_meh4096_request_access.py` · `frontend/__tests__/RegisterIdentityCheck.test.jsx`
 * «בתיאום מראש» כתשובה של בית העסק (MEH-2447, השדה `by_arrangement`): `tests/test_meh2447_by_arrangement.py` · `frontend/__tests__/Meh2447ByArrangement.test.jsx`

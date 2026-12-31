@@ -185,16 +185,18 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/admin` | Admin dashboard: pending queue counts, stats, health |
+| `/admin` | «מה מחכה לטיפול»: how many decisions wait, the most urgent one, «להתחיל», and a row for each kind |
+| `/admin/approvals` | Everything that waits for a decision, one item on the screen at a time, from the most urgent: approve, reject, ask for a fix, skip, undo. `?kind=` starts with one kind (MEH-2359) |
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180); a list of what is worth a look, shown once billing notices open |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
-| `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404) |
+| `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404); a second tab with the coming holiday emails: text, time, recipients, edit, cancel (MEH-4210) |
 | `/admin/copy` | Site copy: every string in `he.json` by group, with the screens that read it, search and a screen filter; read only (MEH-3672) |
 | `/admin/ai-visibility` | AI-visibility test: start a run of customer questions in Gemini and Claude for up to 10 businesses, follow its status and the month's calls against the hard limits |
 | `/admin/producers` | Businesses: search, approve, request changes, edit |
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
-| `/admin/name-change-requests` | Business name change requests |
+| `/admin/name-change-requests` | Business name changes the AI did not approve, or of a business with a checked document |
+| `/admin/requests` | What people wrote to us and waits for an answer by hand, with «נענה» (MEH-4467) |
 | `/admin/testimonials` | Customer-praise screenshots waiting for approval (MEH-4271) |
 | `/admin/videos` | Videos sent before 30/12/2026 that wait for approval; new ones show at once (MEH-339) |
 | `/admin/category-requests` | New category requests |
@@ -299,7 +301,7 @@ left in v1" vs "what's planned for v2".
 |---|---|---|---|
 | ✅ | v1 | AI Q&A chat widget (Hebrew, claude-haiku-5-5 via `AI_FAST_MODEL`, desktop + mobile — mobile icon-only and always shown above the BottomNav (hid on scroll-down under MEH-2499 until 4/11/2026, MEH-2664)) | `backend/app/routers/chat.py`, `frontend/components/ChatWidget.jsx` |
 | ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF on the products card, Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand. Also from screenshots of a Wolt store or a whole WhatsApp catalog (MEH-4590): products already on the page are offered as an update, delivery rows go to the delivery card | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
-| ✅ | v1 | Import products from a sheet (MEH-4425): «ייבוא מגיליון» on the products card connects a Google Sheet link or uploads a CSV; new items become drafts for review, products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
+| ✅ | v1 | Import products from a sheet (MEH-4425): «ייבוא מגיליון» on the products card connects a Google Sheet link or uploads a CSV; new items go live once the AI approves them (a doubt waits for the admin), products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
 | ✅ | v1 | Fill the page from free text (MEH-3483): «ספרו לנו על העסק» at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
 | 📋 | v2 | AI search agent — natural-language search ("בשר grass-fed בחיפה") | [ROADMAP.md](./ROADMAP.md) |
 | 📋 | v2 | Migrate chat widget to `claude-agent-sdk` with tool use | [ROADMAP.md](./ROADMAP.md) |

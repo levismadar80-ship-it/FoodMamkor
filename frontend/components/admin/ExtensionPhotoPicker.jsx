@@ -74,7 +74,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy, hin
             aria-label={t("photos_pick", { n: i + 1 })}
           >
             {/* data: URL from the extension; next/image does not take one. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URLs the browser extension made, nothing for next/image to fetch */}
             <img src={src} alt="" className="w-full aspect-square object-cover rounded-sm border border-border" />
           </Checkbox>
         ))}

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 import Button from "@/components/ui/Button";
+import Textarea from "@/components/ui/Textarea";
 import FocusedFieldInView from "@/components/FocusedFieldInView";
 
 /**
@@ -9,6 +10,7 @@ import FocusedFieldInView from "@/components/FocusedFieldInView";
  * Safari leaves it there, and that the scroll shows it: e2e/flows/88.
  */
 const HEADER = 60;
+const BOX = <textarea key="e" data-testid="target" aria-label="a" />;
 let scrolled;
 
 beforeEach(() => {
@@ -46,11 +48,42 @@ describe("FocusedFieldInView", () => {
   it("moves a tall text box whose first lines are under a second bar", () => {
     render(<nav data-testid="tabs" data-top-bar="always">x</nav>);
     document.elementFromPoint.mockReturnValue(screen.getByTestId("tabs"));
-    focusAt(HEADER + 10, <textarea data-testid="target" aria-label="a" />);
+    focusAt(HEADER + 10, BOX);
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
+  it("moves a tall text box cut at the foot of the screen, above the bar there", () => {
+    document.documentElement.style.scrollPaddingBottom = "80px";
+    focusAt(window.innerHeight - 80 - 40, BOX);
+    document.documentElement.style.scrollPaddingBottom = "";
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  // jsdom's window is 768 px high.
+  it("moves a text box whose foot is below the screen", () => {
+    focusAt(window.innerHeight - 30, <Textarea data-testid="target" aria-label="a" />);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it("moves a text box whose foot is under the bottom bar", () => {
+    document.documentElement.style.scrollPaddingBottom = "80px";
+    focusAt(window.innerHeight - 100, <Textarea data-testid="target" aria-label="a" />);
+    document.documentElement.style.scrollPaddingBottom = "";
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it.each([["while it is held down", [], 0], ["once the finger is up", ["pointerup"], 1], ["once the page took the finger to scroll", ["pointercancel"], 1]])("a press on that box: %s", (_name, then, times) => {
+    render(<><FocusedFieldInView /><Textarea data-testid="target" aria-label="a" /></>);
+    const box = screen.getByTestId("target");
+    box.getBoundingClientRect = () => ({ top: window.innerHeight - 30, bottom: window.innerHeight + 14, height: 44 });
+    for (const type of ["pointerdown", ...then]) box.dispatchEvent(new Event(type, { bubbles: true }));
+    act(() => box.focus());
+    expect(scrolled).toHaveBeenCalledTimes(times);
+    box.dispatchEvent(new Event("pointerup", { bubbles: true }));
+  });
+
   it.each([
+    ["a text box that ends at the foot of the screen", window.innerHeight - 44, BOX],
     ["a field already clear of the header", HEADER, <input key="a" data-testid="target" aria-label="a" />],
     ["a button, which Safari places by itself", -12, <Button key="b" data-testid="target">a</Button>],
     ["a field in a dialog", -12, <div key="c" role="dialog"><input data-testid="target" aria-label="a" /></div>],

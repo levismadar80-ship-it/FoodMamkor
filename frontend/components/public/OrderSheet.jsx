@@ -62,7 +62,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
-import { OrderByLine, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import { OrderByLine, OrderMinimum, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
@@ -116,13 +116,15 @@ import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
 import { asksForAWeek } from "@/lib/order-repeat";
 import { markOrderSent } from "@/lib/order-sent-mark";
+import { trackOrderSent } from "@/lib/contact-tracking"; // Refs MEH-4069
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
-import RequiredNote from "@/components/ui/RequiredNote";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -201,6 +203,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;
+  useLatestPhoneProof(auth, [manual, practice, inert].every((mode) => !mode));
   // A sheet left open past the end of the rest wakes on the next render.
   const resting = !manual && !inert && Boolean(menu?.resting_until) && new Date(menu.resting_until) > now;
   const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";
@@ -234,7 +237,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       address: "",
       details: "",
       name: me?.name ?? "",
-      phone: me?.phone_verified ? (me.phone ?? "") : "",
+      phone: me?.phone ?? "", // MEH-4467: an unproved one too; the code step stays
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
@@ -266,7 +269,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setForm((old) => ({
       ...old,
       name: old.name || (me.name ?? ""),
-      phone: old.phone || (me.phone_verified ? (me.phone ?? "") : ""),
+      phone: old.phone || (me.phone ?? ""),
     }));
   }, [me]);
   // The quote together with the request it answers: a total is shown, and
@@ -393,7 +396,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
-      if (!manual && !practice) markOrderSent(href);
+      if (!manual && !practice) { markOrderSent(href); trackOrderSent(); }
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -465,11 +468,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
+      <OrderMinimum picks={picks} menu={menu} manual={manual} />
       <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {!manual && <OrderSheetAllergy producer={producer} />}
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        {(!noTimes || delivery || shipping) && <RequiredNote />}
         {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
@@ -490,7 +493,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <OrderAddressFields address={form.address} details={form.details} autoComplete={fills.address} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}
@@ -559,7 +562,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
         <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
-        {!inert && !manual && !practice && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
+        {!inert && !manual && !practice && <OrderSheetCartReminder carts={[{ producerId: producer.id, picks }]} place="order_sheet" />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"
@@ -594,7 +597,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
+        <SendHint dayOnly={menu.time_mode === "day"} explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );

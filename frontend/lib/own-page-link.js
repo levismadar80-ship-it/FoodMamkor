@@ -24,6 +24,7 @@ export function isMehamakorLink(value) {
   try {
     host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.toLowerCase();
   } catch {
+    // not a URL: not her own page
     return false;
   }
   return MEHAMAKOR_HOSTS.some((own) => host === own || host.endsWith(`.${own}`));

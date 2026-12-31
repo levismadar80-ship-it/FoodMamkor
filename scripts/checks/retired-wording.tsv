@@ -37,3 +37,4 @@ red-waits-always	RED waits for .go. per chunk	RED without a queue card waits; a 
 workflows-off-limits	\.github/[^ ]* is off limits	a workflow change is an ordinary PR (security-code.md)	Sapir 21/12/2026, MEH-4766	`.github/**` is off limits from the shell	-
 site-is-new	האתר (שלנו )?(עוד |עדיין )?חדש|אתר צעיר	say what the site is, and what is still missing («באזור שלכם יש עדיין מעט בתי עסק»)	Sapir 24/12/2026	האתר חדש, ובתי העסק הראשונים מצטרפים	-
 commission-from-1000	הגיעו ל-?1,000|2% עם מנוי	«העמלה היא רק על החלק שמעל 500 ₪ בחודש»; 3% with a subscription (docs/PRICING.md)	Sapir 23/12/2026, 25/12/2026	ההזמנות בתשלום הגיעו ל-1,000 ₪	-
+required-star-line	note": "([*] )?שדה חובה"	no line explains the star: each field shows its own star or «(לא חובה)» (docs/DESIGN.md)	Sapir 30/12/2026	"required_note": "שדה חובה"	-

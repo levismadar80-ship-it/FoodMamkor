@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 
 // MEH-3585 (Sapir 21/11): two things on the business page.
 // 1. The rescue bag moved from above «מוצרים» to right after the activities
@@ -113,7 +113,6 @@ vi.mock("@/components/ReportButton", () => ({ default: () => null }));
 vi.mock("@/components/ReviewsSection", () => ({ default: () => null }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
-import { seedColorFor } from "@/lib/brand-seeds";
 const baseProps = {
   events: [],
   similarProducers: [],

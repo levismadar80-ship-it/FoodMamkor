@@ -7,7 +7,7 @@
  * Does NOT: move between steps or set state (RegisterProducerClient does).
  * History:  MEH-4467 (creation)
  */
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 
 /**
@@ -28,7 +28,9 @@ export function submitRefusal(err, { isUpgrade, t, tPassword }) {
   if (status === 422 && Array.isArray(detail?.failures)) {
     return { atPassword: true, text: firstFailureMessage(detail.failures, tPassword) };
   }
-  // MEH-957: a 422 can carry an ARRAY of Pydantic errors; detailToMessage()
-  // collapses string/array shapes to one sentence (null otherwise).
-  return { atPassword: false, text: detailToMessage(detail) || t("auth.register.producer.errors.generic") };
+  // MEH-957: a 422 can carry an ARRAY of Pydantic errors; formErrorMessage()
+  // collapses string/array shapes to one sentence. MEH-4467: a 429 carries no
+  // sentence, and «connection error, try again» sent her back into the limit.
+  const tError = (/** @type {string} */ key, /** @type {any} */ values) => t(`error.${key}`, values);
+  return { atPassword: false, text: formErrorMessage(err, tError, t("auth.register.producer.errors.generic")) };
 }

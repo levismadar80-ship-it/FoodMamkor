@@ -74,6 +74,8 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  CheckCircle: (p) => <span {...p} />, // StepMark
+  Circle: (p) => <span {...p} />, // StepMark
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,

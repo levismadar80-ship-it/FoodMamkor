@@ -19,6 +19,7 @@ from datetime import timedelta
 from sqlalchemy.orm import configure_mappers
 
 from app.database import Base
+from app.models.billing import BillableEvent
 from app.models.models import (
     GroupBuy,
     GroupBuyCommit,
@@ -26,6 +27,7 @@ from app.models.models import (
     ProducerNameChangeRequest,
     User,
 )
+from app.services import billing_ledger
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 
@@ -69,7 +71,7 @@ def _capture(monkeypatch):
     sent = []
     monkeypatch.setattr(
         "app.services.group_buy_notifications.send_email",
-        lambda to, subject, body, html=None, test_cause=False, kind=None: sent.append(
+        lambda to, subject, body, html=None, test_cause=False, kind=None, about=None: sent.append(
             (to, subject, body)
         ),
     )
@@ -181,6 +183,24 @@ class TestParticipantSelfDelete:
         assert client.post("/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(user)).status_code == 200
         db.expire_all()
         assert db.query(GroupBuy).filter(GroupBuy.id == gb.id).one().status == "open"
+
+    def test_a_group_already_counted_comes_off_the_bill(self, client, db):
+        """MEH-3180: counted unmarked, then its pickup was moved later. She
+        leaves the site, so the business does not pay for her order."""
+        producer, _ = _business(db)
+        gb = _group(db, producer, status="funded", min_participants=1)
+        user = _join(db, gb, "buyer11@example.com")
+        _join(db, gb, "buyer12@example.com")
+        gb.pickup_ends_at = utc_now() + timedelta(days=9)
+        db.commit()
+        billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+        db.commit()
+        hers = db.query(GroupBuyCommit.id).filter_by(user_id=user.id).scalar()
+
+        assert client.post("/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(user)).status_code == 200
+        rows = db.query(BillableEvent.source_id, BillableEvent.status).all()
+        assert {s for i, s in rows if i == hers} == {"voided"}
+        assert {s for i, s in rows if i != hers} == {"counted"}
 
     def test_funded_group_stays_funded_at_minimum(self, client, db):
         producer, _ = _business(db)

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
+import { axeScan } from "../_axe-scan.mjs";
 import { EXAMPLE, EXAMPLE_LINKS, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 import { readList } from "./_list-read";
@@ -33,19 +34,19 @@ const GATE_ALWAYS = ["heading-order", "page-has-heading-one"];
 type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
 
 async function analyze(page: Page): Promise<AxeResults> {
-  return new AxeBuilder({ page })
+  const builder = new AxeBuilder({ page })
     // Before withTags, which keeps `rules` and adds the tag list to it.
     .options({ rules: Object.fromEntries(GATE_ALWAYS.map((id) => [id, { enabled: true }])) })
     // MEH-2517: `wcag22aa` adds exactly one rule in axe 4.13, `target-size`
     // (WCAG 2.5.8, 24px, serious). axe applies the spacing exception, so a
     // 16px link with nothing within its 24px circle passes, and two tiny
     // targets side by side fail.
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    // Map markers are scanned (20/12/2026): each business pin carries
-    // role="button" + aria-label with the business name (MEH-765,
-    // MapComponent.jsx), the mini maps set `title`, and a cluster's visible
-    // count names it. The `.exclude(".leaflet-marker-icon")` of MEH-230 is gone.
-    .analyze();
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
+  // Map markers are scanned (20/12/2026): each business pin carries
+  // role="button" + aria-label with the business name (MEH-765,
+  // MapComponent.jsx), the mini maps set `title`, and a cluster's visible
+  // count names it. The `.exclude(".leaflet-marker-icon")` of MEH-230 is gone.
+  return axeScan(page, builder);
 }
 
 function gateViolations(results: AxeResults) {
@@ -93,12 +94,8 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     await page.goto("/producers");
     await page.waitForLoadState("domcontentloaded");
     // Let client-fetched cards render so axe scans the loaded state, not an
-    // empty shell. Graceful: continue if the staging DB has no producers.
-    await page
-      .locator('[data-testid="producer-card"]')
-      .first()
-      .waitFor({ state: "visible", timeout: 15_000 })
-      .catch(() => {});
+    // empty shell. A list with no card at all is a failure, not a clean scan.
+    await expect(page.locator('[data-testid="producer-card"]').first()).toBeVisible({ timeout: 15_000 });
     const results = await analyze(page);
     summarize("/producers", results);
     expect(gateViolations(results), "critical/serious axe violations on /producers").toEqual([]);
@@ -120,10 +117,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
     const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string; lat?: number | null; lng?: number | null; has_physical_location?: boolean | null; locations?: unknown[] | null }>);
-    if (producers.length === 0) {
-      // test.skip(condition, ...) throws to abort the test — no return needed.
-      test.skip(true, "No producers in the feed — staging DB may be empty");
-    }
+    expect(producers, "GET /producers lists no business").not.toHaveLength(0);
     // Among them, the business with the most points on its map (23/12): pins of
     // close points are what covered each other, and most businesses have one.
     const points = (p: { locations?: unknown[] | null }) => p.locations?.length ?? 0;
@@ -164,12 +158,8 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     await page.goto("/map");
     await page.waitForLoadState("domcontentloaded");
     // Leaflet builds the map container in a useEffect; wait for it so axe scans
-    // the rendered map, not an empty container. Graceful on slow init.
-    await page
-      .locator(".leaflet-container")
-      .first()
-      .waitFor({ timeout: 20_000 })
-      .catch(() => {});
+    // the rendered map, not an empty container.
+    await expect(page.locator(".leaflet-container").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     const results = await analyze(page);
     summarize("/map", results);
     expect(gateViolations(results), "critical/serious axe violations on /map").toEqual([]);

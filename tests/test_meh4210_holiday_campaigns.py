@@ -1,8 +1,8 @@
 """MEH-4210 part C: holiday email campaigns.
 
 Who gets one (proven consent only), what it says («פרסומת:» first), when it
-leaves (approved, due, not Shabbat, at most 2 in 30 days, once), and the admin
-routes that write and approve it.
+leaves (approved, due, not Shabbat, at most 2 in 30 days, once). The admin routes:
+test_meh4210_holiday_emails_admin.py.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -11,18 +11,13 @@ import pytest
 
 from app.models import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
-from app.routers import admin_holiday_campaigns as routes
 from app.services import holiday_campaigns as svc
-from tests.conftest import auth_header, make_user
 
 # Tuesday 05/01/2027 12:00 Israel = 10:00 UTC; Saturday 02/01/2027 12:00 Israel.
 WEEKDAY_NOON = datetime(2027, 1, 5, 10, 0, tzinfo=UTC)
 SHABBAT_NOON = datetime(2027, 1, 2, 10, 0, tzinfo=UTC)
 # Thursday 22/04/2027 12:00 Israel (UTC+3) = first day of Passover, not Shabbat.
 PASSOVER_NOON = datetime(2027, 4, 22, 9, 0, tzinfo=UTC)
-# The admin routes compare send_at with the clock; frozen so the fixed dates
-# above never expire (testing.md, MEH-2290).
-ROUTES_NOW = datetime(2026, 12, 4, 10, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -203,117 +198,6 @@ class TestSendDue:
         _plain, html_body = svc.render(c, "https://example.com/u")
         assert "<script>" not in html_body
         assert "&lt;script&gt;" in html_body
-
-
-def _payload(**kw):
-    base = {
-        "holiday_key": "tu_bishvat",
-        "subject": "ט״ו בשבט מתקרב",
-        "body": "פירות יבשים מבתי עסק קרובים.",
-        "cta_path": "/he?from=campaign",
-        "send_at": "2027-01-05T10:00:00Z",
-    }
-    base.update(kw)
-    return base
-
-
-class TestAdminRoutes:
-    @pytest.fixture(autouse=True)
-    def _frozen_clock(self, monkeypatch):
-        monkeypatch.setattr(routes, "utc_now", lambda: ROUTES_NOW)
-
-    def test_consumer_is_refused(self, client, db):
-        user = make_user(db, email="c@example.com")
-        r = client.post(
-            "/admin/holiday-campaigns", json=_payload(), headers=auth_header(user)
-        )
-        assert r.status_code == 403
-
-    def test_create_approve_cancel(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        h = auth_header(admin)
-        r = client.post("/admin/holiday-campaigns", json=_payload(), headers=h)
-        assert r.status_code == 201, r.text
-        cid = r.json()["id"]
-        assert r.json()["status"] == "draft"
-        r = client.post(f"/admin/holiday-campaigns/{cid}/approve", headers=h)
-        assert r.status_code == 200, r.text
-        assert r.json()["status"] == "approved"
-        r = client.put(f"/admin/holiday-campaigns/{cid}", json=_payload(), headers=h)
-        assert r.status_code == 409
-        assert r.json()["detail"]["code"] == "campaign_not_draft"
-        r = client.post(f"/admin/holiday-campaigns/{cid}/cancel", headers=h)
-        assert r.json()["status"] == "cancelled"
-
-    def test_approve_refuses_shabbat(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        h = auth_header(admin)
-        cid = client.post(
-            "/admin/holiday-campaigns",
-            json=_payload(send_at="2027-01-02T10:00:00Z"),
-            headers=h,
-        ).json()["id"]
-        r = client.post(f"/admin/holiday-campaigns/{cid}/approve", headers=h)
-        assert r.status_code == 422
-        assert r.json()["detail"]["code"] == "campaign_send_at_rest"
-
-    def test_approve_refuses_the_past(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        h = auth_header(admin)
-        cid = client.post(
-            "/admin/holiday-campaigns",
-            json=_payload(send_at="2020-01-07T10:00:00Z"),
-            headers=h,
-        ).json()["id"]
-        r = client.post(f"/admin/holiday-campaigns/{cid}/approve", headers=h)
-        assert r.status_code == 422
-        assert r.json()["detail"]["code"] == "campaign_send_at_past"
-
-    def test_a_link_to_another_host_is_refused(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        r = client.post(
-            "/admin/holiday-campaigns",
-            json=_payload(cta_path="//evil.example.com/x"),
-            headers=auth_header(admin),
-        )
-        assert r.status_code == 422
-
-    def test_audience_counts_proven_and_unproven(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        _subscriber(db, "yes@example.com")
-        _subscriber(db, "old@example.com", proven=False)
-        r = client.get("/admin/holiday-campaigns/audience", headers=auth_header(admin))
-        assert r.json() == {"proven": 1, "unproven": 1}
-
-    def test_subject_with_a_line_break_is_refused(self, client, db):
-        admin = make_user(db, email="a@example.com", role="admin")
-        r = client.post(
-            "/admin/holiday-campaigns",
-            json=_payload(subject="שלום\r\nBcc: x@example.com"),
-            headers=auth_header(admin),
-        )
-        assert r.status_code == 422
-
-    def test_cancel_loses_to_a_run_that_claimed_first(self, client, db, monkeypatch):
-        """The job claims between the route's read and its write: the write
-        must not turn a campaign that is going out into «cancelled»."""
-        admin = make_user(db, email="a@example.com", role="admin")
-        c = _campaign(db)
-        real_get = routes._get
-
-        def read_then_claim(session, campaign_id):
-            row = real_get(session, campaign_id)
-            svc._claim_campaign(db, c.id, WEEKDAY_NOON)
-            return row
-
-        monkeypatch.setattr(routes, "_get", read_then_claim)
-        r = client.post(
-            f"/admin/holiday-campaigns/{c.id}/cancel", headers=auth_header(admin)
-        )
-        assert r.status_code == 409
-        assert r.json()["detail"]["code"] == "campaign_not_cancellable"
-        db.refresh(c)
-        assert c.status == "sending"
 
 
 class TestOneClickUnsubscribe:

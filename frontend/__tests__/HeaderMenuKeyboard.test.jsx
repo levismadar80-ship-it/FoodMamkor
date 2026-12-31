@@ -75,6 +75,10 @@ vi.mock("next/image", () => ({
   default: ({ src, alt, ...props }) => <img src={src} alt={alt} {...props} />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (props) => <span {...props} />,
+  ArrowRight: (props) => <span {...props} />,
+  Check: (props) => <span {...props} />,
+  HeartStraight: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   CaretDown: (props) => <span data-icon="CaretDown" {...props} />,
   MapPin: (props) => <span data-icon="MapPin" {...props} />,

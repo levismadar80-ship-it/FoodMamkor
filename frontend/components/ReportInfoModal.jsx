@@ -26,11 +26,10 @@ import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
@@ -90,7 +89,6 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
         </Heading>
 
         <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
-          <RequiredNote />
           <Textarea
             id="report-info-message"
             error={missing.of("report-info-message")}

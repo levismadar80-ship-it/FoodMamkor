@@ -37,7 +37,7 @@ import RegistrationsList from "@/components/RegistrationsList";
 import StatePill from "@/components/ui/StatePill";
 import TeamNote from "@/components/dashboard/TeamNote";
 import SignupCountField from "@/components/dashboard/SignupCountField";
-import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
+import WorkshopDateCounts, { COUNT_MAX, countMatters, countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
 import ItemPreviewLink from "@/components/dashboard/ItemPreviewLink";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { guidePath } from "@/lib/owner-guides";
@@ -76,9 +76,15 @@ const SIGNUP_HINT_ID = "experience-signup-hint";
 
 const takesSignups = (ex, today) => ex.status === "approved" && ex.is_active && !experiencePast(ex, today);
 
+// MEH-4467: people who signed up keep their place while an edit is in review,
+// so the business can still call the workshop off and have them told, and
+// switch it back on.
+const canCallOff = (ex) =>
+  ex.status === "approved" || (ex.status !== "rejected" && (!ex.is_active || (ex.registered_count ?? 0) > 0));
+
 /** An experience row shows the one sign-up count field. */
 function showsSignupField(ex, today) {
-  return takesSignups(ex, today) && ex.max_participants != null && !(ex.sessions ?? []).length;
+  return takesSignups(ex, today) && countMatters(ex) && !(ex.sessions ?? []).length;
 }
 
 export default function ManageExperiencesPage() {
@@ -231,7 +237,7 @@ export default function ManageExperiencesPage() {
           editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
-          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => askToToggle(ex) } : null}
+          toggle={canCallOff(ex) && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => askToToggle(ex) } : null}
           onDelete={() => askOrRemove(ex)}
           busy={busyId === ex.id}
         />
@@ -241,10 +247,10 @@ export default function ManageExperiencesPage() {
           id={`signed-up-${ex.id}`}
           label={siteForm || (ex.registered_count ?? 0) > 0 ? tReg("offline_label") : t("signed_up_label")}
           value={ex.participants_count ?? 0}
-          max={Math.max(0, ex.max_participants - (ex.registered_count ?? 0))}
-          cap={ex.max_participants}
+          max={ex.max_participants == null ? COUNT_MAX : Math.max(0, ex.max_participants - (ex.registered_count ?? 0))}
+          cap={ex.max_participants ?? undefined}
           onSave={(n) => saveCount(ex, n)}
-          describedBy={SIGNUP_HINT_ID}
+          describedBy={ex.max_participants == null ? undefined : SIGNUP_HINT_ID}
           className="mt-3 pt-3 border-t border-border flex-wrap"
           labelClassName="font-medium"
           data-testid="experience-signup-count"
@@ -301,7 +307,7 @@ export default function ManageExperiencesPage() {
         />
       ) : (
         <>
-          {items.some((ex) => showsSignupField(ex, today)) && (
+          {items.some((ex) => ex.max_participants != null && showsSignupField(ex, today)) && (
             <p id={SIGNUP_HINT_ID} data-testid="experience-signup-hint" className="text-xs text-fg-muted mb-2">
               {t("signed_up_hint")}
             </p>

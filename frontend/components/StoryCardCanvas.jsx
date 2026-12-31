@@ -21,7 +21,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, DownloadSimple, X } from "@phosphor-icons/react";
+import { Camera, DownloadSimple, X, ShareNetwork } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import api from "@/lib/api";
@@ -49,6 +49,8 @@ import frankRuhlLibreHebrewUrl from "@/app/fonts/frank-ruhl-libre-hebrew.woff2";
 import frankRuhlLibreLatinUrl from "@/app/fonts/frank-ruhl-libre-latin.woff2";
 import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
+import rubikHebrewUrl from "@/app/fonts/rubik-hebrew.woff2";
+import rubikLatinUrl from "@/app/fonts/rubik-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import useCopied from "@/lib/use-copied";
@@ -56,6 +58,8 @@ import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import CaptionPreview from "@/components/producer/CaptionPreview";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { downloadPicture, sharePicture } from "@/lib/share-picture";
 
 const W = 1080;
 const H = 1920;
@@ -106,23 +110,36 @@ const LATIN_RANGE =
 // the same type system. Named exports off this component rather than a shared
 // utils module: there is exactly one other consumer, and the font/mark setup
 // belongs to the story-card family, not to the app at large.
-export async function loadFonts() {
+export async function loadFonts({ rubik = false } = {}) {
   // Each FontFace carries an explicit `unicodeRange` descriptor (3rd
   // constructor arg): without one it defaults to the full codespace, so BOTH
   // same-named faces would claim every character and which one wins for a
   // given glyph is unspecified. The weight range lets one variable file serve
   // every weight drawn below.
-  const faces = [
-    ["Frank Ruhl Libre", frankRuhlLibreHebrewUrl, HEBREW_RANGE],
-    ["Frank Ruhl Libre", frankRuhlLibreLatinUrl, LATIN_RANGE],
-    ["Heebo", heeboHebrewUrl, HEBREW_RANGE],
-    ["Heebo", heeboLatinUrl, LATIN_RANGE],
-  ];
-  for (const [name, url, unicodeRange] of faces) {
+  await loadFaces([
+    { name: "Frank Ruhl Libre", hebrew: frankRuhlLibreHebrewUrl, latin: frankRuhlLibreLatinUrl },
+    { name: "Heebo", hebrew: heeboHebrewUrl, latin: heeboLatinUrl },
+    // The site's face since 15/12/2026; only our own tagged story asks for it. A name of
+    // its own: the page has a Hebrew-only face called rubik, which left Latin letters
+    // (every @handle) in the system font.
+    ...(rubik ? [{ name: "Story Rubik", hebrew: rubikHebrewUrl, latin: rubikLatinUrl }] : []),
+  ]);
+}
+
+// A face stays in the document: another design, or another draw, does not add it again.
+const facesInPage = new Set();
+
+/** Loads faces for a canvas, each under a name of its own.
+ * @param {{ name: string, hebrew: string, latin: string }[]} faces */
+export async function loadFaces(faces) {
+  const files = faces.flatMap(({ name, hebrew, latin }) => [[name, hebrew, HEBREW_RANGE], [name, latin, LATIN_RANGE]]);
+  for (const [name, url, unicodeRange] of files) {
+    if (facesInPage.has(`${name} ${url}`)) continue;
     try {
       const f = new FontFace(name, `url(${url})`, { unicodeRange, weight: "100 900" });
       await f.load();
       document.fonts.add(f);
+      facesInPage.add(`${name} ${url}`);
     } catch {
       // fall back to system font if a local font file fails to load
     }
@@ -144,7 +161,7 @@ export function loadImage(src) {
 // backend/app/data/cloudinary_allowed_transformations.json).
 export const STORY_PHOTO_TRANSFORM = `f_auto,q_auto,w_${W},h_${PHOTO_H},c_fill,g_auto`;
 
-function photoSrc(url) {
+export function storyPhotoSrc(url) {
   // g_auto: Cloudinary picks the crop around the subject, not the centre.
   return isCloudinaryUrl(url) ? url.replace("/upload/", `/upload/${STORY_PHOTO_TRANSFORM}/`) : url;
 }
@@ -177,16 +194,15 @@ export function wrapText(ctx, text, maxWidth) {
 // with no line wider than maxWidth; at `min` anything past line two is cut and
 // the second line ends with «…». A single word too wide for the line is cut by
 // characters as the last resort.
-function fitName(ctx, text, maxWidth) {
-  const max = 120;
-  const min = 76;
+export function fitName(ctx, text, maxWidth, { max = 120, min = 76, face = `900 {size}px ${SERIF}` } = {}) {
+  const font = (size) => face.replace("{size}", String(size));
   const fits = (l) => ctx.measureText(l).width <= maxWidth;
   for (let size = max; size >= min; size -= 4) {
-    ctx.font = `900 ${size}px ${SERIF}`;
+    ctx.font = font(size);
     const lines = wrapText(ctx, text, maxWidth);
     if (lines.length <= 2 && lines.every(fits)) return { size, lines };
   }
-  ctx.font = `900 ${min}px ${SERIF}`;
+  ctx.font = font(min);
   const all = wrapText(ctx, text, maxWidth);
   const lines = all.slice(0, 2);
   const cutChars = (line) => {
@@ -215,14 +231,15 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Draws the mark centred on (cx, cy), `size` px square.
-export function drawMark(ctx, cx, cy, size) {
+// Draws the mark centred on (cx, cy), `size` px square. `petals`: the colours
+// for another ground (the default is for brand green).
+export function drawMark(ctx, cx, cy, size, petals = MARK_PETALS) {
   if (typeof Path2D === "undefined") return;
   const petal = new Path2D(MARK_PETAL_D);
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(size / 120, size / 120);
-  for (const [deg, alpha, fill, seed, seedAlpha] of MARK_PETALS) {
+  for (const [deg, alpha, fill, seed, seedAlpha] of petals) {
     ctx.save();
     ctx.rotate((deg * Math.PI) / 180);
     ctx.globalAlpha = alpha;
@@ -284,7 +301,7 @@ export async function drawCard(canvas, producer, strings) {
 
   await loadFonts();
   const imageUrl = producer.images?.[0];
-  const photo = imageUrl ? await loadImage(photoSrc(imageUrl)) : null;
+  const photo = imageUrl ? await loadImage(storyPhotoSrc(imageUrl)) : null;
 
   canvas.width = W;
   canvas.height = H;
@@ -355,14 +372,17 @@ export async function drawCard(canvas, producer, strings) {
  *   `admin` (default) — the admin producers table: download, copy caption AND
  *   the Cloudinary upload, which POSTs /admin/producers/{id}/story-card.
  *   `owner` — the business owner's own dashboard (MEH-1428 "ערכת שיתוף"):
- *   download + copy caption only. The upload button is NOT rendered, because
+ *   share, download + copy caption. The upload button is NOT rendered, because
  *   that route is admin-only and the owner's token would get a 403; the
  *   story_card_url it writes is an admin-curated field. Owner-facing labels
  *   are feminine-singular and live under `story.canvas.owner.*`.
+ * @param {(canvas: HTMLCanvasElement, producer: any, strings: { kicker: string }) => Promise<boolean>} [props.draw]
+ *   another drawing in place of the card (the owner's picked design); keep it stable between renders
+ * @param {import("react").ReactNode} [props.picker] shown over the picture
  * @param {(url: string) => void} [props.onUploaded] admin mode only
  * @param {() => void} [props.onClose] renders the X + wires Esc when present
  */
-export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, onClose }) {
+export default function StoryCardCanvas({ producer, mode = "admin", draw = drawCard, picker = null, onUploaded, onClose }) {
   const t = useTranslations("story.canvas");
   const tError = useTranslations("error");
   const isOwner = mode === "owner";
@@ -372,19 +392,42 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
   const copyLabel = isOwner ? t("owner.copy_caption") : t("copy_caption");
   const copiedLabel = isOwner ? t("owner.copied") : t("copied");
   const canvasRef = useRef(null);
-  const [rendered, setRendered] = useState(false);
+  // The last drawing that ended, and of what: a new pick is «not ready» at once.
+  const [done, setDone] = useState(/** @type {{ draw: Function, producer: any, ok: boolean } | null} */ (null));
+  const [attempt, setAttempt] = useState(0);
+  const current = done?.draw === draw && done.producer === producer ? done : null;
+  const rendered = current?.ok === true;
+  const failed = current?.ok === false;
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState(producer.story_card_url || null);
   const { copy, copied: captionCopied } = useCopied({ ms: 2500 });
 
   useEffect(() => {
-    if (!canvasRef.current) return;
-    drawCard(canvasRef.current, producer, { kicker: t("kicker") })
-      .then((ok) => setRendered(ok !== false))
-      // A draw that failed leaves `rendered` false, which keeps the download
-      // button disabled — the honest outcome, and never an unhandled rejection.
-      .catch(() => setRendered(false));
-  }, [producer, t]);
+    let live = true;
+    // Drawn on a sheet of its own: a slow design must not land on a later pick.
+    const sheet = document.createElement("canvas");
+    draw(sheet, producer, { kicker: t("kicker") })
+      .then((ok) => {
+        const shown = canvasRef.current;
+        const ctx = live && ok !== false ? shown?.getContext("2d") : null;
+        if (shown && ctx) {
+          shown.width = sheet.width;
+          shown.height = sheet.height;
+          ctx.drawImage(sheet, 0, 0);
+        }
+        if (live) setDone({ draw, producer, ok: Boolean(ctx) });
+      })
+      // A failed draw keeps the buttons disabled and offers another try.
+      .catch(() => live && setDone({ draw, producer, ok: false }));
+    return () => {
+      live = false;
+    };
+  }, [producer, t, draw, attempt]);
+
+  const retry = () => {
+    setDone(null);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1267: Esc closes the story panel (mirrors the kebab toggle). The panel
   // only mounts while open, so the listener is scoped to the open lifetime.
@@ -397,13 +440,8 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const download = () => {
-    if (!canvasRef.current) return;
-    const link = document.createElement("a");
-    link.download = `${producer.slug || producer.id}-story-card.jpg`;
-    link.href = canvasRef.current.toDataURL("image/jpeg", 0.92);
-    link.click();
-  };
+  const fileName = `${producer.slug || producer.id}-story-card`;
+  const download = () => downloadPicture(canvasRef.current, fileName);
 
   const uploadToCloudinary = async () => {
     if (!canvasRef.current) return;
@@ -457,6 +495,8 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
         <p className="text-sm font-semibold text-text inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</p>
       </div>
 
+      {picker}
+
       {/* Canvas preview — scaled to fit.
           MEH-2511: the canvas carries its own 9:16 ratio with `height: auto`.
           It used to be `height: 100%` of an aspect-ratio box, and inside the
@@ -464,34 +504,37 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
           canvas fell back to its intrinsic 1920px and showed stretched ×4 and
           clipped on iPhone. The wrapper keeps the ratio too, so the
           «מייצר...» overlay has a frame before the first draw. */}
-      <div className="relative bg-[#1f4a3a] rounded-md overflow-hidden" style={{ aspectRatio: "9/16", maxWidth: 270 }}>
+      <div hidden={failed} className="relative bg-[#1f4a3a] rounded-md overflow-hidden" style={{ aspectRatio: "9/16", maxWidth: 270 }}>
         <canvas
           ref={canvasRef}
           style={{ width: "100%", height: "auto", aspectRatio: "9/16", display: "block" }}
         />
-        {!rendered && (
-          <div className="absolute inset-0 flex items-center justify-center text-white text-xs opacity-60">
-            {t("generating")}...
+        {!rendered && !failed && (
+          <div role="status" className="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-xs">
+            {t("generating")}
           </div>
         )}
       </div>
 
+      {failed && <ListLoadError inline message={t("draw_error")} onRetry={retry} testId="story-card-error" />}
+
       {/* Actions */}
       <ActionRow>
-        <Button
-          onClick={download}
-          disabled={!rendered}
-          data-testid="story-card-download"
-          variant="outlined" size="sm"
-        >
-          <DownloadSimple size={16} aria-hidden="true" />
-          {downloadLabel}
-        </Button>
         {/* MEH-1428: the Cloudinary upload is admin-only — POST
             /admin/producers/{id}/story-card sits behind require_admin, so in
             owner mode the button is not rendered at all (a disabled button
             would advertise an action she can never take). */}
-        {!isOwner && (
+        {isOwner ? (
+          <Button
+            onClick={() => sharePicture(canvasRef.current, { name: fileName, text: caption })}
+            disabled={!rendered}
+            data-testid="story-card-share"
+            variant="primary" size="sm"
+          >
+            <ShareNetwork size={16} aria-hidden="true" />
+            {t("owner.post.share")}
+          </Button>
+        ) : (
           <Button
             onClick={uploadToCloudinary}
             disabled={!rendered || uploading}
@@ -501,6 +544,15 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
+        <Button
+          onClick={download}
+          disabled={!rendered}
+          data-testid="story-card-download"
+          variant="outlined" size="sm"
+        >
+          <DownloadSimple size={16} aria-hidden="true" />
+          {downloadLabel}
+        </Button>
         <Button
           onClick={copyCaption}
           data-testid="story-card-copy-caption"

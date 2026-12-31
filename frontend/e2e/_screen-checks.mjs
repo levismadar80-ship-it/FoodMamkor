@@ -7,8 +7,15 @@
 //
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
+import { axeScan } from "./_axe-scan.mjs";
+import { repeatedCardChecks } from "./_repeated-card-checks.mjs";
+import { looseBetweenCardsChecks } from "./_loose-checks.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
+import { emptyStripChecks } from "./_empty-strip-check.mjs";
+import { noticeStackChecks } from "./_notice-stack-check.mjs";
+
+export { looseBetweenCardsChecks, noticeStackChecks };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
@@ -56,7 +63,9 @@ export async function waitForLoadedState(page, timeout = 10_000) {
 export async function runLayoutChecks(page, viewportName) {
   return page.evaluate(({ vp, loadingSource }) => {
     const out = [];
-    const W = window.innerWidth;
+    // The screen's own width. Never innerWidth: a phone browser grows it to fit
+    // a page that is too wide, so CHECK 1 found nothing on any phone (MEH-4467).
+    const W = document.documentElement.clientWidth;
     const H = window.innerHeight;
 
     const isVisible = (el) => {
@@ -221,6 +230,7 @@ export async function runLayoutChecks(page, viewportName) {
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
       const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
+      const sentenceBeside = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => (c.textContent || "").trim()).join(" ").length >= 25;
       let p = el.parentElement;
       let words = !!p && hasOwnWords(p);
       // The sentence is the block around it: a link wrapped in its own <span>
@@ -230,7 +240,9 @@ export async function runLayoutChecks(page, viewportName) {
         p = p.parentElement;
         words ||= hasOwnWords(p);
       }
-      if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // A <div> is a sentence only when it holds a sentence of its own beside the
+      // link (a clause of /terms); a label or boxes beside it are a row of controls.
+      if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD", ...(sentenceBeside(p) ? ["DIV"] : [])].includes(p.tagName)) return false;
       // Climbed past boxes that hold only the link: a row's name beside a
       // second <span> of details, not a sentence.
       if (p !== el.parentElement && !words) return false;
@@ -316,7 +328,10 @@ export async function runLayoutChecks(page, viewportName) {
     });
     const main = document.querySelector("main");
     if (main && bars.length) {
-      const mr = main.getBoundingClientRect();
+      const seen = main.getBoundingClientRect();
+      // Where the page starts with no scroll: a shot taken 34px down the page is
+      // not a header that hides 34px of it (30/12/2026, MEH-4467).
+      const mr = { top: seen.top + window.scrollY, bottom: seen.bottom };
       bars.forEach((bar) => {
         const br = bar.getBoundingClientRect();
         // Does the bar's band vertically intersect main's content band, AND
@@ -409,10 +424,10 @@ export async function imageChecks(page) {
  * @param {import("@playwright/test").Page} page
  */
 export async function axeChecks(page) {
-  const res = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .exclude(".leaflet-marker-icon")
-    .analyze();
+  const res = await axeScan(
+    page,
+    new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude(".leaflet-marker-icon"),
+  );
   return res.violations
     .filter((v) => v.impact === "critical" || v.impact === "serious")
     .map((v) => ({
@@ -711,7 +726,7 @@ export async function discoveryChecks(page) {
  */
 export async function placementChecks(page) {
   return page.evaluate(() => {
-    const W = window.innerWidth;
+    const W = document.documentElement.clientWidth;
     const H = window.innerHeight;
     const MIN_DESKTOP = 1024;
     const MIN_GAP = 120;
@@ -1438,6 +1453,8 @@ export async function headingSpaceChecks(page) {
   });
 }
 
+export { repeatedCardChecks };
+
 /**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
@@ -1457,21 +1474,18 @@ export async function screenChecks(page, label = "") {
   const buttonGroups = await buttonGroupChecks(page);
   const navRows = await navRowChecks(page);
   const repeatedFacts = await repeatedFactChecks(page);
+  const repeatedCards = await repeatedCardChecks(page);
   const headingSpace = await headingSpaceChecks(page);
+  const emptyStrip = await emptyStripChecks(page);
+  const looseParts = await looseBetweenCardsChecks(page);
+  const noticeStack = await noticeStackChecks(page);
+  const lines = (checks) => checks.flatMap((c) => c.out).map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   const problems = [
-    ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lines([layout]),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
-    ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...lonePlace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
-    ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack]),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, headingSpace };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack };
 }

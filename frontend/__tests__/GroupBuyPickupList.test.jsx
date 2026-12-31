@@ -53,6 +53,15 @@ describe("GroupBuyPickupList", () => {
     expect(screen.queryByTestId("group-buy-pickup-no-show")).toBeNull();
   });
 
+  it("the note a member wrote shows beside her code; none, no line (MEH-4467)", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1, { note: "אלרגיה לאגוזים" }), row(2)]));
+    render(<GroupBuyPickupList gb={GB} />);
+    openList();
+    const rows = await screen.findAllByTestId("group-buy-pickup-row");
+    expect(within(rows[0]).getByTestId("group-buy-pickup-note")).toHaveTextContent("אלרגיה לאגוזים");
+    expect(within(rows[1]).queryByTestId("group-buy-pickup-note")).toBeNull();
+  });
+
   it("opened: says it is loading, and a failed read can be tried again (MEH-4467)", async () => {
     let fail;
     apiMock.get.mockReturnValueOnce(new Promise((_, no) => { fail = no; }));
@@ -64,6 +73,19 @@ describe("GroupBuyPickupList", () => {
     apiMock.get.mockResolvedValue(payload([row(1)]));
     fireEvent.click(within(screen.getByTestId("group-buy-pickups-load-error")).getByRole("button"));
     expect(await screen.findByText("0001")).toBeTruthy();
+  });
+
+  it("the closed row says that it opens: a caret, which turns when the list is open", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1)]));
+    render(<GroupBuyPickupList gb={GB} />);
+    const caret = () => screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg[^>]*aria-hidden[^>]*>/)?.[0] ?? "no caret";
+    expect(caret()).toContain("<svg");
+    expect(caret()).not.toContain("rotate-180");
+    openList();
+    await screen.findByText("0001");
+    expect(caret()).toContain("rotate-180");
+    // One arrow, not two side by side (31/12).
+    expect(screen.getByTestId("group-buy-pickups-toggle").querySelectorAll("svg")).toHaveLength(1);
   });
 
   it("open with many: one row per code with its quantity, and a pair of buttons on each", async () => {

@@ -17,6 +17,7 @@ History:  08/12/2026 (MEH-2109) owner tools; 23/12/2026 (MEH-4467) moved out
 from __future__ import annotations
 
 from app.market import MARKET
+from app.models.rescue import RESCUE_CONTENT_TAGS
 from app.services.mcp_output_docs import (
     _WRITE_ENVELOPE,
     OUTPUT_DOCS,
@@ -52,6 +53,8 @@ _PRODUCT_FIELDS: Docs = {
     "allergens": "Allergen codes it contains.",
     "may_contain": "Allergen codes it may contain (cross-contact).",
     "no_allergens": "True = she stated it has none of the listed allergens.",
+    "contains_alcohol": "True = an alcoholic drink: age 18, legal warning on the page.",
+    "alcohol_strong": "True = that drink is above 15.5% alcohol.",
     "storage_info": "Storage and shelf life (Hebrew).",
     "sold_from": "First pickup day it is sold (YYYY-MM-DD); null = no start date.",
     "sold_until": "Last pickup day it is sold (YYYY-MM-DD); past = off the page. Null = no end date.",
@@ -244,7 +247,7 @@ _ORDER_SETTINGS: Docs = {
     "shabbat_observant": "No orders on Shabbat.",
     "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
     "slot_minutes": "How long one hand-over slot is, in minutes.",
-    "lead_time_hours": "How many hours ahead an order must be sent.",
+    "lead_time_hours": "How many hours ahead an order must be sent. 168 is the most; when her page asks for more days ahead (order_days_ahead), customers are held to those days.",
     "time_mode": "slots: the customer picks an hour; day: she picks only the day.",
     "horizon_days": "How many days ahead customers can order.",
     "custom_requests": "Customers may send a personal request (something not on the menu).",
@@ -436,6 +439,9 @@ _WORKSHOP: Docs = {
     "price_per_person": "Price per person in shekels; null or 0 is free unless price_on_request.",
     "price_on_request": "True when the page says the price is given on request.",
     "requirements": "What to bring or know; null if none.",
+    "included": "What the price covers; null if not said.",
+    "allergens": "Allergen codes in the food; null if not declared.",
+    "allergens[]": "One allergen.",
     "is_recurring": "True for a workshop that repeats.",
     "recurring_schedule": "When it repeats, in her words; null if none.",
     "registration_method": "How people sign up: site_form, whatsapp, phone or external_url.",
@@ -621,6 +627,19 @@ OUTPUT_DOCS.update(
         "list_my_rescue_bags": {
             "rescue_bags": "Her bags for today and tomorrow.",
             **_under("rescue_bags[].", _RESCUE_BAG),
+            "bag_ratings": "How buyers rated her bags, summed. No buyer is named.",
+            "bag_ratings.count": "How many ratings.",
+            "bag_ratings.average": "Their average, 1 to 5; missing when there are none.",
+            "bag_ratings.counts": "How many ratings gave each number of stars.",
+            **{
+                f"bag_ratings.counts.{n}": f"Ratings of {n} out of 5."
+                for n in range(1, 6)
+            },
+            "bag_ratings.contents": "How many buyers ticked each kind of food as in the bag.",
+            **{
+                f"bag_ratings.contents.{tag}": f"Buyers who ticked «{tag}»."
+                for tag in RESCUE_CONTENT_TAGS
+            },
             "dashboard_url": "Where she manages her rescue bags herself.",
         },
         "create_rescue_bag": {

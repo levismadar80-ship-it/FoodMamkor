@@ -72,6 +72,8 @@ export function AuthProvider({ children }) {
   const signOutSeen = useRef(/** @type {string | null} */ (null));
   const held = useRef({ id: /** @type {string | null} */ (null), user: /** @type {any} */ (null), someone: false, loading: true });
   const lastAsk = useRef(0);
+  // refreshUser may run twice at once. Answers count in the order they were asked.
+  const refreshes = useRef({ asked: 0, applied: 0 });
   // MEH-4467: her session ended while she was filling something in. `user` stays,
   // so no gate takes the page away, and components/auth/SignInAgain.jsx covers
   // it until the same account signs in. The ref holds who that is.
@@ -318,7 +320,7 @@ export function AuthProvider({ children }) {
       api
         .patch("/users/me", { city: localCity })
         .then((res) => setUser(res.data))
-        .catch(() => {});
+        .catch(() => { /* the city is saved again on the next sign-in; lib/api.js reports a 5xx to Sentry */ });
     };
     window.addEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
     return () => window.removeEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
@@ -343,7 +345,7 @@ export function AuthProvider({ children }) {
         action: { label: tHeart("see_list"), href: "/favorites" },
       });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the id so a profile edit does not move them again; t and tHeart are read when the answer comes
   }, [userId]);
 
   const afterLogin = async (me) => {
@@ -471,7 +473,7 @@ export function AuthProvider({ children }) {
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
-    await api.post("/auth/logout").catch(() => {});
+    await api.post("/auth/logout").catch(() => { /* the account is already deleted; a failed logout only leaves a dead session cookie */ });
     window.location.replace(`${splitLocale(window.location.pathname).prefix}/account-deleted`);
   };
 
@@ -493,7 +495,7 @@ export function AuthProvider({ children }) {
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
     endOrderPushHere(user?.id); // MEH-4650: this browser stops getting the business's orders
-    api.post("/auth/logout").catch(() => {});
+    api.post("/auth/logout").catch(() => { /* this browser forgot the session already; a failed logout call leaves only a server row that expires */ });
   };
 
   // MEH-16 — profile update. Backend returns the full UserOut so we
@@ -512,14 +514,38 @@ export function AuthProvider({ children }) {
 
   // MEH-143 — after a role upgrade the stored token changes; re-read
   // /auth/me so context reflects the new role immediately.
-  const refreshUser = async () => {
+  // `roleChanged`: the server has just changed what she may open, so the user in
+  // memory is known to be wrong. When the read fails, keeping that user told a new
+  // owner «no access» on her own dashboard until a reload. Better not to know,
+  // as at the first load: the page then offers «try again» (AuthUnreachableState).
+  // Without it (a photo, a verified phone) the user in memory is still good.
+  const refreshUser = async ({ roleChanged = false } = {}) => {
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
     const token = localStorage.getItem("token");
     if (!token) return;
+    refreshes.current.asked += 1;
+    const mine = refreshes.current.asked;
+    const signOutBefore = lastSignOut();
+    /** @param {any} me @param {boolean} unreachable */
+    const apply = (me, unreachable) => {
+      // She signed out meanwhile, or a later read has already answered.
+      if (lastSignOut() !== signOutBefore || mine < refreshes.current.applied) return;
+      refreshes.current.applied = mine;
+      setUser(me);
+      setAuthUnreachable(unreachable);
+    };
     try {
       const res = await api.get("/auth/me");
-      setUser(res.data);
-    } catch {}
+      apply(res.data, false);
+    } catch (/** @type {any} */ error) {
+      // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
+      if (!localStorage.getItem("token")) return; // the session ended meanwhile, and lib/api.js has said so
+      const verdict = isSessionVerdict(error);
+      if (verdict && error.response.status === 401) return; // lib/api.js has announced it
+      // Blocked (403), which nothing else announces, is as true as a new role:
+      // «try again» then reads the verdict and signs her out, as a page load does.
+      if (roleChanged || verdict) apply(null, true);
+    }
   };
 
   // MEH-206 — invalidate all other sessions; backend increments

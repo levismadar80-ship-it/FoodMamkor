@@ -30,6 +30,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { sideColumnBar } from "@/components/ui/side-card";
 import Button from "@/components/ui/Button";
 import RollingAmount from "@/components/ui/RollingAmount";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
@@ -42,9 +43,10 @@ import { formatAgorot } from "@/lib/money";
  *   totalAgorot: number,
  *   minimumAgorot?: number | null,
  *   onOpen: () => void,
+ *   sideColumn?: boolean,
  * }} props
  */
-export default function OrderBar({ producer, count, totalAgorot, minimumAgorot = null, onOpen }) {
+export default function OrderBar({ producer, count, totalAgorot, minimumAgorot = null, onOpen, sideColumn = false }) {
   const t = useTranslations();
   // MEH-3816: on «הוספת הזמנה» the owner orders for her customer; her own
   // contact button beside the bar is no use there.
@@ -53,7 +55,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
   return (
     <div
       // From md the cookie banner sits on the same edge, so the bar stands on it.
-      className="vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
+      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none ${sideColumnBar(sideColumn)}`}
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       data-testid="order-bar"
       data-chat-hide=""

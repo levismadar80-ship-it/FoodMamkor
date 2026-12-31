@@ -337,11 +337,16 @@ def test_the_text_the_page_shows_reaches_the_model(client, db, monkeypatch):
     ex = _make_experience(db, host, status="approved")
     resp = client.put(
         f"/experiences/{ex.id}",
-        json={"requirements": "להביא סינר", "recurring_schedule": "כל שישי 9:00"},
+        json={
+            "requirements": "להביא סינר",
+            "included": "כל חומרי הגלם",
+            "recurring_schedule": "כל שישי 9:00",
+        },
         headers=auth_header(host),
     )
     assert resp.status_code == 200, resp.text
     assert seen[-1]["requirements"] == "להביא סינר"
+    assert seen[-1]["included"] == "כל חומרי הגלם"
     assert seen[-1]["recurring_schedule"] == "כל שישי 9:00"
     assert "address" in seen[-1]
 
@@ -353,11 +358,12 @@ def test_build_prompt_carries_the_page_text():
         {
             "title": "סדנה",
             "requirements": "להביא סינר",
+            "included": "קפה ועוגה",
             "recurring_schedule": "כל שישי",
             "address": "רחוב הזית 3",
         }
     )
-    for text in ("להביא סינר", "כל שישי", "רחוב הזית 3"):
+    for text in ("להביא סינר", "קפה ועוגה", "כל שישי", "רחוב הזית 3"):
         assert text in user
 
 

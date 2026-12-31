@@ -36,7 +36,7 @@ import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
+import formServerConstants from "@/lib/server-form-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
@@ -124,13 +124,12 @@ export default function OwnBusinessRequestClient() {
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
           <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
             <Input
               id="own-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.name)}
+              {...serverTextLimit(formServerConstants.field_max.BusinessSuggestionCreate.name)}
               required
             />
             <div className="mt-4">
@@ -188,7 +187,7 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.extra_links)}
+                {...serverTextLimit(formServerConstants.field_max.BusinessSuggestionCreate.extra_links)}
                 rows={3}
                 dir="ltr"
               />

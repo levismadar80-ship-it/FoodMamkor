@@ -86,7 +86,7 @@ export function useOrderSide(saveUrl, form, saved) {
   // A zone renamed in this save carries its hours to the new name.
   const refreshHours = async () => {
     if (Object.keys(hours.byZone).length === 0) return;
-    const read = await readOrders(saveUrl).catch(() => null);
+    const read = await readOrders(saveUrl).catch(() => /* the hours stay as shown until the next save; lib/api.js reported a 5xx */ null);
     if (read) setHours(deliveryHourDays(read.windows));
   };
   const hoursHref = saveUrl === OWN ? undefined : "#edit-orders";

@@ -193,6 +193,7 @@ export function parseDraft(raw, now) {
   try {
     parsed = JSON.parse(raw);
   } catch {
+    // a garbled draft: the form starts empty rather than half-filled with nonsense
     return null;
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
@@ -294,6 +295,7 @@ export function parseContact(raw) {
   try {
     parsed = JSON.parse(raw);
   } catch {
+    // a garbled draft: the form starts empty rather than half-filled with nonsense
     return {};
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};

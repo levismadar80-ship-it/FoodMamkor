@@ -212,6 +212,13 @@ def _no_db_on_event_loop():
         )
 
 
+# MEH-4467: no test reaches a server outside this machine.
+import _net_guard  # noqa: E402
+from _net_guard import _no_outside_network  # noqa: E402, F401  # used by name: autouse
+
+_net_guard.install()
+
+
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`
     # work and unregistered-marker warnings stay clean. The schemathesis
@@ -293,6 +300,17 @@ def _reset_rate_limiter():
     from app.rate_limit import limiter
 
     limiter._storage.reset()
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _no_send_before_this_test():
+    """MEH-4467: what email.py keeps about the thread's last send (the quota
+    was used up) belongs to one test. Left over, the next test with a stand-in
+    provider saw its email held for the quota instead of retried."""
+    from app.services import email
+
+    vars(email._last_send).clear()
     yield
 
 

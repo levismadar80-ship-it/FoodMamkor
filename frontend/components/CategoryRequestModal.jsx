@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { countLetters } from "@/lib/count-letters";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -14,12 +15,7 @@ import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
-import SHARED from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
-
-function countLetters(s) {
-  return (s.match(/[א-תa-zA-Z]/g) || []).length;
-}
+import SHARED from "@/lib/server-form-constants.json";
 
 export default function CategoryRequestModal({ open, onClose, producerId }) {
   const t = useTranslations("modals.category_request");
@@ -71,7 +67,6 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
         </Heading>
 
         <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("category_request")} className="space-y-4">
-          <RequiredNote />
           <Input
             size="sm"
             id="cat-req-name"

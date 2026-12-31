@@ -45,7 +45,7 @@ function Photo({ file, alt, chosen = false }) {
       {/* A local blob: next/image has nothing to optimise. object-contain:
           the whole photo shows, so a cut bar is seen to be gone. */}
       {url && (
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- a local blob URL, nothing for next/image to optimise
         <img src={url} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
       )}
     </span>

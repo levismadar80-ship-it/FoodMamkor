@@ -25,6 +25,7 @@ import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
 import { useHomeOrders } from "@/lib/use-home-orders"; // MEH-4697
 import { useHydrated } from "@/lib/use-client-store";
+import HomeOpenCart from "@/app/[locale]/home/HomeOpenCart"; // Refs MEH-4069
 import { HomeActiveOrderBar, HomeOrderAgainShelf } from "@/app/[locale]/home/HomeOrderAgain";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
@@ -210,22 +211,29 @@ export default function HomeClient({
         <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       )}
 
-      {/* ADR-046 #6b «להזמין שוב» (MEH-4697): a buyer who ordered before mostly
+      {/* ADR-046 #6b: a cart she started and did not send (Refs MEH-4069). */}
+      <HomeOpenCart />
+
+      {/* ADR-046 #6c «להזמין שוב» (MEH-4697): a buyer who ordered before mostly
           came to order again. Only for a signed-in buyer with a finished
           order; otherwise nothing, and no held space. */}
       <HomeOrderAgainShelf items={homeOrders.again} reserve={homeOrders.reserve} hydrated={hydrated} />
 
-      {/* ADR-046 #6c «מה קורה» (MEH-2859): events, experiences, group buys and
+      {/* ADR-046 #6d «מה קורה» (MEH-2859): events, experiences, group buys and
           surprise baskets; hides when all four are empty. Right after the list
           (Sapir 28/12/2026): it is the only dated content on the page. Its
           rows come with the page; pictures wait until it nears the viewport
           (MEH-4110). */}
       <HomeWhatsOn initialSeed={initialWhatsOn} />
 
-      {/* ADR-046 #6d: keep the personal shelves and Back behavior, but
+      {/* ADR-046 #6e: keep the personal shelves and Back behavior, but
           discovery must not wait for logged-in favorites or browsing history. */}
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
-      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
+      <HomeRecentlyViewed
+        items={recentlyViewed}
+        settled={recentlyViewedSettled && !favoriteProducers.reserve}
+        elsewhere={favoriteProducers.idsAtLoad}
+      />
 
       {/* ADR-046 #7 secondary content, AFTER the businesses so it never
           pushes them off the first screen. Each block hides itself when it has
@@ -234,18 +242,20 @@ export default function HomeClient({
           pilot is off, with no town, or with no bags today. */}
       <RescueHomeModule city={userCity} />
 
+      {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
+          the newest recommended business with a usable short description, or
+          (MEH-4406) a weekly rotation of businesses with one and a photo; none
+          → the section hides. No fictional content ever ships.
+          22/12/2026: with a known place, one she can get food from.
+          Before the map (Sapir 29/12/2026): something always stands between it
+          and the green join band. */}
+      <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
+
       {/* Mini-map (MEH-2747, Sapir 6/11): same place on phone and desktop, by
           DOM position. Never reorder sections with CSS: VisualOrderGuard.test.js
           fails on a new `order-*` / `*-reverse`. Leaflet loads only when the
           visitor scrolls near it (MEH-2850 C); the skeleton holds its height. */}
       <HomepageMiniMapLazy />
-
-      {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
-          the newest recommended business with a usable short description, or
-          (MEH-4406) a weekly rotation of businesses with one and a photo; none
-          → the section hides. No fictional content ever ships.
-          22/12/2026: with a known place, one she can get food from. */}
-      <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
 
       {/* The holiday: its heading, its shelf of businesses (minus the ones the
           grid and «עכשיו בעונה» show) and its story line (MEH-3080 11/12,

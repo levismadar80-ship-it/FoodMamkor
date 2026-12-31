@@ -12,9 +12,8 @@ import {
   CalendarBlank,
   CalendarPlus,
   CaretLeft,
-  Check,
   Clock,
-  CurrencyCircleDollar,
+  Coins,
   MapPin,
   Users,
 } from "@phosphor-icons/react";
@@ -33,7 +32,6 @@ import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
-import ReportButton from "@/components/ReportButton"; // MEH-4182
 import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { FEW_SPOTS } from "@/lib/event-entry";
@@ -43,29 +41,27 @@ import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
-import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
 import PageTitle from "@/components/ui/PageTitle";
 
-// MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
-// experiences with coords. ssr:false — leaflet touches window at module eval.
-// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
-// map's late arrival moves nothing below it.
-import MiniMap from "@/components/MiniMapLazy";
+import ExperienceBody from "./ExperienceBody";
+import BusinessRating from "@/components/ui/BusinessRating";
 import OffNotice from "@/components/ui/OffNotice";
-import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
+import KindLine from "@/components/public/KindLine";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import DotFacts from "@/components/ui/DotFacts";
+import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -96,9 +92,9 @@ function endTimeFrom(start, minutes) {
 function JustApproved({ live }) {
   const t = useTranslations("experiences");
   return (
-    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+    <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
       {live ? t("detail.just_published") : t("new.toast_waiting")}
-    </div>
+    </InlineMessage>
   );
 }
 
@@ -196,7 +192,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
           <Link href="/experiences" className="text-primary hover:underline">
-            {t("back_to_all")}
+            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
           </Link>
         </div>
       </FailedOrGone>
@@ -246,7 +242,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // forms to the registry entry, so the chip and its icon read in Hebrew.
   const cat = findExperienceCategory(ex.category);
   const CatIcon = CATEGORY_ICON[cat?.key ?? ex.category] ?? CalendarBlank;
-  const bringItems = splitBringList(ex.requirements);
+  const paid = Boolean(ex.price_on_request || ex.price_per_person > 0);
   // A recurring experience's date is its first occasion — no «מחר» chip, and
   // no single-date calendar entry that would read as the only one.
   const when = ex.is_recurring || ex.by_arrangement ? null : eventWhen(ex.event_date, today);
@@ -308,8 +304,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   };
   const infoRow = "flex items-center gap-3 px-4 py-3";
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-surface-card text-accent grid place-items-center";
-  const actionBtn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
     <PreviewModeProvider active={inert}>
@@ -320,7 +314,22 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       <EntityCover
         imageUrl={ex.image_url || ex.owner_image_url /* MEH-3894, as events */}
         alt={ex.title}
-        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
+        actions={(
+          <>
+            <SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />
+            {/* Not before the approval: the link opens for nobody else. */}
+            {isApproved && !preview && (
+              <ShareButton
+                variant="overlay"
+                subject="experience"
+                url={pageUrl}
+                title={ex.title}
+                city={ex.city}
+                category={cat ? tCat(cat.labelKey) : undefined}
+              />
+            )}
+          </>
+        )}
         testIdPrefix="experience"
       />
 
@@ -335,9 +344,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           />
 
           {justSubmitted && ex.status === "pending" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+            <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
               {t("just_submitted")}
-            </div>
+            </InlineMessage>
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
@@ -366,14 +375,14 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             // MEH-2675: the chip opens the experiences list filtered to its
             // type (?category= is the list's deep link, EventsClient.jsx).
             // Always the Hebrew wire key — an older row may store "food_tour".
-            <Link
+            <KindLine
+              Icon={CatIcon}
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="mb-3 md:mt-2"
             >
-              <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
-            </Link>
+            </KindLine>
           )}
 
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(ex.title)}>
@@ -399,6 +408,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
+                <BusinessRating business={hostBiz} testId="experience-host" />
                 <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
@@ -488,15 +498,13 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               <div className="border-t border-border">
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
-                  <p className="text-text" data-testid="experience-place">
-                    {[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
-                  </p>
+                  <DotFacts className="text-text" data-testid="experience-place" facts={[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel]} />
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}
               </div>
             )}
             <div className={`${infoRow} border-t border-border`}>
-              <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
+              <span className={infoIcon}><Coins size={18} aria-hidden="true" /></span>
               <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
@@ -531,7 +539,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </div>
               </div>
             )}
-            {(isApproved || showCta) && (
+            {(showCta || (canCalendar && !preview)) && (
               <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
                 {/* MEH-4821: the mark moves the phone's chat button aside for
                     the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
@@ -548,6 +556,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     producerName={hostName}
                     url={ex.registration_url}
                     isFull={isFull}
+                    closed={Boolean(ex.signup_closed)}
                     sessions={ex.sessions ?? []}
                     maxParty={ex.max_participants}
                     pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
@@ -555,36 +564,25 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
                     interest={interest}
-                    paid={Boolean(ex.price_on_request || ex.price_per_person > 0)}
+                    paid={paid}
                     barNote={interest ? t("by_arrangement") : [
                       formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
                       shownTime ? formatTime(shownTime) : null,
                     ].filter(Boolean).join(" · ")}
                   />
                 )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page.
-                    Not before the approval: the link opens for nobody else. */}
-                {isApproved && !preview && (
-                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
-                  <ShareButton
-                    variant="outline"
-                    subject="experience"
-                    url={pageUrl}
-                    title={ex.title}
-                    city={ex.city}
-                    category={cat ? tCat(cat.labelKey) : undefined}
-                  />
-                  {canCalendar && (
-                    <Pressable
-                      type="button"
-                      onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
-                      data-testid="experience-add-to-calendar"
-                      className={actionBtn}
-                    >
-                      <CalendarPlus size={18} aria-hidden="true" />
-                      {tEv("add_to_calendar")}
-                    </Pressable>
-                  )}
+                {/* MEH-2549: add-to-calendar, as on the event page. Share is on the cover (29/12). */}
+                {canCalendar && !preview && (
+                <div className="flex" data-testid="experience-actions">
+                  <Button
+                    type="button"
+                    onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
+                    data-testid="experience-add-to-calendar"
+                    variant="outlined" size="lg" className="flex-1"
+                  >
+                    <CalendarPlus size={18} aria-hidden="true" />
+                    {tEv("add_to_calendar")}
+                  </Button>
                 </div>
                 )}
               </div>
@@ -592,44 +590,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           </div>
         </aside>
 
-        <div className="lg:col-start-1 mt-8 space-y-6">
-          {/* «מה להביא» as a short checklist above the description, the way
-              experience sites list it: the host's free text, one item per line
-              (or per comma when she wrote one line). White like the
-              description — the old green box read as a warning. */}
-          {bringItems.length > 0 && (
-            <Card padding="xl" data-testid="experience-bring">
-              <SectionHeading size="content" className="mb-3">
-                {t("requirements_title")}
-              </SectionHeading>
-              <ul className="space-y-2">
-                {bringItems.map((item, i) => (
-                  <li key={`${i}-${item}`} className="flex items-start gap-2 text-text/90">
-                    <Check size={18} weight="bold" className="shrink-0 mt-0.5 text-primary" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {ex.description && (
-            <div className="max-w-read text-lg leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
-            </div>
-          )}
-
-          {/* MEH-2989: «about» and «מה להביא» before the map (Luma / Eventbrite). */}
-          {/* MEH-1404 / MEH-1417: the map only when the backend sends coords —
-              it nulls them for a home experience, so no residential pin leaks. */}
-          {hasCoords && <MiniMap lat={ex.lat} lng={ex.lng} name={ex.title} />}
-
-          {/* MEH-2989: no host card and no «כל החוויות» link at the end — both
-              repeated the byline under the title and the bottom tab. */}
-
-          {/* MEH-4182: last, small and grey (Airbnb «Report this listing»). */}
-          <div><ReportButton kind="experience" itemId={ex.id} /></div>
-        </div>
+        <ExperienceBody ex={ex} hostBiz={hostBiz} today={today} canSignUp={showCta} interest={interest} paid={paid} />
       </div>
     </div>
     </PreviewModeProvider>

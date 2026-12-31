@@ -114,7 +114,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.pay.a": {
-    sha: "a900b7a69d64",
+    sha: "0542886c6fc3",
     claims: [
       { says: "an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
       { says: "Bit, PayBox, bank transfer and cash are payment methods a business can list", check: () => ["bit", "paybox", "bank_transfer", "cash"].every((m) => PAYMENT_METHODS.includes(m)) },
@@ -126,7 +126,7 @@ export const SITE_CLAIMS = {
   },
   "shopper_faq.items.payment_request.q": { sha: "eb9d2b1799a8", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.payment_request.a": {
-    sha: "00c9e004b0c9",
+    sha: "ba8627d15685",
     claims: [
       { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
       { says: "no form on the site asks for a card number", check: () => CARD_FIELD.test('autoComplete="cc-number"') && CARD_FIELD.test('name="cardNumber"') && sourceFilesWith(CARD_FIELD).length === 0 },
@@ -177,7 +177,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.my_area.a": {
-    sha: "0a3eeacb465d",
+    sha: "a60c565e4c63",
     claims: [
       { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "בחירת עיר" && he.home.location.fulfillment_delivery === "משלוח" },
       { says: "with none near you, the map shows the nearest ones", check: "vitest:__tests__/MapBottomSheetEmptyStates.test.jsx::near-me-empty renders a persistent notice above the rows" },
@@ -202,8 +202,12 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.open_cart.text": {
+    sha: "7840e5a2a724",
+    claims: [{ says: "the row names the business whose cart was changed last", check: "vitest:__tests__/HomeOpenCart.test.jsx::many carts: only the one changed last" }],
+  },
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
-  "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
+  "home.producers.more_heading": { sha: "423d796251db", noClaim: "a heading over the cards that follow the seasonal row" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
@@ -249,7 +253,7 @@ export const SITE_CLAIMS = {
   "join.benefits.direct_pain": { sha: "f0f6ec6abe77", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_pain": { sha: "4290bd12e16a", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_text": {
-    sha: "9bee6bcaf607",
+    sha: "31f01b5cf892",
     claims: [
       { says: "an order the business took by phone or WhatsApp can be typed into the same list", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
       { says: "orders that come through Mehamakor are one list of cards, with their sum and delivery", check: "vitest:__tests__/ProductOrdersDashboard.test.jsx::the card reads the business's facts: total with delivery, alcohol note, phone link" },
@@ -1291,7 +1295,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "whats_this.order_window": {
-    sha: "fb9fa4a2ca79",
+    sha: "53482ebb2581",
     claims: [
       { says: "the page shows an order status", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::order window: after mount the line renders" },
       { says: "and a strip of the week's days", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::renders the headed block with compressed weekly ranges" },
@@ -1348,4 +1352,12 @@ export const SITE_CLAIMS = {
       { says: "an owner with no number on file reads that it is missing", check: "vitest:__tests__/SellerDetails.test.jsx::no number yet (owner's preview): the same link, and «עוד לא הוזן» when open" },
     ],
   },
+  "season_page.intro": {
+    sha: "4baa942669f2",
+    claims: [
+      { says: "businesses whose produce is in season are listed", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
+      { says: "and businesses for the nearest holiday", check: "vitest:__tests__/SeasonHubPage.test.jsx::a business already above is not repeated, and the next one takes its place" },
+    ],
+  },
+  "season_page.holidays_heading": { sha: "733933e3a143", noClaim: "the heading over the list of holidays" },
 };
