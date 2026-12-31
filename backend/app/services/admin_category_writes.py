@@ -191,7 +191,7 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
                 ),
             )
 
-    cat.name = data.name  # type: ignore[assignment]
+    cat.name = data.name
     db.commit()
     db.refresh(cat)
     return cat

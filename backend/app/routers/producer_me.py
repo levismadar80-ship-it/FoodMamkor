@@ -228,9 +228,9 @@ def set_availability_state(
 
 def _confirmed_iso(producer: Producer) -> str | None:
     stamp = confirmation_still_holds(
-        producer.availability_confirmed_at,  # type: ignore[arg-type]
-        producer.availability_state,  # type: ignore[arg-type]
-        producer.vacation_until,  # type: ignore[arg-type]
+        producer.availability_confirmed_at,
+        producer.availability_state,
+        producer.vacation_until,
     )
     return stamp.isoformat() if stamp else None
 
@@ -249,8 +249,8 @@ def confirm_availability(
     """
     producer = get_producer_or_404(db, user.producer_id)
     now = datetime.now(timezone.utc)
-    producer.availability_confirmed_at = now  # type: ignore[assignment]
-    producer.last_active_at = utc_now()  # type: ignore[assignment]
+    producer.availability_confirmed_at = now
+    producer.last_active_at = utc_now()
     db.commit()
     return {"availability_confirmed_at": now.isoformat()}
 
@@ -306,7 +306,7 @@ def dashboard(
         },
         "favorites_count": int(favorites_count),
         "whatsapp_clicks_week": int(whatsapp_clicks_week),
-        "attention": owner_attention(db, producer.id, user.id),  # type: ignore[arg-type]  # MEH-3108
+        "attention": owner_attention(db, producer.id, user.id),
         "community_invite_url": _community_invite_url(producer),
     }
 
@@ -398,11 +398,11 @@ def my_alert_reach(
         return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
     # Counted for the moment the alert would really go out.
     at = alert_hold_until(utc_now())
-    now = alert_reach_now(db, user.producer_id, "new_post", at)  # type: ignore[arg-type]
+    now = alert_reach_now(db, user.producer_id, "new_post", at)
     waiting = now > 0 and held_alert(db, user.producer_id) is not None
     return AlertReachOut(
-        new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
-        new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_product=alert_reach(db, user.producer_id, "new_product"),
+        new_post=alert_reach(db, user.producer_id, "new_post"),
         new_post_now=0 if waiting else now,
         new_post_at=at,
         new_post_waiting=waiting,

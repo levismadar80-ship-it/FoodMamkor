@@ -100,7 +100,7 @@ def places_to_offer(
         # her turn: offer_open_places offers the place when the page is back.
         return 0
     recurring = bool(getattr(item, "is_recurring", False))
-    if has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]
+    if has_started(item.event_date, item.event_time) and not recurring:
         return 0
     if isinstance(item, Experience) and (
         d is not None or sessions_svc.has_sessions(item)
@@ -112,9 +112,9 @@ def places_to_offer(
     if item.max_participants is None:
         return None
     if isinstance(item, Event):
-        taken = registered_counts(db, event_ids=[item.id]).get(item.id, 0)  # type: ignore[call-overload,list-item]
+        taken = registered_counts(db, event_ids=[item.id]).get(item.id, 0)
     else:
-        taken = registered_counts(db, experience_ids=[item.id]).get(item.id, 0)  # type: ignore[call-overload,list-item]
+        taken = registered_counts(db, experience_ids=[item.id]).get(item.id, 0)
     taken += item.participants_count or 0  # MEH-4800: on events too
     return max(int(item.max_participants) - int(taken), 0)
 
@@ -244,7 +244,7 @@ def offer_next(
     )
     if reg is None or not reg.email:
         return None
-    reg.waitlist_offered_at = utc_now()  # type: ignore[assignment]
+    reg.waitlist_offered_at = utc_now()
     db.flush()  # the session does not autoflush; offer_places asks again
     message = _message(reg, item, _host_name_for(item))
     offer: Offer = (str(reg.email), message, message.item_url, is_test_item(item))
@@ -325,7 +325,7 @@ def _open_places(
     """[(scope, places left)]: one per upcoming date, or the one pool of a
     workshop without dates, or of an event, that is still ahead."""
     if isinstance(ex, Event):
-        if has_started(ex.event_date, ex.event_time):  # type: ignore[arg-type]
+        if has_started(ex.event_date, ex.event_time):
             return []
         return [(sessions_svc.scope(None, None), places_to_offer(db, ex))]
     if sessions_svc.has_sessions(ex):
@@ -340,12 +340,12 @@ def _open_places(
         ]
     if not ex.is_recurring and (
         ex.event_date is None
-        or sessions_svc._started((ex.event_date, ex.event_time or time.max))  # type: ignore[arg-type]
+        or sessions_svc._started((ex.event_date, ex.event_time or time.max))
     ):
         return []
     left = None
     if ex.max_participants is not None:
-        signed = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+        signed = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)
         left = int(ex.max_participants) - int(ex.participants_count or 0) - signed
     return [(sessions_svc.scope(None, None), left)]
 

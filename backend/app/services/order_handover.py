@@ -90,8 +90,7 @@ def orders_on_list(
         for order in rows
         # business_view drops the label by the order's own kind, so a parcel
         # keeps it; compared the same way here.
-        if _place_key(order.place_label, only.get(str(order.fulfilment)))  # type: ignore[arg-type]
-        == wanted
+        if _place_key(order.place_label, only.get(str(order.fulfilment))) == wanted
     ]
 
     return sorted(found, key=lambda o: _handover_hours(o)[0])
@@ -211,8 +210,8 @@ def _holder_view(
     collect, estimate = _collect(order, logged)
     shared = {
         "fulfilment": order.fulfilment,
-        "slot_start": as_utc(order.slot_start),  # type: ignore[arg-type]
-        "slot_end": as_utc(order.slot_end),  # type: ignore[arg-type]
+        "slot_start": as_utc(order.slot_start),
+        "slot_end": as_utc(order.slot_end),
         "time_coordinated": bool(order.time_coordinated),
         "handover_start": order.handover_start,
         "handover_end": order.handover_end,

@@ -217,7 +217,7 @@ def _check_caps_and_add_groups(
         # partial import never leaves drafts pointing at groups that were cut.
         raise HTTPException(status_code=409, detail=PRODUCT_GROUPS_DETAIL)
     if groups.new and producer is not None:
-        producer.product_groups = [*groups.existing, *groups.new]  # type: ignore[assignment]
+        producer.product_groups = [*groups.existing, *groups.new]
 
 
 def import_drafts(

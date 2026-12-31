@@ -89,7 +89,7 @@ def _is_approvable(db: Session, producer: Producer) -> bool:
 
 
 def _pending_and_approvable(db: Session, producer: Producer) -> bool:
-    return producer.status == "pending" and _is_approvable(db, producer)  # type: ignore[return-value]
+    return producer.status == "pending" and _is_approvable(db, producer)
 
 
 # MEH-2073: fields whose change is worth telling the admin about after a
@@ -216,7 +216,7 @@ def _fire_sensitive_edit(
         return
     background_tasks.add_task(
         _sensitive_edit_task,
-        producer.name,  # type: ignore[arg-type]
+        producer.name,
         changed,
         # MEH-2952: the business, or the owner account that made the edit
         # (`actor`, when the caller has it), is a test row.
@@ -277,8 +277,8 @@ def _maybe_fire_review_ready(
     if not was_approvable and _pending_and_approvable(db, producer):
         background_tasks.add_task(
             notify_admin_producer_review_ready,
-            producer.name,  # type: ignore[arg-type]
-            producer.city,  # type: ignore[arg-type]
+            producer.name,
+            producer.city,
             test_cause=_test_cause(producer, actor),  # MEH-2952
         )
 
@@ -550,7 +550,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # email after it names only matches the new contact details created.
     identity_before = snapshot_before_edit(
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         bool(CONTACT_FIELDS & payload.keys()),
     )
     category_ids = payload.pop("category_ids", None)
@@ -603,7 +603,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     old_images = list(producer.images or [])
     old_logo_url = producer.logo_url  # MEH-3611: destroyed after commit if replaced
     old_owner_photo_url = producer.owner_photo_url  # MEH-4839: the same
-    old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
+    old_phone: str | None = producer.phone
 
     # MEH-2475: an ORGANIZER's city. `city` stays out of the set above for a
     # business (ruling A: its city follows the primary location row, and a PUT
@@ -730,7 +730,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     alert_after_edit(  # MEH-4077: Farmerim, 26/11, was a phone
         db,
         background_tasks,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         identity_before,
         _test_cause(producer, user),
     )

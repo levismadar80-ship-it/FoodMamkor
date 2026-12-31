@@ -180,7 +180,7 @@ def _claimable(db: Session, producer: Producer) -> bool:
     # page published with the owner's consent, is `_claim_link_usable`
     # (MEH-3945). The admin's product editing has its own, wider rule:
     # `_admin_products_editable` (MEH-4286).
-    return producer.status == "draft" and not _has_owner(db, producer.id)  # type: ignore[arg-type,return-value]
+    return producer.status == "draft" and not _has_owner(db, producer.id)
 
 
 def _claim_link_usable(db: Session, producer: Producer) -> bool:
@@ -206,7 +206,7 @@ def _claim_link_usable(db: Session, producer: Producer) -> bool:
         producer.status == "approved"
         and producer.owner_invite_consent_note
         and producer.claim_link_sent_at is not None
-        and not _has_owner(db, producer.id)  # type: ignore[arg-type]
+        and not _has_owner(db, producer.id)
     )
 
 
@@ -224,7 +224,7 @@ def _spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> 
       and makes the row read «already handed over». detach_owner clears it.
     """
     # REUSES: backend/app/routers/producer_owner_invite.py cancel_owner_invite
-    producer.claim_link_sent_at = None  # type: ignore[assignment]
+    producer.claim_link_sent_at = None
     for col in (
         "owner_invite_token_hash",
         "owner_invite_expires_at",
@@ -237,7 +237,7 @@ def _spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> 
     ):
         setattr(producer, col, None)
     if live:
-        producer.owner_invite_accepted_at = now  # type: ignore[assignment]
+        producer.owner_invite_accepted_at = now
 
 
 @router.post(
@@ -266,20 +266,20 @@ def create_claim_link(
             status_code=409,
             detail="אפשר ליצור קישור הזמנה רק לטיוטה שעוד לא נשלחה לבדיקה",
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-4106: the new link replaces every earlier one. Before, an earlier
     # link stayed valid until its own expiry, so a link sent to the wrong
     # number could not be taken back by sending the right one.
-    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
+    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")
     # MEH-3896: a short /c/<code> link backed by a share_links row, added in
     # the same commit as the stamp below.
     code, expires_at = mint_share_code(
         db,
-        producer_id=producer.id,  # type: ignore[arg-type]
+        producer_id=producer.id,
         scope="producer_claim",
         ttl_days=PRODUCER_CLAIM_TTL_DAYS,
-        created_by=user.id,  # type: ignore[arg-type]
+        created_by=user.id,
     )
     # MEH-2496: the stamp the drafts list reads («קישור נשלח ב-…»). Every 409
     # above raises before this line, so a refused mint stamps nothing. It
@@ -290,7 +290,7 @@ def create_claim_link(
     # Read before the commit: it expires every instance in the session (the
     # admin `user` included), and an attribute read after it re-SELECTs.
     admin_id = str(user.id)
-    producer.claim_link_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    producer.claim_link_sent_at = datetime.now(timezone.utc)
     db.commit()
     logger.info(
         "producer_claim.link_created",
@@ -500,15 +500,15 @@ def request_new_claim_link(
     if (
         producer
         and _link_can_claim(db, producer, via_preview=via_preview)
-        and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
+        and _new_link_notice_due(producer.id)
     ):
         # The cooldown is stamped when the notice is queued, not when it is
         # delivered; this line is the record if the delivery fails.
         logger.info("producer_claim.new_link_requested", producer_id=str(producer.id))
         background_tasks.add_task(
             notify_admin_claim_link_requested,
-            producer.name,  # type: ignore[arg-type]
-            producer.city,  # type: ignore[arg-type]
+            producer.name,
+            producer.city,
             test_cause=bool(producer.is_test),
             live=bool(producer.status == "approved"),
         )
@@ -637,18 +637,18 @@ def claim_producer(
     )
 
     now = datetime.now(timezone.utc)
-    producer.declared_at = now  # type: ignore[assignment]
-    producer.declaration_version = DECLARATION_VERSION  # type: ignore[assignment]
+    producer.declared_at = now
+    producer.declaration_version = DECLARATION_VERSION
     for field, value in farmer_stamp.items():
         setattr(producer, field, value)
     billing_track.owner_linked(producer)  # MEH-3180
     user.producer_id = producer.id
-    user.role = "producer"  # type: ignore[assignment]
+    user.role = "producer"
     user.is_producer = True  # type: ignore[assignment]
     # MEH-3526: an owner is no longer someone else's order staff.
     end_staff_membership(db, user.id, str(user.email))
-    user.terms_accepted_at = now  # type: ignore[assignment]
-    user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    user.terms_accepted_at = now
+    user.terms_version = TERMS_VERSION
     # MEH-3326: a ticked «אפשר לפרסם…» box turns consent on; an unticked one
     # leaves a consent the admin already recorded from WhatsApp as it is.
     consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
@@ -669,13 +669,13 @@ def claim_producer(
     # only at submit — this is a draft SHE prepared and is waiting on.
     background_tasks.add_task(
         notify_admin_draft_claimed,
-        p_name,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
-        user.email,  # type: ignore[arg-type]
-        producer.city,  # type: ignore[arg-type]
+        p_name,
+        user.name,
+        user.email,
+        producer.city,
         test_cause=p_test,
     )
-    background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+    background_tasks.add_task(score_producer, p_id)
     if live:
         # MEH-3945: the page is already on the site, so the welcome mail and
         # WhatsApp («ממתין לאישור», «שליחה לבדיקה») would be false. She gets
@@ -683,10 +683,10 @@ def claim_producer(
         # (producer_owner_invite.accept_owner_invite).
         background_tasks.add_task(
             send_email,
-            user.email,  # type: ignore[arg-type]
+            user.email,
             "ברוכים הבאים למהמקור",
-            _producer_approved_body(p_name, producer.slug),  # type: ignore[arg-type]
-            html=_producer_approved_html(p_name, producer.slug),  # type: ignore[arg-type]
+            _producer_approved_body(p_name, producer.slug),
+            html=_producer_approved_html(p_name, producer.slug),
             test_cause=p_test,
             kind="producer_approved",
             about=cause_ref("producer", p_id),
@@ -694,14 +694,14 @@ def claim_producer(
         return ProducerClaimOut(producer_id=p_id, status=producer.status)
     background_tasks.add_task(
         notify_producer_registered,
-        p_name,  # type: ignore[arg-type]
-        p_phone,  # type: ignore[arg-type]
+        p_name,
+        p_phone,
         test_cause=p_test,
     )
     background_tasks.add_task(
         send_welcome_email,
-        user.email,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
+        user.email,
+        user.name,
         "producer",
         test_cause=p_test,
     )
@@ -767,7 +767,7 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     if producer.status not in _ADMIN_PRODUCT_STATUSES or _has_owner(
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
     ):
         raise HTTPException(status_code=409, detail=_NOT_EDITABLE)
     return producer
@@ -842,7 +842,7 @@ def remove_admin_product(db: Session, producer_id: UUID, product_id: UUID) -> No
         from app.cloudinary_utils import destroy_image
 
         destroy_image(
-            old_image_url,  # type: ignore[arg-type]
+            old_image_url,
             context="producer_claim.admin_delete_draft_product image",
             db=db,  # MEH-3247
         )

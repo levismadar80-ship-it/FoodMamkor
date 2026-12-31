@@ -151,11 +151,11 @@ def _stamp(order: ProductOrder, to_status: str) -> None:
     filter without joining the event log."""
     now = utc_now()
     if to_status == "confirmed":
-        order.confirmed_at = now  # type: ignore[assignment]
+        order.confirmed_at = now
     elif to_status == "handed":
-        order.handed_at = now  # type: ignore[assignment]
+        order.handed_at = now
     if to_status in TERMINAL_STATUSES:
-        order.closed_at = now  # type: ignore[assignment]
+        order.closed_at = now
 
 
 def _keep_payment_terms(db: Session, order: ProductOrder) -> None:
@@ -167,7 +167,7 @@ def _keep_payment_terms(db: Session, order: ProductOrder) -> None:
         .filter(Producer.id == order.producer_id)
         .scalar()
     )
-    order.prepay_timing = reservation_timing(info)  # type: ignore[assignment]
+    order.prepay_timing = reservation_timing(info)
 
 
 def apply_transition(
@@ -198,7 +198,7 @@ def apply_transition(
     if to_status == "ready" and str(order.fulfilment) in ("delivery", "shipping"):
         raise InvalidTransition(READY_NOT_FOR_DELIVERY_DETAIL)
 
-    order.status = to_status  # type: ignore[assignment]
+    order.status = to_status
     _stamp(order, to_status)
     if to_status == "confirmed":
         _keep_payment_terms(db, order)
@@ -248,7 +248,7 @@ def reopen_no_show(db: Session, order: ProductOrder, actor: Actor) -> ProductOrd
     if marked_from not in _MARKED_NO_SHOW_FROM:
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     order.status = marked_from
-    order.closed_at = None  # type: ignore[assignment]
+    order.closed_at = None
     no_show_email.forget_no_show(db, order)  # MEH-3180: a later mark owes its own
     event = ProductOrderEvent(
         order_id=order.id,

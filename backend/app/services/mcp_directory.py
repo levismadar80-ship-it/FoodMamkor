@@ -13,8 +13,7 @@ History:  MEH-2109 (creation).
 """
 
 from datetime import datetime, timezone
-from typing import Any, cast
-from uuid import UUID
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -246,7 +245,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     rows, total = found.rows, found.total
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     # MEH-4610: each business on this page was shown to an assistant.
-    agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))
+    agent_usage.record_producers(agent_usage.SHOWN, (p.id for p in rows))
     return {
         "total": total,
         "returned": len(results),

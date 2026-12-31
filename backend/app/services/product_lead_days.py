@@ -153,8 +153,8 @@ def page_follows_order_settings(db: Session, row: ProducerOrderSettings) -> None
 
 
 def _page_takes(producer: Producer, hours: int) -> None:
-    days = page_days_after(producer.order_lead_days, hours)  # type: ignore[arg-type]
-    producer.order_lead_days = days  # type: ignore[assignment]
+    days = page_days_after(producer.order_lead_days, hours)
+    producer.order_lead_days = days
 
 
 def agree_after_merge(db: Session, producer: Producer) -> None:
@@ -172,4 +172,4 @@ def agree_after_merge(db: Session, producer: Producer) -> None:
     if row.enabled:
         _page_takes(producer, hours)
     elif page_days_after(days, hours) != days:
-        row.lead_time_hours = _hours_of(days)  # type: ignore[assignment]
+        row.lead_time_hours = _hours_of(days)

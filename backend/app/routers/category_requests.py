@@ -71,7 +71,7 @@ def submit_category_request(
     )
     background_tasks.add_task(
         notify_admin_new_category_request,
-        row.requested_name,  # type: ignore[arg-type]
+        row.requested_name,
         producer_name,
         test_cause=test_cause,
     )
@@ -140,11 +140,11 @@ def review_category_request(
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
     before = str(row.status)
-    row.status = body.status  # type: ignore[assignment]
+    row.status = body.status
     # Only overwrite notes when the caller explicitly provides them.
     if body.admin_notes is not None:
-        row.admin_notes = body.admin_notes  # type: ignore[assignment]
-    row.reviewed_at = utc_now()  # type: ignore[assignment]
+        row.admin_notes = body.admin_notes
+    row.reviewed_at = utc_now()
     change_notices.category_answered(db, row, before)
     db.commit()
     db.refresh(row)

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, text
@@ -105,7 +105,7 @@ def prepare_send(
     count toward the daily caps the moment they are stored, sent or not, so a
     failing provider cannot be used to retry past the cap.
     """
-    canonical = canonical_il_msisdn(cast(str, user.phone)) if user.phone else None
+    canonical = canonical_il_msisdn(user.phone) if user.phone else None
     if canonical is None:
         return SendDecision("no_phone")
     # A verified phone whose consent «הסר» cleared is NOT done: a new code is
@@ -166,7 +166,7 @@ def confirm(db: Session, user: User, code: str) -> bool:
     """
     if can_get_whatsapp(user):
         return True
-    canonical = canonical_il_msisdn(cast(str, user.phone)) if user.phone else None
+    canonical = canonical_il_msisdn(user.phone) if user.phone else None
     if canonical is None:
         return False
     now = utc_now()
@@ -187,13 +187,13 @@ def confirm(db: Session, user: User, code: str) -> bool:
     if token is None:
         return False
     if not one_time_secret.code_matches(
-        token.code_hash,  # type: ignore[arg-type]
+        token.code_hash,
         canonical,
         code,
     ):
-        token.attempts = int(token.attempts or 0) + 1  # type: ignore[assignment]
+        token.attempts = int(token.attempts or 0) + 1
         if token.attempts >= MAX_ATTEMPTS:
-            token.used = True  # type: ignore[assignment]
+            token.used = True
         db.commit()
         return False
     claimed = (
@@ -306,7 +306,7 @@ def on_phone_changed(db: Session, user: User) -> None:
     """A new phone is unverified, and codes sent to the old one die.
 
     Caller commits (it is mid-PATCH)."""
-    user.phone_verified_at = None  # type: ignore[assignment]
+    user.phone_verified_at = None
     # Written even when it was already None here: the old number's code may have
     # been confirmed since this request read the row (MEH-4467, as the email's).
     flag_modified(user, "phone_verified_at")

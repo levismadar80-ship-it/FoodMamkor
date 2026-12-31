@@ -80,7 +80,7 @@ def my_billing_summary(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """The caller's own business only — the id comes from the session, never the URL."""
-    producer_id: UUID | None = user.producer_id  # type: ignore[assignment]  # Column at type level, UUID on a loaded row
+    producer_id: UUID | None = user.producer_id
     if producer_id is None:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     month_ = _month(month)

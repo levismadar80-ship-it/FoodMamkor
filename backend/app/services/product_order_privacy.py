@@ -64,10 +64,10 @@ def erase_gift_recipient(order: ProductOrder) -> None:
     """MEH-4876: the person a gift was for, where it went, and the greeting.
     The nightly purge calls it a month after the order closed; the buyer's own
     details stay."""
-    order.gift_recipient_name = None  # type: ignore[assignment]
-    order.gift_recipient_phone = None  # type: ignore[assignment]
-    order.gift_message = None  # type: ignore[assignment]
-    order.delivery_address = None  # type: ignore[assignment]
+    order.gift_recipient_name = None
+    order.gift_recipient_phone = None
+    order.gift_message = None
+    order.delivery_address = None
 
 
 def erase_buyer_details(order: ProductOrder) -> None:
@@ -75,18 +75,18 @@ def erase_buyer_details(order: ProductOrder) -> None:
     payments stay. The one list of an order's personal columns: the account
     deletion here and the nightly purge of old guest orders (MEH-4841,
     retention_purge) both use it."""
-    order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
-    order.customer_phone = ""  # type: ignore[assignment]
-    order.delivery_address = None  # type: ignore[assignment]
-    order.note = None  # type: ignore[assignment]
+    order.customer_name = DELETED_BUYER_NAME
+    order.customer_phone = ""
+    order.delivery_address = None
+    order.note = None
     erase_gift_recipient(order)  # MEH-4876
     # MEH-4390: the photo she attached to a custom request is hers too.
-    order.inspiration_image_url = None  # type: ignore[assignment]
-    order.owner_note = None  # type: ignore[assignment]  # MEH-4038
+    order.inspiration_image_url = None
+    order.owner_note = None
     # MEH-3180: what she told us about the order is hers too.
-    order.buyer_answer = None  # type: ignore[assignment]
-    order.buyer_answer_at = None  # type: ignore[assignment]
-    order.thanked_at = None  # type: ignore[assignment]  # MEH-4867
+    order.buyer_answer = None
+    order.buyer_answer_at = None
+    order.thanked_at = None
     for line in order.items:  # MEH-4073: her note on each dish
         line.note = None
     # MEH-4841: what she and the business wrote on a decline, a cancel or a
@@ -94,9 +94,9 @@ def erase_buyer_details(order: ProductOrder) -> None:
     for event in order.events:
         if event.actor != SYSTEM.kind:
             event.note = None
-    order.status_token_hash = None  # type: ignore[assignment]
-    order.idempotency_key = None  # type: ignore[assignment]
-    order.pickup_code = None  # type: ignore[assignment]
+    order.status_token_hash = None
+    order.idempotency_key = None
+    order.pickup_code = None
     clear_proposal(order)
 
 
@@ -112,7 +112,7 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
     # Before the phone goes: a no-show that counts against it goes on counting.
-    keep_no_shows(db, [o.id for o in orders], utc_now())  # type: ignore[misc]
+    keep_no_shows(db, [o.id for o in orders], utc_now())
     cancelled: list[ProductOrder] = []
     for order in orders:
         if order.status in PRODUCT_ORDER_OPEN_STATUSES:

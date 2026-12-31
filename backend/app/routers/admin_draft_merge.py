@@ -78,7 +78,7 @@ def _check(db: Session, draft: Producer, target: Producer) -> User:
             status_code=409,
             detail=api_error_detail("admin_draft_transfer_same_row", SAME_ROW),
         )
-    if draft.status != "draft" or _owners(db, draft.id):  # type: ignore[arg-type]
+    if draft.status != "draft" or _owners(db, draft.id):
         raise HTTPException(
             status_code=409,
             detail=api_error_detail("admin_draft_transfer_not_ownerless", NOT_A_DRAFT),
@@ -98,7 +98,7 @@ def _check(db: Session, draft: Producer, target: Producer) -> User:
                 "admin_draft_transfer_kind_mismatch", KIND_MISMATCH
             ),
         )
-    owners = _owners(db, target.id)  # type: ignore[arg-type]
+    owners = _owners(db, target.id)
     if not owners:
         raise HTTPException(
             status_code=409,
@@ -134,7 +134,7 @@ def _check(db: Session, draft: Producer, target: Producer) -> User:
 def _status_after(draft: Producer, target: Producer) -> None:
     """Sent for review stays sent — if the merged page passes the same gate."""
     if target.status == "pending" and not submission_missing_items(draft):
-        draft.status = "pending"  # type: ignore[assignment]
+        draft.status = "pending"
         draft.submitted_for_review_at = target.submitted_for_review_at
 
 
@@ -221,8 +221,8 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     )
     background_tasks.add_task(
         send_owner_draft_merged,
-        owner_email,  # type: ignore[arg-type]
-        owner_name,  # type: ignore[arg-type]
+        owner_email,
+        owner_name,
         p_name,
         test_cause=p_test,
     )

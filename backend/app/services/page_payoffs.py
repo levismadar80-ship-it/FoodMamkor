@@ -201,7 +201,7 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
     try:
         n, w = product_photo_counts(db, producer_id)
         images: list[str] | None = producer.images  # type: ignore[assignment]
-        owner_photo: str | None = producer.owner_photo_url  # type: ignore[assignment]
+        owner_photo: str | None = producer.owner_photo_url
         has = _features(images, owner_photo, n, w)
         missing = [k for k in PAYOFF_KEYS if has[k] is False]
         if not missing:

@@ -455,7 +455,7 @@ def _draft_for_update(db: Session, producer_id: uuid.UUID, *, lock: bool) -> Pro
             "Only a draft page can be changed from here. This business is "
             f"'{producer.status}': the admin edits it on /admin."
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         # A draft with an owner is hers: she is writing it and submits it
         # herself (routers/producer_draft_preview._ownerless_draft).
         db.rollback()

@@ -123,8 +123,8 @@ def _common(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
         proposal = {
-            "slot_start": _aware(order.proposed_slot_start),  # type: ignore[arg-type]
-            "slot_end": _aware(order.proposed_slot_end),  # type: ignore[arg-type]
+            "slot_start": _aware(order.proposed_slot_start),
+            "slot_end": _aware(order.proposed_slot_end),
             "total_agorot": order.proposed_total_agorot,
             "note": order.proposal_note,
         }
@@ -133,12 +133,12 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "producer_id": order.producer_id,
         "status": order.status,
         "fulfilment": order.fulfilment,
-        "slot_start": _aware(order.slot_start),  # type: ignore[arg-type]
-        "slot_end": _aware(order.slot_end),  # type: ignore[arg-type]
+        "slot_start": _aware(order.slot_start),
+        "slot_end": _aware(order.slot_end),
         # MEH-4012: a day order and the hour agreed for it, if any.
         "time_coordinated": bool(order.time_coordinated),
-        "handover_start": _aware(order.handover_start),  # type: ignore[arg-type]
-        "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
+        "handover_start": _aware(order.handover_start),
+        "handover_end": _aware(order.handover_end),
         # MEH-4035: the hour it was before the business said it runs late.
         "late_from": _late_from(order),
         "items": [
@@ -169,8 +169,8 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "gift_recipient_name": order.gift_recipient_name,  # MEH-4876
         "note": order.note,
         "proposal": proposal,
-        "created_at": _aware(order.created_at),  # type: ignore[arg-type]
-        "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
+        "created_at": _aware(order.created_at),
+        "expires_at": _aware(order.expires_at),
         # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
         "repeat": order.repeat.state if order.repeat is not None else None,
         # MEH-4390: a custom request, its guests and the buyer's own photo.
@@ -217,8 +217,8 @@ def _location_text(loc: ProducerLocation | None) -> str | None:
     if loc is None:
         return None
     # Legacy untyped model: read the columns as plain values.
-    address: str | None = loc.address  # type: ignore[assignment]
-    city: str | None = loc.city  # type: ignore[assignment]
+    address: str | None = loc.address
+    city: str | None = loc.city
     if loc.location_precision != "exact" or not address:
         return city or None
     return address_line(address, city)
@@ -375,7 +375,7 @@ class _BuyerFacts:
             loc = self.primary.get(order.producer_id)
         if loc is None or loc.location_precision != "exact":
             return None
-        note: str | None = loc.pickup_note  # type: ignore[assignment]
+        note: str | None = loc.pickup_note
         return " ".join(note.split()) if note and note.strip() else None
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
@@ -653,17 +653,17 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # sees the business's private note.
         "owner_note": order.owner_note,
         # MEH-3962; the buyer's view omits both
-        "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
+        "paid_at": _aware(order.paid_at),
         # Sapir 15/12: the buyer confirmed from the day-before WhatsApp.
-        "arrival_confirmed_at": _aware(order.arrival_confirmed_at),  # type: ignore[arg-type]
+        "arrival_confirmed_at": _aware(order.arrival_confirmed_at),
         # Sapir 16/12: a reminder with the buttons went out (the card says
         # «עוד לא ענו» until a tap), and the buyer tapped «לא מסתדר לי».
-        "arrival_asked_at": _aware(order.arrival_asked_at),  # type: ignore[arg-type]
-        "arrival_cant_at": _aware(order.arrival_cant_at),  # type: ignore[arg-type]
+        "arrival_asked_at": _aware(order.arrival_asked_at),
+        "arrival_cant_at": _aware(order.arrival_cant_at),
         # MEH-3180: only this one answer; «not received» and «paid more» are
         # for the admin, and the page tells the buyer so.
         "buyer_says_came": contests_no_show(order),
-        "thanked_at": _aware(order.thanked_at),  # type: ignore[arg-type]  # MEH-4867
+        "thanked_at": _aware(order.thanked_at),
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
@@ -680,7 +680,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # «כרטיסייה ללקוחות»: her card here, and which order to mark when the
         # gift is handed over.
         "punch_card": punch.get(str(order.customer_phone)),
-        "punch_gift_at": _aware(order.punch_gift_at),  # type: ignore[arg-type]
+        "punch_gift_at": _aware(order.punch_gift_at),
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),

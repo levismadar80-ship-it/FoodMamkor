@@ -37,7 +37,7 @@ def set_product_source(db: Session, product: Product, source_id: UUID | None) ->
     page (a slug: public_source links nothing without one) and not the
     product's own business (a business is never its own «מבית»)."""
     if source_id is None:
-        product.source_producer_id = None  # type: ignore[assignment]
+        product.source_producer_id = None
         return
     if source_id == product.producer_id:
         raise HTTPException(
@@ -52,4 +52,4 @@ def set_product_source(db: Session, product: Product, source_id: UUID | None) ->
                 "product_source_not_live", "בית העסק שבחרתם לא מופיע באתר"
             ),
         )
-    product.source_producer_id = source_id  # type: ignore[assignment]
+    product.source_producer_id = source_id

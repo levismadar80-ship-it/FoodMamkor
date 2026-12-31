@@ -295,7 +295,7 @@ async def upload_avatar(
     contents = await read_validated_image(file)  # MEH-3456: one size cap, one sniff
     old_url = user.avatar_url
     url = await keep_person_photo(contents, people_photos.AVATARS, user.id)
-    user.avatar_url = url  # type: ignore[assignment]
+    user.avatar_url = url
     await run_db_worker_for_session(db, db.commit)  # MEH-4715: off the event loop
     if old_url:
         await run_db_worker_for_session(
@@ -374,7 +374,7 @@ async def _store_owner_photo(
     contents = await read_validated_image(file)  # MEH-3456: one size cap, one sniff
     old_url = producer.owner_photo_url
     url = await keep_person_photo(contents, people_photos.OWNERS, producer.id)
-    producer.owner_photo_url = url  # type: ignore[assignment]
+    producer.owner_photo_url = url
     await run_db_worker_for_session(db, db.commit)  # MEH-4715: off the event loop
     if old_url:
         await run_db_worker_for_session(
@@ -483,7 +483,7 @@ async def admin_upload_product_image(
     # Read before the commit: after it the row is expired, and reading an
     # attribute would reload it on the event loop (MEH-4715).
     ids = (product.id, product.producer_id, user.id)
-    product.image_url = url  # type: ignore[assignment]
+    product.image_url = url
     await run_db_worker_for_session(db, db.commit)
     if old_image_url and old_image_url != url:
         from app.cloudinary_utils import destroy_image
@@ -493,7 +493,7 @@ async def admin_upload_product_image(
         await run_db_worker_for_session(
             db,
             destroy_image,
-            old_image_url,  # type: ignore[arg-type]
+            old_image_url,
             context="upload.admin_upload_product_image old image",
             db=db,  # MEH-3247: skips an asset another row still uses
         )

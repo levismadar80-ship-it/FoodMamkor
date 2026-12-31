@@ -292,7 +292,7 @@ def restore(
     at = now or utc_now()
     holiday, _day, row = _open_season(db, key, shown, at)
     if row is not None and row.status == "cancelled":
-        _refuse_if_too_late(as_utc(row.send_at), at)  # type: ignore[arg-type]  # holiday_campaigns.send_at is NOT NULL; mypy sees Column[datetime]
+        _refuse_if_too_late(as_utc(row.send_at), at)
         approval = {"status": "approved", "approved_at": at, "approved_by": admin_id}
         _update_if_still(db, row, ("cancelled",), approval)
     db.commit()

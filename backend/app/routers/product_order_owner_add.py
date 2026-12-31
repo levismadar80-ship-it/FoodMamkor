@@ -67,7 +67,7 @@ def add_owner_order(
     A weekly repeat and a gift are the buyer's own choices: neither here."""
     _own_business(access, body.producer_id)
     body = body.model_copy(update={"repeat_weekly": False, "code": None, "gift": None})
-    owner = Actor("business", access.user.id)  # type: ignore[arg-type]
+    owner = Actor("business", access.user.id)
     # MEH-4518: lines that are not on the menu ride beside the menu lines.
     created = create_order(
         db,

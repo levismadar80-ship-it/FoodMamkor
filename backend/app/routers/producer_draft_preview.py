@@ -100,7 +100,7 @@ def _ownerless_draft(db: Session, producer: Producer) -> bool:
     # not published as one.
     if producer.status != "draft" or producer.kind != "producer":
         return False
-    return not _has_owner(db, producer.id)  # type: ignore[arg-type]
+    return not _has_owner(db, producer.id)
 
 
 @router.post(
@@ -131,10 +131,10 @@ def create_preview_link(
         raise HTTPException(status_code=409, detail=_NOT_OWNERLESS_DRAFT)
     code, expires_at = mint_share_code(
         db,
-        producer_id=producer.id,  # type: ignore[arg-type]
+        producer_id=producer.id,
         scope="draft_preview",
         ttl_days=DRAFT_PREVIEW_TTL_DAYS,
-        created_by=user.id,  # type: ignore[arg-type]
+        created_by=user.id,
     )
     admin_id = str(user.id)  # read before the commit expires `user`
     db.commit()
@@ -268,24 +268,24 @@ def publish_draft_with_consent(  # noqa: PLR0913 — six FastAPI-injected parame
     # live (admin_create_producer) has none. She can verify from her dashboard
     # after the owner invite.
     overrides = ApprovalOverrides(unverified_phone=True)
-    _assert_approvable(db, producer, overrides, user.id)  # type: ignore[arg-type]
+    _assert_approvable(db, producer, overrides, user.id)
     # MEH-3914: after the content gates, so a missing photo is reported first.
     overrides = overrides._replace(slug=assert_slug_decided(db, producer, slug))
     _apply_approval_state(producer)
     # The audit record, in the column the owner invite also writes: one
     # business, one statement of what its owner agreed to and where.
-    producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
-    producer.consent_screenshot_url = body.consent_screenshot_url  # type: ignore[assignment]
+    producer.owner_invite_consent_note = body.consent_note
+    producer.consent_screenshot_url = body.consent_screenshot_url
     admin_id = user.id
-    producer = _persist_approval(db, producer_id, producer, overrides, admin_id)  # type: ignore[arg-type]
+    producer = _persist_approval(db, producer_id, producer, overrides, admin_id)
     if (
         producer.owner_invite_consent_note != body.consent_note
         or producer.consent_screenshot_url != body.consent_screenshot_url
     ):
         # _persist_approval's slug-collision retry re-reads the row and
         # re-applies only the approval columns; put the record back.
-        producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
-        producer.consent_screenshot_url = body.consent_screenshot_url  # type: ignore[assignment]
+        producer.owner_invite_consent_note = body.consent_note
+        producer.consent_screenshot_url = body.consent_screenshot_url
         db.commit()
 
     logger.info(

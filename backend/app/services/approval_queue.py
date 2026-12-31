@@ -129,11 +129,11 @@ def sheet_fingerprint(product: Product) -> str:
 
 def _business(p: Producer) -> ApprovalBusiness:
     return ApprovalBusiness(
-        id=cast(UUID, p.id),
+        id=p.id,
         name=str(p.name),
-        slug=cast("str | None", p.slug),
+        slug=p.slug,
         status=str(p.status),
-        city=cast("str | None", p.city),
+        city=p.city,
     )
 
 
@@ -229,16 +229,16 @@ def _reports(db: Session) -> list[ApprovalItem]:
                 report=ApprovalReported(
                     target_kind=kind,
                     target_id=target_id,
-                    target_title=cast("str | None", group[-1].target_title),
+                    target_title=group[-1].target_title,
                     target_path=item_path(kind, target_id, producer)
                     if target_id
                     else None,
                     take_down=take_down,
                     lines=[
                         ApprovalReportLine(
-                            id=cast(UUID, r.id),
+                            id=r.id,
                             reason=str(r.reason),
-                            category=cast("str | None", r.category),
+                            category=r.category,
                             guest=r.reporter_id is None,
                             created_at=cast(datetime, r.created_at),
                         )
@@ -300,8 +300,8 @@ def _new_businesses(db: Session) -> list[ApprovalItem]:
                 if k != "other"
             ],
             new_business=ApprovalNewBusiness(
-                description=cast("str | None", p.description or p.short_description),
-                phone=cast("str | None", p.phone),
+                description=(p.description or p.short_description),
+                phone=p.phone,
                 categories=[str(c.name) for c in p.categories],
                 products=len(p.products),
                 missing=missing[p.id],
@@ -364,7 +364,7 @@ def _certificates(db: Session) -> list[ApprovalItem]:
     # first: no other kashrut badge can be approved before it.
     since: dict[Any, datetime] = {}
     for r in rows:
-        at = cast(datetime, r.created_at)
+        at = r.created_at
         since[r.producer_id] = min(at, since.get(r.producer_id, at))
     rows.sort(key=lambda r: (r.badge_code != RABBINATE_CODE, r.created_at))
     return [
@@ -378,8 +378,8 @@ def _certificates(db: Session) -> list[ApprovalItem]:
             reason_is_emailed=r.badge_code not in STANDALONE_CODES,
             certificate=ApprovalCertificate(
                 badge_code=str(r.badge_code),
-                supervisor_name=cast("str | None", r.supervisor_name),
-                cert_url=cast("str | None", r.cert_url),
+                supervisor_name=r.supervisor_name,
+                cert_url=r.cert_url,
             ),
         )
         for r in rows
@@ -442,9 +442,9 @@ def _sheets(db: Session) -> list[ApprovalItem]:
             waiting_since=min(cast(datetime, p.created_at) for p in products),
             sheet=[
                 ApprovalSheetProduct(
-                    id=cast(UUID, p.id),
+                    id=p.id,
                     name=str(p.name),
-                    description=cast("str | None", p.description),
+                    description=p.description,
                     price=float(p.price_min) if p.price_min is not None else None,
                     price_unit=cast("str | None", p.price_unit),
                     seen=sheet_fingerprint(p),
@@ -476,8 +476,8 @@ def _recipes(db: Session) -> list[ApprovalItem]:
                 sections=[
                     str(s) for s in (r.description, r.ingredients, r.instructions) if s
                 ],
-                ai_note=cast("str | None", r.moderation_notes),
-                updated_at=cast(datetime, r.updated_at),
+                ai_note=r.moderation_notes,
+                updated_at=r.updated_at,
             ),
         )
         for r in rows
@@ -502,8 +502,8 @@ def _experience_items(db: Session) -> list[ApprovalItem]:
             content=ApprovalText(
                 title=str(e.title),
                 sections=[str(s) for s in (e.description, e.requirements) if s],
-                ai_note=cast("str | None", e.moderation_reason),
-                updated_at=cast("datetime | None", e.updated_at),
+                ai_note=e.moderation_reason,
+                updated_at=e.updated_at,
             ),
         )
         for e in rows
@@ -514,8 +514,8 @@ def _videos(db: Session) -> list[ApprovalItem]:
     out = []
     for p in db.query(Producer).filter(Producer.video_pending_id.isnot(None)):
         video = video_dict(
-            cast("str | None", p.video_pending_provider),
-            cast("str | None", p.video_pending_id),
+            p.video_pending_provider,
+            p.video_pending_id,
         )
         if video is not None:  # a provider the site no longer shows
             out.append(
@@ -575,7 +575,7 @@ def _category_items(db: Session) -> list[ApprovalItem]:
                 examples=list(
                     dict.fromkeys(str(r.examples) for r in group if r.examples)
                 ),
-                request_ids=[cast(UUID, r.id) for r in group],
+                request_ids=[r.id for r in group],
             ),
         )
         for group in groups.values()
@@ -663,7 +663,7 @@ def _attach_history(db: Session, items: list[ApprovalItem]) -> None:
             shots = [e.get("status") for e in testimonials.entries(producer)]
             approved, rejected = shots.count("approved"), shots.count("rejected")
         item.history = ApprovalHistory(
-            registered_at=cast("datetime | None", producer.created_at),
+            registered_at=producer.created_at,
             approved=approved,
             rejected=rejected,
         )

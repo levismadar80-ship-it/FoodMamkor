@@ -98,7 +98,7 @@ def put_customer_note(
         if row is not None:
             db.delete(row)
     elif row is not None:
-        row.note = body.note  # type: ignore[assignment]
+        row.note = body.note
     else:
         held = (
             db.query(ProducerCustomerNote)

@@ -197,7 +197,7 @@ def create_recipe_for(
         .count(),
         "recipes",
     )
-    products = _validate_product_ids(db, user.producer_id, data.product_ids)  # type: ignore[arg-type]
+    products = _validate_product_ids(db, user.producer_id, data.product_ids)
     assert_own_upload(user, data.image_url)  # MEH-3247, strict as a post (MEH-4900)
 
     verdict = validate_producer_recipe(data.model_dump(mode="json"))
@@ -246,7 +246,7 @@ def create_recipe_for(
     background_tasks.add_task(
         notify_admin_new_recipe,
         producer_name,
-        recipe.title,  # type: ignore[arg-type]
+        recipe.title,
         test_cause=_recipe_test_cause(db, user),  # MEH-2952
     )
 
@@ -330,8 +330,8 @@ def _remoderate(recipe: ProducerRecipe, *, was_approved: bool) -> bool:
     # Re-moderate and reset the publish flag. The admin queue gets a fresh
     # card; existing published state is dropped because the content the
     # admin previously saw is no longer current.
-    recipe.published = False  # type: ignore[assignment]
-    recipe.moderation_status = "pending"  # type: ignore[assignment]
+    recipe.published = False
+    recipe.moderation_status = "pending"
     verdict = validate_producer_recipe(
         {
             "title": recipe.title,
@@ -348,7 +348,7 @@ def _remoderate(recipe: ProducerRecipe, *, was_approved: bool) -> bool:
                 "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
             },
         )
-    recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]
+    recipe.moderation_notes = verdict.get("reason")
     return was_approved and auto_publishable(verdict)
 
 
@@ -451,7 +451,7 @@ def update_recipe_for(
         background_tasks.add_task(
             notify_admin_new_recipe,
             producer_name,
-            recipe.title,  # type: ignore[arg-type]
+            recipe.title,
             test_cause=_recipe_test_cause(db, user),  # MEH-2952
         )
 

@@ -385,14 +385,14 @@ def _copy_partner_stores(
     # MEH-4423 (review F1): «דוכן בשוק» follows the stand rows that survive the
     # merge (`stands`, from stands_survive), not an OR of two flags: a flag
     # with no stand row would be a stand-only page with no market.
-    draft.sells_at_markets = bool(  # type: ignore[assignment]
+    draft.sells_at_markets = bool(
         stands and (draft.sells_at_markets or target.sells_at_markets)
     )
     # MEH-3977: the two groups move independently, so her «no place» can land
     # beside the draft's «no delivery» with no store either — CHECK
     # producer_location_mode would 500 the merge. Keep the draft's place then.
     if not has_location_way(draft):
-        draft.has_physical_location = draft_physical  # type: ignore[assignment]
+        draft.has_physical_location = draft_physical
 
 
 def copy_fields(
@@ -421,14 +421,14 @@ def copy_fields(
     if not _blank(target.phone):
         draft.phone_verified = bool(  # type: ignore[assignment]
             target.phone_verified
-            and phone_key(draft.phone) is not None  # type: ignore[arg-type]
-            and phone_key(draft.phone) == phone_key(target.phone)  # type: ignore[arg-type]
+            and phone_key(draft.phone) is not None
+            and phone_key(draft.phone) == phone_key(target.phone)
         )
     _merge_images(draft, target)
     # MEH-4476: a current certificate on the merged page ends her statement,
     # as approving one does (services/kashrut_grant.py).
-    if kashrut_current(draft.kashrut_verified_at, draft.kashrut_expires_at):  # type: ignore[arg-type]
-        draft.kashrut_none_declared_at = None  # type: ignore[assignment]
+    if kashrut_current(draft.kashrut_verified_at, draft.kashrut_expires_at):
+        draft.kashrut_none_declared_at = None
     # Categories: both sets — a missing category hides the page from a filter.
     draft.categories = list(
         {c.id: c for c in [*draft.categories, *target.categories]}.values()
@@ -535,8 +535,8 @@ def _move_products(db: Session, draft: Producer, target: Producer) -> int:
             {"producer_id": target.id}, synchronize_session=False
         )
         if draft.top_product_id in dupes:
-            draft.top_product_id = None  # type: ignore[assignment]
-            draft.top_product_name = None  # type: ignore[assignment]
+            draft.top_product_id = None
+            draft.top_product_name = None
     if not hers:
         return 0
     return int(
@@ -554,11 +554,11 @@ def move_rows(
     moved = _move_products(db, draft, target)
     d_id, t_id = draft.id, target.id
     if delivery:
-        _replace(db, DeliveryArea.producer_id, d_id, t_id, force=True)  # type: ignore[arg-type]
+        _replace(db, DeliveryArea.producer_id, d_id, t_id, force=True)
     move_locations(db, d_id, t_id, pickup=pickup)  # MEH-4423: stands append
     for name, col in producer_child_tables().items():
         if name in APPEND_TABLES:
-            _repoint(db, col, t_id, d_id)  # type: ignore[arg-type]
+            _repoint(db, col, t_id, d_id)
         elif name in REPLACE_TABLES:
-            _replace(db, col, d_id, t_id)  # type: ignore[arg-type]
+            _replace(db, col, d_id, t_id)
     return moved

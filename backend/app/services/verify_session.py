@@ -17,7 +17,6 @@ import hashlib
 import hmac
 import secrets
 from collections.abc import Callable
-from typing import cast
 from uuid import UUID
 
 from fastapi import Request, Response
@@ -128,8 +127,8 @@ def verify_email_session(
         "detail": VERIFIED_DETAIL,
         "access_token": create_access_token(
             # The models are untyped Column[...] to mypy; the values are plain.
-            cast(UUID, user.id),
-            cast(int, user.token_version),
+            user.id,
+            user.token_version,
             fingerprint_hash=hash_fingerprint(fingerprint),
             session_id=session_id,
         ),

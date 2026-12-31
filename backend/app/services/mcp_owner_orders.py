@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, time
-from typing import Any, Callable, cast
+from typing import Any, Callable
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -357,7 +357,7 @@ def _after(
     apply: Callable[[Session, Any, Actor], ProductOrder],
 ) -> dict[str, Any]:
     """The order as the move would leave it. Nothing stays written."""
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
     trial = db.begin_nested()
     try:
         return _order_detail(apply(db, order.id, actor))
@@ -436,7 +436,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             "changed, the arguments differ, or it is older than 15 minutes). "
             "Call again without confirm to get a new preview."
         )
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
     try:
         done = apply(db, order.id, actor)
         db.commit()
@@ -635,7 +635,7 @@ def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
             body.slot_start
             # Persisted Order timestamps are datetime values; the legacy
             # model's class attributes are typed as SQLAlchemy Column.
-            or cast(datetime, order.proposed_slot_start or order.slot_start),
+            or (order.proposed_slot_start or order.slot_start),
         ),
     )
 

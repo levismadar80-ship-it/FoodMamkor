@@ -86,8 +86,8 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
     reminded = 0
     for gb in due:
         with one_row(db, "group_buy_pickup_reminder", str(gb.id)):
-            gb.pickup_reminder_sent_at = now  # type: ignore[assignment]
-            if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
+            gb.pickup_reminder_sent_at = now
+            if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):
                 continue  # nobody comes to pick up; stamped so it is not re-read
             producer = gb.producer
             pickup = pickup_text(gb)

@@ -552,11 +552,11 @@ def _may_auto_confirm(
         db,
         order.producer_id,
         PRODUCT_ORDER_CODE_STATUSES,
-        order.slot_start,  # type: ignore[arg-type]
-        order.slot_start,  # type: ignore[arg-type]
+        order.slot_start,
+        order.slot_start,
     )
     place = order_places.place_key(order.pickup_location_id, order.delivery_zone_name)
-    taken = load.taken(order.slot_start, order.fulfilment, place)  # type: ignore[arg-type]
+    taken = load.taken(order.slot_start, order.fulfilment, place)
     cap = row.auto_confirm_slot_cap
     return cap is None or taken < int(cap)
 
@@ -696,7 +696,7 @@ def _creator(user: User | None, repeat_id: Any) -> Actor:
     """Who the birth row names: the repeat job, or the buyer."""
     if repeat_id is not None:
         return SYSTEM
-    return Actor("customer", user.id if user else None)  # type: ignore[arg-type]
+    return Actor("customer", user.id if user else None)
 
 
 def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
@@ -763,7 +763,7 @@ def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     # confirmed automatically.
     set_handover(order, handover, None, bool(row.shabbat_observant))
     apply_transition(db, order, "confirmed", owner or SYSTEM)
-    order.final_total_agorot = subtotal  # type: ignore[assignment]
+    order.final_total_agorot = subtotal
     assign_pickup_code(db, order)
 
 

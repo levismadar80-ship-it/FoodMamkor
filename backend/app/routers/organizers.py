@@ -89,15 +89,15 @@ def get_organizer(
         .order_by(Event.event_date.asc(), Event.event_time.asc())
         .all()
     )
-    counts = registered_counts(db, event_ids=[ev.id for ev in events])  # type: ignore[misc]
+    counts = registered_counts(db, event_ids=[ev.id for ev in events])
     response.headers["Cache-Control"] = _PUBLIC_CACHE
     return OrganizerPublicOut(
         id=organizer.id,
         name=organizer.name,
         slug=organizer.slug,
         # MEH-2572: no typed «כשר» without a current certificate.
-        description=public_text(organizer, organizer.description),  # type: ignore[arg-type]
-        short_description=public_text(organizer, organizer.short_description),  # type: ignore[arg-type]
+        description=public_text(organizer, organizer.description),
+        short_description=public_text(organizer, organizer.short_description),
         city=organizer.city,
         images=organizer.images or [],
         phone=organizer.phone,
@@ -106,7 +106,7 @@ def get_organizer(
         facebook=organizer.facebook,
         tiktok=organizer.tiktok,
         # MEH-2475: the profile + contact fields the dashboard collects.
-        owner_bio=public_text(organizer, organizer.owner_bio),  # type: ignore[arg-type]
+        owner_bio=public_text(organizer, organizer.owner_bio),
         owner_photo_url=organizer.owner_photo_url,
         contact_name=organizer.contact_name,
         established_year=organizer.established_year,
@@ -114,5 +114,5 @@ def get_organizer(
         contact_email=organizer.contact_email,
         whatsapp_group=organizer.whatsapp_group,
         external_order_form=organizer.external_order_form,
-        upcoming_events=[serialize_event(ev, counts.get(ev.id, 0)) for ev in events],  # type: ignore[call-overload]
+        upcoming_events=[serialize_event(ev, counts.get(ev.id, 0)) for ev in events],
     )

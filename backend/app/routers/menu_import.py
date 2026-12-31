@@ -231,7 +231,7 @@ def _section_groups(producer: Producer, items: list[MenuProductIn]) -> list[str 
         room = len(groups.existing) + len(groups.new) < MAX_PRODUCT_GROUPS
         ids.append(groups.id_for(name) if name and (known or room) else None)
     if groups.new:
-        producer.product_groups = [*groups.existing, *groups.new]  # type: ignore[assignment]
+        producer.product_groups = [*groups.existing, *groups.new]
     return ids
 
 
@@ -265,7 +265,7 @@ def _add_products(
     for product in products:
         # MEH-4237: a diet label she ticked here is her declaration, as in the
         # product form; without the row it later reads as «unknown».
-        sync_owner_tags(product, user.id)  # type: ignore[arg-type]
+        sync_owner_tags(product, user.id)
     db.add_all(products)
 
 

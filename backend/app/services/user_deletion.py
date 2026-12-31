@@ -127,11 +127,11 @@ def release_reserved_bags(
             continue
         if upcoming_only and offer.pickup_end <= utc_now():
             continue
-        order.status = "cancelled"  # type: ignore[assignment]
-        order.cancelled_at = utc_now()  # type: ignore[assignment]
+        order.status = "cancelled"
+        order.cancelled_at = utc_now()
         # MEH-3180: a past bag nobody marked may have been counted.
         billing_ledger.take_back(db, "rescue_bag", order.id)
-        offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+        offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)
         # MEH-4467: written now. The session does not autoflush, and her second
         # order of the same bag reads the offer again: the first one was lost.
         db.flush()
@@ -230,7 +230,7 @@ def delete_user_and_data(
     # The sibling fix on the admin path is admin_delete_producer (MEH-510).
     # Destroy runs AFTER the final db.commit so a constraint failure
     # leaves DB and Cloudinary in sync.
-    captured_urls, old_story_card_url = _capture_image_urls(db, user, producer_id)  # type: ignore[arg-type]
+    captured_urls, old_story_card_url = _capture_image_urls(db, user, producer_id)
     captured_urls += order_photo_urls
 
     # 1. Clean up user-linked (not producer-linked) rows that don't cascade
@@ -248,7 +248,7 @@ def delete_user_and_data(
     # privacy policy says every identifiable record goes at deletion
     # («עם מחיקת חשבון נמחקים כל הנתונים המזוהים מיידית»), so they go here,
     # before the producer (whose phone counts as hers) is deleted.
-    _erase_contact_trail(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
+    _erase_contact_trail(db, user, producer_id, background_tasks)
 
     # 2. If this user owns a Producer, remove the FK reference from the user
     #    row first (User.producer_id has no ondelete, so deleting the
@@ -264,7 +264,7 @@ def delete_user_and_data(
     # cascade away with her.
     release_reserved_bags(db, user, background_tasks)
 
-    _delete_own_producer(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
+    _delete_own_producer(db, user, producer_id, background_tasks)
 
     # 3. Finally, delete the user itself.
     db.delete(user)
@@ -310,7 +310,7 @@ def _business_image_urls(db: Session, producer: Producer) -> list[str]:
     products."""
     urls: list[str] = [url for url in producer.images or [] if url]  # type: ignore[union-attr]
     if producer.logo_url:  # MEH-3611
-        urls.append(producer.logo_url)  # type: ignore[arg-type]
+        urls.append(producer.logo_url)
     # MEH-4839: the owner's photo and the screenshot of the owner's consent.
     for personal in (producer.owner_photo_url, producer.consent_screenshot_url):
         if personal:
@@ -321,7 +321,7 @@ def _business_image_urls(db: Session, producer: Producer) -> list[str]:
     products = db.query(Product).filter(Product.producer_id == producer.id)
     for p in products.all():
         # MEH-4254: the package-stamp photo is the business's image too.
-        urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
+        urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]
     return urls
 
 
@@ -372,7 +372,7 @@ def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
     """Cloudinary URLs owned by ``user`` (see the MEH-375 note at the call)."""
-    captured_urls: list[str] = [user.avatar_url] if user.avatar_url else []  # type: ignore[list-item]
+    captured_urls: list[str] = [user.avatar_url] if user.avatar_url else []
     old_story_card_url: str | None = None
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).first()
@@ -380,7 +380,7 @@ def _capture_image_urls(
         else None
     )
     if producer is not None:
-        old_story_card_url = producer.story_card_url  # type: ignore[assignment]
+        old_story_card_url = producer.story_card_url
         captured_urls += _business_image_urls(db, producer)
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [str(url) for url in [hp.photo, *(hp.images or [])] if url]
@@ -409,7 +409,7 @@ def _delete_own_producer(
         billing_report.forget_words(db, producer_id)
         forget_shop_answers(db, str(producer.name))  # MEH-4467
         billing_receipt_details.forget_unused(db, producer_id)
-    user.producer_id = None  # type: ignore[assignment]
+    user.producer_id = None
     db.flush()
     if producer is not None:
         # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE)
@@ -438,7 +438,7 @@ def _strangers_opt_out(db: Session, user: User) -> UUID | None:
     Any number can be typed on an account. Erasing its latest «הסר» would let
     WhatsApp templates reach its holder again, so that one row stays, as in the
     nightly purge (services/retention_messages.py)."""
-    phone = canonical_il_msisdn(user.phone or "")  # type: ignore[arg-type]
+    phone = canonical_il_msisdn(user.phone or "")
     if phone is None or is_verified(user) or not is_opted_out(db, phone):
         return None
     latest = (
@@ -521,11 +521,11 @@ def _erase_contact_trail(
         )
     waitlist.delete(synchronize_session=False)
 
-    phones = _phone_forms(user.phone)  # type: ignore[arg-type]
+    phones = _phone_forms(user.phone)
     if producer_id is not None:
         producer = db.query(Producer).filter(Producer.id == producer_id).first()
         if producer is not None:
-            phones |= _phone_forms(producer.phone)  # type: ignore[arg-type]
+            phones |= _phone_forms(producer.phone)
     if phones:
         messages = db.query(InboundMessage).filter(
             InboundMessage.from_phone.in_(phones)

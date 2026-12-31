@@ -123,7 +123,7 @@ def defer_count_in(db: Session, section: str, count: int, line: str) -> None:
     for row in waiting:
         said = str(row.body)[len(before) : -len(after)].strip()
         if said.isdigit():
-            row.body = f"{before} {int(said) + count} {after}"  # type: ignore[assignment]  # body is a Column() text field; the new line replaces the count in it
+            row.body = f"{before} {int(said) + count} {after}"
             return
     defer_in(db, section, f"{before} {count} {after}")
 
@@ -277,9 +277,9 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
         return 0
     finished = now or utc_now()
     for row in rows:
-        row.outcome = "sent"  # type: ignore[assignment]
-        row.sent_at = finished  # type: ignore[assignment]
-        row.to_email = row.subject = row.body = None  # type: ignore[assignment]
+        row.outcome = "sent"
+        row.sent_at = finished
+        row.to_email = row.subject = row.body = None
     db.commit()
     logger.info("[ADMIN-DIGEST] sent, %d line(s)", count)
     return count

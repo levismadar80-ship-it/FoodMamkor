@@ -157,8 +157,8 @@ def _set_refresh_cookie(
     set_refresh_cookie(
         response,
         create_refresh_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
+            user.id,
+            user.token_version,
             session_id=session_id,
             auth_time=auth_time,
         ),
@@ -213,8 +213,8 @@ def issue_session(
     if session_id is None:
         log_session_opened(user.id, user.role)
     return create_access_token(
-        user.id,  # type: ignore[arg-type]
-        user.token_version,  # type: ignore[arg-type]
+        user.id,
+        user.token_version,
         fingerprint_hash=hash_fingerprint(fp),
         session_id=sid,
         auth_time=auth_time,
@@ -440,8 +440,8 @@ def _register_rows(
         # MEH-2952: a test account's own auth mail is dropped and logged.
         background_tasks.add_task(
             _send_verify_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             verify_token,
             test_cause=bool(user.is_test),
             claim_code=data.claim_code,  # MEH-3975
@@ -449,8 +449,8 @@ def _register_rows(
         )
         background_tasks.add_task(
             _send_welcome_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             "consumer",
             test_cause=bool(user.is_test),
             locale=language,
@@ -478,8 +478,8 @@ def _register_rows(
         if provider is not None:
             background_tasks.add_task(
                 _send_duplicate_attempt_email,
-                existing_user.email,  # type: ignore[arg-type]
-                existing_user.name,  # type: ignore[arg-type]
+                existing_user.email,
+                existing_user.name,
                 provider,
                 test_cause=bool(existing_user.is_test),  # MEH-2952
                 locale=language,
@@ -584,8 +584,8 @@ def google_auth(
     if is_new:
         background_tasks.add_task(
             _send_welcome_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
             locale=page_language(locale),
@@ -612,8 +612,8 @@ def _record_oauth_terms(db: Session, user: User, accepted: bool) -> None:
     most recently agreed to."""
     if not accepted:
         return
-    user.terms_accepted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    user.terms_accepted_at = datetime.now(timezone.utc)
+    user.terms_version = TERMS_VERSION
     db.commit()
 
 
@@ -670,7 +670,7 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="מייל או סיסמה שגויים"
         )
-    if not verify_password(data.password, user.password_hash):  # type: ignore[arg-type]
+    if not verify_password(data.password, user.password_hash):
         record_login_failure(data.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="מייל או סיסמה שגויים"
@@ -712,12 +712,12 @@ def me_out(db: Session, user: User) -> UserOut:
     if user.producer_id:
         producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
         if producer:
-            out.producer_status = producer.status  # type: ignore[assignment]
-            out.producer_kind = producer.kind  # type: ignore[assignment]  # MEH-2460
-            out.producer_rejection_reason = producer.rejection_reason  # type: ignore[assignment]
+            out.producer_status = producer.status
+            out.producer_kind = producer.kind
+            out.producer_rejection_reason = producer.rejection_reason
             # MEH-2210: the code + resubmission count ride with the reason.
-            out.producer_rejection_reason_code = producer.rejection_reason_code  # type: ignore[assignment]
-            out.producer_resubmission_count = producer.resubmission_count  # type: ignore[assignment]
+            out.producer_rejection_reason_code = producer.rejection_reason_code
+            out.producer_resubmission_count = producer.resubmission_count
     return out
 
 
@@ -737,7 +737,7 @@ def logout_all_devices(
     and none of them hears the business's new orders any more (MEH-4650):
     only this browser's notification, named in the body, stays on.
     """
-    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    user.token_version = (user.token_version or 1) + 1
     end_push_elsewhere(db, user, body.keep_endpoint if body else None)
     db.commit()
     db.refresh(user)
@@ -813,8 +813,8 @@ def apple_auth(
     if is_new:
         background_tasks.add_task(
             _send_welcome_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
             locale=page_language(locale),
@@ -875,8 +875,8 @@ def forgot_password(
     if user:
         token = secrets.token_urlsafe(32)
         # Only the hash is stored (one_time_secret); the raw token is in the mail.
-        user.reset_token = one_time_secret.token_hash(token)  # type: ignore[assignment]
-        user.reset_token_expires_at = utc_now() + timedelta(hours=1)  # type: ignore[assignment]
+        user.reset_token = one_time_secret.token_hash(token)
+        user.reset_token_expires_at = utc_now() + timedelta(hours=1)
         db.commit()
         logger.info(
             "[FORGOT-PW] token_stored user_id=%s expires=%s",
@@ -887,8 +887,8 @@ def forgot_password(
         reset_link = f"{language_site_url(language)}/reset-password?token={token}"
         background_tasks.add_task(
             _send_reset_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             reset_link,
             test_cause=bool(user.is_test),  # MEH-2952
             locale=language,
@@ -918,7 +918,7 @@ async def reset_password(
     # MEH-306: full policy + reuse check. current_hash passed so user can't
     # re-set the same password (frequent attacker target on credential-stuffing
     # incidents). HIBP fail-open is internal to validate_password.
-    result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
+    result = await validate_password(data.new_password, current_hash=user.password_hash)
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
     # Read before the commit: a failure here then leaves nothing half done.
@@ -926,15 +926,15 @@ async def reset_password(
         db, owner_passkey_service.count, db, user
     )
     # MEH-306: bcrypt blocks; offload (see register handler comment).
-    user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
+    user.password_hash = await asyncio.to_thread(hash_password, data.new_password)
     # MEH-306: stamp the column. MEH-305 invalidates every access + refresh
     # token whose iat predates this timestamp — so all OTHER devices the user
     # was logged into get 401 on their next request. The user re-authenticates
     # via /auth/login (her current device has no token; /reset-password is
     # an unauthenticated flow).
-    user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    user.reset_token = None  # type: ignore[assignment]
-    user.reset_token_expires_at = None  # type: ignore[assignment]
+    user.password_changed_at = datetime.now(timezone.utc)
+    user.reset_token = None
+    user.reset_token_expires_at = None
     user_id = user.id  # read before the commit expires the row (MEH-4715)
     await run_db_worker_for_session(
         db, reset_link_proves_address, db, user, one_time_secret.token_hash(data.token)
@@ -944,7 +944,7 @@ async def reset_password(
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
-        user.email,  # type: ignore[arg-type]
+        user.email,
         test_cause=bool(user.is_test),
         passkeys=passkeys,
         locale=page_language(locale),
@@ -1066,8 +1066,8 @@ def _use_verify_token(
         )
         raise HTTPException(status_code=410, detail=email_change.DEAD_LINK_DETAIL)
     user.email_verified = True  # type: ignore[assignment]
-    user.email_verify_token = None  # type: ignore[assignment]
-    user.email_verify_expires = None  # type: ignore[assignment]
+    user.email_verify_token = None
+    user.email_verify_expires = None
     if user.producer_id:
         # MEH-4138: an owner who signed up unverified proves the address now;
         # staff invites sent to it end here (end_staff_membership's docstring).
@@ -1095,8 +1095,8 @@ def resend_verify(
     token, moving = email_change.new_link(user)
     db.commit()
     _send_verify_email(
-        user.pending_email if moving else user.email,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
+        user.pending_email if moving else user.email,
+        user.name,
         token,
         test_cause=bool(user.is_test),
         locale=page_language(locale),
@@ -1157,8 +1157,8 @@ def delete_account(
 
     # Send confirmation email
     _send_deletion_email(
-        user_email,  # type: ignore[arg-type]
-        user_name,  # type: ignore[arg-type]
+        user_email,
+        user_name,
         test_cause=user_is_test,
         locale=page_language(locale),
     )

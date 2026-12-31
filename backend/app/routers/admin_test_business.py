@@ -75,7 +75,7 @@ def set_test_business(
         # actually public — a draft is never announced.
         was_public = indexnow.is_public_owner(producer)
         urls_before = indexnow.producer_urls(producer) if was_public else []
-        producer.is_test = data.hidden  # type: ignore[assignment]
+        producer.is_test = data.hidden
         if data.hidden:
             # MEH-3327: a test business is off the site; its post goes too.
             cancel_queued(db, producer.id)

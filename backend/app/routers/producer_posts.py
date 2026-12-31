@@ -219,8 +219,8 @@ def admin_delete_post(
     )
     if post is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
-    mail = post_removed(str(post.body), post.created_at)  # type: ignore[arg-type]  # producer_posts.created_at is NOT NULL; mypy sees Column[datetime]
-    was_live = as_utc(post.expires_at) > as_utc(utc_now())  # type: ignore[arg-type]  # producer_posts.expires_at is NOT NULL; mypy sees Column[datetime]
+    mail = post_removed(str(post.body), post.created_at)
+    was_live = as_utc(post.expires_at) > as_utc(utc_now())
     db.delete(post)
     db.commit()
     if was_live:

@@ -231,7 +231,7 @@ def _refuse_over_the_day(
             db,
             order.producer_id,
             [line for line in order.items if line.product_id in more],
-            order.slot_start,  # type: ignore[arg-type]
+            order.slot_start,
             exclude_order=order.id,
         )
     except HTTPException:  # its words offer the buyer another day
@@ -346,7 +346,7 @@ def edit_order(
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an
     # app's confirm token is bound to this time (services/mcp_owner_orders.py).
-    order.updated_at = utc_now()  # type: ignore[assignment]
+    order.updated_at = utc_now()
     db.add(
         ProductOrderEvent(
             order_id=order.id,

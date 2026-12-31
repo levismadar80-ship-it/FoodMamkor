@@ -472,9 +472,9 @@ def signup_match(
     emails: list[str | None] = []
     if user is not None:
         if user.phone_verified:
-            phones.append(user.phone)  # type: ignore[arg-type]
+            phones.append(user.phone)
         if user.email_verified:
-            emails.append(user.email)  # type: ignore[arg-type]
+            emails.append(user.email)
     candidate = identity_of(phones=phones, emails=emails)
     if not candidate.phones and not candidate.emails:
         return None

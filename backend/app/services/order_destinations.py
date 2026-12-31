@@ -12,7 +12,6 @@ History:  MEH-4432 (moved out of the admin router so both callers share it) · M
 """
 
 import re
-from typing import cast
 from datetime import datetime
 from uuid import UUID
 
@@ -132,7 +131,7 @@ def create(
 ) -> ProducerOrderDestination:
     """Add a destination after every check; commits. It receives no order
     until the person on it confirms (`verified_at` stays None, ADR-045 §2)."""
-    producer_id = cast(UUID, producer.id)
+    producer_id = producer.id
     address = canonical_address(data.channel, data.address)
     if address in _owner_addresses(db, producer):
         raise HTTPException(status_code=409, detail=OWNER_ROUTE_DETAIL)
@@ -179,7 +178,7 @@ def remove_destination(
         is not None
     )
     if keep:
-        dest.removed_at = now  # type: ignore[assignment]
+        dest.removed_at = now
     else:
         db.delete(dest)
     db.commit()

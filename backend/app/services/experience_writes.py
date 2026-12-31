@@ -67,7 +67,7 @@ def _is_public(ex: Experience) -> bool:
     the detail page a search engine indexes. ``is_active`` and the date are
     listing-only filters (see that docstring), so they are not part of it."""
     host = ex.host
-    return ex.status == "approved" and indexnow.is_public_business(  # type: ignore[return-value]
+    return ex.status == "approved" and indexnow.is_public_business(
         host.producer if host else None
     )
 
@@ -132,7 +132,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
     problem = method_problem(
         data.registration_method,
-        phone=_host_phone(db, host.id),  # type: ignore[arg-type]
+        phone=_host_phone(db, host.id),
         registration_url=data.registration_url,
     )
     if problem:
@@ -240,9 +240,9 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
     # Best-effort admin email. Never blocks the submission — the service
     # fails open on missing RESEND_API_KEY / send errors.
     notify_admin_new_submission(
-        title=ex.title,  # type: ignore[arg-type]
-        host_name=host.name,  # type: ignore[arg-type]
-        city=ex.city,  # type: ignore[arg-type]
+        title=ex.title,
+        host_name=host.name,
+        city=ex.city,
         moderation_status=verdict["status"],
         test_cause=host_test_cause(ex.host),  # MEH-2952
     )
@@ -332,8 +332,8 @@ def _check_method_edit(db: Session, ex: Experience, payload: dict[str, Any]) -> 
     ):
         return
     problem = method_problem(
-        payload.get("registration_method") or ex.registration_method,  # type: ignore[arg-type]
-        phone=_host_phone(db, ex.host_user_id),  # type: ignore[arg-type]
+        payload.get("registration_method") or ex.registration_method,
+        phone=_host_phone(db, ex.host_user_id),
         registration_url=payload.get("registration_url", ex.registration_url),
     )
     if problem:
@@ -351,16 +351,16 @@ def _sessions_edit(ex: Experience, payload: dict[str, Any]) -> list[Any]:
         # with a one-off are dropped.
         if "sessions" in payload or "is_recurring" in payload:
             payload["sessions"] = None
-        return sessions_svc.removed(ex.sessions, [])  # type: ignore[arg-type]
+        return sessions_svc.removed(ex.sessions, [])
     if "sessions" not in payload:
         return []
     new = sessions_svc.normalise(
         payload["sessions"] or [],
-        ex.sessions,  # type: ignore[arg-type]
+        ex.sessions,
         payload.get("max_participants", ex.max_participants),
     )
     payload["sessions"] = new or None
-    return sessions_svc.removed(ex.sessions, new)  # type: ignore[arg-type]
+    return sessions_svc.removed(ex.sessions, new)
 
 
 def people_cancelled_by(db: Session, ex: Experience, data: ExperienceUpdate) -> int:
@@ -385,7 +385,7 @@ def _course_edit(ex: Experience, payload: dict[str, Any]) -> None:
     if "course_meetings" in payload:
         payload["course_meetings"] = course_svc.normalise_meetings(
             payload["course_meetings"] or [],
-            ex.course_meetings,  # type: ignore[arg-type]
+            ex.course_meetings,
         )
     meetings = payload.get("course_meetings", ex.course_meetings)
     course_svc.refuse_with_recurring(
@@ -465,12 +465,12 @@ def _places_taken(db: Session, ex: Experience, payload: dict[str, Any]) -> int:
     recurring = payload.get("is_recurring", ex.is_recurring)
     # A date sent with no number keeps the one it has.
     if recurring and "sessions" in payload:
-        sessions = sessions_svc.normalise(sessions or [], ex.sessions, None)  # type: ignore[arg-type]
+        sessions = sessions_svc.normalise(sessions or [], ex.sessions, None)
     dated = sessions_svc.fullest_date(db, ex, payload, sessions)
     if dated is not None:
         method = payload.get("registration_method", ex.registration_method)
         return dated if method == "site_form" else 0
-    signed: int = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+    signed: int = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)
     return signed + int(payload.get("participants_count", ex.participants_count) or 0)
 
 
@@ -491,9 +491,9 @@ def _moderate_again(ex: Experience) -> bool:
     # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
     # the model says about the new text.
     was_approved = bool(ex.status == "approved")
-    ex.status = "pending"  # type: ignore[assignment]
-    ex.admin_feedback = None  # type: ignore[assignment]
-    ex.rejection_reason = None  # type: ignore[assignment]
+    ex.status = "pending"
+    ex.admin_feedback = None
+    ex.rejection_reason = None
     verdict = validate_experience(
         {
             "title": ex.title,
@@ -516,8 +516,8 @@ def _moderate_again(ex: Experience) -> bool:
         }
     )
     ex.moderation_status = verdict["status"]
-    ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
-    ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
+    ex.moderation_reason = verdict.get("reason")
+    ex.moderation_suggestion = verdict.get("suggestion")
     return was_approved and auto_publishable(verdict)  # MEH-4150
 
 
@@ -591,7 +591,7 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
         at = old_at = None
     refuse_past_date(
         payload.get("event_date", ex.event_date),
-        ex.event_date,  # type: ignore[arg-type]
+        ex.event_date,
         at=at,
         old_at=old_at,
     )
@@ -600,7 +600,7 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
     refuse_too_few_places(  # MEH-2871
         db,
         payload,
-        experience_id=ex.id,  # type: ignore[arg-type]
+        experience_id=ex.id,
         stored_max=ex.max_participants,
         fullest=_places_taken(db, ex, payload),
     )
@@ -643,13 +643,13 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
         before,
         background_tasks,
         is_test_item(ex),
-        old_meetings,  # type: ignore[arg-type]
+        old_meetings,
     ):
         # MEH-3898: a later meeting of a course changed → registrants told.
         notify_course_changed(
             db,
             ex,
-            old_meetings,  # type: ignore[arg-type]
+            old_meetings,
             background_tasks,
             is_test_item(ex),
         )
@@ -709,7 +709,7 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
     )
     if reviewed and was_up and not publish_now:
         # Off the site until the admin approves it, so she has to hear of it.
-        notify_admin_edit_waiting(ex.title, test_cause=is_test_item(ex))  # type: ignore[arg-type]
+        notify_admin_edit_waiting(ex.title, test_cause=is_test_item(ex))
     # MEH-2852: the public page changed (cancel/reactivate, a tally) or went
     # away (content edit → pending). A never-public draft is not announced.
     if not publish_now and (was_public or _is_public(ex)):

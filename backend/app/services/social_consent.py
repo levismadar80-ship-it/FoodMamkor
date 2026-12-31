@@ -40,8 +40,8 @@ def set_consent(db: Session, producer: Producer, *, on: bool, source: str) -> No
         if producer.id is not None:
             queue_in_savepoint(db, producer)
         return
-    producer.social_consent_at = None  # type: ignore[assignment]
-    producer.social_consent_source = None  # type: ignore[assignment]
+    producer.social_consent_at = None
+    producer.social_consent_source = None
     cancel_queued(db, producer.id)
 
 

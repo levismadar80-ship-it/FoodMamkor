@@ -12,8 +12,7 @@ moved to services/claim_phone_code.py, shared with the claim page.
 """
 
 from datetime import datetime, timezone
-from typing import Any, cast
-from uuid import UUID
+from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.services.producer_queries import get_producer_or_404, business_not_found
@@ -395,7 +394,7 @@ def request_kashrut_badge(
     db.commit()
     db.refresh(req)
     out = KashrutRequestOut.model_validate(req)
-    out.producer_name = producer.name  # type: ignore[assignment]
+    out.producer_name = producer.name
     return out
 
 
@@ -416,8 +415,8 @@ def set_kashrut_none(
         # route that added it first, the sentence is the same for any route.
         raise business_not_found()
     certified = kashrut_current(
-        producer.kashrut_verified_at,  # type: ignore[arg-type]
-        producer.kashrut_expires_at,  # type: ignore[arg-type]
+        producer.kashrut_verified_at,
+        producer.kashrut_expires_at,
     )
     # A current certificate wins: storing «none» beside it would turn into
     # «בלי תעודת כשרות» the day it expires. The switch is hidden then anyway.
@@ -431,9 +430,9 @@ def set_kashrut_none(
         )
     db.commit()
     status = kashrut_status(
-        producer.kashrut_none_declared_at,  # type: ignore[arg-type]
-        producer.kashrut_verified_at,  # type: ignore[arg-type]
-        producer.kashrut_expires_at,  # type: ignore[arg-type]
+        producer.kashrut_none_declared_at,
+        producer.kashrut_verified_at,
+        producer.kashrut_expires_at,
     )
     return KashrutNoneOut(no_kashrut_certificate=status == "no_certificate")
 
@@ -599,27 +598,27 @@ def request_producer_review(
         producer_city = producer.city
         producer_is_test = _test_cause(producer, user)  # MEH-2952
         producer_id = producer.id
-        producer.status = "pending"  # type: ignore[assignment]
-        producer.resubmission_count = new_count  # type: ignore[assignment]
+        producer.status = "pending"
+        producer.resubmission_count = new_count
         resubmitted_at = datetime.now(timezone.utc)
-        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]  # resubmitted_at is a Column() datetime on producers; mypy types the field as Column[datetime]
+        producer.resubmitted_at = resubmitted_at
         owner_email = user.email
         db.commit()
         # MEH-4467: the same «we got it, three business days» a first request
         # gets; the admin's clock restarts from this moment too.
         background_tasks.add_task(
             send_submission_confirmation,
-            owner_email,  # type: ignore[arg-type]  # owner_email was read from users.email (NOT NULL), a Column() field mypy types as Column[str]
-            producer_name,  # type: ignore[arg-type]  # producer_name was read from producers.name (NOT NULL); mypy sees Column[str]
+            owner_email,
+            producer_name,
             resubmitted_at,
             test_cause=producer_is_test,
-            producer_id=cast(UUID, producer_id),
+            producer_id=producer_id,
         )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
-            producer_name,  # type: ignore[arg-type]
-            producer_city,  # type: ignore[arg-type]
-            resubmission_count=new_count,  # type: ignore[arg-type]
+            producer_name,
+            producer_city,
+            resubmission_count=new_count,
             test_cause=producer_is_test,
         )
         return {
@@ -630,12 +629,12 @@ def request_producer_review(
 
     if producer.requested_changes:
         # MEH-4467: it is the admin's turn again; the reminders stop here.
-        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]  # changes_done_at is a Column() datetime on producers; mypy types the field as Column[datetime]
+        producer.changes_done_at = datetime.now(timezone.utc)
         db.commit()
     background_tasks.add_task(
         notify_admin_producer_resubmit,
-        producer.name,  # type: ignore[arg-type]
-        producer.city,  # type: ignore[arg-type]
+        producer.name,
+        producer.city,
         test_cause=_test_cause(producer, user),  # MEH-2952
     )
     return {"detail": "נשלח לבדיקה חוזרת"}
@@ -706,10 +705,10 @@ def submit_for_review(
             },
         )
 
-    producer.status = "pending"  # type: ignore[assignment]
+    producer.status = "pending"
     # tz-aware — the column is DateTime(timezone=True) and a naive utcnow here
     # would be silently wrong by the local offset (repo-wide constraint).
-    producer.submitted_for_review_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    producer.submitted_for_review_at = datetime.now(timezone.utc)
 
     # Snapshot BEFORE the commit, matching auth.py's two registration paths.
     # Reading producer.name/.city after commit() works — the attributes are
@@ -746,15 +745,15 @@ def submit_for_review(
     # so the admin is never pinged about a transition that failed to persist.
     background_tasks.add_task(
         notify_admin_new_producer,
-        p_name,  # type: ignore[arg-type]
-        p_city,  # type: ignore[arg-type]
+        p_name,
+        p_city,
         test_cause=p_test,
     )
     # MEH-2602: re-score now. The only score was taken at registration, before
     # the owner filled contact_email / description, so the admin reviewing the
     # finished profile read «אין מייל» about a profile that had one (staging
     # sweep 29/10). Fail-open, same background-task contract as at signup.
-    background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+    background_tasks.add_task(score_producer, p_id)
     # MEH-2112: the owner-facing half of the same moment. Post-commit and
     # fail-open on the identical grounds as the admin ping above — she has
     # already been told on screen that the profile was sent, and a Resend
@@ -766,11 +765,11 @@ def submit_for_review(
     # MEH-1236's ping on a pending business does not.
     background_tasks.add_task(
         send_submission_confirmation,
-        owner_email,  # type: ignore[arg-type]
-        p_name,  # type: ignore[arg-type]
-        submitted_at,  # type: ignore[arg-type]
+        owner_email,
+        p_name,
+        submitted_at,
         test_cause=p_test,
-        producer_id=cast(UUID, p_id),
+        producer_id=p_id,
     )
     # MEH-3865: a draft the admin prepared for this same business, with no
     # owner yet → the admin hears now, with the reasons. The submission itself
@@ -778,7 +777,7 @@ def submit_for_review(
     # The submission is already committed: a failure here never turns it into
     # a 500, it is logged and the admin finds the twin on the list anyway.
     try:
-        twins = twins_for(db, p_id)  # type: ignore[arg-type]
+        twins = twins_for(db, p_id)
     except Exception:  # noqa: BLE001 — fire-and-forget, logged with context
         log.exception("[MEH-3865] draft-twin lookup failed for %s", p_id)
         rollback_or_log(db, "draft twins")
@@ -797,7 +796,7 @@ def submit_for_review(
     queue_identity_alerts(
         db,
         background_tasks,
-        p_id,  # type: ignore[arg-type]
+        p_id,
         AlertContext(
             "submit", test_cause=p_test, skip_ids=tuple(t.draft_id for t in twins)
         ),

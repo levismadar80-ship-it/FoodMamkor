@@ -96,7 +96,7 @@ def is_public_business(producer: Producer | None) -> bool:
     business — producer_listing.is_business(): approved AND kind 'producer'.
     An organizer's are never listed, so pinging them would announce a 404."""
     return (
-        is_public_owner(producer)  # type: ignore[return-value]
+        is_public_owner(producer)
         and producer is not None
         and producer.kind == "producer"
     )

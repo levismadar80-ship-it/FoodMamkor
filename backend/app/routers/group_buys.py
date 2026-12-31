@@ -191,7 +191,7 @@ def get_group_buy(
         and current_user.producer_id == gb.producer_id
     )
     is_admin = bool(current_user and current_user.role == "admin")
-    if not (is_owner or is_admin) and not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
+    if not (is_owner or is_admin) and not is_group_buy_public(db, gb.id):
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
@@ -239,7 +239,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     # MEH-2484: a group buy whose page is 404 cannot be joined via a held link.
-    if not gb or not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
+    if not gb or not is_group_buy_public(db, gb.id):
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
@@ -487,7 +487,7 @@ def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         data.status,
         data.expected_status,
         by="owner",
-        actor_id=current_user.id,  # type: ignore[arg-type]
+        actor_id=current_user.id,
         background_tasks=background_tasks,
     )
     return {"detail": "סטטוס עודכן", "status": gb.status}
@@ -542,7 +542,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
         status,
         expected_status,
         by="admin",
-        actor_id=admin.id,  # type: ignore[arg-type]
+        actor_id=admin.id,
         background_tasks=background_tasks,
     )
     return {"detail": "סטטוס עודכן", "status": gb.status}

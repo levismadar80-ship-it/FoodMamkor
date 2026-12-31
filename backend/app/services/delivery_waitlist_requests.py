@@ -67,14 +67,14 @@ def add_to_delivery_waitlist(  # noqa: PLR0913 — the request, and the page it 
     )
     existing = delivery_waitlist.find_entry(
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         city=data.city,
         email=data.email,
     )
     if existing is not None:
         if existing.buyer_locale != locale:
             # MEH-4467: the emails follow the site she asked on last.
-            existing.buyer_locale = locale  # type: ignore[assignment]
+            existing.buyer_locale = locale
             db.commit()
         # MEH-2673: a repeat signup that ticks «אשמח לארח» (re)sends the
         # confirmation link; the row turns True only from that link. An
@@ -194,8 +194,8 @@ def confirm_host(
             content={"detail": "הקישור לא תקין או שפג תוקפו", "resent": resent},
         )
     if not entry.wants_to_host:
-        entry.wants_to_host = True  # type: ignore[assignment]
-        entry.host_confirmed_at = utc_now()  # type: ignore[assignment]
+        entry.wants_to_host = True
+        entry.host_confirmed_at = utc_now()
         db.commit()
     return {"producer_name": entry.producer.name}
 

@@ -70,7 +70,7 @@ def write_settings(db: Session, data: dict[str, Any]) -> None:
             continue
         row = db.query(AdminSetting).filter(AdminSetting.key == key).first()
         if row:
-            row.value = str(value) if value is not None else None  # type: ignore[assignment]
+            row.value = str(value) if value is not None else None
         else:
             db.add(
                 AdminSetting(key=key, value=str(value) if value is not None else None)
@@ -102,7 +102,7 @@ def write_setting(db: Session, key: str, value: str) -> None:
     """Store one value; the caller commits."""
     row = db.query(AdminSetting).filter(AdminSetting.key == key).first()
     if row:
-        row.value = value  # type: ignore[assignment]
+        row.value = value
     else:
         db.add(AdminSetting(key=key, value=value))
 

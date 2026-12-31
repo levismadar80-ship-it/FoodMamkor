@@ -293,8 +293,8 @@ def score_producer(producer_id: UUID | str) -> None:
             # badge. PR3 spec explicitly forbids retry.
             return
 
-        producer.risk_score = score  # type: ignore[assignment]
-        producer.risk_reasoning = reasoning  # type: ignore[assignment]
+        producer.risk_score = score
+        producer.risk_reasoning = reasoning
         db.commit()
         # PII guard: log last-4 of phone only, never the full number
         # or the body of the reasoning.

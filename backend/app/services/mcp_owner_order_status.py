@@ -303,7 +303,7 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     ):
         ctx.db.rollback()
         raise _stale()
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
 
     def save(_tasks: Any) -> sold_out.SoldOutResult:
         done = sold_out.sold_out_for_day(

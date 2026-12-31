@@ -213,7 +213,7 @@ def admin_set_product_hidden(  # noqa: PLR0913 — FastAPI-injected parameters
         product.hidden_by_admin_at = utc_now()
         clear_featured(product.producer, product)
     elif not body.hidden:
-        product.hidden_by_admin_at = None  # type: ignore[assignment]
+        product.hidden_by_admin_at = None
     db.commit()
     db.refresh(product)
     logger.info(

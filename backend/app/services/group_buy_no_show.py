@@ -104,9 +104,9 @@ def mark_state(gb: GroupBuy) -> str:
     """
     if gb.status not in MARKABLE_STATUSES:
         return "not_funded"
-    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
+    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):
         return "delivery"
-    ends: datetime | None = gb.pickup_ends_at  # type: ignore[assignment]
+    ends: datetime | None = gb.pickup_ends_at
     if ends is None:
         return "no_window"
     now = utc_now()
@@ -252,7 +252,7 @@ def release_group_buy_block(db: Session, user_id: UUID) -> dict[str, Any]:
             status_code=404,
             detail=api_error_detail("user_not_found", "המשתמשת לא נמצאה"),
         )
-    target.group_buy_block_cleared_at = utc_now()  # type: ignore[assignment]
+    target.group_buy_block_cleared_at = utc_now()
     db.commit()
     return {
         "user_id": target.id,

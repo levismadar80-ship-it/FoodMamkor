@@ -60,8 +60,8 @@ def make_feed(db: Session, producer_id: object) -> str:
     if row is None:
         db.add(ProducerOrderFeed(producer_id=producer_id, token_hash=stored))
     else:
-        row.token_hash = stored  # type: ignore[assignment]
-        row.created_at = utc_now()  # type: ignore[assignment]
+        row.token_hash = stored
+        row.created_at = utc_now()
     db.commit()
     return raw
 
@@ -131,7 +131,7 @@ def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
     # so does any order whose business said it runs late.
     if order.handover_start is not None:
         end = order.handover_end or order.handover_start
-        return order.handover_start, end  # type: ignore[return-value]
+        return order.handover_start, end
     return order.slot_start, order.slot_end
 
 

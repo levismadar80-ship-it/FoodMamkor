@@ -145,7 +145,7 @@ def _ai_status_for_write(
         and existing.body == body
         and existing.ai_moderation_status is not None
     ):
-        return existing.ai_moderation_status  # type: ignore[return-value]
+        return existing.ai_moderation_status
     return _checked_ai_status(body)
 
 
@@ -155,7 +155,7 @@ def _reply_ai_status(reply: str, review: ProducerReview) -> str | None:
     verdict keeps it, so re-saving a FLAGGED reply cannot clear the flag;
     anything else is checked afresh. REJECTED raises the 422 here."""
     if review.reply == reply and review.reply_ai_moderation_status is not None:
-        return review.reply_ai_moderation_status  # type: ignore[return-value]
+        return review.reply_ai_moderation_status
     verdict = _moderate_reply_text(reply)
     if verdict == "REJECTED":
         raise HTTPException(
@@ -342,7 +342,7 @@ def _ordered_here(
     return ordered_here_user_ids(
         db,
         producer_id,
-        [r.user_id for r in reviews if r.producer_id == producer_id],  # type: ignore[misc]
+        [r.user_id for r in reviews if r.producer_id == producer_id],
     )
 
 
@@ -521,10 +521,10 @@ def _apply_review_edit(
     if locked is None:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     if review.is_hidden and (review.body != data.body or review.stars != data.stars):
-        review.edited_after_hidden_at = utc_now()  # type: ignore[assignment]
-    review.stars = data.stars  # type: ignore[assignment]
-    review.body = data.body  # type: ignore[assignment]
-    review.ai_moderation_status = ai_status  # type: ignore[assignment]
+        review.edited_after_hidden_at = utc_now()
+    review.stars = data.stars
+    review.body = data.body
+    review.ai_moderation_status = ai_status
 
 
 @router.post(
@@ -624,7 +624,7 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
             ),
         )
     if any(
-        _shares_category(db, mine, producer_id)  # type: ignore[arg-type]
+        _shares_category(db, mine, producer_id)
         for mine in (user.producer_id, employer)
         if mine is not None
     ):
@@ -708,7 +708,7 @@ def _contact_proof(
         # MEH-4242: an order the business handed over (a product order or a
         # rescue bag) is proof of contact too — the strongest there is. Last,
         # so the click and link paths keep their query count.
-        if received_an_order(db, producer_id, user.id):  # type: ignore[arg-type]
+        if received_an_order(db, producer_id, user.id):
             return "order"
         # A sign-up on the site to an event or a workshop that took place.
         if signed_up_and_took_place(db, producer_id, user):
@@ -944,7 +944,7 @@ def delete_review(
     db.commit()
     for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
         destroy_image(url, context="reviews.delete_review photo", db=db)
-    _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
+    _recompute_producer_rating(producer_id, db)
     return {"detail": "Review deleted"}
 
 
@@ -982,8 +982,8 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
     if producer and owner and owner.email:
         background_tasks.add_task(
             notify_owner_new_review,
-            owner.email,  # type: ignore[arg-type]
-            producer.name,  # type: ignore[arg-type]
+            owner.email,
+            producer.name,
             stars,
             _producer_page_path(producer),
             test_cause=bool(
@@ -1027,7 +1027,7 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
     return _serialize(
         review,
         None,
-        _ordered_here(db, review.producer_id, [review]),  # type: ignore[arg-type]
+        _ordered_here(db, review.producer_id, [review]),
     )
 
 
@@ -1048,12 +1048,12 @@ def apply_review_reply(
     if data.reply:
         # MEH-3259: AI check before any write — REJECTED is a 422 and the
         # stored reply stays as it was.
-        review.reply_ai_moderation_status = _reply_ai_status(data.reply, review)  # type: ignore[assignment]
-        review.reply = data.reply  # type: ignore[assignment]
-        review.reply_at = utc_now()  # type: ignore[assignment]
+        review.reply_ai_moderation_status = _reply_ai_status(data.reply, review)
+        review.reply = data.reply
+        review.reply_at = utc_now()
     else:
-        review.reply = None  # type: ignore[assignment]  # empty/blank → clear
-        review.reply_ai_moderation_status = None  # type: ignore[assignment]
+        review.reply = None
+        review.reply_ai_moderation_status = None
     db.commit()
 
     # MEH-2602: the reviewer hears about the first answer, not each edit of it.
@@ -1063,8 +1063,8 @@ def apply_review_reply(
         if reviewer and reviewer.email and producer:
             background_tasks.add_task(
                 notify_reviewer_reply,
-                reviewer.email,  # type: ignore[arg-type]
-                producer.name,  # type: ignore[arg-type]
+                reviewer.email,
+                producer.name,
                 _producer_page_path(producer),
                 # MEH-2952: caused by the business that replied, by the
                 # account that wrote the reply.
@@ -1114,17 +1114,17 @@ def hide_review(
     )
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
-    if seen is not None and seen != _iso_or_none(review.edited_after_hidden_at):  # type: ignore[arg-type]
+    if seen is not None and seen != _iso_or_none(review.edited_after_hidden_at):
         db.rollback()
         raise HTTPException(status_code=409, detail=_ADMIN_REVIEW_CHANGED)
     was = bool(review.is_hidden), review.edited_after_hidden_at is not None
-    review.is_hidden = True  # type: ignore[assignment]
+    review.is_hidden = True
     # MEH-2381: hiding (or re-hiding, "keep hidden") means the admin has seen
     # the current text.
-    review.edited_after_hidden_at = None  # type: ignore[assignment]
+    review.edited_after_hidden_at = None
     change_notices.review_visibility(db, review, *was)
     db.commit()
-    _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
+    _recompute_producer_rating(review.producer_id, db)
     return {"detail": "Review hidden", "id": str(review_id)}
 
 
@@ -1151,16 +1151,16 @@ def unhide_review(
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     if seen is not None and (seen or None) != _iso_or_none(
-        review.edited_after_hidden_at  # type: ignore[arg-type]
+        review.edited_after_hidden_at
     ):
         db.rollback()
         raise HTTPException(status_code=409, detail=_ADMIN_REVIEW_CHANGED)
     was = bool(review.is_hidden), review.edited_after_hidden_at is not None
-    review.is_hidden = False  # type: ignore[assignment]
-    review.edited_after_hidden_at = None  # type: ignore[assignment]  # MEH-2381: public again
+    review.is_hidden = False
+    review.edited_after_hidden_at = None
     change_notices.review_visibility(db, review, *was)
     db.commit()
-    _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
+    _recompute_producer_rating(review.producer_id, db)
     return {"detail": "Review unhidden", "id": str(review_id)}
 
 
@@ -1182,8 +1182,8 @@ def clear_review_reply(
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     had_reply = bool(review.reply)
-    review.reply = None  # type: ignore[assignment]
-    review.reply_ai_moderation_status = None  # type: ignore[assignment]
+    review.reply = None
+    review.reply_ai_moderation_status = None
     if had_reply:
         change_notices.reply_removed(db, review)
     db.commit()

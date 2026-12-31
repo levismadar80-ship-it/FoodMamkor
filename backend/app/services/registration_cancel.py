@@ -41,13 +41,13 @@ def signup_item(reg: Registration) -> Any:
 
 def signup_day(reg: Registration, item: Any) -> date:
     """MEH-3441: the date she booked, else the item's own."""
-    return reg.session_date or item.event_date  # type: ignore[return-value]
+    return reg.session_date or item.event_date
 
 
 def _occasion(reg: Registration, item: Any) -> tuple[date, time | None]:
     """The day and start time she booked."""
     at = reg.session_time if reg.session_date else item.event_time
-    return signup_day(reg, item), at  # type: ignore[return-value]
+    return signup_day(reg, item), at
 
 
 def signup_upcoming(reg: Registration, item: Any) -> bool:
@@ -110,8 +110,8 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     # MEH-3314: a waitlisted visitor leaves the list with the same link.
     # MEH-4019: an interested one too («הסרה» in the date-opened email).
     if was_active or reg.status in ("waitlisted", "interested"):
-        reg.status = "cancelled"  # type: ignore[assignment]
-        reg.cancelled_at = utc_now()  # type: ignore[assignment]
+        reg.status = "cancelled"
+        reg.cancelled_at = utc_now()
     # MEH-3179: a cancel before the item took place is not a booking the
     # business got. A late cancel of a past item stays counted.
     if was_active and not has_started(*_occasion(reg, item)):
@@ -135,8 +135,8 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     offers = waitlist.offer_places(
         db,
         item,
-        waitlist.places_to_offer(db, item, reg.session_date, reg.session_time),  # type: ignore[arg-type]
-        *sessions_svc.scope(reg.session_date, reg.session_time),  # type: ignore[arg-type]
+        waitlist.places_to_offer(db, item, reg.session_date, reg.session_time),
+        *sessions_svc.scope(reg.session_date, reg.session_time),
     )
     # A late cancel of a past item changes nothing for the owner — no email.
     owner = _owner_mail(db, reg, item) if signup_upcoming(reg, item) else None

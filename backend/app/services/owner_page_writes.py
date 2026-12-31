@@ -105,7 +105,7 @@ def create_owner_product(
     )
     product = Product(producer_id=user.producer_id, **data.model_dump())
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
-    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
+    sync_owner_tags(product, user.id)
     db.add(product)
     if source:
         copy_the_rest(db, source, product, data.model_fields_set)
@@ -168,7 +168,7 @@ def update_owner_product(
     declared = _allergen_lists(product)  # MEH-4467
     apply_product_update(product, payload)  # MEH-3569
     refresh_stamp_status(product, before)  # MEH-4254
-    sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
+    sync_owner_tags(product, user.id, tags_before)
     db.commit()
     db.refresh(product)
     _queue_stamp_review(background_tasks, product, before)
@@ -244,7 +244,7 @@ def _queue_stamp_review(
     after = stamp_snapshot(product)
     background_tasks.add_task(
         auto_review_stamp,
-        product.id,  # type: ignore[arg-type]
+        product.id,
         str(after[1]),
         str(after[0]),
         str(after[2]),
@@ -271,7 +271,7 @@ def set_owner_availability(
         )
 
     try:
-        validate_transition(producer.availability_state, data.state)  # type: ignore[arg-type]
+        validate_transition(producer.availability_state, data.state)
         vacation_until = resolve_vacation_until(data.state, data.vacation_until)
     except AvailabilityValidationError as e:
         # value violation → 400; missing/past return date → 422.
@@ -282,11 +282,11 @@ def set_owner_availability(
     # MEH-2271: one column. The dual-write to is_available_today +
     # availability_status is gone — ProducerListOut derives both from this
     # value, so writing them here would be a second authority over one fact.
-    producer.availability_state = data.state  # type: ignore[assignment]
-    producer.vacation_until = vacation_until  # type: ignore[assignment]
-    producer.last_active_at = utc_now()  # type: ignore[assignment]
+    producer.availability_state = data.state
+    producer.vacation_until = vacation_until
+    producer.last_active_at = utc_now()
     # MEH-2697: stating the availability is confirming it.
-    producer.availability_confirmed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    producer.availability_confirmed_at = datetime.now(timezone.utc)
     db.commit()
     return {
         "availability_state": producer.availability_state,

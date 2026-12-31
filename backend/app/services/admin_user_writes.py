@@ -133,8 +133,8 @@ def change_user_role(
     # A passkey never crosses the admin line, and neither does a session opened
     # with one. Same commit as the role.
     if target.role != data.role and admin_passkey.forget_all(db, target):
-        target.token_version = (target.token_version or 1) + 1  # type: ignore[assignment]
-    target.role = data.role  # type: ignore[assignment]
+        target.token_version = (target.token_version or 1) + 1
+    target.role = data.role
     db.commit()
     return {"detail": "Role updated", "role": target.role}
 

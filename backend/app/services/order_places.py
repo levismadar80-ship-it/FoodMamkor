@@ -352,7 +352,7 @@ def pickup_spots(db: Session, producer_id: Any) -> PickupSpots:
     an order that names no point is collected there."""
     spots: PickupSpots = {}
     for loc in db.query(ProducerLocation).filter_by(producer_id=producer_id):
-        full = " ".join(address_line(loc.address, loc.city).split())  # type: ignore[arg-type]
+        full = " ".join(address_line(loc.address, loc.city).split())
         exact = bool(loc.location_precision == "exact")
         spot = Spot(full, str(loc.city or ""), exact)
         spots[loc.id] = spot

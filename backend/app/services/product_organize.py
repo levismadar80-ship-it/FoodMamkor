@@ -102,7 +102,7 @@ def replace_groups(
             Product.producer_id == producer.id,
             Product.group_id.in_(removed),
         ).update({Product.group_id: None}, synchronize_session=False)
-    producer.product_groups = new  # type: ignore[assignment]
+    producer.product_groups = new
     db.commit()
     return new
 
@@ -120,7 +120,7 @@ def set_order(
     if len(product_ids) != len(set(product_ids)) or set(product_ids) != set(by_id):
         raise HTTPException(status_code=409, detail=ORDER_CHANGED_DETAIL)
     for pos, pid in enumerate(product_ids):
-        by_id[pid].position = pos  # type: ignore[assignment,index]
+        by_id[pid].position = pos
     if not include_drafts:
         # One `position` column serves both scopes. The owner numbers only
         # published rows 0..n-1, so drafts (which the admin may have numbered
@@ -133,9 +133,9 @@ def set_order(
             .all()
         )
         for offset, d in enumerate(drafts):
-            d.position = len(product_ids) + offset  # type: ignore[assignment]
+            d.position = len(product_ids) + offset
     db.commit()
-    return [by_id[pid] for pid in product_ids]  # type: ignore[index]
+    return [by_id[pid] for pid in product_ids]
 
 
 def assign_group(
@@ -159,7 +159,7 @@ def assign_group(
     db.refresh(producer, with_for_update=True)  # same lock as replace_groups
     if group_id is not None and group_id not in {g["id"] for g in groups_of(producer)}:
         raise HTTPException(status_code=404, detail=GROUP_NOT_FOUND_DETAIL)
-    product.group_id = group_id  # type: ignore[assignment]
+    product.group_id = group_id
     db.commit()
     db.refresh(product)
     return product
@@ -193,9 +193,9 @@ def assign_many(
         raise HTTPException(status_code=404, detail=PRODUCT_NOT_FOUND_DETAIL)
     for gid, ids in moves:
         for pid in ids:
-            by_id[pid].group_id = gid  # type: ignore[assignment,index]
+            by_id[pid].group_id = gid
     db.commit()
-    return [by_id[pid] for pid in wanted]  # type: ignore[index]
+    return [by_id[pid] for pid in wanted]
 
 
 def ungrouped_in_scope(

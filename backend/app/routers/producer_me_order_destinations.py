@@ -13,7 +13,6 @@ Related:  services/order_destinations.py (the checks) · ADR-045 §2
 History:  MEH-4432 (creation)
 """
 
-from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -101,9 +100,7 @@ def list_my_order_destinations(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerOrderDestination]:
-    return destinations.list_live(
-        db, cast(UUID, get_producer_or_404(db, user.producer_id).id)
-    )
+    return destinations.list_live(db, get_producer_or_404(db, user.producer_id).id)
 
 
 @router.post(
@@ -141,7 +138,7 @@ def resend_my_order_destination_code(
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
     producer = get_producer_or_404(db, user.producer_id)
-    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    dest = destinations.get_live(db, producer.id, destination_id)
     if dest.verified_at is not None:
         raise HTTPException(status_code=409, detail=ALREADY_VERIFIED_DETAIL)
     return _started_out(dest, verify.start(db, producer, dest, utc_now()))
@@ -169,7 +166,7 @@ def send_my_order_destination_sample(
     db: Session = Depends(get_db),
 ) -> OrderDestinationSampleOut:
     producer = get_producer_or_404(db, user.producer_id)
-    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    dest = destinations.get_live(db, producer.id, destination_id)
     if outbox.sample_unavailable(db, dest) is not None:
         raise HTTPException(status_code=409, detail=SAMPLE_UNAVAILABLE_DETAIL)
     return OrderDestinationSampleOut(
@@ -192,7 +189,7 @@ def change_my_order_destination(
     or as a backup. The address itself never changes here, so its confirmation
     stands."""
     producer = get_producer_or_404(db, user.producer_id)
-    producer_id = cast(UUID, producer.id)
+    producer_id = producer.id
     dest = destinations.get_live(db, producer_id, destination_id)
     if dest.pause_reason == "opted_out":
         raise HTTPException(status_code=409, detail=destinations.OPTED_OUT_DETAIL)
@@ -213,7 +210,7 @@ def remove_my_order_destination(
     db: Session = Depends(get_db),
 ) -> Response:
     producer = get_producer_or_404(db, user.producer_id)
-    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    dest = destinations.get_live(db, producer.id, destination_id)
     destinations.remove_destination(db, dest, utc_now())
     return Response(status_code=204)
 

@@ -285,5 +285,5 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:
         mark_owner_edits(product, {"in_stock": False})  # a sync keeps it so
-        product.in_stock = False  # type: ignore[assignment]
+        product.in_stock = False
     return out

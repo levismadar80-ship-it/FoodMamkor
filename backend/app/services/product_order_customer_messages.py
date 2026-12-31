@@ -95,7 +95,7 @@ def _preview_cancel(db: Session, order: ProductOrder) -> str:
         cutoff_hours,
     )
 
-    start = as_utc(order.slot_start)  # type: ignore[arg-type]
+    start = as_utc(order.slot_start)
     until = cancel_deadline(start, cutoff_hours(db, order))
     return outbox.cancel_text(until) if utc_now() <= until else ""
 

@@ -165,7 +165,7 @@ def can_host(
         and producer.status == "approved"
         and producer.kind == "producer"  # MEH-4503: an organizer sells nothing
         and location.location_precision == "exact"
-        and in_pilot(location.city)  # type: ignore[arg-type]
+        and in_pilot(location.city)
         and (
             not pricing.billing_is_on()
             or paid_tools_open(billing_state(db, producer.id))
@@ -304,7 +304,7 @@ def save_routine(
     """Write the routine, keeping the skipped days that are still ahead."""
     old = stored(location)
     skips = [d for d in (old.skip_dates if old else _raw_skips(location)) if d >= today]
-    location.rescue_schedule = RescueScheduleStored(  # type: ignore[assignment]
+    location.rescue_schedule = RescueScheduleStored(
         **body.model_dump(), skip_dates=skips
     ).model_dump(mode="json")
 
@@ -326,7 +326,7 @@ def set_skip(
     else:
         skips.discard(day)
     routine.skip_dates = sorted(skips)
-    location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
+    location.rescue_schedule = routine.model_dump(mode="json")
     return routine
 
 
@@ -369,5 +369,5 @@ def set_skip_range(
             skips.discard(day)
         day += timedelta(days=1)
     routine.skip_dates = sorted(skips)
-    location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
+    location.rescue_schedule = routine.model_dump(mode="json")
     return routine

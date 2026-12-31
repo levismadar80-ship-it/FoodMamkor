@@ -114,8 +114,8 @@ def cancel_live_group_buys(
             background_tasks.add_task(
                 send_cancelled_notifications,
                 emails,
-                gb.title,  # type: ignore[arg-type]
-                producer.name,  # type: ignore[arg-type]
+                gb.title,
+                producer.name,
                 str(gb.id),
                 delisted=True,
                 test_cause=bool(producer.is_test),  # MEH-2952

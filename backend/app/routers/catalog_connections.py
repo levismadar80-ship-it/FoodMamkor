@@ -206,12 +206,12 @@ def _connect(
             producer_id=user.producer_id, kind=kind, source_key=source_key
         )
         db.add(conn)
-    conn.source_url = source_url  # type: ignore[assignment]
-    conn.status = "active"  # type: ignore[assignment]
-    conn.consent_at = now  # type: ignore[assignment]
+    conn.source_url = source_url
+    conn.status = "active"
+    conn.consent_at = now
     conn.consented_by = user.id
     if not any(c.is_primary for c in live if c is not conn):
-        conn.is_primary = True  # type: ignore[assignment]
+        conn.is_primary = True
     try:
         db.flush()
     except IntegrityError:
@@ -371,7 +371,7 @@ def run_catalog_connection(  # noqa: PLR0913 — FastAPI-injected parameters
     conn = _own_connection(db, user, connection_id)
     if conn.status == "revoked":  # disconnected while the sheet was read
         raise HTTPException(status_code=409, detail=CATALOG_CONNECTION_REVOKED)
-    conn.status = "active"  # type: ignore[assignment]
+    conn.status = "active"
     return _then_publish(
         background_tasks, _ingest(db, conn, parsed, now, confirm_shrink)
     )
@@ -389,12 +389,12 @@ def revoke_catalog_connection(
     and stop syncing (ADR-044 §7)."""
     conn = _own_connection(db, user, connection_id)
     was_primary = bool(conn.is_primary)
-    conn.status = "revoked"  # type: ignore[assignment]
-    conn.is_primary = False  # type: ignore[assignment]
+    conn.status = "revoked"
+    conn.is_primary = False
     db.flush()
     if was_primary:
         # The oldest live source takes over, so products keep syncing.
         rest = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
         if rest:
-            rest[0].is_primary = True  # type: ignore[assignment]
+            rest[0].is_primary = True
     db.commit()

@@ -86,7 +86,7 @@ def _price_row(product: Product, change: BulkPriceIn) -> BulkPriceRow:
     steps: list[PriceStep] = []
     for value, up_to in ((product.price_min, False), (product.price_max, True)):
         if value is not None:
-            steps.append(_step(agorot_from_shekels(value), change, up_to=up_to))  # type: ignore[arg-type]  # `value is not None` is checked above; mypy cannot narrow a Column[Decimal]
+            steps.append(_step(agorot_from_shekels(value), change, up_to=up_to))
     steps += [
         _step(int(v.price_agorot), change, name=str(v.name))
         for v in product.variants
@@ -170,7 +170,7 @@ def _chosen_products(
     by_id = {p.id: p for p in query.all()}
     if len(by_id) != len(wanted):
         raise HTTPException(status_code=404, detail=PRODUCT_NOT_FOUND_DETAIL)
-    return [by_id[i] for i in wanted]  # type: ignore[index]  # by_id is keyed by each product's UUID id; mypy types the keys as Column[UUID]
+    return [by_id[i] for i in wanted]
 
 
 def _preview_of(products: list[Product], change: BulkPriceIn) -> BulkPricePreviewOut:

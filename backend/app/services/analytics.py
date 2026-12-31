@@ -362,7 +362,7 @@ def record_analytics_event(
         if event == "page_view":
             city: Optional[str] = None
             if ctx.viewer is not None and ctx.viewer.city:
-                city = ctx.viewer.city  # type: ignore[assignment]
+                city = ctx.viewer.city
             # Only accept known referrer values — the caller-supplied string
             # reaches here unvalidated, so this set is the ONLY thing keeping
             # the column bounded. DO NOT widen it to accept arbitrary input;

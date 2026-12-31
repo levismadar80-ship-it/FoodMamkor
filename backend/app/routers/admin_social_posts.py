@@ -151,16 +151,16 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
                 "social_post_not_queued", "הפוסט כבר לא בתור. רעננו את הרשימה"
             ),
         )
-    row.status = body.status  # type: ignore[assignment]
+    row.status = body.status
     if body.status == "published":
-        row.published_via = body.via  # type: ignore[assignment]
-        row.published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-        row.post_url = body.post_url  # type: ignore[assignment]
+        row.published_via = body.via
+        row.published_at = datetime.now(timezone.utc)
+        row.post_url = body.post_url
         # Not the publisher's work any more, so it never looks for its story.
-        row.publish_started_at = None  # type: ignore[assignment]  # publish_started_at is nullable; None clears it, which mypy refuses on a Column[datetime] field
-        row.error = None  # type: ignore[assignment]
+        row.publish_started_at = None
+        row.error = None
     elif body.status == "failed":
-        row.error = body.error.strip()  # type: ignore[assignment,union-attr]
+        row.error = body.error.strip()  # type: ignore[union-attr]
     try:
         db.commit()
     except IntegrityError:

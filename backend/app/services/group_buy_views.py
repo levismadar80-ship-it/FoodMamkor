@@ -100,4 +100,4 @@ def close_stopped(db: Session, rows: list[dict[str, Any]]) -> list[dict[str, Any
 
 
 def _delivery_only(gb: GroupBuy) -> bool:
-    return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
+    return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)

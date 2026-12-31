@@ -110,7 +110,7 @@ def fire_new_city_alerts(
     background_tasks.add_task(
         fire_alerts,
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         "delivery_area",
         AlertContent(
             title=f"משלוחים חדשים: {producer.name}",
@@ -127,7 +127,7 @@ def fire_new_city_alerts(
     background_tasks.add_task(
         delivery_waitlist.notify_cities,
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         new_cities,
     )
 
@@ -215,7 +215,7 @@ def _sync_active_offer(
         .all()
     )
     for row in active:
-        row.is_active = False  # type: ignore[assignment]
+        row.is_active = False
     # Flush the deactivation before inserting, or the new row collides with the
     # old one on the unique partial index inside the same transaction.
     db.flush()
@@ -508,5 +508,5 @@ def _apply_organizer_city(producer: Producer, raw: Any) -> bool:
         raise HTTPException(status_code=422, detail="יש לבחור עיר") from None
     # guard-ok: did the saved text change, not which town it is
     changed = city != (producer.city or "")
-    producer.city = city  # type: ignore[assignment]
+    producer.city = city
     return changed

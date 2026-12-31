@@ -32,7 +32,7 @@ def reset_verification_if_phone_changed(
     db: Session, producer: Producer, payload: dict[str, Any], old_phone: str | None
 ) -> bool:
     """Call after the setattr loop. Returns True when it reset anything."""
-    new_phone: str | None = producer.phone  # type: ignore[assignment]
+    new_phone: str | None = producer.phone
     if "phone" not in payload or _same_number(old_phone, new_phone):
         return False
     db.query(PhoneOtpToken).filter(

@@ -402,7 +402,7 @@ def _set_variant_limits(product: Product, body: ProductOrderingIn) -> None:
             status_code=status.HTTP_404_NOT_FOUND, detail=VARIANT_NOT_FOUND_DETAIL
         )
     for item in body.variant_limits:
-        own[item.id].daily_limit = item.daily_limit  # type: ignore[assignment]
+        own[item.id].daily_limit = item.daily_limit
 
 
 def _takes_orders_or_404(

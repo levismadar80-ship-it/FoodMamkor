@@ -380,7 +380,7 @@ def _sequence_start(producer: Producer) -> datetime:
     declared = producer.declared_at
     if declared is None:
         return created
-    return max(created, as_utc(declared))  # type: ignore[arg-type]
+    return max(created, as_utc(declared))
 
 
 def _due_mark(producer: Producer, now: datetime) -> int | None:
@@ -409,7 +409,7 @@ def _due_mark(producer: Producer, now: datetime) -> int | None:
     # is the claim moment for a claimed draft (_sequence_start, MEH-2340).
     created = _sequence_start(producer)
     sent = producer.email_pending_nudge_sent_at
-    sent = as_utc(sent) if sent is not None else None  # type: ignore[arg-type,assignment]
+    sent = as_utc(sent) if sent is not None else None
 
     for days in reversed(marks):
         if now - created < timedelta(days=days):
@@ -581,7 +581,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
             ready = p.status == "draft" and not submission_missing_items(p)
             if not items and not ready:
                 # Nothing to nudge about — stamp and move on, no email.
-                p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+                p.email_pending_nudge_sent_at = datetime.now(timezone.utc)
                 db.commit()
                 counts["stamped_nothing_missing"] += 1
                 logger.info(
@@ -599,7 +599,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 # If a user row appears later the nudge still fires.
                 continue
 
-            first_name = first_name_of(user.name)  # type: ignore[arg-type]
+            first_name = first_name_of(user.name)
             host_page = is_host_page(p)
             if ready:
                 subject, body = _build_submit_email(
@@ -614,23 +614,23 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                     first_name,
                     items,
                     mark,
-                    organizer=p.kind == "organizer",  # type: ignore[arg-type]
+                    organizer=p.kind == "organizer",
                 )
             stop_line, stop_headers = prefs.stop_footer(
-                p.id,  # type: ignore[arg-type]
+                p.id,
                 prefs.TIPS,
                 host_page=host_page,
             )
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
-                user.email,  # type: ignore[arg-type]
+                user.email,
                 subject,
                 f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or user.is_test),
                 headers=stop_headers,
                 kind="submit_nudge" if ready else "pending_nudge",
             )
-            p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+            p.email_pending_nudge_sent_at = datetime.now(timezone.utc)
             db.commit()
             counts["sent"] += 1
             logger.info(

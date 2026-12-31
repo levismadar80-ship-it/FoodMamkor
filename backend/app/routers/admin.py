@@ -248,7 +248,7 @@ def toggle_producer_status(
         # approve flow, which takes the explicit overrides and logs them.
         # MEH-769's "no side-effects" rule is untouched: this adds a check, not
         # the approval email/WhatsApp.
-        _assert_approvable(db, producer, ApprovalOverrides(), user.id)  # type: ignore[arg-type]
+        _assert_approvable(db, producer, ApprovalOverrides(), user.id)
     if was_approved:
         # MEH-2974: suspending a live page REVOKES any outstanding owner
         # invite on it.
@@ -281,7 +281,7 @@ def toggle_producer_status(
         # path, shared with blocking the owner (MEH-2871).
         hide_business(db, producer, background_tasks)
     else:
-        producer.status = "approved"  # type: ignore[assignment]
+        producer.status = "approved"
         change_notices.page_back(db, producer)
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
@@ -366,9 +366,9 @@ def admin_delete_producer(
     # the UNIQUE slot, and without the tombstone the next business with this
     # name would inherit every link to this one.
     retired_slugs.retire_slug(db, producer, "deleted")
-    billing_report.forget_words(db, cast(UUID, producer.id))
+    billing_report.forget_words(db, producer.id)
     forget_shop_answers(db, str(producer.name))  # MEH-4467
-    billing_receipt_details.forget_unused(db, cast(UUID, producer.id))
+    billing_receipt_details.forget_unused(db, producer.id)
 
     # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE) plus
     # passive_deletes=True on the Producer.otp_tokens backref (MEH-773 Chunk B),
@@ -389,7 +389,7 @@ def admin_delete_producer(
     from app.cloudinary_utils import destroy_image
 
     destroy_image(
-        old_owner_photo_url,  # type: ignore[arg-type]
+        old_owner_photo_url,
         context="admin.admin_delete_producer owner_photo",
         db=db,  # MEH-3247
     )

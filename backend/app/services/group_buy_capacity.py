@@ -289,7 +289,7 @@ def offer_freed_place(
         member = db.get(User, row.user_id)
         if member is None or not member.email or not member.email_verified:
             continue  # an offer to nobody is not spent
-        row.offered_at = utc_now()  # type: ignore[assignment]
+        row.offered_at = utc_now()
         background_tasks.add_task(
             send_waitlist_place,
             CustomerEmail(member.email, member.locale),

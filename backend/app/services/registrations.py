@@ -168,4 +168,4 @@ def add_missing_note(row: Registration, data: RegistrationCreate) -> None:
         and not row.note
         and phone_key(str(row.phone)) == phone_key(data.phone)
     ):
-        row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it
+        row.note = data.note

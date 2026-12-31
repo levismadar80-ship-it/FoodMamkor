@@ -280,7 +280,7 @@ def tool_add_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     confirm = _confirm_flag(arguments)
     if arguments.get("slot_start") is None:
         return _open_times(ctx, arguments.get("fulfilment"))
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
     grant_id = ctx.session.grant.id
     if not confirm:
         body = _phone_order_body(ctx, arguments, uuid.uuid4())

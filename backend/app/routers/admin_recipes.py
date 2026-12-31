@@ -146,7 +146,7 @@ def approve_recipe(  # noqa: PLR0913 — all FastAPI-injected
     # MEH-4150: shared with the auto-publish of an AI-approved recipe.
     publish_recipe(db, recipe, background_tasks, notify_owner=True)
 
-    recipe = _load_or_404(db, recipe.id)  # type: ignore[arg-type]
+    recipe = _load_or_404(db, recipe.id)
     return _serialize(recipe)
 
 
@@ -177,9 +177,9 @@ def request_recipe_changes(
     refuse_if_decided_since(recipe.moderation_status, action.expected_status)
     refuse_if_edited_since(recipe.updated_at, action.seen_updated_at)
     was_published = bool(recipe.published)  # MEH-2852
-    recipe.moderation_status = "needs_revision"  # type: ignore[assignment]
-    recipe.moderation_notes = action.feedback  # type: ignore[assignment]
-    recipe.published = False  # type: ignore[assignment]
+    recipe.moderation_status = "needs_revision"
+    recipe.moderation_notes = action.feedback
+    recipe.published = False
     db.commit()
     db.refresh(recipe)
     owner_email = _owner_email(db, recipe.producer_id)
@@ -187,13 +187,13 @@ def request_recipe_changes(
         background_tasks.add_task(
             notify_recipe_changes_requested,
             owner_email,
-            recipe.title,  # type: ignore[arg-type]
+            recipe.title,
             action.feedback,
-            test_cause=_producer_is_test(db, recipe.producer_id),  # type: ignore[arg-type]  # MEH-2952
+            test_cause=_producer_is_test(db, recipe.producer_id),
         )
     if was_published:  # MEH-2852: unpublished — queued after the email
         _ping_recipe(background_tasks, db, recipe)
-    recipe = _load_or_404(db, recipe.id)  # type: ignore[arg-type]
+    recipe = _load_or_404(db, recipe.id)
     return _serialize(recipe)
 
 
@@ -219,9 +219,9 @@ def reject_recipe(
     refuse_if_decided_since(recipe.moderation_status, action.expected_status)
     refuse_if_edited_since(recipe.updated_at, action.seen_updated_at)
     was_published = bool(recipe.published)  # MEH-2852
-    recipe.moderation_status = "rejected"  # type: ignore[assignment]
-    recipe.moderation_notes = action.feedback or ""  # type: ignore[assignment]
-    recipe.published = False  # type: ignore[assignment]
+    recipe.moderation_status = "rejected"
+    recipe.moderation_notes = action.feedback or ""
+    recipe.published = False
     db.commit()
     db.refresh(recipe)
     owner_email = _owner_email(db, recipe.producer_id)
@@ -229,11 +229,11 @@ def reject_recipe(
         background_tasks.add_task(
             notify_recipe_rejected,
             owner_email,
-            recipe.title,  # type: ignore[arg-type]
+            recipe.title,
             action.feedback,
-            test_cause=_producer_is_test(db, recipe.producer_id),  # type: ignore[arg-type]  # MEH-2952
+            test_cause=_producer_is_test(db, recipe.producer_id),
         )
     if was_published:  # MEH-2852: unpublished — queued after the email
         _ping_recipe(background_tasks, db, recipe)
-    recipe = _load_or_404(db, recipe.id)  # type: ignore[arg-type]
+    recipe = _load_or_404(db, recipe.id)
     return _serialize(recipe)

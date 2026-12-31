@@ -142,7 +142,7 @@ def delete_payment(db: Session, order_id: Any, payment_id: Any) -> ProductOrder:
     db.delete(row)
     db.flush()
     if order.paid_at is not None and _paid_sum(db, order.id) < to_pay_agorot(order):
-        order.paid_at = None  # type: ignore[assignment]
+        order.paid_at = None
     return order
 
 
@@ -155,7 +155,7 @@ def settle_after_edit(db: Session, order: ProductOrder, owed_before: int) -> Non
     marked = order.paid_at is not None and owed <= owed_before
     covered = marked or (logged > 0 and logged >= owed)
     if not covered:
-        order.paid_at = None  # type: ignore[assignment]
+        order.paid_at = None
     elif order.paid_at is None:
         order.paid_at = utc_now()
 

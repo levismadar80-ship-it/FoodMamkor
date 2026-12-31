@@ -86,7 +86,7 @@ def _store(producer: Producer, zones: list[Any]) -> dict[str, str]:
         }
         for z in zones
     ]
-    producer.delivery_zones = stored or None  # type: ignore[assignment]
+    producer.delivery_zones = stored or None
     return {city_key(c): z.name for z in zones for c in z.cities}
 
 
@@ -107,12 +107,12 @@ def _add_missing(
 
 def _copy(area: DeliveryArea, name: str, zone: dict[str, Any]) -> None:
     days = list(zone.get("delivery_days") or [])
-    area.zone_name = name  # type: ignore[assignment]
+    area.zone_name = name
     area.delivery_days = days  # type: ignore[assignment]
-    area.delivery_day = days[0] if days else None  # type: ignore[assignment]
-    area.min_order = zone.get("min_order")  # type: ignore[assignment]
-    area.delivery_fee = zone.get("delivery_fee")  # type: ignore[assignment]
-    area.free_delivery_above = zone.get("free_delivery_above")  # type: ignore[assignment]
+    area.delivery_day = days[0] if days else None
+    area.min_order = zone.get("min_order")
+    area.delivery_fee = zone.get("delivery_fee")
+    area.free_delivery_above = zone.get("free_delivery_above")
     # MEH-3511
     for key in _ZONE_ONLY:
         setattr(area, key, zone.get(key))
@@ -226,7 +226,7 @@ def _zones_take_hours(
         for z in stored
     ]
     if zones != stored:
-        producer.delivery_zones = zones  # type: ignore[assignment]
+        producer.delivery_zones = zones
     return {str(z.get("name")): z for z in zones}
 
 
@@ -301,7 +301,7 @@ def sync(
                 raise HTTPException(status_code=422, detail=DELIVERY_CITIES_DETAIL)
     else:
         member = before
-    stored: list[dict[str, Any]] = producer.delivery_zones or []  # type: ignore[assignment]
+    stored: list[dict[str, Any]] = producer.delivery_zones or []
     by_name = {str(z.get("name")): z for z in stored}
     if stored and _takes_orders(db, producer):
         by_name = _zones_take_hours(producer, _hour_days(db, producer.id))
@@ -321,8 +321,8 @@ def sync(
                 # rows of a nationwide business without zones stay as before.
                 db.delete(area)
                 continue
-            area.zone_name = None  # type: ignore[assignment]
-            area.free_delivery_above = None  # type: ignore[assignment]
+            area.zone_name = None
+            area.free_delivery_above = None
             for key in _ZONE_ONLY:
                 setattr(area, key, None)
             continue

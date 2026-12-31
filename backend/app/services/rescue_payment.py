@@ -44,7 +44,7 @@ def set_paid(
     # Lock the offer, then the order, and read the status again (MEH-2865, as
     # hand_over): a buyer's cancel in the same instant must not end with a
     # cancelled order stamped paid after its refund email went out.
-    lock(db, order.offer_id)  # type: ignore[arg-type]
+    lock(db, order.offer_id)
     db.refresh(order, with_for_update=True)
     if order.status not in MARKABLE:
         raise HTTPException(
@@ -76,7 +76,7 @@ def set_paid(
     if paid and order.paid_at is None:
         order.paid_at = utc_now()
     elif not paid:
-        order.paid_at = None  # type: ignore[assignment]
+        order.paid_at = None
     db.commit()
     db.refresh(order)
     return order

@@ -67,7 +67,7 @@ def late_from(order: ProductOrder) -> tuple[datetime, datetime] | None:
     """The hour before the first delay, or None. A delay keeps the length."""
     if order.late_from_start is None:
         return None
-    start = as_utc(order.late_from_start)  # type: ignore[arg-type]
+    start = as_utc(order.late_from_start)
     return start, start + (as_utc(agreed_end(order)) - as_utc(agreed_start(order)))
 
 
@@ -165,9 +165,9 @@ def mark_late(db: Session, order_id: Any, actor: Actor, starts: time) -> Product
     now = utc_now()
     if order.late_from_start is None:
         order.late_from_start = was[0]
-    order.handover_start = start  # type: ignore[assignment]
-    order.handover_end = end  # type: ignore[assignment]
-    order.updated_at = now  # type: ignore[assignment]
+    order.handover_start = start
+    order.handover_end = end
+    order.updated_at = now
     db.add(
         ProductOrderEvent(
             order_id=order.id,

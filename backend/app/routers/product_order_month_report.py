@@ -63,7 +63,7 @@ def get_orders_month(
     except ValueError:
         raise HTTPException(status_code=422, detail=MONTH_DETAIL) from None
     response.headers["Cache-Control"] = "no-store"
-    return month_report(db, user.producer_id, picked)  # type: ignore[arg-type]
+    return month_report(db, user.producer_id, picked)
 
 
 @router.get("/export", response_model=OrdersExportOut)
@@ -86,4 +86,4 @@ def get_orders_export(
     except ValueError:
         raise HTTPException(status_code=422, detail=PERIOD_DETAIL) from None
     response.headers["Cache-Control"] = "no-store"
-    return orders_export(db, user.producer_id, first, last)  # type: ignore[arg-type]
+    return orders_export(db, user.producer_id, first, last)

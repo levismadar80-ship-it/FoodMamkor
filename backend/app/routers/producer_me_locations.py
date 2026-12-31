@@ -9,7 +9,7 @@ Split out of producer_me.py (MEH-3266); the code is moved verbatim.
 """
 
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -280,7 +280,7 @@ def _sync_producer_city_from_primary(db: Session, producer_id: UUID) -> None:
         return
     town_before, point_before = producer.city, (producer.lat, producer.lng)
     producer.city = primary.city.strip()
-    follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
+    follow_town(db, producer, town_before, point_before)
     if (
         producer.city != town_before and producer.lat is None
     ):  # guard-ok: asks if the saved text changed
@@ -443,7 +443,7 @@ def add_location(
     # on a later one clears the existing primary. A producer whose only rows
     # are pickups / market stands therefore has no primary — see case 2 above.
     if existing_count == 0 and loc.kind == "branch":
-        loc.is_primary = True  # type: ignore[assignment]
+        loc.is_primary = True
     db.add(loc)
     db.flush()  # assign loc.id before clearing siblings
     if loc.is_primary:
@@ -471,7 +471,7 @@ def edit_location(
 ) -> ProducerLocation:
     """`loc` is already known to be the caller's to edit. `check_text` sees
     the fields this save changes, before anything is written."""
-    producer_id = cast(UUID, loc.producer_id)
+    producer_id = loc.producer_id
     says_how = live_and_says_how(db, loc.producer)  # MEH-4467
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
@@ -493,7 +493,7 @@ def edit_location(
             producer_id,
             new_city,
             new_label,
-            exclude_id=loc.id,  # type: ignore[arg-type]
+            exclude_id=loc.id,
         )
 
     # MEH-4423: re-kinding the last stand away is the same loss as deleting it.
@@ -504,7 +504,7 @@ def edit_location(
     town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
-    follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
+    follow_town(db, loc, town_before, point_before)
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
 
@@ -521,7 +521,7 @@ def edit_location(
         if loc.kind != "branch":
             raise HTTPException(status_code=422, detail=PRIMARY_MUST_BE_BRANCH_DETAIL)
         clear_other_primaries(db, producer_id, loc.id)
-        loc.is_primary = True  # type: ignore[assignment]
+        loc.is_primary = True
     elif want_primary is False and loc.is_primary:
         # Can't directly demote the sole primary (that would leave zero) — the
         # owner promotes another location instead (which clears this one).
@@ -578,7 +578,7 @@ def edit_location(
 def refuse_delete(db: Session, loc: ProducerLocation) -> None:
     """Every reason a place may not be deleted, as the answer she gets. The
     owner MCP tool asks it for its preview too."""
-    producer_id = cast(UUID, loc.producer_id)
+    producer_id = loc.producer_id
     _reject_last_market_stand(db, producer_id, loc)  # MEH-4423
     _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 

@@ -10,8 +10,7 @@ Does NOT: show anything to customers. The owner sees the result on the
 History:  AI-visibility test for 10 businesses (Sapir, 13/12/2026: «לפתוח»).
 """
 
-from typing import Any, cast
-from uuid import UUID
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -93,7 +92,7 @@ def start_runs(
     skipped = [{"model": m, "limit": hit[m]} for m in models if hit[m] is not None]
     if not runnable:
         raise HTTPException(409, detail=_over_limit_detail(skipped))
-    runner.start_batch([cast(UUID, p.id) for p in producers], body.repeats, runnable)
+    runner.start_batch([p.id for p in producers], body.repeats, runnable)
     return {
         "started": [p.slug for p in producers],
         "models": runnable,

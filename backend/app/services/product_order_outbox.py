@@ -623,7 +623,7 @@ def _review_request(
     link = review_invite_url(
         producer,
         buyer_locale(order),
-        invited_at,  # type: ignore[arg-type]
+        invited_at,
     )
     body = words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
     return _buyer_mail(order, str(buyer.email), (subject, body), test, "review_request")
@@ -1150,15 +1150,15 @@ def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
 
 def _finish(row: ProductOrderNotification, outcome: str, now: datetime) -> None:
     if outcome == "sent":
-        row.outcome, row.sent_at, row.last_error = "sent", now, None  # type: ignore[assignment]
+        row.outcome, row.sent_at, row.last_error = "sent", now, None
         return
     if outcome not in ("failed", "refused"):
-        row.outcome, row.last_error = "skipped", outcome[:20]  # type: ignore[assignment]
+        row.outcome, row.last_error = "skipped", outcome[:20]
         return
-    row.attempts = int(row.attempts) + 1  # type: ignore[assignment]
-    row.last_error = "provider"  # type: ignore[assignment]
+    row.attempts = int(row.attempts) + 1
+    row.last_error = "provider"
     if outcome == "refused" or int(row.attempts) >= MAX_ATTEMPTS:
-        row.outcome = "failed"  # type: ignore[assignment]
+        row.outcome = "failed"
     else:
         row.send_after = now + RETRY_BASE * (2 ** (int(row.attempts) - 1))
 

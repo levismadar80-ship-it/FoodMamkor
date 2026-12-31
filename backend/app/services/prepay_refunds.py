@@ -229,7 +229,7 @@ def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
         t = _timing(c, gb.producer)
         if t is not None:
             agorot = _gb_agorot(gb, c, group_units)
-            items.append((c.pickup_code, agorot, t == "deposit"))  # type: ignore[arg-type]
+            items.append((c.pickup_code, agorot, t == "deposit"))
     return items
 
 

@@ -101,7 +101,7 @@ def list_own_group_buys(
 
 
 def _pickup(gb: GroupBuy) -> dict[str, Any]:
-    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
+    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):
         return {"pickup_starts_at": None, "pickup_ends_at": None}
     return {
         "pickup_starts_at": gb.pickup_starts_at,

@@ -98,13 +98,13 @@ def _pickup_text(gb: GroupBuy, locale: str) -> str:
     # delivery-only group names no branch (same rule as the page).
     place = (
         ""
-        if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
+        if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)
         else place_line(gb.pickup_location, locale)
     )
     return place + pickup_lines(
-        gb.pickup_starts_at,  # type: ignore[arg-type]
-        gb.pickup_ends_at,  # type: ignore[arg-type]
-        gb.pickup_note,  # type: ignore[arg-type]
-        gb.delivery_note,  # type: ignore[arg-type]
+        gb.pickup_starts_at,
+        gb.pickup_ends_at,
+        gb.pickup_note,
+        gb.delivery_note,
         booking_words(locale),
     )

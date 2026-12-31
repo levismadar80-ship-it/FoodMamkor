@@ -127,7 +127,7 @@ def _reminder_card(order: RescueOrder, now: datetime, locale: str) -> Reservatio
     return ReservationEmail(
         producer_name=location.producer.name or "",
         producer_id=str(location.producer_id),
-        pickup_code=order.pickup_code,  # type: ignore[arg-type]
+        pickup_code=order.pickup_code,
         total_agorot=offer.price_agorot * order.qty,
         pickup_from=israel_hhmm(offer.pickup_start),
         pickup_until=israel_hhmm(offer.pickup_end),

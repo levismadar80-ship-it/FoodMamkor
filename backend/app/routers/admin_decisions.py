@@ -151,7 +151,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # phone) live in _assert_approvable, which _persist_approval also calls
     # after its re-read so the retry path cannot approve a row this path would
     # have rejected.
-    _assert_approvable(db, producer, overrides, user.id)  # type: ignore[arg-type]
+    _assert_approvable(db, producer, overrides, user.id)
     # MEH-3914: after the content gates, so a missing photo is reported first.
     overrides = overrides._replace(slug=assert_slug_decided(db, producer, slug))
     # MEH-4467: approving a page that is already on the site (a second press, a
@@ -171,7 +171,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
         producer_id,
         producer,
         overrides,
-        user.id,  # type: ignore[arg-type]
+        user.id,
         before_commit=None if was_live else lambda p: _queue_approved_email(db, p),
     )
     # MEH-3258: a consumer who upgraded at registration (auth.py upgrade path)
@@ -197,7 +197,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
     if not was_live:
-        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]  # p_name and friends were read from Column() fields, so mypy sees Column[str]; they hold the row's values
+        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)
     # MEH-2852: the business page just appeared.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
 
@@ -315,33 +315,33 @@ def reject_producer(
     if was_live:  # MEH-3227: + bags and sign-ups; the rejection email tells her
         delist_business(db, producer, background_tasks)
         # MEH-3945: an unclaimed /c/ link must not come back on re-approval.
-        producer.claim_link_sent_at = None  # type: ignore[assignment]
+        producer.claim_link_sent_at = None
     # MEH-2974: a rejection revokes an outstanding owner invite, for the same
     # reason a suspension does — a page rejected for cause and re-approved
     # within the link's week must not come back with the old link still live.
     # An accepted invite is left alone: the business has a real owner. Same
     # fields the suspension clears; the record that an invite was sent stays.
     if producer.owner_invite_token_hash and not producer.owner_invite_accepted_at:
-        producer.owner_invite_token_hash = None  # type: ignore[assignment]
-        producer.owner_invite_code_hash = None  # type: ignore[assignment]
-        producer.owner_invite_code_expires_at = None  # type: ignore[assignment]
-        producer.owner_invite_code_attempts = None  # type: ignore[assignment]
-    producer.status = "rejected"  # type: ignore[assignment]
+        producer.owner_invite_token_hash = None
+        producer.owner_invite_code_hash = None
+        producer.owner_invite_code_expires_at = None
+        producer.owner_invite_code_attempts = None
+    producer.status = "rejected"
     # MEH-226: the reason is persisted in the SAME commit as the status flip —
     # before this it lived only in the email body, so a rejected owner saw
     # "נדחה" with no reason on her dashboard (the banner reads
     # producer_rejection_reason off GET /auth/me).
-    producer.rejection_reason = composed_reason or None  # type: ignore[assignment]
+    producer.rejection_reason = composed_reason or None
     # MEH-2210: the preset key is the structured reason code. Same dict as the
     # composed text (PRODUCER_REJECTION_PRESETS, validated above), so there is
     # exactly one vocabulary; the owner dashboard branches its copy on it.
     # NULL when a legacy caller sent free text only.
-    producer.rejection_reason_code = preset_key  # type: ignore[assignment]
+    producer.rejection_reason_code = preset_key
     # MEH-1011: clear any request-changes trail on reject — a rejected producer
     # must not carry a stale "ממתין להשלמה" trail in ProducerAdminOut. Symmetric
     # with approve_producer's clearing.
-    producer.requested_changes = None  # type: ignore[assignment]
-    producer.changes_requested_at = None  # type: ignore[assignment]
+    producer.requested_changes = None
+    producer.changes_requested_at = None
 
     # MEH-226 / MEH-3535: the email is queued in the decision's own commit
     # (below); the send happens later, so a Resend failure cannot roll back a
@@ -358,22 +358,22 @@ def reject_producer(
         _send_notification_email(
             db,
             "producer_rejected",
-            producer_user.email,  # type: ignore[arg-type]
+            producer_user.email,
             f'מהמקור - עדכון לגבי העסק "{producer.name}"',
             _producer_rejected_body(
-                producer.name,  # type: ignore[arg-type]  # producers.name is NOT NULL; mypy reads the Column() field as Column[str]
+                producer.name,
                 composed_reason,
                 dashboard_link,
                 may_resend=may_resend,
             ),
             html=_producer_rejected_html(
-                producer.name,  # type: ignore[arg-type]
+                producer.name,
                 composed_reason,
                 dashboard_link,
                 may_resend=may_resend,
             ),
             test_cause=p_test,
-            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
+            producer_id=producer.id,
         )
 
     db.commit()
@@ -435,9 +435,9 @@ def request_producer_changes(
             ),
         )
 
-    producer.requested_changes = feedback  # type: ignore[assignment]
+    producer.requested_changes = feedback
     # tz-aware (MEH-762 D1, mirrors grant_verified) — the column is TIMESTAMPTZ.
-    producer.changes_requested_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    producer.changes_requested_at = datetime.now(timezone.utc)
     # status intentionally unchanged — stays "pending".
 
     p_name = producer.name
@@ -452,11 +452,11 @@ def request_producer_changes(
         _send_notification_email(
             db,
             "producer_changes_requested",
-            producer_user.email,  # type: ignore[arg-type]
+            producer_user.email,
             f'מהמקור: נשארו פרטים להשלמה לפני האישור של "{p_name}"',
-            _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
+            _producer_changes_requested_body(p_name, feedback, dashboard_link),
             test_cause=p_test,
-            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
+            producer_id=producer.id,
         )
 
     # MEH-3535: the email above is queued in this same commit.
@@ -466,8 +466,8 @@ def request_producer_changes(
     # Meta-approved). Post-commit + fail-open — a Meta outage or missing phone
     # must never affect the 200; the function handles skip/raise internally.
     notify_producer_changes_requested(
-        p_name,  # type: ignore[arg-type]
-        producer.phone,  # type: ignore[arg-type]
+        p_name,
+        producer.phone,
         feedback,
         test_cause=p_test,
     )
@@ -484,8 +484,8 @@ def request_producer_changes(
 
 def _verified_shows(producer: Producer) -> bool:
     return verification_is_current(
-        producer.verified_at,  # type: ignore[arg-type]  # verified_at may be None and verification_is_current takes None; mypy sees Column[datetime]
-        producer.license_expires_at,  # type: ignore[arg-type]  # license_expires_at may be None, which verification_is_current takes; mypy sees Column[date]
+        producer.verified_at,
+        producer.license_expires_at,
     )
 
 
@@ -526,8 +526,8 @@ def grant_verified(
     # tz-aware (MEH-762 D1, mirrors MEH-759) — NOT naive utcnow; the column
     # is TIMESTAMPTZ. Public exposure is date-granularity only (Chunk 3).
     first_time = producer.verified_at is None  # a correction is no news
-    producer.verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    producer.verification_doc_type = body.doc_type  # type: ignore[assignment]
+    producer.verified_at = datetime.now(timezone.utc)
+    producer.verification_doc_type = body.doc_type
     db.commit()
     if first_time:
         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
@@ -559,8 +559,8 @@ def revoke_verified(
     producer = get_producer_or_404(db, producer_id, lock=True)
     # A lapsed licence already took the badge off the page.
     had_badge = _verified_shows(producer)
-    producer.verified_at = None  # type: ignore[assignment]
-    producer.verification_doc_type = None  # type: ignore[assignment]
+    producer.verified_at = None
+    producer.verification_doc_type = None
     db.commit()
     if had_badge:
         mail_owner_after(
@@ -580,7 +580,7 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
     _send_notification_email(
         db,
         "producer_approved",
-        producer_user.email,  # type: ignore[arg-type]
+        producer_user.email,
         # MEH-2113: the celebratory headline, in the one place it is TRUE.
         # It was rejected for the registration screen (MEH-2100 item 9)
         # precisely because onboarding was not complete there; at approval
@@ -592,10 +592,10 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
         # _mint_slug_if_absent), so both parts can carry the /p/{slug} link. A
         # producer with no slug still gets a well-formed mail — both
         # builders drop their view-page block whole.
-        _producer_approved_body(producer.name, producer.slug),  # type: ignore[arg-type]
-        html=_producer_approved_html(producer.name, producer.slug),  # type: ignore[arg-type]
+        _producer_approved_body(producer.name, producer.slug),
+        html=_producer_approved_html(producer.name, producer.slug),
         test_cause=test_cause,
-        producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
+        producer_id=producer.id,
     )
 
 

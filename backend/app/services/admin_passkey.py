@@ -343,9 +343,9 @@ def authenticate(
         )
     except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
         raise PasskeyError("authentication") from exc
-    row.sign_count = verified.new_sign_count  # type: ignore[assignment]
-    row.backup_state = verified.credential_backed_up  # type: ignore[assignment]
-    row.last_used_at = utc_now()  # type: ignore[assignment]
+    row.sign_count = verified.new_sign_count
+    row.backup_state = verified.credential_backed_up
+    row.last_used_at = utc_now()
     return row
 
 
@@ -409,7 +409,7 @@ def spend_recovery_code(db: Session, user: User, code: str) -> bool:
             match = row
     if match is None:
         return False
-    match.used_at = utc_now()  # type: ignore[assignment]
+    match.used_at = utc_now()
     return True
 
 

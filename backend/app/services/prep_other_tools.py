@@ -105,7 +105,7 @@ def bags_by_day(
             continue
         if not scope.covers_pickup_at(offer.producer_location_id):
             continue
-        out[offer.date].append(  # type: ignore[index]
+        out[offer.date].append(
             {
                 "id": offer.id,
                 "item_name": offer.item_name,

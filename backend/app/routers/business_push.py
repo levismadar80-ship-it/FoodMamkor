@@ -80,7 +80,7 @@ def _save_subscription(
     subscription = {"endpoint": body.endpoint, "keys": body.keys.model_dump()}
     row = _find_by_endpoint(db, body.endpoint)
     if row is not None and row.producer_id == access.producer_id:
-        row.subscription = subscription  # type: ignore[assignment]
+        row.subscription = subscription
         row.user_id = access.user.id
         return
     held = (
@@ -93,9 +93,9 @@ def _save_subscription(
         # The same browser, now signed in to another business: it hears the
         # business it was turned on for last. Knowing an endpoint takes the
         # browser itself (it is a secret URL the push service issued).
-        row.producer_id = access.producer_id  # type: ignore[assignment]
+        row.producer_id = access.producer_id
         row.user_id = access.user.id
-        row.subscription = subscription  # type: ignore[assignment]
+        row.subscription = subscription
         return
     db.add(
         BusinessPushSubscription(

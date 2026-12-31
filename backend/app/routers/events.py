@@ -229,7 +229,7 @@ def create_event(
     _check_owner_text(background_tasks, db, user, None, data.model_dump())
     return create_event_for(
         db,
-        user.producer_id,  # type: ignore[arg-type]
+        user.producer_id,
         data,
         actor=user,
         background_tasks=background_tasks,

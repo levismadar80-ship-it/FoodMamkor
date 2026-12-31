@@ -126,15 +126,15 @@ def punch_rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
     return PunchRules(
         needed=int(row.punch_card_needed or 0),
         reward=str(row.punch_card_reward or ""),
-        started_at=as_utc(row.punch_card_started_at),  # type: ignore[arg-type]
-        stopped_at=as_utc(stopped) if stopped is not None else None,  # type: ignore[arg-type]
+        started_at=as_utc(row.punch_card_started_at),
+        stopped_at=as_utc(stopped) if stopped is not None else None,
         off_spans=tuple(
             (datetime.fromisoformat(off), datetime.fromisoformat(on))
-            for off, on in row.punch_card_off_spans or []  # type: ignore[union-attr]
+            for off, on in row.punch_card_off_spans or []
         ),
         past_rewards=tuple(
             (datetime.fromisoformat(until), str(reward))
-            for until, reward in row.punch_card_past_rewards or []  # type: ignore[union-attr]
+            for until, reward in row.punch_card_past_rewards or []
         ),
     )
 
@@ -300,10 +300,10 @@ def _start_dearer_card(
         raise _punch_conflict(RAISE_WHILE_ON_DETAIL)
     if owed_count(db, row.producer_id, before):
         raise _punch_conflict(RAISE_WHILE_OWED_DETAIL)
-    row.punch_card_started_at = None  # type: ignore[assignment]
-    row.punch_card_stopped_at = None  # type: ignore[assignment]
-    row.punch_card_off_spans = None  # type: ignore[assignment]
-    row.punch_card_past_rewards = None  # type: ignore[assignment]
+    row.punch_card_started_at = None
+    row.punch_card_stopped_at = None
+    row.punch_card_off_spans = None
+    row.punch_card_past_rewards = None
 
 
 def _remember_reward(
@@ -315,7 +315,7 @@ def _remember_reward(
     """The gift is about to change: a card already full keeps the old one."""
     if before is None or reward == before.reward:
         return
-    row.punch_card_past_rewards = [  # type: ignore[assignment]
+    row.punch_card_past_rewards = [
         *(row.punch_card_past_rewards or []),
         [as_utc(now).isoformat(), before.reward],
     ]
@@ -343,19 +343,19 @@ def save_settings(
         _start_dearer_card(db, row, before, stays_on=before.active and active)
         before = None
     _remember_reward(row, before, reward, now)
-    row.punch_card_needed = needed  # type: ignore[assignment]
-    row.punch_card_reward = reward  # type: ignore[assignment]
+    row.punch_card_needed = needed
+    row.punch_card_reward = reward
     if active:
         if before is None:
-            row.punch_card_started_at = now  # type: ignore[assignment]
+            row.punch_card_started_at = now
         elif before.stopped_at is not None:
-            row.punch_card_off_spans = [  # type: ignore[assignment]
+            row.punch_card_off_spans = [
                 *(row.punch_card_off_spans or []),
                 [before.stopped_at.isoformat(), as_utc(now).isoformat()],
             ]
-        row.punch_card_stopped_at = None  # type: ignore[assignment]
+        row.punch_card_stopped_at = None
     elif before is not None and before.active:
-        row.punch_card_stopped_at = now  # type: ignore[assignment]
+        row.punch_card_stopped_at = now
 
 
 def save_card(  # noqa: PLR0913 — the save, its actor and one check
@@ -416,10 +416,10 @@ def set_gift_given(db: Session, order: ProductOrder, given: bool) -> bool:
     if given:
         if card is None or card.filled_by != order.id:
             raise _punch_conflict(NOT_FILLED_DETAIL)
-        order.punch_gift_at = utc_now()  # type: ignore[assignment]
+        order.punch_gift_at = utc_now()
     else:
         # An older mark taken back would refill a card that a later gift closed.
         if card is None or card.last_gift != order.id:
             raise _punch_conflict(GIFT_LOCKED_DETAIL)
-        order.punch_gift_at = None  # type: ignore[assignment]
+        order.punch_gift_at = None
     return True

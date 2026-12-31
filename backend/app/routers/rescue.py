@@ -916,7 +916,7 @@ def set_typical_items(
     # as the business's other public text, before anything is written.
     producer = db.get(Producer, current_user.producer_id)
     if body.seen:  # MEH-3625: until the commit, so a second save compares with this one
-        _lock_producer_updates(db, current_user.producer_id)  # type: ignore[arg-type]
+        _lock_producer_updates(db, current_user.producer_id)
     stored = typical_items(db, producer_id=current_user.producer_id)
     body = merge_whole(body, stored)  # MEH-3625
     approved_edit_moderation.check_list(
@@ -929,7 +929,7 @@ def set_typical_items(
     )
     saved = save_typical_items(
         db,
-        producer_id=current_user.producer_id,  # type: ignore[arg-type]
+        producer_id=current_user.producer_id,
         body=body,
     )
     # MEH-4467: safety, as on a group buy: she reserved on the old list.
@@ -969,7 +969,7 @@ def list_my_schedules(
             detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     # MEH-3537: the routine's rules live in services/rescue_routine_writes.py.
-    return schedule_rows(db, current_user.producer_id, _routine_call())  # type: ignore[arg-type]
+    return schedule_rows(db, current_user.producer_id, _routine_call())
 
 
 @me_router.put(
@@ -1063,11 +1063,11 @@ def skip_my_day(  # noqa: PLR0913 — FastAPI-injected; the cancel needs backgro
         db.commit()
     else:
         # Commits the skip together with the cancel.
-        paid_ids = paid_open_order_ids(db, bag.id)  # type: ignore[arg-type]
+        paid_ids = paid_open_order_ids(db, bag.id)
         offer, buyer_ids = cancel_whole_offer(
             db,
             user=current_user,
-            offer_id=bag.id,  # type: ignore[arg-type]
+            offer_id=bag.id,
             lock=_offer_for_update,
         )
         try:

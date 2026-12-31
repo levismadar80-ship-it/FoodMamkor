@@ -368,7 +368,7 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     def preview() -> dict[str, Any]:
         event = _event_for_signup(db, event_id)
-        taken = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+        taken = registered_counts(db, event_ids=[event.id]).get(event.id, 0)
         taken += int(event.participants_count or 0)
         cap: Any = event.max_participants
         left = None if cap is None else max(int(cap) - taken, 0)

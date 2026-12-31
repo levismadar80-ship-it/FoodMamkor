@@ -654,7 +654,7 @@ def persist_registration_delivery_areas(
         )
         wrote_any = True
     if wrote_any:
-        producer.offers_delivery = True  # type: ignore[assignment]
+        producer.offers_delivery = True
 
 
 def create_primary_branch_location(
@@ -784,7 +784,7 @@ def move_primary_branch_town(db: Session, producer: Producer) -> None:
         return
     town_before, point_before = row.city, (row.lat, row.lng)
     row.city = producer.city
-    follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
+    follow_town(db, row, town_before, point_before)
 
 
 def refuse_second_unnamed_place(db: Session, producer: Producer, town: Any) -> None:

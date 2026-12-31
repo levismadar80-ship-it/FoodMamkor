@@ -219,7 +219,7 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     offer: RescueOffer = _apply(
         ctx, token, lambda tasks: create_offer_for(db, user, validated, tasks)
     )
-    return _saved(action_of(offer.item_name), offer)  # type: ignore[arg-type]
+    return _saved(action_of(offer.item_name), offer)
 
 
 def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
@@ -274,7 +274,7 @@ def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         )
     # Someone may reserve between the preview and her yes: the token binds
     # the count she saw, read again under the row lock.
-    offer_id: UUID = offer.id  # type: ignore[assignment]
+    offer_id: UUID = offer.id
     offer = _offer_for_update(db, offer_id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, _cancel_bound(db, offer), token):

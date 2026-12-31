@@ -14,8 +14,7 @@ Related:  routers/events.py (the route), services/product_order_feed.py (the
 History:  MEH-4467 (creation, 28/12/2026)
 """
 
-from datetime import date, datetime, time, timedelta, timezone
-from typing import cast
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session, joinedload
 
@@ -37,7 +36,7 @@ TOWN_NAME = "אירועים ב{city} · מהמקור"
 
 def _start_end_lines(event: Event) -> list[str]:
     """Israel's wall clock as UTC; an event with no hour is an all-day entry."""
-    day = cast(date, event.event_date)
+    day = event.event_date
     if event.event_time is None:
         return [
             f"DTSTART;VALUE=DATE:{day:%Y%m%d}",
@@ -46,14 +45,14 @@ def _start_end_lines(event: Event) -> list[str]:
     lines = []
     for name, hour in (("DTSTART", event.event_time), ("DTEND", event.end_time)):
         if hour is not None:
-            moment = datetime.combine(day, cast(time, hour), tzinfo=ISRAEL_TZ)
+            moment = datetime.combine(day, hour, tzinfo=ISRAEL_TZ)
             lines.append(f"{name}:{_ics_time(moment.astimezone(timezone.utc))}")
     return lines
 
 
 def _entry(event: Event, now: datetime) -> list[str]:
     url = site_url(f"events/{event.id}")
-    place = address_line(cast(str | None, event.location), cast(str | None, event.city))
+    place = address_line(event.location, event.city)
     host = str(event.producer.name) if event.producer else ""
     return [
         "BEGIN:VEVENT",

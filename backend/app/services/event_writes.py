@@ -63,7 +63,7 @@ from sqlalchemy.orm import Session, joinedload
 
 def _producer_phone(db: Session, producer_id: UUID) -> str | None:
     producer = db.get(Producer, producer_id)
-    return producer.phone if producer else None  # type: ignore[return-value]
+    return producer.phone if producer else None
 
 
 def _check_owner_text(
@@ -88,9 +88,9 @@ def _drop_signup_fields(event: Event) -> None:
     link left from an earlier method would still show «מוגבל ל-N משתתפים» on
     the page and capacity / the old link in the event's JSON-LD."""
     if event.registration_method == "none":
-        event.max_participants = None  # type: ignore[assignment]
-        event.registration_url = None  # type: ignore[assignment]
-        event.participants_count = 0  # type: ignore[assignment]  # MEH-4800
+        event.max_participants = None
+        event.registration_url = None
+        event.participants_count = 0
 
 
 def _lock_for_outside_count(db: Session, event: Event, changes: dict[str, Any]) -> None:
@@ -124,10 +124,10 @@ def _trim_outside_to_cap(db: Session, event: Event) -> None:
     cap = event.max_participants
     if cap is None or not event.participants_count:
         return
-    registered = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+    registered = registered_counts(db, event_ids=[event.id]).get(event.id, 0)
     left: int = max(0, int(cap) - registered)
     if event.participants_count > left:
-        event.participants_count = left  # type: ignore[assignment]
+        event.participants_count = left
 
 
 def _repeat_dates(data: EventCreate) -> list[date]:
@@ -352,9 +352,9 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
     # leaves the stored date alone is not.
     refuse_past_date(
         changes.get("event_date", event.event_date),
-        event.event_date,  # type: ignore[arg-type]
+        event.event_date,
         at=changes.get("event_time", event.event_time),
-        old_at=event.event_time,  # type: ignore[arg-type]
+        old_at=event.event_time,
     )
     assert_own_new_images(actor, changes.get("image_url"), event.image_url)  # MEH-3247
     # MEH-2469: a PUT may carry only one of the pair, so the end-time rule is
@@ -384,8 +384,8 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
     )
     if method_changed or url_changed:
         method_issue = method_problem(
-            changes.get("registration_method") or event.registration_method,  # type: ignore[arg-type]
-            phone=_producer_phone(db, event.producer_id),  # type: ignore[arg-type]
+            changes.get("registration_method") or event.registration_method,
+            phone=_producer_phone(db, event.producer_id),
             registration_url=changes.get("registration_url", event.registration_url),
         )
         if method_issue:
@@ -393,7 +393,7 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
     refuse_too_few_places(  # MEH-2871
         db,
         changes,
-        event_id=event.id,  # type: ignore[arg-type]
+        event_id=event.id,
         stored_max=event.max_participants,
         outside=_outside_in_new_cap(event, changes),  # MEH-4800
     )

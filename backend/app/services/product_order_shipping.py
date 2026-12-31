@@ -213,14 +213,14 @@ def price_follows_page(db: Session, producer: Producer) -> None:
     is left alone, and so is one whose page price was cleared (a parcel with
     no price is not offered). Called before the flush, whoever saves: the
     editor, an admin, or an assistant (MCP)."""
-    fee = _agorot(producer.delivery_fee)  # type: ignore[arg-type]
+    fee = _agorot(producer.delivery_fee)
     if fee is None or not (producer.offers_delivery and producer.delivery_nationwide):
         return
     before = (
         _agorot(_was(producer, "delivery_fee")),
         _agorot(_was(producer, "free_delivery_above")) or None,
     )
-    now = (fee, _agorot(producer.free_delivery_above) or None)  # type: ignore[arg-type]
+    now = (fee, _agorot(producer.free_delivery_above) or None)
     if now == before or not _was(producer, "delivery_nationwide"):
         return
     with db.no_autoflush:
@@ -236,4 +236,4 @@ def price_follows_page(db: Session, producer: Producer) -> None:
         return
     same_free = before[0] == 0 or row.shipping_free_above_agorot == before[1]
     if row.shipping_fee_agorot == before[0] and same_free:
-        row.shipping_fee_agorot, row.shipping_free_above_agorot = now  # type: ignore[assignment]
+        row.shipping_fee_agorot, row.shipping_free_above_agorot = now

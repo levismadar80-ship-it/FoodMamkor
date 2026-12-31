@@ -93,13 +93,13 @@ def require_order_access(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
             )
-        return OrderAccess(user.producer_id, user, True)  # type: ignore[arg-type]
+        return OrderAccess(user.producer_id, user, True)
     row = active_staff_row(db, user.id)
     if row is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=NO_ORDER_ACCESS
         )
-    return OrderAccess(row.producer_id, user, False, scope_of(row))  # type: ignore[arg-type]
+    return OrderAccess(row.producer_id, user, False, scope_of(row))
 
 
 def require_hand_over_access(

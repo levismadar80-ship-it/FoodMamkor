@@ -126,8 +126,8 @@ def approve_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
             status_code=409,
             detail=_CHANGED,
         )
-    product.packaging_supervisor = body.supervisor  # type: ignore[assignment]
-    product.packaging_stamp_status = "approved"  # type: ignore[assignment]
+    product.packaging_supervisor = body.supervisor
+    product.packaging_stamp_status = "approved"
     db.commit()
     db.refresh(product)
     producer = product.producer
@@ -165,7 +165,7 @@ def reject_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
     # MEH-2359: a new photo the admin has not seen is not refused with the old one.
     if body.stamp_url is not None and product.packaging_stamp_url != body.stamp_url:
         raise HTTPException(status_code=409, detail=_CHANGED)
-    product.packaging_stamp_status = "rejected"  # type: ignore[assignment]
+    product.packaging_stamp_status = "rejected"
     # Kept with the business, so it outlives a product the owner deletes.
     admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()

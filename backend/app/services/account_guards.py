@@ -189,7 +189,7 @@ def verify_deletion_credentials(
         # other steps that ask for the password again.
         email_change_guard.lock_account(db, user)
         email_change_guard.check_current_password(
-            user.id,  # type: ignore[arg-type]
+            user.id,
             str(user.password_hash),
             body.password,
         )

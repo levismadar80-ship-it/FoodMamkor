@@ -758,7 +758,7 @@ def _accept_refusal(
                 db,
                 order.producer_id,
                 list(order.items),
-                order.proposed_slot_start,  # type: ignore[arg-type]
+                order.proposed_slot_start,
                 exclude_order=order.id,
             )
         except HTTPException as exc:

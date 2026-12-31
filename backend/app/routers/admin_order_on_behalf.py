@@ -142,12 +142,12 @@ def put_orders_on_behalf(
     if body.open_priced_products:
         for product in _owned_products(db, producer_id):
             if product_variants.is_priced(product) and not product.is_orderable:
-                product.is_orderable = True  # type: ignore[assignment]
+                product.is_orderable = True
                 opened += 1
     row = order_settings_for_write(db, producer_id)
     if new_number and not row.business_id_number:  # re-read: owner may have saved one
-        row.business_id_number = new_number  # type: ignore[assignment]
-    row.enabled = body.enabled  # type: ignore[assignment]
+        row.business_id_number = new_number
+    row.enabled = body.enabled
     follow_order_hours(db, db.query(Producer).filter(Producer.id == producer_id).one())
     db.commit()
     # MEH-3306 keeps only bools/ints/codes: who and when are the row itself.

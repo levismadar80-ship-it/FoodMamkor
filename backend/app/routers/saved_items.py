@@ -112,13 +112,13 @@ def get_saved(
     )
     by_type: dict[str, list[SavedItem]] = {t: [] for t in SAVED_ITEM_TYPES}
     for row in rows:
-        by_type[row.item_type].append(row)  # type: ignore[index]
+        by_type[row.item_type].append(row)
 
     def _load(item_type: str) -> dict[Any, Any]:
         ids = [r.item_id for r in by_type[item_type]]
         if not ids:
             return {}
-        items = _visible_by_ids(db, item_type, ids).all()  # type: ignore[arg-type]
+        items = _visible_by_ids(db, item_type, ids).all()
         return {item.id: item for item in items}
 
     recipes = _load("recipe")

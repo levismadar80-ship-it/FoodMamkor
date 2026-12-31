@@ -34,8 +34,8 @@ def alerts_of(alert: FavoriteAlert | None) -> dict[str, Any] | None:
         return None
     # An endpoint stored before the push-service check would refuse the undo.
     push = alert.push_subscription
-    if not is_push_service((push or {}).get("endpoint")):  # type: ignore[call-overload]
-        push = None  # type: ignore[assignment]
+    if not is_push_service((push or {}).get("endpoint")):
+        push = None
     # NULL reads as on, as everywhere else (alerts._pref_on).
     prefs = {name: getattr(alert, name) is not False for name in _PREFS}
     return {**prefs, "push_subscription": push}

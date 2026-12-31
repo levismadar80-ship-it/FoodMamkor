@@ -212,7 +212,7 @@ def add_entry(  # noqa: PLR0913 — what the visitor sent, by name
     )
     db.add(entry)
     if user is not None and not (user.city or "").strip():
-        user.city = city.strip()  # type: ignore[assignment]
+        user.city = city.strip()
     return entry
 
 
@@ -367,17 +367,17 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             db.commit()
             continue
         subject, body, html = _email_copy(
-            producer.name,  # type: ignore[arg-type]
-            entry.city,  # type: ignore[arg-type]
-            producer.id,  # type: ignore[arg-type]
-            entry.id,  # type: ignore[arg-type]
+            producer.name,
+            entry.city,
+            producer.id,
+            entry.id,
             buyer_locale(entry),
         )
         try:
             # MEH-2952: is_business() above already drops a test row; the
             # flag is the send layer's own guard for the same rule.
             send_email(
-                entry.email,  # type: ignore[arg-type]
+                entry.email,
                 subject,
                 body,
                 html=html,
@@ -391,7 +391,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             )
             db.commit()  # lets the row go, still un-notified
             continue
-        entry.notified_at = utc_now()  # type: ignore[assignment]
+        entry.notified_at = utc_now()
         db.commit()
 
 
@@ -419,7 +419,7 @@ def host_mail_args(
     """What `send_host_confirmation` needs, read before the commit that expires
     the row."""
     return (
-        entry.id,  # type: ignore[return-value]
+        entry.id,
         CustomerEmail(entry.email, entry.buyer_locale),
         entry.city,
         producer.name,
@@ -505,7 +505,7 @@ def claim_host_confirm_send(
         f"{HOST_CONFIRM_ADDRESS_CAP}/day", "host-confirm", str(entry.email)
     ):
         return "limit_reached"
-    entry.host_confirm_sent_at = now  # type: ignore[assignment]
+    entry.host_confirm_sent_at = now
     return "send"
 
 

@@ -310,13 +310,13 @@ def _hold_for_cell(product: Product, c: _Checked) -> None:
     weight a wrong price; a price we could not read is stored as none. The
     admin sees both before they are public."""
     if c.unread:
-        product.publish_hold = c.unread  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the unread cells are its value
+        product.publish_hold = c.unread
     elif product.publish_hold in CELL_HOLDS:
-        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
+        product.publish_hold = None
 
 
 def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> None:
-    product.source_seen_at = now  # type: ignore[assignment]
+    product.source_seen_at = now
     # MEH-4467: before the hash, so an unchanged row still frees a stock
     # switch the site and the sheet agree on again.
     if not c.item.stock_unread:
@@ -334,7 +334,7 @@ def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> No
         counts.skipped += 1
         # The hash stays old, so the change is tried again next run.
     else:
-        product.source_hash = digest  # type: ignore[assignment]
+        product.source_hash = digest
     if changed:
         counts.updated += 1
 
@@ -376,7 +376,7 @@ def _rekey(
     if product is None or str(product.external_id) in sent:
         return None
     del synced[str(product.external_id)]
-    product.external_id = new_id  # type: ignore[assignment]
+    product.external_id = new_id
     synced[new_id] = product
     return product
 
@@ -404,9 +404,9 @@ def _mark_gone(
                 continue
             locks.discard("in_stock")
             product.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]
-        product.in_stock = False  # type: ignore[assignment]
+        product.in_stock = False
         # Forget the hash, so the same item coming back restores stock.
-        product.source_hash = None  # type: ignore[assignment]
+        product.source_hash = None
         counts.updated += 1
 
 
@@ -479,7 +479,7 @@ def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     # too many of them to list, nothing is marked gone this run.
     # last_ok_at is still the previous good run: _close_run moves it after this.
     if unread is not None:
-        _mark_gone(synced, present | set(unread), counts, conn.last_ok_at)  # type: ignore[arg-type]
+        _mark_gone(synced, present | set(unread), counts, conn.last_ok_at)
 
 
 def _close_run(
@@ -489,14 +489,14 @@ def _close_run(
     outcome: str,
     now: datetime,
 ) -> CatalogSyncRun:
-    run.finished_at = now  # type: ignore[assignment]
-    run.outcome = outcome  # type: ignore[assignment]
-    run.items_seen = counts.seen  # type: ignore[assignment]
-    run.items_created = counts.created  # type: ignore[assignment]
-    run.items_updated = counts.updated  # type: ignore[assignment]
-    run.items_skipped = counts.skipped  # type: ignore[assignment]
-    run.truncated = counts.truncated  # type: ignore[assignment]
-    conn.last_run_at = now  # type: ignore[assignment]
+    run.finished_at = now
+    run.outcome = outcome
+    run.items_seen = counts.seen
+    run.items_created = counts.created
+    run.items_updated = counts.updated
+    run.items_skipped = counts.skipped
+    run.truncated = counts.truncated
+    conn.last_run_at = now
     return run
 
 
@@ -528,11 +528,11 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     """
     run = _open_run(db, conn, now)
     counts = _Counts(seen=len(items))
-    run.snapshot_hash = _snapshot_hash(items)  # type: ignore[assignment]
+    run.snapshot_hash = _snapshot_hash(items)
     if (not items) or (not allow_shrink and _shrunk(db, conn, len(items))):
-        conn.status = "paused"  # type: ignore[assignment]
+        conn.status = "paused"
         run.error = (
-            "shrink guard: the snapshot is empty or much smaller than the last good one"  # type: ignore[assignment]
+            "shrink guard: the snapshot is empty or much smaller than the last good one"
         )
         _close_run(conn, run, counts, "aborted", now)
         db.commit()
@@ -542,9 +542,9 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     else:
         counts.skipped = len(items)
     _close_run(conn, run, counts, "ok", now)
-    conn.last_ok_at = now  # type: ignore[assignment]
-    conn.failure_count = 0  # type: ignore[assignment]
-    conn.last_error = None  # type: ignore[assignment]
+    conn.last_ok_at = now
+    conn.failure_count = 0
+    conn.last_error = None
     db.commit()
     if conn.is_primary:
         # A product the source brought back is back for the buyers who asked
@@ -568,11 +568,11 @@ def record_failure(
 ) -> None:
     """A door could not read its source (or ingest_snapshot raised and the
     door rolled back). Count it on the connection; commit."""
-    conn.failure_count = (conn.failure_count or 0) + 1  # type: ignore[assignment]
-    conn.last_error = error[:1000]  # type: ignore[assignment]
-    conn.last_run_at = now  # type: ignore[assignment]
+    conn.failure_count = (conn.failure_count or 0) + 1
+    conn.last_error = error[:1000]
+    conn.last_run_at = now
     if conn.failure_count >= FAILURES_BEFORE_ERROR and conn.status == "active":
-        conn.status = "error"  # type: ignore[assignment]
+        conn.status = "error"
     db.commit()
 
 
@@ -647,7 +647,7 @@ def _claim_for_reading(
             and not _admin_reads_first(text, gated)
         ):
             texts[str(product.id)] = text
-            product.publish_hold = _reading_mark(text, now)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the reading mark is its value
+            product.publish_hold = _reading_mark(text, now)
     db.commit()
     return texts
 
@@ -682,14 +682,14 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
         key, text = str(product.id), _public_text(product)
         if product.publish_hold != _reading_mark(texts[key], now):
             continue  # its unit or price changed, or it is another task's by now
-        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
+        product.publish_hold = None
         removed = OWNER_REMOVED in (product.owner_edited_fields or [])
         if text != texts[key] or removed or not product.is_draft:
             continue
         if key in no:
-            product.publish_hold = _text_hold(text)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the text hold is its value
+            product.publish_hold = _text_hold(text)
         elif key in yes and found and not _admin_reads_first(text, gated):
-            product.is_draft = False  # type: ignore[assignment]  # is_draft is a Column() bool on products; False publishes it
+            product.is_draft = False
             live.append(product)
     if found and live and not found[1].is_test:
         producer = found[1]

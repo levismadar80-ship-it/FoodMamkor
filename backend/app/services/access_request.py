@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import date, timedelta
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -51,7 +51,7 @@ SAME_REQUESTER_DAYS = 7
 
 
 def _load_requests(row: AdminSetting | None) -> dict[str, Any]:
-    raw = cast("str | None", row.value) if row is not None else None
+    raw = row.value if row is not None else None
     try:
         state = json.loads(raw) if raw else {}
     except ValueError:

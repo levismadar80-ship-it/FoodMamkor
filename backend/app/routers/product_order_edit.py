@@ -49,7 +49,7 @@ def edit_order_lines(  # noqa: PLR0913 — FastAPI's request, response and deps
 ) -> Any:
     """Keep, re-count, remove and add lines; the total moves with them."""
     own_id = _own_order_id(db, order_id, access)
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
     order = edit_order(db, own_id, actor, body)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
@@ -68,7 +68,7 @@ def mark_order_late(  # noqa: PLR0913 — FastAPI's request, response and deps
 ) -> Any:
     """A later hour on the same day; the buyer is told by email."""
     own_id = _own_order_id(db, order_id, access)
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    actor = Actor("business", access.user.id)
     order = mark_late(db, own_id, actor, body.starts)
     db.commit()
     response.headers["Cache-Control"] = "no-store"

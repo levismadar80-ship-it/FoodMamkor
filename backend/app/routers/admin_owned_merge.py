@@ -164,7 +164,7 @@ def _size_refusal(db: Session, keep: Producer, other: Producer) -> str | None:
         return None  # a reviewed page takes nothing, so nothing can overflow
     if policy.products_after(db, keep, other) > MAX_PRODUCTS:
         return "merge_too_many_products"
-    if policy.over_cap(db, keep.id, other.id):  # type: ignore[arg-type]
+    if policy.over_cap(db, keep.id, other.id):
         return "merge_too_many_rows"
     return None
 
@@ -175,11 +175,9 @@ def _refusal(db: Session, keep: Producer, other: Producer, *, lock: bool) -> str
     checks: tuple[Callable[[], str | None], ...] = (
         lambda: _identity_refusal(keep, other),
         lambda: (
-            None
-            if _owner_accounts(db, keep.id, lock=lock)  # type: ignore[arg-type]
-            else "merge_keep_no_owner"
+            None if _owner_accounts(db, keep.id, lock=lock) else "merge_keep_no_owner"
         ),
-        lambda: _other_owner_refusal(_owner_accounts(db, other.id, lock=lock)),  # type: ignore[arg-type]
+        lambda: _other_owner_refusal(_owner_accounts(db, other.id, lock=lock)),
         lambda: "merge_open_orders" if has_open_orders(db, other.id) else None,
         lambda: "merge_other_was_live" if _was_live(db, other) else None,
         lambda: _size_refusal(db, keep, other),
@@ -343,21 +341,21 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         content_moved=fill,
         products_moved=moved,
     )
-    keep_masked = mask_email(keep_emails[0][0])  # type: ignore[arg-type]
+    keep_masked = mask_email(keep_emails[0][0])
     for email, name in other_owners:
         background_tasks.add_task(
             send_other_owner_merged,
-            email,  # type: ignore[arg-type]
-            name,  # type: ignore[arg-type]
+            email,
+            name,
             MergedPage(other_name, keep_masked, fill),
             test_cause=test_cause,
         )
-    other_masked = mask_email(other_owners[0][0])  # type: ignore[arg-type]
+    other_masked = mask_email(other_owners[0][0])
     for email, name in keep_emails:  # every account linked to the kept page
         background_tasks.add_task(
             send_keep_owner_merged,
-            email,  # type: ignore[arg-type]
-            name,  # type: ignore[arg-type]
+            email,
+            name,
             MergedPage(keep_name, other_masked, fill),
             test_cause=test_cause,
         )

@@ -166,7 +166,7 @@ def send_owner_invite_code_existing(
     # The row records the address the code went to; `_verify_email_code`
     # compares against it, so a code minted for one account cannot be spent
     # by another account holding the same link.
-    producer.owner_invite_email = email  # type: ignore[assignment]
+    producer.owner_invite_email = email
     code = _mint_code(producer)
     business, test_cause, p_id = producer.name, bool(producer.is_test), producer.id
     db.commit()
@@ -175,7 +175,7 @@ def send_owner_invite_code_existing(
     background_tasks.add_task(
         send_owner_invite_code_email,
         email,
-        business,  # type: ignore[arg-type]
+        business,
         code,
         test_cause=test_cause,
     )
@@ -240,7 +240,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     _refuse_stale_session(locked, seen_version)
     _refuse_account(locked)
 
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
 
     # MEH-3268: a hidden page that lost its photo is held, not
@@ -251,11 +251,11 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     p_urls = indexnow.producer_urls(producer)
 
     stamp = farmer_stamp | ({"status": _LIVE_STATUS} if published else {})
-    if not _claim_invite(db, producer.id, body.token, now, stamp):  # type: ignore[arg-type]
+    if not _claim_invite(db, producer.id, body.token, now, stamp):
         db.rollback()
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
-    locked.role = "producer"  # type: ignore[assignment]
+    locked.role = "producer"
     billing_track.owner_linked(producer)  # MEH-3180
     locked.producer_id = p_id
     # MEH-3526: an owner is no longer someone else's order staff.
@@ -263,9 +263,9 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     locked.is_producer = True  # type: ignore[assignment]
     # Every session issued before this moment is a consumer session; the
     # bump retires them, and the one below is the only producer session.
-    locked.token_version = (locked.token_version or 0) + 1  # type: ignore[assignment]
-    locked.terms_accepted_at = now  # type: ignore[assignment]
-    locked.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    locked.token_version = (locked.token_version or 0) + 1
+    locked.terms_accepted_at = now
+    locked.terms_version = TERMS_VERSION
     u_id, u_email = locked.id, locked.email
     db.commit()
     # MEH-3258: she now owns a business — her reviews on it and on businesses
@@ -284,8 +284,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         queue_social_post_after_commit(db, p_id)
     background_tasks.add_task(
         notify_admin_owner_invite_accepted,
-        p_name,  # type: ignore[arg-type]
-        u_email,  # type: ignore[arg-type]
+        p_name,
+        u_email,
         published,
         test_cause=p_test,
         missing=held_gaps,
@@ -294,10 +294,10 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     if not held_gaps:
         background_tasks.add_task(
             send_email,
-            u_email,  # type: ignore[arg-type]
+            u_email,
             "ברוכים הבאים למהמקור",
-            _producer_approved_body(p_name, p_slug),  # type: ignore[arg-type]
-            html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
+            _producer_approved_body(p_name, p_slug),
+            html=_producer_approved_html(p_name, p_slug),
             test_cause=p_test,
             kind="producer_approved",
             about=cause_ref("producer", p_id),

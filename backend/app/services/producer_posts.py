@@ -111,9 +111,9 @@ def _reach_at(db: Session, post: ProducerPost) -> int:
 
     return alert_reach_now(
         db,
-        cast(UUID, post.producer_id),
+        post.producer_id,
         "new_post",
-        cast("datetime | None", post.alert_due_at),
+        post.alert_due_at,
     )
 
 
@@ -153,7 +153,7 @@ def _known_untold(post: ProducerPost) -> bool:
 
     if post.alert_sent_at is None:
         return False
-    age = utc_now() - as_utc(cast(datetime, post.alert_sent_at))
+    age = utc_now() - as_utc(post.alert_sent_at)
     return _SENDING <= age < timedelta(days=ALERT_LOG_RETENTION_DAYS)
 
 
@@ -224,7 +224,7 @@ def _alert_content(producer: Any, post: ProducerPost) -> Any:
         title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
         body=_first_line_preview(str(post.body)),
         url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
-        post_id=cast(UUID, post.id),
+        post_id=post.id,
     )
 
 
@@ -244,7 +244,7 @@ def fire_new_post_alert(
     background_tasks.add_task(
         _tell_now,
         db,
-        cast(UUID, post.producer_id),
+        post.producer_id,
         _alert_content(producer, post),
     )
 
@@ -299,7 +299,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
             continue
         fire_alerts(
             db,
-            cast(UUID, post.producer_id),
+            post.producer_id,
             "new_post",
             _alert_content(producer, post),
         )

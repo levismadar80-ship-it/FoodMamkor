@@ -68,7 +68,7 @@ def area_days(row: DeliveryArea) -> CityDays:
     stored: Any = row.delivery_days or ([row.delivery_day] if row.delivery_day else [])
     zone: Any = row.zone_name
     days = frozenset(DELIVERY_DAYS.index(d) for d in stored if d in DELIVERY_DAYS)
-    cutoff = row_cutoff(row.order_cutoff_day, row.order_cutoff_time)  # type: ignore[arg-type]
+    cutoff = row_cutoff(row.order_cutoff_day, row.order_cutoff_time)
     return CityDays(zone=str(zone) if zone else None, days=days, cutoff=cutoff)
 
 

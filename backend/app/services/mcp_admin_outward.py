@@ -135,7 +135,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             "Only an approved or hidden (inactive) business can be handed to its "
             "owner. A draft gets a claim link instead."
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         problems.append("This business already has an owner account.")
     elif producer.owner_invite_accepted_at is not None:
         problems.append("An owner invite was already accepted for this business.")
@@ -183,7 +183,7 @@ def admin_prepare_claim_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
             "A claim link is only for a draft that was not sent for review. A live "
             "or hidden business gets an owner invite instead."
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         problems.append("This page was already claimed by an account.")
     notes: list[str] = []
     if producer.claim_link_sent_at is not None:

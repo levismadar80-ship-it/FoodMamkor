@@ -20,7 +20,6 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime
-from typing import cast
 
 from sqlalchemy import exists
 from sqlalchemy.orm import Session
@@ -65,15 +64,14 @@ def find_overdue(db: Session, *, now: datetime | None = None) -> list[WaitingBus
     # instance, so the values are cast to what SQLAlchemy actually returns.
     waiting = [
         WaitingBusiness(
-            name=cast(str, p.name),
-            city=cast("str | None", p.city),
+            name=p.name,
+            city=p.city,
             days=business_days_waiting(
-                cast(
-                    "datetime | None",
+                (
                     (owner_owes_changes(p) and p.changes_requested_at)
                     or p.resubmitted_at
                     or p.submitted_for_review_at
-                    or p.created_at,
+                    or p.created_at
                 ),
                 now=now,
             ),

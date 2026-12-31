@@ -18,7 +18,7 @@ Fail-open: returns "" if ANTHROPIC_API_KEY is missing or any step fails.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any
 import logging
 import re
 
@@ -95,11 +95,11 @@ def bio_facts(db: Session, producer_id: object) -> BusinessFacts:
     products = [r.name for r in rows if not _CLAIM_RE.search(r.name)]
     tagline = (producer.short_description or "").strip()[:_TAGLINE_FACT_MAX]
     return BusinessFacts(
-        name=cast("str", producer.name),
-        city=cast("str | None", producer.city) or None,
+        name=producer.name,
+        city=producer.city or None,
         categories=[c.name for c in producer.categories],
         products=products[:MAX_PRODUCT_NAMES],
-        established_year=cast("int | None", producer.established_year),
+        established_year=producer.established_year,
         tagline=None if _CLAIM_RE.search(tagline) else (tagline or None),
     )
 

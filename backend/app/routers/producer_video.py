@@ -62,10 +62,10 @@ def _video_out(provider: str | None, key: str | None) -> VideoOut | None:
 def owner_video_view(p: Producer) -> OwnerVideoOut:
     live = None
     if p.video_verified_at is not None:
-        live = _video_out(p.video_provider, p.video_id)  # type: ignore[arg-type]
+        live = _video_out(p.video_provider, p.video_id)
     return OwnerVideoOut(
         live=live,
-        pending=_video_out(p.video_pending_provider, p.video_pending_id),  # type: ignore[arg-type]
+        pending=_video_out(p.video_pending_provider, p.video_pending_id),
         pending_at=p.video_pending_at,
         rejection_reason=p.video_rejection_reason,
         status=str(p.video_status or "unchecked"),
@@ -86,17 +86,17 @@ def parse_video_or_422(raw: str) -> ParsedVideo:
 
 
 def _set_live(p: Producer, parsed: ParsedVideo | None) -> None:
-    p.video_provider = parsed.provider if parsed else None  # type: ignore[assignment]
-    p.video_id = parsed.key if parsed else None  # type: ignore[assignment]
-    p.video_verified_at = utc_now() if parsed else None  # type: ignore[assignment]
-    p.video_status = "unchecked"  # type: ignore[assignment]
-    p.video_checked_at = None  # type: ignore[assignment]
+    p.video_provider = parsed.provider if parsed else None
+    p.video_id = parsed.key if parsed else None
+    p.video_verified_at = utc_now() if parsed else None
+    p.video_status = "unchecked"
+    p.video_checked_at = None
 
 
 def _clear_pending(p: Producer) -> None:
-    p.video_pending_provider = None  # type: ignore[assignment]
-    p.video_pending_id = None  # type: ignore[assignment]
-    p.video_pending_at = None  # type: ignore[assignment]
+    p.video_pending_provider = None
+    p.video_pending_id = None
+    p.video_pending_at = None
 
 
 def _require_reviewed_pending(p: Producer, body: VideoReviewIn) -> None:
@@ -155,7 +155,7 @@ def set_my_video(
 def send_video(db: Session, producer_id: object, parsed: ParsedVideo) -> OwnerVideoOut:
     """Also the owner's AI tools' save (services/mcp_owner_page_content.py)."""
     p = get_producer_or_404(db, producer_id, lock=True)
-    p.video_rejection_reason = None  # type: ignore[assignment]
+    p.video_rejection_reason = None
     same_as_live = (
         p.video_verified_at is not None
         and str(p.video_provider) == parsed.provider
@@ -200,7 +200,7 @@ def drop_video(db: Session, producer_id: object) -> OwnerVideoOut:
     p = get_producer_or_404(db, producer_id, lock=True)
     _set_live(p, None)
     _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
+    p.video_rejection_reason = None
     db.commit()
     return owner_video_view(p)
 
@@ -223,7 +223,7 @@ def list_pending_videos(
     )
     out: list[AdminVideoRow] = []
     for p in rows:
-        pending = _video_out(p.video_pending_provider, p.video_pending_id)  # type: ignore[arg-type]
+        pending = _video_out(p.video_pending_provider, p.video_pending_id)
         if pending is None:
             continue
         view = owner_video_view(p)
@@ -257,7 +257,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
     parsed = ParsedVideo(str(p.video_pending_provider), str(p.video_pending_id))
     _set_live(p, parsed)
     _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
+    p.video_rejection_reason = None
     db.commit()
     log.info("[VIDEO] approved %s for %s by %s", parsed.url, p.id, user.id)
     email = owner_email(db, p.id)
@@ -287,7 +287,7 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
     p = get_producer_or_404(db, producer_id, lock=True)
     _require_reviewed_pending(p, body)
     _clear_pending(p)
-    p.video_rejection_reason = body.reason.strip()  # type: ignore[assignment]
+    p.video_rejection_reason = body.reason.strip()
     db.commit()
     log.info("[VIDEO] rejected for %s by %s", p.id, user.id)
     email = owner_email(db, p.id)
@@ -316,7 +316,7 @@ def admin_remove_video(
     was_live = owner_video_view(p).live is not None
     _set_live(p, None)
     _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
+    p.video_rejection_reason = None
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
     if was_live:

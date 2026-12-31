@@ -127,11 +127,11 @@ def set_steps(product: Product, steps: list[dict[str, int]]) -> None:
     if unit_prices(product) is None:
         raise DealRefused(STEPS_NOT_ELIGIBLE_DETAIL)
     end_deal(product)
-    product.qty_discounts = steps  # type: ignore[assignment]
+    product.qty_discounts = steps
 
 
 def end_steps(product: Product) -> None:
-    product.qty_discounts = None  # type: ignore[assignment]
+    product.qty_discounts = None
 
 
 def set_deal(product: Product, qty: int, price_agorot: int) -> None:
@@ -142,13 +142,13 @@ def set_deal(product: Product, qty: int, price_agorot: int) -> None:
     if not 0 < price_agorot < qty * unit:
         raise DealRefused(NOT_LOWER_DETAIL)
     end_steps(product)
-    product.multi_buy_qty = qty  # type: ignore[assignment]
-    product.multi_buy_price_agorot = price_agorot  # type: ignore[assignment]
+    product.multi_buy_qty = qty
+    product.multi_buy_price_agorot = price_agorot
 
 
 def end_deal(product: Product) -> None:
-    product.multi_buy_qty = None  # type: ignore[assignment]
-    product.multi_buy_price_agorot = None  # type: ignore[assignment]
+    product.multi_buy_qty = None
+    product.multi_buy_price_agorot = None
 
 
 def _sold_at(line: Any, today: int) -> int:

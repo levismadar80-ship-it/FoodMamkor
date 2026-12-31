@@ -454,7 +454,7 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
         users = [
             u
             for u in db.query(User).filter(User.phone.isnot(None)).all()
-            if canonical_il_msisdn(u.phone) == canonical  # type: ignore[arg-type]
+            if canonical_il_msisdn(u.phone) == canonical
         ]
         if not users:
             logger.info("[WEBHOOK] opt-out: no user matches sender — no-op")
@@ -463,7 +463,7 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
         flipped = 0
         for user in users:
             # MEH-3302 (D14): «הסר» withdraws WhatsApp consent as well.
-            user.whatsapp_consent_at = None  # type: ignore[assignment]
+            user.whatsapp_consent_at = None
             flipped += (
                 db.query(FavoriteAlert)
                 .filter(

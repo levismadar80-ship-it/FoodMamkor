@@ -334,7 +334,7 @@ def list_business_customers(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
     response.headers["Cache-Control"] = "no-store"
-    return {"customers": list_customers(db, user.producer_id)}  # type: ignore[arg-type]
+    return {"customers": list_customers(db, user.producer_id)}
 
 
 @router.get("/{order_id}/history", response_model=OrderHistoryOut)
@@ -370,7 +370,7 @@ def list_customer_messages(
 
 def _actor(access: OrderAccess) -> Actor:
     # A staff member moves the order for the business; the log keeps who did it.
-    return Actor("business", access.user.id)  # type: ignore[arg-type]
+    return Actor("business", access.user.id)
 
 
 def _bulk_one(

@@ -287,7 +287,7 @@ def sync_photos(
     for offset, url in enumerate(wanted):
         review.photos.append(ReviewPhoto(url=url, position=start + offset))
     if review.is_hidden:
-        review.edited_after_hidden_at = utc_now()  # type: ignore[assignment]
+        review.edited_after_hidden_at = utc_now()
     kept = {_public_id(u) for u in wanted}
     return [u for u in before if _public_id(u) not in kept]
 
@@ -310,7 +310,7 @@ def hide_everywhere(db: Session, photo: ReviewPhoto, hidden: bool) -> None:
     )
     for row in rows:
         if row.id == photo.id or _public_id(str(row.url)) == pid:
-            row.is_hidden = hidden  # type: ignore[assignment]
+            row.is_hidden = hidden
 
 
 def visible_count(review: ProducerReview) -> int:

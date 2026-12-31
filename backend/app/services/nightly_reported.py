@@ -21,7 +21,6 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import cast
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -56,7 +55,7 @@ def read_reported(db: Session, key: str) -> set[str]:
     """The keys saved under `key`; an unreadable value reads as empty."""
     row = db.get(AdminSetting, key)
     # AdminSetting is a legacy Column-typed model: the value is a str at runtime.
-    raw = cast("str | None", row.value) if row is not None else None
+    raw = row.value if row is not None else None
     try:
         keys = json.loads(raw) if raw else []
     except ValueError:

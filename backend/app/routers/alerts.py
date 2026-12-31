@@ -88,8 +88,8 @@ def get_alert_prefs(
         notify_new_event=bool(alert.notify_new_event),
         notify_delivery_area=bool(alert.notify_delivery_area),
         notify_new_recipe=bool(alert.notify_new_recipe),
-        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
-        notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),
+        notify_new_rescue=_pref_on(alert.notify_new_rescue),
         notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
@@ -138,16 +138,16 @@ def upsert_alert_prefs(
     )
 
     if alert:
-        alert.notify_new_product = data.notify_new_product  # type: ignore[assignment]
-        alert.notify_new_event = data.notify_new_event  # type: ignore[assignment]
-        alert.notify_delivery_area = data.notify_delivery_area  # type: ignore[assignment]
-        alert.notify_new_recipe = data.notify_new_recipe  # type: ignore[assignment]
-        alert.notify_new_group_buy = data.notify_new_group_buy  # type: ignore[assignment]
-        alert.notify_new_rescue = data.notify_new_rescue  # type: ignore[assignment]
-        alert.notify_new_post = data.notify_new_post  # type: ignore[assignment]
-        alert.whatsapp_opt_in = data.whatsapp_opt_in  # type: ignore[assignment]
+        alert.notify_new_product = data.notify_new_product
+        alert.notify_new_event = data.notify_new_event
+        alert.notify_delivery_area = data.notify_delivery_area
+        alert.notify_new_recipe = data.notify_new_recipe
+        alert.notify_new_group_buy = data.notify_new_group_buy
+        alert.notify_new_rescue = data.notify_new_rescue
+        alert.notify_new_post = data.notify_new_post
+        alert.whatsapp_opt_in = data.whatsapp_opt_in
         if data.push_subscription is not None:
-            alert.push_subscription = data.push_subscription  # type: ignore[assignment]
+            alert.push_subscription = data.push_subscription
     else:
         alert = FavoriteAlert(
             user_id=user.id,
@@ -172,8 +172,8 @@ def upsert_alert_prefs(
         notify_new_event=bool(alert.notify_new_event),
         notify_delivery_area=bool(alert.notify_delivery_area),
         notify_new_recipe=bool(alert.notify_new_recipe),
-        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
-        notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),
+        notify_new_rescue=_pref_on(alert.notify_new_rescue),
         notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
@@ -302,7 +302,7 @@ def _matched_target_cities(
 ) -> list[str]:
     """The original target-city strings whose normalized form equals the
     user's normalized city; [] when the user has no usable city or no match."""
-    norm = _normalize_city(user.city if user else None)  # type: ignore[arg-type]
+    norm = _normalize_city(user.city if user else None)
     if not norm:
         return []
     return [orig for norm_t, orig in targets if norm_t == norm]
@@ -494,7 +494,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
 
     # Read before the first send: each one ends a transaction, and a person who
     # leaves the business in the middle has no row left to read.
-    people = [(cast(UUID, alert.user_id), alert) for alert in alerts]
+    people = [(alert.user_id, alert) for alert in alerts]
     for user_id, alert in people:
         try:
             # MEH-1360: None → geo-filtered, skip this recipient entirely
@@ -583,7 +583,7 @@ def _push_alert(
         ttl=0 if alert_type in _PUSH_NOW_OR_NEVER else _PUSH_TTL_S,
     )
     if outcome == PUSH_GONE:
-        alert.push_subscription = null()  # type: ignore[assignment]
+        alert.push_subscription = null()
         db.commit()
     return outcome == PUSH_SENT
 

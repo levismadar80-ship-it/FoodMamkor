@@ -138,8 +138,8 @@ def _write_cart(
             return False
         db.add(SavedCart(user_id=user_id, producer_id=producer_id, picks=picks))
     else:
-        row.picks = picks  # type: ignore[assignment]
-        row.updated_at = utc_now()  # type: ignore[assignment]
+        row.picks = picks
+        row.updated_at = utc_now()
     db.commit()
     return True
 
@@ -208,9 +208,9 @@ def give_consent(db: Session, user_id: Any, source: str = "settings") -> None:
     elif not has_consent(db, user_id):
         now = utc_now()
         _keep_as_proof(db, row, now)
-        row.withdrawn_at = None  # type: ignore[assignment]
-        row.consent_version = version  # type: ignore[assignment]
-        row.created_at = now  # type: ignore[assignment]
+        row.withdrawn_at = None
+        row.consent_version = version
+        row.created_at = now
         # Carts kept under the old wording stopped following her page when it
         # changed (`save` writes nothing without consent), so they may be old.
         db.query(SavedCart).filter(SavedCart.user_id == user_id).delete(
@@ -512,9 +512,7 @@ def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None 
     never send twice. False = someone else has them; otherwise the account's
     previous `last_reminded_at`, which `_release` puts back."""
     consent = db.get(CartReminderConsent, cart.user_id)
-    before: datetime | None = (
-        consent.last_reminded_at if consent is not None else None  # type: ignore[assignment]
-    )
+    before: datetime | None = consent.last_reminded_at if consent is not None else None
     week = (
         db.query(CartReminderConsent)
         .filter(
@@ -566,7 +564,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         return "taken"
     ordered = _ordered_since(db, cart)
     if ordered:
-        forget(db, cart.user_id, cart.producer_id)  # type: ignore[arg-type]
+        forget(db, cart.user_id, cart.producer_id)
     if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)

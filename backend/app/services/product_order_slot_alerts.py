@@ -57,7 +57,7 @@ def slot_key(slot: Slot) -> SlotKey:
 
 
 def row_key(row: ProductOrderSlotAlert) -> SlotKey:
-    start: datetime = row.slot_start  # type: ignore[assignment]
+    start: datetime = row.slot_start
     return (
         start,
         str(row.fulfilment),

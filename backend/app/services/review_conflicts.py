@@ -121,8 +121,8 @@ def recompute_producer_rating(producer_id: UUID, db: Session) -> None:
         )
         .one()
     )
-    producer.avg_rating = float(row.avg) if row.avg is not None else 0.0  # type: ignore[assignment]
-    producer.reviews_count = int(row.cnt or 0)  # type: ignore[assignment]
+    producer.avg_rating = float(row.avg) if row.avg is not None else 0.0
+    producer.reviews_count = int(row.cnt or 0)
     db.commit()
 
 

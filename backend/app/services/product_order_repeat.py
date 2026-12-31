@@ -486,17 +486,17 @@ def _stop(
     now: datetime,
     blocked: bool = False,
 ) -> None:
-    repeat.state = "stopped"  # type: ignore[assignment]
-    repeat.stopped_by = by  # type: ignore[assignment]
-    repeat.stopped_at = now  # type: ignore[assignment]
+    repeat.state = "stopped"
+    repeat.stopped_by = by
+    repeat.stopped_at = now
     # Nothing reads these once it is stopped (review M4); the name and the
     # phone go two years later (retention_purge) or with the account.
-    repeat.delivery_address = None  # type: ignore[assignment]
-    repeat.note = None  # type: ignore[assignment]
+    repeat.delivery_address = None
+    repeat.note = None
     # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column
     # does not see an in-place edit).
     lines: list[dict[str, Any]] = list(repeat.items or [])
-    repeat.items = [{k: v for k, v in item.items() if k != "note"} for item in lines]  # type: ignore[assignment]
+    repeat.items = [{k: v for k, v in item.items() if k != "note"} for item in lines]
     if blocked:
         _mail_stopped_by_block(db, repeat)
     else:
@@ -854,12 +854,12 @@ def _advance(
     if repeat.state != "active" or repeat.last_slot_start >= start:
         db.commit()
         return "raced"
-    repeat.last_slot_start = start  # type: ignore[assignment]
+    repeat.last_slot_start = start
     if misses == 0:
-        repeat.skipped_in_row = 0  # type: ignore[assignment]
+        repeat.skipped_in_row = 0
         db.commit()
         return "made"
-    repeat.skipped_in_row = int(repeat.skipped_in_row) + misses  # type: ignore[assignment]
+    repeat.skipped_in_row = int(repeat.skipped_in_row) + misses
     if int(repeat.skipped_in_row) >= SKIP_LIMIT:
         _stop(db, repeat, "system", utc_now())
         db.commit()
@@ -896,11 +896,11 @@ def _pass_over_missed_weeks(db: Session, repeat_id: Any, now: datetime) -> None:
         .with_for_update()
         .one()
     )
-    last: datetime = repeat.last_slot_start  # type: ignore[assignment]
+    last: datetime = repeat.last_slot_start
     while next_slot_start(last) <= now:
         last = next_slot_start(last)
     if last != repeat.last_slot_start:
-        repeat.last_slot_start = last  # type: ignore[assignment]
+        repeat.last_slot_start = last
     db.commit()
 
 
@@ -924,9 +924,9 @@ def _run_one(db: Session, repeat_id: Any, now: datetime, counters: RunCounters) 
         repeat = db.get(ProductOrderRepeat, repeat_id)
         if repeat is None or repeat.state != "active":
             return
-        if not is_due(repeat.last_slot_start, now):  # type: ignore[arg-type]
+        if not is_due(repeat.last_slot_start, now):
             return
-        start = next_slot_start(repeat.last_slot_start)  # type: ignore[arg-type]
+        start = next_slot_start(repeat.last_slot_start)
         outcome = _make_week(db, repeat_id, start)
         setattr(counters, outcome, getattr(counters, outcome) + 1)
         if outcome in ("waiting", "stopped", "raced"):

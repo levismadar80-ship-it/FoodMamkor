@@ -90,7 +90,7 @@ def report_producer_info(
 
     # MEH-1401: RTL HTML template so the mail renders right in Gmail. Message
     # is HTML-escaped (untrusted visitor input); newlines → <br>.
-    name_html = html_escape(producer.name or "")  # type: ignore[arg-type]
+    name_html = html_escape(producer.name or "")
     slug_html = html_escape(data.producer_slug)
     message_html = html_escape(data.message).replace("\n", "<br>")
     reply_html = (
@@ -168,15 +168,15 @@ def report_review(
     author = db.query(User).filter(User.id == review.user_id).first()
     subject, text_body, html_body = review_reports.build_email(
         review_reports.ReviewReportMail(
-            business=producer.name or "",  # type: ignore[arg-type]
+            business=producer.name or "",
             slug=data.producer_slug,
             reason=data.reason,
             reporter=reporter,
             reporter_email=data.reporter_email,
             details=data.details,
-            review_author=(author.name if author and author.name else "—"),  # type: ignore[arg-type]
+            review_author=(author.name if author and author.name else "—"),
             review_stars=int(review.stars),
-            review_body=review.body or "",  # type: ignore[arg-type]
+            review_body=review.body or "",
             admin_url=f"{settings.frontend_url.rstrip('/')}/admin/reviews",
             review_id=str(review.id),
         )

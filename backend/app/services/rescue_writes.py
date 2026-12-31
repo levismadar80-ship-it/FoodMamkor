@@ -101,11 +101,11 @@ def active_no_shows(db: Session, user: User) -> int:
     whose pickup window ended AFTER that moment are counted, so one write
     releases the block and nothing in the history is deleted.
     """
-    return active_no_show_counts(db, [user.id]).get(user.id, 0)  # type: ignore[list-item]
+    return active_no_show_counts(db, [user.id]).get(user.id, 0)
 
 
 def owns(user: User, producer_id: UUID) -> bool:
-    return bool(user.producer_id) and user.producer_id == producer_id  # type: ignore[return-value]
+    return bool(user.producer_id) and user.producer_id == producer_id
 
 
 def require_offer_owner(user: User, offer: RescueOffer) -> None:
@@ -174,7 +174,7 @@ def issue_order(  # noqa: PLR0913 — the lock, the day and what is reserved
             # The rollback let both locks go: everything is checked again, not
             # only the stock (MEH-4900).
             lock_buyer(db, user)
-            offer = lock(db, offer.id)  # type: ignore[arg-type]
+            offer = lock(db, offer.id)
             refuse_reservation(db, user, offer, qty, today=today)
             continue
         return candidate, offer
@@ -320,7 +320,7 @@ def publish_offer(  # noqa: PLR0913 — the save, its rules, its dry run
     # The per-city pilot gate. A business outside the pilot towns gets a clear
     # refusal rather than a bag nobody can see: the public list filters by the
     # same set, so publishing there would produce an offer with no readers.
-    if not in_pilot(location.city):  # type: ignore[arg-type]
+    if not in_pilot(location.city):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=api_error_detail(
@@ -379,7 +379,7 @@ def cancel_whole_offer(
             detail=api_error_detail("rescue_pickup_time_passed", "זמן האיסוף חלף"),
         )
 
-    offer.status = "cancelled"  # type: ignore[assignment]
+    offer.status = "cancelled"
     # Read who held a bag under the offer lock: a reservation or a buyer's
     # cancel takes the same lock first, so this set cannot move until commit.
     buyer_ids = {
@@ -529,7 +529,7 @@ def reserve(
     refuse_reservation(db, user, offer, body.qty, today=today)
 
     order, offer = issue_order(db, offer, user, body.qty, today=today, lock=lock)
-    offer.qty_left = offer.qty_left - body.qty  # type: ignore[assignment]
+    offer.qty_left = offer.qty_left - body.qty
     db.commit()
     db.refresh(order)
     return order, offer
@@ -564,7 +564,7 @@ def refuse_unless_reserved_for_handover(order: RescueOrder) -> None:
             detail=api_error_detail(
                 "rescue_already_handed_at",
                 "הסל כבר נמסר ב-{handed_at}",
-                handed_at=israel_hhmm(order.handed_at),  # type: ignore[arg-type]
+                handed_at=israel_hhmm(order.handed_at),
             )
             if order.handed_at
             else api_error_detail("rescue_already_handed", "הסל כבר נמסר"),
@@ -602,12 +602,12 @@ def hand_over(
     # on a row read before any lock: a buyer's cancel in the same instant also
     # saw `reserved`, put the bag back on the list, and this one then handed
     # it over — one bag both handed and for sale again.
-    lock(db, order.offer_id)  # type: ignore[arg-type]
+    lock(db, order.offer_id)
     db.refresh(order, with_for_update=True)
     refuse_unless_reserved_for_handover(order)
 
-    order.status = "handed"  # type: ignore[assignment]
-    order.handed_at = utc_now()  # type: ignore[assignment]
+    order.status = "handed"
+    order.handed_at = utc_now()
     order.handed_by = user.id
     billing_ledger.count_bag_and_commit(db, order)  # MEH-3179: ledger row, then commit
     db.refresh(order)
@@ -637,7 +637,7 @@ def record_no_show(
 
     # Same locks + re-read as cancel_order (MEH-2865): a cancel landing between
     # the read above and this write would leave a cancel AND a no-show.
-    lock(db, order.offer_id)  # type: ignore[arg-type]
+    lock(db, order.offer_id)
     db.refresh(order, with_for_update=True)
     if order.status != "reserved":
         raise HTTPException(
@@ -645,7 +645,7 @@ def record_no_show(
             detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
 
-    order.status = "no_show"  # type: ignore[assignment]
+    order.status = "no_show"
     # Display/metrics counter; the 422 gate reads active_no_shows. One SQL
     # increment, not a Python read-modify-write: two no-shows for one buyer at
     # once each read the same value and one count was lost (MEH-2865).
@@ -685,16 +685,16 @@ def buyer_cancel(
     # once) both saw `reserved` there, and with only the offer locked the
     # second one still added the bags back — a bag on the list that does not
     # exist. Offer first, then order: the same order reserving takes them in.
-    offer = lock(db, order.offer_id)  # type: ignore[arg-type]
+    offer = lock(db, order.offer_id)
     db.refresh(order, with_for_update=True)
     if order.status != "reserved":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
-    order.status = "cancelled"  # type: ignore[assignment]
-    order.cancelled_at = utc_now()  # type: ignore[assignment]
-    offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+    order.status = "cancelled"
+    order.cancelled_at = utc_now()
+    offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)
     db.commit()
     db.refresh(order)
     return order, offer
@@ -768,7 +768,7 @@ def clear_block(db: Session, *, user_id: UUID) -> dict[str, Any]:
             detail=api_error_detail("user_not_found", "המשתמשת לא נמצאה"),
         )
 
-    user.rescue_block_cleared_at = utc_now()  # type: ignore[assignment]
+    user.rescue_block_cleared_at = utc_now()
     db.commit()
     db.refresh(user)
     active = active_no_shows(db, user)
@@ -813,7 +813,7 @@ def record_donated(
                 leftover_bags=leftover,
             ),
         )
-    offer.qty_donated = qty  # type: ignore[assignment]
+    offer.qty_donated = qty
     db.commit()
     db.refresh(offer)
     return owner_offer_row(offer, now)
@@ -833,7 +833,7 @@ def save_typical_items(
     # code -> 422 before we get here. Assigning it straight through keeps ONE
     # owner for what a valid declaration is (app/allergens.py).
     if row:
-        row.items = cleaned  # type: ignore[assignment]
+        row.items = cleaned
         row.allergens = body.allergens  # type: ignore[assignment]
     else:
         row = RescueTypicalItems(

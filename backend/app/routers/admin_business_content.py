@@ -211,8 +211,8 @@ def admin_list_business_experiences(
         .order_by(Experience.created_at.desc())
         .all()
     )
-    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
-    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
+    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
+    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]
 
 
 @router.post(

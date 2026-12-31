@@ -66,7 +66,7 @@ def set_weekly_summary_setting(
     db: Session = Depends(get_db),
 ) -> WeeklySummarySettingOut:
     producer = get_producer_or_404(db, user.producer_id)
-    producer.weekly_summary_opt_out = not body.enabled  # type: ignore[assignment]
+    producer.weekly_summary_opt_out = not body.enabled
     db.commit()
     return _out(producer)
 
@@ -95,7 +95,7 @@ def one_click_unsubscribe(
         raise HTTPException(status_code=400, detail=_BAD_LINK)
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is not None and not producer.weekly_summary_opt_out:
-        producer.weekly_summary_opt_out = True  # type: ignore[assignment]
+        producer.weekly_summary_opt_out = True
         db.commit()
     return {"detail": "הסיכום השבועי לא יישלח עוד."}
 

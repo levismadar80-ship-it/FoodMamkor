@@ -166,13 +166,13 @@ def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, i
     background_tasks.add_task(
         fire_alerts,
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         "new_group_buy",
         AlertContent(
             title=f"קבוצת רכישה חדשה: {gb.title}",
             body=(
-                f"{producer.name}: {format_price(gb.price_per_unit_group)} "  # type: ignore[arg-type]
-                f"במקום {format_price(gb.price_per_unit_regular)}"  # type: ignore[arg-type]
+                f"{producer.name}: {format_price(gb.price_per_unit_group)} "
+                f"במקום {format_price(gb.price_per_unit_regular)}"
             ),
             url=f"/group-buys/{gb.id}",
         ),
@@ -279,7 +279,7 @@ def change_group_buy_status(  # noqa: PLR0913 — keyword facts of one change
         background_tasks.add_task(
             send_cancelled_notifications,
             participant_emails,
-            title,  # type: ignore[arg-type]
+            title,
             producer_name,
             str(gb.id),
             test_cause=producer_is_test,

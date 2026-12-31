@@ -160,7 +160,7 @@ def save_schedule(
                 "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
             ),
         )
-    if not call.in_pilot(location.city):  # type: ignore[arg-type]
+    if not call.in_pilot(location.city):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=api_error_detail(
@@ -174,7 +174,7 @@ def save_schedule(
         today=call.today,
         now=call.now,
         in_pilot=call.in_pilot,
-        location_id=location.id,  # type: ignore[arg-type]
+        location_id=location.id,
     )
     db.refresh(location)
     return schedule_row(db, location, call)
@@ -184,7 +184,7 @@ def clear_schedule(
     db: Session, location: ProducerLocation, call: RoutineCall
 ) -> RescueScheduleRow:
     """Stop the routine. Bags already published stay, as a pause leaves them."""
-    location.rescue_schedule = None  # type: ignore[assignment]
+    location.rescue_schedule = None
     db.commit()
     db.refresh(location)
     return schedule_row(db, location, call)
@@ -298,7 +298,7 @@ def unskip_day(
         today=call.today,
         now=call.now,
         in_pilot=call.in_pilot,
-        location_id=location.id,  # type: ignore[arg-type]
+        location_id=location.id,
     )
     db.refresh(location)
     return schedule_row(db, location, call)

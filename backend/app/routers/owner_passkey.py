@@ -136,7 +136,7 @@ def owner_register_verify(
         raise _failed(400)
     background_tasks.add_task(
         send_passkey_notice,
-        user.email,  # type: ignore[arg-type]
+        user.email,
         added=True,
         test_cause=bool(user.is_test),
     )
@@ -161,12 +161,12 @@ def delete_owner_passkey(  # noqa: PLR0913 — FastAPI-injected parameters
     db.delete(row)
     # A device is mostly removed because it is lost: whoever has it is signed
     # out with it. This one gets a new session in the same answer.
-    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    user.token_version = (user.token_version or 1) + 1
     db.commit()
     db.refresh(user)
     background_tasks.add_task(
         send_passkey_notice,
-        user.email,  # type: ignore[arg-type]
+        user.email,
         added=False,
         test_cause=bool(user.is_test),
     )

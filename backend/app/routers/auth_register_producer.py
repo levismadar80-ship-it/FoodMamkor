@@ -354,7 +354,7 @@ def _upgrade_rows(
     producer = create_registered_producer(db, data, method, farmer_stamp)
     # Link producer to existing user, upgrade role + flag.
     user.producer_id = producer.id
-    user.role = "producer"  # type: ignore[assignment]
+    user.role = "producer"
     user.is_producer = True  # type: ignore[assignment]
     # MEH-3526: an owner is no longer someone else's order staff.
     # MEH-4138: pending invites to the address end too, but only for a
@@ -379,8 +379,8 @@ def _upgrade_rows(
     # newer acceptance — which is an evidentiary gain, since terms_version
     # then names the wording actually agreed to most recently.
     if data.terms_accepted:
-        user.terms_accepted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-        user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+        user.terms_accepted_at = datetime.now(timezone.utc)
+        user.terms_version = TERMS_VERSION
     mark_lead_registered(db, data.prefill_token)  # MEH-3026 F11
     db.commit()
     db.refresh(user)
@@ -409,20 +409,20 @@ def _upgrade_rows(
     # her to go finish the profile.
     background_tasks.add_task(
         notify_producer_registered,
-        p_name,  # type: ignore[arg-type]
-        p_phone,  # type: ignore[arg-type]
+        p_name,
+        p_phone,
         test_cause=p_test,
     )
     # MEH-509 PR3: Anthropic-Haiku-backed risk score. Fail-open;
     # signup is never blocked by Anthropic latency or errors.
-    background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+    background_tasks.add_task(score_producer, p_id)
     # MEH-3884: the admin hears about every existing business that shares a
     # phone or an email with this one (owned or not, any status). The
     # business is already created; this never blocks or fails signup.
     queue_identity_alerts(
         db,
         background_tasks,
-        p_id,  # type: ignore[arg-type]
+        p_id,
         AlertContext("signup", test_cause=p_test),
     )
     # MEH-1553: no VERIFY email on the upgrade path. Verification is NOT
@@ -463,8 +463,8 @@ def _upgrade_rows(
     # Fail-open, like every other send — signup must never block on email.
     background_tasks.add_task(
         _send_welcome_email,
-        user.email,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
+        user.email,
+        user.name,
         "producer",
         test_cause=p_test,
     )
@@ -551,33 +551,33 @@ def _new_account_rows(
         # her to go finish the profile.
         background_tasks.add_task(
             notify_producer_registered,
-            p_name,  # type: ignore[arg-type]
-            p_phone,  # type: ignore[arg-type]
+            p_name,
+            p_phone,
             test_cause=p_test,
         )
         # MEH-509 PR3: Anthropic-Haiku-backed risk score. Fail-open;
         # signup is never blocked by Anthropic latency or errors.
-        background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+        background_tasks.add_task(score_producer, p_id)
         # MEH-3884: the admin hears about every existing business that shares a
         # phone or an email with this one (owned or not, any status). The
         # business is already created; this never blocks or fails signup.
         queue_identity_alerts(
             db,
             background_tasks,
-            p_id,  # type: ignore[arg-type]
+            p_id,
             AlertContext("signup", test_cause=p_test),
         )
         background_tasks.add_task(
             _send_verify_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             verify_token,
             test_cause=p_test,
         )
         background_tasks.add_task(
             _send_welcome_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
+            user.email,
+            user.name,
             "producer",
             test_cause=p_test,
         )
@@ -602,8 +602,8 @@ def _new_account_rows(
             # business payload, so the out-of-band email has to say so.
             background_tasks.add_task(
                 _send_duplicate_attempt_email,
-                existing_user.email,  # type: ignore[arg-type]
-                existing_user.name,  # type: ignore[arg-type]
+                existing_user.email,
+                existing_user.name,
                 provider,
                 "producer",
                 test_cause=bool(existing_user.is_test),  # MEH-2952

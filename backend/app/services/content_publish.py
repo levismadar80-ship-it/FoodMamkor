@@ -73,7 +73,7 @@ def _fire_new_recipe_alert(
     background_tasks.add_task(
         fire_alerts,
         db,
-        recipe.producer_id,  # type: ignore[arg-type]
+        recipe.producer_id,
         "new_recipe",
         AlertContent(
             title=f"מתכון חדש: {recipe.title}",
@@ -123,9 +123,9 @@ def publish_recipe(
     from app.services.content_notifications import notify_recipe_approved
 
     was_published = bool(recipe.published) if was_public is None else was_public
-    recipe.moderation_status = "approved"  # type: ignore[assignment]
-    recipe.moderation_notes = None  # type: ignore[assignment]
-    recipe.published = True  # type: ignore[assignment]
+    recipe.moderation_status = "approved"
+    recipe.moderation_notes = None
+    recipe.published = True
     producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
     if not notify_owner:  # MEH-4188: the auto path (admin approval notifies)
         _auto_digest_line(db, "מתכון", recipe.title, producer, "/admin/recipes")
@@ -141,7 +141,7 @@ def publish_recipe(
         background_tasks.add_task(
             notify_recipe_approved,
             email,
-            recipe.title,  # type: ignore[arg-type]
+            recipe.title,
             _recipe_path(producer, recipe)
             if indexnow.is_public_business(producer)
             else None,
@@ -179,9 +179,9 @@ def publish_experience(
 
     from app.services.registration_waitlist import offer_open_places, queue_offers
 
-    ex.status = "approved"  # type: ignore[assignment]
-    ex.admin_feedback = None  # type: ignore[assignment]
-    ex.rejection_reason = None  # type: ignore[assignment]
+    ex.status = "approved"
+    ex.admin_feedback = None
+    ex.rejection_reason = None
     # MEH-4019: a date opened while it waited for approval reaches the
     # interested visitors now that the page is up (once each).
     interest_svc.notify_date_opened(db, ex)
@@ -197,7 +197,7 @@ def publish_experience(
     if notify_host and ex.host and ex.host.email:
         notify_host_approved(
             ex.host.email,
-            ex.title,  # type: ignore[arg-type]
+            ex.title,
             str(ex.id),
             test_cause=host_test_cause(ex.host),  # MEH-2952
             on_site=indexnow.is_public_business(ex.host.producer),

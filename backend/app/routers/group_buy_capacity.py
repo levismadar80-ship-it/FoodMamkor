@@ -185,7 +185,7 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
         capacity.refuse_unless_room(gb, people, units, 0, delta)
     if delta:
         capacity.refuse_many_changes(gb, current_user)  # MEH-4900
-    commit.quantity = data.quantity  # type: ignore[assignment]
+    commit.quantity = data.quantity
     db.flush()
     lowered: list[prepay_refunds.Mail] = []
     if delta < 0:
@@ -209,7 +209,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     gb = group_or_404(db, group_buy_id, lock=True)
-    if not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
+    if not is_group_buy_public(db, gb.id):
         raise HTTPException(
             status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
         )
@@ -329,20 +329,20 @@ def _set_pickup_window(
     if (gb.pickup_starts_at, gb.pickup_ends_at) == (
         data.pickup_starts_at,
         data.pickup_ends_at,
-    ):  # type: ignore[comparison-overlap]
+    ):
         return
     # MEH-3735: a new end that already passed would let the business mark
     # «לא הגיע» before anyone could come. An unchanged window is let through above.
     if data.pickup_ends_at is not None and data.pickup_ends_at <= utc_now():
         raise HTTPException(status_code=400, detail=PICKUP_ALREADY_ENDED)
     first = gb.pickup_starts_at is None
-    gb.pickup_starts_at = data.pickup_starts_at  # type: ignore[assignment]
-    gb.pickup_ends_at = data.pickup_ends_at  # type: ignore[assignment]
+    gb.pickup_starts_at = data.pickup_starts_at
+    gb.pickup_ends_at = data.pickup_ends_at
     # MEH-3610: one reminder per pickup time, not per group — a moved pickup
     # is reminded again before its new date.
-    gb.pickup_reminder_sent_at = None  # type: ignore[assignment]
+    gb.pickup_reminder_sent_at = None
     # A delivery-only group shows no pickup time, so nobody is told of one.
-    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):  # type: ignore[arg-type]
+    if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note):
         return
     emails = participant_emails(db, gb)
     if emails:
@@ -361,15 +361,15 @@ def _set_pickup_window(
             str(gb.id),
             in_every_language(
                 lambda at: pickup_window(
-                    gb.pickup_starts_at,  # type: ignore[arg-type]
-                    gb.pickup_ends_at,  # type: ignore[arg-type]
+                    gb.pickup_starts_at,
+                    gb.pickup_ends_at,
                     booking_words(at),
                 )
             ),
             in_every_language(
                 lambda at: note_lines(
-                    gb.pickup_note,  # type: ignore[arg-type]
-                    gb.delivery_note,  # type: ignore[arg-type]
+                    gb.pickup_note,
+                    gb.delivery_note,
                     booking_words(at),
                 )
             ),
@@ -431,9 +431,7 @@ def _move_branch(
     """Set the pickup branch. The sentence for whoever joined, in each language
     she may read, or {} when it is the same place or does not concern them."""
     place_before = _place_of(db, gb)
-    gb.pickup_location_id = own_location(  # type: ignore[assignment]
-        db, gb.producer_id, data.pickup_location_id
-    )
+    gb.pickup_location_id = own_location(db, gb.producer_id, data.pickup_location_id)
     place = _place_of(db, gb)
     # A new pickup time in the same save sends its own email, which names the
     # place; a delivery-only group shows no place.
@@ -441,7 +439,7 @@ def _move_branch(
         place in ("", place_before)
         or _moves_window(gb, data)
         or (gb.pickup_ends_at and gb.pickup_ends_at <= utc_now())
-        or is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
+        or is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)
     ):
         return {}
 
@@ -459,7 +457,7 @@ def _moves_window(gb: GroupBuy, data: GroupBuySettingsUpdate) -> bool:
     return "pickup_starts_at" in data.model_fields_set and (
         gb.pickup_starts_at,
         gb.pickup_ends_at,
-    ) != (data.pickup_starts_at, data.pickup_ends_at)  # type: ignore[comparison-overlap]
+    ) != (data.pickup_starts_at, data.pickup_ends_at)
 
 
 def _place_of(db: Session, gb: GroupBuy) -> str:
@@ -479,12 +477,12 @@ def _set_outside(
         new_people = data.outside_participants
         if gb.max_participants:
             new_people = min(new_people, max(0, int(gb.max_participants) - people))
-        gb.outside_participants = new_people  # type: ignore[assignment]
+        gb.outside_participants = new_people
     if data.outside_units is not None:
         new_units = data.outside_units
         if gb.max_units is not None:
             new_units = min(new_units, max(0, int(gb.max_units) - units))
-        gb.outside_units = new_units  # type: ignore[assignment]
+        gb.outside_units = new_units
 
 
 OUTSIDE_LAST_CALL = "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד"
@@ -534,7 +532,7 @@ def _set_max_participants(gb: GroupBuy, maximum: int | None, people: int) -> Non
                 min_participants=gb.min_participants,
             ),
         )
-    gb.max_participants = maximum  # type: ignore[assignment]
+    gb.max_participants = maximum
 
 
 def _set_max_units(gb: GroupBuy, maximum: int | None, units: int, people: int) -> None:
@@ -557,7 +555,7 @@ def _set_max_units(gb: GroupBuy, maximum: int | None, units: int, people: int) -
                 min_participants=gb.min_participants,
             ),
         )
-    gb.max_units = maximum  # type: ignore[assignment]
+    gb.max_units = maximum
 
 
 def _set_caps(
@@ -608,7 +606,7 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
         _settle_goal(db, gb, people, background_tasks)
     if data.joins_open is not None:
         gb.joins_closed_at = (
-            None if data.joins_open else (gb.joins_closed_at or utc_now())  # type: ignore[assignment]
+            None if data.joins_open else (gb.joins_closed_at or utc_now())
         )
     db.flush()
     if _room_grew(before, gb):

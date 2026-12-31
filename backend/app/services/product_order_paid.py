@@ -72,7 +72,7 @@ def set_order_paid(db: Session, order_id: Any, paid: bool) -> ProductOrder:
         .one()
     )
     if not paid:
-        order.paid_at = None  # type: ignore[assignment]
+        order.paid_at = None
         return order
     if order.status not in PAYABLE_STATUSES:
         raise HTTPException(
@@ -118,7 +118,7 @@ def due_at_pickup(order: ProductOrder, info: Any, logged: bool) -> int | None:
     price not final yet."""
     if order.status not in OPEN_OWED_STATUSES or not is_owed(order) or logged:
         return None
-    if refund_timing(order.prepay_timing, info) is not None:  # type: ignore[arg-type]
+    if refund_timing(order.prepay_timing, info) is not None:
         return None
     if order.final_total_agorot is None and (
         order.is_custom or any(line.price_is_estimate for line in order.items)

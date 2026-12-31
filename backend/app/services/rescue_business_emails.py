@@ -114,9 +114,9 @@ def queue_business_reservation_email(
         qty=int(order.qty),
         pickup_code=str(order.pickup_code),
         total_agorot=int(offer.price_agorot) * int(order.qty),
-        pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-        pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
-        tomorrow=today is not None and day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]
+        pickup_from=israel_hhmm(offer.pickup_start),
+        pickup_until=israel_hhmm(offer.pickup_end),
+        tomorrow=today is not None and day_word(offer.date, today) == "מחר",
         prepay=prepay_from_info(producer.payment_info),  # MEH-3897
         about=cause_ref("rescue_order", order.id),
     )
@@ -256,8 +256,8 @@ def _reservation_facts(
         qty=int(order.qty),
         pickup_code=str(order.pickup_code),
         total_agorot=int(offer.price_agorot) * int(order.qty),
-        pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-        pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+        pickup_from=israel_hhmm(offer.pickup_start),
+        pickup_until=israel_hhmm(offer.pickup_end),
     )
 
 
@@ -279,7 +279,7 @@ def queue_business_refund_email(  # noqa: PLR0913 — one mail, its parts
     if producer is None:
         return 0
     # MEH-3897: the reservation's own terms, not today's settings.
-    timing = refund_timing(order.prepay_timing, producer.payment_info)  # type: ignore[arg-type]
+    timing = refund_timing(order.prepay_timing, producer.payment_info)
     if timing is None and not paid:
         return 0
     facts = replace(

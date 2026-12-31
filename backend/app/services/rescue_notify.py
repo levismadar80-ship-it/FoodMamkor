@@ -83,8 +83,8 @@ def queue_new_rescue_alert(
     from app.routers.alerts import AlertContent, fire_alerts
 
     window = plain_range(
-        israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-        israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+        israel_hhmm(offer.pickup_start),
+        israel_hhmm(offer.pickup_end),
     )
     if offer.item_name:
         # «טוב שנשאר» (Sapir 13/12): a single item is named, never «סלים».
@@ -103,7 +103,7 @@ def queue_new_rescue_alert(
     background_tasks.add_task(
         fire_alerts,
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         "new_rescue",
         content,
     )
@@ -198,26 +198,26 @@ def queue_reservation_email(
         ReservationEmail(
             producer_name=producer.name or "",
             producer_id=str(producer.id),
-            pickup_code=order.pickup_code,  # type: ignore[arg-type]
-            total_agorot=offer.price_agorot * order.qty,  # type: ignore[arg-type]
-            pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-            pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+            pickup_code=order.pickup_code,
+            total_agorot=offer.price_agorot * order.qty,
+            pickup_from=israel_hhmm(offer.pickup_start),
+            pickup_until=israel_hhmm(offer.pickup_end),
             address=address,
             # MEH-2737: reserved after the free-cancel cutoff → the email says
             # nothing about cancelling (no line, no button).
             cancel_until=(
-                israel_hhmm(offer.cancel_until)  # type: ignore[arg-type]
+                israel_hhmm(offer.cancel_until)
                 if offer.cancel_until > clock.now
                 else None
             ),
             pickup_note=pickup_note(offer),
             seller=seller_text(producer, locale),
             # MEH-3702: tomorrow's bag says «מחר», and so does its cutoff.
-            pickup_day=day_word(offer.date, today, locale),  # type: ignore[arg-type]
+            pickup_day=day_word(offer.date, today, locale),
             cancel_day=(
                 ""
-                if israel_date(offer.cancel_until) == today  # type: ignore[arg-type]
-                else day_word(israel_date(offer.cancel_until), today, locale)  # type: ignore[arg-type]
+                if israel_date(offer.cancel_until) == today
+                else day_word(israel_date(offer.cancel_until), today, locale)
             ),
             prepay=prepay_from_info(producer.payment_info),  # MEH-3897
             locale=locale,

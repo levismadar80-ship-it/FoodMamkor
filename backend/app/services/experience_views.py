@@ -25,14 +25,14 @@ def _compute_spots_left(ex: Experience, registered: int = 0) -> int | None:
     # MEH-2763: the host's own tally and the on-site sign-ups share the cap.
     if ex.max_participants is None:
         return None
-    return max(0, ex.max_participants - (ex.participants_count or 0) - registered)  # type: ignore[return-value]
+    return max(0, ex.max_participants - (ex.participants_count or 0) - registered)
 
 
 def _registered(ex: Experience) -> int:
     session = object_session(ex)
     if session is None:
         return 0
-    return registered_counts(session, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item,no-any-return]
+    return registered_counts(session, experience_ids=[ex.id]).get(ex.id, 0)
 
 
 def _serialize_host(host: User | None) -> dict[str, Any] | None:
@@ -104,7 +104,7 @@ def _serialize_list(ex: Experience, registered: int | None = None) -> dict[str, 
             else _compute_spots_left(ex, registered)
         ),
         "sessions": _sessions_out(ex),
-        "course_meetings": course_svc.meetings_out(ex.course_meetings),  # type: ignore[arg-type]  # MEH-3898
+        "course_meetings": course_svc.meetings_out(ex.course_meetings),
         "registration_method": ex.registration_method or "site_form",
         "registration_url": ex.registration_url,
         "price_per_person": ex.price_per_person,

@@ -130,11 +130,11 @@ def _apply_recommended_pick(producer: Producer, payload: dict[str, Any]) -> None
     # (narrowing it is Alembic, and this handler is not where that belongs).
     payload["is_recommended"] = will_be
     if will_be and not was:
-        producer.recommended_at = israel_now()  # type: ignore[assignment]
+        producer.recommended_at = israel_now()
     elif was and not will_be:
         # Clearing the date takes the row OUT of the review list rather than
         # leaving it there forever as permanently overdue.
-        producer.recommended_at = None  # type: ignore[assignment]
+        producer.recommended_at = None
 
 
 def _retire_replaced_slug(
@@ -150,7 +150,7 @@ def _retire_replaced_slug(
         return
     retired_slugs.retire_slug(db, producer, "renamed")
     if payload["slug"]:
-        retired_slugs.reclaim(db, payload["slug"], producer.id)  # type: ignore[arg-type]
+        retired_slugs.reclaim(db, payload["slug"], producer.id)
 
 
 def _guard_availability_change(producer: Producer, payload: dict[str, Any]) -> None:
@@ -166,7 +166,7 @@ def _guard_availability_change(producer: Producer, payload: dict[str, Any]) -> N
     if "availability_state" not in payload or new_state == producer.availability_state:
         return
     try:
-        validate_transition(producer.availability_state, cast(str, new_state))  # type: ignore[arg-type]
+        validate_transition(producer.availability_state, cast(str, new_state))
     except AvailabilityValidationError as e:
         raise HTTPException(
             status_code=422,
@@ -328,7 +328,7 @@ def admin_create_producer_row(
     # check cannot. Same distinction `_sync_active_offer` (services/producer_me_writes.py)
     # already relies on: "omitted" and "explicitly false" are different answers.
     if data.delivery_area_cities and "offers_delivery" not in data.model_fields_set:
-        producer.offers_delivery = True  # type: ignore[assignment]
+        producer.offers_delivery = True
 
     # MEH-2059 (MEH-1938 chunk 4b): the admin half of the dual-write. Same
     # helper the four signup paths call (producer_queries.py:351), so this is
@@ -453,8 +453,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
         payload["slug"] = _ensure_unique_slug(
             db,
             candidate,
-            exclude_id=producer.id,  # type: ignore[arg-type]
-            city=payload.get("city") or producer.city,  # type: ignore[arg-type]
+            exclude_id=producer.id,
+            city=payload.get("city") or producer.city,
         )
 
     # MEH-2528: read before the setattr loop below overwrites `producer.slug`.
@@ -479,14 +479,14 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     _apply_recommended_pick(producer, payload)
 
     _guard_availability_change(producer, payload)  # MEH-2758
-    old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
+    old_phone: str | None = producer.phone
 
     town_before, point_before = producer.city, (producer.lat, producer.lng)
     refuse_second_unnamed_place(db, producer, payload.get("city"))
     reconcile_secondary_phone(producer, payload)  # MEH-3339
     says_how = live_and_says_how(db, producer)  # MEH-4467
     _write_fields(db, producer, payload)
-    follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
+    follow_town(db, producer, town_before, point_before)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 

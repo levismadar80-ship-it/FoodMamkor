@@ -182,7 +182,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             producer = db.get(Producer, gb.producer_id)
             name = str(producer.name) if producer else ""
             test_cause = bool(producer and producer.is_test)
-            group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
+            group = format_price(gb.price_per_unit_group)
             # MEH-4439: each participant is told her own price (a big buyer pays
             # the bulk price), so the mail never states more than she owes.
             rows = (

@@ -184,10 +184,10 @@ def save_checklist_items(
                         "admin_checklist_item_not_found", "סעיף לא נמצא"
                     ),
                 )
-            item.position = position  # type: ignore[assignment]
-            item.label = payload.label  # type: ignore[assignment]
-            item.hint = payload.hint  # type: ignore[assignment]
-            item.active = payload.active  # type: ignore[assignment]
+            item.position = position
+            item.label = payload.label
+            item.hint = payload.hint
+            item.active = payload.active
         position += _POSITION_STEP
 
     db.commit()
@@ -356,7 +356,7 @@ def save_review_checks(
                         "producer_id": producer_id,
                         "item_id": item_id,
                         # Snapshot at tick time — see the docstring.
-                        "label_snapshot": found[item_id].label,  # type: ignore[index]
+                        "label_snapshot": found[item_id].label,
                         "checked_by": user.id,
                     }
                     for item_id in fresh

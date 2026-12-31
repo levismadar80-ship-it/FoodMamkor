@@ -110,9 +110,9 @@ def _free_variant(db: Session, producer: Producer, base: str) -> str:
     `_ensure_unique_slug`, whose call count the MEH-1817 / MEH-2017 race
     harnesses rely on.
     """
-    if not base or _slug_is_free(db, base, producer.id):  # type: ignore[arg-type]
+    if not base or _slug_is_free(db, base, producer.id):
         return base
-    return _ensure_unique_slug(db, base, exclude_id=producer.id, city=producer.city)  # type: ignore[arg-type]
+    return _ensure_unique_slug(db, base, exclude_id=producer.id, city=producer.city)
 
 
 def _ensure_unique_slug(
@@ -202,16 +202,16 @@ def assert_slug_decided(
                     },
                 )
         return chosen
-    if producer.slug or handle_from_instagram(producer.instagram):  # type: ignore[arg-type]
+    if producer.slug or handle_from_instagram(producer.instagram):
         return None
-    if _HAS_LATIN_LETTER.search(producer.name or ""):  # type: ignore[arg-type]
+    if _HAS_LATIN_LETTER.search(producer.name or ""):
         return None
     raise HTTPException(
         status_code=422,
         detail={
             "code": "slug_required",
             "message": "לבית העסק אין עדיין כתובת באנגלית. בדקי את ההצעה ואשרי אותה.",
-            "suggested": _free_variant(db, producer, latin_slug(producer.name)),  # type: ignore[arg-type]
+            "suggested": _free_variant(db, producer, latin_slug(producer.name)),
         },
     )
 
@@ -245,10 +245,10 @@ def _mint_slug_if_absent(
         minted = _ensure_unique_slug(
             db,
             # MEH-3914: the slug the admin confirmed wins over the suggestion.
-            typed_slug or latin_slug(producer.name, instagram=producer.instagram),  # type: ignore[arg-type]
-            city=producer.city,  # type: ignore[arg-type]
+            typed_slug or latin_slug(producer.name, instagram=producer.instagram),
+            city=producer.city,
         )
-        producer.slug = minted or None  # type: ignore[assignment]
+        producer.slug = minted or None
 
 
 def _apply_approval_state(producer: Producer) -> None:
@@ -265,18 +265,18 @@ def _apply_approval_state(producer: Producer) -> None:
     which needs the session (it queries for collisions) and must run *after*
     the re-read on the retry path so it sees the winner's committed slug.
     """
-    producer.status = "approved"  # type: ignore[assignment]
+    producer.status = "approved"
     # MEH-1011: clear the request-changes trail on approve — the completion
     # request (if any) is resolved once the business is approved.
-    producer.requested_changes = None  # type: ignore[assignment]
-    producer.changes_requested_at = None  # type: ignore[assignment]
+    producer.requested_changes = None
+    producer.changes_requested_at = None
     # MEH-2210: symmetric clearing of the rejection trail — an approved
     # business must not carry a stale "לא אושרה" reason into its dashboard
     # (the banner reads producer_rejection_reason off GET /auth/me).
     # `resubmission_count` is deliberately NOT reset: it is history, and the
     # cap is per business, not per rejection.
-    producer.rejection_reason = None  # type: ignore[assignment]
-    producer.rejection_reason_code = None  # type: ignore[assignment]
+    producer.rejection_reason = None
+    producer.rejection_reason_code = None
 
 
 class ApprovalOverrides(NamedTuple):

@@ -129,19 +129,19 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
         raise HTTPException(status_code=409, detail=_LIVE_EXPERIENCES)
 
     billing_track.owner_unlinked(producer)  # MEH-3180
-    owner.producer_id = None  # type: ignore[assignment]
+    owner.producer_id = None
     # MEH-4476: «בלי תעודת כשרות» was her word; nobody stands behind it now.
-    producer.kashrut_none_declared_at = None  # type: ignore[assignment]
-    owner.role = "consumer"  # type: ignore[assignment]
+    producer.kashrut_none_declared_at = None
+    owner.role = "consumer"
     owner.is_producer = False  # type: ignore[assignment]
     # Only a business owner signs in with a passkey alone (owner_passkey), and
     # a consumer has no screen to remove one from.
     admin_passkey.forget_all(db, owner)
     # Retires every access AND refresh token she holds (auth._check_token_version).
-    owner.token_version = (owner.token_version or 0) + 1  # type: ignore[assignment]
+    owner.token_version = (owner.token_version or 0) + 1
     # The invite's "already handed over" stamp; cleared so the row is
     # invitable again and the next owner's onboarding clock starts on her day.
-    producer.owner_invite_accepted_at = None  # type: ignore[assignment]
+    producer.owner_invite_accepted_at = None
     # MEH-3326: the brand-post consent was the old owner's to give; it does
     # not pass to whoever takes the page next, and a queued post is cancelled.
     set_consent(db, producer, on=False, source="whatsapp_admin")
@@ -149,10 +149,10 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # read `claim_link_sent_at`, so an old /c/ code would hand it to whoever
     # still holds the link. A new owner gets a new link (or an invite). A
     # legacy /claim/<JWT> link cannot be expired here; it lives to its exp.
-    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
+    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")
     # MEH-4370: a /v/ preview code claims an ownerless draft too, so it dies
     # here for the same reason.
-    revoke_share_codes(db, producer_id=producer.id, scope="draft_preview")  # type: ignore[arg-type]
+    revoke_share_codes(db, producer_id=producer.id, scope="draft_preview")
     # MEH-3962: her private orders-calendar link would keep showing the next
     # owner's orders (first names, items) in her phone. It dies with her access.
     forget_feed(db, producer.id)
@@ -179,9 +179,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     if email:
         background_tasks.add_task(
             send_owner_detached_email,
-            email,  # type: ignore[arg-type]
-            first_name_of(name),  # type: ignore[arg-type]
-            business,  # type: ignore[arg-type]
+            email,
+            first_name_of(name),
+            business,
             test_cause=test_cause,
         )
     return {"ok": True}

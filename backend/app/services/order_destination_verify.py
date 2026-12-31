@@ -18,7 +18,6 @@ History:  MEH-4432 (creation)
 
 import logging
 import re
-from typing import cast
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from urllib.parse import quote
@@ -98,10 +97,10 @@ def start(
     """Issue a fresh code or link (the last one dies); commits."""
     if str(dest.channel) == "whatsapp":
         code = one_time_secret.new_otp_code()
-        dest.verify_hash = one_time_secret.code_hash(  # type: ignore[assignment]
+        dest.verify_hash = one_time_secret.code_hash(
             _code_subject(dest, str(dest.address)), code
         )
-        dest.verify_expires_at = now + CODE_TTL  # type: ignore[assignment]
+        dest.verify_expires_at = now + CODE_TTL
         db.commit()
         return Started(code=code, link=wa_link(code))
     issued = dest.verify_expires_at
@@ -123,8 +122,8 @@ def start(
     if outcome not in ("sent", "skipped_test"):
         log.warning("[ORDER-DESTINATIONS] verify email not sent: %s", outcome)
         return Started()
-    dest.verify_hash = stored  # type: ignore[assignment]
-    dest.verify_expires_at = now + EMAIL_TTL  # type: ignore[assignment]
+    dest.verify_hash = stored
+    dest.verify_expires_at = now + EMAIL_TTL
     db.commit()
     return Started(email_sent=True)
 
@@ -136,9 +135,9 @@ def _code_subject(dest: ProducerOrderDestination, address: str) -> str:
 
 
 def _confirm(db: Session, dest: ProducerOrderDestination, now: datetime) -> None:
-    dest.verified_at = now  # type: ignore[assignment]
-    dest.verify_hash = None  # type: ignore[assignment]
-    dest.verify_expires_at = None  # type: ignore[assignment]
+    dest.verified_at = now
+    dest.verify_hash = None
+    dest.verify_expires_at = None
     db.commit()
     log.info("[ORDER-DESTINATIONS] verified destination_id=%s", dest.id)
 
@@ -192,7 +191,7 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
         for dest in waiting
         if any(
             one_time_secret.code_matches(
-                cast("str | None", dest.verify_hash),
+                dest.verify_hash,
                 _code_subject(dest, from_phone),
                 code,
             )

@@ -65,7 +65,7 @@ def confirm_faq(
     )
     if row is None:
         return False
-    row.updated_at = now or utc_now()  # type: ignore[assignment]
+    row.updated_at = now or utc_now()
     db.commit()
     return True
 

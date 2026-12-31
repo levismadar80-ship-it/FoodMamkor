@@ -108,7 +108,7 @@ def _owner_producer_id(user: User) -> Any:
 
 
 def _expired(row: ProducerStaff, now: datetime) -> bool:
-    return row.status == "pending" and row.expires_at <= now  # type: ignore[return-value]
+    return row.status == "pending" and row.expires_at <= now
 
 
 def _member_out(row: ProducerStaff, now: datetime) -> StaffMemberOut:
@@ -146,8 +146,8 @@ def _counted(rows: list[ProducerStaff], now: datetime) -> int:
 def _mint_staff_token(row: ProducerStaff, now: datetime) -> str:
     """A fresh secret replaces the old one, so a resend kills the earlier link."""
     token = secrets.token_urlsafe(32)
-    row.token_hash = _hash_token(token)  # type: ignore[assignment]
-    row.expires_at = now + INVITE_TTL  # type: ignore[assignment]
+    row.token_hash = _hash_token(token)
+    row.expires_at = now + INVITE_TTL
     return token
 
 
@@ -219,7 +219,7 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     background_tasks.add_task(
         send_staff_invite_email,
         email,
-        business,  # type: ignore[arg-type]
+        business,
         f"{settings.frontend_url}/staff-invite/{token}",
         test_cause=test_cause,
     )
@@ -296,9 +296,9 @@ def remove_staff(
 
 
 def _revoke(row: ProducerStaff) -> None:
-    row.status = "revoked"  # type: ignore[assignment]
-    row.token_hash = None  # type: ignore[assignment]
-    row.revoked_at = _staff_now()  # type: ignore[assignment]
+    row.status = "revoked"
+    row.token_hash = None
+    row.revoked_at = _staff_now()
 
 
 def _refuse_staff_account(db: Session, user: User) -> None:

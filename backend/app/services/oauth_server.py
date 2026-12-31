@@ -323,7 +323,7 @@ def _approve_customer(db: Session, user: User, req: AuthorizeRequest) -> str:
         OAuthGrant.audience == CUSTOMER,
         OAuthGrant.client_id == req.client.client_id,
     ).delete(synchronize_session=False)
-    _make_customer_room(db, cast(uuid.UUID, user.id))
+    _make_customer_room(db, user.id)
     return _add_grant(db, user, req, producer_id=None)
 
 

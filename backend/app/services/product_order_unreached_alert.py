@@ -110,7 +110,7 @@ def _bounced(db: Session, owner: User | None, sent_at: datetime | None) -> bool:
     first = (
         db.query(EmailEvent.event_type)
         .filter(
-            EmailEvent.user_id.in_(_same_address_ids(db, owner.id)),  # type: ignore[arg-type]
+            EmailEvent.user_id.in_(_same_address_ids(db, owner.id)),
             EmailEvent.kind == "order_new_order",
             EmailEvent.event_type.in_((*_NOT_DELIVERED, "email.delivered")),
             EmailEvent.created_at >= sent_at,
@@ -132,7 +132,7 @@ def _why_unreached(
     ):
         channel, code = str(row.channel), str(row.last_error or "")
         if row.outcome == "sent":
-            if channel != "email" or not _bounced(db, owner, row.sent_at):  # type: ignore[arg-type]
+            if channel != "email" or not _bounced(db, owner, row.sent_at):
                 return None
             codes[channel] = "bounced"
         elif row.outcome != "pending" and code in _REASONS:

@@ -44,10 +44,10 @@ def mark_lead_registered(db: Session, token: str | None) -> bool:
     # contact details and the form must stop pre-filling a second signup.
     # Same transaction as the signup, so a failed or lost-race signup
     # (rollback) keeps the link.
-    lead.prefill_token = None  # type: ignore[assignment]
-    lead.prefill_token_expires_at = None  # type: ignore[assignment]
+    lead.prefill_token = None
+    lead.prefill_token_expires_at = None
     if lead.status != REGISTERED:
         # MEH-2638: the suggester's 180 days start at this move.
-        lead.status_changed_at = utc_now()  # type: ignore[assignment]
-    lead.status = REGISTERED  # type: ignore[assignment]
+        lead.status_changed_at = utc_now()
+    lead.status = REGISTERED
     return True

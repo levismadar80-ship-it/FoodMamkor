@@ -65,7 +65,7 @@ def answer_by(order: ProductOrder) -> datetime:
     the hour is still open and may be late in the day. A parcel (MEH-4293):
     the end of its dispatch day, the same deadline its request lapses at."""
     whole_day = order.time_coordinated or order.fulfilment == "shipping"
-    return order.slot_end if whole_day else order.slot_start  # type: ignore[return-value]
+    return order.slot_end if whole_day else order.slot_start
 
 
 def change_answer_by(order: ProductOrder) -> datetime:
@@ -75,20 +75,20 @@ def change_answer_by(order: ProductOrder) -> datetime:
     start. MEH-4467: the parcel case used the span's start (08:00), so a
     change proposed on the dispatch day could no longer be accepted."""
     if order.time_coordinated and order.handover_start is not None:
-        return order.handover_start  # type: ignore[return-value]
+        return order.handover_start
     if order.fulfilment == "shipping":
-        return order.proposed_slot_end or order.slot_end  # type: ignore[return-value]
-    return order.proposed_slot_start or order.slot_start  # type: ignore[return-value]
+        return order.proposed_slot_end or order.slot_end
+    return order.proposed_slot_start or order.slot_start
 
 
 def agreed_start(order: ProductOrder) -> datetime:
     """When the hand-over begins: the agreed hour, else the slot."""
-    return order.handover_start or order.slot_start  # type: ignore[return-value]
+    return order.handover_start or order.slot_start
 
 
 def agreed_end(order: ProductOrder) -> datetime:
     """When the hand-over ends: the agreed hour, else the slot."""
-    return order.handover_end or order.slot_end  # type: ignore[return-value]
+    return order.handover_end or order.slot_end
 
 
 def _is_real_wall_time(local: datetime) -> bool:
@@ -153,7 +153,7 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
     if starts is None:
         raise _handover_refusal(HANDOVER_NEEDED_DETAIL)
     slot = on_slot or order.slot_start
-    day = as_utc(slot).astimezone(ISRAEL_TZ).date()  # type: ignore[arg-type]  # legacy Column annotation
+    day = as_utc(slot).astimezone(ISRAEL_TZ).date()
     local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
     local_end = (
         datetime.combine(day, ends, tzinfo=ISRAEL_TZ)
@@ -176,5 +176,5 @@ def set_handover(  # noqa: PLR0913 — same arguments as the shared calculation
     if window is None:
         return
     start_utc, end_utc = window
-    order.handover_start = start_utc  # type: ignore[assignment]
-    order.handover_end = end_utc  # type: ignore[assignment]
+    order.handover_start = start_utc
+    order.handover_end = end_utc

@@ -22,8 +22,7 @@ History:  MEH-3181 (creation, 2026-11-14) · MEH-3180 (billing states and the
 
 from __future__ import annotations
 
-from typing import Any, Final, cast
-from uuid import UUID
+from typing import Any, Final
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import and_, exists, func, or_, select
@@ -284,7 +283,7 @@ def bags_open(
     db: Session = Depends(get_db),
 ) -> None:
     """Route dependency for publishing a rescue bag."""
-    producer_id = cast("UUID | None", current_user.producer_id)
+    producer_id = current_user.producer_id
     # MEH-4503: a bag is selling, and an organizer sells nothing (ADR-036).
     # The dashboard hides the tile; this is the server half, as in
     # group_buys.py (MEH-2459).

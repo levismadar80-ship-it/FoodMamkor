@@ -80,4 +80,4 @@ def set_no_certificate(producer: Producer, declared: bool) -> None:
         if producer.kashrut_none_declared_at is None:
             producer.kashrut_none_declared_at = utc_now()
     else:
-        producer.kashrut_none_declared_at = None  # type: ignore[assignment]
+        producer.kashrut_none_declared_at = None

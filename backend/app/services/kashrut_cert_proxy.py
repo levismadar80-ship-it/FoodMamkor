@@ -128,7 +128,7 @@ def stream_kashrut_cert(db: Session, producer_id: UUID, badge_code: str) -> Resp
     # so an explicit host allowlist makes the SSRF defense here explicit
     # rather than resting on operational trust of the upload flow. No
     # redirect-follow either — a redirect off-host would defeat the check.
-    if urlparse(match.cert_url).hostname not in ALLOWED_CERT_HOSTS:  # type: ignore[call-overload]
+    if urlparse(match.cert_url).hostname not in ALLOWED_CERT_HOSTS:
         logger.warning(
             "kashrut cert_url host not allowlisted", producer_id=str(producer_id)
         )

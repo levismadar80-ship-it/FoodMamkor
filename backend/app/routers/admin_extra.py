@@ -114,7 +114,7 @@ def list_users(
         .all()
     )
     # MEH-3226: one grouped query, the same count the reserve gate reads.
-    no_shows = active_no_show_counts(db, [u.id for u in users])  # type: ignore[misc]
+    no_shows = active_no_show_counts(db, [u.id for u in users])
     gb_no_shows = group_buy_no_show_counts(db, [u.id for u in users])  # MEH-3735
     bounced = undeliverable_addresses(db)  # Refs MEH-4259: one grouped read
     out = []

@@ -72,7 +72,7 @@ def list_option_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    return product_options.list_groups(db, get_producer_or_404(db, user.producer_id).id)  # type: ignore[arg-type]
+    return product_options.list_groups(db, get_producer_or_404(db, user.producer_id).id)
 
 
 @router.post(
@@ -90,7 +90,7 @@ def create_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
     _check_names(
         background_tasks, producer, user, [], product_options.group_in_names(body)
     )
-    group = product_options.create_group(db, producer.id, body)  # type: ignore[arg-type]
+    group = product_options.create_group(db, producer.id, body)
     db.commit()
     return product_options.owner_dict(db, group)
 
@@ -132,7 +132,7 @@ def update_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
         product_options.group_in_names(body),
     )
     try:
-        group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
+        group = product_options.owned_group(db, producer.id, group_id)
     except product_options.OptionRefused as refused:
         raise _refused(refused) from refused
     product_options.update_group(group, body)
@@ -152,7 +152,7 @@ def delete_option_group(
     their own copy of what was picked."""
     producer = get_producer_or_404(db, user.producer_id)
     try:
-        group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
+        group = product_options.owned_group(db, producer.id, group_id)
     except product_options.OptionRefused as refused:
         raise _refused(refused) from refused
     db.delete(group)
@@ -176,7 +176,7 @@ def put_option_stock(  # noqa: PLR0913 — FastAPI-injected parameters
     """«אזל» (or back) for one option, in every dish that uses the group."""
     producer = get_producer_or_404(db, user.producer_id)
     try:
-        group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
+        group = product_options.owned_group(db, producer.id, group_id)
         product_options.set_option_stock(group, option_id, body.in_stock)
     except product_options.OptionRefused as refused:
         raise _refused(refused) from refused
@@ -199,7 +199,7 @@ def set_option_group_products(  # noqa: PLR0913 — FastAPI-injected parameters
     """Every dish that uses the group («להחיל על…»), from the group's side."""
     producer = get_producer_or_404(db, user.producer_id)
     try:
-        group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
+        group = product_options.owned_group(db, producer.id, group_id)
         body = product_options.without_linked_drafts(db, group, body)  # MEH-4467
         body = merge_with_newer(  # MEH-3625
             body,

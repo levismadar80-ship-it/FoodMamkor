@@ -84,7 +84,7 @@ def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
     return (
         str(order.status) == "confirmed"
         and asked is not None
-        and as_utc(cast(datetime, asked)).astimezone(ISRAEL_TZ).date() < today
+        and as_utc(asked).astimezone(ISRAEL_TZ).date() < today
         and order.arrival_confirmed_at is None
         and order.arrival_cant_at is None
         and start.astimezone(ISRAEL_TZ).date() == today

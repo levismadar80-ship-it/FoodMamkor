@@ -8,7 +8,6 @@ MEH-460 Pkg 2: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
 import asyncio
-from typing import cast
 from datetime import datetime, timezone
 
 from fastapi import (
@@ -106,8 +105,8 @@ def _change_email(
     # per account, and an account with no password gets its own message.
     email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
-        user.id,  # type: ignore[arg-type]
-        user.password_hash,  # type: ignore[arg-type]
+        user.id,
+        user.password_hash,
         current_password,
     )
     existing = user_by_email(db, new_email)
@@ -121,8 +120,8 @@ def _change_email(
 def _set_phone(db: Session, user: User, phone: str | None) -> None:
     """MEH-3302: a different number is unverified, and codes sent to the old
     one die. A reformatted SAME number keeps its verification."""
-    before = canonical_il_msisdn(cast(str, user.phone)) if user.phone else None
-    user.phone = phone  # type: ignore[assignment]
+    before = canonical_il_msisdn(user.phone) if user.phone else None
+    user.phone = phone
     after = canonical_il_msisdn(phone) if phone else None
     if before != after:
         user_phone_verify.on_phone_changed(db, user)
@@ -164,22 +163,22 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected
     verify_token: str | None = None  # the raw one, when a new address was asked for
 
     if "name" in sent and data.name is not None:
-        user.name = data.name  # type: ignore[assignment]
+        user.name = data.name
 
     # MEH-4856: `null` is the one value the schema lets through, and it means
     # «remove my photo».
     if "avatar_url" in sent:
-        user.avatar_url = None  # type: ignore[assignment]
+        user.avatar_url = None
 
     if data.city is not None:
-        user.city = data.city.strip() or None  # type: ignore[assignment]
+        user.city = data.city.strip() or None
 
     # MEH-4077: a business's identity includes its accounts' phone, so an owner
     # changing it can make it match another business (the email: auth.py, when
     # its link is used).
     identity_before = snapshot_before_edit(
         db,
-        user.producer_id,  # type: ignore[arg-type]
+        user.producer_id,
         "phone" in sent,
     )
 
@@ -196,7 +195,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected
     alert_after_edit(
         db,
         background_tasks,
-        user.producer_id,  # type: ignore[arg-type]
+        user.producer_id,
         identity_before,
         bool(user.is_test),
     )
@@ -206,7 +205,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected
         background_tasks.add_task(
             send_verify_email,
             user.pending_email,
-            user.name,  # type: ignore[arg-type]
+            user.name,
             verify_token,
             test_cause=bool(user.is_test),
             locale=page_language(locale),
@@ -219,7 +218,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected
     if old_avatar and old_avatar != user.avatar_url:
         from app.cloudinary_utils import destroy_image
 
-        destroy_image(old_avatar, context="users_me.update_profile avatar", db=db)  # type: ignore[arg-type]
+        destroy_image(old_avatar, context="users_me.update_profile avatar", db=db)
 
     return me_out(db, user)
 
@@ -229,8 +228,8 @@ def _check_password_again(db: Session, user: User, password: str) -> None:
     follow ask an outside service."""
     email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
-        user.id,  # type: ignore[arg-type]
-        user.password_hash,  # type: ignore[arg-type]
+        user.id,
+        user.password_hash,
         password,
     )
     db.commit()
@@ -286,23 +285,23 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     # but don't want to remember a new one. HIBP fail-open is internal.
     # Order matters: the password check (above) runs first so a wrong-current
     # caller gets 403, not 422. Per workflow rule 6 (guard test invariant).
-    result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
+    result = await validate_password(data.new_password, current_hash=user.password_hash)
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
     # Read before the commit: a failure here then leaves nothing half done.
     passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-306: bcrypt hash also blocks; offload.
-    user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
+    user.password_hash = await asyncio.to_thread(hash_password, data.new_password)
     # MEH-306: stamp the column → MEH-305 invalidates all sessions whose
     # iat predates this timestamp, including this device's current access
     # token. Set-Cookie below re-arms only the caller's device.
-    user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    user.password_changed_at = datetime.now(timezone.utc)
     # MEH-4715: release the transaction before reloading on the checkout lane.
     await _commit_and_refresh(db, user)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
-        user.email,  # type: ignore[arg-type]
+        user.email,
         test_cause=bool(user.is_test),
         passkeys=passkeys,
         locale=page_language(locale),
@@ -348,7 +347,7 @@ def send_user_phone_otp(
         _send_whatsapp_otp,
     )
 
-    fixed = _otp_test_code_for(user.phone) if user.phone else None  # type: ignore[arg-type]
+    fixed = _otp_test_code_for(user.phone) if user.phone else None
     decision = user_phone_verify.prepare_send(db, user, fixed_code=fixed)
     if decision.outcome == "no_phone":
         raise HTTPException(status_code=400, detail=_NO_PHONE)
@@ -408,7 +407,7 @@ def get_email_status(
     MEH-4259, Sapir's choice 09/12/2026). Derived from email_events each
     time, so it clears on the next delivered email."""
     return EmailStatusOut(
-        undeliverable=email_undeliverable(db, user.id),  # type: ignore[arg-type]
+        undeliverable=email_undeliverable(db, user.id),
         email=user.email,
         can_change=not (user.google_id or user.apple_id or is_super_admin(user)),
     )

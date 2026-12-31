@@ -107,7 +107,7 @@ def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> No
     # MEH-4900: a repeat suggestion leaves room for what the business sends.
     if len(merged) > NOTES_MAX_LEN // 2:
         return
-    lead.notes = merged  # type: ignore[assignment]
+    lead.notes = merged
 
 
 @router.post(
@@ -206,14 +206,14 @@ def submit_business_suggestion(
             # overwrite that name with None and lose it. Filling an EMPTY name
             # still works — tested both directions.
             existing.suggested_by_name = (
-                body.suggester_name or existing.suggested_by_name  # type: ignore[assignment]
+                body.suggester_name or existing.suggested_by_name
             )
-            existing.suggester_wants_update = wants_update  # type: ignore[assignment]
+            existing.suggester_wants_update = wants_update
         db.commit()
         background_tasks.add_task(
             notify_admin_new_business_suggestion,
-            existing.name,  # type: ignore[arg-type]
-            existing.city,  # type: ignore[arg-type]
+            existing.name,
+            existing.city,
             body.suggester_name,
             True,
             own_business=False,
@@ -282,23 +282,23 @@ def _update_existing_for_own_request(
     number of their choosing. A lead that said no stays «declined»: the note
     and the mail tell the admin, and she decides (MEH-4900).
     """
-    lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
+    lead.source = SELF_REQUEST_SOURCE
     # MEH-4841: a repeat request may change no other column, and the two-year
     # purge of leads counts from here.
-    lead.updated_at = utc_now()  # type: ignore[assignment]
+    lead.updated_at = utc_now()
     note = OWN_REQUEST_NOTE
     if body.phone and phone_key(body.phone) != phone_key(str(lead.phone or "")):
         note = f"{OWN_REQUEST_NOTE}: {body.phone}"
     if not lead.instagram and body.instagram:
-        lead.instagram = body.instagram  # type: ignore[assignment]
+        lead.instagram = body.instagram
     if not lead.website and body.website:
-        lead.website = body.website  # type: ignore[assignment]
+        lead.website = body.website
     contacts = _own_contacts_note(body)
     if contacts:
         note = f"{note}\n{contacts}"
     merged = f"{lead.notes}\n{note}" if lead.notes else note
     if len(merged) <= NOTES_MAX_LEN:
-        lead.notes = merged  # type: ignore[assignment]
+        lead.notes = merged
     else:
         # MEH-4399 review: the contacts and photos of this request are not kept.
         log.warning("own-business request note dropped: lead %s notes full", lead.id)

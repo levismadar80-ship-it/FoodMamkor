@@ -66,8 +66,8 @@ def admin_list_experiences(
     if status and status != "all":
         q = q.filter(Experience.status == status)
     rows = q.order_by(Experience.created_at.desc()).all()
-    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
-    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
+    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
+    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]
 
 
 # ---------- Approve ----------
@@ -141,8 +141,8 @@ def request_changes(
     refuse_if_edited_since(ex.updated_at, action.seen_updated_at)
 
     was_live = ex.status == "approved"  # MEH-2852
-    ex.status = "changes_requested"  # type: ignore[assignment]
-    ex.admin_feedback = action.feedback  # type: ignore[assignment]
+    ex.status = "changes_requested"
+    ex.admin_feedback = action.feedback
     db.commit()
     db.refresh(ex)
     if was_live:  # MEH-2852: the live page just went away
@@ -151,7 +151,7 @@ def request_changes(
     if ex.host and ex.host.email:
         notify_host_changes_requested(
             ex.host.email,
-            ex.title,  # type: ignore[arg-type]
+            ex.title,
             str(ex.id),
             action.feedback,
             test_cause=host_test_cause(ex.host),  # MEH-2952
@@ -189,8 +189,8 @@ def reject_experience(
     refuse_if_edited_since(ex.updated_at, action.seen_updated_at)
 
     was_live = ex.status == "approved"  # MEH-2852
-    ex.status = "rejected"  # type: ignore[assignment]
-    ex.rejection_reason = action.feedback or ""  # type: ignore[assignment]
+    ex.status = "rejected"
+    ex.rejection_reason = action.feedback or ""
     cancelled = cancel_item_signups(
         db, ex, background_tasks, is_test_item(ex), by_the_team=True
     )
@@ -202,7 +202,7 @@ def reject_experience(
     if was_live and ex.host and ex.host.email:
         notify_host_taken_down(
             ex.host.email,
-            ex.title,  # type: ignore[arg-type]  # experiences.title is NOT NULL; mypy reads the Column() field as Column[str]
+            ex.title,
             action.feedback or "",
             signups_cancelled=cancelled > 0,
             test_cause=host_test_cause(ex.host),
@@ -210,7 +210,7 @@ def reject_experience(
     elif ex.host and ex.host.email:
         notify_host_rejected(
             ex.host.email,
-            ex.title,  # type: ignore[arg-type]
+            ex.title,
             action.feedback or "",
             test_cause=host_test_cause(ex.host),  # MEH-2952
         )

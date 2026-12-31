@@ -159,7 +159,7 @@ def _has_location(producer: Producer) -> bool:
     registration path, so reading it here would evaluate empty for every
     business and silently block every delivery-only submission.
     """
-    if producer.has_physical_location is False:  # type: ignore[comparison-overlap]
+    if producer.has_physical_location is False:
         if not producer.offers_delivery:
             return _sold_through_others(producer)
         return _delivers_somewhere(producer)
@@ -217,7 +217,7 @@ def declares_receiving(producer: Producer, *, experiences: int | None = None) ->
         for loc in producer.locations or []
     ) or any((name or "").strip() for name in (producer.partner_stores or [])):  # type: ignore[union-attr]
         return True
-    if producer.has_physical_location is not False and (  # type: ignore[comparison-overlap]
+    if producer.has_physical_location is not False and (
         producer.by_arrangement or _states_store_hours(producer)
     ):
         return True
@@ -289,7 +289,7 @@ def submission_missing_items(
     # With no place of its own, the location row already asks for the delivery
     # cities or the store: naming the same gap twice would be two rows for one
     # fix. A place to visit has both questions: where, and how or when.
-    asked_already = producer.has_physical_location is False and not has_location  # type: ignore[comparison-overlap]
+    asked_already = producer.has_physical_location is False and not has_location
     if not asked_already and not declares_receiving(producer, experiences=experiences):
         missing.append(MISSING_RECEIVING)
 

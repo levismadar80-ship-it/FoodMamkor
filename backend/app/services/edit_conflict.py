@@ -368,7 +368,7 @@ def merge_business_edit(
     the order of a selection means nothing."""
     if not data.seen:
         return data
-    _lock_producer_updates(db, producer.id)  # type: ignore[arg-type]
+    _lock_producer_updates(db, producer.id)
     db.refresh(producer)
     current = current_values(producer, out, data)
     if "category_ids" in data.seen:

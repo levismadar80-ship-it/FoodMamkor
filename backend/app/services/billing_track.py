@@ -345,5 +345,5 @@ def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> bool:
     if billing_state(db, producer.id) in ("notice", "active"):
         to_state = "active" if approved else STOPPED_STATE
         reason = "track_chosen" if approved else "notice_ended"
-        move_state(db, producer.id, to_state, reason, notice.price_list_version)  # type: ignore[arg-type]
+        move_state(db, producer.id, to_state, reason, notice.price_list_version)
     return approved

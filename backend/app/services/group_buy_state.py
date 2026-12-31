@@ -39,4 +39,4 @@ def move(gb: GroupBuy, to: str) -> None:
     (a person's request was refused with a 409 before this), so it raises."""
     if (str(gb.status), to) not in TRANSITIONS:
         raise ValueError(f"group buy cannot move from {gb.status} to {to}")
-    gb.status = to  # type: ignore[assignment]
+    gb.status = to

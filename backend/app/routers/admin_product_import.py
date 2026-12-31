@@ -125,7 +125,7 @@ def admin_approve_product_drafts(
         # Locked: the sheet is read again every hour, and what goes up is the
         # words and the price she read.
         for draft in q.order_by(Product.id).with_for_update():
-            expected = body.seen.get(draft.id)  # type: ignore[call-overload]  # body.seen is keyed by product UUID and draft.id is one; mypy sees Column[UUID] as the key
+            expected = body.seen.get(draft.id)
             if expected is not None and expected != sheet_fingerprint(draft):
                 raise HTTPException(status_code=409, detail=ITEM_DECIDED)
     approved = q.update({Product.is_draft: False}, synchronize_session=False)

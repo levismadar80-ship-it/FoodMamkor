@@ -81,7 +81,7 @@ def synced_from_live_source(db: Session, product: Product) -> bool:
 
 def remove_synced_product(product: Product) -> None:
     """The owner's delete of a synced product: hide it, keep the row."""
-    product.is_draft = True  # type: ignore[assignment]
+    product.is_draft = True
     before = set(cast(list[str] | None, product.owner_edited_fields) or [])
     product.owner_edited_fields = sorted(before | {OWNER_REMOVED})  # type: ignore[assignment]
 
@@ -119,8 +119,8 @@ def clear_featured(producer: Producer | None, product: Product) -> None:
             return
     elif producer.top_product_id != product.id:
         return
-    producer.top_product_id = None  # type: ignore[assignment]
-    producer.top_product_name = None  # type: ignore[assignment]
+    producer.top_product_id = None
+    producer.top_product_name = None
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
@@ -249,7 +249,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     # MEH-3445: «אין אלרגנים» never stands next to a ticked code — the code
     # is the stronger claim, whichever of the two this PUT sent.
     if product.allergens or product.may_contain:
-        product.no_allergens = False  # type: ignore[assignment]
+        product.no_allergens = False
 
 
 def replace_variants(

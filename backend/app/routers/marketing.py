@@ -462,7 +462,7 @@ def unsubscribe_weekly_summary(
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is not None and not producer.weekly_summary_opt_out:
-        producer.weekly_summary_opt_out = True  # type: ignore[assignment]
+        producer.weekly_summary_opt_out = True
         db.commit()
     return {"detail": "הסיכום השבועי לא יישלח עוד."}
 
@@ -593,6 +593,6 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
             f'<div style="font-size:16px;line-height:1.8;white-space:pre-wrap;">'
             f"{escape(body)}</div>",
         ),
-        reply_to=msg.email,  # type: ignore[arg-type]
+        reply_to=msg.email,
         kind="contact_message",
     )

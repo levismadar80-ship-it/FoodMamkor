@@ -256,7 +256,7 @@ def producer_analytics(
     """
     producer = get_producer_or_404(db, user.producer_id)
 
-    pid = cast(UUID, producer.id)
+    pid = producer.id
 
     # MEH-3079: the four headline metrics × {last_7d, last_30d, total} come
     # from app/services/producer_insights.py — the same function the weekly

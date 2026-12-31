@@ -247,7 +247,7 @@ def _ordering_view(product: Product) -> dict[str, Any]:
         "per_day": product.daily_limit,
         "min_order_qty": product.min_order_qty,
         "order_qty_step": product.order_qty_step,
-        "sale_days": [_DAYS[d] for d in days_of(mask)],  # type: ignore[arg-type]
+        "sale_days": [_DAYS[d] for d in days_of(mask)],
         "ships": bool(product.ships) and not product.contains_alcohol,
     }
 

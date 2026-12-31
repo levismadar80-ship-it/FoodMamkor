@@ -95,8 +95,8 @@ def build_window_param(offer: RescueOffer) -> str:
     """
     return _clean_param(
         plain_range(
-            israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-            israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+            israel_hhmm(offer.pickup_start),
+            israel_hhmm(offer.pickup_end),
         )
     )
 
@@ -205,7 +205,7 @@ def _digest_one(
     # second pickup point's codes the same day; `codes_sent_at` already sends
     # each offer once.
     template = RescueCodesDigestV1(
-        producer_name=_clean_param(target.producer.name or ""),  # type: ignore[arg-type]
+        producer_name=_clean_param(target.producer.name or ""),
         window=build_window_param(offer),
         codes=build_codes_param(target.reserved),
     )
@@ -226,7 +226,7 @@ def _digest_one(
         )
         return "failed"
 
-    offer.codes_sent_at = now  # type: ignore[assignment]
+    offer.codes_sent_at = now
     db.add(
         AlertLog(
             user_id=target.owner.id,

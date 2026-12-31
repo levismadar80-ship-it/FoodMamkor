@@ -373,7 +373,7 @@ def _maybe_bump_last_active(db: Session, user: User) -> None:
         return
     try:
         # Legacy Column[] typing (no Mapped[]); same idiom as auto_reply_watchdog.py:170.
-        user.last_active_at = now  # type: ignore[assignment]
+        user.last_active_at = now
         db.commit()
     except Exception:
         logger.warning(

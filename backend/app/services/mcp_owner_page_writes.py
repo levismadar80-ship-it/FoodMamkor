@@ -731,7 +731,7 @@ def _product_after(
     except HTTPException as exc:
         raise ToolInputError(_http_message(exc)) from None
     if stock is not None:
-        copy.in_stock = stock  # type: ignore[assignment]
+        copy.in_stock = stock
     # MEH-3218: the save marks a drink by its name; she sees it before her yes.
     settle_alcohol(copy, str(product.name), bool(product.contains_alcohol))
     view = _product_view(copy)
@@ -816,7 +816,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         if stock is not None:
             # MEH-4467: the next sheet sync does not undo it.
             mark_owner_edits(product, {"in_stock": stock})
-            product.in_stock = stock  # type: ignore[assignment]
+            product.in_stock = stock
             db.flush()
             # REUSES: routers/product_order_offer.py put_product_ordering —
             # back in stock tells the buyers who asked (MEH-4000).

@@ -192,7 +192,7 @@ def change_step(
                 row.send_after = now
             else:
                 row.outcome, row.last_error = "skipped", "not_relevant"
-    destination.step = step  # type: ignore[assignment]
+    destination.step = step
 
 
 # --- sending -------------------------------------------------------------------

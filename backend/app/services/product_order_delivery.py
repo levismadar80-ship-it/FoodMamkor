@@ -20,7 +20,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
 """
 
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session, aliased
@@ -210,13 +210,13 @@ def _free_above(area: DeliveryArea | None, producer: Producer) -> int | None:
     # MEH-3484: the city's zone threshold first, else the business's.
     if area is not None and area.free_delivery_above is not None:
         return int(area.free_delivery_above)
-    return cast("int | None", producer.free_delivery_above)
+    return producer.free_delivery_above
 
 
 def _min_order(area: DeliveryArea | None, producer: Producer) -> int | None:
     if area is not None and area.min_order is not None:
         return int(area.min_order)
-    return cast("int | None", producer.delivery_min_order)
+    return producer.delivery_min_order
 
 
 def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
@@ -226,10 +226,10 @@ def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
         offers_delivery=bool(producer.offers_delivery),
         nationwide=bool(producer.delivery_nationwide),
         excluded_cities=_canonical_set(producer.delivery_excluded_cities),
-        fee=producer.delivery_fee,  # type: ignore[arg-type]
+        fee=producer.delivery_fee,
         free_above=_free_above(area, producer),
         has_area=area is not None,
-        area_fee=area.delivery_fee if area is not None else None,  # type: ignore[arg-type]
+        area_fee=area.delivery_fee if area is not None else None,
         # MEH-3511: the city's own minimum, else the business-wide one.
         area_min_order=_min_order(area, producer),
     )

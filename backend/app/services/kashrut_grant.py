@@ -39,7 +39,7 @@ def certificate_expiry(expires_on: date) -> datetime:
 
 
 def _is_live(producer: Producer, now: datetime) -> bool:
-    expiry = cast("datetime | None", producer.kashrut_expires_at)
+    expiry = producer.kashrut_expires_at
     return expiry is None or expiry >= now
 
 
@@ -90,7 +90,7 @@ def apply_badge(
     """Add `badge_code` and set the business's one expiry. Caller commits.
 
     `printed` is printed_expiries() read before this badge's row is approved."""
-    current_expiry = cast("datetime | None", producer.kashrut_expires_at)
+    current_expiry = producer.kashrut_expires_at
     live = _is_live(producer, now)
     dates = {code: certificate_expiry(day) for code, day in printed.items()}
     listed = list(cast("list[str] | None", producer.kashrut_badges) or [])
@@ -116,11 +116,11 @@ def apply_badge(
     if current_expiry is not None and any(code not in dates for code in others):
         ends.append(current_expiry)
     earliest: datetime = min(ends)
-    producer.kashrut_expires_at = earliest  # type: ignore[assignment]
-    producer.kashrut_verified_at = now  # type: ignore[assignment]
+    producer.kashrut_expires_at = earliest
+    producer.kashrut_verified_at = now
     # MEH-4476: a verified certificate ends «בלי תעודת כשרות», so a later
     # expiry reads as unknown, never as «she said she has none».
-    producer.kashrut_none_declared_at = None  # type: ignore[assignment]
+    producer.kashrut_none_declared_at = None
 
 
 def remove_badge(producer: Producer, badge_code: str, printed: dict[str, date]) -> None:
@@ -134,9 +134,9 @@ def remove_badge(producer: Producer, badge_code: str, printed: dict[str, date]) 
     )
     producer.kashrut_badges = badges  # type: ignore[assignment]
     if not badges:
-        producer.kashrut_verified_at = None  # type: ignore[assignment]
-        producer.kashrut_expires_at = None  # type: ignore[assignment]
+        producer.kashrut_verified_at = None
+        producer.kashrut_expires_at = None
     elif all(code in printed for code in badges):
         # The certificate that went may have been the earliest one.
         earliest: datetime = min(certificate_expiry(printed[code]) for code in badges)
-        producer.kashrut_expires_at = earliest  # type: ignore[assignment]
+        producer.kashrut_expires_at = earliest

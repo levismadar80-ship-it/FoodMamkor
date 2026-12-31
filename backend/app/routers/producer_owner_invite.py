@@ -281,7 +281,7 @@ def _load_invitable(
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     if require_approved and producer.status not in _INVITABLE_STATUSES:
         raise HTTPException(status_code=409, detail=_NOT_APPROVED)
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
     if producer.owner_invite_accepted_at is not None:
         # Belt and braces with the check above: an accepted invite normally
@@ -301,15 +301,15 @@ def _mint(producer: Producer, admin_id: UUID) -> tuple[str, datetime]:
     """
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
-    producer.owner_invite_token_hash = _hash_token(token)  # type: ignore[assignment]
-    producer.owner_invite_sent_at = now  # type: ignore[assignment]
-    producer.owner_invite_expires_at = now + timedelta(days=INVITE_TTL_DAYS)  # type: ignore[assignment]
-    producer.owner_invite_created_by = admin_id  # type: ignore[assignment]
+    producer.owner_invite_token_hash = _hash_token(token)
+    producer.owner_invite_sent_at = now
+    producer.owner_invite_expires_at = now + timedelta(days=INVITE_TTL_DAYS)
+    producer.owner_invite_created_by = admin_id
     # A new link means a new verification round. Leaving a live code behind
     # would let one sent to the PREVIOUS link's holder be used against this
     # one, which is the whole thing minting a fresh token is meant to stop.
     _clear_code(producer)
-    return token, producer.owner_invite_expires_at  # type: ignore[return-value]
+    return token, producer.owner_invite_expires_at
 
 
 def _clear_code(producer: Producer) -> None:
@@ -320,9 +320,9 @@ def _clear_code(producer: Producer) -> None:
     leave `owner_invite_code_attempts` to carry into the next code and expire
     it early.
     """
-    producer.owner_invite_code_hash = None  # type: ignore[assignment]
-    producer.owner_invite_code_expires_at = None  # type: ignore[assignment]
-    producer.owner_invite_code_attempts = None  # type: ignore[assignment]
+    producer.owner_invite_code_hash = None
+    producer.owner_invite_code_expires_at = None
+    producer.owner_invite_code_attempts = None
 
 
 # ---------------------------------------------------------------------------
@@ -367,10 +367,10 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
     if body.email and _email_taken(db, body.email):
         raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
 
-    producer.owner_invite_email = body.email  # type: ignore[assignment]
-    producer.owner_invite_name = body.name  # type: ignore[assignment]
-    producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
-    token, expires_at = _mint(producer, user.id)  # type: ignore[arg-type]
+    producer.owner_invite_email = body.email
+    producer.owner_invite_name = body.name
+    producer.owner_invite_consent_note = body.consent_note
+    token, expires_at = _mint(producer, user.id)
     # Read every value the response and the email need BEFORE the commit: it
     # expires every instance in the session, and an attribute read afterwards
     # costs a re-SELECT (the same note `producer_claim.create_claim_link`
@@ -397,7 +397,7 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
             send_owner_invite_email,
             email,
             first_name_of(name),
-            business,  # type: ignore[arg-type]
+            business,
             _invite_url(token),
             test_cause=test_cause,
         )
@@ -444,13 +444,13 @@ def resend_owner_invite(
     # her address on the page, and the acceptance meets the same 409 it always
     # would have. A constraint is added (the poisoned address stops being
     # anyone's), not removed. Found by the fresh reviewer on this PR.
-    if producer.owner_invite_email and _email_taken(db, producer.owner_invite_email):  # type: ignore[arg-type]
+    if producer.owner_invite_email and _email_taken(db, producer.owner_invite_email):
         logger.info(
             "owner_invite.resend_dropped_taken_email", producer_id=str(producer.id)
         )
-        producer.owner_invite_email = None  # type: ignore[assignment]
+        producer.owner_invite_email = None
 
-    token, expires_at = _mint(producer, user.id)  # type: ignore[arg-type]
+    token, expires_at = _mint(producer, user.id)
     sent_at = producer.owner_invite_sent_at
     email, name, business = (
         producer.owner_invite_email,
@@ -469,9 +469,9 @@ def resend_owner_invite(
     if email:
         background_tasks.add_task(
             send_owner_invite_email,
-            email,  # type: ignore[arg-type]
-            first_name_of(name),  # type: ignore[arg-type]
-            business,  # type: ignore[arg-type]
+            email,
+            first_name_of(name),
+            business,
             _invite_url(token),
             test_cause=test_cause,
         )
@@ -507,11 +507,11 @@ def cancel_owner_invite(
     if not producer.owner_invite_token_hash:
         raise HTTPException(status_code=404, detail=_NO_INVITE)
 
-    producer.owner_invite_token_hash = None  # type: ignore[assignment]
-    producer.owner_invite_expires_at = None  # type: ignore[assignment]
-    producer.owner_invite_sent_at = None  # type: ignore[assignment]
-    producer.owner_invite_email = None  # type: ignore[assignment]
-    producer.owner_invite_name = None  # type: ignore[assignment]
+    producer.owner_invite_token_hash = None
+    producer.owner_invite_expires_at = None
+    producer.owner_invite_sent_at = None
+    producer.owner_invite_email = None
+    producer.owner_invite_name = None
     # Including any live verification code: a cancelled invite that left one
     # behind would hand the next invite a code its holder never asked for.
     _clear_code(producer)
@@ -570,13 +570,11 @@ def _mint_code(producer: Producer) -> str:
     (MEH-4258). Its own 5-attempt cap and 10-minute expiry stay.
     """
     code = one_time_secret.new_otp_code()
-    producer.owner_invite_code_hash = one_time_secret.code_hash(  # type: ignore[assignment]
-        str(producer.id), code
-    )
-    producer.owner_invite_code_expires_at = datetime.now(timezone.utc) + timedelta(  # type: ignore[assignment]
+    producer.owner_invite_code_hash = one_time_secret.code_hash(str(producer.id), code)
+    producer.owner_invite_code_expires_at = datetime.now(timezone.utc) + timedelta(
         minutes=OWNER_INVITE_CODE_TTL_MINUTES
     )
-    producer.owner_invite_code_attempts = 0  # type: ignore[assignment]
+    producer.owner_invite_code_attempts = 0
     return code
 
 
@@ -621,7 +619,7 @@ def send_owner_invite_email_code(
     ack = {"detail": "אם הכתובת תקינה, הקוד בדרך"}
     # The address is recorded either way: the page shows it back, and an
     # acceptance must match what was recorded.
-    producer.owner_invite_email = body.email  # type: ignore[assignment]
+    producer.owner_invite_email = body.email
 
     # A CODE IS MINTED EITHER WAY, and for a taken address it is simply never
     # sent. That looks like waste and is the opposite — it is what keeps the
@@ -658,7 +656,7 @@ def send_owner_invite_email_code(
     background_tasks.add_task(
         send_owner_invite_code_email,
         body.email,
-        business,  # type: ignore[arg-type]
+        business,
         code,
         test_cause=test_cause,
     )
@@ -754,7 +752,7 @@ def _verify_email_code(
     # length, so a byte-by-byte comparison is a timing oracle on a six-digit
     # secret — small enough for that to matter.
     if email != (producer.owner_invite_email or "").strip().lower() or (
-        not one_time_secret.code_matches(stored_hash, str(producer.id), code)  # type: ignore[arg-type]
+        not one_time_secret.code_matches(stored_hash, str(producer.id), code)
     ):
         # The spent attempt is the only write a failed accept makes.
         db.commit()
@@ -958,7 +956,7 @@ def _claim_and_create(
     # unique index (producer_claim.py records that), so the invariant has no
     # backstop in the database. The day an ownership-transfer or merge tool
     # exists, this is the line that stops it minting a second owner.
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if _has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
 
     now = datetime.now(timezone.utc)
@@ -987,7 +985,7 @@ def _claim_and_create(
     published, held_gaps = _accept_plan(db, producer)
     claimed = _claim_invite(
         db,
-        producer.id,  # type: ignore[arg-type]
+        producer.id,
         body.token,
         now,
         farmer_stamp | ({"status": _LIVE_STATUS} if published else {}),
@@ -1069,8 +1067,8 @@ def _claim_and_create(
     # The admin started this loop and nothing else closes it for her.
     background_tasks.add_task(
         notify_admin_owner_invite_accepted,
-        p_name,  # type: ignore[arg-type]
-        user.email,  # type: ignore[arg-type]
+        p_name,
+        user.email,
         published,
         test_cause=p_test,
         missing=held_gaps,
@@ -1087,10 +1085,10 @@ def _claim_and_create(
     if not held_gaps:
         background_tasks.add_task(
             send_email,
-            user.email,  # type: ignore[arg-type]
+            user.email,
             "ברוכים הבאים למהמקור",
-            _producer_approved_body(p_name, p_slug),  # type: ignore[arg-type]
-            html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
+            _producer_approved_body(p_name, p_slug),
+            html=_producer_approved_html(p_name, p_slug),
             test_cause=p_test,
             kind="producer_approved",
             about=cause_ref("producer", p_id),

@@ -313,7 +313,7 @@ def _day30_block(db: Session, producer: Producer) -> str:
     """MEH-3840: the numbers block for Email 5. A failure costs the block,
     never the email — it goes out as it read before, and the error is logged."""
     try:
-        n = day30.day30_numbers(db, producer.id)  # type: ignore[arg-type]
+        n = day30.day30_numbers(db, producer.id)
     except Exception:  # noqa: BLE001 — the numbers are a lead, not the email
         db.rollback()
         logger.warning(
@@ -407,13 +407,13 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 user = owner_account(db, p.id)
                 if not user or not user.email:
                     continue
-                first_name = first_name_of(user.name)  # type: ignore[arg-type]
+                first_name = first_name_of(user.name)
                 numbers = _day30_block(db, p) if step == 5 else ""
                 subject, body = _build_email(step, p, first_name, numbers)
-                stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
+                stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)
                 # MEH-2952: a test business / test owner → dropped and logged.
                 send_email(
-                    user.email,  # type: ignore[arg-type]
+                    user.email,
                     subject,
                     f"{body.rstrip()}\n\n{stop_line}\n",
                     test_cause=bool(p.is_test or user.is_test),

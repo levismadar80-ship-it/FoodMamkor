@@ -147,7 +147,7 @@ def sign_up(
     if waiting is not None:
         # MEH-4467: nothing new, but her email follows the site she used last.
         add_missing_note(waiting, data)
-        waiting.buyer_locale = locale  # type: ignore[assignment]
+        waiting.buyer_locale = locale
         db.commit()
         return INTERESTED
     reg = Registration(
@@ -263,7 +263,7 @@ def _first_open_date(ex: Experience) -> tuple[date, time | None] | None:
     if ex.by_arrangement or ex.is_recurring or ex.event_date is None:
         return None
     day, at = ex.event_date, ex.event_time
-    return None if has_started(day, at) else (day, at)  # type: ignore[arg-type, return-value]
+    return None if has_started(day, at) else (day, at)
 
 
 def notify_date_opened(db: Session, ex: Experience) -> int:
@@ -295,7 +295,7 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     host_name = _host_name(db, ex)
     now = utc_now()
     for reg in rows:
-        reg.interest_notified_at = now  # type: ignore[assignment]
+        reg.interest_notified_at = now
         locale = buyer_locale(reg)
         site = language_site_url(locale)
         m = compose_date_opened(

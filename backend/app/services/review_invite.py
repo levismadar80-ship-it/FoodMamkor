@@ -31,5 +31,5 @@ def review_invite_url(
         "" if locale == DEFAULT_LANGUAGE else f"/{locale}"
     )
     path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
-    token = create_review_invite_token(producer.id, issued_at)  # type: ignore[arg-type]
+    token = create_review_invite_token(producer.id, issued_at)
     return f"{base}{path}?rt={token}"

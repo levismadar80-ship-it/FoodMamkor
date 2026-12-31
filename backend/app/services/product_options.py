@@ -314,7 +314,7 @@ def update_group(group: ProductOptionGroup, body: ProductOptionGroupIn) -> None:
     for name in {"name", "min_select", "max_select", "max_per_option"} - newer:
         setattr(group, name, getattr(merged, name))
     if "options" not in newer:
-        group.options = stored_options(merged.options, _options(group))  # type: ignore[assignment]
+        group.options = stored_options(merged.options, _options(group))
 
 
 def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -> None:
@@ -369,7 +369,7 @@ def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -
                 option["size_prices"] = prices
                 changed = True
         if changed:
-            group.options = options  # type: ignore[assignment]
+            group.options = options
 
 
 def _carried_prices(
@@ -401,7 +401,7 @@ def set_option_stock(
     for option in options:
         if option["id"] == str(option_id):
             option["in_stock"] = in_stock
-            group.options = options  # type: ignore[assignment]
+            group.options = options
             return
     raise OptionRefused(OPTION_NOT_FOUND_DETAIL, 404)
 
@@ -432,7 +432,7 @@ def mark_order_sold_out(
         for row in rows:
             # MEH-4467: the owner's «אזל», so a sheet sync does not undo it.
             mark_owner_edits(row, {"in_stock": False})
-            row.in_stock = False  # type: ignore[assignment]
+            row.in_stock = False
     picked = {
         str(o.get("id"))
         for item in order.items
@@ -505,7 +505,7 @@ def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]
         .with_for_update(of=Product, key_share=True)
         .all()
     )
-    return {p.id for p in rows}  # type: ignore[misc]
+    return {p.id for p in rows}
 
 
 def _required_picks(db: Session, group_ids: list[Any]) -> int:
@@ -539,7 +539,7 @@ def link_products(
     # on the group yet is still a 404 below: a draft is never newly linked.
     drafts = _linked_drafts(db, group)
     wanted = [pid for pid in dict.fromkeys(product_ids) if pid not in drafts]
-    owned = _locked_dishes(db, group.producer_id, wanted)  # type: ignore[arg-type]
+    owned = _locked_dishes(db, group.producer_id, wanted)
     if len(owned) != len(wanted):
         raise OptionRefused(PRODUCT_NOT_FOUND_DETAIL, 404)
     current = {

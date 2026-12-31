@@ -45,7 +45,7 @@ def approved_urls(raw: Any) -> list[str]:
 
 
 def _save(db: Session, producer: Producer, items: list[dict[str, Any]]) -> None:
-    producer.testimonial_images = items or None  # type: ignore[assignment]
+    producer.testimonial_images = items or None
     flag_modified(producer, "testimonial_images")
     db.commit()
 

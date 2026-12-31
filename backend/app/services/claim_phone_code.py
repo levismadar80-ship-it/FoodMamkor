@@ -132,7 +132,7 @@ def spend_claim_code(db: Session, producer: Producer, code: str) -> bool:
         PhoneOtpToken.id == token.id, PhoneOtpToken.used.is_(False)
     )
     if not one_time_secret.code_matches(
-        token.code_hash,  # type: ignore[arg-type]
+        token.code_hash,
         str(token.phone),
         code,
     ):

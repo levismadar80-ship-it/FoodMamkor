@@ -74,7 +74,7 @@ def _tell_her(tasks: BackgroundTasks, user: User, change: str) -> None:
     """MEH-4873: after the commit, so a refused step sends nothing."""
     tasks.add_task(
         send_admin_access_notice,
-        user.email,  # type: ignore[arg-type]
+        user.email,
         change=change,
         test_cause=bool(user.is_test),
     )
@@ -121,7 +121,7 @@ def _check_password(db: Session, user: User, password: str | None) -> None:
     email_change_guard.lock_account(db, user)
     try:
         email_change_guard.check_current_password(
-            user.id,  # type: ignore[arg-type]
+            user.id,
             str(user.password_hash),
             password,
         )
@@ -260,7 +260,7 @@ def register_verify(  # noqa: PLR0913 — FastAPI-injected parameters
     # MEH-3305: a new passkey is a new way into the account, so every session
     # opened before it ends (as logout-all and an email change do, MEH-3425).
     # In the same commit as the row: no passkey without the sign-out.
-    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    user.token_version = (user.token_version or 1) + 1
     try:
         db.commit()
     except IntegrityError:

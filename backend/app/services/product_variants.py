@@ -123,10 +123,10 @@ def base_range(product: Product) -> tuple[int, int]:
             if v.price_agorot is not None
         ]
         return min(prices), max(prices)
-    low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
+    low = agorot_from_shekels(product.price_min)
     if product.price_max is None:
         return low, low
-    high = agorot_from_shekels(product.price_max)  # type: ignore[arg-type]
+    high = agorot_from_shekels(product.price_max)
     return low, high
 
 

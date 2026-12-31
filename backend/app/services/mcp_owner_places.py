@@ -184,7 +184,7 @@ def _check_new(ctx: Any, body: ProducerLocationCreate) -> None:
 def _check_town_move(db: Session, loc: ProducerLocation) -> None:
     """A pin or a street stays where it was when only the town's name changes,
     so the town moves here only for a place that stands at its town's centre."""
-    centre: Any = city_centroid(db, loc.city)  # type: ignore[arg-type]
+    centre: Any = city_centroid(db, loc.city)
     pinned = loc.lat is not None and (loc.lat, loc.lng) != centre
     if loc.address or pinned:
         raise ToolInputError(
@@ -545,7 +545,7 @@ def tool_delete_location(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _apply(
         ctx,
         token,
-        lambda tasks: delete_owner_location(db, user, place_id, tasks),  # type: ignore[arg-type]
+        lambda tasks: delete_owner_location(db, user, place_id, tasks),
     )
     return {
         "preview": False,

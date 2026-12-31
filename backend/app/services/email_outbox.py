@@ -36,7 +36,6 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import cast
 
 from sqlalchemy.orm import Session
 
@@ -139,16 +138,16 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
 def _clear(row: EmailOutbox) -> None:
     """A finished row keeps its kind, outcome and times — never the address or
     the words."""
-    row.to_email = row.subject = row.body = row.html = row.reply_to = row.about = None  # type: ignore[assignment]
+    row.to_email = row.subject = row.body = row.html = row.reply_to = row.about = None
 
 
 def _finish(row: EmailOutbox, outcome: str, now: datetime) -> None:
     if outcome == "sent":
-        row.outcome, row.sent_at, row.last_error = "sent", now, None  # type: ignore[assignment]
+        row.outcome, row.sent_at, row.last_error = "sent", now, None
         _clear(row)
         return
     if outcome != _RETRY:
-        row.outcome, row.last_error = "skipped", outcome[:20]  # type: ignore[assignment]
+        row.outcome, row.last_error = "skipped", outcome[:20]
         _clear(row)
         return
     _retry_later(row, "provider", now)
@@ -156,10 +155,10 @@ def _finish(row: EmailOutbox, outcome: str, now: datetime) -> None:
 
 def _retry_later(row: EmailOutbox, code: str, now: datetime) -> None:
     """One attempt spent: back off, or close the row after MAX_ATTEMPTS."""
-    row.attempts = int(row.attempts) + 1  # type: ignore[assignment]
-    row.last_error = code  # type: ignore[assignment]
+    row.attempts = int(row.attempts) + 1
+    row.last_error = code
     if int(row.attempts) >= MAX_ATTEMPTS:
-        row.outcome = "failed"  # type: ignore[assignment]
+        row.outcome = "failed"
         _clear(row)
     else:
         row.send_after = now + RETRY_BASE * (2 ** (int(row.attempts) - 1))
@@ -171,8 +170,7 @@ def _is_stale(row: EmailOutbox, now: datetime) -> bool:
     if row.kind not in SAME_DAY_KINDS:
         return False
     queued, today = (
-        as_utc(at).astimezone(ISRAEL_TZ).date()
-        for at in (cast(datetime, row.created_at), now)
+        as_utc(at).astimezone(ISRAEL_TZ).date() for at in (row.created_at, now)
     )
     return today > queued
 

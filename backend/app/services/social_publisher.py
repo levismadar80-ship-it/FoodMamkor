@@ -281,8 +281,8 @@ def close_stuck(db: Session, *, now: datetime | None = None) -> int:
         .all()
     )
     for row in rows:
-        row.status = "failed"  # type: ignore[assignment]
-        row.error = UNKNOWN_OUTCOME  # type: ignore[assignment]
+        row.status = "failed"
+        row.error = UNKNOWN_OUTCOME
     db.commit()
     for row in rows:
         producer = (
@@ -355,25 +355,25 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
             else None
         )
         if producer is None or _not_publishable(db, producer):
-            row.status = "skipped"  # type: ignore[assignment]
+            row.status = "skipped"
             db.commit()
             continue
         try:
             out = publish_to_meta(row)
         except Exception as exc:  # noqa: BLE001 — any refusal fails the post, once
             message = str(exc) if isinstance(exc, PublishError) else type(exc).__name__
-            row.status = "failed"  # type: ignore[assignment]
-            row.error = message[:2000]  # type: ignore[assignment]
+            row.status = "failed"
+            row.error = message[:2000]
             db.commit()
             log.warning("[SOCIAL] post %s failed: %s", row.id, message)
             _tell_admin(producer, message, live=False)
             continue
-        row.status = "published"  # type: ignore[assignment]
-        row.published_via = "meta"  # type: ignore[assignment]
-        row.published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-        row.external_post_id = out.media_id  # type: ignore[assignment]
-        row.post_url = out.permalink  # type: ignore[assignment]
-        row.error = out.facebook_error  # type: ignore[assignment]
+        row.status = "published"
+        row.published_via = "meta"
+        row.published_at = datetime.now(timezone.utc)
+        row.external_post_id = out.media_id
+        row.post_url = out.permalink
+        row.error = out.facebook_error
         db.commit()
         sent += 1
         log.info("[SOCIAL] post %s published (%s)", row.id, out.media_id)
@@ -392,7 +392,7 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
 
 def _note_story_error(row: SocialPost, error: str) -> None:
     """Beside the post's own note (a Facebook one stays)."""
-    row.error = "\n".join(str(e) for e in (row.error, error) if e)  # type: ignore[assignment]  # error is a nullable Column() text; the story's note joins the post's own
+    row.error = "\n".join(str(e) for e in (row.error, error) if e)
 
 
 def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
@@ -411,7 +411,7 @@ def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
         )
         error = f"{STORY_PREFIX}{STORY_STALE}" if stale else publish_story(row)
         if error is None:
-            row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]  # story_published_at is a Column() datetime; mypy types the field as Column[datetime]
+            row.story_published_at = datetime.now(timezone.utc)
         else:
             _note_story_error(row, error)
         db.commit()

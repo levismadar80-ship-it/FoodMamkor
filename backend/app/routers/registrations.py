@@ -121,7 +121,7 @@ def _event_for_signup(db: Session, event_id: UUID) -> Event:
     # MEH-2952: a seeded test row's event takes no real sign-ups either.
     if not is_live_owner_row(producer):
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
-    if not event.is_active or has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
+    if not event.is_active or has_started(event.event_date, event.event_time):
         raise HTTPException(status_code=409, detail=_CLOSED)
     if event.registration_method != "site_form" or waitlist.paid_stopped(db, event):
         raise HTTPException(status_code=409, detail=_CLOSED)
@@ -149,7 +149,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     # MEH-3219 B12: a recurring experience's event_date is its first
     # occasion, not its last — it stays open after it (experiences.py feed).
     # MEH-3288: a dated one also closes once it has started today.
-    started = has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
+    started = has_started(ex.event_date, ex.event_time)
     if not ex.is_active or (started and not ex.is_recurring):
         raise HTTPException(status_code=409, detail=_CLOSED)
     if ex.registration_method != "site_form" or waitlist.paid_stopped(db, ex):
@@ -176,7 +176,7 @@ def _seller_or_404(
         or not sells_a_place(item)
         or waitlist.paid_stopped(db, item)
         or (
-            has_started(item.event_date, item.event_time)  # type: ignore[arg-type]
+            has_started(item.event_date, item.event_time)
             and not getattr(item, "is_recurring", False)
         )
     ):
@@ -219,7 +219,7 @@ def _experience_when(ex: Experience, locale: str) -> str:
         schedule = (ex.recurring_schedule or "").strip()
         text = words.RECURRING_ON if schedule else words.RECURRING
         return str(text.format(schedule=schedule))
-    return day_in(locale, ex.event_date)  # type: ignore[arg-type]
+    return day_in(locale, ex.event_date)
 
 
 # ---------- sign-up ----------
@@ -258,11 +258,11 @@ def _take_details(row: Registration, data: RegistrationCreate) -> None:
     """Her waitlisted row takes what she sent now. MEH-4467 (32): the
     business got the phone she gave when she joined the list, not the one she
     just typed."""
-    row.name = data.name  # type: ignore[assignment]
-    row.phone = data.phone  # type: ignore[assignment]
-    row.party_size = data.party_size  # type: ignore[assignment]
+    row.name = data.name
+    row.phone = data.phone
+    row.party_size = data.party_size
     # An empty line in a second form is not «delete what I wrote before».
-    row.note = data.note or row.note  # type: ignore[assignment]  # note is a nullable Column() string; the old note stays when the new one is empty
+    row.note = data.note or row.note
 
 
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
@@ -295,16 +295,16 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         # MEH-4467: she was offered a place, missed it and joins again. An offer
         # is made once, so without this her row waited for an email that never
         # came. She is next in line from now, behind whoever is waiting.
-        existing.waitlist_offered_at = None  # type: ignore[assignment]
-        existing.created_at = utc_now()  # type: ignore[assignment]
+        existing.waitlist_offered_at = None
+        existing.created_at = utc_now()
         _take_details(existing, data)
-        existing.buyer_locale = locale  # type: ignore[assignment]
+        existing.buyer_locale = locale
         db.commit()
         return None
     if existing is not None and (full or existing.status == "registered"):
         # MEH-4467: nothing new, but her emails follow the site she used last.
         add_missing_note(existing, data)
-        existing.buyer_locale = locale  # type: ignore[assignment]
+        existing.buyer_locale = locale
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None
     item["buyer_locale"] = locale
@@ -313,9 +313,9 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         db.add(reg)
         return reg
     if existing is not None:
-        existing.status = "registered"  # type: ignore[assignment]
+        existing.status = "registered"
         _take_details(existing, data)
-        existing.buyer_locale = locale  # type: ignore[assignment]
+        existing.buyer_locale = locale
         return existing
     reg = _new_registration(data, **item)
     db.add(reg)
@@ -402,18 +402,18 @@ def sign_up_for_event(
     # Capacity before the duplicate check: the other order answers 201 for an
     # email already signed up and 409 for a new one on a full item, which
     # tells a stranger whether that address is on the list.
-    taken = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+    taken = registered_counts(db, event_ids=[event.id]).get(event.id, 0)
     # MEH-4800: the people the owner signed up off the site share the cap.
     taken += int(event.participants_count or 0)
     # MEH-3315: places are people — the party must fit, not just one more row.
-    left = _left(event.max_participants, taken)  # type: ignore[arg-type]
+    left = _left(event.max_participants, taken)
     full = left is not None and data.party_size > left
     _gate(data, full=full, left=left)
     reg = _signup_row(
         db,
         data,
         Registration.event_id,
-        event.id,  # type: ignore[arg-type]
+        event.id,
         full=full,
         locale=locale,
     )
@@ -425,7 +425,7 @@ def sign_up_for_event(
         billing_ledger.record_event_registration(db, reg, event)
 
     producer = db.get(Producer, event.producer_id)
-    place = address_line(event.location, event.city)  # type: ignore[arg-type]
+    place = address_line(event.location, event.city)
     language = buyer_locale(reg)
     site = language_site_url(language)
     # MEH-3535: the emails are queued in the sign-up's own transaction and
@@ -433,13 +433,13 @@ def sign_up_for_event(
     _queue_mail(
         db,
         "waitlist_confirmation" if full else "visitor_confirmation",
-        reg.email,  # type: ignore[arg-type]
+        reg.email,
         VisitorEmail(
-            title=event.title,  # type: ignore[arg-type]
-            date_text=day_in(language, event.event_date),  # type: ignore[arg-type]
-            time_text=_time_text(event.event_time),  # type: ignore[arg-type]
+            title=event.title,
+            date_text=day_in(language, event.event_date),
+            time_text=_time_text(event.event_time),
             place=words_in(language).town(place),
-            host_name=producer.name if producer else "",  # type: ignore[arg-type]
+            host_name=producer.name if producer else "",
             item_url=f"{site}/events/{event.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, event, producer, language),
@@ -465,10 +465,10 @@ def sign_up_for_event(
             "owner_new_registration",
             owner_email,
             OwnerNewEmail(
-                title=event.title,  # type: ignore[arg-type]
-                name=reg.name,  # type: ignore[arg-type]
-                phone=reg.phone,  # type: ignore[arg-type]
-                email=reg.email,  # type: ignore[arg-type]
+                title=event.title,
+                name=reg.name,
+                phone=reg.phone,
+                email=reg.email,
                 spots_left=spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
                 note=str(reg.note or ""),  # MEH-4467
@@ -495,7 +495,7 @@ def _experience_places(
         on = {"session_date": key[0], "session_time": key[1]}
         return on, chosen["participants_count"] + taken
     # Capacity first, for the same reason as register_for_event.
-    taken = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+    taken = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)
     # The host's own tally (WhatsApp / phone sign-ups) shares the cap.
     return {}, (ex.participants_count or 0) + taken
 
@@ -507,7 +507,7 @@ def _session_when(ex: Experience, on: dict[str, Any], locale: str) -> tuple[str,
     # MEH-3250: a recurring experience's event_date is its FIRST
     # occasion, often long past — the email gives the host's schedule
     # (approved page copy «מתקיימת באופן קבוע» when she left none).
-    time_text = "" if ex.is_recurring else _time_text(ex.event_time)  # type: ignore[arg-type]
+    time_text = "" if ex.is_recurring else _time_text(ex.event_time)
     return _experience_when(ex, locale), time_text
 
 
@@ -532,13 +532,13 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
     _queue_mail(
         db,
         "waitlist_confirmation" if full else "visitor_confirmation",
-        reg.email,  # type: ignore[arg-type]
+        reg.email,
         VisitorEmail(
-            title=ex.title,  # type: ignore[arg-type]
+            title=ex.title,
             date_text=date_text,
             time_text=time_text,
             place=words_in(locale).town(place),
-            host_name=host_name,  # type: ignore[arg-type]
+            host_name=host_name,
             item_url=f"{site}/experiences/{ex.id}",
             cancel_url=f"{site}/registration/{reg.cancel_token}",
             seller=_place_seller_line(db, ex, business, locale),
@@ -568,13 +568,13 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
     _queue_mail(
         db,
         "owner_new_registration",
-        host.email,  # type: ignore[arg-type]
+        host.email,
         OwnerNewEmail(
-            title=ex.title,  # type: ignore[arg-type]
-            name=reg.name,  # type: ignore[arg-type]
-            phone=reg.phone,  # type: ignore[arg-type]
-            email=reg.email,  # type: ignore[arg-type]
-            spots_left=spots,  # type: ignore[arg-type]
+            title=ex.title,
+            name=reg.name,
+            phone=reg.phone,
+            email=reg.email,
+            spots_left=spots,
             party_size=int(reg.party_size or 1),  # MEH-3315
             note=str(reg.note or ""),  # MEH-4467
             session_text=(  # MEH-3441
@@ -619,14 +619,14 @@ def sign_up_for_experience(
     if interest.takes_interest(ex):
         return interest.sign_up(db, ex, data, locale)
     on, occupied = _experience_places(db, ex, data)
-    left = _left(ex.max_participants, occupied)  # type: ignore[arg-type]
+    left = _left(ex.max_participants, occupied)
     full = left is not None and data.party_size > left
     _gate(data, full=full, left=left)
     reg = _signup_row(
         db,
         data,
         Registration.experience_id,
-        ex.id,  # type: ignore[arg-type]
+        ex.id,
         full=full,
         on=on,
         locale=locale,
@@ -748,7 +748,7 @@ def set_registration_attendance(
         raise HTTPException(status_code=403, detail="רק בית העסק יכול לסמן הגעה")
     if reg.status != "registered":
         raise HTTPException(status_code=409, detail="אפשר לסמן הגעה רק להרשמה פעילה")
-    reg.attendance = body.attendance  # type: ignore[assignment]
+    reg.attendance = body.attendance
     db.commit()
     db.refresh(reg)
     return reg

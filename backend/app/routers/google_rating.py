@@ -335,6 +335,6 @@ def put_google_place_id(
     )
     if producer is None:
         raise business_not_found()
-    producer.google_place_id = body.google_place_id  # type: ignore[assignment]
+    producer.google_place_id = body.google_place_id
     db.commit()
     return GooglePlaceIdOut(google_place_id=producer.google_place_id)

@@ -23,10 +23,10 @@ def settle(loc: ProducerLocation) -> None:
     """Run after the patch is applied and before the commit."""
     if loc.kind == "branch":
         loc.pickup_days = []  # type: ignore[assignment]
-        loc.order_cutoff_day = None  # type: ignore[assignment]
-        loc.order_cutoff_time = None  # type: ignore[assignment]
+        loc.order_cutoff_day = None
+        loc.order_cutoff_time = None
         return
     try:
-        order_cutoff.check_pair(loc.order_cutoff_day, loc.order_cutoff_time)  # type: ignore[arg-type]
+        order_cutoff.check_pair(loc.order_cutoff_day, loc.order_cutoff_time)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

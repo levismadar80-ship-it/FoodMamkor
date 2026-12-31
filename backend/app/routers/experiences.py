@@ -153,8 +153,8 @@ def list_experiences(
         Experience.event_time.asc().nulls_last(),
         Experience.id.asc(),
     ).all()
-    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
-    return [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
+    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
+    return [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]
 
 
 # ---------- Public count (MEH-1918) ----------
@@ -203,8 +203,8 @@ def list_my_experiences(
         .all()
     )
     # Owner sees the full detail shape for their own submissions.
-    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
-    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
+    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
+    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]
 
 
 # ---------- Detail ----------

@@ -65,7 +65,7 @@ def suggest_review_reply(
     stars, body = int(review.stars), review.body
     # Release the connection before the model call (a few seconds).
     db.rollback()
-    text = reply_writer.draft(stars, body)  # type: ignore[arg-type]
+    text = reply_writer.draft(stars, body)
     if text is None:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
     return ReviewReplySuggestOut(reply=text)

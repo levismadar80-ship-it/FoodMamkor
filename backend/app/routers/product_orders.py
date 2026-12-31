@@ -165,7 +165,7 @@ def set_alcohol_licensed(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
     row = order_settings_for_write(db, producer_id)
-    row.alcohol_licensed = body.alcohol_licensed  # type: ignore[assignment]
+    row.alcohol_licensed = body.alcohol_licensed
     db.commit()
     db.refresh(row)
     return row

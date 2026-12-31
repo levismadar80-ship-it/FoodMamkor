@@ -72,7 +72,7 @@ def _my_producer(user: User, db: Session) -> Producer:
 def _phones(producer: Producer) -> list[str | None]:
     """The number customers call. Not the second one: she can type any number
     there, so it says nothing about whose profile it is (MEH-4900)."""
-    return [producer.phone]  # type: ignore[list-item]
+    return [producer.phone]
 
 
 def _page_paths(producer: Producer) -> list[str]:
@@ -96,7 +96,7 @@ def get_google_profile(
     producer = _my_producer(user, db)
     return GoogleProfileStatusOut(
         available=gp.available(),
-        google_place_id=gp.live_place_id(producer.google_place_id),  # type: ignore[arg-type]
+        google_place_id=gp.live_place_id(producer.google_place_id),
     )
 
 
@@ -143,7 +143,7 @@ def put_google_profile(
         details = gp.fetch_details(new_id)
         if details is None:
             raise HTTPException(status_code=503, detail=UNAVAILABLE)
-        if not gp.is_her_profile(details, name, phones):  # type: ignore[arg-type]
+        if not gp.is_her_profile(details, name, phones):
             raise HTTPException(status_code=409, detail=NOT_HERS)
         producer = _my_producer(user, db)
         # One profile, one business: otherwise a second business could show
@@ -156,7 +156,7 @@ def put_google_profile(
         if taken is not None:
             raise HTTPException(status_code=409, detail=TAKEN)
     changed = new_id != producer.google_place_id
-    producer.google_place_id = new_id  # type: ignore[assignment]
+    producer.google_place_id = new_id
     db.commit()
     if changed:
         _fire_sensitive_edit(background_tasks, producer, ["google_place_id"], user)
@@ -172,7 +172,7 @@ def check_google_profile(
 ) -> GoogleProfileCheckOut:
     """Live comparison. Nothing from Google is stored."""
     producer = _my_producer(user, db)
-    place_id = gp.live_place_id(producer.google_place_id)  # type: ignore[arg-type]
+    place_id = gp.live_place_id(producer.google_place_id)
     if not place_id:
         raise HTTPException(status_code=404, detail=NOT_LINKED)
     name, phones = producer.name, _phones(producer)
@@ -188,9 +188,9 @@ def check_google_profile(
         )
     verdicts = gp.compare(
         details,
-        name=name,  # type: ignore[arg-type]
+        name=name,
         phones=phones,
-        website=website,  # type: ignore[arg-type]
+        website=website,
         page=(_page_hosts(), page_paths),
     )
     ours_phone = next((p for p in phones if p), None)

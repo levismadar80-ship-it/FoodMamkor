@@ -460,7 +460,7 @@ def _erase_old_second_suggestions(db: Session, today: date) -> int:
                 for line in lines
             ]
             if kept != lines:
-                lead.notes = "\n".join(kept)  # type: ignore[assignment]
+                lead.notes = "\n".join(kept)
                 changed += 1
         db.commit()
     except Exception:

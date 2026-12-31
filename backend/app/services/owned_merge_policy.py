@@ -155,13 +155,13 @@ def copy_owned_fields(
     # MEH-4423 (review F1): «דוכן בשוק» follows the stand rows that survive
     # (`stands`, base.stands_survive; move_owned_rows appends the other page's
     # stands), never a flag with no market behind it.
-    keep.sells_at_markets = bool(  # type: ignore[assignment]
+    keep.sells_at_markets = bool(
         stands and (keep.sells_at_markets or other.sells_at_markets)
     )
     # CHECK producer_location_mode: never leave the row with no way to buy
     # (draft_merge_policy._copy_partner_stores, MEH-3977; MEH-4423 stands).
     if not has_location_way(keep):
-        keep.has_physical_location = keep_physical  # type: ignore[assignment]
+        keep.has_physical_location = keep_physical
     # The phone filled from the other page keeps the other page's verification:
     # it is the same number, checked there (Fable review, MEH-3885).
     if not before_phone and not _blank(keep.phone):
@@ -272,9 +272,9 @@ def move_owned_rows(
     moved = _move_owned_products(db, keep, other)
     k_id, o_id = keep.id, other.id
     if delivery:
-        _replace_table(db, DeliveryArea.producer_id, k_id, o_id)  # type: ignore[arg-type]
+        _replace_table(db, DeliveryArea.producer_id, k_id, o_id)
     base.move_locations(db, k_id, o_id, pickup=pickup)  # MEH-4423: stands append
     for name, col in base.producer_child_tables().items():
         if name in APPEND_MOVED:
-            _repoint(db, col, o_id, k_id)  # type: ignore[arg-type]
+            _repoint(db, col, o_id, k_id)
     return moved

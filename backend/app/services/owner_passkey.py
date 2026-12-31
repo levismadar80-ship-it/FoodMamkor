@@ -88,7 +88,7 @@ def check_identity(user: User, password: str | None, id_token: str | None) -> No
     """
     if user.password_hash:
         email_change_guard.check_current_password(
-            user.id,  # type: ignore[arg-type]
+            user.id,
             str(user.password_hash),
             password,
         )
