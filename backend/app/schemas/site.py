@@ -791,8 +791,19 @@ class EmailLogOut(BaseModel):
     resent_at: datetime | None = None
 
 
+# MEH-4069: one kind of email that nobody waits for (services/email_stops.py).
+class EmailStopsOut(BaseModel):
+    kind: str
+    sent: int
+    # None: this email has no stop link.
+    stopped: int | None
+    spam: int
+
+
 class EmailLogListOut(BaseModel):
     items: list[EmailLogOut]
+    # Only on the first page of the whole list, else None.
+    stops: list[EmailStopsOut] | None = None
 
 
 # MEH-2557: saved recipes / events / experiences (table saved_items, MEH-2556).
