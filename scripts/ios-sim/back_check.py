@@ -302,6 +302,79 @@ def probe(driver, origin, out):
             print("PROBE", name, "failed", str(exc)[:300])
 
 
+VARIANTS = {
+    "base": "",
+    "out-of-card": "const r = el.getBoundingClientRect(); el.style.cssText = `position:absolute;inset:auto;top:${r.top + scrollY}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`; document.body.append(el);",
+    "no-overlays": "for (let n = link; n && n !== card; n = n.parentElement) for (const x of [...n.parentElement.children]) if (x !== n && x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING && !x.querySelector('h3, h2')) x.remove(); dots && dots.remove();",
+    "overlays-no-hit": "for (const x of card.querySelectorAll('*')) if (!el.contains(x) && !x.contains(el)) x.style.pointerEvents = 'none';",
+    "no-pseudo": "const st = document.createElement('style'); st.textContent = '[data-v=no-pseudo] *::before, [data-v=no-pseudo] *::after, [data-v=no-pseudo]::before, [data-v=no-pseudo]::after { content: none !important; }'; document.head.append(st);",
+    "no-clip": "for (let n = el.parentElement; n && n !== card.parentElement; n = n.parentElement) { n.style.overflow = 'visible'; n.style.borderRadius = '0'; }",
+    "no-href": "link.removeAttribute('href');",
+    "no-user-drag": "for (const x of [link, el, ...link.querySelectorAll('*')]) x.style.webkitUserDrag = 'none'; link.draggable = false;",
+    "no-render": "for (const k of ['touchstart', 'pointerdown', 'scroll']) window.addEventListener(k, (e) => { if (el.contains(e.target)) e.stopImmediatePropagation(); }, { capture: true, passive: true });",
+    "no-snap": "el.style.scrollSnapType = 'none';",
+    "snap-normal": "for (const x of el.children) x.style.scrollSnapStop = 'normal';",
+    "overscroll-auto": "el.style.overscrollBehavior = 'auto';",
+    "touch-auto": "for (let n = el; n && n !== document.body; n = n.parentElement) n.style.touchAction = 'auto';",
+    "z1": "el.style.zIndex = '1';",
+    "layer": "el.style.transform = 'translateZ(0)';",
+    "ltr": "el.style.direction = 'ltr';",
+    "no-tabindex": "el.removeAttribute('tabindex');",
+    "reflow": "el.style.display = 'none'; el.offsetWidth; el.style.display = '';",
+    "overflow-toggle": "el.style.overflowX = 'hidden'; el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.overflowX = ''; }));",
+    "control-in-photo": "const c = el.cloneNode(false); c.removeAttribute('data-testid'); c.innerHTML = ['#fcc', '#cfc', '#ccf'].map((x) => `<span style=\"flex:0 0 100%;height:100%;scroll-snap-align:start;background:${x}\"></span>`).join(''); el.replaceWith(c); window.__el = c;",
+    "control-in-body": "const r = el.getBoundingClientRect(); const c = el.cloneNode(false); c.removeAttribute('data-testid'); c.innerHTML = ['#fcc', '#cfc', '#ccf'].map((x) => `<span style=\"flex:0 0 100%;height:100%;scroll-snap-align:start;background:${x}\"></span>`).join(''); c.style.cssText = `position:absolute;inset:auto;top:${r.top + scrollY}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`; document.body.append(c); window.__el = c;",
+}
+APPLY_JS = """
+const el = [...document.querySelectorAll('[data-testid="card-photo-swipe"]')].filter((e) => !e.dataset.used && e.scrollLeft === 0 && e.childElementCount > 1)[0];
+if (!el) return null;
+el.dataset.used = '1'; window.__el = el;
+const card = el.closest('[data-testid="producer-card"]'), link = el.closest('a'), dots = el.parentElement.querySelector('[data-testid="card-photo-dots"]');
+card.dataset.v = arguments[1];
+el.scrollIntoView({ block: 'center', behavior: 'instant' });
+new Function('el', 'card', 'link', 'dots', arguments[0])(el, card, link, dots);
+return true;
+"""
+BOX_JS = "const r = window.__el.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width, left: Math.round(Math.abs(window.__el.scrollLeft)), n: window.__el.childElementCount };"
+CHAIN_JS = """
+const out = []; for (let n = document.querySelector('[data-testid="card-photo-swipe"]'); n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n);
+  out.push([n.tagName, n.dataset.testid || '', s.position, 'ov ' + s.overflow, 'ta ' + s.touchAction, 'tf ' + s.transform, 'vt ' + s.viewTransitionName, 'wc ' + s.willChange, 'ct ' + s.contain, 'cv ' + s.contentVisibility, 'an ' + n.getAnimations().length].join(' ')); }
+return out;
+"""
+
+
+def variants(driver, base):
+    import side_swipe_check as side
+    for turn in (1, 2):
+        names = list(VARIANTS) if turn == 1 else list(VARIANTS)[::-1]
+        side.open_page(driver, base + "/producers")
+        if turn == 1:
+            driver.execute_script("localStorage.setItem('meh_card_view', 'large'); localStorage.setItem('cookieConsent', 'essential')")
+            side.open_page(driver, base + "/producers")
+            f = side.Finger(driver)
+            f.calibrate()
+            for line in driver.execute_script(CHAIN_JS):
+                print("PROBE chain", line, flush=True)
+        for name in names:
+            try:
+                if not driver.execute_script(APPLY_JS, VARIANTS[name], name):
+                    side.open_page(driver, base + "/producers")
+                    driver.execute_script(APPLY_JS, VARIANTS[name], name)
+                time.sleep(1)
+                b = driver.execute_script(BOX_JS)
+                lefts = [b["left"]]
+                for a, z in ((0.2, 0.8), (0.2, 0.8), (0.8, 0.2)):
+                    if name == "ltr":
+                        a, z = z, a
+                    f.drag(int(b["x"] + b["w"] * a), int(b["x"] + b["w"] * z), int(b["y"]))
+                    time.sleep(1.3)
+                    lefts.append(driver.execute_script(BOX_JS)["left"])
+                print("PROBE variant", turn, name, b["n"], lefts, flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print("PROBE variant", turn, name, "failed", str(exc)[:200], flush=True)
+                side.open_page(driver, base + "/producers")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base")
@@ -309,11 +382,9 @@ def main():
     p.add_argument("--out")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    import side_swipe_check as side
     server, driver = swipe_check.start_safari(args.udid)
     try:
-        probe(driver, args.base, args.out)
-        side.report(side.check(driver, args.base, {}))
+        variants(driver, args.base)
     finally:
         driver.quit()
         server.terminate()
