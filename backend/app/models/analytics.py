@@ -9,7 +9,6 @@ every name is still importable from app.models.models.
 
 import uuid
 from sqlalchemy import (
-    Column,
     Date,
     ForeignKey,
     Index,
@@ -22,6 +21,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 # ============================================================
@@ -56,8 +58,10 @@ class ProducerPageView(UpdatedAt, Base):
 
     __tablename__ = "producer_page_views"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -65,12 +69,12 @@ class ProducerPageView(UpdatedAt, Base):
     )
     # SHA-256 hex (64 chars) of IP + salt. NULL only if the request had
     # no usable client IP (unit tests, some proxy configs).
-    viewer_ip_hash = Column(String(64), nullable=True)
+    viewer_ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # City the viewer is located in — filled from the authenticated user's
     # `city` field when available, NULL for anonymous viewers. We deliberately
     # do NOT geolocate raw IPs (no MaxMind DB in the image, no external API
     # dependency on the hot path of /producers/{id}).
-    city = Column(String(100), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Where the view came from — lets the producer dashboard answer
     # "how often did people find me via search" without a separate impression
     # table. NULL = direct/unknown, or a value outside the allowlist.
@@ -78,13 +82,15 @@ class ProducerPageView(UpdatedAt, Base):
     # services/analytics.py:213, enforced by record_analytics_event) — this
     # comment mirrors it and must be updated with it. Anything not listed
     # there is stored as NULL.
-    referrer = Column(
+    referrer: Mapped[str | None] = mapped_column(
         String(30), nullable=True
     )  # search | map | category | home | favorites | follow
     # | producers-index | similar | nearby | share (MEH-3331)
     # | home-holiday | home-seasonal | story | region-landing | diet-landing
     # (MEH-4211) | holiday-landing (MEH-4285) | season-hub (MEH-4406) | None
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False, index=True
+    )
 
 
 class ProducerWhatsAppClick(CreatedAt, UpdatedAt, Base):
@@ -103,26 +109,30 @@ class ProducerWhatsAppClick(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "producer_whatsapp_clicks"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    user_id = Column(
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
-    clicked_at = Column(UtcDateTime, default=utc_now, nullable=False, index=True)
+    clicked_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False, index=True
+    )
     # MEH-1677: the city a coverage-request click ("לא מגיעים אליך?") was
     # asking about. NULL on an ORDINARY WhatsApp click and on every row that
     # predates this column -- only CoverageRequestCta sends a city, so NULL
     # means "not a coverage click" and never "we lost it". Length mirrors the
     # 60-char cap the request schema enforces after trim.
-    city = Column(String(60), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(60), nullable=True)
 
 
 class ProducerAnalyticsDaily(CreatedAt, UpdatedAt, Base):
@@ -176,13 +186,13 @@ class ProducerAnalyticsDaily(CreatedAt, UpdatedAt, Base):
     # so model and migration agree (ADR-006). `gen_random_uuid()` is Postgres
     # 13+ core — the same call b7d3e1a94c26 (MEH-1872) and d4a9c31e6f82
     # (MEH-1399) already use.
-    id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -193,10 +203,16 @@ class ProducerAnalyticsDaily(CreatedAt, UpdatedAt, Base):
     # RETENTION purposes, which is not a reason to keep a deleted business's
     # numbers — deletion is a different right from storage limitation, and the
     # card is explicit that the existing CASCADE is not a substitute for either.
-    day = Column(Date, nullable=False, index=True)
-    views_unique = Column(Integer, nullable=False, server_default="0")
-    views_search_unique = Column(Integer, nullable=False, server_default="0")
-    whatsapp_clicks = Column(Integer, nullable=False, server_default="0")
+    day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    views_unique: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    views_search_unique: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    whatsapp_clicks: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
 
     __table_args__ = (
         # One row per business per day. The roll-up (services/analytics_rollup.py,
@@ -222,23 +238,27 @@ class ContactClick(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "producer_contact_clicks"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    user_id = Column(
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     # phone | instagram | website | email | whatsapp_group (MEH-2626: updates link)
-    method = Column(String(20), nullable=False)
-    ip_hash = Column(String(64), nullable=True)
-    clicked_at = Column(UtcDateTime, default=utc_now, nullable=False, index=True)
+    method: Mapped[str] = mapped_column(String(20), nullable=False)
+    ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    clicked_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False, index=True
+    )
 
     __table_args__ = (
         Index("ix_contact_clicks_producer_at", "producer_id", "clicked_at"),
@@ -261,12 +281,12 @@ class AgentUsageDaily(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "agent_usage_daily"
 
-    day = Column(Date, primary_key=True)
-    server = Column(String(40), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    server: Mapped[str] = mapped_column(String(40), primary_key=True)
     # "client" = which assistant asked (one per POST); "tool" = which tool ran.
-    kind = Column(String(10), primary_key=True)
-    name = Column(String(60), primary_key=True)
-    calls = Column(Integer, nullable=False, server_default="0")
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
 class ProducerAgentDaily(Base):
@@ -287,17 +307,21 @@ class ProducerAgentDaily(Base):
     __tablename__ = "producer_agent_daily"
 
     # Business first in the key: the owner's card reads one business's days.
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    day = Column(Date, primary_key=True)
-    kind = Column(String(10), primary_key=True)
-    family = Column(String(20), primary_key=True)
-    calls = Column(Integer, nullable=False, server_default="0")
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+    family: Mapped[str] = mapped_column(String(20), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
 
 class ProducerSearchTermMonthly(Base):
@@ -322,18 +346,24 @@ class ProducerSearchTermMonthly(Base):
 
     __tablename__ = "producer_search_terms_monthly"
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    month = Column(Date, primary_key=True)  # the first day of the Israel month
-    term = Column(String(60), primary_key=True)
-    shown = Column(Integer, nullable=False, server_default="0")
-    clicked = Column(Integer, nullable=False, server_default="0")
-    contacted = Column(Integer, nullable=False, server_default="0")
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    month: Mapped[date] = mapped_column(
+        Date, primary_key=True
+    )  # the first day of the Israel month
+    term: Mapped[str] = mapped_column(String(60), primary_key=True)
+    shown: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    clicked: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    contacted: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
 
 class ProducerItemClickDaily(Base):
@@ -354,16 +384,22 @@ class ProducerItemClickDaily(Base):
 
     __tablename__ = "producer_item_clicks_daily"
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    day = Column(Date, primary_key=True)  # Israel calendar day
-    kind = Column(String(8), primary_key=True)  # "product" | "photo"
-    item = Column(String(36), primary_key=True)
-    clicks = Column(Integer, nullable=False, server_default="0")
+    day: Mapped[date] = mapped_column(Date, primary_key=True)  # Israel calendar day
+    kind: Mapped[str] = mapped_column(
+        String(8), primary_key=True
+    )  # "product" | "photo"
+    item: Mapped[str] = mapped_column(String(36), primary_key=True)
+    clicks: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     # MEH-4460 base rule. They hold the time of the first and the latest
     # open of this item that day, with nothing about who opened it.
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

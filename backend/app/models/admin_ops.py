@@ -12,7 +12,6 @@ every name is still importable from app.models.models.
 import uuid
 from sqlalchemy import (
     Boolean,
-    Column,
     DateTime,
     ForeignKey,
     Integer,
@@ -28,6 +27,10 @@ from sqlalchemy.types import Date
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 
 class OutreachLead(Base):
@@ -46,28 +49,34 @@ class OutreachLead(Base):
 
     __tablename__ = "outreach_leads"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String(200), nullable=False)
-    phone = Column(String(20), nullable=True)
-    instagram = Column(String(100), nullable=True)
-    website = Column(String(200), nullable=True)
-    city = Column(String(100), nullable=True)
-    category = Column(String(100), nullable=True)
-    notes = Column(Text, nullable=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    category: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-2633: "community" is a visitor suggestion from POST
     # /business-suggestions (routers/business_suggestions.py) — the suggester
     # columns below are populated only for that value.
-    source = Column(
+    source: Mapped[str | None] = mapped_column(
         String(50), default="manual"
     )  # manual | community | claude_search (future)
-    status = Column(
+    status: Mapped[str | None] = mapped_column(
         String(20), default="new"
     )  # new | contacted | replied | registered | declined
     # Prefill token — minted on demand for "קישור הרשמה". Single-use is
     # not enforced; the token expires 30 days after mint and is rotated
     # whenever the admin clicks the button again.
-    prefill_token = Column(String(64), unique=True, nullable=True, index=True)
-    prefill_token_expires_at = Column(UtcDateTime, nullable=True)
+    prefill_token: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True, index=True
+    )
+    prefill_token_expires_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # MEH-2633: community-suggestion columns. Populated ONLY when
     # source == "community"; NULL on every manually-added lead, which is the
     # honest value (nobody suggested it). Paired with revision d7a511246b14.
@@ -76,18 +85,20 @@ class OutreachLead(Base):
     # unmasked (services/email.py:47 `_mask`).
     # DO NOT add these columns in main.py — Alembic is the sole schema
     #        authority since MEH-267.
-    suggested_by_name = Column(String(100), nullable=True)
-    suggested_by_email = Column(String(254), nullable=True)
+    suggested_by_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    suggested_by_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     # NOT NULL + server_default false: consent to be emailed has no "unknown"
     # state and the default is the one that sends nothing. Same shape as
     # categories.is_system (:977).
-    suggester_wants_update = Column(
+    suggester_wants_update: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    suggestion_reason = Column(Text, nullable=True)
+    suggestion_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Stamped by POST /admin/outreach/{id}/thank-suggester; it IS that
     # endpoint's idempotency key, so nothing else may write it.
-    suggester_thanked_at = Column(UtcDateTime, nullable=True)
+    suggester_thanked_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # MEH-2638: when `status` last changed (naive UTC). Written only where
     # the status really moves (routers/admin_outreach.update_lead,
     # services/outreach_lead_registration), never by an edit of another
@@ -95,9 +106,13 @@ class OutreachLead(Base):
     # details (services/retention_purge._erase_old_suggesters). NOT
     # updated_at: that moves on every edit. NULL = no move since the column
     # existed (revision 5c7e9a1b3d24 stamped the terminal leads it found).
-    status_changed_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
+    status_changed_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
+    updated_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now
+    )
 
 
 class PhoneOtpToken(UpdatedAt, Base):
@@ -105,25 +120,31 @@ class PhoneOtpToken(UpdatedAt, Base):
 
     __tablename__ = "phone_otp_tokens"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    phone = Column(String(30), nullable=False)
+    phone: Mapped[str] = mapped_column(String(30), nullable=False)
     # DO NOT write the code here — it held the code in plaintext until the
     # one-time-secrets change (03/12/2026); it is NULL on every row since and
     # waits for its drop revision.
-    code = Column(String(6), nullable=True)
+    code: Mapped[str | None] = mapped_column(String(6), nullable=True)
     # HMAC of phone:code (services/one_time_secret.code_hash), the only form.
-    code_hash = Column(String(64), nullable=True)
+    code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Wrong guesses on this code; the 5th kills it (one_time_secret callers).
-    attempts = Column(Integer, default=0, nullable=False, server_default="0")
-    expires_at = Column(UtcDateTime, nullable=False)
-    used = Column(Boolean, default=False, nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default="0"
+    )
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
     # MEH-773 (Chunk B): passive_deletes defers child cleanup to the DB
     # ON DELETE CASCADE (producer_id is NOT NULL) instead of the ORM
@@ -146,23 +167,31 @@ class UserPhoneOtpToken(UpdatedAt, Base):
 
     __tablename__ = "user_phone_otp_tokens"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    phone = Column(String(30), nullable=False)
+    phone: Mapped[str] = mapped_column(String(30), nullable=False)
     # DO NOT write the code here — plaintext until 03/12/2026, NULL since,
     # waits for its drop revision.
-    code = Column(String(6), nullable=True)
+    code: Mapped[str | None] = mapped_column(String(6), nullable=True)
     # HMAC of phone:code (services/one_time_secret.code_hash), the only form.
-    code_hash = Column(String(64), nullable=True)
-    expires_at = Column(UtcDateTime, nullable=False)
-    used = Column(Boolean, default=False, nullable=False, server_default="false")
-    attempts = Column(Integer, default=0, nullable=False, server_default="0")
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    used: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="false"
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
     # passive_deletes: the DB cascade removes the rows (same reason as
     # PhoneOtpToken, MEH-755).
@@ -176,33 +205,37 @@ class KashrutBadgeRequest(UpdatedAt, Base):
 
     __tablename__ = "kashrut_badge_requests"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    badge_code = Column(String(50), nullable=False)
-    cert_url = Column(Text, nullable=True)
-    status = Column(
+    badge_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    cert_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
         String(20), default="pending", nullable=False
     )  # pending|approved|rejected
-    reviewed_by = Column(
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    notes = Column(Text, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-4159: the expiry printed on an approved certificate badge (organic,
     # olive oil). Since MEH-4467 on a kashrut badge too; older kashrut rows are
     # NULL. The page shows the business's one producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
-    expires_on = Column(Date, nullable=True)
+    expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     # MEH-4467 «מי משגיח»: the name of a supervising body that is not on the
     # closed list (badge_code sup-other). Paired migration: b7e2c9f4a1d6.
-    supervisor_name = Column(String(80), nullable=True)
+    supervisor_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     # MEH-773 (Chunk B): passive_deletes defers to DB ON DELETE CASCADE —
     # closes the latent NotNullViolation on producer delete (kashrut_requests
@@ -218,19 +251,25 @@ class CategoryRequest(UpdatedAt, Base):
 
     __tablename__ = "category_requests"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    requested_name = Column(String(100), nullable=False)
-    examples = Column(Text, nullable=True)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    requested_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    examples: Mapped[str | None] = mapped_column(Text, nullable=True)
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
-    status = Column(String(20), default="pending", nullable=False, index=True)
-    admin_notes = Column(Text, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    reviewed_at = Column(UtcDateTime, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", nullable=False, index=True
+    )
+    admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
     producer = relationship("Producer", backref="category_requests")
 
@@ -257,8 +296,10 @@ class ProducerNameChangeRequest(UpdatedAt, Base):
 
     __tablename__ = "producer_name_change_requests"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -270,13 +311,17 @@ class ProducerNameChangeRequest(UpdatedAt, Base):
     # her (another approved request, an admin edit) between filing and review.
     # MEH-4443: 200, as producers.name — a longer business name could not
     # file a request at all (the copy failed the column).
-    current_name = Column(String(200), nullable=False)
-    requested_name = Column(String(200), nullable=False)
-    reason = Column(Text, nullable=True)
-    status = Column(String(20), default="pending", nullable=False, index=True)
-    admin_notes = Column(Text, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    reviewed_at = Column(UtcDateTime, nullable=True)
+    current_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    requested_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", nullable=False, index=True
+    )
+    admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
     # MEH-2503: same NOT NULL + no-cascade shape as GroupBuy.producer.
     producer = relationship(
@@ -302,30 +347,34 @@ class InboundMessage(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "inbound_messages"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    from_phone = Column(String(20), nullable=False, index=True)
-    body = Column(Text, nullable=False)
-    received_at = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    from_phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    received_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
         server_default=text("now()"),
         index=True,
     )
-    meta_message_id = Column(String(100), unique=True, nullable=True)
+    meta_message_id: Mapped[str | None] = mapped_column(
+        String(100), unique=True, nullable=True
+    )
     # Watchdog gate — flip True BEFORE attempting send, so a failure
     # leaves the message permanently un-auto-replied (one shot, no
     # retry storm). Indexed for the watchdog WHERE clause.
-    bot_replied = Column(
+    bot_replied: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=False,
         server_default=text("false"),
         index=True,
     )
-    bot_replied_at = Column(UtcDateTime, nullable=True)
-    bot_template_sent = Column(String(50), nullable=True)
-    human_replied = Column(
+    bot_replied_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    bot_template_sent: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    human_replied: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=False,
@@ -352,26 +401,30 @@ class OutboundMessage(Base):
 
     __tablename__ = "outbound_messages"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    to_phone = Column(String(20), nullable=False, index=True)
-    kind = Column(String(64), nullable=False)
-    meta_message_id = Column(String(100), unique=True, nullable=True)
-    status = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    to_phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    meta_message_id: Mapped[str | None] = mapped_column(
+        String(100), unique=True, nullable=True
+    )
+    status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         default="accepted",
         server_default=text("'accepted'"),
         index=True,
     )
-    error_code = Column(Integer, nullable=True)
-    error_message = Column(Text, nullable=True)
-    created_at = Column(
+    error_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
         server_default=text("now()"),
     )
-    updated_at = Column(UtcDateTime, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
 class AdminChecklistItem(CreatedAt, Base):
@@ -394,15 +447,19 @@ class AdminChecklistItem(CreatedAt, Base):
 
     __tablename__ = "admin_checklist_items"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    position = Column(Integer, nullable=False, index=True)
-    label = Column(Text, nullable=False)
-    hint = Column(Text, nullable=True)
-    active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    hint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     # Only `updated_at`, deliberately: the question anyone asks of a config row
     # is when it last changed, not when it was first written. The audit surface
     # is ProducerReviewCheck below.
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
@@ -443,14 +500,16 @@ class ProducerReviewCheck(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    item_id = Column(
+    item_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("admin_checklist_items.id", ondelete="RESTRICT"),
         nullable=False,
@@ -460,8 +519,8 @@ class ProducerReviewCheck(CreatedAt, UpdatedAt, Base):
         # every DELETE against admin_checklist_items.
         index=True,
     )
-    label_snapshot = Column(Text, nullable=False)
-    checked_by = Column(
+    label_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
+    checked_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
@@ -471,7 +530,7 @@ class ProducerReviewCheck(CreatedAt, UpdatedAt, Base):
         # Rare operation, unbounded table — the index is cheap insurance.
         index=True,
     )
-    checked_at = Column(
+    checked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
@@ -493,8 +552,8 @@ class AlembicLineage(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "alembic_lineage"
 
-    revision = Column(String(64), primary_key=True)
-    recorded_at = Column(
+    revision: Mapped[str] = mapped_column(String(64), primary_key=True)
+    recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
@@ -516,14 +575,18 @@ class AdminAuditLog(UpdatedAt, Base):
 
     __tablename__ = "admin_audit_log"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    actor_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False, index=True
+    )
     # "PUT /admin/users/{user_id}/role" — method + route TEMPLATE, never the URL.
-    action = Column(String(160), nullable=False)
-    target_type = Column(String(40), nullable=True)
-    target_id = Column(String(64), nullable=True)
-    details = Column(JSONB, nullable=True)
-    ip = Column(String(64), nullable=True)
-    created_at = Column(
+    action: Mapped[str] = mapped_column(String(160), nullable=False)
+    target_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    details: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
     )

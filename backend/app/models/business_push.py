@@ -17,11 +17,14 @@ business moves to it.
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, Text
+from sqlalchemy import DateTime, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 
 class BusinessPushSubscription(Base):
@@ -29,10 +32,12 @@ class BusinessPushSubscription(Base):
 
     __tablename__ = "business_push_subscriptions"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # The push service URL of this browser (unique per browser).
-    endpoint = Column(Text, nullable=False, unique=True)
-    producer_id = Column(
+    endpoint: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -40,13 +45,17 @@ class BusinessPushSubscription(Base):
     )
     # Who turned it on: the owner or a staff member. Read again at send time,
     # so subsequent authorization checks exclude revoked staff.
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     # The browser's PushSubscription JSON: {endpoint, keys: {p256dh, auth}}.
-    subscription = Column(JSONB, nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    subscription: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

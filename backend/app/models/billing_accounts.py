@@ -37,6 +37,9 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 NOTICE_KINDS = ("start", "joiner_end", "price_change", "unpaid")
 TRACKS = ("monthly", "yearly", "commission", "page_only")
@@ -114,25 +117,33 @@ class BillingNotice(Base):
 
     __tablename__ = "billing_notices"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    kind = sa.Column(sa.String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(sa.String(20), nullable=False)
     # What this notice is about, so the same one is never sent twice: "" for
     # `start` and `joiner_end`, the version for `price_change`, the month
     # («2027-03») for `unpaid`.
-    about = sa.Column(sa.String(20), nullable=False, default="", server_default="")
+    about: Mapped[str] = mapped_column(
+        sa.String(20), nullable=False, default="", server_default=""
+    )
     # NULL = claimed by a job, not handed to the mail service yet.
-    sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
-    ends_on = sa.Column(sa.Date, nullable=True)
-    price_list_version = sa.Column(sa.Integer, nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    ends_on: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    price_list_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     # Resend's id of the email, to find what became of it in email_events.
     # NULL = sent before the column existed.
     resend_email_id = _email_id()
     # When Resend reported that the email did not arrive. The notice is then
     # taken back: `sent_at` and `ends_on` are NULL again (services/
     # billing_notice_reach.py), unless the owner approved its terms on the site.
-    undelivered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    undelivered_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     bounces = _bounces()
     created_at = _created_at()
     updated_at = _updated_at()
@@ -157,20 +168,24 @@ class BillingTrack(Base):
 
     __tablename__ = "billing_tracks"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    track = sa.Column(sa.String(12), nullable=False)
-    starts_on = sa.Column(sa.Date, nullable=False)
+    track: Mapped[str] = mapped_column(sa.String(12), nullable=False)
+    starts_on: Mapped[date] = mapped_column(sa.Date, nullable=False)
     # The first day it no longer covers. NULL = still running.
-    ends_before = sa.Column(sa.Date, nullable=True)
+    ends_before: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
     # The price list shown when it was chosen.
-    price_list_version = sa.Column(sa.Integer, nullable=False)
-    chosen_by = sa.Column(sa.String(12), nullable=False)
-    chosen_at = sa.Column(sa.DateTime(timezone=True), nullable=False, default=utc_now)
+    price_list_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    chosen_by: Mapped[str] = mapped_column(sa.String(12), nullable=False)
+    chosen_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utc_now
+    )
     # The account that pressed the button; NULL for `notice_ended`, or once
     # that account is deleted.
-    chosen_by_user_id = sa.Column(
+    chosen_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
@@ -207,36 +222,42 @@ class BillingStatement(Base):
 
     __tablename__ = "billing_statements"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # The 1st of the month.
-    month = sa.Column(sa.Date, nullable=False)
-    status = sa.Column(
+    month: Mapped[date] = mapped_column(sa.Date, nullable=False)
+    status: Mapped[str] = mapped_column(
         sa.String(12), nullable=False, default="draft", server_default="draft"
     )
-    price_list_version = sa.Column(sa.Integer, nullable=False)
-    bookings = sa.Column(sa.Integer, nullable=False)
-    value_agorot = sa.Column(sa.BigInteger, nullable=False)
-    threshold_agorot = sa.Column(sa.BigInteger, nullable=False)
-    commission_agorot = sa.Column(sa.BigInteger, nullable=False)
-    subscription_fee_agorot = sa.Column(sa.BigInteger, nullable=False)
+    price_list_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    bookings: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    value_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    threshold_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    commission_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    subscription_fee_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
     # The accepted corrections: negative lowers the total.
-    adjustment_agorot = sa.Column(
+    adjustment_agorot: Mapped[int] = mapped_column(
         sa.BigInteger, nullable=False, default=0, server_default="0"
     )
-    total_agorot = sa.Column(sa.BigInteger, nullable=False)
+    total_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
     # One of the launch joiner's reduced months (counted, never stored twice).
-    uses_joiner_month = sa.Column(
+    uses_joiner_month: Mapped[bool] = mapped_column(
         sa.Boolean, nullable=False, default=False, server_default="false"
     )
-    sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     # The last day to report a booking that did not happen.
-    dispute_until = sa.Column(sa.Date, nullable=True)
+    dispute_until: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
     # The summary's email, and when it came back: a summary that did not arrive
     # is a draft again, and its days to report start over.
     resend_email_id = _email_id()
-    undelivered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    undelivered_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     bounces = _bounces()
     created_at = _created_at()
     updated_at = _updated_at()
@@ -278,33 +299,37 @@ class BillingAdjustment(Base):
 
     __tablename__ = "billing_adjustments"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # RESTRICT: a statement someone corrected is never deleted.
     statement_id = _statement_id()
-    kind = sa.Column(sa.String(10), nullable=False)
-    status = sa.Column(
+    kind: Mapped[str] = mapped_column(sa.String(10), nullable=False)
+    status: Mapped[str] = mapped_column(
         sa.String(10), nullable=False, default="open", server_default="open"
     )
-    billable_event_id = sa.Column(
+    billable_event_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("billable_events.id", ondelete="RESTRICT"),
         nullable=True,
     )
     # A `dispute` about money given back, not a booking that did not happen:
     # how much the business says it returned. NULL = the booking itself.
-    refunded_agorot = sa.Column(sa.BigInteger, nullable=True)
+    refunded_agorot: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
     # Negative lowers what is owed. Once accepted it joins the statement's
     # `adjustment_agorot`, except a `refund`: that is money returned after a
     # payment, and a paid statement keeps the amount that was charged.
-    amount_agorot = sa.Column(
+    amount_agorot: Mapped[int] = mapped_column(
         sa.BigInteger, nullable=False, default=0, server_default="0"
     )
     # The business's words (dispute, objection) or the admin's.
-    reason = sa.Column(sa.Text, nullable=False)
-    answer = sa.Column(sa.Text, nullable=True)
-    answered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    reason: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    answer: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -354,13 +379,15 @@ class BillingStateChange(Base):
 
     __tablename__ = "billing_state_changes"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    from_state = sa.Column(sa.String(12), nullable=False)
-    to_state = sa.Column(sa.String(12), nullable=False)
+    from_state: Mapped[str] = mapped_column(sa.String(12), nullable=False)
+    to_state: Mapped[str] = mapped_column(sa.String(12), nullable=False)
     # A short code for why («notice_sent», «paid»), never free text.
-    reason = sa.Column(sa.String(40), nullable=False)
+    reason: Mapped[str] = mapped_column(sa.String(40), nullable=False)
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -383,14 +410,14 @@ class BillingLastLetter(Base):
 
     __tablename__ = "billing_last_letters"
 
-    statement_id = sa.Column(
+    statement_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("billing_statements.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    email = sa.Column(sa.String(255), nullable=False)
+    email: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     # The deleted page's name: the email opens with it.
-    business = sa.Column(sa.String(255), nullable=False)
+    business: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -402,24 +429,30 @@ class BillingReceiptDetails(Base):
 
     __tablename__ = "billing_receipt_details"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # As registered with the tax authority; not the name on the page.
-    payer_name = sa.Column(sa.String(200), nullable=False)
-    email = sa.Column(sa.String(255), nullable=False)
+    payer_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
+    email: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     # Which wording was ticked: app/pricing.py RECEIPT_CONSENT_VERSION.
-    consent_version = sa.Column(sa.String(20), nullable=False)
-    consented_at = sa.Column(sa.DateTime(timezone=True), nullable=False)
+    consent_version: Mapped[str] = mapped_column(sa.String(20), nullable=False)
+    consented_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False
+    )
     # NULL once that account is deleted.
-    consented_by_user_id = sa.Column(
+    consented_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
     # NULL = in force.
-    replaced_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    replaced_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -445,25 +478,27 @@ class BillingReceipt(Base):
 
     __tablename__ = "billing_receipts"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # NULL = not about one month, such as a yearly subscription.
-    statement_id = sa.Column(
+    statement_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
-    kind = sa.Column(sa.String(10), nullable=False)
+    kind: Mapped[str] = mapped_column(sa.String(10), nullable=False)
     # The running number printed on the document.
-    number = sa.Column(sa.String(40), nullable=False)
-    issued_on = sa.Column(sa.Date, nullable=False)
+    number: Mapped[str] = mapped_column(sa.String(40), nullable=False)
+    issued_on: Mapped[date] = mapped_column(sa.Date, nullable=False)
     # Always above 0; `kind` says which way the money went.
-    amount_agorot = sa.Column(sa.BigInteger, nullable=False)
-    provider = sa.Column(sa.String(30), nullable=False)
-    provider_document_id = sa.Column(sa.String(100), nullable=False)
-    document_url = sa.Column(sa.String(1000), nullable=False)
+    amount_agorot: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    provider: Mapped[str] = mapped_column(sa.String(30), nullable=False)
+    provider_document_id: Mapped[str] = mapped_column(sa.String(100), nullable=False)
+    document_url: Mapped[str] = mapped_column(sa.String(1000), nullable=False)
     created_at = _created_at()
     updated_at = _updated_at()
 

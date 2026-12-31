@@ -18,7 +18,6 @@ import uuid
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     Index,
     Integer,
     String,
@@ -30,6 +29,8 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.models.utc_datetime import UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # DO NOT edit these without the matching literals in the MEH-3535 revision —
 # tests/test_meh3535_email_outbox.py compares the two.
@@ -60,29 +61,37 @@ class EmailOutbox(UpdatedAt, Base):
         Index("ix_email_outbox_created_at", "created_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # What the email is, as a short code ("producer_approved", ...): the only
     # thing an admin needs to read a row once its content is cleared.
-    kind = Column(String(40), nullable=False)
-    to_email = Column(String(320), nullable=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    to_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     # Text, not a bounded string: a subject wraps a title of up to 300
     # characters, and an overflow would fail the sign-up that queued it.
-    subject = Column(Text, nullable=True)
-    body = Column(Text, nullable=True)
-    html = Column(Text, nullable=True)
-    reply_to = Column(String(320), nullable=True)
+    subject: Mapped[str | None] = mapped_column(Text, nullable=True)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    html: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reply_to: Mapped[str | None] = mapped_column(String(320), nullable=True)
     # MEH-4467: what the email is about («registration:<id>»), so that a late
     # one is checked before it goes out (services/email_still_true.py). No
     # foreign key: the cause may be deleted first. NULL = nothing to check.
-    about = Column(String(60), nullable=True)
+    about: Mapped[str | None] = mapped_column(String(60), nullable=True)
     # Named `outcome`, like product_order_notifications: a row is not a
     # status machine anyone else moves.
-    outcome = Column(
+    outcome: Mapped[str] = mapped_column(
         String(10), default="pending", nullable=False, server_default=text("'pending'")
     )
-    send_after = Column(UtcDateTime, nullable=False, default=utc_now)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    send_after: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default=text("0")
+    )
     # A short code, never a message body or an address.
-    last_error = Column(String(20), nullable=True)
-    sent_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )

@@ -21,12 +21,14 @@ History:  MEH-3839 (creation), MEH-3404 (EmailLog)
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # The Resend event types we keep. Anything else Resend sends (email.sent,
 # email.opened, contact.*, domain.*) is acknowledged and dropped: opens are
@@ -50,23 +52,27 @@ class EmailEvent(UpdatedAt, Base):
         Index("ix_email_events_created_at", "created_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # Svix delivery id: Resend retries a delivery with the same id, so the
     # unique constraint is what makes a retry a no-op.
-    svix_id = Column(String(64), nullable=False, unique=True)
-    event_type = Column(String(40), nullable=False)
+    svix_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     # The `kind` tag send_email put on the email ("order_new_order", ...), or
     # "other" for an untagged one.
-    kind = Column(String(40), nullable=False, default="other")
-    user_id = Column(
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, default="other")
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    recipient_domain = Column(String(255), nullable=True)
-    resend_email_id = Column(String(64), nullable=True)
+    recipient_domain: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    resend_email_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Bounce "type/subType" or the suppression type — short, no text
     # from the receiving server (it can quote the address).
-    detail = Column(String(80), nullable=True)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    detail: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
 
 
 # `outcome`: what happened when we handed the email to Resend. `redirected` =
@@ -91,25 +97,33 @@ class EmailLog(Base):
         Index("ix_email_log_recipient_hash", "recipient_hash"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    kind = Column(String(40), nullable=False)
-    outcome = Column(String(12), nullable=False)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(12), nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     # The business that account ran when the email went out. Compared only, so no
     # foreign key: an email with a customer's details is not sent again to an
     # account that has moved to another business.
-    producer_id = Column(UUID(as_uuid=True), nullable=True)
-    recipient_hash = Column(String(64), nullable=False)
-    recipient_domain = Column(String(255), nullable=True)
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    recipient_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    recipient_domain: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Resend's id for the email: the join to email_events, and what «שליחה
     # חוזרת» reads the email back by. None when the send failed.
-    resend_email_id = Column(String(64), nullable=True)
+    resend_email_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # The exception's class name on a failed send, never its message (Resend
     # can quote the address in it).
-    error = Column(String(80), nullable=True)
+    error: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # When the admin last sent this email again.
-    resent_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
-    updated_at = Column(UtcDateTime, nullable=False, default=utc_now, onupdate=utc_now)
+    resent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now, onupdate=utc_now
+    )

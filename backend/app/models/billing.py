@@ -25,7 +25,6 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
-    Column,
     DateTime,
     ForeignKey,
     Index,
@@ -38,6 +37,8 @@ from sqlalchemy.types import Date
 
 from app.database import Base
 from app.models.utc_datetime import UpdatedAt
+from datetime import date
+from sqlalchemy.orm import Mapped, mapped_column
 
 BILLABLE_KINDS = (
     "event_registration",
@@ -70,26 +71,28 @@ class BusinessBilling(Base):
 
     # CASCADE: this is the business's CURRENT state and has no meaning without
     # it. What it was billed is the ledger below, and that is kept (MEH-3208).
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    state = Column(String(12), nullable=False)
-    state_since = Column(
+    state: Mapped[str] = mapped_column(String(12), nullable=False)
+    state_since: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
     # The price list the business joined billing under (app/pricing.py).
-    price_list_version = Column(Integer, nullable=True)
-    subscribed = Column(Boolean, nullable=False, default=False, server_default="false")
-    created_at = Column(
+    price_list_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    subscribed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
@@ -107,12 +110,14 @@ class BusinessBilling(Base):
 class BillableEvent(UpdatedAt, Base):
     __tablename__ = "billable_events"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # NULL once the business is deleted: the row stays (MEH-3208). Records of
     # what a business was, or would be, billed are kept seven years from the
     # end of the tax year (income-tax bookkeeping rules), so deleting a
     # business must not delete them.
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
@@ -120,42 +125,50 @@ class BillableEvent(UpdatedAt, Base):
     # The same id, kept after the business is gone. NOT a foreign key on
     # purpose, like `source_id`: it says which rows belonged together, and to
     # which invoice, without pointing at a person or a page.
-    producer_ref = Column(
+    producer_ref: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         nullable=False,
         # A writer that sets only `producer_id` still gets the kept copy.
         default=lambda ctx: ctx.get_current_parameters()["producer_id"],
     )
-    kind = Column(String(30), nullable=False)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
     # The id of the registration / group-buy commit / rescue order this row
     # counts. NOT a foreign key on purpose: registrations are purged 30 days
     # after the item's date and the count must outlive them.
-    source_id = Column(UUID(as_uuid=True), nullable=False)
-    occurred_at = Column(
+    source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
-    quantity = Column(Integer, nullable=False, default=1)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     # BigInteger: units x price of a group-buy order can pass 2^31 agorot.
-    base_amount_agorot = Column(BigInteger, nullable=False, default=0)
-    fee_agorot = Column(BigInteger, nullable=False, default=0)
-    price_list_version = Column(Integer, nullable=False)
-    status = Column(String(10), nullable=False, default="counted")
-    voided_at = Column(DateTime(timezone=True), nullable=True)
+    base_amount_agorot: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0
+    )
+    fee_agorot: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    price_list_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="counted")
+    voided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # What the business gave back to the customer, by its report that was
     # accepted (business terms §4 «refunded»). The amount and the fee above stay
     # as counted; services/billing_refund.py says what is left of them.
-    refunded_agorot = Column(BigInteger, nullable=False, default=0, server_default="0")
+    refunded_agorot: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
     # The date of the event / workshop when the booking was counted (NULL =
     # none, or a row from before MEH-3180 stage 2). An owner can move a past
     # item's date forward; what already took place stays billable by this one.
-    item_date = Column(Date, nullable=True)
+    item_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     # When the owner changed the day or the hour of an item that had started:
     # its bookings took place, and a later cancel or delete leaves them counted.
     # NULL = nobody changed it; the item's own day says.
-    held_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
+    held_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),

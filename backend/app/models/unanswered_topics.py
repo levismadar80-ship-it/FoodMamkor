@@ -11,12 +11,16 @@ Related:  app/services/unanswered_topics.py (the list, the only writer) ·
 History:  MEH-3506 (creation).
 """
 
-from sqlalchemy import Column, Date, ForeignKey, Integer, String
+from sqlalchemy import Date, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 # DO NOT add the question's text or a per-visitor column (an IP, a user, a
@@ -24,15 +28,21 @@ from app.utils.clock import utc_now
 class ProducerUnansweredTopicMonthly(Base):
     __tablename__ = "producer_unanswered_topics_monthly"
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    month = Column(Date, primary_key=True)  # the first day of the Israel month
+    month: Mapped[date] = mapped_column(
+        Date, primary_key=True
+    )  # the first day of the Israel month
     # A key of services/unanswered_topics.TOPICS; a key that leaves the list
     # is ignored on read, so changing the list needs no migration.
-    topic = Column(String(30), primary_key=True)
-    asked = Column(Integer, nullable=False, server_default="0")
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    topic: Mapped[str] = mapped_column(String(30), primary_key=True)
+    asked: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
