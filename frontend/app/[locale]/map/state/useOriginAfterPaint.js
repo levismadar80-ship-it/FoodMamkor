@@ -1,13 +1,14 @@
 // @ts-check
-import { useEffect, useState } from "react";
-
 /**
  * Module:   useOriginAfterPaint
  * Purpose:  The sort and origin the map's list is ordered by. A new origin
  *           reaches the list one painted frame after it reaches the page.
  * Does NOT: delay a change of the sort alone; that one is the list's own.
  * History:  MEH-4467 (creation).
- *
+ */
+import { useEffect, useState } from "react";
+
+/**
  * A new origin does two things on a phone: the «מרחק מ…» row pushes the map
  * down 52px, and the list is ordered again, so a card from far below lands on
  * the first line. In one frame the browser counts them as one jump of the whole
