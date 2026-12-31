@@ -250,7 +250,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[clamp(210px,35svh,370px)] justify-center pt-3 pb-9 md:py-8">
         {/* The logo at the top of the page. It leaves with the photo, and the
             row's own flower comes in as the bar docks (globals.css «home
             logo»), so there is always one logo and never two. */}
