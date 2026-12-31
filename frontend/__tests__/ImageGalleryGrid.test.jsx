@@ -206,7 +206,18 @@ describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
 
   it("a business with a video: the small photos stand above «סרטון»", () => {
     render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
-    expect(screen.getByTestId("gallery-thumbs").className).toContain("bottom-[6.5rem]");
+    expect(screen.getByTestId("gallery-thumbs").className).toContain("bottom-[6.75rem]");
+  });
+
+  // Four of them reached the photo's middle at that height: a tap there changed the photo instead of opening it.
+  it.each([[2, 2, null], [3, 3, null], [4, 3, "+2"], [12, 3, "+10"]])("a video and %i photos: %i places, the last says %s", (n, places, more) => {
+    render(<ImageGallery images={urls(n)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
+    const small = screen.getAllByTestId("gallery-thumb");
+    expect(small).toHaveLength(places);
+    if (!more) return expect(small.at(-1).textContent).toBe("");
+    expect(small.at(-1)).toHaveTextContent(more);
+    fireEvent.click(small.at(-1));
+    expect(small.at(-1)).toHaveAttribute("aria-current", "true");
   });
 
 
