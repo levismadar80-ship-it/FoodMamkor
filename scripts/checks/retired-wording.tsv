@@ -26,7 +26,7 @@ claim-link-days	הקישור בתוקף 14 (יום|ימים)	leave the validity 
 business-was-checked	בודק כל בית עסק|בודקת כל בית עסק|בודקות כל בית עסק|שהעסק נבדק|בדקנו את העסק|נבחר ואושר ידנית|each hand-picked|checks every business	«מאשרות כל בית עסק», and name the document where one was checked	Sapir 22/12/2026, ADR-022	מישהו מהצוות בודק כל בית עסק לפני שהוא עולה לאתר	-
 find-in-business	חיפוש בעסק	«חיפוש בבית העסק»	Sapir 26/12/2026	חיפוש בעסק	-
 theme-by-device	לפי המכשיר	«אוטומטי», the word chosen 06/12/2026 (ThemePicker.jsx)	Sapir 26/12/2026: «לא מובן»	לפי המכשיר	-
-chrome-thread-name	(השרשור|thread),? «לנהל את Chrome»	«שרשור הכרום» and .claude/rules/browser.md §2, the one place with its title	Sapir 22/12/2026	רק השרשור «לנהל את Chrome» שולח	-
+chrome-thread-name	(השרשור|thread),? [«"]לנהל את Chrome[»"]	«שרשור הכרום» and .claude/rules/browser.md §2, the one place with its title	Sapir 22/12/2026	רק השרשור «לנהל את Chrome» שולח	-
 ask-an-accountant	לאימות מול רואה חשבון	«לאימות מול המקור הרשמי»: there is no accountant to ask	PROJECT_INSTRUCTIONS.md, Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	מה נספר ומתי: לאימות מול רואה חשבון.	-
 approver-name	(ask|tell|surface to) Smadar|Smadar (approves|runs it|runs them|runs this)	Sapir	Sapir 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B	Do not apply edits: Smadar approves per finding	^docs/EXECUTION_|^Dockerfile
 two-first-messages	שתי הודעות, בסדר הזה	one message, wording 1 of mehamakor-daily-outreach	Sapir 29/12/2026	שתי הודעות, בסדר הזה: קודם הסבר	-

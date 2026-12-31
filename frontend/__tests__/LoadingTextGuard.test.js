@@ -21,7 +21,7 @@ import path from "node:path";
 import ts from "typescript";
 
 const ROOT = path.resolve(__dirname, "..");
-const LOADING_WORDS = /(^|[\s(«])(באימות|רק רגע|ב?טעינה|טעינת|טוען|טוענת|טוענים|נטען|נטענת|נטענים)(?![א-ת])/;
+const LOADING_WORDS = /(^|[\s("])(באימות|רק רגע|ב?טעינה|טעינת|טוען|טוענת|טוענים|נטען|נטענת|נטענים)(?![א-ת])/;
 const CONTROL = new Set(["button", "Button", "Pressable", "IconButton", "option"]);
 // Props that end up as visible text on the screen.
 const TEXT_PROPS = new Set(["body", "text", "title", "message", "description", "children", "placeholder", "hint", "subtitle"]);

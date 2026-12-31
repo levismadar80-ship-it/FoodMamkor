@@ -51,7 +51,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(copyItem());
     expect(nameField().value).toBe("עוגת גבינה");
     const note = screen.getByTestId("duplicate-note");
-    expect(within(note).getByText(/^העתקנו את הפרטים מ«עוגת גבינה»/)).toBeInTheDocument();
+    expect(within(note).getByText(/^העתקנו את הפרטים מ"עוגת גבינה"/)).toBeInTheDocument();
     expect(within(note).getByText(P.copied_options.replace("{name}", CAKE.name))).toBeInTheDocument();
     // Costs are per option, and the options are not in this form.
     expect(screen.queryByTestId("product-cost-fields")).toBeNull();

@@ -142,8 +142,8 @@ for (const { what, label, onclick, writes, doubled } of [
 }
 
 for (const { what, dialog, unfit } of [
-  { what: "a row that cannot wrap in a window is found", dialog: `<div style="display:flex">${["one", "two", "three"].map((w) => `<button style="flex-shrink:0;font-size:1rem;width:10rem">${w}</button>`).join("")}</div>`, unfit: /«\|\|open» opened: button/ },
-  { what: "a button below a window that does not scroll is found", dialog: '<div style="position:fixed;inset:0;overflow:hidden"><p style="height:60rem">x</p><button>send</button></div>', unfit: /«\|\|open» opened: button/ },
+  { what: "a row that cannot wrap in a window is found", dialog: `<div style="display:flex">${["one", "two", "three"].map((w) => `<button style="flex-shrink:0;font-size:1rem;width:10rem">${w}</button>`).join("")}</div>`, unfit: /"\|\|open" opened: button/ },
+  { what: "a button below a window that does not scroll is found", dialog: '<div style="position:fixed;inset:0;overflow:hidden"><p style="height:60rem">x</p><button>send</button></div>', unfit: /"\|\|open" opened: button/ },
   { what: "the same button in a window that scrolls is not", dialog: '<div style="position:fixed;inset:0;overflow:auto"><p style="height:60rem">x</p><button>send</button></div>', unfit: /^$/ },
 ]) {
   test(`self-test: ${what}`, async ({ page }) => {
