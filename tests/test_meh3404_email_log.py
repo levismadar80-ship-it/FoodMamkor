@@ -579,6 +579,7 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "admin_business_resubmitted",
         "admin_sensitive_edit",
         "admin_claim_link_request",
+        "admin_shop_request",
     }
 )
 
