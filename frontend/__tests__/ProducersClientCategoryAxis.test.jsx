@@ -134,7 +134,7 @@ vi.mock("@/components/CategoryIcons", () => {
 });
 
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
+vi.mock("@/components/ProducerCard", () => ({ default: ({ statedCategory }) => <div data-testid="card" data-stated={statedCategory} /> }));
 // Interactive stand-in: renders one button per chip so tests can click chips
 // in BOTH rows (category radio + boolean toggles) and read active state.
 vi.mock("@/components/ChipScrollRow", () => ({
@@ -305,6 +305,22 @@ describe("/producers category axis (MEH-1081)", () => {
     // above a chosen «בשר ודגים», 15/12).
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY);
     expect(counter.querySelector(".md\\:hidden")).toBeNull();
+  });
+
+  // The heading names one chosen category, so a card does not say it again. A
+  // search or a second category takes it out of the heading: the card says it.
+  it.each([
+    ["one category", { category: "18" }, "18"],
+    ["one category and a search", { category: "18", q: "דבש" }, null],
+    ["two categories", { category: ["1", "18"] }, null],
+    ["none", {}, null],
+  ])("%s: the cards are told what the heading already says", async (_, chosen, stated) => {
+    params = chosen;
+    api.get.mockImplementation((path) => Promise.resolve(path === "/categories" ? { data: CATEGORIES } : { data: PROPS.initialItems, headers: { "x-total-count": "2" } }));
+    show(<ProducersClient {...PROPS} />);
+    await screen.findByTestId("chip-row-category");
+    const said = () => screen.getAllByTestId("card").map((card) => card.getAttribute("data-stated"));
+    await waitFor(() => expect(said()).toEqual([stated, stated]));
   });
 
   it("no category chosen → the count alone, and no widen hint", async () => {

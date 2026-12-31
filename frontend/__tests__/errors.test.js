@@ -5,7 +5,7 @@
  * message key the mapper selects for a given error shape.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { errorMessage, showErrorToast, detailToMessage } from "../lib/errors";
+import { errorMessage, fieldRefusal, showErrorToast, detailToMessage } from "../lib/errors";
 import { showToast } from "../lib/toast";
 
 // MEH-685: methods-only toast object.
@@ -153,5 +153,22 @@ describe("a sign-in that is over (MEH-4467)", () => {
   });
   it("a refusal written for people still shows", () => {
     expect(detailToMessage("ההזמנה כבר בוטלה")).toBe("ההזמנה כבר בוטלה");
+  });
+});
+
+describe("fieldRefusal: the server's sentence about a field it refused", () => {
+  const said = "השם צריך לכלול לפחות 3 אותיות";
+  const refused = (item, status = 422) => ({ response: { status, data: { detail: [{ type: "value_error", msg: said, ...item }] } } });
+  afterEach(() => { document.documentElement.lang = ""; });
+
+  // A sentence with no code exists in Hebrew only: on the English site the form says its own line.
+  it.each([["he", said], ["en", null]])("a Hebrew sentence with no code, on the %s site: %s", (lang, shown) => {
+    document.documentElement.lang = lang;
+    expect(fieldRefusal(refused())).toBe(shown);
+  });
+
+  it("another failure is not a refused field", () => {
+    document.documentElement.lang = "he";
+    expect(fieldRefusal(refused({}, 500))).toBeNull();
   });
 });
