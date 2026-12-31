@@ -143,6 +143,16 @@ describe("FocusedFieldInView", () => {
       height.mockRestore();
     });
 
+    it("keeps a control the keyboard reached before the script ran", () => {
+      render(<Button data-testid="target">a</Button>);
+      const el = screen.getByTestId("target");
+      const matches = el.matches.bind(el);
+      el.matches = (selector) => selector === ":focus-visible" || matches(selector);
+      act(() => el.focus());
+      render(<FocusedFieldInView />);
+      expect(watching).toBe(true);
+    });
+
     it("stops watching when the focus leaves for nowhere", () => {
       growAround({ now: 400 });
       act(() => screen.getByTestId("target").blur());

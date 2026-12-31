@@ -157,6 +157,8 @@ export default function FocusedFieldInView() {
     const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll], ["focusout", letGoOnBlur]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
     size = new ResizeObserver(onPageResize);
+    // The keyboard can reach a control before this script runs on a slow phone.
+    if (document.activeElement instanceof HTMLElement) keep(document.activeElement);
     return () => {
       setKept(null);
       size = null;
