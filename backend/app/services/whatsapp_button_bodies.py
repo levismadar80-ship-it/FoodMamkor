@@ -22,6 +22,7 @@ HEADERS: dict[str, str] = {
     "product_order_confirmed_prepay_v2": "ההזמנה אושרה",
     "product_order_confirmed_parcel_v2": "ההזמנה אושרה",
     "product_order_change_v3": "יש שינוי שמחכה לתשובה שלכם",
+    "product_order_change_waiting_v2": "תזכורת: מחכים לתשובה שלכם",
     "product_order_ready_v3": "ההזמנה מוכנה",
     "product_order_ready_pickup_v1": "ההזמנה מוכנה לאיסוף",
     "product_order_tomorrow_v5": "תזכורת: ההזמנה שלכם מחר",
@@ -75,6 +76,9 @@ BODIES: dict[str, str] = {
     "product_order_change_v3": (
         "בית העסק {{1}} ביקש לשנות את ההזמנה שלכם.\n"
         "ההזמנה תאושר אחרי שתאשרו את השינוי. אם השינוי לא מתאים, אפשר לבטל אותה."
+    ),
+    "product_order_change_waiting_v2": (
+        "בית העסק {{1}} ביקש לשנות את ההזמנה שלכם.\nאם לא תענו עד {{2}}, ההזמנה תתבטל."
     ),
     "product_order_ready_v3": (
         "בית העסק: {{1}}\n"
@@ -176,6 +180,7 @@ BUTTONS: dict[str, tuple[str, ...]] = {
     "product_order_confirmed_prepay_v2": ("לתשלום ולפרטי ההזמנה",),
     "product_order_confirmed_parcel_v2": ("לפרטי ההזמנה",),
     "product_order_change_v3": ("לפרטי השינוי ולתשובה",),
+    "product_order_change_waiting_v2": ("לפרטי השינוי ולתשובה",),
     "product_order_ready_v3": ("לפרטי ההזמנה",),
     "product_order_ready_pickup_v1": (
         "ניווט לאיסוף",

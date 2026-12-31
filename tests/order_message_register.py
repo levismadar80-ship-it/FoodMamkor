@@ -107,8 +107,13 @@ MESSAGES: dict[str, Message] = {
     "a change is proposed": Message(
         "change_proposed", "whatsapp", "buyer", "change_proposed",
         {"why": "לשנות", "money": No("the new sum is with the change, " + ON_PAGE),
-         "next": "תאשרו", "until": Gap("אם לא תענו עד", "product_order_change_waiting_v2 is approved; the code comes in its own PR"),
+         "next": "תאשרו", "until": Gap("אם לא תענו עד", "the reminder says it (change_waiting), four hours later"),
          "details": LINK},
+    ),
+    "a change nobody answered": Message(
+        "change_waiting", "whatsapp", "buyer", "change_proposed",
+        {"why": "ביקש לשנות", "money": No("the new sum is with the change, " + ON_PAGE),
+         "next": "אם לא תענו", "until": "בשעה", "details": "[לפרטי השינוי ולתשובה]"},
     ),
     "a change is proposed, by email": Message(
         "change_email", "email", "buyer", "change_proposed",
@@ -340,7 +345,7 @@ WAITING: dict[str, tuple[str, str | No | Gap, str | No | Gap]] = {
     "pending": ("business", "business_reminder", "expired"),
     "change_proposed": (
         "buyer",
-        Gap("change_waiting", "product_order_change_waiting_v2 is approved; the code comes in its own PR"),
+        "change_waiting",  # waits for the switch: BY_HAND
         "expired",
     ),
     "confirmed": (
@@ -379,6 +384,7 @@ OWED_ON: dict[str, tuple[str, ...]] = {
     "received": ("email", "whatsapp"),
     "confirmed": ("email", "whatsapp"),
     "change_proposed": ("whatsapp",),
+    "change_waiting": ("whatsapp",),
     "day_before": ("whatsapp",),
     "day_of": ("whatsapp",),
     "ready": ("whatsapp",),
@@ -457,6 +463,7 @@ NOT_URGENT: dict[str, str] = {
     "buyer_thanks": "nothing to do",
     "received": "the page she is on says it",
     "review_request": "a day later",
+    "change_waiting": "a WhatsApp",
     "ready_email": "stands in for the WhatsApp",
     "closed_email": "stands in for the WhatsApp",
     "change_email": "stands in for the WhatsApp",
@@ -474,6 +481,7 @@ STILL_TRUE: dict[str, tuple[str, ...] | str] = {
     "business_reminder": ("pending",),
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
+    "change_waiting": ("change_proposed",),
     "confirmed": ("confirmed", "ready", "handed"),
     "change_accepted": ("confirmed", "ready", "handed"),
     "day_before": ("confirmed",),
@@ -500,6 +508,7 @@ TOO_LATE: dict[str, str] = {
     "late_email": "slot_end",
     "change_proposed": "expires_at",
     "change_email": "expires_at",
+    "change_waiting": "expires_at",
     "day_before": "slot_start",
 }
 
@@ -533,6 +542,10 @@ BY_HAND: dict[str, str | No | Gap] = {
         "product_order_auto_answer", "nobody answers her and the business never sees it"
     ),
     "somebody with no open order writes": No("the site's own watchdog answers"),
+    "a buyer does not answer a change": Gap(
+        "change_waiting",
+        "written; waits for the test message (product_order_whatsapp_buttons.ORDER_BUTTONS_LIVE)",
+    ),
     # A message that does not arrive (second list).
     "a new order reached the business in no way": "alert_unreached",
     "WhatsApp refuses «מוכנה», «נסגרה» or a change, to a buyer with an account": (

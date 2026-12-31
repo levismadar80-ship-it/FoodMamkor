@@ -11,7 +11,7 @@ History:  MEH-4467 (creation)
 """
 
 import inspect
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import quote
 
@@ -33,8 +33,10 @@ from app.services import whatsapp_button_bodies as bodies
 from app.services import whatsapp_button_templates as bt
 from app.services import whatsapp_templates as wt
 from app.services.product_order_facts import buyer_link
-from app.utils.clock import utc_now
+from app.services.product_order_news import change_reminder_at
+from app.utils.clock import ISRAEL_TZ, utc_now
 from _test_meh3263_order_route__common import Shop, buyer_module, flag_on  # noqa: F401
+from tests.conftest import make_user
 from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, owe_now
 from tests.test_meh4424_order_destinations import STAFF_PHONE, add_destination
 from tests.test_meh4424_order_destinations import owe_now as owe_copy
@@ -443,3 +445,90 @@ def test_every_new_text_is_reachable():
         if isinstance(c, type) and hasattr(c, "name") and f"bt.{k}" not in source
     ]
     assert unused == []
+
+
+# --- the reminder of a change nobody answered ----------------------------------
+
+
+def _reminder(db, order):
+    return (
+        db.query(ProductOrderNotification)
+        .filter_by(order_id=order.id, kind="change_waiting")
+        .one_or_none()
+    )
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_a_proposed_change_owes_one_reminder_once_buttons_are_on(db, monkeypatch, live):
+    monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", live)
+    order = _order(db, "change_proposed")
+    outbox.on_status(db, order, "change_proposed", "business", None)
+    db.commit()
+    assert (_reminder(db, order) is not None) is live
+
+
+def test_the_reminder_names_the_time_and_opens_the_order(db, monkeypatch):
+    order = _order(db, "change_proposed")
+    order.expires_at = datetime(2030, 1, 8, 16, 5, tzinfo=UTC)
+    db.commit()
+    template = _sent(db, monkeypatch, order, "change_waiting")
+    assert type(template) is bt.ProductOrderChangeWaitingV2
+    assert template.deadline == "יום שלישי 8.1 בשעה 18:05"
+    assert f"{settings.frontend_url}/{template.page}" == buyer_link(order)
+
+
+@pytest.mark.parametrize(
+    ("status", "left", "reached"),
+    [
+        ("change_proposed", timedelta(hours=2), True),
+        ("change_proposed", timedelta(minutes=20), False),  # no time to act on it
+        ("confirmed", timedelta(hours=2), False),  # she answered
+    ],
+)
+def test_the_reminder_goes_only_while_there_is_something_to_answer(
+    db, monkeypatch, status, left, reached
+):
+    wire = Wire(monkeypatch)
+    order = due_order(db, _shop(db), status, expires_at=utc_now() + left)
+    owe_now(db, order, "change_waiting", "whatsapp")
+    outbox.dispatch_due(db)
+    assert bool(wire.wa) is reached
+
+
+@pytest.mark.parametrize(
+    ("proposed", "reminded"),
+    [
+        ((7, 10), (7, 14)),
+        ((7, 16, 59), (7, 20, 59)),
+        ((7, 17), (8, 8)),  # 21:00 is night already
+        ((7, 22), (8, 8)),  # 2:00 at night
+        ((8, 3), (8, 8)),  # 7:00
+    ],
+)
+def test_no_reminder_wakes_a_buyer_at_night(proposed, reminded):
+    at = datetime(2030, 1, *proposed, tzinfo=ISRAEL_TZ)
+    due = datetime(2030, 1, *reminded, tzinfo=ISRAEL_TZ)
+    assert change_reminder_at(at) == due
+
+
+def test_a_reminder_meta_refuses_becomes_the_email_about_the_change(db, monkeypatch):
+    buyer = make_user(db, email="waiting@example.com")
+    buyer.email_verified = True
+    order = due_order(
+        db,
+        _shop(db),
+        "change_proposed",
+        user_id=buyer.id,
+        expires_at=utc_now() + timedelta(hours=9),
+    )
+    monkeypatch.setattr(
+        outbox.whatsapp,
+        "send_template_result",
+        lambda *_a, **_k: whatsapp.WhatsAppSendResult(
+            outcome="failed", ok=False, http_status=404
+        ),
+    )
+    owe_now(db, order, "change_waiting", "whatsapp")
+    outbox.dispatch_due(db)
+    rows = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert {r.kind for r in rows} == {"change_waiting", "change_email"}

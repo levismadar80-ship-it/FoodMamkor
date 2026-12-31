@@ -503,7 +503,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email buyer_thanks"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email buyer_thanks change_waiting"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"

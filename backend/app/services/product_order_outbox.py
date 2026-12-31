@@ -65,7 +65,11 @@ from app.services import whatsapp_templates as wt
 from app.services.email_quota_wait import hold_order_email
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
-from app.services.product_order_news import business_news, still_relevant
+from app.services.product_order_news import (
+    business_news,
+    change_reminder_at,
+    still_relevant,
+)
 from app.services.product_order_news import starts_at as _starts
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
@@ -73,7 +77,12 @@ from app.services.prepay_copy import (
     CUSTOMER_CANCEL_MARKED,
     CUSTOMER_CANCEL_MAYBE,
 )
-from app.services.product_order_whatsapp_buttons import cancelled_channels, with_buttons
+from app.services.product_order_whatsapp_buttons import (
+    cancelled_channels,
+    change_reminder_on,
+    change_waiting_buttons,
+    with_buttons,
+)
 from app.services.product_order_paid import (
     CUSTOMER_BLOCKED_NOTE,
     cancelled_after_paying,
@@ -271,7 +280,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         # «כתבו ביקורת» on her order page instead (MEH-3620).
         _owe(db, order, "review_request", ("email",), now + REVIEW_REQUEST_AFTER)
     elif to_status == "change_proposed":
-        _owe(db, order, "change_proposed", ("whatsapp",), now)
+        _owe_change(db, order, now)
     elif to_status == "cancelled" and actor_kind == "customer":
         _owe(db, order, "buyer_cancelled", cancelled_channels(), now)
         _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
@@ -346,6 +355,14 @@ def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
     approved 01/12). MEH-4345: WhatsApp only; the email goes out only when the
     WhatsApp cannot (KINDS: email_instead)."""
     _owe(db, order, "ready", ("whatsapp",), now)
+
+
+def _owe_change(db: Session, order: ProductOrder, now: datetime) -> None:
+    """The business proposed a change: the buyer hears now, and once more
+    while she has not answered. With no answer the order is cancelled."""
+    _owe(db, order, "change_proposed", ("whatsapp",), now)
+    if change_reminder_on():
+        _owe(db, order, "change_waiting", ("whatsapp",), change_reminder_at(now))
 
 
 def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -1014,6 +1031,9 @@ KINDS: dict[str, Kind] = {
     ),
     "change_proposed": Kind(
         buyer_whatsapp=_change_proposed, email_instead="change_email"
+    ),
+    "change_waiting": Kind(
+        buyer_whatsapp=change_waiting_buttons, email_instead="change_email"
     ),
     "day_before": Kind(buyer_whatsapp=_tomorrow, names_place=True),
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),

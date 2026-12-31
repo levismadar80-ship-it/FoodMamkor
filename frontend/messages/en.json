@@ -4271,6 +4271,7 @@
         "product_order_auto": "New automatically approved order for a business",
         "product_order_custom": "New custom request for a business",
         "product_order_change": "Business asked to change an order",
+        "product_order_change_waiting": "Reminder to answer a change to an order",
         "product_order_closed": "Order cancelled",
         "product_order_declined": "Order not approved",
         "product_order_tomorrow": "Reminder of tomorrow's order",

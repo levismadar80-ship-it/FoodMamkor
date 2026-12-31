@@ -110,6 +110,15 @@ class ProductOrderChangeV3(OrderButtonTemplate):
     page: str
 
 
+class ProductOrderChangeWaitingV2(OrderButtonTemplate):
+    """The reminder of a change she has not answered."""
+
+    name: ClassVar[str] = "product_order_change_waiting_v2"
+    business_name: str
+    deadline: str
+    page: str
+
+
 class ProductOrderReadyV3(OrderButtonTemplate):
     name: ClassVar[str] = "product_order_ready_v3"
     business_name: str

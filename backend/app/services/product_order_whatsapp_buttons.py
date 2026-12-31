@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from types import ModuleType
 from urllib.parse import quote
 
 from sqlalchemy.orm import Session
@@ -32,6 +33,7 @@ from app.services.product_order_copy import _no_links  # noqa: PLC2701
 from app.services.product_order_facts import (  # noqa: PLC2701
     _day,
     _fulfilment_text,
+    _hhmm,
     business_link,
     wa_param,
 )
@@ -135,6 +137,24 @@ def buyer_cancelled_buttons(
 def cancelled_channels() -> tuple[str, ...]:
     """How the business hears that the customer cancelled."""
     return ("whatsapp", "email") if _buttons_on() else ("email",)
+
+
+def change_waiting_buttons(
+    order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
+) -> wt.WhatsAppTemplate:
+    """To a buyer who has not answered the change the business proposed. Not
+    made from an older text; there was none."""
+    until = order.expires_at
+    return bt.ProductOrderChangeWaitingV2(
+        business_name=name,
+        deadline=words.DEADLINE.format(day=_day(until, words), time=_hhmm(until)),
+        page=_button_page(link),
+    )
+
+
+def change_reminder_on() -> bool:
+    """The reminder has no text without a button, so it waits for the switch."""
+    return _buttons_on()
 
 
 def _confirmed_buttons(ask: _Ask) -> bt.OrderButtonTemplate:
