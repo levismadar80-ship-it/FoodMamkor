@@ -103,7 +103,9 @@ def _refresh_headers(secret: str) -> dict[str, str]:
 def touches_public(session: Session) -> bool:
     """True when the pending flush adds, changes or deletes a public row."""
     for obj in (*session.new, *session.deleted):
-        if getattr(obj, "__tablename__", None) in PUBLIC_TABLES:
+        table = getattr(obj, "__tablename__", None)
+        # An invited owner's account is created already linked (MEH-4590).
+        if table in PUBLIC_TABLES or (table == "users" and obj.producer_id):
             return True
     for obj in session.dirty:
         # MEH-4590: an owner who came or left puts «לניהול החנות» off or on the

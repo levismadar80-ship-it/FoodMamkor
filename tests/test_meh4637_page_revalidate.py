@@ -59,6 +59,26 @@ def test_only_a_change_of_owner_refreshes_from_users(db, calls):
     assert calls == ["refresh"]
 
 
+def test_an_account_created_with_a_shop_refreshes(db, calls):
+    """MEH-4590: an owner invite creates the account already linked."""
+    producer = make_producer(db)
+    db.commit()
+    calls.clear()
+    db.add(User(email="plain@example.com", name="דנה", role="consumer"))
+    db.commit()
+    assert calls == []
+    db.add(
+        User(
+            email="invited@example.com",
+            name="דנה",
+            role="producer",
+            producer_id=producer.id,
+        )
+    )
+    db.commit()
+    assert calls == ["refresh"]
+
+
 def test_rolled_back_change_does_not_refresh(db, calls):
     producer = make_producer(db)
     db.commit()
