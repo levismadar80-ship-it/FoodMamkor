@@ -26,7 +26,7 @@ from typing import Any, Literal, cast
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Experience, Producer, Product, Report, User
@@ -424,10 +424,7 @@ def _sheets(db: Session) -> list[ApprovalItem]:
             Product.is_draft.is_(True),
             Producer.status == "approved",
             not_owner_removed(),
-            or_(
-                Product.publish_hold.is_(None),
-                Product.publish_hold.not_in(CELL_HOLDS),
-            ),
+            func.coalesce(Product.publish_hold, "").not_in(CELL_HOLDS),
         )
         .order_by(Product.name)
         .all()
