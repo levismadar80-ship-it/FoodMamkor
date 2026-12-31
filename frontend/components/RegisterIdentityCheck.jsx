@@ -23,9 +23,11 @@
  *           MEH-4096 («בקשת גישה»: emails the owner of that same page, through
  *           POST /producer-access-request; the server finds the page again
  *           from the phone, so no business id leaves the browser) ·
- *           MEH-4467 (`match` is a prop; focus target of the phone line).
+ *           MEH-4467 (`match` is a prop; focus target of the phone line) ·
+ *           MEH-4590 (a page we prepared that has no account: the same button
+ *           asks us for it).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -97,54 +99,66 @@ export function useIdentityMatch(phone, signedIn, hostRef) {
 }
 
 /**
- * «בקשת גישה»: idle → sending → sent | failed. Kept WITH the phone it was sent
- * for, so a new phone (another page) starts from idle again.
+ * «בקשת גישה»: idle → sending → sent | failed. Kept WITH what was asked (the
+ * phone, who asks, and whether the page has an account): another phone or
+ * another requester starts from idle, and never sees someone else's receipt.
  * @param {string} phone
  * @param {{ name?: string, email?: string }} requester
+ * @param {boolean} owned
  * @param {import("react").RefObject<HTMLElement | null>} hostRef
  */
-function useAccessRequest(phone, requester, hostRef) {
-  const [state, setState] = useState({ phone: "", status: "idle", why: "" });
-  // guard-ok: the same typed text, to drop a late answer
-  const status = state.phone === phone ? state.status : "idle";
-  // A late reply for an older phone never overwrites the current one's state.
-  const settle = (/** @type {string} */ next, why = "") =>
-    // guard-ok: the same typed text
-    setState((prev) => (prev.phone === phone ? { phone, status: next, why } : prev));
+function useAccessRequest(phone, requester, owned, hostRef) {
+  const [state, setState] = useState({ key: "", status: "idle", why: "" });
+  // The number of the last request sent: an older one's late answer is dropped.
+  const latest = useRef(0);
+  const body = {
+    phone: phoneForCheck(phone),
+    name: (requester.name || "").trim(),
+    email: (requester.email || "").trim(),
+  };
+  const key = JSON.stringify([body.phone, body.name, body.email.toLowerCase(), owned]);
+  const current = state.key === key;
+  const status = current ? state.status : "idle";
   const send = () => {
     if (status === "sending") return;
-    setState({ phone, status: "sending", why: "" });
+    const mine = ++latest.current;
+    const settle = (/** @type {string} */ next, why = "") => {
+      if (latest.current === mine) setState({ key, status: next, why });
+    };
+    setState({ key, status: "sending", why: "" });
     Promise.resolve()
       .then(() => humanCheck("access_request", hostRef.current))
-      .then((human) =>
-        api.post("/producer-access-request", {
-          phone: phoneForCheck(phone),
-          name: (requester.name || "").trim(),
-          email: (requester.email || "").trim(),
-        }, ...human)
-      )
+      .then((human) => api.post("/producer-access-request", body, ...human))
       .then((res) => {
         const parsed = AccessRequestResponseSchema.safeParse(res?.data);
         settle(parsed.success && parsed.data.sent ? "sent" : "failed");
       })
       .catch((err) => settle("failed", refusalText(err) || robotRefusal(err) || ""));
   };
-  return { status, why: state.why, send };
+  return { status, why: current ? state.why : "", send };
 }
 
-/** @param {HTMLElement | null} el */
-const focusOnMount = (el) => el?.focus();
+/**
+ * Only when the pressed button took the focus with it: the receipt can also
+ * come back while she types in a field, and must not pull her out of it.
+ * @param {HTMLElement | null} el
+ */
+const focusOnMount = (el) => {
+  if (!document.activeElement || document.activeElement === document.body) el?.focus();
+};
 
 /** @param {{ hostRef: import("react").RefObject<HTMLDivElement | null>, match: IdentityMatch | null, phone: string, requester?: { name?: string, email?: string } }} props */
 export default function RegisterIdentityCheck({ hostRef, match, phone, requester = {} }) {
   // One namespace up: the two link labels reuse existing keys (messages-hygiene).
   const t = useTranslations("auth.register");
-  const access = useAccessRequest(phone, requester, hostRef);
+  const owned = !!match?.owner_email;
+  const access = useAccessRequest(phone, requester, owned, hostRef);
   // `contents`: takes no room of its own; the rare tick box appears in it.
   const robotBox = <div ref={hostRef} className="contents" />;
   if (!match) return robotBox;
-  // The owner is told who asked: no name or address, no button.
-  const canRequest = !!match.owner_email && !!(requester.name || "").trim() && !!(requester.email || "").trim();
+  // The owner, or we for a page with no account, are told who asked: no name
+  // or address, no button.
+  const canRequest = !!(requester.name || "").trim() && !!(requester.email || "").trim();
 
   return (
     <>
@@ -157,19 +171,22 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
       data-testid="register-identity-check"
       className="mt-2 focus-ring rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
     >
-      <p className="font-medium">{t("producer.identity_check.title")}</p>
-      <p className="mt-1" data-testid="register-identity-check-body">
-        {match.owner_email ? (
-          t.rich("producer.identity_check.body_owned", {
-            email: match.owner_email,
-            // An address is LTR inside a Hebrew sentence.
-            addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
-          })
-        ) : (
-          t("producer.identity_check.body_unowned")
-        )}
-      </p>
-      <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>
+      <p className="font-medium">{t(owned ? "producer.identity_check.title" : "producer.identity_check.title_unowned")}</p>
+      {/* Once the shop was asked for, «you can ask for it» is no longer true. */}
+      {(owned || access.status !== "sent") && (
+        <p className="mt-1" data-testid="register-identity-check-body">
+          {owned ? (
+            t.rich("producer.identity_check.body_owned", {
+              email: match.owner_email,
+              // An address is LTR inside a Hebrew sentence.
+              addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+            })
+          ) : (
+            t(canRequest ? "producer.identity_check.body_unowned_request" : "producer.identity_check.body_unowned")
+          )}
+        </p>
+      )}
+      {owned && <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>}
       {canRequest && access.status === "sent" && (
         <p
           // The button unmounts once sent: focus moves to this line, or a
@@ -179,7 +196,7 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
           className="mt-2 focus-ring"
           data-testid="register-identity-check-request-sent"
         >
-          {t("producer.identity_check.request_sent")}
+          {t(owned ? "producer.identity_check.request_sent" : "producer.identity_check.request_shop_sent")}
         </p>
       )}
       {canRequest && access.status === "failed" && (
@@ -196,16 +213,16 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
           onClick={access.send}
           data-testid="register-identity-check-request"
         >
-          {t("producer.identity_check.request_access")}
+          {t(owned ? "producer.identity_check.request_access" : "producer.identity_check.request_shop")}
         </Button>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-4">
-        {match.owner_email && (
-          <Link href="/login" data-testid="register-identity-check-login" className="inline-block py-1 underline focus-ring">
+      <p className="mt-1 flex flex-wrap gap-x-4">
+        {owned && (
+          <Link href="/login" data-testid="register-identity-check-login" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
             {t("consumer.login_link")}
           </Link>
         )}
-        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-block py-1 underline focus-ring">
+        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
           {t("producer.name_check.contact_cta")}
         </Link>
       </p>

@@ -1005,7 +1005,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ): (
         1,
         OWN,
-        "requester_is_test or the owner's is_test (MEH-4096)",
+        "requester_is_test or the owner's is_test (MEH-4096, MEH-4590)",
     ),
     (
         "services/billing_start_signal.py",
