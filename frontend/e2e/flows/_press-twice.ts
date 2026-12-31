@@ -63,7 +63,7 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
  * goes through: a page whose token ran out would be pressed signed out.
  * `given` answers a read (by its path, whatever its query) without asking the server.
  */
-async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
+export async function holdEveryWrite(page: Page, given: Record<string, string> = {}): Promise<string[]> {
   const sent: string[] = [];
   const reads = new Map<string, Answer>(Object.entries(given).map(([path, json]) => [path, { status: 200, contentType: "application/json", body: Buffer.from(json) }]));
   // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),

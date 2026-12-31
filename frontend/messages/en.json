@@ -6069,7 +6069,7 @@
       "name_placeholder": "Suggested category name *",
       "name_example": "For example: fermented drinks",
       "examples_placeholder": "Product examples (optional)",
-      "examples_hint": "Kombucha, kefir, water kefir…",
+      "examples_hint": "For example: kombucha, kefir, water kefir",
       "submit": "Submit request",
       "submit_loading": "Sending…",
       "close": "Close",
@@ -11762,7 +11762,6 @@
       "toast_deleted": "Product deleted",
       "toast_deleted_undo": "Undo",
       "delete_confirm": {
-        "title": "Delete \"{name}\"?",
         "body": "You’ll have a few seconds to undo it. After that the product can’t be brought back.",
         "confirm": "Delete",
         "cancel": "Cancel"

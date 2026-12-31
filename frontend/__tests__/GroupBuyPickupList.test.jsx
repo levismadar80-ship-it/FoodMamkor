@@ -45,6 +45,11 @@ describe("GroupBuyPickupList", () => {
     expect(screen.queryByText("0001")).toBeNull();
   });
 
+  it("the open button has one arrow, not two (MEH-4467)", () => {
+    render(<GroupBuyPickupList gb={GB} />);
+    expect(screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg/g)).toHaveLength(1);
+  });
+
   it("open with no participants: no row, no button", async () => {
     apiMock.get.mockResolvedValue(payload([]));
     render(<GroupBuyPickupList gb={GB} />);

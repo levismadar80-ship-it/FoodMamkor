@@ -705,15 +705,18 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
           outside the right to cancel a distance sale (perishable goods), so the
           line says that and where to turn when something arrives wrong. */}
       {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
-      {!manual && <p data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</p>}
-      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
-      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
-      {/* MEH-4467: the terms she orders under; who gives the receipt is behind «פרטי המוכר». */}
+      {/* MEH-4467: the terms she orders under, in the same lines: a link alone on
+          a row would be too small to press. Who gives the receipt is behind «פרטי המוכר». */}
       {!manual && (
-        <p data-testid="order-sheet-site-terms">
-          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+        <p>
+          <span data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</span>{" "}
+          <span data-testid="order-sheet-site-terms">
+            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+          </span>
         </p>
       )}
+      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
+      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The street address on the shop stays private (MEH-829): the city, and an address
           only if the owner typed one for these details (MEH-4467). MEH-4008: behind

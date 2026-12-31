@@ -154,7 +154,7 @@ turns the default CI run permanently red at fixture setup with
   preferred: skips only when the fixture is missing **and** that role's password
   is unset, so a *set* password with a missing fixture still fails loud (real
   provisioning breakage must not hide behind a skip).
-- `flows/97-every-form.spec.ts`: every form, nightly, never on staging. A new form or photo field gets a line in `form-list.ts` (`FormListCoverage.test.js`).
+- Nightly, never on staging: `flows/97-every-form.spec.ts`, `gallery/every-window.pictures.ts`. A new form, photo field or window gets a line in its list.
 
 ## Gotchas
 - **Google sign-in in a spec**: our own button opens Google's

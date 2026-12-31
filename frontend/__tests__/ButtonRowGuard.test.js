@@ -53,7 +53,6 @@ const OWN_LAYOUT = {
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
   "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
-  "components/PersonalMatchSheet.jsx": FOOTER,
   "components/producer/HolidayHoursRow.jsx": MIXED,
   "components/ProductOrganizer.jsx": MIXED,
   "components/public/CustomRequestSheet.jsx": FOOTER,

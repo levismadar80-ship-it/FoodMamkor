@@ -203,6 +203,7 @@ export default function ProductsSection({
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
+  const tAsk = useTranslations("ask_first"); // «למחוק את …?», the words every delete asks in
   const tCommon = useTranslations("a11y");
   const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
   const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
@@ -1072,7 +1073,7 @@ export default function ProductsSection({
       {confirmDelete && (
         <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
           <p id="product-delete-title" className="font-medium text-base text-text">
-            {t("delete_confirm.title", { name: confirmDelete.name })}
+            {tAsk("location.title", { name: confirmDelete.name })}
           </p>
           <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
           <ActionRow>

@@ -183,6 +183,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const pickerRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [dragOver, setDragOver] = useState(false);
   // MEH-4817: the picked photos, while she compares before and after.
   const [checking, setChecking] = useState(false);
@@ -439,7 +440,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
   return (
     <div>
-      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
+      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} fallbackFocus={() => pickerRef.current} />}
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public gallery section. */}
@@ -479,6 +480,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           type="file"
           accept="image/*"
           multiple
+          ref={pickerRef}
           className="sr-only"
           disabled={uploading || atCap}
           onChange={handleUpload}

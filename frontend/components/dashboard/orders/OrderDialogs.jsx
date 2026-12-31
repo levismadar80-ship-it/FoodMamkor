@@ -67,9 +67,9 @@ function useAction({ order, onDone, forget }) {
   return /** @type {const} */ ([busy, error, run]);
 }
 
-/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
+/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string, danger?: boolean }} props  danger: the button ends the order, so it is red */
 // MEH-4467: each dialog names its own send button (what pressing it does); «שליחה» is only the fallback.
-function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
+function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
@@ -83,7 +83,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
+          <Button type="submit" variant={danger ? "danger" : "primary"} loading={busy}>{submitLabel ?? t("send")}</Button>
           <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
@@ -152,7 +152,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
     run({ action: "decline", body });
   };
   return (
-    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* The title above is the question; a label would say it twice. */}
       <Select
         aria-labelledby="order-decline-dialog"
@@ -280,7 +280,7 @@ export function CancelDialog({ order, onClose, onDone }) {
   const [busy, error, run] = useAction({ order, onDone, forget });
   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
   return (
-    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* MEH-4200: the site sends nothing about an order the business added. */}
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
       <Textarea label={t("cancel_note")} value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
@@ -304,6 +304,7 @@ export function NoShowDialog({ order, onClose, onDone }) {
       id="order-no-show-dialog"
       title={t("no_show_title")}
       submitLabel={t("no_show_confirm")}
+      danger
       busy={busy}
       error={error}
       onClose={onClose}

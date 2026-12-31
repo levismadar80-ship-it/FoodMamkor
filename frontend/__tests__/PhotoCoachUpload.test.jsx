@@ -52,6 +52,26 @@ describe("photo check before upload", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("closed, the focus is back on the control that chose the photos", async () => {
+    // The browser drops the focus while the control is disabled for the check; jsdom keeps it.
+    checkPhotos.mockImplementation(async () => {
+      /** @type {HTMLElement} */ (document.activeElement).blur();
+      return [dark];
+    });
+    const { container } = render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <ImagesCard profile={{ images: [] }} onSave={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    const input = container.querySelector('input[type="file"]');
+    input.focus();
+    fireEvent.change(input, { target: { files: [dark.file] } });
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(input).toHaveFocus();
+  });
+
   it("one photo: shows before and after, and uploads the improved one", async () => {
     await pick([dark]);
     const dialog = await screen.findByRole("dialog");

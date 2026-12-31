@@ -172,6 +172,7 @@ export default function AdminKashrutPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("producers.table.columns.status")}
+          data-testid="kashrut-status"
         >
           <option value="pending">{t("kashrut.status.pending")}</option>
           <option value="approved">{t("kashrut.status.approved")}</option>

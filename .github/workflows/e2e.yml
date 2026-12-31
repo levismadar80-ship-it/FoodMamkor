@@ -1201,7 +1201,7 @@ jobs:
   every-form:
     name: Every form (nightly)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 75 # 60 before the whole orders joined, which may take 15
+    timeout-minutes: 90 # the whole orders and the windows may take 15 each
     needs: filter
     if: |
       (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
@@ -1306,14 +1306,15 @@ jobs:
           exit 1
 
       # The pages that open only from a personal link (a claim, an invitation, an
-      # order) and the requests that wait for the team. The spec reads the
-      # addresses from this file.
+      # order), the requests that wait for the team, and the rows that a window
+      # needs before it opens. The specs read the addresses from this file.
       - name: Make the personal links and the waiting requests
         working-directory: backend
         run: |
           mkdir -p ../frontend/e2e/.auth
           .venv/bin/python scripts/example_links.py > "$RUNNER_TEMP/links.tsv"
           .venv/bin/python scripts/example_admin_queue.py >> "$RUNNER_TEMP/links.tsv"
+          .venv/bin/python scripts/example_windows.py >> "$RUNNER_TEMP/links.tsv"
           grep "^/" "$RUNNER_TEMP/links.tsv" > ../frontend/e2e/.auth/example-links.tsv
         env:
           ENV: development
@@ -1322,6 +1323,7 @@ jobs:
           JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
           # The owner whose business still waits signs in with it too.
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           RESCUE_BAGS_ENABLED: "true"
           PRODUCT_ORDERS_ENABLED: "true"
 
@@ -1389,7 +1391,24 @@ jobs:
         id: pictures
         timeout-minutes: 20 # 5.3 on a laptop-sized machine; the forms below need the rest
         working-directory: frontend
-        run: npx playwright test -c playwright.gallery.config.ts --workers=4
+        run: npx playwright test -c playwright.gallery.config.ts every-page --workers=4
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4467 (Sapir 30/12/2026): a page's picture shows none of its windows.
+      # Each one of e2e/window-list.ts is opened, measured, pictured and closed;
+      # one that does not open fails here. Nothing is saved, so the steps below
+      # find the data as it was.
+      - name: Open every window and take its picture
+        id: windows
+        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
+        timeout-minutes: 15
+        working-directory: frontend
+        run: npx playwright test -c playwright.gallery.config.ts every-window --workers=4
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
