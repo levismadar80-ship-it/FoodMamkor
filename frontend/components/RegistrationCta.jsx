@@ -95,11 +95,11 @@ function fieldsFrom(detail) {
 const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(sessions[0]) : "");
 
 /** How many people. A workshop for one person has nothing to choose: no field.
- * @param {{ label: string, max: number, value: string, onChange: (e: any) => void }} props */
-function PartySizeSelect({ label, max, value, onChange }) {
+ * @param {{ t: (key: string) => string, interest: boolean, max: number, value: string, onChange: (e: any) => void }} props */
+function PartySizeSelect({ t, interest, max, value, onChange }) {
   if (max === 1) return null;
   return (
-    <Select id="signup-party" size="md" label={label} value={value} onChange={onChange} data-testid="registration-party">
+    <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={value} onChange={onChange} data-testid="registration-party">
       {PARTY_SIZES.slice(0, max).map((n) => (
         <option key={n} value={n}>
           {n}
@@ -262,7 +262,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         error={errors.email}
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-      <PartySizeSelect label={interest ? t("party_size_optional") : t("party_size")} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
+      <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">
