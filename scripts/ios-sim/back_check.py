@@ -244,17 +244,32 @@ add(); add(); document.body.append(d); const a = d.scrollLeft; add(); const b = 
 
 
 def appium(udid, out):
-    server, driver = swipe_check.start_appium(udid, out)
-    driver.quit()
+    sh = swipe_check.sh
+    subprocess.run(["brew", "install", "node@24"], capture_output=True)
+    os.environ["PATH"] = "/opt/homebrew/opt/node@24/bin:" + os.environ["PATH"]
+    sh([sys.executable, "-m", "pip", "install", "Appium-Python-Client==6.7.0"])
+    sh(["npm", "install", "-g", "appium@4.1.0"], timeout=600)
+    sh(["appium", "driver", "install", "xcuitest@13.9.1"], check=False, timeout=600)
+    log = open(os.path.join(out, "appium.log"), "w")  # noqa: SIM115
+    server = subprocess.Popen(["appium", "--port", "4723"], stdout=log, stderr=subprocess.STDOUT)
+    time.sleep(8)
     from appium import webdriver as aw
     from appium.options.ios import XCUITestOptions
     o = XCUITestOptions()
     o.udid = udid
     o.set_capability("browserName", "Safari")
     o.set_capability("appium:wdaLaunchTimeout", 600000)
+    o.set_capability("appium:simulatorStartupTimeout", 400000)
+    o.set_capability("appium:noReset", True)
     o.set_capability("appium:newCommandTimeout", 600)
     o.set_capability("appium:webviewConnectTimeout", 60000)
-    return server, aw.Remote("http://127.0.0.1:4723", options=o)
+    for attempt in (1, 2, 3):
+        try:
+            return server, aw.Remote("http://127.0.0.1:4723", options=o)
+        except Exception as exc:  # noqa: BLE001
+            print("PROBE session", attempt, str(exc)[:200])
+            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], capture_output=True, timeout=300)
+    raise RuntimeError("no Appium session")
 
 
 OFFSET = {"y": 0}
