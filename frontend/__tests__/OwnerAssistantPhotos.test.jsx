@@ -18,6 +18,7 @@ import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
 import { photoReply } from "@/lib/owner-photos";
+import { shownText } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producer/dashboard/edit",
@@ -57,7 +58,7 @@ const open = () => {
 };
 const attach = (files) => fireEvent.change(screen.getByTestId("owner-assistant-photo-input"), { target: { files } });
 const photoPosts = () => api.post.mock.calls.filter(([url]) => url === "/chat/owner/product-photo");
-const assistantSays = async (text) => expect(await screen.findByText(text)).toBeTruthy();
+const assistantSays = async (text) => expect(await screen.findByText(shownText(text))).toBeTruthy();
 
 beforeEach(() => {
   vi.clearAllMocks();

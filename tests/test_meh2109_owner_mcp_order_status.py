@@ -7,6 +7,7 @@ previews exactly what it will do to each order.
 
 from datetime import timedelta
 
+import json
 import pytest
 
 from app.api_errors import detail_text
@@ -126,7 +127,8 @@ def test_a_mark_it_cannot_take_is_refused_at_the_preview(  # noqa: PLR0913
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop, status, **over)
     args = {"order_id": str(order.id), "action": action}
-    assert words in _error(_call(client, token, "update_order_status", args))
+    error = json.loads(_error(_call(client, token, "update_order_status", args)))
+    assert words in error["error"]
     assert _fresh(db, order).status == status
 
 
