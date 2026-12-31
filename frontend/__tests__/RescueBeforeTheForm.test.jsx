@@ -89,7 +89,7 @@ describe("RescueTab — pilot town known before the form (MEH-2921 c)", () => {
     mock({ locations: [{ id: IN_PILOT, location_precision: "approximate", city: "רעננה" }] });
     renderTab();
     const box = await screen.findByTestId("rescue-needs-address");
-    expect(box.textContent).toContain("בוחרים \"דיוק: מדויק\"");
+    expect(box.textContent).toContain("בוחרים דיוק: מדויק");
     expect(screen.getByTestId("rescue-needs-address-link").textContent).toBe("לעריכת המיקום");
   });
 });
