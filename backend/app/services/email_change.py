@@ -49,13 +49,16 @@ def ask_move(user: User, new_email: str) -> str:
     return raw
 
 
-def ask_again(user: User) -> str | None:
-    """A new link for the wish that is there, also after its 24 hours: what
-    «send again» means while a change waits. None when there is no live wish,
-    so the caller mails the address the account has."""
-    if not _still_meant(user):
-        return None
-    return ask_move(user, str(user.pending_email))
+def new_link(user: User) -> tuple[str, bool]:
+    """What «send again» sends: a fresh token, and True when it is for the new
+    address. While a change waits, also after its 24 hours, the link goes there;
+    with no live wish it confirms the address the account has."""
+    if _still_meant(user):
+        return ask_move(user, str(user.pending_email)), True
+    raw, stored = one_time_secret.new_token()
+    user.email_verify_token = stored  # type: ignore[assignment]
+    user.email_verify_expires = utc_now() + LINK_LIFE  # type: ignore[assignment]
+    return raw, False
 
 
 def forget_move(user: User) -> None:

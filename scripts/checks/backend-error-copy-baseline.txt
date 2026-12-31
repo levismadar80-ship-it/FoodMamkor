@@ -59,7 +59,7 @@
 1 backend/app/services/order_access.py
 1 backend/app/services/order_date_filter.py
 1 backend/app/services/owner_products.py
-3 backend/app/services/producer_approval.py
+1 backend/app/services/producer_approval.py
 4 backend/app/services/producer_catalog.py
 1 backend/app/services/producer_detail.py
 4 backend/app/services/producer_me_writes.py

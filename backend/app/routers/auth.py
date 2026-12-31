@@ -62,8 +62,7 @@ from app.services.account_guards import (  # MEH-3248
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services.admin_digest import defer_reason_for_leaving  # MEH-4467
 from app.services import resend_verify_cap  # MEH-2906
-from app.services import one_time_secret  # stored tokens are hashes
-from app.services import address_move, email_change  # MEH-4467
+from app.services import address_move, email_change, one_time_secret  # MEH-4467
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
@@ -1089,17 +1088,11 @@ def resend_verify(
     locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Re-send verification email. 3/hour per IP, plus 3/hour and 10/day
-    per account (MEH-2906, services/resend_verify_cap.py). While a change of
-    address waits, the link goes to the NEW address again (Refs MEH-4467)."""
+    per account (MEH-2906). A waiting new address gets the link (MEH-4467)."""
     if user.email_verified:
         return {"detail": "המייל כבר מאומת"}
     resend_verify_cap.enforce_per_account_cap(str(user.id))  # MEH-2906
-    token = email_change.ask_again(user)
-    moving = token is not None
-    if token is None:
-        token = secrets.token_urlsafe(32)
-        user.email_verify_token = one_time_secret.token_hash(token)  # type: ignore[assignment]
-        user.email_verify_expires = utc_now() + timedelta(hours=24)  # type: ignore[assignment]
+    token, moving = email_change.new_link(user)
     db.commit()
     _send_verify_email(
         user.pending_email if moving else user.email,  # type: ignore[arg-type]
