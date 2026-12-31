@@ -221,9 +221,9 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.social.faq.price.q": { sha: "12722671f681", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.social.faq.price.a": {
-    sha: "2fc2a974ea7f",
+    sha: "4b15a99a276e",
     claims: [
-      { says: "a product with no price says \"מחיר בפנייה\"", check: "vitest:__tests__/ProductOptionalPrice.test.jsx::the sheet says \"מחיר בפנייה\" (MEH-3973; was \"מחיר משתנה לפי עונה\", MEH-2924)" },
+      { says: "a product with no price says \"מחיר בפנייה\"", check: "vitest:__tests__/ProductOptionalPrice.test.jsx::the sheet says «מחיר בפנייה» (MEH-3973; was «מחיר משתנה לפי עונה», MEH-2924)" },
       { says: "a product takes a number of days ahead", check: "pytest:tests/test_meh4344_products_bulk.py::test_sold_out_and_lead_days_in_one_call" },
     ],
   },
@@ -233,7 +233,7 @@ export const COMPARE_CLAIMS = {
     claims: [
       { says: "a product is marked sold out", check: "pytest:tests/test_meh4344_products_bulk.py::test_sold_out_and_lead_days_in_one_call" },
       { says: "one press reads the sheet again and applies its prices", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
-      { says: "the press is \"עדכון עכשיו\"", check: "vitest:__tests__/CatalogSync.test.jsx::1 sheet: when it was last updated, \"update now\" reads it again" },
+      { says: "the press is \"עדכון עכשיו\"", check: "vitest:__tests__/CatalogSync.test.jsx::1 sheet: when it was last updated, «update now» reads it again" },
     ],
   },
   "join.compare_page.social.faq.address.q": { sha: "d561537ca4e2", noClaim: "a question; its answer carries the claims" },
@@ -357,7 +357,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.site.faq.shipping.q": { sha: "1d07ca9d5852", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.site.faq.shipping.a": {
-    sha: "a1840ec1bd91",
+    sha: "91746ed478a9",
     claims: [
       { says: "a nationwide business comes up in a search for delivery to a city", check: "pytest:tests/test_delivery_exclusion.py::test_filter_returns_nationwide_producer_for_non_excluded_city" },
       { says: "the option carries these words", check: () => he.dashboard.producer.delivery.delivery_nationwide === "משלוחים לכל הארץ" },
