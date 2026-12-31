@@ -18,7 +18,6 @@ import uuid
 from sqlalchemy import (
     CHAR,
     CheckConstraint,
-    Column,
     Date,
     ForeignKey,
     Index,
@@ -30,6 +29,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class OrderHandoverLink(Base):
@@ -53,19 +55,25 @@ class OrderHandoverLink(Base):
         Index("ix_order_handover_links_expires_at", "expires_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
     # The Israel day of the orders' slots.
-    day = Column(Date, nullable=False)
-    fulfilment = Column(String(10), nullable=False)
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    fulfilment: Mapped[str] = mapped_column(String(10), nullable=False)
     # The orders' own product_orders.place_label; "" = orders with no place.
-    place_label = Column(String(255), nullable=False)
+    place_label: Mapped[str] = mapped_column(String(255), nullable=False)
     # sha256 hex of the token in the link (one_time_secret.token_hash).
-    token_hash = Column(CHAR(64), nullable=False, unique=True)
-    expires_at = Column(UtcDateTime, nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    token_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

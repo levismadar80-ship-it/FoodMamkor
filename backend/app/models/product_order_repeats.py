@@ -15,7 +15,6 @@ History:  MEH-3933 (creation, 27/11/2026)
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     Index,
     SmallInteger,
     String,
@@ -28,6 +27,9 @@ from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.models.product_orders import OrderBuyerColumns
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 PRODUCT_ORDER_REPEAT_STATES = ("active", "stopped")
 PRODUCT_ORDER_REPEAT_STOPPED_BY = ("customer", "business", "system")
@@ -73,19 +75,23 @@ class ProductOrderRepeat(UpdatedAt, OrderBuyerColumns, Base):
 
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
     # OrderBuyerColumns, the same as the order's.
-    delivery_city = Column(String(100), nullable=True)
-    delivery_address = Column(Text, nullable=True)
-    note = Column(Text, nullable=True)
-    runs_out = Column(String(10), nullable=True)  # MEH-4875: as the order's
+    delivery_city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    runs_out: Mapped[str | None] = mapped_column(
+        String(10), nullable=True
+    )  # MEH-4875: as the order's
     # [{"product_id", "variant_id" | null, "qty", "note"? (MEH-4073)}], as the order route takes them.
-    items = Column(JSONB, nullable=False)
-    last_slot_start = Column(UtcDateTime, nullable=False)
-    skipped_in_row = Column(
+    items: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    last_slot_start: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    skipped_in_row: Mapped[int] = mapped_column(
         SmallInteger, default=0, nullable=False, server_default=text("0")
     )
-    state = Column(
+    state: Mapped[str] = mapped_column(
         String(10), default="active", nullable=False, server_default=text("'active'")
     )
-    stopped_by = Column(String(10), nullable=True)
-    stopped_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    stopped_by: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    stopped_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )

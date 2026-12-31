@@ -16,7 +16,6 @@ History:  Refs MEH-4069 (creation, 14/12/2026)
 import uuid
 
 from sqlalchemy import (
-    Column,
     DateTime,
     ForeignKey,
     Index,
@@ -29,6 +28,9 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 # The wording of the opt-in she agreed to, by where she agreed (s. 30A:
 # consent is proven by what she saw). A changed wording gets a new value:
@@ -59,22 +61,28 @@ class SavedCart(Base):
         Index("ix_saved_carts_updated_at", "updated_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    picks = Column(JSONB, nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    picks: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, nullable=False
+    )
     # Her last change. The reminder waits for this to be old enough.
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
     # When the one reminder for this cart was claimed. NULL = not reminded.
     # DO NOT clear it on a later change: one email per cart, not per edit.
-    reminded_at = Column(DateTime, nullable=True)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class CartReminderConsent(Base):
@@ -86,19 +94,23 @@ class CartReminderConsent(Base):
 
     __tablename__ = "cart_reminder_consents"
 
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    consent_version = Column(String(40), nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    consent_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
     # The account's last reminder, whichever cart it was about: the weekly
     # cap. DO NOT read it from saved_carts — an order deletes that row.
-    last_reminded_at = Column(DateTime, nullable=True)
+    last_reminded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # When she turned it off. NULL = on.
-    withdrawn_at = Column(DateTime, nullable=True)
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class CartReminderPastConsent(Base):
@@ -109,18 +121,20 @@ class CartReminderPastConsent(Base):
     __tablename__ = "cart_reminder_past_consents"
     __table_args__ = (Index("ix_cart_reminder_past_consents_user_id", "user_id"),)
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    consent_version = Column(String(40), nullable=False)
-    given_at = Column(DateTime, nullable=False)
+    consent_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    given_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     # When she turned it off, or when the newer consent replaced it.
-    ended_at = Column(DateTime, nullable=False)
-    created_at = Column(
+    ended_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,

@@ -17,12 +17,14 @@ History:  MEH-4038 (creation, 30/11/2026)
 
 import uuid
 
-from sqlalchemy import Column, ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import CreatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 OWNER_NOTE_MAX = 500
 
@@ -38,12 +40,16 @@ class ProducerCustomerNote(CreatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    phone = Column(String(20), nullable=False)
-    note = Column(String(OWNER_NOTE_MAX), nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    note: Mapped[str] = mapped_column(String(OWNER_NOTE_MAX), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

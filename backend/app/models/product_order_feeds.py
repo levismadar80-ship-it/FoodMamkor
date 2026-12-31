@@ -13,12 +13,15 @@ History:  MEH-3962 (creation, 09/12/2026; idea from Cake it and Google
           Calendar's «secret address in iCal format»)
 """
 
-from sqlalchemy import CHAR, Column, ForeignKey
+from sqlalchemy import CHAR, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 class ProducerOrderFeed(Base):
@@ -27,13 +30,17 @@ class ProducerOrderFeed(Base):
 
     __tablename__ = "producer_order_feeds"
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
     # sha256 hex of the token in the link (one_time_secret.token_hash).
-    token_hash = Column(CHAR(64), nullable=False, unique=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    token_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-4460 base rule; moves when a new link replaces the old one.
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

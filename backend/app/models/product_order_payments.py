@@ -19,7 +19,6 @@ import uuid
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     Date,
     ForeignKey,
     Integer,
@@ -30,6 +29,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # A payment log is a few rows (deposit, balance, a correction); 20 is far past
 # any real order and stops a runaway client (MEH-3022).
@@ -58,24 +60,30 @@ class ProductOrderPayment(Base):
         CheckConstraint(_methods_check(), name="product_order_payments_method_check"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    order_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_orders.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    amount_agorot = Column(Integer, nullable=False)
+    amount_agorot: Mapped[int] = mapped_column(Integer, nullable=False)
     # One of PAYMENT_METHODS.
-    method = Column(String(20), nullable=False)
+    method: Mapped[str] = mapped_column(String(20), nullable=False)
     # The Israel day the money came in, as the business tells it.
-    paid_on = Column(Date, nullable=False)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    paid_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-4460 base rule; a payment row is not edited today (delete + add).
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
     # Who wrote it: the owner or one of her order staff. SET NULL: deleting
     # that account keeps the business's record.
-    created_by = Column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,

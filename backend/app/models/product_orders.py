@@ -48,6 +48,10 @@ from sqlalchemy.orm import declared_attr, relationship
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from datetime import time
+from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
 # The vocabularies live here once. The DB CHECKs in revision d5a7c3e9f1b4
 # mirror them and tests/test_meh3218_product_orders.py pins the two together —
@@ -273,53 +277,53 @@ class ProducerOrderSettings(Base):
         ),
     )
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    enabled = Column(
+    enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    auto_confirm = Column(
+    auto_confirm: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    auto_confirm_slot_cap = Column(Integer, nullable=True)
+    auto_confirm_slot_cap: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Refs MEH-4467: with auto_confirm off, the weeks of a weekly order the
     # business approved once are approved by themselves (product_order_repeat).
-    auto_confirm_repeats = Column(
+    auto_confirm_repeats: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    cancel_cutoff_hours = Column(
+    cancel_cutoff_hours: Mapped[int] = mapped_column(
         Integer,
         default=PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
         nullable=False,
         server_default=text(str(PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS)),
     )
-    shabbat_observant = Column(
+    shabbat_observant: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    min_order_agorot = Column(Integer, nullable=True)
-    slot_minutes = Column(
+    min_order_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    slot_minutes: Mapped[int] = mapped_column(
         Integer,
         default=PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
         nullable=False,
         server_default=text(str(PRODUCT_ORDER_DEFAULT_SLOT_MINUTES)),
     )
-    lead_time_hours = Column(
+    lead_time_hours: Mapped[int] = mapped_column(
         Integer,
         default=PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
         nullable=False,
         server_default=text(str(PRODUCT_ORDER_DEFAULT_LEAD_HOURS)),
     )
-    alcohol_licensed = Column(
+    alcohol_licensed: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-4012: «יום שלם, השעה בתיאום» and how far ahead orders are taken.
-    time_mode = Column(
+    time_mode: Mapped[str] = mapped_column(
         String(10), default="slots", nullable=False, server_default=text("'slots'")
     )
-    horizon_days = Column(
+    horizon_days: Mapped[int] = mapped_column(
         SmallInteger,
         default=PRODUCT_ORDER_HORIZON_MIN_DAYS,
         nullable=False,
@@ -328,13 +332,13 @@ class ProducerOrderSettings(Base):
     # MEH-3216: «מספר עוסק או ח״פ», shown to buyers on the order form. Without
     # it the business cannot switch ordering on (schemas/product_orders.py)
     # and takes_orders() answers no.
-    business_id_number = Column(String(9), nullable=True)
+    business_id_number: Mapped[str | None] = mapped_column(String(9), nullable=True)
     # MEH-4390: the business takes custom requests («בקשה להזמנה אישית») on
     # its page, at least `custom_lead_days` days ahead. Off by default.
-    custom_requests = Column(
+    custom_requests: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    custom_lead_days = Column(
+    custom_lead_days: Mapped[int] = mapped_column(
         SmallInteger,
         default=CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
         nullable=False,
@@ -345,24 +349,42 @@ class ProducerOrderSettings(Base):
     # fee is waived at or above `shipping_free_above_agorot`. Transit days are
     # what the buyer is told after the parcel leaves. No carrier API: the
     # business sends it herself (MEH-4293 steps 1-6 are the courier link).
-    shipping_enabled = Column(
+    shipping_enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    shipping_fee_agorot = Column(Integer, nullable=True)
-    shipping_free_above_agorot = Column(Integer, nullable=True)
-    shipping_transit_days = Column(SmallInteger, nullable=True)
+    shipping_fee_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    shipping_free_above_agorot: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+    shipping_transit_days: Mapped[int | None] = mapped_column(
+        SmallInteger, nullable=True
+    )
     # Sapir 26/12/2026: «כרטיסייה ללקוחות» — a gift after `needed` orders. On =
     # started and not stopped. Written only by services/product_order_punch.py.
-    punch_card_needed = Column(SmallInteger, nullable=True)
-    punch_card_reward = Column(String(PUNCH_CARD_REWARD_MAX), nullable=True)
-    punch_card_started_at = Column(UtcDateTime, nullable=True)
-    punch_card_stopped_at = Column(UtcDateTime, nullable=True)
+    punch_card_needed: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    punch_card_reward: Mapped[str | None] = mapped_column(
+        String(PUNCH_CARD_REWARD_MAX), nullable=True
+    )
+    punch_card_started_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    punch_card_stopped_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # [[off, on], …] in ISO UTC: orders handed while it was off never count.
-    punch_card_off_spans = Column(JSONB(none_as_null=True), nullable=True)
+    punch_card_off_spans: Mapped[Any | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # [[until, gift], …], oldest first: a full card keeps the gift it was promised.
-    punch_card_past_rewards = Column(JSONB(none_as_null=True), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    punch_card_past_rewards: Mapped[Any | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
     producer = relationship("Producer")
 
@@ -410,26 +432,30 @@ class ProducerOrderWindow(UpdatedAt, Base):
         Index("ix_producer_order_windows_location_id", "location_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    weekday = Column(SmallInteger, nullable=False)
-    start_time = Column(Time, nullable=False)
-    end_time = Column(Time, nullable=False)
-    fulfilment = Column(String(10), nullable=False)
+    weekday: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    start_time: Mapped[time] = mapped_column(Time, nullable=False)
+    end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    fulfilment: Mapped[str] = mapped_column(String(10), nullable=False)
     # MEH-4157: the pickup point or delivery zone this window serves; NULL =
     # the business as a whole (every window before MEH-4157). A removed point
     # takes its windows with it.
-    location_id = Column(
+    location_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_locations.id", ondelete="CASCADE"),
         nullable=True,
     )
-    zone_name = Column(String(40), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    zone_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
 
 class OrderBuyerColumns:
@@ -437,7 +463,9 @@ class OrderBuyerColumns:
     for and how it is handed over), declared once. Mixed into ProductOrder
     and ProductOrderRepeat; the DDL of both tables is unchanged."""
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
 
     @declared_attr
     def producer_id(cls):  # type: ignore[no-untyped-def]
@@ -455,9 +483,11 @@ class OrderBuyerColumns:
             nullable=True,
         )
 
-    customer_name = Column(String(200), nullable=False)  # MEH-4443: as users.name
-    customer_phone = Column(String(20), nullable=False)
-    fulfilment = Column(String(10), nullable=False)
+    customer_name: Mapped[str] = mapped_column(
+        String(200), nullable=False
+    )  # MEH-4443: as users.name
+    customer_phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    fulfilment: Mapped[str] = mapped_column(String(10), nullable=False)
 
     # MEH-4157: the pickup point or delivery zone the order is for. The
     # order outlives the point: a removed point leaves the order, without its id.
@@ -469,7 +499,7 @@ class OrderBuyerColumns:
             nullable=True,
         )
 
-    delivery_zone_name = Column(String(40), nullable=True)
+    delivery_zone_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class ProductOrder(OrderBuyerColumns, Base):
@@ -603,82 +633,86 @@ class ProductOrder(OrderBuyerColumns, Base):
 
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
     # OrderBuyerColumns.
-    delivery_address = Column(Text, nullable=True)
+    delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4180: the place as it read when the order was made («label,
     # address, city», or the zone's name), kept when the point is removed.
-    place_label = Column(String(255), nullable=True)
-    slot_start = Column(UtcDateTime, nullable=False)
-    slot_end = Column(UtcDateTime, nullable=False)
+    place_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    slot_start: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    slot_end: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     # MEH-4012: a day order («השעה בתיאום»). slot_start/end stay the day's
     # span, so the per-day cap, stock and repeats keep matching on them; the
     # hour the business agreed when confirming lives in handover_start/end
     # (naive UTC), and every message prefers it.
-    time_coordinated = Column(
+    time_coordinated: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    handover_start = Column(UtcDateTime, nullable=True)
-    handover_end = Column(UtcDateTime, nullable=True)
+    handover_start: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    handover_end: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-4035: the hand-over's start before the business said it runs late;
     # NULL = never late. The new time itself is handover_start/end, on an hour
     # order too. Written once (a second delay keeps the first), only by
     # services/product_order_late.py.
-    late_from_start = Column(UtcDateTime, nullable=True)
-    note = Column(Text, nullable=True)
+    late_from_start: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4876: an order sent as a gift: who receives it, the phone to arrange
     # the delivery on, and a greeting. NULL name = not a gift. Nothing is ever
     # sent to this phone, and the buyer's page shows the name only.
     # Caps: schemas/product_order_gift.py. Erased by product_order_privacy.
-    gift_recipient_name = Column(String(200), nullable=True)
-    gift_recipient_phone = Column(String(20), nullable=True)
-    gift_message = Column(String(300), nullable=True)
+    gift_recipient_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    gift_recipient_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    gift_message: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # MEH-4875: what the buyer wants when a product runs out; NULL = take it off.
-    runs_out = Column(String(10), nullable=True)
-    estimated_total_agorot = Column(Integer, nullable=False)
-    final_total_agorot = Column(Integer, nullable=True)
-    delivery_fee_agorot = Column(
+    runs_out: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    estimated_total_agorot: Mapped[int] = mapped_column(Integer, nullable=False)
+    final_total_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    delivery_fee_agorot: Mapped[int] = mapped_column(
         Integer, default=0, nullable=False, server_default=text("0")
     )
-    status = Column(
+    status: Mapped[str] = mapped_column(
         String(20), default="pending", nullable=False, server_default=text("'pending'")
     )
-    payment_status = Column(
+    payment_status: Mapped[str] = mapped_column(
         String(30),
         default="direct_to_business",
         nullable=False,
         server_default=text("'direct_to_business'"),
     )
-    pickup_code = Column(CHAR(4), nullable=True)
-    age_declared = Column(
+    pickup_code: Mapped[str | None] = mapped_column(CHAR(4), nullable=True)
+    age_declared: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    expires_at = Column(UtcDateTime, nullable=True)
-    confirmed_at = Column(UtcDateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-4858: the first time the owner's or staff's board showed this order
     # while it was still pending (never an admin). The buyer's page reads only
     # whether it is set: «בית העסק ראה את הבקשה».
-    seen_at = Column(UtcDateTime, nullable=True)
-    handed_at = Column(UtcDateTime, nullable=True)
-    closed_at = Column(UtcDateTime, nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    handed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-3263. `status_token_hash` is sha256 of the token the buyer got once
     # at creation — a guest's only credential for her order, never stored in
     # the clear. `idempotency_key` is chosen by the client per attempt, so a
     # double tap or a retry after a lost answer creates one order.
-    status_token_hash = Column(CHAR(64), nullable=True)
-    idempotency_key = Column(String(64), nullable=True)
-    delivery_city = Column(String(100), nullable=True)
+    status_token_hash: Mapped[str | None] = mapped_column(CHAR(64), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    delivery_city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # What the business proposed while the order is `change_proposed`: a new
     # slot, a new total, or both, with a note. Cleared when the buyer accepts.
-    proposed_slot_start = Column(UtcDateTime, nullable=True)
-    proposed_slot_end = Column(UtcDateTime, nullable=True)
-    proposed_total_agorot = Column(Integer, nullable=True)
-    proposal_note = Column(Text, nullable=True)
+    proposed_slot_start: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    proposed_slot_end: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    proposed_total_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    proposal_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4038: the business's private note on this order («אלרגיה לאגוזים»).
     # DO NOT add it to a buyer view or a message — business_view only
     # (services/product_order_views.py); tests/test_meh4038_owner_notes.py.
-    owner_note = Column(String(500), nullable=True)
+    owner_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # MEH-3933: the weekly repeat this order came from or started; NULL = a
     # one-off. SET NULL: deleting a repeat keeps its orders.
-    repeat_id = Column(
+    repeat_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_order_repeats.id", ondelete="SET NULL"),
         nullable=True,
@@ -688,72 +722,84 @@ class ProductOrder(OrderBuyerColumns, Base):
     # marked. The business's own record, not a payment: the money goes from
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
-    paid_at = Column(UtcDateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # Sapir 24/12/2026: how the order is paid, as the business had it set when
     # it took the order on (models/rescue.RESERVATION_TIMINGS). NULL = not
     # taken on, or before the column. Written only by product_order_state.
-    prepay_timing = Column(String(10), nullable=True)
+    prepay_timing: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
     # day-before WhatsApp; NULL = no confirmation. Written once, only by
     # services/product_order_arrival.py. Not a status: the order stays where
     # it was, and the business reads it as «אישרו בוואטסאפ שיגיעו לאסוף».
-    arrival_confirmed_at = Column(UtcDateTime, nullable=True)
+    arrival_confirmed_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # Sapir 16/12/2026: when a reminder with the buttons (v3 / v4) was
     # accepted by Meta; NULL = never asked. The card's «עוד לא ענו» reads it.
     # Written only by services/product_order_outbox.py.
-    arrival_asked_at = Column(UtcDateTime, nullable=True)
+    arrival_asked_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # Sapir 16/12/2026: when the buyer tapped «לא מסתדר לי» (v4); NULL = never.
     # Not a cancel: the business is emailed and decides. Written only by
     # services/product_order_arrival.py.
-    arrival_cant_at = Column(UtcDateTime, nullable=True)
+    arrival_cant_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-3180: what the buyer says happened, one of
     # PRODUCT_ORDER_BUYER_ANSWERS, and when; both NULL = she said nothing.
     # Written by services/product_order_buyer_answer.py. Not a status.
-    buyer_answer = Column(String(20), nullable=True)
-    buyer_answer_at = Column(UtcDateTime, nullable=True)
+    buyer_answer: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    buyer_answer_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-4867: when the buyer sent the business a private thank-you for an
     # order she received; NULL = she did not. Never shown on the public site.
     # Written only by services/product_order_thanks.py.
-    thanked_at = Column(UtcDateTime, nullable=True)
+    thanked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # Sapir 26/12/2026: on the order that filled a punch card, when the business
     # handed the gift over. Written only by services/product_order_punch.py.
-    punch_gift_at = Column(UtcDateTime, nullable=True)
+    punch_gift_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
-    source = Column(
+    source: Mapped[str] = mapped_column(
         String(10), default="site", nullable=False, server_default=text("'site'")
     )
     # MEH-2109: the AI app the buyer ordered through (its client name, e.g.
     # "Claude"), NULL for an order from the site itself. Not a new `source`
     # value on purpose: source == "site" gates the buyer caps and the
     # no-show block (services/product_order_create.py), which must hold here.
-    via_app = Column(String(200), nullable=True)
+    via_app: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # MEH-4575: PRODUCT_ORDER_CHANNELS or NULL; only on a buyer's own order
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
-    channel = Column(String(10), nullable=True)
+    channel: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # MEH-4467: which site she ordered on. Only her own emails and the link to
     # her order page read it (services/product_order_copy_en.py); the business
     # is always written to in Hebrew. NULL on an order the business added.
-    buyer_locale = Column(String(2), nullable=True)
+    buyer_locale: Mapped[str | None] = mapped_column(String(2), nullable=True)
     # MEH-4900: the business's cancel_cutoff_hours when the order was sent.
     # NULL on older orders (services/product_order_actions.py::cutoff_for).
-    cancel_cutoff_hours = Column(Integer, nullable=True)
+    cancel_cutoff_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.
-    is_custom = Column(
+    is_custom: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    guests = Column(SmallInteger, nullable=True)
-    inspiration_image_url = Column(String(500), nullable=True)
+    guests: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    inspiration_image_url: Mapped[str | None] = mapped_column(
+        String(500), nullable=True
+    )
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].
     # NULL = nothing. Written only by services/product_order_sold_out.py; the
     # lines themselves are gone, and the buyer's page and email read this.
-    removed_items = Column(JSONB(none_as_null=True), nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    removed_items: Mapped[Any | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
     producer = relationship("Producer")
     user = relationship("User", foreign_keys="ProductOrder.user_id")
@@ -814,55 +860,57 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    order_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_orders.id", ondelete="CASCADE"),
         nullable=False,
     )
-    product_id = Column(
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="SET NULL"),
         nullable=True,
     )
-    name = Column(String(200), nullable=False)
-    unit_price_agorot = Column(Integer, nullable=False)
-    price_is_estimate = Column(
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    unit_price_agorot: Mapped[int] = mapped_column(Integer, nullable=False)
+    price_is_estimate: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    price_unit = Column(
+    price_unit: Mapped[str] = mapped_column(
         String(10), default="unit", nullable=False, server_default=text("'unit'")
     )
-    qty = Column(Integer, nullable=False)
-    contains_alcohol = Column(
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    contains_alcohol: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-3617: the chosen size or flavour. The name is a snapshot, like
     # `name`: a later rename or delete of the variant leaves the order as sent.
-    variant_id = Column(
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_variants.id", ondelete="SET NULL"),
         nullable=True,
     )
-    variant_name = Column(String(40), nullable=True)
+    variant_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # MEH-4572: the options the buyer picked, copied at order time:
     # [{"group": str, "name": str, "price_agorot": int, "qty": int}]. NULL =
     # none. A copy without "qty" (none were sent) means one.
     # unit_price_agorot already includes their prices.
-    options = Column(JSONB(none_as_null=True), nullable=True)
+    options: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
     # the order's own note when the buyer deletes her account.
-    note = Column(String(LINE_NOTE_MAX), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(LINE_NOTE_MAX), nullable=True)
     # MEH-3962: what one unit cost the business (materials and packaging, and
     # its own work), copied from the product at ordering like the price, so a
     # later edit of the product does not rewrite «נשאר לכם». Null = unknown:
     # no cost on the product, a size line, or an order from before.
-    unit_materials_agorot = Column(Integer, nullable=True)
-    unit_labour_agorot = Column(Integer, nullable=True)
+    unit_materials_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    unit_labour_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # «3 ב-100» (revision d8b2f4a6c0e3): what the deal took off this line.
     # The line costs unit_price_agorot * qty - discount_agorot; read it through
     # services/product_multi_buy.line_total_agorot, never by hand.
-    discount_agorot = Column(
+    discount_agorot: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
     )
 
@@ -894,23 +942,27 @@ class ProductOrderEvent(UpdatedAt, Base):
         Index("ix_product_order_events_order_id", "order_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    order_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_orders.id", ondelete="CASCADE"),
         nullable=False,
     )
-    from_status = Column(String(20), nullable=True)
-    to_status = Column(String(20), nullable=False)
-    actor = Column(String(10), nullable=False)
-    actor_user_id = Column(
+    from_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    actor: Mapped[str] = mapped_column(String(10), nullable=False)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    note = Column(Text, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
     order = relationship("ProductOrder", back_populates="events")
 
@@ -932,13 +984,19 @@ class ProductOrderPhoneCode(UpdatedAt, Base):
         Index("ix_product_order_phone_codes_created_at", "created_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    phone = Column(String(20), nullable=False)
-    code_hash = Column(CHAR(64), nullable=False)
-    expires_at = Column(UtcDateTime, nullable=False)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    used_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    code_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default=text("0")
+    )
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
 
 class OutboxRowColumns:
@@ -949,17 +1007,21 @@ class OutboxRowColumns:
 
     # Named `outcome`, not `status`: only an order has a status, and only
     # product_order_state writes it (the single-writer probe reads `.status`).
-    outcome = Column(
+    outcome: Mapped[str] = mapped_column(
         String(10), default="pending", nullable=False, server_default=text("'pending'")
     )
-    send_after = Column(UtcDateTime, nullable=False)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    send_after: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default=text("0")
+    )
     # A short code, never a message body or an address: "unconfigured",
     # "provider", "no_address", "stale", "quota" (held until the plan's daily
     # emails are back).
-    last_error = Column(String(20), nullable=True)
-    sent_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
 
 
 class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
@@ -1000,11 +1062,13 @@ class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    order_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_orders.id", ondelete="CASCADE"),
         nullable=False,
     )
-    kind = Column(String(20), nullable=False)
-    channel = Column(String(10), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)

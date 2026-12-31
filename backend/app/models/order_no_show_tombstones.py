@@ -14,12 +14,14 @@ History:  MEH-4467 (creation, 27/12/2026)
 
 import uuid
 
-from sqlalchemy import CHAR, Column, Index
+from sqlalchemy import CHAR, Index
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class ProductOrderNoShowTombstone(UpdatedAt, Base):
@@ -29,10 +31,14 @@ class ProductOrderNoShowTombstone(UpdatedAt, Base):
         Index("ix_product_order_no_show_tombstones_closed_at", "closed_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     # hex HMAC-SHA256 of the canonical phone, keyed with settings.secret_key
-    phone_hash = Column(CHAR(64), nullable=False)
+    phone_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     # 00:00 (Israel) of the day the order was closed, and the same in both dates
     # below: an exact time would lead back to the order.
-    closed_at = Column(UtcDateTime, nullable=False)
-    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    closed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False, default=utc_now
+    )

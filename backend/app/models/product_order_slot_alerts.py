@@ -14,12 +14,14 @@ History:  MEH-3216 follow-up (creation, 15/12/2026)
 
 import uuid
 
-from sqlalchemy import Column, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class ProductOrderSlotAlert(Base):
@@ -43,22 +45,30 @@ class ProductOrderSlotAlert(Base):
         Index("ix_product_order_slot_alerts_producer_id", "producer_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
     # Aware UTC, as Slot.start (MEH-4443 C3).
-    slot_start = Column(UtcDateTime, nullable=False)
-    slot_end = Column(UtcDateTime, nullable=False)  # for the email's «10:00–11:00»
-    fulfilment = Column(String(10), nullable=False)
+    slot_start: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    slot_end: Mapped[datetime] = mapped_column(
+        UtcDateTime, nullable=False
+    )  # for the email's «10:00–11:00»
+    fulfilment: Mapped[str] = mapped_column(String(10), nullable=False)
     # Slot.place(): the pickup point's id as text, or "".
-    location_key = Column(String(36), nullable=False, default="")
+    location_key: Mapped[str] = mapped_column(String(36), nullable=False, default="")
     # Slot.place(): the delivery zone's name, or "".
-    zone_name = Column(String(40), nullable=False, default="")
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    zone_name: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

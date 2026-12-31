@@ -27,7 +27,6 @@ import uuid
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     ForeignKey,
     Index,
     SmallInteger,
@@ -41,6 +40,8 @@ from app.database import Base
 from app.models.producer_staff import ORDER_SCOPES
 from app.models.product_orders import OutboxRowColumns
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 ORDER_DESTINATION_CHANNELS = ("whatsapp", "email")
 # 1 = hears every new order at once; 2 = a backup, hears it only when the
@@ -103,26 +104,30 @@ class ProducerOrderDestination(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    channel = Column(String(10), nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)
     # E.164 digits without «+» for WhatsApp (canonical_il_msisdn), a
     # lower-cased address for email.
-    address = Column(String(254), nullable=False)
-    label = Column(String(60), nullable=True)
-    step = Column(SmallInteger, nullable=False, default=1, server_default=text("1"))
+    address: Mapped[str] = mapped_column(String(254), nullable=False)
+    label: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    step: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
     # MEH-4467: which orders it gets (services/order_scope.py).
-    orders_scope = Column(
+    orders_scope: Mapped[str] = mapped_column(
         String(10), nullable=False, default="all", server_default=text("'all'")
     )
     # Only orders collected at this pickup point. CASCADE, not SET NULL as on
     # orders: a branch's destination must never widen to every order.
-    pickup_location_id = Column(
+    pickup_location_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_locations.id", ondelete="CASCADE"),
         nullable=True,
@@ -132,27 +137,33 @@ class ProducerOrderDestination(Base):
     # keeps the producer_staff row (status «revoked»), so CASCADE fires only
     # when a pending invite is deleted: the delivery code treats a member who
     # is not «active» as removed, when owing and at send time (ADR-045 §2).
-    staff_id = Column(
+    staff_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_staff.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
-    verified_at = Column(UtcDateTime, nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-4424: the pending proof that the person on the destination agreed
     # (a WhatsApp code they send us, or an email token confirmed by POST).
     # A hash only, never the code; cleared once verified.
-    verify_hash = Column(String(64), nullable=True)
-    verify_expires_at = Column(UtcDateTime, nullable=True)
-    failures = Column(SmallInteger, nullable=False, default=0, server_default=text("0"))
-    paused_at = Column(UtcDateTime, nullable=True)
+    verify_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    verify_expires_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
+    failures: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    paused_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # Why it was paused: an opt-out is the person's choice and the owner can
     # not lift it; a failure pause the owner can (ADR-045 §3).
-    pause_reason = Column(String(20), nullable=True)
-    removed_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    pause_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    removed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
     # MEH-4460 base rule (train 10).
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         default=utc_now,
         onupdate=utc_now,
@@ -190,21 +201,23 @@ class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    destination_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    destination_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_order_destinations.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    order_id = Column(
+    order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_orders.id", ondelete="CASCADE"),
         nullable=False,
     )
-    kind = Column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
     # MEH-4460 base rule (train 10); created_at comes from OutboxRowColumns.
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         default=utc_now,
         onupdate=utc_now,

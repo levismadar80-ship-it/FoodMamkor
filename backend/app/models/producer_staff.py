@@ -18,7 +18,6 @@ import uuid
 
 from sqlalchemy import (
     CheckConstraint,
-    Column,
     DateTime,
     ForeignKey,
     Index,
@@ -30,6 +29,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UpdatedAt, check_in
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 STAFF_ROLES = ("orders",)
 STAFF_STATUSES = ("pending", "active", "revoked")
@@ -81,45 +82,55 @@ class ProducerStaff(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    user_id = Column(  # MEH-4443 step C: FK index
+    user_id: Mapped[uuid.UUID | None] = mapped_column(  # MEH-4443 step C: FK index
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
     )
-    invited_email = Column(String(255), nullable=False)
-    role = Column(String(20), nullable=False, default="orders", server_default="orders")
-    orders_scope = Column(
+    invited_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="orders", server_default="orders"
+    )
+    orders_scope: Mapped[str] = mapped_column(
         String(10), nullable=False, default="all", server_default=text("'all'")
     )
     # SET NULL: deleting a point keeps the person, who then gets no orders
     # until the owner chooses again (order_scope.OrderScope).
-    pickup_location_id = Column(
+    pickup_location_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producer_locations.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
-    token_hash = Column(String(64), nullable=True)
-    expires_at = Column(DateTime(timezone=True), nullable=False)
-    invited_by = Column(
+    token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    status = Column(
+    status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="pending", server_default="pending"
     )
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    accepted_at = Column(DateTime(timezone=True), nullable=True)
-    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
