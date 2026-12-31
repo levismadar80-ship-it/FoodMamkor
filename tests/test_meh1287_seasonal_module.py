@@ -197,7 +197,7 @@ def test_the_owner_cannot_mark_her_own_business(db, client):
         headers=auth_header(owner),
     )
 
-    assert resp.status_code in (200, 422), resp.text
+    assert resp.status_code == 200, resp.text
     db.expire_all()
     assert (
         db.query(Producer).filter(Producer.id == p.id).first().in_season_until is None
