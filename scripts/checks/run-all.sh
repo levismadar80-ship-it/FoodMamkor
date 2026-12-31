@@ -185,8 +185,10 @@ for path in "${guards[@]}"; do
   if grep -q '^# run-alone: ' "$path"; then alone+=("$path"); else together+=("$path"); fi
 done
 if [ ${#together[@]} -gt 0 ]; then
+  # In a shell of its own: xargs stops at once, with guards still running, when
+  # a child of its own is killed. The killed one has no result and fails below.
   printf '%s\0' "${together[@]}" |
-    xargs -0 -n 1 -P "${GUARD_JOBS:-$(nproc 2>/dev/null || echo 2)}" bash -c 'run_guard "$1"' run-guard
+    xargs -0 -n 1 -P "${GUARD_JOBS:-$(nproc 2>/dev/null || echo 2)}" bash -c '(run_guard "$1") || true' run-guard
 fi
 for path in ${alone[@]+"${alone[@]}"}; do bash -c 'run_guard "$1"' run-guard "$path"; done
 echo

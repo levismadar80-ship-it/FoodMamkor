@@ -2279,8 +2279,6 @@
 | `owner_invite_code_attempts` | `INTEGER` | yes |  |  | business |
 | `requested_changes` | `TEXT` | yes |  |  | business |
 | `changes_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `changes_done_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `changes_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_2_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_3_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_4_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
@@ -2292,6 +2290,8 @@
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
 | `kashrut_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_done_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `delivery_cities` | `TEXT[]` | NOT NULL | server: `{}` |  | business |
 | `is_available_today` | `BOOLEAN` | NOT NULL | server: `false` |  | business |
 | `availability_status` | `VARCHAR(20)` | yes |  |  | business |

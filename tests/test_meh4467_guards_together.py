@@ -72,7 +72,7 @@ def test_a_guard_that_asks_to_be_alone_runs_after_the_others(run_all, tmp_path):
 
 
 def test_a_guard_that_never_ended_is_a_failure(run_all):
-    done = run_all({"a": "kill -9 $PPID", "b": "exit 0"})
+    done = run_all({"a": "kill -9 $PPID", "b": "sleep 1"})
     assert done.returncode == 1
     assert _summary(done.stdout) == ["FAIL a", "PASS b"]
     assert "no result" in done.stdout

@@ -200,6 +200,9 @@ This page links to those and does not repeat their numbers.
 
 ## What gives first under load
 
+What to add when one of these gets close:
+[FUTURE_SERVICES.md](./FUTURE_SERVICES.md).
+
 In the order it is likely to happen. Sources and measurements are in the quota
 inventory.
 

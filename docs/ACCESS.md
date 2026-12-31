@@ -94,6 +94,8 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Dependabot | GitHub built-in (`.github/dependabot.yml`), dependency PRs. Commands are posted by a person, never by Claude (workflow rule 35) | unchecked |
 | BrowserStack | Real iPhone runs (§4) | unchecked |
 | Grafana Cloud (k6) | Load test results (§4) | unchecked |
+| Cloudflare API connector | A Claude connector (`mcp.cloudflare.com`) for reading the Cloudflare account; direct R2 calls are refused | 2026-12-31 |
+| Google AI Studio (Gemini API) | Key `mehamakor-claude`, a second opinion for threads: send no customer data. Not the site's own key (`docs/SYSTEM_MAP.md`) | 2026-12-30 |
 | Better Stack | Seen as a Claude connector on 20/12 | unchecked |
 | Crunchbase | Public profile (MEH-3008). If the site definition changes, update the text there too | 2026-12-23 |
 | easy.co.il | Listing (MEH-3008). If the site definition changes, update the text there too | 2026-12-23 |
