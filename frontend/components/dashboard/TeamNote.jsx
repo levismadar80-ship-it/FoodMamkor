@@ -19,7 +19,7 @@ export default function TeamNote({ kind, text, className = "" }) {
   const rejected = kind === "rejected";
   return (
     <p data-testid="team-note" className={`whitespace-pre-wrap rounded-sm border p-3 text-sm [overflow-wrap:anywhere] ${STATUS_CLASSES[rejected ? "error" : "warning"]} ${className}`}>
-      <strong>{t(rejected ? "notes_rejected" : "notes_needs_revision")}</strong> {text}
+      <strong>{t(rejected ? "notes_rejected" : "notes_needs_revision")}</strong> <bdi>{text}</bdi>
     </p>
   );
 }

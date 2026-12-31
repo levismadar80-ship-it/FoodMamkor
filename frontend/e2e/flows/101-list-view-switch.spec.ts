@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
+import { fingerDrag } from "./_real-touch";
 
 /**
  * MEH-4467 (Sapir 28/12/2026): on a phone the line above a list of businesses
@@ -78,11 +79,25 @@ test("a finger on the large card brings in a product with its name and price", a
   });
   await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
   await page.goto("/producers");
-  const card = page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-swipe") }).first();
+  // Held by its address: the cards get their rows of photos in no fixed order, so
+  // «the first card with a row» can become another card in the middle of the test.
+  // It has badges, which must give their place to the product's name and price.
+  const address = await page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-product") }).filter({ has: page.getByTestId("card-badge-strip") }).first().locator("a[href]").first().getAttribute("href");
+  const card = page.getByTestId("producer-card").filter({ has: page.locator(`a[href="${address}"]`) });
   const strip = card.getByTestId("card-photo-swipe");
   await expect(strip).toBeVisible();
   await strip.scrollIntoViewIfNeeded();
-  await strip.evaluate((el) => el.scrollTo({ left: (getComputedStyle(el).direction === "rtl" ? -1 : 1) * el.clientWidth, behavior: "instant" }));
+  const badges = card.getByTestId("card-badge-strip");
+  await expect(badges).toBeVisible();
+  const start = (await strip.boundingBox())!;
+  const y = start.y + start.height / 2;
+  // On a Hebrew page the next photo waits on the left: the finger goes right, past
+  // the half, because one that stops before it goes back to the photo it was on.
+  const real = await fingerDrag(page, { x: start.x + start.width * 0.15, y }, 0, start.width * 0.7);
+  // WebKit in Playwright has no real finger, so there the strip is scrolled.
+  if (!real) await strip.evaluate((el) => el.scrollTo({ left: -el.clientWidth, behavior: "instant" }));
+  await expect.poll(() => strip.evaluate((el) => Math.round(Math.abs(el.scrollLeft)) - el.clientWidth), "one whole photo further").toBe(0);
+  await expect(badges).toBeHidden();
   const label = card.getByTestId("card-photo-product");
   await expect(label).toBeInViewport();
   await expect(label).toContainText("25");

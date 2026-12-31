@@ -47,7 +47,7 @@ const { apiMock, authState, toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState, useOptionalAuth: () => authState }));

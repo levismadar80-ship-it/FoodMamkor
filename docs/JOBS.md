@@ -33,8 +33,6 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-35 server jobs · 22 GitHub Actions schedules.
-
 ### משימות בשרת (APScheduler)
 
 | id | פונקציה | תזמון | נרשמת רק אם | Sentry heartbeat | נרשמת ב | מה היא עושה |

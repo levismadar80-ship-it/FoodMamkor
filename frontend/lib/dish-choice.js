@@ -77,20 +77,20 @@ function sizeKey(name) {
   return (name ?? "").split(/\s+/).filter(Boolean).join(" ").toLowerCase();
 }
 
+/** An option that adds to the price, at any size. @param {{ price_agorot: number, size_prices?: Record<string, number> }} option */
+const costsMore = (option) => option.price_agorot > 0 || Object.values(option.size_prices ?? {}).some((price) => price > 0);
+
 /**
- * The options the owner marked «מסומנת מראש», when in stock.
+ * The options the owner marked «מסומנת מראש», when in stock and free. A paid
+ * one is never picked for the customer, in a required group too (MEH-4467): a
+ * choice she owes is not a price she agreed to. The server refuses it on a
+ * save; this covers groups saved before that.
  * @param {MenuGroup[]} groups
  * @returns {Counts}
  */
 export function defaultCounts(groups) {
-  /** @type {Counts} */
-  const counts = {};
-  for (const group of groups) {
-    for (const option of group.options) {
-      if (option.is_default && option.in_stock) counts[option.id] = 1;
-    }
-  }
-  return counts;
+  const free = groups.flatMap((group) => group.options).filter((option) => option.is_default && option.in_stock && !costsMore(option));
+  return Object.fromEntries(free.map((option) => [option.id, 1]));
 }
 
 /**

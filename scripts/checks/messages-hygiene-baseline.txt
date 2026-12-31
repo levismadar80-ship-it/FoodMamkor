@@ -168,7 +168,6 @@ duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
-duplicate	2	טופז שנפ.
 duplicate	2	טיקטוק (שם משתמש או קישור)
 duplicate	2	טלפון נוסף
 duplicate	2	טלפון נוסף (לא חובה)
@@ -316,6 +315,7 @@ duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	ספיר שנפ
+duplicate	2	ספיר שנפ.
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
 duplicate	2	עגלה

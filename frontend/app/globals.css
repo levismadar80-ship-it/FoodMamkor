@@ -17,6 +17,14 @@
   /* Same selector as the preflight rule it replaces: a bare ::placeholder loses to it. */
   input::placeholder,
   textarea::placeholder { color: theme("textColor.muted"); }
+  /* MEH-4467: a hint is laid out by its own language, not by the field's. An
+     email, phone or number field is dir="ltr" so what is typed reads right, and
+     an empty dir="auto" field counts as ltr: both pulled a Hebrew hint to the
+     left. `plaintext` takes the side from the first letter, so an example such
+     as name@example.com stays left and /en is unchanged. The typed value and
+     the caret are not touched. Only for these two: in a field that follows the
+     page, a hint of digits alone would leave the page's side. */
+  :is(input, textarea):is([dir="ltr"], [dir="auto"])::placeholder { unicode-bidi: plaintext; }
   /* A browser never lets a fieldset be narrower than its fields, so one long
      field pushed the page off a phone with enlarged text (MEH-4467). */
   fieldset { min-width: 0; }
@@ -2404,6 +2412,17 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   }
   html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
     -webkit-line-clamp: none;
+  }
+  /* One card in a row has no neighbour to match: no blank line is kept, and how
+     the food is received is told to its end. */
+  html[data-card-view="large"] [data-card-grid] [data-card-details] {
+    min-block-size: 0;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-card-details] > [data-blank-line] {
+    display: none;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-testid="card-fulfillment"] {
+    white-space: normal;
   }
 }
 /* The open place in the phone's bottom bar; a cart with items is green, so

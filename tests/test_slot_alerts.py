@@ -109,9 +109,11 @@ def test_a_full_time_is_kept_once(client, db, flag_on, sent):
 
 def test_an_open_time_is_refused(client, db, flag_on, sent):
     shop, _full = _full_shop(client, db, sent)
-    open_slot = next(
+    # The second open time: the first one can begin between the read and the ask
+    # (a run at 08:00 did that on 31/12), and then it is rightly off the menu.
+    open_slot = [
         s for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"
-    )
+    ][1]
     res = _ask(client, shop, open_slot, _buyer(db))
     assert res.status_code == 409, res.text
     assert res.json()["detail"]["code"] == "slot_alert_slot_open"

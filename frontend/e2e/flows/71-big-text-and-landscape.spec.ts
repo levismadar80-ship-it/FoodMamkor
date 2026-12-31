@@ -70,9 +70,14 @@ async function noHorizontalScroll(page: Page, tag: string) {
   expect(over, `horizontal page scroll at ${tag} (px)`).toBeLessThanOrEqual(0);
 }
 
+/** `DEMO_SLUG` in backend/scripts/seed_demo_business.py: three photos. The first
+ *  contactable business usually has one, so the small photos over the big one
+ *  were checked only when the feed's order happened to change (30/12). */
+const SEVERAL_PHOTOS = "/ruach-hasadeh";
+
 async function paths(page: Page): Promise<string[]> {
   const producer = await pickProducer(page.request, REQUIREMENTS.contactable);
-  return ["/", "/producers", detailPath(producer)];
+  return [...new Set(["/", "/producers", detailPath(producer), SEVERAL_PHOTOS])];
 }
 
 test.describe("big text and landscape (MEH-4300 E, F)", () => {

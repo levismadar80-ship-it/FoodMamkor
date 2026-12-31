@@ -3,7 +3,8 @@
 # Module:   fee-promise-guard
 # Purpose:  Keep the retired «בלי עמלות / no commissions» promise out of the
 #           texts that agents and outreach read before writing to a business.
-# Touches:  nothing — reads .agents/** and docs/outreach/**.
+# Touches:  nothing — reads .agents/**, docs/outreach/** and three live docs
+#           (docs/ADMIN.md, docs/CONTEXT.md, docs/BRAND.md).
 # Does NOT: check the site's own copy. frontend/messages/*.json is owned by
 #           frontend/__tests__/PricingCopyGuard.test.js (every price sentence
 #           lives under pricing.* and takes its numbers from lib/pricing.js);
@@ -15,10 +16,12 @@
 #           which every marketing skill reads, still said "No transaction
 #           fees, no commissions, ever" three days after ADR-042 retired it.
 #           The site and the terms had been updated; the context the agents
-#           draft from had not, and nothing could see it.
+#           draft from had not, and nothing could see it. On 30/12/2026 the same
+#           promise was found in docs/ADMIN.md, half Hebrew half English («אין
+#           commissions»): the live docs and that spelling were added.
 #
 # THE RULE
-#   An absolute no-fee promise in .agents/** or docs/outreach/**: «בלי עמלות»,
+#   An absolute no-fee promise in the texts above: «בלי עמלות»,
 #   «ללא עמלות», «אין עמלות», "no commission(s)", "no transaction fee(s)",
 #   "zero fees", "commission-free". Case-insensitive.
 #
@@ -78,10 +81,11 @@ line3 The base page is free; paid bookings carry a commission.
 line4 «בלי עמלות» was the old line. <!-- guard-ok: history, quotes the retired promise -->
 line5 «אין עמלות» <!-- guard-ok: -->
 line6 Commission-free for everyone.
+line7 אין commissions
 EOF
   out="$(bash "${BASH_SOURCE[0]}" "$tmp")"
   got="$(printf '%s\n' "$out" | grep '^WARNING' | grep -oE 'line[0-9]' | tr '\n' ' ')"
-  want="line1 line2 line5 line6 "
+  want="line1 line2 line5 line6 line7 "
   if [ "$got" = "$want" ]; then
     echo "fee-promise-guard self-test: OK ($got)"
     exit 0
@@ -94,13 +98,14 @@ if [ "$#" -gt 0 ]; then
   out="$(scan "$@")"
 else
   # Control: the scanned trees must exist, or a clean result means nothing.
-  for d in "$ROOT/.agents" "$ROOT/docs/outreach"; do
-    if [ ! -d "$d" ]; then
+  LIVE=("$ROOT/.agents" "$ROOT/docs/outreach" "$ROOT/docs/ADMIN.md" "$ROOT/docs/CONTEXT.md" "$ROOT/docs/BRAND.md")
+  for d in "${LIVE[@]}"; do
+    if [ ! -e "$d" ]; then
       echo "::error::fee-promise-guard: $d is missing — a clean scan of nothing is not a pass."
       exit 1
     fi
   done
-  out="$(scan "$ROOT/.agents" "$ROOT/docs/outreach")"
+  out="$(scan "${LIVE[@]}")"
 fi
 
 printf '%s\n' "$out" | grep '^WARNING' || true
