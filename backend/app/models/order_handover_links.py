@@ -19,7 +19,6 @@ from sqlalchemy import (
     CHAR,
     CheckConstraint,
     Date,
-    ForeignKey,
     Index,
     String,
     UniqueConstraint,
@@ -27,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import cascade_fk, UtcDateTime
 from app.utils.clock import utc_now
 from datetime import date
 from datetime import datetime
@@ -58,11 +57,7 @@ class OrderHandoverLink(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     # The Israel day of the orders' slots.
     day: Mapped[date] = mapped_column(Date, nullable=False)
     fulfilment: Mapped[str] = mapped_column(String(10), nullable=False)

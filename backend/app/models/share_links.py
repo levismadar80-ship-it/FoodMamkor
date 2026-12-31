@@ -21,7 +21,7 @@ import uuid
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UpdatedAt, UtcDateTime
+from app.models.utc_datetime import cascade_fk, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
@@ -52,11 +52,7 @@ class ShareLink(UpdatedAt, Base):
     scope: Mapped[str] = mapped_column(String(20), nullable=False)
     # The link dies with the draft (CASCADE), on top of the routers' own
     # "still an ownerless draft" check.
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     # Naive UTC, like every other expiry here (utc_now).
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

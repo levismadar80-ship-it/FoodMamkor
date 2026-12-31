@@ -1,7 +1,6 @@
 # clone-ratchet baseline (MEH-3464): <shared 8-line windows> <file-a>|<file-b>
 # Copy-paste debt that existed when the guard landed. Lines only go away or
 # get smaller; a new pair or a bigger number fails Repo guards.
-2 backend/app/models/catalog.py|backend/app/models/models.py
 1 backend/app/models/catalog.py|backend/app/models/producer_posts.py
 1 backend/app/models/catalog.py|backend/app/models/recipes.py
 1 backend/app/models/engagement.py|backend/app/models/saved_carts.py

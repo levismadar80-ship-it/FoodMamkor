@@ -17,10 +17,10 @@ History:  MEH-4569 (creation); MEH-4467 (alert_due_at, 30/12/2026).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, text
+from sqlalchemy import CheckConstraint, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import cascade_fk, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
@@ -47,11 +47,7 @@ class ProducerPost(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     body: Mapped[str] = mapped_column(Text, nullable=False)
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Naive UTC, like every other expiry here (utc_now).

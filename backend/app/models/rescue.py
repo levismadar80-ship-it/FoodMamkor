@@ -24,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UpdatedAt, UtcDateTime, check_in
+from app.models.utc_datetime import cascade_fk, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
@@ -140,11 +140,7 @@ class RescueOffer(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_location_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producer_locations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_location_id: Mapped[uuid.UUID] = cascade_fk("producer_locations.id")
     date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     qty_total: Mapped[int] = mapped_column(Integer, nullable=False)
     qty_left: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -287,16 +283,8 @@ class RescueOrder(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    offer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("rescue_offers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    offer_id: Mapped[uuid.UUID] = cascade_fk("rescue_offers.id")
+    user_id: Mapped[uuid.UUID] = cascade_fk("users.id")
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     pickup_code: Mapped[str] = mapped_column(CHAR(4), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="reserved", nullable=False)
@@ -365,11 +353,7 @@ class RescueReview(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("rescue_orders.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    order_id: Mapped[uuid.UUID] = cascade_fk("rescue_orders.id")
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     contents_tags: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
     highlight_tags: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
@@ -408,11 +392,7 @@ class RescueTypicalItems(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     items: Mapped[Any] = mapped_column(JSONB, nullable=False, default=list)
     # MEH-2752: the 14-code allergen list this business declares for its bag.
     # NULL = nothing filled; [] is NEVER stored, because an empty list reads as

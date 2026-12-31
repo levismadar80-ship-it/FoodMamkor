@@ -21,7 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import cascade_fk, CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import date
@@ -177,11 +177,7 @@ class HomeProductRating(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    click_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("home_product_whatsapp_clicks.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    click_id: Mapped[uuid.UUID] = cascade_fk("home_product_whatsapp_clicks.id")
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),

@@ -35,7 +35,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import check_in, UtcDateTime
+from app.models.utc_datetime import cascade_fk, check_in, UtcDateTime
 from app.database import Base
 from app.models.producer_staff import ORDER_SCOPES
 from app.models.product_orders import OutboxRowColumns
@@ -210,11 +210,7 @@ class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
         nullable=False,
         index=True,
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("product_orders.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    order_id: Mapped[uuid.UUID] = cascade_fk("product_orders.id")
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     # MEH-4460 base rule (train 10); created_at comes from OutboxRowColumns.
     updated_at: Mapped[datetime] = mapped_column(

@@ -43,7 +43,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.utc_datetime import UpdatedAt, UtcDateTime
+from app.models.utc_datetime import cascade_fk, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -76,9 +76,7 @@ class OAuthGrant(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
+    user_id: Mapped[uuid.UUID] = cascade_fk("users.id")
     # Which MCP server the grant opens: "owner" (/mcp/owner, her business)
     # or "customer" (/mcp/customer, her own orders). A token of one never
     # opens the other (services/oauth_server.py filters on it).

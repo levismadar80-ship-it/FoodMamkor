@@ -36,7 +36,7 @@ from sqlalchemy import event, inspect as sa_inspect
 from sqlalchemy.orm import Session, relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import cascade_fk, CreatedAt, UpdatedAt, UtcDateTime
 from app.data.cities import canonical_city
 from app.database import Base
 from app.market import MARKET
@@ -606,11 +606,7 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    product_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("products.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    product_id: Mapped[uuid.UUID] = cascade_fk("products.id")
     name: Mapped[str] = mapped_column(String(VARIANT_NAME_MAX), nullable=False)
     price_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # What one costs the business, her own work included; NULL = not filled.
@@ -702,11 +698,7 @@ class ProductOptionGroup(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     name: Mapped[str] = mapped_column(String(OPTION_NAME_MAX), nullable=False)
     min_select: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default=text("0")
@@ -795,11 +787,7 @@ class ProductTag(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    product_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("products.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    product_id: Mapped[uuid.UUID] = cascade_fk("products.id")
     code: Mapped[str] = mapped_column(Text, nullable=False)
     source: Mapped[str] = mapped_column(Text, nullable=False)
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(

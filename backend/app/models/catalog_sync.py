@@ -21,7 +21,7 @@ from sqlalchemy import Index, Integer, String, Text, UniqueConstraint, func, tex
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
-from app.models.utc_datetime import CreatedAt, UpdatedAt
+from app.models.utc_datetime import cascade_fk, CreatedAt, UpdatedAt
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -70,11 +70,7 @@ class CatalogConnection(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     # The link as the owner gave it; `source_key` is its normalized form
     # (business_identity.website_key, or the sheet id), used for uniqueness.
@@ -149,11 +145,7 @@ class CatalogSyncRun(CreatedAt, UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    connection_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("catalog_connections.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    connection_id: Mapped[uuid.UUID] = cascade_fk("catalog_connections.id")
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

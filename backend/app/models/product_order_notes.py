@@ -17,10 +17,10 @@ History:  MEH-4038 (creation, 30/11/2026)
 
 import uuid
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import CreatedAt, UtcDateTime
+from app.models.utc_datetime import cascade_fk, CreatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
@@ -43,11 +43,7 @@ class ProducerCustomerNote(CreatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     phone: Mapped[str] = mapped_column(String(20), nullable=False)
     note: Mapped[str] = mapped_column(String(OWNER_NOTE_MAX), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

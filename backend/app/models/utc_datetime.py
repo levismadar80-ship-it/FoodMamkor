@@ -93,8 +93,9 @@ def false_flag() -> MappedColumn[bool]:
 def cascade_fk(target: str) -> MappedColumn[uuid.UUID]:
     """A NOT NULL UUID pointing at `target` ("users.id"), deleted with that row.
 
-    The one spelling of the most common link column, so the models that need it
-    do not each copy the same four lines (clone-ratchet, MEH-4467)."""
+    Every plain one of these links in the models uses it, so they do not each
+    copy the same four lines (clone-ratchet, MEH-4467). A link with an index,
+    a name or another ondelete still spells out its own mapped_column."""
     return mapped_column(
         UUID(as_uuid=True), ForeignKey(target, ondelete="CASCADE"), nullable=False
     )

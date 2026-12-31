@@ -17,11 +17,11 @@ History:  MEH-3506 (creation).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, text
+from sqlalchemy import CheckConstraint, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import cascade_fk, UtcDateTime
 from app.utils.clock import utc_now
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
@@ -53,11 +53,7 @@ class ProducerFaq(Base):
     )
     question: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,

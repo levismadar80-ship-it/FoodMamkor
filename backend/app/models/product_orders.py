@@ -46,7 +46,13 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
+from app.models.utc_datetime import (
+    cascade_fk,
+    CreatedAt,
+    UpdatedAt,
+    UtcDateTime,
+    check_in,
+)
 from app.database import Base
 from app.utils.clock import utc_now
 from datetime import datetime
@@ -436,11 +442,7 @@ class ProducerOrderWindow(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    producer_id: Mapped[uuid.UUID] = cascade_fk("producers.id")
     weekday: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     start_time: Mapped[time] = mapped_column(Time, nullable=False)
     end_time: Mapped[time] = mapped_column(Time, nullable=False)
@@ -864,11 +866,7 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("product_orders.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    order_id: Mapped[uuid.UUID] = cascade_fk("product_orders.id")
     product_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="SET NULL"),
@@ -946,11 +944,7 @@ class ProductOrderEvent(UpdatedAt, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("product_orders.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    order_id: Mapped[uuid.UUID] = cascade_fk("product_orders.id")
     from_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     to_status: Mapped[str] = mapped_column(String(20), nullable=False)
     actor: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -1066,10 +1060,6 @@ class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("product_orders.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    order_id: Mapped[uuid.UUID] = cascade_fk("product_orders.id")
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     channel: Mapped[str] = mapped_column(String(10), nullable=False)
