@@ -3,8 +3,9 @@ Purpose:  Stands in for `subprocess.run([sys.executable, script, ...])` when a
           test starts many scripts in a row. Each script still runs whole, as
           `__main__`, in a process of its own; that process is forked from one
           that has already imported the app, so the import is paid once.
-Does NOT: prove that a script can be started from nothing.
-          scripts/e2e/start-local-backend.sh does, with the same steps.
+Does NOT: prove that a script finds the app when started from nothing: here
+          the app is already imported. test_reset_staging.py checks that each
+          step puts the backend on sys.path itself.
 Related:  test_reset_staging.py (11 scripts, 56 of its 60 s on 24/12/2026).
 """
 

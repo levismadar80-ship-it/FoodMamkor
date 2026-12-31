@@ -57,17 +57,19 @@ export function stripAnsi(s) {
 }
 
 const isSlow = (e) => e.kind?.startsWith("slow-") ?? false;
+const isMissed = (e) => e.kind === "missed-schedule";
+const isWatch = (e) => isSlow(e) || isMissed(e); // from slow_tests.py
 
 export function cardTitle(e) {
   const projects = e.projects.length ? ` [${e.projects.join(", ")}]` : "";
-  if (e.kind === "missed-schedule") return `Scheduled run missing: ${e.key} [GREEN · ci]`;
+  if (isMissed(e)) return `Scheduled run missing: ${e.key} [GREEN · ci]`;
   if (isSlow(e)) return `Slow test: ${e.key} [GREEN · tests]`;
   if (e.kind === "vitest") return `Unit flaky: ${e.key} ${e.title} [GREEN · vitest]`.slice(0, 250);
   return `E2E flaky: ${e.key}${projects} ${e.title} [GREEN · e2e]`.slice(0, 250);
 }
 
 export function cardBody(e, runUrl) {
-  if (e.kind === "missed-schedule") return missedBody(e, runUrl);
+  if (isMissed(e)) return missedBody(e, runUrl);
   if (isSlow(e)) return slowBody(e, runUrl);
   return [
     "## מטרה",
@@ -146,9 +148,11 @@ export function dueDate(now = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
-export function keyInTitle(key, title) {
+// `whole`: the key is a name and not a line number, so nothing but the title's
+// own « [GREEN …]» may follow it.
+export function keyInTitle(key, title, whole = false) {
   const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`${esc}(?!\\w)`).test(title);
+  return new RegExp(`${esc}${whole ? "(?= \\[|$)" : "(?!\\w)"}`).test(title);
 }
 
 export const FIND_OPEN = `query($team: ID!, $needle: String!) {
@@ -170,7 +174,7 @@ export function readEntries(paths, read = (p) => readFileSync(p, "utf8")) {
     if (!Array.isArray(list)) throw new Error(`${p}: expected a JSON array of entries`);
     for (const e of list) if (e && e.key && !byKey.has(e.key)) byKey.set(e.key, { projects: [], error: "", ...e });
   }
-  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+  return [...byKey.values()].sort((a, b) => (b.share ?? 0) - (a.share ?? 0) || a.key.localeCompare(b.key));
 }
 
 /** Decide and (unless dry) act. `gql(query, variables)` returns `data`. */
@@ -186,11 +190,11 @@ export async function run({ entries, gql, team, runUrl, maxNew = 5, dry = false,
       // `contains` also matches «a.spec.ts:399» for «a.spec.ts:39»: keep only titles
       // where the key ends there: «a.py: test_x» is not «a.py: test_xy».
       const found = (await gql(FIND_OPEN, { team, needle: e.key })).issues.nodes.filter((n) =>
-        keyInTitle(e.key, n.title),
+        keyInTitle(e.key, n.title, isWatch(e)),
       );
       if (found.length) {
         const card = found[0];
-        await gql(COMMENT, { input: { issueId: card.id, body: isSlow(e) ? `עדיין איטית: ${e.error}. ${runUrl || ""}` : `עדיין flaky: ${runUrl || "(no run link)"}` } });
+        await gql(COMMENT, { input: { issueId: card.id, body: isWatch(e) ? `${isMissed(e) ? "עדיין לא רצה" : "עדיין איטית"}: ${e.error}. ${runUrl || ""}` : `עדיין flaky: ${runUrl || "(no run link)"}` } });
         out.commented.push(card.identifier);
         log(`${e.key}: open card ${card.identifier}, comment added`);
         continue;

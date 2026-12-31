@@ -79,8 +79,23 @@ def test_a_test_with_a_limit_of_its_own_is_held_to_that_one():
     assert slow_tests.close_to_limit(runs, read=lambda *_: own) == []
     assert slow_tests.limit_of("vitest", "}, 60_000); // walks every file") == 60
     assert slow_tests.limit_of("vitest", "it('x', { timeout: 20000 }, f)") == 20
-    assert slow_tests.limit_of("vitest", "const CHILD_TIMEOUT_MS = 30_000;") == 30
+    named = "const WALK_MS = 30_000;\nit('x', () => {\n  }, WALK_MS);"
+    assert slow_tests.limit_of("vitest", named) == 30
+    # A timeout of something else is not the test's own (all three are real).
+    for other in (
+        "getDeviceFix({ timeout: 8000, enableHighAccuracy: true });",
+        "    { timeout: 45_000, headers: HEADERS },",
+        "const CHILD_TIMEOUT_MS = 30_000;",
+    ):
+        assert slow_tests.limit_of("vitest", other) == 5
     assert slow_tests.limit_of("vitest", "setTimeout(() => {}, 50)") == 5
+
+
+def test_a_method_of_a_test_class_is_named_whole():
+    line = "31.00s call     tests/test_a.py::TestFoo::test_bar[x]"
+    assert list(slow_tests.durations(AT + line)) == [
+        ("pytest", "tests/test_a.py", "TestFoo::test_bar")
+    ]
 
 
 def test_a_deleted_test_gets_no_card():

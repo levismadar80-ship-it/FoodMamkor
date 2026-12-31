@@ -212,6 +212,14 @@ def warm_python(monkeypatch):
     warm.close()
 
 
+@pytest.mark.parametrize("step", sorted({s[0] for s in reset_staging.SEED_CHAIN}))
+def test_each_step_finds_the_app_by_itself(step):
+    # The warm process has the app imported, so it cannot show this.
+    path = SCRIPT.parents[1] / step
+    in_backend = path.parent == SCRIPT.parents[1]  # Python adds a script's folder
+    assert in_backend or "sys.path.insert(" in path.read_text(encoding="utf-8")
+
+
 def test_a_step_that_fails_is_not_taken_for_a_pass(tmp_path, warm_python):
     for body, code in (("raise SystemExit(3)", 3), ("1 / 0", 1), ("pass", 0)):
         script = tmp_path / f"step{code}.py"

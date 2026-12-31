@@ -49,13 +49,18 @@ UNIT_JOB = re.compile(r"\((pytest|vitest) \d+/\d+\)")
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 STAMP = re.compile(r"^\S+Z ")
-PYTEST_LINE = re.compile(r"^(\d+\.\d+)s call +(tests/\S+?\.py)::(\w+)")
+PYTEST_LINE = re.compile(r"^(\d+\.\d+)s call +(tests/\S+?\.py)::((?:\w+::)*\w+)")
 VITEST_FILE = re.compile(r"^\s*[✓❯] (\S+\.test\.\w+) \(")
 VITEST_TEST = re.compile(r"^\s+[✓×] (.+?)\s+(\d+) ?ms$")
-OWN_LIMIT = {
-    "pytest": re.compile(r"mark\.timeout\((\d+)"),
-    "vitest": re.compile(r"\}, *(\d[\d_]*)\)|(?i:timeout)\w* *[:=] *(\d[\d_]*)"),
-}
+PYTEST_OWN = re.compile(r"mark\.timeout\((\d+)")
+# The end of a test («}, 60_000);», «}, WALK_MS);»), its options, or the file's
+# own setting. Any other `timeout` in the file is about something else.
+VITEST_OWN = re.compile(
+    r"^ *\}, *(\w+)\);?(?: *//.*)?$"
+    r"|^ *(?:it|test|describe)\b.*\{ *timeout: *(\w+)"
+    r"|\btestTimeout: *(\w+)",
+    re.M,
+)
 
 
 def durations(log: str) -> dict[tuple[str, str, str], float]:
@@ -80,14 +85,16 @@ def durations(log: str) -> dict[tuple[str, str, str], float]:
 
 def limit_of(kind: str, source: str) -> float:
     """The file's limit: the longest one written in it, or the suite's own."""
-    default = PYTEST_LIMIT if kind == "pytest" else VITEST_LIMIT
-    found = [
-        float(next(filter(None, m.groups())).replace("_", ""))
-        for m in OWN_LIMIT[kind].finditer(source)
-    ]
-    if kind == "vitest":
-        found = [ms / 1000 for ms in found]
-    return max([default, *found])
+    if kind == "pytest":
+        return max([PYTEST_LIMIT, *map(float, PYTEST_OWN.findall(source))])
+    found = [VITEST_LIMIT]
+    for m in VITEST_OWN.finditer(source):
+        value = next(filter(None, m.groups()))
+        if not value[0].isdigit():  # a named limit
+            named = re.search(rf"\b{value} *= *(\d[\d_]*)", source)
+            value = named[1] if named else "0"
+        found.append(float(value.replace("_", "")) / 1000)
+    return max(found)
 
 
 def source_of(kind: str, file: str) -> str | None:

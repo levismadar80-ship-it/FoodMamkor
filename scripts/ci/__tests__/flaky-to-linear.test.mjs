@@ -267,3 +267,12 @@ test("a scheduled workflow that stopped running gets a card of its own sort", ()
   assert.equal(cardTitle(e), "Scheduled run missing: stale.yml [GREEN · ci]");
   assert.match(cardBody(e, "https://run"), /last scheduled run 01\/12\/2026/);
 });
+
+test("the closest to its limit comes first, and a longer name is another test", () => {
+  const e = (key, share) => ({ key, share, kind: "slow-vitest" });
+  const list = JSON.stringify([e("a", 0.6), e("b", 0.9), { key: "c", kind: "vitest" }]);
+  assert.deepEqual(readEntries(["x"], () => list).map((x) => x.key), ["b", "a", "c"]);
+  const long = "Slow test: X.test.jsx: shows menu when closed [GREEN · tests]";
+  assert.equal(keyInTitle("X.test.jsx: shows menu", long, true), false);
+  assert.equal(keyInTitle("X.test.jsx: shows menu when closed", long, true), true);
+});

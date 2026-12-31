@@ -236,6 +236,7 @@ jobs:
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          MAX_NEW: "15" # five tests, five jobs, and room for stopped schedules
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/ci/flaky-to-linear.mjs --entries "$RUNNER_TEMP/slow.json"
 

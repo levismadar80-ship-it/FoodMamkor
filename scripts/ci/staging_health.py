@@ -110,13 +110,15 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
             continue
         pw = [j for j in jobs_of(run) if (j.get("name") or "").startswith(prefix)]
         ran = [j for j in pw if j.get("conclusion") not in (None, "skipped", "cancelled")]
-        # A cancelled shard means part of the suite never ran: the run is not a
-        # green and not a red, so it says nothing (fresh review, #4796).
-        if not ran or any(j.get("conclusion") == "cancelled" for j in pw):
+        bad = [j for j in ran if j.get("conclusion") != "success"]
+        # A cancelled shard means part of the suite never ran: with the rest
+        # green the run is not a green and not a red, so it says nothing (fresh
+        # review, #4796). A shard that failed is a red whatever became of the
+        # others: one cut at its time limit must not hide it (MEH-4467).
+        if not ran or (not bad and any(j.get("conclusion") == "cancelled" for j in pw)):
             continue
         sha = (run.get("head_sha") or "")[:7]
         url = run.get("html_url") or ""
-        bad = [j for j in ran if j.get("conclusion") != "success"]
         if bad:
             names = ", ".join(f"{j['name']}={j['conclusion']}" for j in bad)
             return Verdict("red", f"staging {sha}: {names}", url)
@@ -455,6 +457,10 @@ def self_test() -> int:
          {2: [pw("success")], 1: [pw("failure")]}, "green"),
         ("run with a cancelled shard passed over", [run(2), run(1)],
          {2: [pw("success"), pw("cancelled", 2)], 1: [pw("failure")]}, "red"),
+        ("a failed shard is red beside a cancelled one", [run(2), run(1)],
+         {2: [pw("failure"), pw("cancelled", 2)], 1: [pw("success")]}, "red"),
+        ("a failed WebKit half is red beside a cancelled one", [run(2), run(1)],
+         {2: [pw("success"), core("failure"), core("cancelled")], 1: [pw("success"), core("success")]}, "red"),
         ("WebKit shadow red carries no vote", [run(1)], {1: [pw("success"), webkit_red]}, "green"),
         ("only skips in the window = unknown", [run(1)], {1: [pw("skipped")]}, "unknown"),
         # MEH-3153 — the blocking WebKit core job votes on its own half.
