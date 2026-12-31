@@ -232,6 +232,7 @@
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
 | `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
+| `BYPASS_ORIGIN` | `scripts/ios-sim/side_swipe_check.py` |
 | `CLAUDE_CODE_REMOTE` | `scripts/code_map.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |

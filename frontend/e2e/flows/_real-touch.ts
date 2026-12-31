@@ -108,7 +108,7 @@ export const HEBREW = /[א-ת]/;
  * engine with no CDP). Returns false there, so the caller can fall back to
  * the DOM-event drag.
  */
-async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
+async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number, dx = 0): Promise<boolean> {
   let cdp;
   try {
     cdp = await page.context().newCDPSession(page);
@@ -120,7 +120,7 @@ async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number): 
     for (let step = 1; step <= 10; step += 1) {
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x: from.x, y: from.y + (dy * step) / 10 }],
+        touchPoints: [{ x: from.x + (dx * step) / 10, y: from.y + (dy * step) / 10 }],
       });
       await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
     }
@@ -191,10 +191,11 @@ async function domDrag(page: Page, from: { x: number; y: number }, dy: number): 
 /**
  * A finger drag the way the engine allows it: a real touch through CDP
  * (Chromium), else DOM touch/pointer events (WebKit has no CDP). Returns true
- * for the real one, so the caller can assert which it got.
+ * for the real one, so the caller can assert which it got. `dx` moves the real
+ * finger sideways too; the DOM events only go up and down.
  */
-export async function fingerDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
-  if (await cdpDrag(page, from, dy)) return true;
+export async function fingerDrag(page: Page, from: { x: number; y: number }, dy: number, dx = 0): Promise<boolean> {
+  if (await cdpDrag(page, from, dy, dx)) return true;
   await domDrag(page, from, dy);
   return false;
 }

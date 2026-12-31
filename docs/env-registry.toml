@@ -1318,6 +1318,14 @@ status = "active"
 set_in = []
 purpose = "Backup bucket (mehamakor-backups)."
 
+[vars.BYPASS_ORIGIN]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "The staging address the iPhone simulator checks may send the Vercel bypass to (scripts/ios-sim, MEH-4467). ios-safari-check.yml writes it itself; nothing to set anywhere."
+
 [vars.BROWSERSTACK_USERNAME]
 owner = "ci"
 integration = "qa"
