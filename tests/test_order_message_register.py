@@ -152,6 +152,8 @@ def _paths():
 
 def _channels(node, function):
     """The channels of one `_owe` call; a variable is read where it is set."""
+    if isinstance(node, ast.Tuple):
+        return set().union(*(_channels(one, function) for one in node.elts))
     if not isinstance(node, ast.Name):
         return _strings(node)
     found = set()
@@ -195,7 +197,9 @@ def _owed_on():
                     kinds = {k.email_instead for k in outbox.KINDS.values()} - {None}
                     channels = ast.Constant("instead")
                 for one in kinds:
-                    owed.setdefault(one, set()).update(_channels(channels, function))
+                    on = _channels(channels, function)
+                    assert on, f"{one}: cannot read {ast.unparse(channels)}"
+                    owed.setdefault(one, set()).update(on)
     return owed
 
 
