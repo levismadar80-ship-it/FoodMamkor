@@ -1102,6 +1102,12 @@ erDiagram
         timestamp updated_at
     }
 
+    review_request_stops {
+        string email PK "MEH-4069 — asked for no more review-request emails; read before each is sent"
+        timestamp created_at
+        timestamp updated_at
+    }
+
     holiday_hours_reminders {
         uuid producer_id PK "FK producers, CASCADE — MEH-4568, migration d6b2f8a4c1e7"
         string season "nullable; last season emailed (the claim)"

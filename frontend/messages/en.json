@@ -4320,8 +4320,7 @@
           "review_request": "Review request",
           "cart_reminder": "Cart reminder",
           "campaign": "Holiday email"
-        },
-        "not_counted": "No unsubscribe link"
+        }
       },
       "resend_hint": "Sign-in links, codes, reminders, summaries and emails that are out of date can't be sent again.",
       "search_label": "Search by full email address or name",
@@ -5118,6 +5117,7 @@
         "newsletter_confirm": "Newsletter confirm",
         "order_copies_unsubscribe": "Order copies unsubscribe",
         "cart_reminder_unsubscribe": "Cart reminder unsubscribe",
+        "review_request_unsubscribe": "Review request unsubscribe",
         "weekly_summary_unsubscribe": "Weekly summary unsubscribe",
         "owner_email_unsubscribe": "Owner email unsubscribe",
         "delivery_waitlist_host_confirm": "Delivery waitlist host confirm",
@@ -6218,6 +6218,12 @@
     "success_title": "The advertising emails have stopped",
     "success_body": "We will not send you more advertising emails about orders you did not send. You can turn them on again in the account settings.",
     "cta_settings": "Go to account settings",
+    "error_title": "This link is no longer active"
+  },
+  "review_request_unsubscribe": {
+    "meta_title": "Stop emails that ask for a review",
+    "success_title": "Emails that ask for a review have stopped",
+    "success_body": "We will not email you to ask for a review again, for any business. Updates about your orders will still arrive.",
     "error_title": "This link is no longer active"
   },
   "weekly_summary_unsubscribe": {

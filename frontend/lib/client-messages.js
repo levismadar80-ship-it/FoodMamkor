@@ -383,6 +383,7 @@ export const ROUTE_NAMESPACES = {
     "whats_this",
   ],
   "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
+  "unsubscribe/review-requests": ["review_request_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
   "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],

@@ -57,7 +57,7 @@ export const OUTSIDE_SCOPE = {
     "category_names", "recipes", "group_buys", "map", "events", "experiences",
     "errors", "modals", "cuisine", "opening_hours", "trust", "forms",
     "producers", "reviews", "newsletter_unsubscribe", "newsletter_confirm",
-    "order_copies_unsubscribe", "cart_reminder_unsubscribe",
+    "order_copies_unsubscribe", "cart_reminder_unsubscribe", "review_request_unsubscribe",
     "weekly_summary_unsubscribe", "owner_email_unsubscribe",
     "delivery_waitlist_host_confirm", "delivery_waitlist_unsubscribe", "contact",
     "search", "favorites", "report", "share", "share_page",

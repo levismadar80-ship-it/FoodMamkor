@@ -44,12 +44,12 @@ def _owe_review(db, shop, buyer, status="handed"):
 def test_handing_over_owes_an_account_buyer_one_email_a_day_later(db):
     shop = Shop(db)
     buyer = make_user(db, email="buyer-3624@example.com")
-    before = utc_now()
     order = _handed(db, shop, buyer)
     assert owed(db, order.id) == [REVIEW]
     row = db.query(ProductOrderNotification).filter_by(order_id=order.id).one()
-    assert before + outbox.REVIEW_REQUEST_AFTER <= row.send_after
-    assert row.send_after <= utc_now() + outbox.REVIEW_REQUEST_AFTER
+    # A day later, or the morning after that (test_meh4069_review_request_stop).
+    assert row.send_after >= order.handed_at + outbox.REVIEW_REQUEST_AFTER
+    assert row.send_after <= utc_now() + timedelta(hours=38)
 
 
 def test_a_guest_buyer_is_owed_no_email(db):
@@ -72,10 +72,10 @@ def test_the_row_a_hand_over_writes_goes_out_after_the_day_and_not_before(
     wire = Wire(monkeypatch)
     shop = Shop(db)
     _handed(db, shop, make_user(db, email="later@example.com"))
-    day = outbox.REVIEW_REQUEST_AFTER
-    assert outbox.dispatch_due(db, now=utc_now() + day - timedelta(minutes=5)) == 0
+    due = db.query(ProductOrderNotification).one().send_after
+    assert outbox.dispatch_due(db, now=due - timedelta(minutes=5)) == 0
     assert wire.mail == []
-    assert outbox.dispatch_due(db, now=utc_now() + day + timedelta(minutes=1)) == 1
+    assert outbox.dispatch_due(db, now=due + timedelta(minutes=1)) == 1
     assert [m[0] for m in wire.mail] == ["later@example.com"]
 
 
@@ -95,7 +95,7 @@ def test_the_email_carries_the_business_name_and_its_verified_review_link(
     name = shop.producer.name
     assert subject == f"איך היה אצל {name}?"
     assert body.startswith(f"תודה על ההזמנה אצל {name} דרך מהמקור.")
-    link = urlparse(body.rsplit(" ", 1)[-1])
+    link = urlparse(next(w for w in body.split() if "/p/" in w))
     assert link.path == f"/p/{shop.producer.slug}"
     claims = decode_review_invite_token(parse_qs(link.query)["rt"][0])
     assert claims is not None and str(claims["producer_id"]) == str(shop.producer.id)
@@ -209,7 +209,9 @@ def test_an_observant_business_holds_it_until_shabbat_ends_and_then_sends(
     outbox.dispatch_due(db, now=saturday_noon)
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
-    assert held.outcome == "pending" and held.send_after == datetime(2026, 11, 28, 19, tzinfo=UTC)
+    assert held.outcome == "pending" and held.send_after == datetime(
+        2026, 11, 28, 19, tzinfo=UTC
+    )
     assert wire.mail == []
     outbox.dispatch_due(db, now=datetime(2026, 11, 28, 19, 2, tzinfo=UTC))
     assert outcome_of(db, row)[0] == "sent"  # not dropped as stale

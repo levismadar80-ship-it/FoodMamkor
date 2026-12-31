@@ -117,6 +117,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/order-destinations/verify",
       "/order/handover",
       "/unsubscribe/cart-reminders",
+      "/unsubscribe/review-requests",
       "/unsubscribe/order-copies",
       "/unsubscribe/owner",
       "/unsubscribe/weekly",

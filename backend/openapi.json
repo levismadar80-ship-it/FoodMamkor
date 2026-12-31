@@ -69409,6 +69409,141 @@
         ]
       }
     },
+    "/review-requests/unsubscribe": {
+      "post": {
+        "description": "The page's POST. The token is the authorization; idempotent.",
+        "operationId": "unsubscribe_review_requests_review_requests_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySummaryUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Review Requests Review Requests Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Review Requests",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/review-requests/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the email link's page,\nwhich POSTs on its own. Always our own page; the token is only quoted.",
+        "operationId": "one_click_landing_review_requests_review_requests_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Landing Review Requests",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a scanner's GET does not.",
+        "operationId": "one_click_unsubscribe_review_requests_review_requests_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Unsubscribe Review Requests Review Requests Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Unsubscribe Review Requests",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/reviews": {
       "get": {
         "operationId": "list_reviews_reviews_get",

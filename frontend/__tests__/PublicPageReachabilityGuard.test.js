@@ -187,6 +187,7 @@ const ROUTES = {
   "/unsubscribe/weekly": { kind: "noindex" },
   "/unsubscribe/owner": { kind: "noindex" },
   "/unsubscribe/cart-reminders": { kind: "noindex" }, // Refs MEH-4069
+  "/unsubscribe/review-requests": { kind: "noindex" }, // Refs MEH-4069
   "/verify-email": { kind: "noindex" },
   "/p/[slug]": { kind: "redirect" },
 };

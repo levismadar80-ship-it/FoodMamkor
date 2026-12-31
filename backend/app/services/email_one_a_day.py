@@ -87,7 +87,8 @@ def review_request_due_today(db: Session, user_id: Any, now: datetime) -> bool:
 # between the send and its commit leaves a pending row whose own log row holds
 # it here, and the retry must still be seen as the same email. Counted from when
 # the row was due, not from now: the retry can come hours after the first try.
-PUT_OFF_BY = timedelta(hours=23)
+# And near 24, so that one due at 9:00 does not wander into the night.
+PUT_OFF_BY = timedelta(hours=23, minutes=30)
 
 
 def put_off(

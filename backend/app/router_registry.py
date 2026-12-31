@@ -121,6 +121,7 @@ from app.routers import (
     report_info,
     reports,
     reviews,
+    review_request_unsubscribe,
     review_reply_suggest,
     writing_help,
     saved_items,
@@ -190,6 +191,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(owner_email_unsubscribe.router)
     # MEH-4429: the way out of a business's order copies, by email link.
     app.include_router(order_destination_unsubscribe.router)
+    # MEH-4069: the way out of the «איך היה?» email.
+    app.include_router(review_request_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
     # MEH-4568: the pre-holiday hours question (dashboard row + email link).

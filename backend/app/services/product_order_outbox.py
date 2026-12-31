@@ -64,6 +64,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
+from app.services import review_request_stop  # MEH-4069
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import business_news, still_relevant
@@ -79,7 +80,7 @@ from app.services.product_order_paid import (
     cancelled_after_paying,
     with_logged_payment,
 )
-from app.services.buyer_language import buyer_locale, buyer_words
+from app.services.buyer_language import buyer_locale, buyer_words, language_prefix
 from app.services.product_order_copy import (  # MEH-4467
     BUSINESS_SUBJECT,
     _no_links as _no_links,  # noqa: PLC2701, PLC0414 — other files take it from here
@@ -134,6 +135,9 @@ STALE_AFTER = timedelta(hours=6)
 BATCH = 20
 # MEH-3624: a day after the hand-over the buyer has had time to eat it.
 REVIEW_REQUEST_AFTER = timedelta(hours=24)
+# MEH-4069 (Sapir 31/12): only in these hours on the Israel clock. A business
+# that marks an order at 23:50 is not a reason for an email at 23:50.
+REVIEW_REQUEST_HOURS = (time(9), time(20))
 
 # Sapir 15/12: the day-before reminder of a pickup order carries the
 # «אני מגיע/ה לאסוף» button (product_order_tomorrow_v3, submitted to Meta
@@ -171,6 +175,16 @@ def _owe(
             .values(order_id=order.id, kind=kind, channel=channel, send_after=when)
             .on_conflict_do_nothing(index_elements=["order_id", "kind", "channel"])
         )
+
+
+def _review_request_at(now: datetime) -> datetime:
+    """A day after the hand-over, or the next morning when that is at night."""
+    due = as_utc(now + REVIEW_REQUEST_AFTER).astimezone(ISRAEL_TZ)
+    opens, closes = REVIEW_REQUEST_HOURS
+    if opens <= due.time() < closes:
+        return due.astimezone(timezone.utc)
+    day = due.date() + timedelta(days=1 if due.time() >= closes else 0)
+    return datetime.combine(day, opens, ISRAEL_TZ).astimezone(timezone.utc)
 
 
 def _day_of_at(order: ProductOrder) -> datetime | None:
@@ -268,7 +282,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees
         # «כתבו ביקורת» on her order page instead (MEH-3620).
-        _owe(db, order, "review_request", ("email",), now + REVIEW_REQUEST_AFTER)
+        _owe(db, order, "review_request", ("email",), _review_request_at(now))
     elif to_status == "change_proposed":
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
@@ -586,6 +600,25 @@ def _asked_before(db: Session, order: ProductOrder, producer: Producer) -> bool:
     return earlier is not None
 
 
+def _not_to_ask(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User
+) -> str | None:
+    """She stopped these emails, or this business was asked about or reviewed."""
+    if review_request_stop.is_stopped(db, str(buyer.email)):
+        return "stopped"  # MEH-4069
+    if _asked_before(db, order, producer):
+        return "asked_before"
+    reviewed = (
+        db.query(ProducerReview.id)
+        .filter(
+            ProducerReview.producer_id == producer.id,
+            ProducerReview.user_id == buyer.id,
+        )
+        .first()
+    )
+    return "already_reviewed" if reviewed is not None else None
+
+
 def _review_request(
     db: Session,
     order: ProductOrder,
@@ -600,18 +633,9 @@ def _review_request(
         return "no_address"  # an unverified address may be someone else's
     if buyer.is_blocked or buyer.producer_id == producer.id:
         return "not_eligible"  # blocked, or the owner ordering from herself
-    if _asked_before(db, order, producer):
-        return "asked_before"
-    reviewed = (
-        db.query(ProducerReview.id)
-        .filter(
-            ProducerReview.producer_id == producer.id,
-            ProducerReview.user_id == buyer.id,
-        )
-        .first()
-    )
-    if reviewed is not None:
-        return "already_reviewed"
+    refused = _not_to_ask(db, order, producer, buyer)
+    if refused is not None:
+        return refused
     name = wa_param(str(producer.name))
     words = buyer_words(order)
     subject = words.REVIEW_REQUEST_SUBJECT.format(business_name=name)
@@ -621,8 +645,15 @@ def _review_request(
         buyer_locale(order),
         invited_at,  # type: ignore[arg-type]
     )
-    body = words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
-    return _buyer_mail(order, str(buyer.email), (subject, body), test, "review_request")
+    address, locale = str(buyer.email), buyer_locale(order)
+    stop = review_request_stop.stop_url(address, language_prefix(locale))
+    body = (
+        words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
+        + f"\n\n{email_layout.LANGUAGES[locale].team}"
+        + f"\n\n{words.REVIEW_REQUEST_STOP}: {stop}"
+    )
+    headers = review_request_stop.stop_headers(address)
+    return _buyer_mail(order, address, (subject, body), test, "review_request", headers)
 
 
 def _buyer_address(buyer: User | None) -> str | None:
@@ -663,13 +694,18 @@ def _order_html(
         return None
 
 
-def _buyer_mail(
-    order: ProductOrder, to: str, text: tuple[str, str], test: bool, kind: str
+def _buyer_mail(  # noqa: PLR0913 — headers is the review request's (MEH-4069)
+    order: ProductOrder,
+    to: str,
+    text: tuple[str, str],
+    test: bool,
+    kind: str,
+    headers: dict[str, str] | None = None,
 ) -> _Message:
     """An email to the order's buyer, framed in the language she ordered in."""
     subject, body = text
     html = _order_html(subject, body, order, buyer_locale(order))
-    return _Message(_mail(to, subject, body, test, kind, html=html))
+    return _Message(_mail(to, subject, body, test, kind, headers, html))
 
 
 def _received_email(

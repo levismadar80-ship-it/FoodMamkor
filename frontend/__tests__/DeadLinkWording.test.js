@@ -11,6 +11,7 @@ const TITLES = [
   "newsletter_unsubscribe.error_title",
   "order_copies_unsubscribe.error_title",
   "cart_reminder_unsubscribe.error_title",
+  "review_request_unsubscribe.error_title",
   "weekly_summary_unsubscribe.error_title",
   "delivery_waitlist_unsubscribe.error_title",
   "delivery_waitlist_host_confirm.error_title",

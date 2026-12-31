@@ -474,6 +474,29 @@ class NewsletterPastConsent(Base):
     )
 
 
+class ReviewRequestStop(Base):
+    """Someone who asked for no more «איך היה?» emails (MEH-4069).
+
+    By address and not by account: a guest who signed up for an event can be
+    asked too. The address itself and not a keyed fingerprint: a new server
+    secret would forget every stop. Read before each such email is sent."""
+
+    __tablename__ = "review_request_stops"
+
+    # signup_race.canonical_email: trimmed and lowercased.
+    email = Column(String(200), primary_key=True)
+    created_at = Column(
+        UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    updated_at = Column(
+        UtcDateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )
+
+
 class ContactMessage(UpdatedAt, Base):
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).

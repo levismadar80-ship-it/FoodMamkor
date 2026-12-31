@@ -470,6 +470,7 @@ EXEMPT_TABLES = {
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
     "ended_sessions": "MEH-4467 signed-out sessions — a random id and a date, written only by a logout or a new sign-in; no screen shows it",
     "saved_carts": "MEH-4069 a signed-in buyer's cart, kept only while she asked for the cart reminder; written only by her own order sheet, and deleted 14 days after her last change",
+    "review_request_stops": "MEH-4069 who asked for no more review-request emails; written only by her own press, so a seeded row would silence an address that never asked",
     "cart_reminder_consents": "MEH-4069 proof that a buyer asked for the cart reminder email (s. 30A); written only by her own tick or switch, so a seeded row would be a consent nobody gave",
     "cart_reminder_past_consents": "MEH-4467 an earlier consent behind a reminder already sent; written only when a buyer agrees again, so a seeded row would be a consent nobody gave",
 }

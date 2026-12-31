@@ -64,7 +64,7 @@ _SENTENCE_BREAK = re.compile(r"[.!?]\s")
 _TRAILING_PUNCT = ".,;:!?…)]»\"'׳״"
 # An opt-out is never the main action of an email, so it is never the filled
 # button (the weekly summary's «להפסקת הסיכום השבועי»).
-_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח)")
+_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח|Stop emails)")
 
 _STOP_LINE = re.compile(
     rf"(?P<label>(?:{_OPT_OUT.pattern})[^:\n]*):\s*(?P<url>https?://\S+)$"

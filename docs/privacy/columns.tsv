@@ -1484,3 +1484,6 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+review_request_stops.email	identity	who asked for no more emails that ask for a review, read before each one is sent (MEH-4069)
+review_request_stops.created_at	identity	who asked for no more emails that ask for a review, read before each one is sent (MEH-4069)
+review_request_stops.updated_at	identity	who asked for no more emails that ask for a review, read before each one is sent (MEH-4069)

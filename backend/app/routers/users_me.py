@@ -45,6 +45,7 @@ from app.services.account_guards import (  # MEH-3104, MEH-3248
     is_super_admin,
 )
 from app.services import email_change_guard  # MEH-3425
+from app.services import review_request_stop  # MEH-4069
 from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
 from app.routers.auth import (
@@ -127,6 +128,8 @@ def _change_email(
     # nobody moves onto it, also when no account holds it yet.
     if (existing and existing.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
+    if user.email_verified:  # else the old address may be a stranger's
+        review_request_stop.move(db, str(user.email), new_email)
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
     # Write it even when it was already False here: the old address's link may

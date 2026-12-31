@@ -50,6 +50,7 @@ from app.services import (
     billing_receipt_details,
     billing_report,
     email_log,  # MEH-3404
+    review_request_stop,  # MEH-4069
     retired_slugs,  # MEH-2528
 )
 from app.services.booking_cancellations import delist_business  # MEH-3227
@@ -471,6 +472,7 @@ def _erase_contact_trail(
         db.query(NewsletterPastConsent).filter(
             NewsletterPastConsent.email == email
         ).delete(synchronize_session=False)
+        review_request_stop.erase(db, email)  # MEH-4069
         # The list is also held in Resend Contacts (MEH-2611): remove it
         # there too, as the unsubscribe link does. Fail-open, post-request.
         from app.services.newsletter_sync import sync_unsubscribe

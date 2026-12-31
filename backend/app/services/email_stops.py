@@ -6,7 +6,8 @@ Purpose:  For the emails nobody is waiting for (a review request, a cart, a
           them, and how many marked one as spam. Shown on /admin/emails, so a
           kind that drives people away is seen (Sapir 30/12/2026).
 Touches:  reads email_log, email_events, cart_reminder_consents,
-          newsletter_past_consents and newsletter_subscribers. Writes nothing.
+          newsletter_past_consents, newsletter_subscribers and
+          review_request_stops. Writes nothing.
 Does NOT: return an address or say who stopped, or claim that an email caused
           the stop: a switch in the settings counts the same as the link.
 Related:  retention_purge.py (email_log and email_events live 30 days, so the
@@ -22,7 +23,11 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.models.email_events import EmailEvent, EmailLog
-from app.models.engagement import NewsletterPastConsent, NewsletterSubscriber
+from app.models.engagement import (
+    NewsletterPastConsent,
+    NewsletterSubscriber,
+    ReviewRequestStop,
+)
 from app.models.saved_carts import CartReminderConsent
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 
@@ -62,8 +67,7 @@ def _left_the_list(db: Session, since: datetime) -> int:
 
 
 def summary(db: Session, now: datetime) -> list[dict[str, Any]]:
-    """One line per kind, zeros included. `stopped` is None for the review
-    request: it has no stop link, so there is nothing to count."""
+    """One line per kind, zeros included."""
     since = now - WINDOW
     sent: dict[str, int] = {
         kind: n
@@ -86,6 +90,9 @@ def summary(db: Session, now: datetime) -> list[dict[str, Any]]:
         .group_by(EmailEvent.kind)
     }
     stopped = {
+        "review_request": db.query(ReviewRequestStop)
+        .filter(ReviewRequestStop.created_at >= since)
+        .count(),
         "cart_reminder": _stopped_carts(db, since),
         "campaign": _left_the_list(db, since),
     }
@@ -93,7 +100,7 @@ def summary(db: Session, now: datetime) -> list[dict[str, Any]]:
         {
             "kind": kind,
             "sent": sent.get(kind, 0),
-            "stopped": stopped.get(kind),
+            "stopped": stopped[kind],
             "spam": spam.get(kind, 0),
         }
         for kind in KINDS

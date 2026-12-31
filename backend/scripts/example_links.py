@@ -580,6 +580,12 @@ EXAMPLES: dict[str, Callable[[Any], str]] = {
         lambda db: _user(db, CONSUMER).id,
         "/unsubscribe/cart-reminders",
     ),
+    "/unsubscribe/review-requests": _signed(
+        "app.services.review_request_stop",
+        "UNSUBSCRIBE_SCOPE",
+        lambda db: _user(db, CONSUMER).email,
+        "/unsubscribe/review-requests",
+    ),
     "/unsubscribe/order-copies": _signed(
         "app.services.order_destination_outbox",
         "UNSUBSCRIBE_SCOPE",

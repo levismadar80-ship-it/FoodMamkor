@@ -310,6 +310,8 @@ POST /rescue/orders/{order_id}/no-show	owner	todo: mark a surprise-bag no-show
 POST /rescue/orders/{order_id}/no_show	owner	todo: mark a surprise-bag no-show (old spelling of the same route)
 POST /rescue/orders/{order_id}/paid	owner	todo: mark a surprise bag paid
 POST /rescue/orders/{order_id}/review	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
+POST /review-requests/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /review-requests/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
 POST /reviews/{review_id}/reply/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /staff-invites/accept	-	no: gives or removes access to the account or business; a security step the person does herself
 POST /staff-invites/preview	-	no: gives or removes access to the account or business; a security step the person does herself

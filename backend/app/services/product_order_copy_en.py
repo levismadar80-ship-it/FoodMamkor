@@ -193,6 +193,7 @@ REVIEW_REQUEST_BODY = (
     "A short review helps others choose, and helps the business know what you "
     "liked. Write a review: {link}"
 )
+REVIEW_REQUEST_STOP = "Stop emails that ask for a review"
 
 TIMES_TWICE = "twice"
 TIMES = "{count} times"

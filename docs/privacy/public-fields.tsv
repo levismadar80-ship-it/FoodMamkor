@@ -89,6 +89,7 @@ GET /owner-emails/unsubscribe/one-click	a line that says it worked; the token fr
 GET /producers/count	one number: how many businesses are listed
 GET /producers/{producer_id}/kashrut-cert/{badge_code}	the picture of the kashrut certificate the business shows on its page
 GET /push-vapid-key	the public half of the browser-push key
+GET /review-requests/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GET /webhook/whatsapp	an answer to Meta or Resend, whose signature or token is checked
 GET /weekly-summary/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GoogleAuthResponse.access_token	the caller's own session, right after she proved who she is
@@ -215,6 +216,8 @@ POST /owner-emails/unsubscribe/one-click	not personal: a fixed sentence and whic
 POST /producers/{producer_id}/report	not personal: that the report was received
 POST /producers/{producer_id}/whatsapp-click	a count; the answer has nothing in it
 POST /product-orders/phone-code	not personal: a fixed sentence, the same for every caller; the code itself goes only to the phone
+POST /review-requests/unsubscribe	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /review-requests/unsubscribe/one-click	not personal: a fixed sentence, the same for every caller; the link's own token is the key
 POST /upload/request-photo	the address of the photo the caller just uploaded
 POST /webhook/resend	an answer to Meta or Resend, whose signature or token is checked
 POST /webhook/whatsapp	an answer to Meta or Resend, whose signature or token is checked

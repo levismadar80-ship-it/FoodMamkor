@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1478 columns.
+114 tables, 1481 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -124,6 +124,7 @@
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 6 | producers |
 | `review_photos` | 7 | producer_reviews |
+| `review_request_stops` | 3 | — |
 | `saved_carts` | 7 | producers, users |
 | `saved_items` | 6 | users |
 | `search_queries` | 7 | — |
@@ -3013,6 +3014,14 @@
 **Indexes**
 
 - `ix_review_photos_review_id` (review_id)
+
+### `review_request_stops`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `email` | `VARCHAR(200)` | NOT NULL |  | PK | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | identity |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 
 ### `saved_carts`
 

@@ -4320,8 +4320,7 @@
           "review_request": "בקשה לכתוב ביקורת",
           "cart_reminder": "תזכורת על הזמנה שלא הושלמה",
           "campaign": "מייל לפני חג"
-        },
-        "not_counted": "אין קישור להסרה"
+        }
       },
       "resend_hint": "אי אפשר לשלוח שוב קישורי כניסה, קודים, תזכורות, סיכומים ומיילים שכבר לא עדכניים.",
       "search_label": "חיפוש לפי כתובת מייל מלאה, שם בית עסק או שם משתמש",
@@ -5118,6 +5117,7 @@
         "newsletter_confirm": "אישור הניוזלטר",
         "order_copies_unsubscribe": "הסרה מעותקי הזמנות",
         "cart_reminder_unsubscribe": "הסרה מתזכורות עגלה",
+        "review_request_unsubscribe": "הסרה ממיילים שמבקשים ביקורת",
         "weekly_summary_unsubscribe": "הסרה מהסיכום השבועי",
         "owner_email_unsubscribe": "הסרה ממיילים לבעלי עסקים",
         "delivery_waitlist_host_confirm": "אישור נקודת משלוח",
@@ -6216,6 +6216,12 @@
     "success_title": "מיילי הפרסומת הופסקו",
     "success_body": "לא נשלח לכם עוד מיילי פרסומת על הזמנות שלא שלחתם. אפשר להפעיל אותם שוב בהגדרות החשבון.",
     "cta_settings": "להגדרות החשבון",
+    "error_title": "הקישור הזה כבר לא פעיל"
+  },
+  "review_request_unsubscribe": {
+    "meta_title": "הפסקת מיילים שמבקשים ביקורת",
+    "success_title": "המיילים שמבקשים ביקורת הופסקו",
+    "success_body": "לא נבקש מכם עוד ביקורות במייל, על אף בית עסק. עדכונים על ההזמנות שלכם ימשיכו להגיע.",
     "error_title": "הקישור הזה כבר לא פעיל"
   },
   "weekly_summary_unsubscribe": {

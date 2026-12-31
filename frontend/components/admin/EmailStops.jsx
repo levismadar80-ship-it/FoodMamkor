@@ -23,7 +23,7 @@ const WAITING = ["review_request", "cart_reminder", "campaign"].map((kind) => ({
 }));
 const COLUMNS = ["kind", "sent", "stopped", "spam"];
 
-/** @typedef {{ kind: string, sent: number, stopped: number | null, spam: number }} StopRow */
+/** @typedef {{ kind: string, sent: number, stopped: number, spam: number }} StopRow */
 
 /** @param {{ rows: StopRow[] | null, loading: boolean }} props */
 export default function EmailStops({ rows: counted, loading }) {
@@ -43,7 +43,7 @@ export default function EmailStops({ rows: counted, loading }) {
             <tr key={row.kind}>
               <th scope="row" className="px-4 py-3 text-start font-medium">{t(`kinds.${row.kind}`)}</th>
               <td className="px-4 py-3 tabular-nums">{row.sent}</td>
-              <td className="px-4 py-3 tabular-nums">{row.stopped ?? t("not_counted")}</td>
+              <td className="px-4 py-3 tabular-nums">{row.stopped}</td>
               <td className="px-4 py-3 tabular-nums">{row.spam}</td>
             </tr>
           ))}

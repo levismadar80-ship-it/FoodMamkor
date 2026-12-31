@@ -76,6 +76,8 @@ POST /product-orders/status/repeat/stop	the order's own token is the credential	
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /reports/producer-info	e-mails the admin, stores nothing; 5/day per IP	bots checked
 POST /reports/review	e-mails the admin, stores nothing; 5/day per IP	bots checked
+POST /review-requests/unsubscribe	someone stops the emails that ask for a review; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
+POST /review-requests/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the emails that ask for a review; the token is the credential (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
 POST /staff-invites/preview	the invite token in the body is the credential; shows a masked address only	bots no: the caller must already hold a token, a cookie or a signature
 POST /webhook/resend	Resend webhook; Svix signature verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /webhook/whatsapp	Meta webhook; X-Hub-Signature verified in the handler	bots no: the caller must already hold a token, a cookie or a signature

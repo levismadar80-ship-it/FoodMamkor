@@ -69,7 +69,7 @@ const NO_BUTTONS = new Set([
   "/staff-invite", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
   "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize",
   "/order-destinations/verify", "/order/handover", "/unsubscribe/cart-reminders", "/unsubscribe/order-copies",
-  "/unsubscribe/owner", "/unsubscribe/weekly",
+  "/unsubscribe/owner", "/unsubscribe/review-requests", "/unsubscribe/weekly",
   "/dev/viewport", "/producer/dashboard/rescue/counter-card",
 ]);
 

@@ -1433,6 +1433,7 @@ from app.models.engagement import (  # noqa: E402
     Favorite as Favorite,
     FavoriteAlert as FavoriteAlert,
     NewsletterPastConsent as NewsletterPastConsent,
+    ReviewRequestStop as ReviewRequestStop,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
     ReviewPhoto as ReviewPhoto,

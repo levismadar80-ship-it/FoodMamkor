@@ -23,6 +23,7 @@ import { mirrorCart } from "@/lib/saved-cart-server";
 import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
 import CartReminderSetting from "@/components/CartReminderSetting";
 import CartRemindersUnsubscribe from "@/app/[locale]/unsubscribe/cart-reminders/UnsubscribeClient";
+import ReviewRequestsUnsubscribe from "@/app/[locale]/unsubscribe/review-requests/UnsubscribeClient";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -276,8 +277,10 @@ describe("CartReminderSetting (/settings)", () => {
   });
 });
 
-describe("cart reminders unsubscribe page", () => {
-  const t = he.cart_reminder_unsubscribe;
+describe.each([
+  ["cart reminders", CartRemindersUnsubscribe, he.cart_reminder_unsubscribe, "/cart-reminders/unsubscribe"],
+  ["review requests", ReviewRequestsUnsubscribe, he.review_request_unsubscribe, "/review-requests/unsubscribe"],
+])("%s unsubscribe page", (_name, Page, t, endpoint) => {
 
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
@@ -285,16 +288,16 @@ describe("cart reminders unsubscribe page", () => {
 
   it("posts the token once and shows the confirmation", async () => {
     api.post = vi.fn().mockResolvedValue({ data: {} });
-    renderWith(<CartRemindersUnsubscribe token="tok-1" />);
+    renderWith(<Page token="tok-1" />);
     expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
     expect(api.post).toHaveBeenCalledTimes(1);
-    expect(api.post).toHaveBeenCalledWith("/cart-reminders/unsubscribe", { token: "tok-1" });
+    expect(api.post).toHaveBeenCalledWith(endpoint, { token: "tok-1" });
     expect(screen.getByText(t.success_body)).toBeTruthy();
   });
 
   it("no token → the error title, nothing posted", () => {
     api.post = vi.fn();
-    renderWith(<CartRemindersUnsubscribe token="" />);
+    renderWith(<Page token="" />);
     expect(screen.getByRole("heading", { name: t.error_title })).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });

@@ -38,9 +38,7 @@ def test_nothing_sent_is_three_lines_of_zeros(db):
     lines = email_stops.summary(db, NOW)
     assert [x["kind"] for x in lines] == list(email_stops.KINDS)
     assert {x["sent"] for x in lines} == {0} == {x["spam"] for x in lines}
-    # No stop link in that email: «0 stopped» would claim nobody wanted to.
-    assert _line(db, "review_request")["stopped"] is None
-    assert _line(db, "cart_reminder")["stopped"] == 0
+    assert {x["stopped"] for x in lines} == {0}
 
 
 def test_sent_and_spam_are_counted_for_the_last_30_days(db):

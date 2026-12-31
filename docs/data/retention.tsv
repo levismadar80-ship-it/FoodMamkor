@@ -78,6 +78,7 @@ inbound_messages	purge:365d after received_at, except a phone's latest message w
 kashrut_badge_requests	keep:the certificate behind a badge that is shown; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
 newsletter_past_consents	purge:7 years after ended_at, or with the account when its address is verified	backend/app/services/retention_purge.py
 newsletter_subscribers	keep:proof that she asked for the mail, while subscribed; on unsubscribe the proof moves to newsletter_past_consents; deleted with her account when its address is verified	backend/app/models/engagement.py
+review_request_stops	keep:who asked for no more review-request emails, so that none is sent again; moves with the account when its address changes, deleted with the account when its address is verified	backend/app/services/review_request_stop.py
 outbound_messages	purge:30d after created_at	backend/app/services/retention_messages.py
 producer_analytics_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/models/analytics.py
 producer_categories	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/models.py

@@ -119,6 +119,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/order-destinations/verify": _FLOW,  # MEH-4432: the e-mailed confirm link
     "/unsubscribe/order-copies": _FLOW,  # MEH-4424: stop order copies
     "/unsubscribe/cart-reminders": _FLOW,  # Refs MEH-4069: stop cart reminders
+    "/unsubscribe/review-requests": _FLOW,  # Refs MEH-4069: stop «איך היה?» emails
     "/unsubscribe/weekly": _FLOW,
     "/unsubscribe/owner": _FLOW,
     "/verify-email": _FLOW,

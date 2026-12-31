@@ -182,6 +182,7 @@ REVIEW_REQUEST_BODY = (
     "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
     "לכתיבת ביקורת: {link}"
 )
+REVIEW_REQUEST_STOP = "להפסקת מיילים שמבקשים ביקורת"
 
 # MEH-4008: the written record after the order (Consumer Protection Law
 # §14ג): who sold it and her number. The WhatsApp template's approved text

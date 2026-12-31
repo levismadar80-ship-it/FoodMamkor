@@ -19,6 +19,8 @@ POST /events	events
 GET /events/mine	events
 DELETE /events/{event_id}	events
 GET /events/{event_id}	none: a public read; signing in only adds detail
+POST /review-requests/unsubscribe	none: one-click link from an email or a message, no login
+POST /review-requests/unsubscribe/one-click	none: one-click link from an email or a message, no login
 POST /upload/person-photo/consent	none: admin only
 POST /upload/person-photo/orders	none: customer or visitor action, not a business tool
 PUT /events/{event_id}	events

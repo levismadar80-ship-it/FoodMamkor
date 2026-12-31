@@ -124,3 +124,4 @@ POST	/experiences/{_}/registrations	scanner-miss	frontend/components/Registratio
 PUT	/admin/producers/{_}/product-groups	scanner-miss	frontend/components/ProductOrganizer.jsx
 # called by pages opened before the site moved to POST; LEGACY(2027-02-28) in auth.py
 GET	/auth/verify-email	unused	MEH-4467
+POST	/review-requests/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/review-requests/UnsubscribeClient.jsx
