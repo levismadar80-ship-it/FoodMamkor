@@ -221,8 +221,8 @@ describe("EventEntryRow", () => {
     for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
-    // MEH-4821: the row spreads chip and price; a price alone on its row starts
-    // it (an ms-auto on the price left «כניסה חופשית» floating at the far side).
+    // MEH-4821: the row spreads chip and price; a price alone stands at its start.
+    // An ms-auto on the price left «כניסה חופשית» floating at the far side.
     expect(freeCls).not.toContain("ms-auto");
     expect(paidEl.parentElement.className).toContain("justify-between");
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);

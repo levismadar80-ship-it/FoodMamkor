@@ -4,11 +4,10 @@
  * drawn line was read on the site at 360, 390 and 1440.
  * Cells — facts: 0 / 1 / many / some empty · icon before the first · preview.
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
 import DotLine from "@/components/ui/DotLine";
 
-afterEach(cleanup);
 const draw = (props) => {
   render(<DotLine data-testid="line" {...props} />);
   return screen.queryByTestId("line");
