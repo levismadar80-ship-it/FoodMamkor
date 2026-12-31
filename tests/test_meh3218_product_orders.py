@@ -266,12 +266,13 @@ def test_the_products_model_check_lists_the_same_price_units():
 
 
 def test_an_order_is_born_pending_or_not_logged_at_all(db):
-    _, producer = _owner(db)
+    owner, producer = _owner(db)
     born = _order(db, producer)
-    state.record_created(db, born, Actor("customer"))
+    state.record_created(db, born, Actor("customer", owner.id))
     db.commit()
     first = db.query(ProductOrderEvent).filter_by(order_id=born.id).one()
     assert (first.from_status, first.to_status) == (None, "pending")
+    assert (first.actor, first.actor_user_id) == ("customer", owner.id)
 
     smuggled = _order(db, producer, status="handed")
     with pytest.raises(InvalidTransition):

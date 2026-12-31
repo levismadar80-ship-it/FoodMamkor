@@ -66,17 +66,23 @@ export type Taps = { gapMs: number; lastSentAt: number };
  * ended). `gapMs` is reported for the record.
  */
 export async function rapidTaps(page: Page, target: Locator): Promise<Taps> {
-  await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
-  await layoutSettled(target);
-  const b = await target.boundingBox();
-  expect(b, "the send button has no box to tap").not.toBeNull();
-  const x = b!.x + b!.width / 2;
-  const y = b!.y + b!.height / 2;
-  const onTarget = await target.evaluate((el, [px, py]) => {
-    const hit = document.elementFromPoint(px, py);
-    return !!hit && (hit === el || el.contains(hit));
-  }, [x, y] as const);
-  expect(onTarget, `control: the tap point (${Math.round(x)}, ${Math.round(y)}) is on the send button`).toBe(true);
+  let x = 0;
+  let y = 0;
+  // Aimed again when the page moved the button after it was measured: a section
+  // above that grew late put the home page's newsletter button lower.
+  await expect(async () => {
+    await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await layoutSettled(target);
+    const b = await target.boundingBox();
+    expect(b, "the send button has no box to tap").not.toBeNull();
+    x = b!.x + b!.width / 2;
+    y = b!.y + b!.height / 2;
+    const onTarget = await target.evaluate((el, [px, py]) => {
+      const hit = document.elementFromPoint(px, py);
+      return !!hit && (hit === el || el.contains(hit));
+    }, [x, y] as const);
+    expect(onTarget, `control: the tap point (${Math.round(x)}, ${Math.round(y)}) is on the send button`).toBe(true);
+  }).toPass({ timeout: 10_000 });
   await page.evaluate(() => {
     const w = window as unknown as { __downs: number[]; __rec?: () => void };
     w.__downs = [];
@@ -232,7 +238,7 @@ export function chromeBands(page: Page): Promise<ChromeBands> {
           r.height = r.bottom - r.top;
         }
       }
-      if (r.width < innerWidth / 2 || r.height < 1 || r.bottom <= 0 || r.top >= vh) continue;
+      if (r.width < document.documentElement.clientWidth / 2 || r.height < 1 || r.bottom <= 0 || r.top >= vh) continue;
       if (r.top <= 1) top = Math.max(top, r.bottom);
       else if (r.bottom >= vh - 1) bottom = Math.min(bottom, r.top);
     }
@@ -308,7 +314,7 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
             out.add(`${label(c)} under the bottom chrome (page end)`);
             continue;
           }
-          if (y < band.top + 2 || y > band.bottom - 2 || x < 0 || x > innerWidth) continue;
+          if (y < band.top + 2 || y > band.bottom - 2 || x < 0 || x > document.documentElement.clientWidth) continue;
           if (c.closest(".leaflet-container")) continue; // map pins and attribution overlap by design
           const hit = document.elementFromPoint(x, y);
           const d = hit?.closest(CTL);

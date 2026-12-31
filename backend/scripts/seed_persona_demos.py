@@ -74,7 +74,7 @@ CAKE_PRODUCTS = [
 ]
 
 # Twenty buyers: specs 75 and 76 take ten each, one per burn-in repeat.
-BUYERS = 20
+BUYERS = 22  # 20 and 21 open a business: frontend/e2e/flows/19 and 40
 
 
 def buyer_email(n: int) -> str:

@@ -53,6 +53,8 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const UNPROCESSABLE = 422;
 
@@ -168,7 +170,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
           {delivery && (
             <>
-              <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
+              <Input label={ts("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
               <OrderAddressFields address={form.address} details={form.details} testId="custom-request-address" onAddress={(address) => set({ address })} onDetails={(details) => set({ details })} />
             </>
           )}

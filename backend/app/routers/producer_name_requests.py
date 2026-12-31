@@ -196,7 +196,9 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
 ) -> ProducerNameChangeRequestOut | ProducerNameChangeRequest:
     """Approve (the name moves) or reject (it does not). The only writer of
     `producers.name` outside the admin producer form."""
-    row = db.get(ProducerNameChangeRequest, request_id)
+    # Held until the commit: a second decision made in the same moment waits
+    # here and gets the 409 below (MEH-4467).
+    row = db.get(ProducerNameChangeRequest, request_id, with_for_update=True)
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
     if row.status != "pending":

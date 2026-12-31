@@ -195,6 +195,8 @@ DRAFT_KEEPS = (
     "kind",
     "is_test",
     "created_at",
+    # MEH-3180: the merge route writes the owner's own joining day here.
+    "owner_joined_on",
     "updated_at",
     "is_recommended",
     "recommended_at",
@@ -251,6 +253,8 @@ APPEND_TABLES = frozenset(
         "billing_adjustments",
         "billing_receipts",
         "billing_state_changes",
+        "billing_payment_requests",
+        "billing_account_entries",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.
         "product_option_groups",
@@ -501,7 +505,12 @@ def duplicate_draft_products(
 
 
 def _repoint(db: Session, col: Any, src: UUID, dst: UUID) -> None:
-    db.execute(update(col.table).where(col == src).values({col.name: dst}))
+    values = {col.name: dst}
+    # MEH-3180: the kept copy of the id goes with it, or the business's account
+    # is split in two (services/billing_account.py adds rows up by either).
+    if "producer_ref" in col.table.c:
+        values["producer_ref"] = dst
+    db.execute(update(col.table).where(col == src).values(values))
 
 
 def _replace(

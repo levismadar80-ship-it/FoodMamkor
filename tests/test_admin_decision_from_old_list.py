@@ -76,6 +76,7 @@ def test_an_experience_decided_since_is_left_alone(client, db, monkeypatch, verb
     for mod, name in (
         (experiences_mod, "notify_host_changes_requested"),
         (experiences_mod, "notify_host_rejected"),
+        (experiences_mod, "notify_host_taken_down"),
         (notifications_mod, "notify_host_approved"),
     ):
         monkeypatch.setattr(mod, name, lambda *a, **k: sent.append(a))
@@ -143,7 +144,6 @@ _OTHER_PROTECTION = {
     "/admin/product-stamps/{product_id}/approve": "compares the photo that was reviewed",
     "/admin/product-stamps/{product_id}/reject": "refused unless a photo is waiting",
     "/admin/social-posts/{post_id}/approve": "refused unless the post is queued",
-    "/admin/holiday-campaigns/{campaign_id}/approve": "refused unless a draft",
     "/admin/review-photos/{photo_id}/hide": "a photo cannot be edited; both ways are free",
     "/admin/review-photos/{photo_id}/unhide": "a photo cannot be edited; both ways are free",
 }

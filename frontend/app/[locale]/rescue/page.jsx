@@ -8,9 +8,11 @@ import HubFaq from "@/components/HubFaq";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { HUB_FAQ } from "@/lib/hub-faq";
 import RescueList from "@/components/rescue/RescueList";
-import { rescueBagsEnabled } from "@/lib/rescue";
+import { areOffers, rescueBagsEnabled } from "@/lib/rescue";
 import { buildAlternates } from "@/lib/i18n-seo";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
+import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
+import { serverFirstJson } from "@/lib/server-first-json";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -67,11 +69,15 @@ export default async function RescuePage({ params }) {
   // MEH-3076: the group-buys tab's supply, so the tab row is decided on the
   // server (a lone «סלי הפתעה» tab is not drawn). Cached like the sitemap's,
   // and read in parallel with the copy so a slow count adds no serial wait.
-  const [t, tNav, groupBuysCount] = await Promise.all([
+  // The bags too, as on /group-buys: read only in the browser, the empty list came
+  // shorter than the room held for it and the questions below jumped up (29/12).
+  const [t, tNav, groupBuysCount, initialOffers] = await Promise.all([
     getTranslations({ locale, namespace: "rescue" }),
     getTranslations({ locale, namespace: "nav.footer" }),
     getHubCount("groupBuys"),
+    serverFirstJson("/rescue/offers", areOffers),
   ]);
+  const initialBusinesses = initialOffers?.length === 0 ? await emptyPageBusinesses("visit") : null;
 
   return (
     // A div, not <main>: the layout already owns the main landmark.
@@ -84,7 +90,7 @@ export default async function RescuePage({ params }) {
         help={<HubFaqLink hub="rescue" variant="list" />}
       />
       <div className={`${HUB_CONTENT_CLASS} pb-16`}>
-        <RescueList />
+        <RescueList initialOffers={initialOffers} initialBusinesses={initialBusinesses} />
       </div>
       {/* MEH-3737: common questions under the list, with FAQPage JSON-LD. */}
       <HubFaq faq={HUB_FAQ.rescue} locale={locale} />

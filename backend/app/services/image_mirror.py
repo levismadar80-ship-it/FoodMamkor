@@ -933,6 +933,5 @@ def register_image_mirror_sweep(scheduler: Any) -> bool:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=600,
     )
     return True

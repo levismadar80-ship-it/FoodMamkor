@@ -121,9 +121,13 @@ def confirm_holiday_hours(
         days: list[str] = []
     else:
         days = save_holiday_choice(db, producer, data.choice, _DEAD_LINK)
+    orders = None
+    if data.choice == "closed" and days:
+        orders = hh.orders_on_closed_days(db, producer.id, days)
     return HolidayHoursResultOut(
         business_name=producer.name or "",
         choice=data.choice,
         written=len(days),
         days=days,
+        orders=orders,
     )

@@ -8,7 +8,8 @@
  *           button is off and says so; close stays on, since the robot check
  *           may be waiting for a tick (MEH-4467).
  * Does NOT: validate; the form's onSubmit does (lib/use-missing-fields.js).
- * Related:  CategoryRequestModal.jsx, ReportInfoModal.jsx, ReviewReportMenu.jsx.
+ * Related:  CategoryRequestModal.jsx, ReportInfoModal.jsx, ReviewReportMenu.jsx,
+ *           BusinessReportDialog.jsx, ReportButton.jsx.
  *
  * @example
  * <ModalSendRow t={t} loading={loading} onClose={onClose} />

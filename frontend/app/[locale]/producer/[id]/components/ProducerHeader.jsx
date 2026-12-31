@@ -42,7 +42,9 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
 import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
+import { currentOpener } from "@/lib/opener";
 import BusinessTagline from "./BusinessTagline";
+import DotFacts from "@/components/ui/DotFacts";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -207,7 +209,7 @@ export default function ProducerHeader({
   const alertsOpener = useRef(null);
   const panelVisible = showAlerts && alertsOpen;
   useEffect(() => {
-    if (panelVisible) alertsOpener.current = document.activeElement;
+    if (panelVisible) alertsOpener.current = currentOpener();
   }, [panelVisible]);
   // A press, never touchstart: a swipe back that starts on the scrim closed the
   // panel before the phone's Back arrived, and Back then left the page.
@@ -499,16 +501,7 @@ export default function ProducerHeader({
             {/* The two halves wrap whole, so an hour is not left alone on a
                 second row; the dot is clipped at a row's start, as in the
                 facts line above. */}
-            <span className="overflow-x-clip">
-              <span className="-ms-3 flex flex-wrap">
-                {statusLabel?.split(" · ").map((half, i) => (
-                  <span key={half} className="relative ps-3 text-balance">
-                    {i > 0 && <span className="absolute start-0 w-3 text-center">{" · "}</span>}
-                    {half}
-                  </span>
-                ))}
-              </span>
-            </span>
+            <DotFacts as="span" className="text-balance" facts={statusLabel?.split(" · ") ?? []} />
           </span>
         </p>
       )}

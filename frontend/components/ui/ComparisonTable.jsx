@@ -56,7 +56,7 @@ export default function ComparisonTable({ labelledBy, columns, rows, stronger })
       {/* The names stay in view under the site header while the topics scroll past. */}
       <thead>
         <tr className="font-semibold text-text [&>th]:sticky [&>th]:top-[var(--chrome-top,82px)] [&>th]:z-10 [&>th]:bg-background-alt">
-          <th scope="col" className={`${CELL} w-[24%]`}>{columns.topic}</th>
+          <th scope="col" className={`${CELL} w-[30%] sm:w-[24%]`}>{columns.topic}</th>
           <th scope="col" className={CELL}>{columns.other}</th>
           <th scope="col" className={CELL}>{columns.ours}</th>
         </tr>

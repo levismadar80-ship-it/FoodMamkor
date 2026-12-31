@@ -24,9 +24,10 @@ vi.mock("@/lib/auth-context", () => ({
 const refusal = (code) => ({ response: { status: 409, data: { detail: { code, message: "x", params: {} } } } });
 const text = he.error.api;
 
+const SEEN = "2026-11-02T18:05:00Z";
 const QUEUES = [
-  ["recipes", AdminRecipesPage, he.admin.recipes, { id: "r1", title: "לחם", moderation_status: "pending", products: [], created_at: "2026-11-02T18:00:00Z" }],
-  ["experiences", AdminExperiencesPage, he.admin.experiences, { id: "e1", title: "סדנה", status: "pending", host: { name: "נועה" }, event_date: "2026-11-02T18:00:00Z", city: "חיפה" }],
+  ["recipes", AdminRecipesPage, he.admin.recipes, { id: "r1", title: "לחם", moderation_status: "pending", products: [], created_at: "2026-11-02T18:00:00Z", updated_at: SEEN }],
+  ["experiences", AdminExperiencesPage, he.admin.experiences, { id: "e1", title: "סדנה", status: "pending", host: { name: "נועה" }, event_date: "2026-11-02T18:00:00Z", city: "חיפה", updated_at: SEEN }],
 ];
 
 async function show(Page, rows) {
@@ -54,13 +55,13 @@ describe("a decision on an old list", () => {
     fireEvent.click(await screen.findByRole("button", { name: copy.actions.approve }));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     expect(toastMock.error).toHaveBeenLastCalledWith(text.admin_item_status_changed);
-    expect(apiMock.post.mock.calls[0][2]).toEqual({ params: { expected_status: "pending" } });
+    expect(apiMock.post.mock.calls[0][2]).toEqual({ params: { expected_status: "pending", seen_updated_at: SEEN } });
 
     fireEvent.click(await screen.findByRole("button", { name: copy.actions.reject }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "סיבה" } });
     fireEvent.click(screen.getByRole("button", { name: copy.modal.reject_submit }));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(3));
-    expect(apiMock.post.mock.calls[1][1]).toEqual({ feedback: "סיבה", expected_status: "pending" });
+    expect(apiMock.post.mock.calls[1][1]).toEqual({ feedback: "סיבה", expected_status: "pending", seen_updated_at: SEEN });
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 

@@ -22,6 +22,7 @@ import {
 } from "@/lib/cookie-consent";
 import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
+import { currentOpener } from "@/lib/opener";
 
 /**
  * Cookie consent — compact bottom bar.
@@ -65,7 +66,7 @@ export default function CookieBanner() {
     const reopen = () => {
       // The bar opens far from the footer link that asked for it, so focus
       // goes to it, and back to that link once she has answered.
-      openerRef.current = document.activeElement;
+      openerRef.current = currentOpener();
       setVisible(true);
       requestAnimationFrame(() => bannerRef.current?.focus({ preventScroll: true }));
     };

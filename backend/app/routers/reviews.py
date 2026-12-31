@@ -73,7 +73,7 @@ from app.schemas.schemas import (
     ReviewReplyUpdate,
     ReviewsPage,
 )
-from app.services import owner_email_prefs
+from app.services import change_notices, owner_email_prefs
 from app.services.analytics import is_internal_viewer
 from app.services.content_notifications import (
     notify_owner_new_review,
@@ -906,7 +906,13 @@ def delete_review(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    review = db.query(ProducerReview).filter(ProducerReview.id == review_id).first()
+    # Locked: of two presses at once, one deletes and the other finds nothing.
+    review = (
+        db.query(ProducerReview)
+        .filter(ProducerReview.id == review_id)
+        .with_for_update()
+        .first()
+    )
     if not review:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     is_owner = review.user_id == user.id
@@ -927,7 +933,11 @@ def delete_review(
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     producer_id = review.producer_id
     photo_urls = review_photos.all_urls(review)
+    # A hidden one was told when it was hidden.
+    author_id = None if is_owner or review.is_hidden else review.user_id
     db.delete(review)
+    if author_id is not None:
+        change_notices.review_deleted(db, author_id, producer_id)
     db.commit()
     for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
         destroy_image(url, context="reviews.delete_review photo", db=db)
@@ -1104,10 +1114,12 @@ def hide_review(
     if seen is not None and seen != _iso_or_none(review.edited_after_hidden_at):  # type: ignore[arg-type]
         db.rollback()
         raise HTTPException(status_code=409, detail=_ADMIN_REVIEW_CHANGED)
+    was = bool(review.is_hidden), review.edited_after_hidden_at is not None
     review.is_hidden = True  # type: ignore[assignment]
     # MEH-2381: hiding (or re-hiding, "keep hidden") means the admin has seen
     # the current text.
     review.edited_after_hidden_at = None  # type: ignore[assignment]
+    change_notices.review_visibility(db, review, *was)
     db.commit()
     _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
     return {"detail": "Review hidden", "id": str(review_id)}
@@ -1140,8 +1152,10 @@ def unhide_review(
     ):
         db.rollback()
         raise HTTPException(status_code=409, detail=_ADMIN_REVIEW_CHANGED)
+    was = bool(review.is_hidden), review.edited_after_hidden_at is not None
     review.is_hidden = False  # type: ignore[assignment]
     review.edited_after_hidden_at = None  # type: ignore[assignment]  # MEH-2381: public again
+    change_notices.review_visibility(db, review, *was)
     db.commit()
     _recompute_producer_rating(review.producer_id, db)  # type: ignore[arg-type]
     return {"detail": "Review unhidden", "id": str(review_id)}
@@ -1155,7 +1169,7 @@ def clear_review_reply(
 ) -> dict[str, Any]:
     """MEH-3259: remove the business owner's reply to a review. The review
     itself is untouched; the business can write a new reply, which is checked
-    by the AI again. No notification to the business in v1 (known gap)."""
+    by the AI again. The business gets an email."""
     review = (
         db.query(ProducerReview)
         .filter(ProducerReview.id == review_id)
@@ -1164,8 +1178,11 @@ def clear_review_reply(
     )
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
+    had_reply = bool(review.reply)
     review.reply = None  # type: ignore[assignment]
     review.reply_ai_moderation_status = None  # type: ignore[assignment]
+    if had_reply:
+        change_notices.reply_removed(db, review)
     db.commit()
     return {"detail": "Reply removed", "id": str(review_id)}
 

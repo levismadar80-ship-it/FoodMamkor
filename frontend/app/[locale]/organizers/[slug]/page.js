@@ -51,6 +51,7 @@ import { cityLabelFor } from "@/lib/city-label-server";
 export const instant = false;
 import PageTitle from "@/components/ui/PageTitle";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import MarkedText from "@/components/ui/MarkedText";
 
 const ROUTE = "/[locale]/organizers/[slug]";
 // MEH-4605: the cover's delivered width and its 16:9 height.
@@ -282,7 +283,7 @@ export default async function OrganizerPage(props) {
             <div data-testid="organizer-events-empty">
               <p className="text-fg-muted">{t("empty")}</p>
               <Link href="/events" className={`${buttonLook("outlined", "sm")} mt-3`}>
-                {tDetail("all_events")}
+                <MarkedText mark="next">{tDetail("all_events")}</MarkedText>
               </Link>
             </div>
           ) : (

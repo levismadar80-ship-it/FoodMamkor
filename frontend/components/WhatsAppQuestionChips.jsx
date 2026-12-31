@@ -19,6 +19,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import DotFacts from "@/components/ui/DotFacts";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -131,9 +132,7 @@ function PaymentContent({ answer, t }) {
       <Wallet size={18} weight="regular" aria-hidden="true" className="mt-0.5 flex-shrink-0 text-primary" />
       <div className="space-y-0.5">
         {answer.methods.length > 0 && (
-          <p data-testid="payment-methods">
-            {answer.methods.map((m) => t(`payment_methods.${m}`)).join(" · ")}
-          </p>
+          <DotFacts data-testid="payment-methods" facts={answer.methods.map((m) => t(`payment_methods.${m}`))} />
         )}
         {answer.timing && (
           <p data-testid="payment-timing" className="text-fg-muted">
@@ -195,7 +194,7 @@ function DeliveryContent({ answer, t }) {
       return (
         <>
           <p>{label}</p>
-          {subs.length > 0 && <p className="mt-0.5 text-fg-muted">{subs.join(" · ")}</p>}
+          <DotFacts className="mt-0.5 text-fg-muted" facts={subs} />
         </>
       );
     }

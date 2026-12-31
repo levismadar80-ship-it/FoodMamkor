@@ -24,7 +24,12 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
     hide_business,  # MEH-2871
 )
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
-from app.services import billing_receipt_details, billing_report  # MEH-3180
+from app.services import (  # MEH-3180
+    billing_closing,
+    billing_receipt_details,
+    billing_report,
+)
+from app.services import change_notices  # MEH-4467
 from app.services import retired_slugs  # MEH-2528
 from app.services import admin_passkey
 from app.services import indexnow  # MEH-2852
@@ -211,6 +216,13 @@ def toggle_producer_status(
     Refuses any other source status with 409 — use the approve/reject flow.
     """
     producer = get_producer_or_404(db, producer_id)
+    # A second press waits for the first, and sees what it decided. Not the row
+    # lock: the owner's own save must not wait (refuse_if_decided_since).
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"toggle:{producer_id}"},
+    )
+    db.refresh(producer)
     refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-769: block the rejected/pending → approved force-flip. Final user-
     # facing Hebrew lives in the frontend message key
@@ -269,6 +281,7 @@ def toggle_producer_status(
         hide_business(db, producer, background_tasks)
     else:
         producer.status = "approved"  # type: ignore[assignment]
+        change_notices.page_back(db, producer)
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
@@ -308,10 +321,13 @@ def admin_delete_producer(
         indexnow.producer_urls(producer) if indexnow.is_public_owner(producer) else []
     )
 
+    billing_closing.hold_for_delete(db, producer.id)  # MEH-3180
     # MEH-2503: a live group buy's participants are told before the cascade
     # removes it — same delisted email as a suspension (MEH-2498). Runs before
     # the unlink below: it reads User.producer_id to skip the owner herself.
     delist_business(db, producer, background_tasks, "deleted")  # MEH-3227
+    # MEH-3180: while an owner is linked.
+    billing_closing.close_account(db, producer)
 
     # MEH-747: unlink any user pointing at this producer BEFORE db.delete.
     # User.producer_id has no ondelete (models.py), so deleting the producer

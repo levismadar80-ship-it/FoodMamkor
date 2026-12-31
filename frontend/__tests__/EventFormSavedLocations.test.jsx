@@ -158,6 +158,21 @@ describe("MEH-2932 · count axis", () => {
     expect(picker()).toBeNull();
     expect(addressInput()).toBeTruthy();
   });
+
+  it("a failed read says so, and «נסו שוב» brings the points and takes the line away", async () => {
+    let up = false;
+    api.get.mockImplementation((url) => {
+      if (url !== "/producers/me/locations") return Promise.resolve({ data: {} });
+      return up ? Promise.resolve({ data: [FARM, STALL] }) : Promise.reject(new Error("boom"));
+    });
+    renderForm();
+    const line = await screen.findByTestId("event-locations-error");
+    expect(line).toHaveTextContent(he.settings.locations.load_failed);
+    up = true;
+    fireEvent.click(within(line).getByRole("button"));
+    await waitFor(() => expect(picker()).toBeTruthy());
+    expect(screen.queryByTestId("event-locations-error")).toBeNull();
+  });
 });
 
 describe("MEH-2932 · selection axis", () => {

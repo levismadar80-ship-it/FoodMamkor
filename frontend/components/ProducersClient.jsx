@@ -12,7 +12,8 @@ import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
-import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
+import SearchProductRow from "@/components/SearchProductRow"; // 14/12/2026 product results
+import { useSearchProductsByPrice } from "@/components/SearchProductsByPrice";
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
@@ -1019,7 +1020,8 @@ export default function ProducersClient({
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  const products = useSearchProducts(searchQ); // drawn with the list, never after it
+  // Drawn with the list, never after it. Their sort stands in the one «סינון» panel (Sapir 30/12).
+  const { products, sortChoice: productSortChoice } = useSearchProductsByPrice(searchQ, chips);
   const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
@@ -1029,7 +1031,7 @@ export default function ProducersClient({
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
+    <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
@@ -1279,7 +1281,7 @@ export default function ProducersClient({
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
             optionCountsSettled={optionCountsSettled}
-            leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
+            leading={headerConnected && <><div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>{productSortChoice}</>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
