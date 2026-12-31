@@ -14,6 +14,16 @@ button from one who never saw the switch, so every row goes to false.
 
 Downgrade puts the old default back for new rows only. It does not turn the
 button back on: the rows no longer say who had turned it off before.
+
+Going back after a release: put the old code back and leave this revision in
+place (docs/release/ROLLBACK.md 2d). The old code reads the column as it is, so
+no owner's choice is lost. Downgrading and then upgrading again would turn off
+owners who turned the button on in between.
+
+The old code writes true for a business it creates, both in the moments while
+the new version starts and for as long as a rollback lasts. Afterwards list the
+businesses created in that window with the button on, and turn off only those;
+never repeat the UPDATE below on the whole table.
 """
 
 # squawk-ok: updates-rows — one yes/no switch that owners can turn on themselves in the edit page; way back: the daily backup, kept 28 days, holds the previous value of each row; on 31/12 every one of the 35 live businesses was on
