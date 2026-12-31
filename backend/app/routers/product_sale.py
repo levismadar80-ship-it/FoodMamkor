@@ -3,6 +3,7 @@ Module:   product_sale (router)
 Purpose:  The owner opens, changes or ends a sale price on one of her
           products («במקום X»), and sets or removes a quantity deal
           («3 ב-100»). The prior price is never in the request.
+          Also one price change for several products (product_bulk_price.py).
 Touches:  products.sale_price_agorot, sale_started_at, sale_ends_at,
           price_changed_at (through services/product_sale.py);
           products.multi_buy_qty, multi_buy_price_agorot
@@ -27,8 +28,13 @@ from app.database import get_db
 from app.models.models import User
 from app.rate_limit import limiter
 from app.schemas.catalog import OwnerProductOut
+from app.schemas.product_bulk_price import (
+    BulkPriceIn,
+    BulkPricePreviewOut,
+    BulkPriceSaveIn,
+)
 from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
-from app.services import product_multi_buy, product_sale
+from app.services import product_bulk_price, product_multi_buy, product_sale
 from app.services.owner_products import own_product_or_404
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
@@ -160,3 +166,28 @@ def delete_product_quantity_discounts(
     db.commit()
     db.refresh(product)
     return product
+
+
+# «שינוי מחיר לכמה מוצרים». Not under /products/…: that prefix takes an id.
+@router.post("/product-prices/preview", response_model=BulkPricePreviewOut)
+@limiter.limit("120/hour")
+def preview_product_prices(
+    request: Request,  # required by slowapi
+    body: BulkPriceIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Each price before and after; saves nothing."""
+    return product_bulk_price.preview(db, user.producer_id, body)  # type: ignore[arg-type]
+
+
+@router.put("/product-prices", response_model=list[OwnerProductOut])
+@limiter.limit("60/hour")
+def put_product_prices(
+    request: Request,  # required by slowapi
+    body: BulkPriceSaveIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """The products that changed. 409 when a price is not what `seen` showed."""
+    return product_bulk_price.save_prices(db, user.producer_id, body, body.seen)  # type: ignore[arg-type]

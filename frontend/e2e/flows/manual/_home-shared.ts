@@ -20,8 +20,6 @@ import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
 import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
-const reEscChat = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const CHAT_LAUNCHER_NAME = new RegExp(`^${reEscChat(he.chat.launcher_open_label)}$`);
 
 /**
  * Spec:     manual/home

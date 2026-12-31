@@ -35,6 +35,7 @@ vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => {
   const icon = () => null;
   return {
+    ArrowLeft: icon, Check: icon, HeartStraight: icon,
     MagnifyingGlass: icon, SealCheck: icon, Globe: icon,
     InstagramLogo: icon, FacebookLogo: icon, TiktokLogo: icon, YoutubeLogo: icon, ArrowRight: icon, CaretDown: icon,
     // MEH-4315: the account-menu icons Header imports now.

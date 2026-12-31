@@ -31,7 +31,7 @@ describe("ui/Button", () => {
 
   it("applies the requested variant classes", () => {
     render(<Button variant="outlined">פעולה</Button>);
-    expect(screen.getByRole("button").className).toContain("border-action-primary");
+    expect(screen.getByRole("button").className).toContain("quiet-fill");
   });
 
   it("falls back to the primary variant for an unknown variant", () => {

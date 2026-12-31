@@ -35,7 +35,7 @@ import { youtubeEmbedSrc } from "@/components/VideoChip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 
 /** @param {any} data */

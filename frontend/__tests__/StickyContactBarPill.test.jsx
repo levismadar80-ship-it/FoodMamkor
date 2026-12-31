@@ -82,4 +82,10 @@ describe("StickyContactBar — pill states (MEH-3027 review)", () => {
     render(<StickyContactBar producer={producer} isVacation isBarVisible />);
     expect(screen.getByTestId("sticky-contact-bar").style.opacity).toBe("0.85");
   });
+
+  // 30/12/2026: it floated over the middle of the text while the column beside it was free.
+  it.each([[true, true], [false, false]])("side column %s: from lg the bar stands in it: %s", (sideColumn, inColumn) => {
+    render(<StickyContactBar producer={producer} isVacation={false} isBarVisible sideColumn={sideColumn} />);
+    expect(screen.getByTestId("sticky-contact-bar").classList.contains("lg:justify-end")).toBe(inColumn);
+  });
 });

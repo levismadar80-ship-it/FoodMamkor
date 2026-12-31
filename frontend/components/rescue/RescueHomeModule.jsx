@@ -10,6 +10,7 @@ import { bagDay, fetchOffers, rescueBagsEnabled } from "@/lib/rescue";
 import useIsraelToday from "@/lib/use-israel-today";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useCityLabel } from "@/lib/place-names-context";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   RescueHomeModule
@@ -70,9 +71,9 @@ export default function RescueHomeModule({ city = "" }) {
         <Link
           href="/rescue"
           data-testid="rescue-home-all"
-          className="tap-area font-body-sm text-sm text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+          className="tap-area font-body-sm text-sm text-primary font-semibold hover:underline underline-offset-[5px] shrink-0"
         >
-          {total > 1 ? t("home.all_count", { count: total }) : t("home.all")}
+          {total > 1 ? <MarkedText mark="next">{t("home.all_count", { count: total })}</MarkedText> : t("home.all")}
         </Link>
       </div>
       <p className="font-body-sm text-sm text-fg-muted mt-1" data-testid="rescue-home-lead">

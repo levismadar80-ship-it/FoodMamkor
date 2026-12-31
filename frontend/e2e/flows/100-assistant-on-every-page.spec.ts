@@ -9,11 +9,12 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
  *
  * Each of these was found by eye, one page at a time: the round button covered
  * content (23/12), /map and /favorites had no way in on a computer, the search
- * row showed only on a phone. The pages come
+ * row showed only on a phone, and the floating button of the computer covered
+ * the sign-up button of a workshop (29/12/2026, now in the top bar everywhere).
+ * The pages come
  * from ../sweep-pages.ts, so a new page is checked at every width by itself.
  *
- * The business page is not here: it has its own entry, about that business
- * (02-search-producer.spec.ts).
+ * On a business page the way in is the assistant about that business.
  */
 // /favorites is on the signed-in list of the site's pages, and opens for a guest too.
 const PAGES = [...sweepPages("assistant"), "/favorites"];
@@ -49,6 +50,11 @@ for (const { name, width, height } of WIDTHS) {
             { timeout: 10_000 },
           )
           .toBe("the button");
+        // One place at every width: the top bar, on the home page of a phone the search row.
+        const top = await entry.evaluate((el) => el.getBoundingClientRect().top);
+        // eslint-disable-next-line playwright/no-conditional-in-test -- the home page draws its own search row on a phone
+        expect(top, "in the row of the search").toBeLessThan(path === "/" && name === "phone" ? height / 2 : 80);
+        await expect(entry.getByText("עוזרת", { exact: true }), "the word beside the icon, from 1280px").toBeVisible({ visible: name === "computer" });
         await openAndCloseAssistant(page);
       });
     }

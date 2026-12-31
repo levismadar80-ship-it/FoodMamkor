@@ -1,5 +1,6 @@
 // A dead verification link used to offer only «back to the site».
 import { describe, it, expect, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen, fireEvent } from "@testing-library/react";
 import VerifyEmailClient from "@/app/[locale]/verify-email/VerifyEmailClient";
 
@@ -9,8 +10,9 @@ vi.mock("next-intl", () => {
   const t = (key) => key; // one function, as in the real library: the page's effect depends on it
   return { useTranslations: () => t };
 });
+const query = vi.hoisted(() => ({ current: "token=dead" }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("token=dead"),
+  useSearchParams: () => new URLSearchParams(query.current),
 }));
 const apiPost = vi.fn((url) =>
   url === "/auth/verify-email" ? Promise.reject({ response: { status: 410 } }) : Promise.resolve({}),
@@ -50,5 +52,17 @@ describe("verify-email dead link", () => {
     fireEvent.click(retry);
 
     expect(await screen.findByTestId("verify-email-success")).toBeInTheDocument();
+  });
+
+  // The loader used to show first and be replaced: the server's own markup says it at once.
+  it("a link with no token is called broken in the first paint, with no loader before it", () => {
+    query.current = "";
+    try {
+      const view = renderToStaticMarkup(<VerifyEmailClient />);
+      expect(view).toContain("auth.verifyEmail.error_title");
+      expect(view).not.toContain("data-route-loader");
+    } finally {
+      query.current = "token=dead";
+    }
   });
 });

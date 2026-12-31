@@ -48,6 +48,7 @@ function Contents({ label, sections }) {
       <nav
         aria-label={label}
         data-testid="legal-contents-side"
+        data-own-scroll=""
         // The 4px at the sides and the end hold the focus ring, which this scrolling box cuts.
         className="hidden lg:block sticky top-24 max-h-[calc(100svh-8rem)] overflow-y-auto -mx-1 px-1 pb-1"
       >

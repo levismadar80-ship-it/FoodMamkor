@@ -40,7 +40,7 @@
 | 16 | `newsletter_subscribers` | Footer newsletter signups | `NewsletterSubscriber` |
 | 17 | `contact_messages` | /about contact form submissions; deleted after 365 days. Every table's window: `docs/data/retention.tsv` (MEH-4467) | `ContactMessage` |
 | 18 | `admin_settings` | Key-value admin config | `AdminSetting` |
-| 19 | `static_pages` | Editable slug-based content (about, terms) | `StaticPage` |
+| 19 | `static_pages` | Old slug-based content (about, terms); no route reads or edits it | `StaticPage` |
 | 20 | `search_queries` | Analytics log of every smart-search query (MEH-99); deleted after 90 days | _(raw SQL, no ORM model)_ |
 | 21 | `producer_recipes` | Producer-owned recipes promoting their products (admin-moderated) | `ProducerRecipe` |
 | 22 | `producer_recipe_products` | Many-to-many recipe ↔ product link (same-producer enforced in router) | _(association `Table`)_ |
@@ -48,7 +48,7 @@
 | 24 | `outbound_messages` | Outbound WhatsApp sends, deleted after 30 days — one row per real send written by the send layer (MEH-771 Chunk A); `status` lifecycle `accepted`→`delivered`/`failed` reconciled via the Chunk B delivery webhook; outside production also `blocked_nonprod` rows with the would-be content in `error_message` (MEH-3402, OTP codes masked, 7-day window, deduped 24 h); `meta_message_id` (wamid) UNIQUE for idempotency. Mirrors `inbound_messages` phone-key pattern (no FK) | `OutboundMessage` |
 | 25 | `producer_locations` | Physical presence points of a producer — branch / pickup / market_stand (a business can have many; e.g. 10 pickup points). Multi-location model (epic MEH-1388) | `ProducerLocation` |
 | 26 | `producer_offers` | ONE owner-declared, typed, expiring offer per business — free delivery / gift / first-order / pickup discount, with an optional non-monetary threshold. At most one row ACTIVE at a time (unique partial index); superseded rows persist as history (MEH-1823) | `ProducerOffer` |
-| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
+| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). The calendar writes each row already approved; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
 | 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`); since 12/12 also `kind='connect'` (each `initialize`, by family) and `kind='call'` (each `tools/call`, as `family:tool`). Counts only; bounded by fixed names; the admin analytics card «סוכני AI באתר» reads only `call` and `connect` | `AgentUsageDaily` |
 | 29 | `holiday_hours_reminders` | MEH-4568: the pre-holiday hours reminder. One row per business (the business id is the key); `season` is the holiday season last asked about, written when the email is claimed and sent, and when the owner answers on the signed link; `opted_out_at` stops future reminders | `HolidayHoursReminder` |
 | 30 | `producer_agent_daily` | MEH-4610: how often AI assistants showed a business in the MCP search results (`kind='shown'`) or opened its card with `get_business` (`kind='opened'`). One count per business × Israel day × kind × assistant family; scripts, inspectors and readiness scanners not counted. Counts only; standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «עוזרי AI הציגו אתכם» | `ProducerAgentDaily` |
@@ -731,7 +731,7 @@ billable_events (
   fee_agorot bigint,              -- the NON-subscriber fee of that price list; a subscriber's reduced fee is computed at summary time. Nothing is charged in the launch phase
   price_list_version int,         -- app/pricing.py
   status: counted|voided, voided_at,
-  item_date date NULL,            -- the event's date when counted, MEH-3180 migration b7e3d9c1a5f2; no writer yet
+  item_date date NULL,            -- the day the sign-up is for (follows the item while it is moved ahead of time); once it has passed, no cancel or delete voids the row
   created_at,
   UNIQUE (kind, source_id)        -- a booking is counted once
 )
@@ -782,14 +782,18 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
   businesses excluded) with a counted booking that month, highest value first:
   `{month, threshold_agorot, businesses_over_threshold, businesses_over_two_months,
-  start_billing_businesses, start_billing_months, would_pay_total_agorot, phase,
-  year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
+  start_billing_businesses, start_billing_months,
+  start_billing_min_commission_agorot, expected_commission_agorot, start_ready,
+  would_pay_total_agorot, phase, year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
-  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
-  notice button and what already happened). `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot}], notices_open, notice_days}`.
+  `start_ready` is the one answer to «is it time to charge» (MEH-3180): enough
+  businesses, and an expected commission of at least
+  `START_BILLING_MIN_COMMISSION_AGOROT` (300 shekels; None = not asked).
+  `expected_commission_agorot` is at the rate each business would really pay, so
+  a launch joiner's is the reduced one. `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
   `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
@@ -875,7 +879,7 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
   the counted bookings: item, date and time, value, commission and the report on it. No
   personal data. Another business's id answers 404.
-- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
+- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason, refunded_agorot? }`
   (60/hour, verified email). Once per booking, while the summary is `sent` and
   until `report_until`, included; 409 otherwise. The admin gets a line in the
   morning email.
@@ -887,6 +891,23 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
   seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/accounts` (60/minute) → `[{ producer_ref, business,
+  balance_agorot, due_on, payments[{ id, amount_agorot, paid_on, way, reference,
+  reversed }] }]`: every business that was ever charged, the one that owes most
+  first; a negative balance is in its favour. MEH-3180.
+- 🔒 `POST /admin/billing/accounts/{producer_ref}/payments` `{ amount_agorot,
+  paid_on, way, reference }` → 204: a payment that arrived. The same `way` and
+  `reference` again is refused with 409 and writes nothing; 409 too while
+  `pricing.payments_are_open()` is False.
+- 🔒 `POST /admin/billing/payments/{id}/reverse` → 204: takes back a payment
+  written by mistake; its row stays. 409 while the same switch is False.
+- 🔒 `GET /admin/billing/notices` (60/minute) → `{ rows[{ producer_id, name,
+  billing_state, notice_ends_on, undelivered, no_owner }] }`: every live
+  business, with or without a booking, for the notice button
+  (`services/billing_notice_reach.py`). `no_owner` = nobody to send it to, by the
+  send's own rule; `undelivered` = the newest notice bounced, was suppressed or
+  failed at Resend. Such a notice is taken back (`notice_ends_on` is null again),
+  so it can be sent once more.
 - 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
   the last 90 days, orders it cancelled after accepting, those it entered again
   itself for the same phone, orders whose delivery fee is higher than the goods,
@@ -955,7 +976,9 @@ details.
 billing_notices (       -- a written notice business terms §4 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
-  sent_at NULL, ends_on date NULL,   -- both or neither
+  sent_at NULL, ends_on date NULL,   -- both or neither; NULL again once its email came back
+  resend_email_id NULL,  -- finds the email in email_events
+  undelivered_at NULL,   -- copied from there when it is reported: that table is kept 30 days
   price_list_version
 )
 billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
@@ -971,7 +994,19 @@ billing_statements (    -- UNIQUE (producer_id, month); month is a 1st (CHECK)
 )
 billing_adjustments (   -- FK billing_statements and billable_events, both RESTRICT
   kind: dispute|objection|refund|manual, status: open|accepted|rejected,
-  billable_event_id NULL, amount_agorot, reason, answer, answered_at
+  billable_event_id NULL, amount_agorot, refunded_agorot NULL, reason, answer, answered_at
+)
+billing_account_entries (   -- the running account; what is owed = SUM(amount_agorot); rows are only added
+  kind: charge|payment|credit|reversal, source,   -- UNIQUE (kind, source): nothing is written twice
+  amount_agorot,        -- CHECK: charge and reversal > 0, payment and credit < 0
+  happened_on date, request_id NULL FK billing_payment_requests, way: card|bit|transfer|other NULL
+)
+billing_payment_requests (  -- one bill for all that is owed; one open per producer_ref
+  statement_id FK, status: open|paid|cancelled, amount_agorot, charged_through_agorot,
+  sent_at, due_on, reminded_on, provider, provider_ref, pay_url   -- the link; NULL until a company is chosen
+)
+billing_last_letters (  -- the address the last summary of a deleted page goes to; the row goes after 90 days or sooner
+  statement_id PK FK billing_statements CASCADE, email varchar(255), business varchar(255), created_at, updated_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
 billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another
@@ -1307,7 +1342,7 @@ ai_visibility_runs (
 newsletter_subscribers (id, email unique, created_at, consented_at, consent_version, earlier_consented_at, earlier_consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
 holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
                         status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
-                        sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
+                        sent_at, recipients_count, created_at)  -- MEH-4210; admin-only; written approved, by the calendar or by an admin's change
 holiday_hours_reminders (producer_id PK FK→producers CASCADE, season varchar(20), sent_at, opted_out_at,
                         created_at, updated_at)  -- MEH-4568: pre-holiday hours reminder, one row per business; opted_out_at = no more reminders
 contact_messages       (id, name, email, message text, created_at)
@@ -1625,6 +1660,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **Sale price «במקום» (26/12/2026, Sapir's Shopify item 3; card pending):** migration `f6a2c8e4b1d7`, expand-only. `products` gains `sale_price_agorot`, `sale_started_at`, `sale_ends_at` and `price_changed_at` (nullable). Routes: `PUT /producers/me/products/{product_id}/sale` 👤 60/hour, body `{price_agorot, ends_at}` (no prior price: the server takes the product's own `price_min`), and `DELETE /producers/me/products/{product_id}/sale` 👤 60/hour; both answer `OwnerProductOut` and refuse another business's product with 404 (`app/routers/product_sale.py`). 409 + Hebrew when `services/product_sale.py` refuses: not one fixed price, not lower, more than 30 days, or less than 30 days at the regular price (or since the last sale ended). A change of the regular price or of a size's own price stamps `price_changed_at` and ends a running sale (model listeners in `app/models/catalog.py`). While a sale runs, `ProductOut.sale`, the order menu's `sale`, search cards and the MCP outputs carry it, and quote and order charge it.
 
+> **A new price for several products at once (30/12/2026, Sapir; MEH-4467):** no migration. `POST /producers/me/product-prices/preview` 👤 and `PUT /producers/me/product-prices` 👤, body `{product_ids[], direction: up|down, amount_agorot | percent}` (one of the two; `app/schemas/product_bulk_price.py`). The preview saves nothing and answers a row per product: every price today and after (the product's own range and each option with its own price), `problem` (`no_price`, `out_of_range`, `same`) for a product that stays as it is, whether a sale ends, the quantity discount that applies after the save (`multi_buy` or `qty_discounts`) and whether it appears again (`shows_deal`) or stops showing (`hides_deal`), and `seen`. The save sends `seen` back; a price or a quantity discount that changed since → 409 and nothing is saved. When a save has no clear answer (none, 5xx, 409) the page reads `GET /producers/me/products` and takes it as saved if the new prices are there, so the change is never computed on top of itself. A percent is rounded to 10 agorot. A product of another business or a draft → 404 (`app/services/product_bulk_price.py`).
+
 > **Percent sale on options with their own prices (27/12/2026, Sapir; MEH-4896):** migration `a5d7f9b1c3e6`, expand-only: `products.sale_percent` (1–90, never together with `sale_price_agorot`, CHECK). The same `PUT /producers/me/products/{product_id}/sale` takes `{percent, ends_at}` instead of `{price_agorot, ends_at}` (both or neither → 422), only when every option has an exact price and they are the options' own; else 409 + Hebrew. Each option costs its price less the percent, down to a whole 10 agorot (`services/product_sale.py::after_percent`), on the page, in the menu, the quote and the order. The same 30 days before and 30 days at most; adding an option, or repricing or removing one with a price of its own, ends it. `ProductSaleOut` gains `percent` and `sizes` (id, price, regular price); the order menu's options gain `regular_agorot`; the MCP outputs carry both prices per option. `PUT /products/{id}/variants` also answers `sale`, `sale_opens_at`, `multi_buy` and `qty_discounts` as they stand after the save.
 
 > **Quantity price «3 ב-100» (27/12/2026, Sapir's Shopify item 4; card pending):** migration `d8b2f4a6c0e3`, expand-only. `products` gains `multi_buy_qty` (2–20) and `multi_buy_price_agorot` (both or neither, CHECK); `product_order_items` gains `discount_agorot` (NOT NULL, default 0, CHECK ≥ 0). Routes: `PUT /producers/me/products/{product_id}/multi-buy` 👤 60/hour, body `{qty, price_agorot}`, and `DELETE /producers/me/products/{product_id}/multi-buy` 👤 60/hour; both answer `OwnerProductOut`, another business's product → 404 (`app/routers/product_sale.py`). 409 + Hebrew when `services/product_multi_buy.py` refuses: not one fixed price per unit (sizes priced on their own, or sold by weight), or a set price not below qty × unit price. Quote and create count the product over every line of the cart, charge each full set the set price and store the saving on the lines (`discount_agorot`); every order sum goes through `product_multi_buy.line_total_agorot`. Paused while a sale runs. `ProductOut.multi_buy`, the order menu's `multi_buy`, `OrderQuoteOut.deal_saving_agorot` and the MCP outputs (`deal`, `deal_saving_agorot`) carry it.
@@ -1842,7 +1879,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 >
 > **MEH-4467 — a paid deposit keeps its balance (24/12/2026):** no schema change. `prepay_timing` (`"advance"` / `"deposit"` / null) is now also on each row of `GET /rescue/orders/mine` 🔑 and of the business's list of today's reservations 👤: the reservation's stored terms, or, on a row from before they were stored, what the business asks for today (`order_timing` in `services/rescue_reads.py`).
 
-> **MEH-3709 — the no-show route is spelled with a hyphen (22/11/2026):** `POST /rescue/orders/{id}/no-show` 👤 replaces `/no_show`, the one API path that used an underscore (`/producers/me/product-orders/{id}/no-show` already used the hyphen). The old spelling stays as a hidden alias (`include_in_schema=False`, same handler, same limit and owner check) so a browser on the previous bundle keeps working through the release; MEH-3711 removes it. The status value `no_show` is unchanged.
+> **MEH-3709 — the no-show route is spelled with a hyphen (22/11/2026):** `POST /rescue/orders/{id}/no-show` 👤 replaces `/no_show`, the one API path that used an underscore (`/producers/me/product-orders/{id}/no-show` already used the hyphen). The old spelling stayed as a hidden alias through the release and is gone since 29/12/2026 (MEH-3711). The status value `no_show` is unchanged.
 
 > **MEH-3226 — no-show mail, the block link, the admin release (14/11/2026):** `POST /rescue/orders/{id}/no_show` now mails the buyer each time (`services/rescue_no_show.py`, BackgroundTask, fail-open): subject «הסל ב{name} לא נאסף»; the first mail explains that two no-shows in 30 days block reservations, the one that reaches the block says it is on now; both end «אם זו טעות, כתבו לנו ונבדוק:» + /contact. The 422 detail is now «השריונים חסומים אחרי שתי אי-הגעות. כתבו לנו», and the page renders «כתבו לנו» as a link to /contact. `GET /admin/users` rows gain `rescue_active_no_shows` (int) and `rescue_blocked` (bool) from the same windowed count the gate reads (`active_no_show_counts`, one grouped query — the rule's constants moved to that service); /admin/users shows a badge «חסומה לסלים ({n} אי-הגעות)» and a row-menu item «שחרור חסימת סלים» that calls `clear-block`. No schema change.
 >
@@ -3183,15 +3220,11 @@ POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}
                                                kashrut_revoke_others_first for «rabanut» while another badge has an
                                                approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
-GET    /admin/holiday-campaigns                admin — MEH-4210: every holiday email campaign, newest send_at first
-GET    /admin/holiday-campaigns/audience       admin — {proven, unproven}: subscribers a campaign would reach, and those it would not (no recorded consent)
-POST   /admin/holiday-campaigns                admin — 201, creates a DRAFT {holiday_key, subject (no prefix), body, cta_path, send_at}
-PUT    /admin/holiday-campaigns/{id}           admin — edits a draft; 409 campaign_not_draft otherwise
-POST   /admin/holiday-campaigns/{id}/approve   admin — draft → approved; 422 campaign_send_at_past / campaign_send_at_rest
-                                               (Shabbat or holiday, Israel time). Only an approved campaign is ever sent,
-                                               by the hourly job (services/holiday_campaigns_job.py)
-POST   /admin/holiday-campaigns/{id}/cancel    admin — draft|approved → cancelled; 409 campaign_not_cancellable once sending/sent
-                                               (a conditional UPDATE, so it loses to the job if the job claimed first)
+GET    /admin/holiday-campaigns                admin — MEH-4210: {recipients, upcoming, sent}: the next email of every holiday (nearest first, also before its row exists) with its state and real send time, and the last 12 sent
+PUT    /admin/holiday-campaigns/{holiday_key}  admin — {holiday_day, subject (no prefix), body, send_at, seen}; stays approved. 422 campaign_send_at_past / _season / _rest / _late
+                                               for a moved time; 409 campaign_season_changed (holiday_day, the date on the card, has passed; also on the two below), campaign_cancelled, edit_conflict, or campaign_already_sent once the job claimed it
+POST   /admin/holiday-campaigns/{holiday_key}/cancel   admin — {holiday_day}: no email for this season; 409 campaign_already_sent
+POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — {holiday_day}: takes the cancel back; 422 campaign_send_at_past when no run is left within 48 h of send_at
 POST   /newsletter/unsubscribe/one-click?token= public, 300/hour — MEH-4210: RFC 8058 target of the campaign's
                                                List-Unsubscribe header; deletes the subscriber, idempotent, 400 on a bad token
 GET    /newsletter/unsubscribe/one-click?token= public, 60/hour — changes nothing, 303 to /newsletter/unsubscribe?token=
@@ -3260,8 +3293,6 @@ GET    /admin/categories                       admin — rows include producer_c
 POST   /admin/categories                       admin — body CategoryCreate: requires_license is required, no default (MEH-3255)
 PUT    /admin/categories/{id}                  admin — 422 on a RENAME of an is_system row (MEH-1456 chunk 2b); {name} only, the stored emoji is never written (MEH-4856)
 DELETE /admin/categories/{id}                  admin — 422 on an is_system row, before the MEH-1297 linked-producer 409
-GET    /admin/pages/{slug}                     admin
-PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
 GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage, from `agent_usage_daily`, last 30 Israel days. Since 12/12: {days, since (first counted day when inside the window, else null), questions, connections, active_days, assistants:[{name,count}], tools:[{name,count}], left_out:{ours, other}} — questions = tool calls by AI assistants (Claude, ChatGPT, Perplexity, Gemini, Cursor, Copilot); ours = any call to the admin server (the uptime monitor and our journey are not counted at all, MEH-4593) Refs MEH-2109 (20/12): + site_orders {days, total, businesses, handed, open, not_done, via_ai} — orders with source "site" created in the last 30 days, to any business but a seeded test one (a business paused since still counts), by current status (handed; pending/confirmed/change_proposed/ready; declined/cancelled/expired/no_show), via_ai = via_app set Refs MEH-4896 (27/12): + product_discounts {live_businesses, businesses, sale, set, percent} — how many live businesses (seeded test ones left out) show a discount on their page now, and by kind; one with two kinds counts in both
@@ -3438,7 +3469,7 @@ POST   /admin/recipes/{id}/reject           admin     — feedback optional → 
 
 ### A decision from an old list — `expected_status` (`refuse_if_decided_since` in `app/api_errors.py`, MEH-4467)
 
-Approve, reject and toggle-status of a business, and approve, request-changes and reject of a recipe or an experience, take the status the admin's screen showed: `?expected_status=` where the route has no body, a body field where it has one. A different status → 409 `admin_business_status_changed` / `admin_item_status_changed`, nothing written and nothing sent; the screen loads its list again. Left out → not checked. A read, so two decisions within the same milliseconds are not told apart. Approving a recipe or an experience also takes `?seen_updated_at=` (the `updated_at` the list showed), checked under the row lock: an edit saved since → the same 409 (MEH-4900). `tests/test_admin_decision_from_old_list.py` fails on a new admin decision route that takes neither `expected_status` nor `seen` and has no reason in its list.
+Approve, reject and toggle-status of a business, and approve, request-changes and reject of a recipe or an experience, take the status the admin's screen showed: `?expected_status=` where the route has no body, a body field where it has one. A different status → 409 `admin_business_status_changed` / `admin_item_status_changed`, nothing written and nothing sent; the screen loads its list again. Left out → not checked. For a business this is a read, so two decisions within the same milliseconds are not told apart; for a recipe or an experience it is checked under the row lock, so the second one gets the 409. All three decisions on a recipe or an experience also take `seen_updated_at` (the `updated_at` the list showed; a query on approve, a body field on request-changes and reject): an edit saved since → the same 409 (MEH-4900, MEH-4467). `tests/test_admin_decision_from_old_list.py` fails on a new admin decision route that takes neither `expected_status` nor `seen` and has no reason in its list.
 
 ### Producer posts — «עדכונים מבית העסק» (`app/routers/producer_posts.py` — MEH-4569)
 
@@ -3778,7 +3809,8 @@ GET  /search/card-products public — no parameters
                                  returns [CardProductsOut]: producer_id, products (at most 2: the photos
                                  a visitor swipes to on the large phone card, with name and price)
                                  rate-limited 60/minute per IP
-GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool),
+                                 sort (best_match | price_asc | price_desc), price_up_to (30 | 50)
                                  returns [ProductCardOut]: id, name, image_url, price_min, price_max,
                                  price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
                                  rate-limited 60/minute per IP
@@ -3798,7 +3830,11 @@ finds only offers is not «nothing found»: it runs no spelling correction and d
 `GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
 all, and retries a miss the same way (other keyboard layout, spelling, one word less)
 unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
-then a match in the description only. `can_add` is true only when the business takes site orders
+then a match in the description only. `sort` and `price_up_to` (30/12/2026) are applied to every
+match, in the database, before the 2-per-business and the 8: the price is the lowest one the page shows (a running
+sale, else the cheapest size in stock, else `price_min`), a price for 100 g counted for the kilo; no price goes last in
+both directions and never passes `price_up_to` (`compare_agorot_sql` in `services/product_price_order.py`, twin of `frontend/lib/product-price-order.js`, one case file
+`tests/fixtures/product_compare_price_cases.json`). Another `price_up_to` is 422. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
 priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
 tap adds it to the business's saved cart in the browser (`addToSavedCart` in `lib/order-cart-saved.js`), which the header badge and `/cart` read.

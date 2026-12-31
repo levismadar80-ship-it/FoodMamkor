@@ -58,7 +58,9 @@ import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerP
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -794,7 +796,7 @@ export default function ProducerDashboardPage() {
           data-testid="status-inactive-banner"
           actions={
             <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
-              {t("status.inactive.support_cta")}
+              <MarkedText mark="next">{t("status.inactive.support_cta")}</MarkedText>
             </Button>
           }
         >
@@ -832,16 +834,16 @@ export default function ProducerDashboardPage() {
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
         // Opportunistic conversion, per that file's migration policy.
-        <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm"
+        <Notice
+          tone="warning"
           role="status"
           data-testid="status-pending-banner"
         >
-          <p className="font-semibold text-warning-800 mb-1">{t("status.pending.title")}</p>
+          <p className="font-semibold text-text mb-1">{t("status.pending.title")}</p>
           {/* MEH-1347: informational only — the completeness card below owns
               the single "להשלמת העמוד" CTA (audit found two clashing CTAs
               with opposite arrows on one screen). */}
-          <p className="text-warning-700">
+          <p className="text-text">
             {t("status.pending.body")}
           </p>
           {/* MEH-3073: where she stands, not only that she waits. An ordered
@@ -865,7 +867,7 @@ export default function ProducerDashboardPage() {
               </li>
             ))}
           </ol>
-        </div>
+        </Notice>
       )}
 
       {/* MEH-4467: a shop on a break says so before anything else. */}
@@ -922,7 +924,7 @@ export default function ProducerDashboardPage() {
                 href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
                 className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
+                <MarkedText mark="next">{t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}</MarkedText>
               </LocaleLink>
             </div>
           </div>
@@ -1154,7 +1156,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             data-testid="week-all-insights"
             className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
           >
-            {tWeek("all_insights")}
+            <MarkedText mark="next">{tWeek("all_insights")}</MarkedText>
           </LocaleLink>
         )}
       </div>

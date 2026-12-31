@@ -60,16 +60,22 @@ WAITLISTED = RegistrationCreatedOut(status="waitlisted")
 def paid_stopped(db: Session, item: Event | Experience) -> bool:
     """MEH-3180: a paid sign-up with a business that did not approve the
     payment terms. A free one goes on, and so does a host with no business."""
-    price: Any
-    producer_id: Any
-    if isinstance(item, Event):
-        price, producer_id = item.price, item.producer_id
-    else:
-        price = item.price_per_person
-        producer_id = item.host.producer_id if item.host is not None else None
-    return capabilities.is_paid_site_signup(
-        price, item.registration_method, on_request=item.price_on_request
-    ) and capabilities.orders_stopped(db, producer_id)
+    return item.id in paid_stopped_among(db, [item])
+
+
+def paid_stopped_among(db: Session, items: list[Any]) -> set[Any]:
+    """The ids paid_stopped() answers yes for, in one query for a list."""
+    business: dict[Any, Any] = {}
+    for item in items:
+        is_event = isinstance(item, Event)
+        price = item.price if is_event else item.price_per_person
+        owner = item if is_event else item.host
+        if owner is not None and capabilities.is_paid_site_signup(
+            price, item.registration_method, on_request=item.price_on_request
+        ):
+            business[item.id] = owner.producer_id
+    stopped = capabilities.stopped_among(db, list(business.values()))
+    return {item_id for item_id, who in business.items() if who in stopped}
 
 
 def places_to_offer(

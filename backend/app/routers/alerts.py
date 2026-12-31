@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.data.cities import town_key
-from app.database import end_transaction, get_db
+from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
@@ -511,7 +511,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
         except Exception as exc:
             # Without the rollback one failed write refuses every query after
             # it, and nobody further down the list is told.
-            db.rollback()
+            rollback_or_log(db, "alert fan-out")
             log.warning("alert failed for user %s: %s", user_id, exc)
 
 

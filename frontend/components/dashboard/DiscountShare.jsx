@@ -17,6 +17,7 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import OpenCaret from "@/components/ui/OpenCaret";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { discountText } from "@/lib/discount-share";
 
@@ -34,7 +35,7 @@ export default function DiscountShare({ product, page }) {
   if (!text) return null;
   return (
     <div className="space-y-2" data-testid="discount-share">
-      <Button type="button" variant="text" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={box} data-testid="discount-share-open">
+      <Button type="button" variant="text" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={box} trailingIcon={<OpenCaret open={open} />} data-testid="discount-share-open">
         {t("open")}
       </Button>
       <div id={box} hidden={!open} className="space-y-2">

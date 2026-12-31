@@ -33,6 +33,7 @@ from app.rate_limit import limiter
 from app.schemas.billing import (
     BillingAccountOut,
     BillingNoticeOut,
+    BillingNoticesOut,
     BillingOverviewOut,
     BillingReceiptDetailsIn,
     BillingSignalsOut,
@@ -41,6 +42,7 @@ from app.schemas.billing import (
 )
 from app.services import (
     billing_notice,
+    billing_notice_reach,
     billing_receipt_details,
     billing_signals,
     billing_summary,
@@ -262,6 +264,18 @@ def _notice_refusal(exc: Exception) -> HTTPException:
             ),
         )
     return HTTPException(status_code=409, detail=detail)
+
+
+@router.get("/admin/billing/notices", response_model=BillingNoticesOut)
+@limiter.limit("60/minute")
+def admin_billing_notices(
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Every live business, with or without a booking: who was told about the
+    commission, who was not, and whose email did not arrive."""
+    return {"rows": billing_notice_reach.everyone(db)}
 
 
 @router.post(

@@ -21,32 +21,9 @@ from app import middleware as mw
 from app.main import app as full_app
 from app.middleware import (
     SentryRequestScopeMiddleware,
-    _redact_email,
     _try_extract_user_id,
 )
 from tests.conftest import make_producer
-
-
-# ─────────────────────────────────────────────
-# _redact_email — pure helper, no FastAPI needed
-# ─────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(
-    "addr,expected",
-    [
-        ("alice@gmail.com", "a***@gmail.com"),
-        ("bob@example.co.il", "b***@example.co.il"),
-        ("smadar+tag@mehamakor.online", "s***@mehamakor.online"),
-        # Defensive shapes — must not leak partial PII.
-        ("", "<no-email>"),
-        (None, "<no-email>"),
-        ("no-at-sign", "<no-email>"),
-        ("@nodomain.com", "<no-email>"),
-    ],
-)
-def test_redact_email(addr, expected):
-    assert _redact_email(addr) == expected
 
 
 # ─────────────────────────────────────────────

@@ -157,6 +157,15 @@ describe("the strip", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  // It said «לא הצלחנו לטעון את הלוח» over a schedule that was on the screen.
+  it("a skip that did not reach the server says it was not saved, not that the schedule did not load", async () => {
+    put.mockRejectedValueOnce(new Error("Network Error"));
+    render(<StripFor rows={[row()]} today={THU} onChanged={vi.fn()} />);
+    fireEvent.click(await screen.findByTestId("rescue-schedule-skip"));
+    expect(await screen.findByText(s.save_failed)).toBeTruthy();
+    expect(screen.queryByText(s.failed)).toBeNull();
+  });
+
   it("asks first when tomorrow's bag has reservations (closed, then open, then yes)", async () => {
     const rows = [row()];
     const reserved = { response: { status: 409, data: { detail: "יש הזמנות לסל של היום הזה" } } };

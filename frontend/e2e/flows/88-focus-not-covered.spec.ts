@@ -14,7 +14,8 @@
  * Control:  the self-tests: a control under a bar is found, a free one is not;
  *           every page must have been walked in its own content, or have
  *           none because what it links to is missing (NO_CONTROLS_WITHOUT);
- *           such a page must still show its text.
+ *           such a page must still show its text. A list whose only controls
+ *           are in its rows may be empty (CONTROLS_IN_ROWS).
  * History:  MEH-4467 (creation; 25/12/2026 every page).
  */
 import type { Page } from "@playwright/test";
@@ -93,6 +94,26 @@ for (const route of ROUTES) {
   });
 }
 
+// Safari scrolls a focused text box only until its typing line shows (nightly run
+// 52655393831, /admin/producers/new). In e2e/webkit-core.txt, so Safari tries it before a merge.
+test("Tab onto a text box cut by the foot of the screen brings all of it up", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); // the night's own: an iPhone 13
+  await page.goto("/contact");
+  const box = page.getByRole("main").locator("textarea").first();
+  await hydrated(box, "the message box");
+  const foot = () => box.evaluate((el) => {
+    const bar = [...document.querySelectorAll('[data-testid="bottom-nav"]')].find((n) => n.checkVisibility());
+    return Math.round(el.getBoundingClientRect().bottom - (bar ? bar.getBoundingClientRect().top : innerHeight));
+  });
+  await box.focus();
+  await page.keyboard.press("Shift+Tab");
+  await box.evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight + 49, behavior: "instant" }));
+  await expect.poll(foot, "control: the box is cut now").toBeGreaterThan(0);
+  await page.keyboard.press("Tab");
+  await expect(box).toBeFocused();
+  await expect.poll(foot, "the whole box stands above the foot of the screen").toBeLessThanOrEqual(0);
+});
+
 const WALK = 60;
 
 /** Pages that may hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */
@@ -109,6 +130,16 @@ const leastOwnStops = async (page: Page, route: string) =>
   ONLY_ROWS.has(route) ? Math.min(1, await page.getByRole("main").locator(CONTROLS).and(page.locator(":not(aside *)")).filter({ visible: true }).count()) : 1;
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
+/** Lists whose rows bring the only controls: with nothing in them there is nowhere to stop. */
+const CONTROLS_IN_ROWS = ["/admin/audit-log", "/admin/videos", "/admin/whatsapp-failures"];
+/** What the walk of a signed-in page must reach: something, unless the page is one of those lists and is empty now. */
+const leastOwnStops = async (page: Page, route: string) => {
+  if (!CONTROLS_IN_ROWS.includes(route)) return 1;
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 }), "an empty list still shows its page").toBeVisible();
+  // The side menu is inside <main> too, but it is pinned, and the walk leaves pinned controls out.
+  return Math.min(1, await main.locator(":is(a[href], button, input, select, textarea, [tabindex='0']):not(aside *)").filter({ visible: true }).count());
+};
 const pageTurn = pageTurns();
 
 /** Down the page and back up; the count of stops is kept with the test. */
@@ -226,7 +257,7 @@ for (const route of ["/", "/producers", "/about"]) {
       await down();
       const stuck = Array.from(document.querySelectorAll<HTMLElement>("a[href],button,input")).filter((el) => {
         const box = el.getBoundingClientRect();
-        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > window.innerWidth) return false;
+        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > document.documentElement.clientWidth) return false;
         for (let node: Element | null = el; node; node = node.parentElement) {
           const style = getComputedStyle(node);
           if (style.position === "sticky" && style.bottom === "auto") return true;

@@ -21,7 +21,7 @@
  * NextIntlClientProvider + he.json, api mocked).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -73,6 +73,9 @@ beforeEach(() => {
 });
 
 const fileInput = () => document.querySelector('input[type="file"]');
+const openForm = () => fileInput().closest("form");
+const field = (id) => document.getElementById(id);
+const comesAfter = (later, earlier) => Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
   it("upload in the edit form auto-persists ONLY the image via partial PUT", async () => {
@@ -161,7 +164,7 @@ describe("ProductsSection: the owner moves to another product during an upload (
 
     api.put.mockClear();
     api.put.mockResolvedValue({ data: B });
-    fireEvent.submit(fileInput().closest("form"));
+    fireEvent.submit(openForm());
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const [path, body] = api.put.mock.calls[0];
     expect(path).toBe("/producers/me/products/8");
@@ -177,7 +180,7 @@ describe("ProductsSection: the owner moves to another product during an upload (
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/products/8", expect.anything()));
     edit(A.name);
     expect(fileInput()).toBeDisabled();
-    expect(fileInput().closest("form").querySelector('button[type="submit"][disabled]')).not.toBeNull();
+    expect(within(openForm()).getByRole("button", { name: P.save_edit_cta })).toBeDisabled();
 
     api.put.mockResolvedValue({ data: { ...A, image_url: NEW_URL } });
     await act(async () => answer({ data: { url: NEW_URL } }));
@@ -220,5 +223,91 @@ describe("ProductsSection: the owner moves to another product during an upload (
     fireEvent.click(await screen.findByText(P.empty.cta));
     expect(screen.getByRole("button", { name: P.form.image_remove })).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalled();
+  });
+});
+
+// MEH-4467: every refusal was written once, at the top of the list, screens above the button.
+describe("ProductsSection: a refusal is said beside what was refused", () => {
+  it("a refused photo: under the photo, not by the save button", async () => {
+    await openEditForm();
+    api.post.mockRejectedValueOnce(new Error("boom"));
+    uploadFile(fileInput());
+    const said = await screen.findByRole("alert");
+    expect(openForm()).toContainElement(said);
+    expect(comesAfter(said, fileInput())).toBe(true);
+    expect(comesAfter(screen.getByDisplayValue(PRODUCT.price_min), said)).toBe(true);
+  });
+
+  it("a refused save: right above the save button, once", async () => {
+    await openEditForm();
+    api.put.mockRejectedValueOnce({ response: { status: 422, data: { detail: "המחיר לא תקין" } } });
+    fireEvent.submit(openForm());
+    const said = await screen.findByText("המחיר לא תקין");
+    expect(comesAfter(said, screen.getByDisplayValue(PRODUCT.price_max))).toBe(true);
+    expect(comesAfter(within(openForm()).getByRole("button", { name: P.save_edit_cta }), said)).toBe(true);
+    expect(screen.getAllByText("המחיר לא תקין")).toHaveLength(1);
+  });
+
+  it("with both forms open, only the one that was refused says so", async () => {
+    await openEditForm();
+    fireEvent.click(screen.getByText(P.add_cta));
+    expect(field("new-product-name")).toBeInTheDocument();
+    api.put.mockRejectedValueOnce({ response: { status: 422, data: { detail: "המחיר לא תקין" } } });
+    fireEvent.submit(openForm());
+    const said = await screen.findAllByText("המחיר לא תקין");
+    expect(said).toHaveLength(1);
+    expect(openForm()).toContainElement(said[0]);
+  });
+
+  it("a save that ends after another product's form was opened leaves that form open", async () => {
+    const SECOND = { ...PRODUCT, id: 8, name: "חלה" };
+    api.get.mockResolvedValue({ data: [PRODUCT, SECOND] });
+    renderSection();
+    const edit = async (p) => fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", p.name) }));
+    await edit(PRODUCT);
+    let saved;
+    api.put.mockReturnValueOnce(new Promise((resolve) => { saved = resolve; }));
+    fireEvent.submit(openForm());
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    await edit(SECOND);
+    fireEvent.change(field("edit-product-8-name"), { target: { value: "חלה מתוקה" } });
+    await act(async () => saved({ data: PRODUCT }));
+    expect(field("edit-product-8-name")).toHaveValue("חלה מתוקה");
+  });
+
+  it("opening an edit form leaves what the add form was told", async () => {
+    api.get.mockResolvedValue({ data: [PRODUCT] });
+    renderSection();
+    fireEvent.click(await screen.findByText(P.add_cta));
+    fireEvent.change(field("new-product-name"), { target: { value: "חלה" } });
+    fireEvent.change(field("new-product-price-min"), { target: { value: "20" } });
+    api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "יש כבר מוצר בשם הזה" } } });
+    fireEvent.submit(openForm());
+    await screen.findByText("יש כבר מוצר בשם הזה");
+    fireEvent.click(screen.getByRole("button", { name: P.card.edit_aria_template.replace("{name}", PRODUCT.name) }));
+    expect(screen.getByText("יש כבר מוצר בשם הזה")).toBeInTheDocument();
+  });
+
+  it("a form closed before the refusal came: said as a toast, not lost", async () => {
+    await openEditForm();
+    let refuse;
+    api.put.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }));
+    fireEvent.submit(openForm());
+    fireEvent.click(screen.getByText(P.cancel_edit_cta));
+    await act(async () => refuse({ response: { status: 422, data: { detail: "המחיר לא תקין" } } }));
+    expect(screen.queryByText("המחיר לא תקין")).toBeNull();
+    expect(showToast.error).toHaveBeenCalledWith("המחיר לא תקין");
+  });
+
+  it("a refused new product: inside the add form", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderSection();
+    fireEvent.click(await screen.findByText(P.empty.cta));
+    const form = openForm();
+    fireEvent.change(field("new-product-name"), { target: { value: "חלה" } });
+    fireEvent.change(field("new-product-price-min"), { target: { value: "20" } });
+    api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "יש כבר מוצר בשם הזה" } } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(form).toContainElement(screen.getByText("יש כבר מוצר בשם הזה")));
   });
 });

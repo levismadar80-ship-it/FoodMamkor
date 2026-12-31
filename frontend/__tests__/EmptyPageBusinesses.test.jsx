@@ -3,12 +3,14 @@
  * MEH-3080 follow-up (Sapir 23/12/2026): the empty hub pages offer businesses.
  * Cells: loading · 0 / 2 (no row, the button stays) · 3 · many (capped) · a
  * failed read; who qualifies; the cart's link when there are more than it
- * shows; «צפית לאחרונה» at 2 and at 3 views. Real he.json.
+ * shows; «צפית לאחרונה» above the row, and that no
+ * business is in both (29/12). Real he.json.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { contractRow, uuidFor } from "./helpers/contract-row";
 import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -24,7 +26,8 @@ vi.mock("next/image", () => ({
 }));
 
 import api from "@/lib/api";
-import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
+import { GetProducerProducersProducerIdGetResponse as BusinessSchema } from "@/lib/generated/api.zod";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import { emptyPagePath, parseStripBusinesses, qualifyingBusinesses } from "@/lib/empty-page-businesses";
 import { STORAGE_KEY } from "@/lib/recently-viewed";
@@ -107,13 +110,13 @@ describe("the row and the button", () => {
     expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
   });
 
-  it("three: all of them, with the heading, the note and the tag of a place to visit", async () => {
+  it("three: all of them, with the heading and the note, and nothing repeated on each card (29/12)", async () => {
     get.mockResolvedValue({ data: many(3) });
     show(<EmptyPageBusinesses kind="visit" />);
     expect(await screen.findByRole("heading", { name: "בינתיים, מקומות לבקר בהם" })).toBeInTheDocument();
     await screen.findByTestId("empty-page-strip");
     expect(names()).toHaveLength(3);
-    expect(names()[0]).toContain("חנות");
+    expect(names()).toEqual(["עסק 1נחלים", "עסק 2נחלים", "עסק 3נחלים"]);
     expect(screen.getByText("אפשר להגיע ולקנות. כדאי לבדוק שעות פתיחה מראש.")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/producers", { params: { on_site: true, limit: 12 } });
   });
@@ -154,24 +157,91 @@ describe("the row and the button", () => {
   });
 });
 
-describe("«צפית לאחרונה» on the empty cart", () => {
-  const view = (n) =>
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(many(n).map((p) => ({ id: p.id, viewedAt: Date.now() }))));
+describe("«צפית לאחרונה» above the row (`recent`)", () => {
+  const full = (/** @type {number} */ n) => biz(n, { id: uuidFor(`b${n}`) });
+  const view = (/** @type {number[]} */ ...ns) =>
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ns.map((n) => ({ id: full(n).id, viewedAt: Date.now() }))));
+  /** The list answers with `order`; one business answers by its id. */
+  const serve = (/** @type {number[]} */ order) =>
+    get.mockImplementation(async (url) => ({
+      data: url === "/producers"
+        ? order.map(full)
+        : contractRow(BusinessSchema, [1, 2, 3, 4, 5, 6].map(full).find((p) => url.endsWith(p.id))),
+    }));
+  const cart = <EmptyPageBusinesses kind="order" recent cols={3} />;
+  const recent = () => screen.queryAllByTestId("recent-strip-card").map((c) => c.getAttribute("href"));
+  const row = () => screen.queryAllByTestId("empty-page-strip-card").map((c) => c.getAttribute("href"));
+  const slugs = (/** @type {number[]} */ ...ns) => ns.map((n) => `/esek-${n}`);
+  const reads = () => get.mock.calls.map(([url]) => url).filter((url) => url !== "/producers");
 
-  it("two views: nothing, and nothing is fetched", () => {
-    view(2);
-    show(<RecentlyViewedStrip />);
+  it("not asked for: not there, whatever was viewed", async () => {
+    view(4, 5, 6);
+    serve([1, 2, 3]);
+    show(<EmptyPageBusinesses kind="order" cols={3} />);
+    await screen.findByTestId("empty-page-strip");
     expect(screen.queryByText("צפית לאחרונה")).toBeNull();
-    expect(get).not.toHaveBeenCalled();
   });
 
-  it("three views, one business gone: the row leaves", async () => {
-    view(3);
-    get.mockRejectedValue({ response: { status: 404 } });
-    show(<RecentlyViewedStrip />);
+  it("two views: nothing, and nothing is fetched for them", async () => {
+    view(4, 5);
+    serve([1, 2, 3]);
+    show(cart);
+    await screen.findByTestId("empty-page-strip");
+    expect(screen.queryByText("צפית לאחרונה")).toBeNull();
+    expect(reads()).toEqual([]);
+  });
+
+  it("the same three businesses: one row of them, not two (Sapir 29/12)", async () => {
+    view(1, 2, 3);
+    serve([1, 2, 3]);
+    show(<EmptyPageBusinesses kind="order" recent cols={3} initial={parseStripBusinesses([1, 2, 3].map(full))} />);
+    await screen.findByTestId("empty-page-strip");
+    expect(row()).toEqual(slugs(1, 2, 3));
+    expect(screen.queryByText("צפית לאחרונה")).toBeNull();
+    expect(reads()).toEqual([]);
+  });
+
+  it("two of five are in the row below: the other three are shown", async () => {
+    view(1, 4, 2, 5, 6);
+    serve([1, 2, 3]);
+    show(cart);
+    await waitFor(() => expect(recent()).toEqual(slugs(4, 5, 6)));
+    expect(row()).toEqual(slugs(1, 2, 3));
+  });
+
+  it("two of four are in the row below: two left, no row", async () => {
+    view(1, 4, 2, 5);
+    serve([1, 2, 3]);
+    show(cart);
+    await screen.findByTestId("empty-page-strip");
+    await waitFor(() => expect(screen.queryByText("צפית לאחרונה")).toBeNull());
+  });
+
+  it("a business past the three cards of the row stays in «צפית לאחרונה»", async () => {
+    view(4, 5, 6);
+    serve([1, 2, 3, 4]);
+    show(cart);
+    await waitFor(() => expect(recent()).toEqual(slugs(4, 5, 6)));
+  });
+
+  it("no row below: every recent one is shown", async () => {
+    view(1, 2, 3);
+    serve([1, 2]);
+    show(cart);
+    await waitFor(() => expect(recent()).toEqual(slugs(1, 2, 3)));
+    expect(row()).toEqual([]);
+    // In the middle, as under the other row (30/12).
+    expect(screen.getByTestId("empty-page-all").parentElement).toHaveClass("justify-center");
+  });
+
+  it("three views, all gone from the site: the row leaves", async () => {
+    view(4, 5, 6);
+    get.mockImplementation((url) => (url === "/producers" ? Promise.resolve({ data: [] }) : Promise.reject({ response: { status: 404 } })));
+    show(cart);
     expect(screen.getByTestId("recent-strip-loading")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("צפית לאחרונה")).toBeNull());
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([]);
+    expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
   });
 });
 

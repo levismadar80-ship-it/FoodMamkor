@@ -13,11 +13,13 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import BusinessLink from "@/components/BusinessLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
+import SectionHeading from "@/components/ui/SectionHeading";
 import ProducerStrip from "@/components/ProducerStrip";
 import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import DotFacts from "@/components/ui/DotFacts";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -36,8 +38,17 @@ const RECENT_PLACEHOLDER_CARDS = 3;
 // MEH-3080 (22/12): only for three or more; one or two show nothing.
 export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_ENTRIES);
 
-export function HomeRecentlyViewed({ items, settled = true }) {
+/**
+ * @param {{ items: any[], settled?: boolean, elsewhere?: Array<string | number> }} props
+ *   `elsewhere`: the favorites, newest first. The ones «המועדפים שלך» right
+ *   above shows are left out here, and fewer than three left is no row (Sapir
+ *   29/12/2026).
+ */
+export function HomeRecentlyViewed({ items, settled = true, elsewhere = [] }) {
   const t = useTranslations();
+  const taken = new Set(elsewhere.slice(0, FAVORITES_STRIP_MAX).map(String));
+  const left = items.filter((p) => !taken.has(String(p.id)));
+  const enough = left.length === items.length || recentLayout(left.length) === "shelf";
   const [mounted, setMounted] = useState(false);
   const [expected, setExpected] = useState(/** @type {boolean | null} */ (null));
   useIsomorphicLayoutEffect(() => {
@@ -47,7 +58,7 @@ export function HomeRecentlyViewed({ items, settled = true }) {
   }, []);
   return (
     <ProducerStrip
-      items={mounted && expected ? items : []}
+      items={mounted && expected && enough ? left : []}
       heading={t("home.recent.heading")}
       className="pt-6 pb-2"
       placeholderCount={!mounted || (expected && !settled) ? RECENT_PLACEHOLDER_CARDS : 0}
@@ -118,7 +129,7 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
 }
 
 /**
- * The band's «how do I get it» line: delivery, pickup, both, or nothing when
+ * The panel's «how do I get it» line: delivery, pickup, both, or nothing when
  * the business set neither (22/12/2026, Sapir's decision card).
  * @param {{ handover?: { delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean } }} props
  */
@@ -134,16 +145,14 @@ function FeaturedHandover({ handover }) {
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="text-sm text-background" data-testid="home-featured-handover">
-      {parts.join(" · ")}
-    </p>
+    <DotFacts className="text-sm text-background" data-testid="home-featured-handover" facts={parts} />
   );
 }
 
 /**
  * MEET A PRODUCER (P5 §10) — MEH-542, Direction A · split (design pass lock).
- * A magazine feature on ONE בית עסק — photo beside an editorial story, larger
- * and warmer than a ProducerCard (that stays the grid unit).
+ * ONE בית עסק, larger than a ProducerCard (that stays the grid unit): its
+ * photo with a sand panel joined to it (Sapir 30/12/2026).
  *
  * Data-driven by design: `featured` is an editorial object authored per
  * feature — null/missing ⇒ the section renders NOTHING (the prod state until
@@ -163,7 +172,7 @@ function FeaturedHandover({ handover }) {
  *   href?: string,        // producer-page target; meet-CTA hidden without it
  *   writeHref?: string,   // WhatsApp target; write-CTA hidden without it
  *   products?: any[],     // up to three with a photo, read with the business; none = no row
- *   logo?: string | null, // logo URL — the round badge over the photo
+ *   logo?: string | null, // logo URL — round, beside the name
  *   handover?: { delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean },
  * }} props.featured
  */
@@ -177,124 +186,115 @@ export function HomeFeaturedProducer({ featured }) {
   const [failedLogo, setFailedLogo] = useState(null);
   if (!featured) return null;
   const photo = featured.photo
-    ? optimizeCloudinary(featured.photo, { aspectRatio: IMAGE_RATIOS.featured, width: 900 })
+    ? optimizeCloudinary(featured.photo, { aspectRatio: IMAGE_RATIOS.featured, width: 1200 })
     : null;
   // The tonal-plate branch below is described as "never a broken <img>", which
   // held only for a MISSING url. A url that 401s (MEH-1925) reached the <Image>
   // and rendered the broken glyph on the homepage. Now it falls through here.
   const photoFailed = failedSrc !== null && failedSrc === photo;
-  // 22/12/2026 (Sapir's decision card): the business's logo, round, over the
-  // photo's lower corner, the way Airbnb puts the host beside the listing.
   const logo = featured.logo
     ? optimizeCloudinary(featured.logo, { aspectRatio: IMAGE_RATIOS.square, width: 160 })
     : null;
-  // MEH-2441 (Sapir 27/10, design-distinct): the feature sits on a full-bleed
-  // brand-green band below the businesses grid, so the home page has one
-  // strong colour moment instead of cream all the way down. The place leads
-  // (cream /90 — gold-on-dark text is 4.04:1, under AA), then the name large,
-  // then the business's own line as a quote.
-  // The "מאחורי הקלעים" sub-heading and the long description were dropped —
-  // the band carries one line of the business's voice, the producer page
-  // carries the story.
+  const showLogo = logo && failedLogo !== logo;
   const categoryName = featured.category
     ? categoryLabel(tRoot, { name: featured.category, slug: featured.categorySlug })
     : null;
   const place = [cityLabel(featured.city), categoryName].filter(Boolean).join(" · ");
   return (
-    // The space after the band is its own: the sections below only carry space
-    // under them, so their heading sat 5px under the green (Sapir 27/12). Same
-    // step as the mini-map leaves above the band (HomepageMiniMap.jsx).
-    <section className="mb-12 md:mb-16 bg-primary text-background" data-testid="home-featured">
-      <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
-        {/* 27/12/2026 (Sapir): no short accent rule over the heading and no
-            side bar on the quote. Both are stock decoration that reads as a
-            generated page; the size of the type carries the order. */}
-        <h2 className="mb-8 font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
-        {/* The column gap is in px on purpose: twelve columns carry eleven
-            gaps, so a rem gap grows elevenfold with the reader's text size
-            (150% text at 768px made the row 792px wide). 48px = gap-12 at the
-            default size, so nothing moves there. */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-y-12 md:gap-x-[48px] items-end">
-          <FadeInSection className="md:col-span-7 relative">
+    // 30/12/2026 (Sapir's decision cards): the photo with a sand panel joined
+    // to it, one block on the page's cream. It was a full-bleed green band
+    // whose photo and text stood apart, with an empty green row beside the logo.
+    // Its own space on both sides: the shelves above carry almost none
+    // (Sapir 27/12). Same step as the mini-map (HomepageMiniMap.jsx). Right
+    // after «מה קורה» or the rescue bags, which end with a full step of their
+    // own, it adds none above: the two together left a hole of 144px.
+    <section
+      className="my-12 md:my-16 [[data-testid=home-whats-on]+&]:mt-0 [[data-testid=rescue-home-module]+&]:mt-0"
+      data-testid="home-featured"
+    >
+      {/* The same edges as the grid above and the map below. */}
+      <div className="max-w-7xl mx-auto md:px-4">
+        <SectionHeading className="mb-4 md:mb-7 px-4 md:px-0">{t("eyebrow")}</SectionHeading>
+        <FadeInSection data-testid="home-featured-block" className="grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-background-alt text-text md:min-h-[520px] md:rounded-2xl">
+          {/* From md the photo fills the panel's height, however long the text. */}
+          <div className="relative aspect-[4/3] md:aspect-auto md:col-span-6 lg:col-span-7">
             {photo && !photoFailed ? (
               <Image
                 src={photo}
                 alt={featured.name}
-                width={900}
-                height={675}
+                fill
                 sizes="(max-width: 768px) 100vw, 58vw"
-                // 22/12/2026: wide on a phone, so the name, the products and the
-                // button share one screen with the photo; 4:3 from md as before.
-                className="aspect-video md:aspect-[4/3] w-full object-cover"
+                className="object-cover"
                 onError={() => setFailedSrc(photo)}
               />
             ) : (
               // tonal plate fallback — never a broken <img> (IMG-01 pattern)
-              <div className="aspect-video md:aspect-[4/3] bg-primary-dark" aria-hidden="true" data-testid="home-featured-plate" />
+              <div className="absolute inset-0 bg-primary-dark" aria-hidden="true" data-testid="home-featured-plate" />
             )}
-            {logo && failedLogo !== logo && (
-              <Image
-                src={logo}
-                alt=""
-                width={64}
-                height={64}
-                className="absolute -bottom-8 start-4 w-16 h-16 rounded-full object-cover bg-background border-[3px] border-primary"
-                data-testid="home-featured-logo"
-                // A logo that fails to load leaves no broken glyph on the photo.
-                onError={() => setFailedLogo(logo)}
-              />
-            )}
-          </FadeInSection>
+          </div>
           {/* overflow-wrap is inherited by every line here: the business writes
               the text, and one long word («טבעוניים/צמחוניים») at 150% text was
               wider than the column and scrolled the whole page sideways. */}
-          <FadeInSection
-            className={`md:col-span-5 flex flex-col gap-4 [overflow-wrap:anywhere] ${logo ? "pt-6 md:pt-0" : ""}`}
-            delay={0.1}
-          >
-            {place && (
-              // Cream, not gold: gold-on-dark on bg-primary is 4.04:1, under AA
-              // for 13px text. The gold stays on the link underline and focus ring.
-              <p className="text-sm font-semibold text-background" data-testid="home-featured-place">
-                {place}
-              </p>
-            )}
-            <FeaturedHandover handover={featured.handover} />
-            {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
-            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
-              {featured.name}
-            </h3>
-            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug" lang={hebrewLang(featured.quote)}>
+          <div className="min-w-0 md:col-span-6 lg:col-span-5 flex flex-col justify-center gap-5 px-4 pt-6 pb-7 md:p-8 lg:p-12 [overflow-wrap:anywhere]">
+            {/* The rem basis sends the name under the logo at large text, where
+                the space beside it would split words. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              {showLogo && (
+                <Image
+                  src={logo}
+                  alt=""
+                  width={72}
+                  height={72}
+                  className="shrink-0 w-[60px] h-[60px] lg:w-[72px] lg:h-[72px] rounded-full object-cover bg-background border border-border"
+                  data-testid="home-featured-logo"
+                  // A logo that fails to load leaves no broken glyph in the panel.
+                  onError={() => setFailedLogo(logo)}
+                />
+              )}
+              <div className="min-w-0 flex-1 basis-36">
+                {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
+                <h3 className="font-headline-lg font-bold text-3xl lg:text-4xl leading-tight text-text [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
+                  {featured.name}
+                </h3>
+                {place && (
+                  <p className="mt-1 text-sm font-medium text-text" data-testid="home-featured-place">
+                    {place}
+                  </p>
+                )}
+              </div>
+            </div>
+            <p data-testid="home-featured-quote" className="font-medium text-lg lg:text-xl leading-relaxed" lang={hebrewLang(featured.quote)}>
               {featured.quote}
             </p>
-            {featured.attribution && (
-              <p className="text-sm text-background">{featured.attribution}</p>
-            )}
+            {featured.attribution && <p className="text-sm">{featured.attribution}</p>}
             <HomeFeaturedProducts href={featured.href} products={featured.products} />
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {featured.href && (
-                // 22/12/2026: a filled pill, the band's one clear action (was a
-                // gold-underlined text link); full width on a phone.
-                <BusinessLink
-                  href={featured.href}
-                  className={`${buttonLook("onDark", "lg")} w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark`}
-                  data-testid="home-featured-cta"
-                >
-                  {t("cta_meet", { name: featured.name })}
-                </BusinessLink>
-              )}
-              {featured.writeHref && (
-                <ExternalLink
-                  href={featured.writeHref}
-                  newTab
-                  className="text-background underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-                >
-                  {t("cta_write", { name: featured.name })}
-                </ExternalLink>
-              )}
-            </div>
-          </FadeInSection>
-        </div>
+            <FeaturedHandover handover={featured.handover} />
+            {(featured.href || featured.writeHref) && (
+              // In the middle of the panel at every width (Sapir 30/12/2026).
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                {featured.href && (
+                  // The panel's one clear action; full width on a phone.
+                  <BusinessLink
+                    href={featured.href}
+                    className={`${buttonLook("primary", "lg")} w-full md:w-auto py-2 text-center font-semibold`}
+                    data-testid="home-featured-cta"
+                  >
+                    {t("cta_meet", { name: featured.name })}
+                  </BusinessLink>
+                )}
+                {featured.writeHref && (
+                  <ExternalLink
+                    href={featured.writeHref}
+                    newTab
+                    className="inline-flex items-center min-h-touch text-primary underline underline-offset-4 hover:text-primary-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {t("cta_write", { name: featured.name })}
+                  </ExternalLink>
+                )}
+              </div>
+            )}
+          </div>
+        </FadeInSection>
       </div>
     </section>
   );

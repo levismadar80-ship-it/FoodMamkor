@@ -23,12 +23,11 @@ import Dialog from "@/components/ui/Dialog";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import RadioCard from "@/components/ui/RadioCard";
-import Pressable from "@/components/ui/Pressable";
+import ModalSendRow from "@/components/ModalSendRow";
 import api from "@/lib/api";
 import { REPORT_CATEGORIES, reportCategoryKey } from "@/lib/report-categories";
 import { detailToMessage } from "@/lib/errors";
@@ -37,7 +36,7 @@ import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const categoryId = (/** @type {string} */ c) => `business-report-${c}`;
 const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
@@ -156,12 +155,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           />
           <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}
-          <div className="flex flex-wrap gap-3">
-            <Button variant="danger" size="md" type="submit" loading={sending}>{t("submit")}</Button>
-            <Pressable type="button" onClick={cancel} className="text-muted hover:text-text min-h-touch min-w-touch">
-              {t("cancel")}
-            </Pressable>
-          </div>
+          <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} onClose={cancel} />
         </form>
       )}
     </Dialog>

@@ -10,7 +10,7 @@
  * the shipped Hebrew says something else.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
@@ -226,7 +226,7 @@ describe("handing a bag over", () => {
     mockOrders([order({ status: "handed", handed_at: "2026-11-04T16:42:00+00:00" })]);
     render(<RescueTab />);
     const handed = await screen.findByTestId("rescue-order-handed");
-    expect(handed.textContent).toContain("✓");
+    expect(within(handed).getByTestId("mark-done")).toBeInTheDocument();
     expect(screen.queryByTestId("rescue-order-hand")).toBeNull();
     expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });

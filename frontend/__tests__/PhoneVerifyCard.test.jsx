@@ -41,7 +41,7 @@ vi.mock("@/lib/errors", () => ({
   detailToMessage: (detail) => (typeof detail === "string" && detail ? detail : null),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({ ChatCircleText: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ WhatsappLogo: () => null }));
 
 // MEH-3868: the card links to the contact card; a plain anchor stands in for
 // the locale-aware Link.
