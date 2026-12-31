@@ -8,6 +8,8 @@ import SHARED from "@/lib/server-constants.json";
 
 const env = vi.hoisted(() => ({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined }));
 vi.mock("@/lib/env.client", () => ({ env }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ trackEvent }));
 
 const scripts = () => [...document.querySelectorAll('script[src*="challenges.cloudflare.com"]')];
 
@@ -172,6 +174,45 @@ describe("humanCheck", () => {
     humanCheck("contact", form).then((a) => (answer = a));
     await vi.advanceTimersByTimeAsync(31000);
     expect(answer).toEqual([{ headers: { "X-Human-Check": "slow" } }]);
+  });
+});
+
+describe("the wait is measured where people send", () => {
+  const sent = () => trackEvent.mock.calls.filter(([name]) => name === "human_check_wait").map(([, props]) => props);
+  beforeEach(() => trackEvent.mockClear());
+
+  it("counts from the press to the token", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => setTimeout(() => o.callback("t"), 7000));
+    const answer = humanCheck("contact", form);
+    await vi.advanceTimersByTimeAsync(7100);
+    await answer;
+    expect(sent()).toEqual([{ form: "contact", result: "token", ms: expect.any(Number) }]);
+    expect(sent()[0].ms).toBeGreaterThanOrEqual(7000);
+    expect(sent()[0].ms).toBeLessThan(7100);
+  });
+
+  it("is about zero when the typing already finished the check", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => setTimeout(() => o.callback("t"), 7000));
+    startHumanCheck("contact");
+    await vi.advanceTimersByTimeAsync(8000);
+    await humanCheck("contact", form);
+    expect(sent()).toEqual([{ form: "contact", result: "token", ms: 0 }]);
+  });
+
+  it("says when no token came, and when the form closed first", async () => {
+    window.turnstile = fakeTurnstile((o) => o["error-callback"]());
+    await humanCheck("contact", form);
+    window.turnstile = fakeTurnstile(() => form.remove());
+    await expect(humanCheck("chat", form)).rejects.toThrow();
+    expect(sent().map((p) => p.result)).toEqual(["none", "left"]);
+  });
+
+  it("sends nothing with the check off", async () => {
+    env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = undefined;
+    await humanCheck("contact", form);
+    expect(sent()).toEqual([]);
   });
 });
 
