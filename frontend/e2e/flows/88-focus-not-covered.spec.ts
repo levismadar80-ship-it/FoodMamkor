@@ -135,6 +135,12 @@ test("a part that grows above the footer does not push the link in focus off the
   const grow = () => page.getByRole("main").evaluate((main) => { main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop || "0") + 600}px`; });
   await grow();
   await expect(focused).toBeInViewport({ ratio: 1 });
+  // The same with a scroll event in the frame of the growth: Safari sent one, and the control was let go.
+  await page.getByRole("main").evaluate((main) => {
+    main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop) + 600}px`;
+    document.dispatchEvent(new Event("scroll"));
+  });
+  await expect(focused).toBeInViewport({ ratio: 1 });
   // Scrolled away on purpose: the page stays where the visitor put it.
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect(focused).not.toBeInViewport();

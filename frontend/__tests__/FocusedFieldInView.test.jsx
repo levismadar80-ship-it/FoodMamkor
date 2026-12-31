@@ -110,7 +110,7 @@ describe("FocusedFieldInView", () => {
 
   // Safari has no scroll anchoring: a part that grows above pushes the focus away.
   describe("when the page grows above the control in focus", () => {
-    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button> }) {
+    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button>, onGrowth = () => {} }) {
       render(<><FocusedFieldInView />{markup}</>);
       const el = screen.getByTestId("target");
       let top = 300;
@@ -120,6 +120,7 @@ describe("FocusedFieldInView", () => {
       act(() => el.focus());
       if (scrolledAway) { top = -500; document.dispatchEvent(new Event("scroll")); }
       top = now;
+      onGrowth();
       pageResized();
     }
 
@@ -132,6 +133,14 @@ describe("FocusedFieldInView", () => {
     it.each([[true, {}], [false, { keyboard: false }], [false, { scrolledAway: true }]])("watching is %s for %o", (expected, how) => {
       growAround(how);
       expect(watching).toBe(expected);
+    });
+
+    // Safari, spec 88: the scroll event of the focus itself came after the growth.
+    it("brings the control back when a scroll event comes with the growth", () => {
+      const height = vi.spyOn(document.body, "scrollHeight", "get").mockReturnValue(1000);
+      growAround({ onGrowth: () => { height.mockReturnValue(1600); document.dispatchEvent(new Event("scroll")); } });
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+      height.mockRestore();
     });
 
     it("stops watching when the focus leaves for nowhere", () => {

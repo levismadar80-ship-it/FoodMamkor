@@ -78,8 +78,13 @@ let kept = null;
  *  the page is measured in the same frame. @type {ResizeObserver | null} */
 let size = null;
 
+/** The page's height when `kept` was last known to be in place. */
+let tall = 0;
+const pageHeight = () => document.body.scrollHeight;
+
 /** @param {HTMLElement | null} el */
 function setKept(el) {
+  tall = pageHeight();
   if (el === kept) return;
   if (el) size?.observe(document.body);
   else size?.disconnect();
@@ -94,14 +99,17 @@ function betweenTheBars(el) {
     && bottom <= window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0);
 }
 
-/** A scroll that takes the control away is the visitor's own: let it go. */
+/** A scroll that takes the control away is the visitor's own: let it go. A scroll
+ *  event can also come in the frame in which the page grew, and then the growth took
+ *  the control away (spec 88 on Safari, 1/1/2027): onPageResize answers that one. */
 function letGoOnScroll() {
-  if (kept && !betweenTheBars(kept)) setKept(null);
+  if (kept && pageHeight() === tall && !betweenTheBars(kept)) setKept(null);
 }
 
 /** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
 function onPageResize() {
   if (!kept) return;
+  tall = pageHeight();
   // A control taken off the page loses the focus without an event.
   if (document.activeElement !== kept) setKept(null);
   else if (!betweenTheBars(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
