@@ -109,7 +109,9 @@ def test_the_buyers_order_page_carries_the_number(db):
     assert buyer_view(db, order)["seller_address"] is None
     db.get(ProducerOrderSettings, shop.producer.id).seller_address = "הרצל 5"
     db.commit()
-    assert buyer_view(db, order)["seller_address"] == "הרצל 5"
+    view = buyer_view(db, order)
+    assert view["seller_address"] == "הרצל 5"
+    assert view["seller_city"] == shop.producer.city
 
 
 def test_a_business_with_no_number_shows_none_on_the_order_page(db):

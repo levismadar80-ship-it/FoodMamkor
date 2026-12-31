@@ -487,6 +487,7 @@ class _BuyerFacts:
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "seller_address": seller_address,
+            "seller_city": producer.city if producer is not None else None,
             "refund_note": cancelled_after_paying(
                 order,
                 producer.payment_info if producer else None,

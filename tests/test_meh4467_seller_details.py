@@ -324,6 +324,7 @@ def test_a_saved_home_address_is_never_the_sellers_address(client, db):
     [
         (TYPED, "חיפה", " · הרצל 5, חיפה"),
         ("הרצל 5, חיפה", "חיפה", " · הרצל 5, חיפה"),
+        ("דרך חיפה 5", "חיפה", " · דרך חיפה 5, חיפה"),
         (TYPED, None, " · הרצל 5"),
         (None, "חיפה", " · חיפה"),
     ],
@@ -335,7 +336,7 @@ def test_the_email_line_says_the_town_once(db, typed, city, ends):
     _save_address(db, owner.producer_id, typed)
     line = service.seller_line(db, owner.producer)
     assert ends in line
-    assert line.count("חיפה") == (1 if city else 0)
+    assert f"{city}, {city}" not in line
 
 
 def test_the_owner_types_the_address_and_an_older_form_keeps_it(

@@ -5872,6 +5872,17 @@
             ],
             "title": "Seller Address"
           },
+          "seller_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller City"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -16681,6 +16692,17 @@
               }
             ],
             "title": "Seller Address"
+          },
+          "seller_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller City"
           },
           "seller_id_number": {
             "anyOf": [

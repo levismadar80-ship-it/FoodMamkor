@@ -461,6 +461,7 @@ class BuyerOrderOut(_OrderOut):
     seller_id_number: str | None = None
     # MEH-4467: the address the owner typed for «פרטי המוכר»; None = none.
     seller_address: str | None = None
+    seller_city: str | None = None
     # MEH-4467: what a friend who collects it pays there; None when paid,
     # partly paid, asked for ahead or not final (product_order_paid.due_at_pickup).
     due_at_pickup_agorot: int | None = None

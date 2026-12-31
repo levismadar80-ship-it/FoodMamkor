@@ -25,6 +25,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
+import { addressLine, endsInCity } from "@/lib/address-line";
 import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -93,9 +94,7 @@ function SellerLines({ seller: { name, number, city, address }, preview = false,
   const t = useTranslations("directory.seller");
   const cityLabel = useCityLabel();
   const town = cityLabel(city?.trim());
-  // «הרצל 5, חיפה» already says the city.
-  const saysTown = !town || [city?.trim(), town].some((name) => name && address?.includes(name));
-  const where = address && saysTown ? address : [address, town].filter(Boolean).join(", ");
+  const where = address && endsInCity(address, city) ? address : addressLine(address, town);
   const facts = [t("name", { name })];
   if (number) facts.push(t("number", { number }));
   else if (preview) facts.push(t("no_number_yet"));

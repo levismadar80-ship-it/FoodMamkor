@@ -38,6 +38,7 @@ from app.services import group_buy_capacity as capacity
 from app.services.capabilities import SITE_FORM, is_paid_site_signup
 from app.services import approved_edit_moderation as moderation
 from app.services import product_order_copy
+from app.services.address_line import address_line
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 from app.services.product_order_guards import order_settings
 from app.services.product_order_menu import seller_address, seller_id_number
@@ -89,13 +90,7 @@ def seller_line(
     seller = seller_details(db, producer)
     # One line, as every order message flattens the name (MEH-4443).
     name = flatten_wa_param(seller["name"])
-    town = words.town(seller["city"]) if seller["city"] else ""
-    address = flatten_wa_param(seller["address"] or "")
-    # «הרצל 5, חיפה» already says the city.
-    says_city = not town or (seller["city"] or "") in address or town in address
-    where = (
-        address if address and says_city else ", ".join(filter(None, (address, town)))
-    )
+    where = words.town(address_line(seller["address"], seller["city"]))
     city = f" · {where}" if where else ""
     if seller["number"]:
         line = words.SELLER_LINE.format(name=name, number=seller["number"], city=city)
