@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	הורדת קבצי ההזמנות: חודש מלא, חודש ריק, אין מה להוריד, מוריד, שגיאה, קבצים בלבד	look	2	passed	2026-12-31	fe34a29448	project-files:hidden-issues-3112/windows/z3.jpg		Chromium, 390 ו-1280, מקומי עם נתוני דמה. מלא, ריק, טוען, שגיאה וקבצים בלבד; לחיצה כפולה קראה פעם אחת
