@@ -305,6 +305,17 @@ describe("submitting", () => {
     expect(screen.getByTestId("claim-consent")).not.toBeChecked();
   });
 
+  // MEH-4467: «ו» was left alone at the end of a line, because a line may break
+  // before any <button>. jsdom draws no lines, so this holds what keeps them together.
+  it("keeps the «ו» on one line with the declaration button", async () => {
+    claimOk();
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-form");
+    const piece = screen.getByTestId("claim-declaration-toggle").parentElement;
+    expect(piece).toHaveTextContent(/^ו\S/);
+    expect(piece).toHaveClass("whitespace-nowrap");
+  });
+
   it("posts the token and both boxes, refreshes the user, lands on the dashboard", async () => {
     claimOk();
     wrap(<ClaimClient />);

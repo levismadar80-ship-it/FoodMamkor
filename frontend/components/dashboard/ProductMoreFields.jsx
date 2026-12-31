@@ -208,6 +208,7 @@ function DietDefinitions({ id, tForm }) {
     <div className="mt-2">
       <Pressable
         type="button"
+        tapArea
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
