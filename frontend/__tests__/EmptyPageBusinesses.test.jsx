@@ -45,6 +45,8 @@ const show = (ui) =>
       <FreshSwr>{ui}</FreshSwr>
     </NextIntlClientProvider>,
   );
+/** What holds «לכל בתי העסק»: it decides where the button stands. */
+const allButtonRow = () => screen.getByTestId("empty-page-all").parentElement;
 const names = () => within(screen.getByTestId("empty-page-strip")).getAllByTestId("empty-page-strip-card").map((c) => c.textContent);
 
 beforeEach(() => {
@@ -107,7 +109,7 @@ describe("the row and the button", () => {
     await waitFor(() => expect(screen.queryByTestId("empty-page-strip-loading")).toBeNull());
     expect(screen.queryByTestId("empty-page-strip")).toBeNull();
     // Under the text it follows, not alone in the middle of the page.
-    expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
+    expect(allButtonRow()).not.toHaveClass("justify-center");
   });
 
   it("three: all of them, with the heading and the note, and nothing repeated on each card (29/12)", async () => {
@@ -231,7 +233,7 @@ describe("«צפית לאחרונה» above the row (`recent`)", () => {
     await waitFor(() => expect(recent()).toEqual(slugs(1, 2, 3)));
     expect(row()).toEqual([]);
     // In the middle, as under the other row (30/12).
-    expect(screen.getByTestId("empty-page-all").parentElement).toHaveClass("justify-center");
+    expect(allButtonRow()).toHaveClass("justify-center");
   });
 
   it("three views, all gone from the site: the row leaves", async () => {
@@ -241,7 +243,7 @@ describe("«צפית לאחרונה» above the row (`recent`)", () => {
     expect(screen.getByTestId("recent-strip-loading")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("צפית לאחרונה")).toBeNull());
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([]);
-    expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
+    expect(allButtonRow()).not.toHaveClass("justify-center");
   });
 });
 
