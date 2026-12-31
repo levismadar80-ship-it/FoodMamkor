@@ -96,7 +96,10 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
-  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
+  // MEH-4821 (31/12 sweep): a workshop with one date has nothing to choose,
+  // so that date starts chosen instead of a one-option list she must open.
+  const onlySession = sessions.length === 1 ? sessionKey(sessions[0]) : "";
+  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: onlySession }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -113,8 +116,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   // The button that opened the form is gone; focus lands on the first field.
   useEffect(() => {
-    document.getElementById(hasSessions ? "signup-session" : "signup-name")?.focus();
-  }, [hasSessions]);
+    document.getElementById(hasSessions && !onlySession ? "signup-session" : "signup-name")?.focus();
+  }, [hasSessions, onlySession]);
 
   const set = fieldSetter(setForm, setErrors);
 
