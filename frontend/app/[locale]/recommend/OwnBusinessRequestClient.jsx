@@ -32,7 +32,7 @@ import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
-import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
+import { fieldRefusal, isInstagramRefusal, refusalText } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
@@ -89,7 +89,7 @@ export default function OwnBusinessRequestClient() {
       sentRef.current = true;
       setStatus("success");
     } catch (err) {
-      setRefusal(robotRefusal(err) || fieldRefusal(err));
+      setRefusal(refusalText(err) || robotRefusal(err) || fieldRefusal(err));
       if (isInstagramRefusal(err)) {
         setBadInstagram(true);
         const field = sentForm.querySelector('[data-channel="instagram"]');

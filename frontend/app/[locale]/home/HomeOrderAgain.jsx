@@ -36,7 +36,7 @@ const PLACEHOLDER_CARDS = 3;
 // Key + value must match ORDER_AGAIN_HINT_KEY in lib/use-home-orders.js (tested).
 export const ORDER_AGAIN_PREPAINT_SCRIPT =
   '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("order_again_hint")==="1")s.hidden=false}catch(e){/*storage refused: the shelf shows after load*/}})(document.currentScript.previousElementSibling)';
-const LINK = "shrink-0 whitespace-nowrap text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded";
+const LINK = "tap-area shrink-0 whitespace-nowrap text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded";
 
 /** «לחם כוסמין ועוד 2», as «ההזמנות שלי» prints it. @param {any[]} items @param {any} t */
 function whatLine(items, t) {

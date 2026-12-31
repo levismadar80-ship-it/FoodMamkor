@@ -277,7 +277,7 @@ describe("a form that did not go through says why", () => {
   it("names a lost connection and a limit the server gave no words for", () => {
     expect(formErrorMessage(offline, t, "own")).toBe("mapper.network");
     // slowapi answers {"error": …}, with no `detail`.
-    expect(formErrorMessage({ response: { status: 429, data: { error: "Rate limit exceeded" } } }, t, "own")).toBe("mapper.rate_limited");
+    expect(formErrorMessage({ response: { status: 429, data: { error: "Rate limit exceeded" } } }, t, "own")).toBe("api.rate_limited");
   });
 
   it("keeps the server's own sentence, and the form's line for the rest", () => {

@@ -38,7 +38,7 @@ describe("errorMessage", () => {
   });
 
   it("maps rate_limited on 429", () => {
-    expect(errorMessage({ response: { status: 429, data: {} } }, t)).toBe("mapper.rate_limited");
+    expect(errorMessage({ response: { status: 429, data: {} } }, t)).toBe("api.rate_limited");
   });
 
   it("maps unauthorized on 401", () => {
@@ -135,7 +135,7 @@ describe("showErrorToast — semantic dispatch (MEH-685)", () => {
 
   it("defaults to error when no type is passed", () => {
     showErrorToast({ response: { status: 429, data: {} } }, t);
-    expect(showToast.error).toHaveBeenCalledWith("mapper.rate_limited");
+    expect(showToast.error).toHaveBeenCalledWith("api.rate_limited");
   });
 
   it("falls back to info for an unexpected type (no crash)", () => {

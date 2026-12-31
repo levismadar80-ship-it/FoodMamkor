@@ -25,7 +25,7 @@ import { useTranslations } from "next-intl";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, refusalText } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -69,7 +69,7 @@ async function readText(body, t, host) {
 
 /**
  * A photo of the message → its text, or "" when it could not be read, with
- * the server's words when it took the sender for a robot.
+ * the server's words when it took the sender for a robot or for one try too many.
  * @param {File} file @param {Element | null} host
  * @returns {Promise<{ text: string, refused?: string | null }>}
  */
@@ -81,7 +81,7 @@ async function readMessagePhoto(file, host) {
     const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd, ...(await humanCheck("pricing_fill", host)))).data);
     return { text: parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "" };
   } catch (err) {
-    return { text: "", refused: robotRefusal(err) };
+    return { text: "", refused: refusalText(err) || robotRefusal(err) };
   }
 }
 

@@ -566,7 +566,6 @@
       "unauthorized": "Your session expired. Sign in again to continue.",
       "forbidden": "You don't have permission for this action.",
       "not_found": "Item not found.",
-      "rate_limited": "Too many attempts. Try again in a few minutes.",
       "server": "The server is unavailable right now. Try again in a moment.",
       "server_ref": "The server is unavailable right now. Try again in a moment. If it keeps happening, send us the incident code: {ref}",
       "guide": {
@@ -583,6 +582,9 @@
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "orders_not_taking": "This business is not taking orders on the site right now",
       "order_needs_final_total": "This order has an item with an estimated price. Set a final total before confirming.",
+      "rate_limited": "Too many attempts. Try again in a few minutes.",
+      "rate_limited_hour": "Too many attempts. Try again in an hour.",
+      "rate_limited_day": "Too many attempts. Try again tomorrow.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",
       "group_buy_approved_business_only": "Only approved businesses can open a group buy",
@@ -4244,7 +4246,7 @@
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
-      "subtitle": "Last 7 days: customers who didn't receive the message",
+      "subtitle": "Messages we sent in the last 7 days that did not arrive",
       "empty": "No undelivered messages in the last 7 days, great",
       "load_error": "We couldn't load the messages.",
       "columns": {
@@ -5026,10 +5028,10 @@
         "whatsapp_failures": {
           "q": "Why was a WhatsApp message not delivered?",
           "steps": [
-            "The list shows Mehamakor WhatsApp messages that did not reach customers in the last 7 days.",
-            "“24-hour window closed”: the customer has not written in the last 24 hours, so WhatsApp does not allow a free-form message.",
-            "“Failed”: an error on WhatsApp's side. Details are in the error column.",
-            "There is no resend here. Reach the customer another way."
+            "The list shows WhatsApp messages the site sent in the last 7 days that did not arrive.",
+            "“24-hour window closed”: no message came from this number in the last 24 hours, so WhatsApp only lets us send it wording it approved in advance.",
+            "“Failed”: an error on WhatsApp's side. Details are under “Why it was not delivered”.",
+            "You can't resend from this screen. Get in touch another way, for example by phone or email."
           ]
         },
         "experiences": {
@@ -11049,7 +11051,7 @@
           "none_left": "No more orders to update here"
         },
         "edit": {
-          "button_label": "Edit the order",
+          "button_label": "Change the order's items",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
           "add_option": "{name}, ₪{price}",

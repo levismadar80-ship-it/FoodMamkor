@@ -15,7 +15,10 @@ from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 
 URL = "/producers/me/alert-reach"
-PUSH = {"endpoint": "https://fcm.googleapis.com/fcm/send/x", "keys": {"p256dh": "a", "auth": "b"}}
+PUSH = {
+    "endpoint": "https://fcm.googleapis.com/fcm/send/x",
+    "keys": {"p256dh": "a", "auth": "b"},
+}
 
 
 def _owner(db, producer):
@@ -60,7 +63,12 @@ def _seed_every_kind(db, producer, other):
     # reached: push only
     _alert(db, _customer(db), producer, push_subscription=PUSH)
     # reached: WhatsApp to a verified phone
-    _alert(db, _customer(db, phone="0501111111", verified=True), producer, whatsapp_opt_in=True)
+    _alert(
+        db,
+        _customer(db, phone="0501111111", verified=True),
+        producer,
+        whatsapp_opt_in=True,
+    )
     # reached once although both channels are on
     _alert(
         db,
@@ -74,7 +82,9 @@ def _seed_every_kind(db, producer, other):
     # NOT reached: no channel at all
     _alert(db, _customer(db), producer)
     # NOT reached: new-product alerts switched off
-    _alert(db, _customer(db), producer, notify_new_product=False, push_subscription=PUSH)
+    _alert(
+        db, _customer(db), producer, notify_new_product=False, push_subscription=PUSH
+    )
     # NOT reached: follows another business
     _alert(db, _customer(db), other, push_subscription=PUSH)
 
@@ -100,7 +110,9 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
         "app.routers.alerts._send_whatsapp_alert",
         lambda phone, *a, **k: sent.__setitem__("wa", sent["wa"] + 1) or True,
     )
-    fire_alerts(db, producer.id, "new_product", AlertContent(title="t", body="b", url="/x"))
+    fire_alerts(
+        db, producer.id, "new_product", AlertContent(title="t", body="b", url="/x")
+    )
     recipients = {row.user_id for row in db.query(AlertLog).all()}
 
     assert reach == 3

@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	מסלולים של קונה מתחילתם ועד סופם	walk	2	passed	2026-12-31	8f6d87ea4	https://github.com/levismadar80-ship-it/FoodMamkor/actions/runs/52879409562		קוד staging, ריצה לילית ב-CI: בדיקות 57, 98, 99. עבודות אחרות באותה ריצה נכשלו

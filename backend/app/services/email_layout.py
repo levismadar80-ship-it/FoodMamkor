@@ -44,6 +44,7 @@ from app.services.email_branding import (
     email_signoff_html,
 )
 from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
+from app.services.latin_prefix import html_hyphen_before_latin
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
 # the logo already says «מהמקור», so the heading drops that prefix.
@@ -94,13 +95,14 @@ def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     `rows_html` is the body text cell; pass "" when the email brings its own
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
-    Hour ranges are kept in reading order here, for every email (MEH-4467).
+    Hour ranges are kept in reading order here, for every email, and a Hebrew
+    prefix gets its hyphen before a Latin name (MEH-4467).
     A document name, a heading and a second dir/lang are for screen readers and
     for mail apps that drop the outer tags (MEH-4069).
     A `lang` read from the left turns the whole document (_left_to_right).
     """
     heading, rows_html, button_html, footer_html = (
-        keep_prices(html_ranges_ltr(part))
+        keep_prices(html_ranges_ltr(html_hyphen_before_latin(part)))
         for part in (heading, rows_html, button_html, footer_html)
     )
     name = text_ranges_ltr(TAG.sub("", heading)).strip()

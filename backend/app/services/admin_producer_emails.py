@@ -224,7 +224,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
     invite_url = settings.whatsapp_community_invite_url.strip()
 
     button = (
-        f'<table align="center" cellpadding="0" cellspacing="0" '
+        f'<table role="presentation" align="center" cellpadding="0" cellspacing="0" '
         f'style="margin:0 auto 24px;">'
         # mso-padding-alt: classic Outlook ignores the link's own padding.
         f'<tr><td style="background:{BRAND};border-radius:8px;'

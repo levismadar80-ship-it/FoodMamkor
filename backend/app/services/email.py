@@ -54,6 +54,7 @@ from app.services.outbound_guard import (
     scheduled_send_blocked,
 )
 from app.services.hour_ranges import text_ranges_ltr  # MEH-4467
+from app.services.latin_prefix import hyphen_before_latin
 from app.services.resend_client import configure_resend
 from app.utils.pii import mask_email_for_log
 
@@ -457,7 +458,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
     # subject becomes one space, as Django refuses multi-line headers.
-    subject = " ".join(subject.split())
+    subject = hyphen_before_latin(" ".join(subject.split()))
     # MEH-1613 swallow point 1/3 — empty recipient. Was a bare `return` with
     # ZERO logging: a caller passing an unset settings.admin_email produced no
     # trace anywhere. Almost always a config or caller bug, so it is reported
@@ -507,7 +508,8 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     # the text part keeps its words. DO NOT make this opt-in per
     # caller — 49 of 73 call sites were text-only when this landed.
     html = html or _branded_html(to, subject, body)
-    body = text_ranges_ltr(body)  # MEH-4467: «10:00–11:00» in reading order
+    # MEH-4467: «10:00–11:00» in reading order, «ב-Hill Bakery» with its hyphen
+    body = text_ranges_ltr(hyphen_before_latin(body))
 
     # MEH-3402: outside production a real person never receives mail.
     # DO NOT move this below the Resend call or make it opt-in per caller.

@@ -29,6 +29,7 @@ import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
 import { quantityRule } from "@/lib/order-quantity";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -108,7 +109,7 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
     // «+» stops itself at the per-item cap (OrderStepper), so a refusal here
     // is the order's line cap: say the number and the way out.
     if (updated === current) {
-      showToast.info(t("cart_full", { business: card.producer_name, max: MAX_LINES }), {
+      showToast.info(hyphenBeforeLatin(t("cart_full", { business: card.producer_name, max: MAX_LINES })), {
         action: { label: t("to_cart"), href },
       });
       return;

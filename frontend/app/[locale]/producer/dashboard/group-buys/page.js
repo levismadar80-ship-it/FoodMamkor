@@ -719,6 +719,7 @@ export default function ProducerGroupBuysPage() {
         className={buttonLook("outlined", "sm")}
       >
         {t("view_public")}
+        <span className="sr-only">: {gb.title}</span>
       </Link>
     );
     // One button per card: the next step when there is one, else the public

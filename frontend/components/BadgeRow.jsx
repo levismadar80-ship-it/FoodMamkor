@@ -101,6 +101,16 @@ export function resolveCardLabel(badge, producer, tKashrut) {
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
 }
 
+/**
+ * What is read aloud holds the words that are on the pill (WCAG 2.5.3): the
+ * full name where the short one is part of it, both where it is not
+ * («Cert. kosher» for «Verified kosher»), so saying either one presses it.
+ * @param {{ label: string, cardLabel?: string }} badge
+ */
+export function spokenLabel({ label, cardLabel }) {
+  return !cardLabel || label.includes(cardLabel) ? label : `${cardLabel}, ${label}`;
+}
+
 /** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean, stated?: string[] }} props `stated`: see cardBadges (lib/badges.js); read with `limit` only */
 export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, avoidRef = null, nowrap = false, stated = undefined }) {
   const t = useTranslations("producer.badge_row");
@@ -456,7 +466,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
           // pill in inner span keeps byte-identical bg/border/padding.
           <Pressable
             type="button"
-            aria-label={`${badge.label}: ${badge.tooltip}`}
+            aria-label={`${spokenLabel(badge)}: ${badge.tooltip}`}
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
