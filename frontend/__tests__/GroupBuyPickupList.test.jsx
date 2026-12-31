@@ -84,6 +84,8 @@ describe("GroupBuyPickupList", () => {
     openList();
     await screen.findByText("0001");
     expect(caret()).toContain("rotate-180");
+    // One arrow, not two side by side (31/12).
+    expect(screen.getByTestId("group-buy-pickups-toggle").querySelectorAll("svg")).toHaveLength(1);
   });
 
   it("open with many: one row per code with its quantity, and a pair of buttons on each", async () => {

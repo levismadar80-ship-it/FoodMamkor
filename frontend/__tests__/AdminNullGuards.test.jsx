@@ -139,6 +139,28 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     expect(emptyMsgs.length).toBeGreaterThanOrEqual(2);
   });
 
+  // 31/12: on a phone the labels are drawn larger, and the zero line ran through them.
+  it("the growth chart keeps its month labels clear of the zero line", async () => {
+    const row = (month) => ({ month, producers: 0, users: 2 });
+    apiResponseRef.current = { data: minAnalytics({ monthly: [row("2026-11"), row("2026-12")] }) };
+    const { container } = render(<AdminAnalyticsPage />);
+    expect(await screen.findByText("analytics.title")).toBeInTheDocument();
+    const svg = [...container.querySelectorAll("svg")].find((el) => el.querySelector("text"));
+    // Every y of the drawn lines; the lowest is the zero line.
+    const drawn = [...svg.querySelectorAll("path")].flatMap((el) =>
+      [...el.getAttribute("d").matchAll(/[ML]\s*[\d.]+[ ,]+([\d.]+)/g)].map((m) => Number(m[1])));
+    expect(drawn.length).toBeGreaterThan(0);
+    const labels = [...svg.querySelectorAll("text")].map((el) => Number(el.getAttribute("y")));
+    const zero = Math.max(...drawn);
+    const height = Number(svg.getAttribute("viewBox").split(" ")[3]);
+    const LARGEST_LABEL = 20; // text-xl
+    expect(labels).toHaveLength(2);
+    for (const y of labels) {
+      expect(y - zero).toBeGreaterThan(LARGEST_LABEL);
+      expect(y).toBeLessThan(height);
+    }
+  });
+
   // Refs MEH-2109 (20/12): «פיזור גיאוגרפי» listed lat/lng pairs and was removed.
   it("shows no geographic card, even when map_points has rows", async () => {
     apiResponseRef.current = {
