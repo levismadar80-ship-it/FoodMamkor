@@ -1,13 +1,6 @@
 // @ts-check
 "use client";
 
-import { useTranslations } from "next-intl";
-
-import { Link } from "@/i18n/navigation";
-import { isUnverifiedEmailError } from "@/lib/errors";
-import InlineMessage from "@/components/ui/InlineMessage";
-import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-
 /**
  * Module:   GroupBuyJoinError
  * Purpose:  Why joining a group buy failed, with the way out the text names:
@@ -16,6 +9,13 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
  * Related:  rescue/RescueErrorLine.jsx (the same for a surprise bag)
  * History:  MEH-4467 (moved out of GroupBuyDetailClient, with the contact link)
  */
+
+import { useTranslations } from "next-intl";
+
+import { Link } from "@/i18n/navigation";
+import { isUnverifiedEmailError } from "@/lib/errors";
+import InlineMessage from "@/components/ui/InlineMessage";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 
 const NO_SHOW_BLOCK = "group_buy_join_blocked_no_shows";
 

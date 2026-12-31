@@ -835,7 +835,7 @@ def business_offer_history(
 def business_bag_ratings(db: Session, *, producer_id: Any) -> dict[str, Any]:
     """Every rating of this business's bags whose buyer was told that the
     business sees it (MEH-4467), as sums. A rating from before that text
-    (`owner_sees` NULL) is not counted: it was promised to stay with us.
+    (`owner_sees` false) is not counted: it was promised to stay with us.
     What buyers wrote was in the bag comes as text: the latest ten."""
     rows = (
         db.query(

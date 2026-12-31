@@ -3058,7 +3058,7 @@
 | `highlight_tags` | `JSONB` | yes |  |  | ugc |
 | `photo_url` | `VARCHAR(500)` | yes |  |  | ugc |
 | `comment` | `TEXT` | yes |  |  | ugc |
-| `owner_sees` | `BOOLEAN` | yes |  |  | ugc |
+| `owner_sees` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `contents_text` | `VARCHAR(120)` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | ugc |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |

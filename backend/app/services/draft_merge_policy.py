@@ -248,6 +248,9 @@ APPEND_TABLES = frozenset(
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",
+        # MEH-4467: what people wrote to us about her page still waits for an
+        # answer in /admin/requests, about the page that stays.
+        "contact_messages",
         "billable_events",
         # MEH-3180: what billing wrote about her, kept like the ledger.
         "billing_notices",
