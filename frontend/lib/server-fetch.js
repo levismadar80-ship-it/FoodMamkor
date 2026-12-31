@@ -1,6 +1,7 @@
 // @ts-check
 import "server-only";
 import { asSiteServer } from "@/lib/site-server-headers";
+import { captureException } from "@/lib/sentry-capture";
 
 /**
  * Module:   server-fetch
@@ -14,7 +15,9 @@ import { asSiteServer } from "@/lib/site-server-headers";
  *           a build error.
  * Related:  app/[locale]/[slug]/page.js, app/[locale]/map/page.js,
  *           app/sitemap.js — the call-sites routed through serverFetch.
- * History:  MEH-977 (creation) — Vercel→Railway "fetch failed" resilience.
+ * History:  MEH-977 (creation) — Vercel→Railway "fetch failed" resilience;
+ *           MEH-4467: a read that fails for good is reported here, once, so
+ *           the callers' `catch { return null; }` no longer hides it.
  */
 
 // MEH-977: Vercel→Railway server fetches intermittently throw
@@ -81,6 +84,21 @@ function boundBody(res, signal) {
 }
 
 /**
+ * Every caller falls back to «nothing there» (null, an empty list), so this is
+ * the one place a read that failed for good is still known as a failure. A read
+ * its caller cancelled is not one. Only the first path segment goes out: later
+ * ones can hold a preview code or a token.
+ * @param {string|URL} url
+ * @param {AbortSignal | null | undefined} callerSignal
+ * @param {unknown} err
+ */
+function reportFailedRead(url, callerSignal, err) {
+  if (callerSignal?.aborted) return;
+  const first = new URL(String(url), "http://x").pathname.split("/")[1] ?? "";
+  captureException(err, { tags: { server_fetch: `/${first}` } });
+}
+
+/**
  * Drop-in replacement for `fetch` on the server. Returns the `Response` (so
  * callers keep their existing `res.ok` / `res.json()` handling). Throws on a
  * timeout (AbortError) or after retries are exhausted — callers already wrap
@@ -124,6 +142,7 @@ export async function serverFetch(
         await sleep(backoffMs * 2 ** attempt);
         continue;
       }
+      reportFailedRead(url, init.signal, err);
       throw err;
     } finally {
       clearTimeout(timer);
