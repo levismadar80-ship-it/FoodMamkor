@@ -59,6 +59,14 @@
  * and says every zero in it is void. The complexity rule has a control of its
  * own: its rows are product files, and the first rows of the baseline are tests.
  *
+ * ROOM UNDER THE BASELINE IS NOT FREE (MEH-4467, Sapir 31/12/2026)
+ * ----------------------------------------------------------------
+ * When a PR removes findings and leaves the baseline, the next PRs may each add
+ * one and pass; the batch that joins them fails. 41 of the 43 failures of this
+ * job in 20-31/12 were on joined branches. So the files a change touches are
+ * also compared with themselves before it, and a finding it adds counts even
+ * when the total still fits.
+ *
  * USAGE (from anywhere; it locates frontend/ itself)
  *   node scripts/checks/eslint-ratchet.mjs                    # compare; exit 1 if a gated total rose
  *   node scripts/checks/eslint-ratchet.mjs --update-baseline  # rewrite rows (refuses a higher total)
@@ -322,25 +330,34 @@ function commitBefore() {
   }
 }
 
-/** The complexity rows of `rows` for these files only. */
-function complexityOf(rows, files) {
+/** The rows of `rows` for these files only: complexity alone, or every other rule. */
+function rowsIn(rows, files, complexity) {
   return new Map([...rows].filter(([key]) => {
     const [file, rule] = key.split("\t");
-    return rule === COMPLEXITY_RULE && files.has(file);
+    return (rule === COMPLEXITY_RULE) === complexity && files.has(file);
   }));
 }
 
 /** The complexity rise this change itself brings, or null when it brings none. */
 export function ownRise(before, current, files) {
-  const { risen } = compare(complexityOf(before, files), complexityOf(current, files));
+  const { risen } = compare(rowsIn(before, files, true), rowsIn(current, files, true));
   return risen[0] || null;
+}
+
+/**
+ * The findings this change itself adds, per rule, whatever the baseline still
+ * allows. A baseline above the real count leaves room: each PR that uses it is
+ * green alone, and the queue's batch or the train that joins them is red.
+ */
+export function addedByChange(before, current, files) {
+  return compare(rowsIn(before, files, false), rowsIn(current, files, false)).risen;
 }
 
 /** Rows of the files this change touches, as they were at `base`. */
 async function rowsAt(base, files) {
   process.chdir(FRONTEND_DIR); // next/babel is looked up from the working directory
   const { ESLint } = createRequire(join(FRONTEND_DIR, "package.json"))("eslint");
-  const eslint = new ESLint({ cwd: FRONTEND_DIR });
+  const eslint = new ESLint({ cwd: FRONTEND_DIR, ruleFilter: ({ ruleId }) => isGated(ruleId) });
   const results = [];
   for (const file of files) {
     let code;
@@ -363,6 +380,22 @@ export function holdsManyPRs({ GITHUB_BASE_REF: base, GITHUB_HEAD_REF: head } = 
   return (base === "main" && head === "staging") || (base === "staging" && head === "main");
 }
 
+/** The files of the scanned folders that this change touches. */
+function changedSince(base, dirs) {
+  const paths = dirs.map((d) => `frontend/${d}`);
+  const changed = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", base, "--", ...paths);
+  const added = git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", "--", ...paths);
+  return new Set(`${changed}\n${added}`.split("\n").filter(isSource));
+}
+
+/** Rises that the baseline hides: this change adds a finding where others had removed one. */
+async function risesUnderTheBaseline(current) {
+  const base = holdsManyPRs() ? null : commitBefore();
+  if (!base) return [];
+  const files = changedSince(base, SCAN_DIRS);
+  return files.size ? addedByChange(await rowsAt(base, files), current, files) : [];
+}
+
 /** Replaces a complexity rise over the baseline by the rise this change brings. */
 async function judgeComplexityByChange(risen, current) {
   const over = risen.find((r) => r.rule === COMPLEXITY_RULE);
@@ -377,10 +410,7 @@ async function judgeComplexityByChange(risen, current) {
     console.log("  note: no earlier commit to compare with; complexity is compared to the committed baseline.");
     return risen;
   }
-  const paths = SCAN_DIRS.filter((d) => d !== "__tests__").map((d) => `frontend/${d}`);
-  const changed = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", base, "--", ...paths);
-  const added = git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", "--", ...paths);
-  const files = new Set(`${changed}\n${added}`.split("\n").filter(isSource));
+  const files = changedSince(base, SCAN_DIRS.filter((d) => d !== "__tests__"));
   const own = ownRise(await rowsAt(base, files), current, files);
   if (own) return [...rest, own];
   console.log(`  note: ${COMPLEXITY_RULE} is ${over.was} -> ${over.now} over the baseline, but not from this change (${files.size} changed file(s) compared).`);
@@ -421,6 +451,10 @@ function selfTest() {
     ["staging's own earlier rise is not this change's", ownRise(lint("lib", 60), lint("lib", 60), new Set(["frontend/lib/x.jsx"])), null],
     ["a point this change adds is", ownRise(lint("lib", 60), lint("lib", 61), new Set(["frontend/lib/x.jsx"]))?.now, 46],
     ["a tangled function in a new file is", ownRise(new Map(), lint("lib", 20), new Set(["frontend/lib/x.jsx"]))?.now, 5],
+    ["a finding added under a roomy baseline is seen", addedByChange(rows([["a.js\teqeqeq", 0], ["b.js\teqeqeq", 1]]), rows([["a.js\teqeqeq", 1], ["b.js\teqeqeq", 0]]), new Set(["a.js"]))[0]?.now, 1],
+    ["a finding moved between two changed files is not", addedByChange(rows([["a.js\teqeqeq", 1]]), rows([["b.js\teqeqeq", 1]]), new Set(["a.js", "b.js"])).length, 0],
+    ["a file the change did not touch is not its fault", addedByChange(rows([]), rows([["c.js\teqeqeq", 1]]), new Set(["a.js"])).length, 0],
+    ["complexity is judged on its own", addedByChange(rows([]), rows([[`a.js\t${COMPLEXITY_RULE}`, 9]]), new Set(["a.js"])).length, 0],
     ["complexity has control rows of its own", controlAnchors(new Map([["a.js\teqeqeq", 1], [`b.js\t${COMPLEXITY_RULE}`, 9]]), (rule) => rule === COMPLEXITY_RULE, () => true)[0]?.file, "b.js"],
     ["a .cjs file is compared", isSource("frontend/lib/x.cjs") && isSource("frontend/lib/x.mts") && isSource("frontend/app/x.jsx"), true],
     ["a stylesheet is not", isSource("frontend/app/x.css"), false],
@@ -508,6 +542,14 @@ async function main() {
   const blocking = risen.filter((r) => !onlyWarns(r.rule, today));
   if (blocking.length) {
     fail(`${blocking.length} gated rule(s) have more findings than the baseline. These were warnings until MEH-3160; fix them (npx eslint <file>).`);
+  }
+  const hidden = captured ? [] : await risesUnderTheBaseline(current);
+  for (const r of hidden) {
+    console.error(`  ADDED: ${r.rule}, ${r.now - r.was} more in the files this change touches`);
+    for (const w of r.where) console.error(`       ${w}`);
+  }
+  if (hidden.length) {
+    fail(`${hidden.length} gated rule(s) gained a finding that only fits because others removed some. Two such PRs are green alone and red together; fix them (npx eslint <file>).`);
   }
   if (!risen.length && moved) console.log(`  note: ${moved} baseline row(s) are stale (code moved or was fixed); totals did not rise.`);
   console.log(`eslint-ratchet OK — ${risen.length ? "a rise that only warns until its date" : "no gated rule above its baseline"}.`);

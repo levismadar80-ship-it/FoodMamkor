@@ -667,9 +667,14 @@ jobs:
         # (E2E_SPECS, read through env: a file name is PR content). A queue
         # batch always runs the full suite (Select step). The full runs record
         # the route map the next PRs select from.
+        # MEH-4467 (Sapir 31/12): a shard with 15 failed tests stops. From 20/12 to
+        # 31/12, 31 runs with 10 failures or more held 74% of all failed tests;
+        # usually from a shared cause, and every further test waited twice for
+        # its time-out. The run is red either way. Staging and the nightly run on,
+        # so their report stays whole.
         run: |
           read -r -a SPEC_ARGS <<< "${E2E_SPECS:-}"
-          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && '--max-failures=15' || '' }} ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
         working-directory: frontend
         env:
           E2E_SPECS: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}

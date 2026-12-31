@@ -201,7 +201,8 @@ def _python_tests(file: str, deep: bool) -> list[str]:
 def read_pytest(code: int | None, out: str) -> Answer:
     last = re.findall(r"\d+ (?:failed|passed|error)[^\n]* in [^\n]*", out)
     if re.search(r"\b\d+ failed", last[-1] if last else ""):
-        return Answer("noticed", last[-1])
+        by = re.findall(r"^FAILED (\S+)", out, re.M)
+        return Answer("noticed", " ".join([last[-1], *by[:3]]))
     return (
         Answer("missed", last[-1])
         if code == 0 and last

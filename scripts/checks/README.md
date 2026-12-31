@@ -297,6 +297,10 @@ rows and refuses a higher total unless `--allow-increase` is given, for a new
 rule born at today's count. Every run first requires ESLint to report one known
 baseline finding (the control), so a dead ESLint cannot pass as zero.
 
+Room under the baseline is not free (Sapir 31/12/2026): the files a change touches
+are compared with themselves before it, and a finding the change adds fails even
+when the total still fits. Otherwise two such PRs are green alone and red together.
+
 One rule is counted in points: `sonarjs/cognitive-complexity` (MEH-4467). Its rows
 hold how far each file's functions are over the limit of 15, summed, so making a
 tangled function worse raises the number and splitting it lowers it. Until
