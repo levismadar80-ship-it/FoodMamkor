@@ -6632,6 +6632,7 @@
       "submit": "חיפוש",
       "site_wide": "חיפוש בכל האתר",
       "active_query": "חיפוש: {query}",
+      "clear": "ניקוי חיפוש",
       "no_match": "לא נמצאו תוצאות עבור «{query}» עם הסינונים הנוכחיים.",
       "all_events": "כל האירועים",
       "all_experiences": "כל החוויות",
