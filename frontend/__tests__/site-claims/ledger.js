@@ -208,7 +208,6 @@ export const SITE_CLAIMS = {
   },
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.more_heading": { sha: "423d796251db", noClaim: "a heading over the cards that follow the seasonal row" },
-  "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
