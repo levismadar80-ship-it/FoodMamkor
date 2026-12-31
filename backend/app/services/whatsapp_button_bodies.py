@@ -25,7 +25,6 @@ HEADERS: dict[str, str] = {
     "product_order_change_waiting_v2": "תזכורת: מחכים לתשובה שלכם",
     "product_order_ready_v3": "ההזמנה מוכנה",
     "product_order_ready_pickup_v1": "ההזמנה מוכנה לאיסוף",
-    "product_order_ready_pickup_map_v1": "",  # a map, not words
     "product_order_tomorrow_v5": "תזכורת: ההזמנה שלכם מחר",
     "product_order_tomorrow_pickup_v1": "תזכורת: האיסוף מחר",
     "product_order_today_v2": "האיסוף היום",
@@ -92,13 +91,6 @@ BODIES: dict[str, str] = {
         "אופן קבלה: {{2}}\n"
         "מועד: {{3}}, בין השעות {{4}} ל-{{5}}\n"
         "המספר שאומרים באיסוף: {{6}}. כדאי להגיע בשעות האלה."
-    ),
-    "product_order_ready_pickup_map_v1": (
-        "*ההזמנה מוכנה לאיסוף*\n"
-        "בית העסק: {{1}}\n"
-        "אופן קבלה: {{2}}\n"
-        "מועד: {{3}}, בין השעות {{4}} ל-{{5}}\n"
-        "מספר ההזמנה לאיסוף: {{6}}. כדאי להגיע בשעות האלה."
     ),
     "product_order_tomorrow_v5": (
         "בית העסק: {{1}}\n"
@@ -191,10 +183,6 @@ BUTTONS: dict[str, tuple[str, ...]] = {
     "product_order_change_waiting_v2": ("לפרטי השינוי ולתשובה",),
     "product_order_ready_v3": ("לפרטי ההזמנה",),
     "product_order_ready_pickup_v1": (
-        "ניווט לאיסוף",
-        "לפרטי ההזמנה",
-    ),
-    "product_order_ready_pickup_map_v1": (
         "ניווט לאיסוף",
         "לפרטי ההזמנה",
     ),

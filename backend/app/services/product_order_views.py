@@ -200,10 +200,10 @@ def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_note(order)
 
 
-def pickup_place_on_map(db: Session, order: ProductOrder) -> ProducerLocation | None:
-    """MEH-4467: the place the order page's navigation leads to, or None."""
+def pickup_route(db: Session, order: ProductOrder) -> str | None:
+    """MEH-4467: the street the order page's navigation leads to, or None."""
     facts = _BuyerFacts.load(db, [order], parts=("producers", "primary", "points"))
-    return facts.pickup_navigation_place(order)
+    return facts.pickup_navigation_address(order)
 
 
 def _picks_up(order: ProductOrder) -> bool:
@@ -386,9 +386,6 @@ class _BuyerFacts:
         return " ".join(note.split()) if note and note.strip() else None
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
-        return _location_text(self.pickup_navigation_place(order))
-
-    def pickup_navigation_place(self, order: ProductOrder) -> ProducerLocation | None:
         """Route only to an agreed pickup's current published street.
 
         «confirmed» counts as well as «ready»: a business may hand an order
@@ -417,7 +414,7 @@ class _BuyerFacts:
             or not (loc.city or "").strip()
         ):
             return None
-        return loc
+        return _location_text(loc)
 
     def business_note(self, order: ProductOrder) -> str | None:
         if order.status not in _NOTE_TO_BUYER_STATUSES:

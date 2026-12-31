@@ -323,18 +323,12 @@ def test_only_the_whole_sum_ahead_is_asked_for_ahead(db, monkeypatch, timing, ex
     assert type(_sent(db, monkeypatch, order, "confirmed")) is expected
 
 
-def _at_a_known_street(db, **over):
+def test_a_pickup_with_a_known_street_gets_navigation_and_the_number(db, monkeypatch):
     shop = Shop(db)
-    place = {"address": "הרצל 12", "city": "רעננה", "location_precision": "exact"}
     db.query(ProducerLocation).filter_by(
         producer_id=shop.producer.id, is_primary=True
-    ).update({**place, **over})
+    ).update({"address": "הרצל 12", "city": "רעננה", "location_precision": "exact"})
     db.commit()
-    return shop
-
-
-def test_a_pickup_with_a_known_street_gets_navigation_and_the_number(db, monkeypatch):
-    shop = _at_a_known_street(db)
     order = due_order(db, shop, "ready", pickup_code="0427")
     template = _sent(db, monkeypatch, order, "ready")
     assert type(template) is bt.ProductOrderReadyPickupV1
@@ -344,50 +338,10 @@ def test_a_pickup_with_a_known_street_gets_navigation_and_the_number(db, monkeyp
     assert (navigate["index"], page["index"]) == (0, 1)
 
 
-@pytest.mark.parametrize(
-    ("live", "over", "expected"),
-    [
-        (True, {}, bt.ProductOrderReadyPickupMapV1),
-        (False, {}, bt.ProductOrderReadyPickupV1),
-        (True, {"lat": None}, bt.ProductOrderReadyPickupV1),
-        # The business hides its street: no map may give it away.
-        (True, {"location_precision": "approximate"}, bt.ProductOrderReadyV3),
-    ],
-)
-def test_the_map_shows_only_a_street_the_buyer_may_see(
-    db, monkeypatch, live, over, expected
-):
-    monkeypatch.setattr(buttons, "READY_MAP_LIVE", live)
-    shop = _at_a_known_street(db, **{"lat": 32.18, "lng": 34.87, **over})
-    order = due_order(db, shop, "ready", pickup_code="0427")
-    template = _sent(db, monkeypatch, order, "ready")
-    assert type(template) is expected
-    header, *rest = template.to_components()
-    if expected is not bt.ProductOrderReadyPickupMapV1:
-        assert header["type"] == "body"
-        return
-    assert header["type"] == "header"
-    assert header["parameters"] == [
-        {
-            "type": "location",
-            "location": {
-                "latitude": "32.18",
-                "longitude": "34.87",
-                "name": shop.producer.name,
-                "address": "הרצל 12, רעננה",
-            },
-        }
-    ]
-    body, navigate, _page = rest
-    assert len(body["parameters"]) == 6
-    assert navigate["parameters"][0]["text"] == quote("הרצל 12, רעננה", safe="")
-
-
 def test_a_pickup_number_meta_refuses_still_leaves_the_button(db, monkeypatch):
     from app.services import product_order_views
 
-    place = ProducerLocation(address="הרצל 12", location_precision="exact")
-    monkeypatch.setattr(product_order_views, "pickup_place_on_map", lambda *_: place)
+    monkeypatch.setattr(product_order_views, "pickup_route", lambda *_: "הרצל 12")
     order = due_order(db, Shop(db), "ready", pickup_code="0427")
     today = outbox._buyer_template("ready", order, "עסק", "קישור")
     choices = buttons.with_buttons(db, order, order.producer, (today,))
