@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/auth/SignInAgain	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/z2.jpg		Chromium, 390 ו-1280, staging, תשובות 401 מדומות באמצע טופס סדנה. לא נעשתה כניסה מחדש

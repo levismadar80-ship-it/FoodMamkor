@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	רשימת בתי העסק בטלפון: כרטיס אחד גדול בשורה, 1 ורבים, בהיר וכהה	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/y2.jpg		Chromium, 390, staging. 1, 5 ו-32 בתי עסק; כהה עם 5. השורה הריקה בתחתית היא החלטה (DESIGN.md, כרטיסים בגודל אחד)

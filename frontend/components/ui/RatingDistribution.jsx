@@ -14,6 +14,9 @@ export default function RatingDistribution({ counts, total, rowLabel }) {
   // MEH-4452: null = the counts are still on their way; the rows hold their
   // place unseen (the same five rows, so the same height).
   const pending = counts === null;
+  // One width for the five rows, so the bars end together. From 100 ratings up
+  // a fixed 1.25rem broke the number in two («12» over «04»).
+  const digits = Math.max(2, ...Object.values(counts ?? {}).map((c) => String(Number(c) || 0).length));
   return (
     <ul
       className={`flex-1 min-w-0 max-w-xs space-y-1${pending ? " invisible" : ""}`}
@@ -38,7 +41,7 @@ export default function RatingDistribution({ counts, total, rowLabel }) {
                 style={{ width: `${pct}%` }}
               />
             </span>
-            <span className="w-5 text-end tabular-nums" aria-hidden="true" data-testid="rating-bar-count">{c}</span>
+            <span className="min-w-5 shrink-0 text-end tabular-nums" style={{ width: `${digits}ch` }} aria-hidden="true" data-testid="rating-bar-count">{c}</span>
           </li>
         );
       })}

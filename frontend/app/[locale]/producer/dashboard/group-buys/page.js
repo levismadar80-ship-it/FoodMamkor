@@ -451,7 +451,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       <Button
         type="submit"
         disabled={submitting}
-        variant="primary" size="lg"
+        variant="primary" size="lg" className="w-full sm:w-auto"
       >
         {submitting ? t("submitting") : t("submit")}
       </Button>

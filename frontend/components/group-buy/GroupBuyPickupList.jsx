@@ -16,7 +16,6 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
 import { formatPrice } from "@/lib/utils";
 import { isolate } from "@/lib/bidi";
 import Button from "@/components/ui/Button";
@@ -124,7 +123,6 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         data-testid="group-buy-pickups-toggle"
       >
         {t("title")}
-        <CaretDown aria-hidden="true" size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </Button>
       {open && (
         <div className="mt-2 space-y-2">
