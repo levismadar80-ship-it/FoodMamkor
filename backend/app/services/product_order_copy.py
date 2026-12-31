@@ -147,6 +147,14 @@ ORDER_NEWS = {
     },
     "buyer_thanks": {"order": _THANKS, "custom": _THANKS},  # MEH-4867
 }
+# A day after an order's time, when the business never marked it
+# (order_mark_reminder.py; approved by Sapir 31/12/2026).
+MARK_REMINDER_SUBJECT = "ההזמנה של {customer} עדיין פתוחה"
+MARK_REMINDER_BODY = (
+    'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
+    "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
+    "לפרטי ההזמנה: {link}"
+)
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {
     "order": (

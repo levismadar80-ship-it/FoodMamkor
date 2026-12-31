@@ -105,7 +105,7 @@ def test_a_weekly_summary_token_is_not_an_owner_email_token():
     assert prefs.decode_token("not-a-token") is None
 
 
-@pytest.mark.parametrize("kind", [prefs.TIPS, prefs.INFO, prefs.CUSTOMER_ACTIVITY])
+@pytest.mark.parametrize("kind", prefs.KINDS)
 def test_the_link_stops_its_own_category_only(client, db, kind):
     producer = make_producer(db)
     token = prefs.create_token(producer.id, kind)

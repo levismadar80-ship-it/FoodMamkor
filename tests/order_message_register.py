@@ -419,6 +419,7 @@ WRITERS: dict[str, str] = {
 OUTSIDE: dict[str, str] = {
     "whatsapp_webhook": "answers «הסר» and unknown writers",
     "billing_unmarked_orders": "asks the business to mark orders whose day passed",
+    "order_mark_reminder": "asks the business to mark one order, a day after its time; off",
     "blocked_customer_orders": "one email about everything the block cancelled",
     "booking_cancellations": "events and workshops; tells a business that left "
     "the site which orders stay open",

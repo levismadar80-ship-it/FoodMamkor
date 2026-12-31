@@ -49,7 +49,8 @@ from app.utils.clock import israel_today
 TIPS = "tips"  # onboarding series + reminders to finish the signup
 INFO = "info_reminders"  # keep your details current (monthly update)
 CUSTOMER_ACTIVITY = "customer_activity"  # a new review on the page
-KINDS: tuple[str, ...] = (TIPS, INFO, CUSTOMER_ACTIVITY)
+ORDER_REMINDERS = "order_reminders"  # mark an order whose time passed
+KINDS: tuple[str, ...] = (TIPS, INFO, CUSTOMER_ACTIVITY, ORDER_REMINDERS)
 
 # Which category each non-transactional send belongs to (the `kind=` its
 # send_email carries). One place to look up «can this email be stopped, and
@@ -65,12 +66,14 @@ CATALOG: dict[str, str] = {
     "page_freshness": INFO,
     "holiday_hours": INFO,  # MEH-4568 pre-holiday hours question
     "review_new": CUSTOMER_ACTIVITY,
+    "order_mark_reminder": ORDER_REMINDERS,
 }
 
 STOP_LINE: dict[str, str] = {
     TIPS: "להפסקת הטיפים והתזכורות להשלמת החנות שלכם",
     INFO: "להפסקת התזכורות לעדכון פרטי העסק",
     CUSTOMER_ACTIVITY: "להפסקת ההתראות על ביקורות חדשות",
+    ORDER_REMINDERS: "להפסקת התזכורות לסמן הזמנות",
 }
 # A market organizer or a workshop host has a page here, not a shop (MEH-4467).
 HOST_PAGE_TIPS_LINE = (
