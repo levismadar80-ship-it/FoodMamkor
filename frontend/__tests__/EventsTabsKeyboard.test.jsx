@@ -54,7 +54,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
+      "X", "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
     ].map((name) => [name, Stub]),
@@ -70,8 +70,10 @@ const ROW = {
   city: "חיפה",
   category: "market",
 };
+// Two rows: over a single event the view button is not drawn (MEH-4821).
+const ROWS = [ROW, { ...ROW, id: "e2", title: "אירוע נוסף" }];
 vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(() => Promise.resolve({ data: [ROW] })) },
+  default: { get: vi.fn(() => Promise.resolve({ data: ROWS })) },
 }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בספטמבר" }));
@@ -214,6 +216,21 @@ describe("EventsClient — the one view button", () => {
     api.get.mockResolvedValue({ data: [] });
     render(<EventsClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    api.get.mockResolvedValue({ data: ROWS });
+  });
+
+  it("is not drawn over one event, and stays when a filter left one", async () => {
+    const { default: api } = await import("@/lib/api");
     api.get.mockResolvedValue({ data: [ROW] });
+    const { unmount } = render(<EventsClient />, { wrapper: FreshSwr });
+    await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    expect(screen.getAllByText(ROW.title).length).toBeGreaterThan(0);
+    unmount();
+
+    window.history.replaceState(null, "", "/he/events?city=חיפה");
+    render(<EventsClient />, { wrapper: FreshSwr });
+    await screen.findAllByText(ROW.title);
+    expect(await screen.findByTestId("events-view-other")).toBeInTheDocument();
+    api.get.mockResolvedValue({ data: ROWS });
   });
 });

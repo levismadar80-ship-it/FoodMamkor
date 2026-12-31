@@ -291,7 +291,8 @@ export default function ProducerSections({
   // only when 2+ of them are in the grid; it brings the chip row on its own.
   const popular = popularProducts(gridAll, producer.popular_product_ids);
   const mostOrdered = mostOrderedIds(producer.products ?? [], producer.popular_product_ids); // MEH-4863
-  const showPopular = popular.length >= POPULAR_MIN;
+  // MEH-4821: a chip that shows the very same products as «הכל» is no choice.
+  const showPopular = popular.length >= POPULAR_MIN && popular.length < gridAll.length;
   const showChips = showGroupChips || showPopular;
   const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
   const gridProducts = visibleProducts(gridAll, {

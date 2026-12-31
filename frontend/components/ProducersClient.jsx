@@ -1028,6 +1028,9 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
+  // MEH-4821: one business has no order. Only beside the count (from lg): in the
+  // «סינון» sheet the choices under a tap must not move when a filter leaves one.
+  const nothingToSort = showGrid && !geoSortPending && (hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal) <= 1;
   const renderSort = (testId, inSheet = false) => (
     <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
@@ -1346,7 +1349,7 @@ export default function ProducersClient({
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
-              {!showFilterEmpty && renderSort("producers-sort")}
+              {!showFilterEmpty && !nothingToSort && renderSort("producers-sort")}
             </div>
           </div>
           </BusinessListBar>

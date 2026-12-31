@@ -91,6 +91,9 @@ for (const route of ROUTES) {
   for (const width of WIDTHS) {
     test(`${route} at ${width}: what filters the list stays on screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
+      // The status row is a choice only when a second status has groups (MEH-4821),
+      // and the seed has open ones alone.
+      await page.route("**/api/group-buys/counts**", (r) => r.fulfill({ json: { open: 1, funded: 1, fulfilled: 0 } }));
       await page.goto(route);
       const city = page.locator(JOBS.city.map((id) => `button[data-testid="${id}"]:visible, [data-testid="${id}"]:visible button`).join(", ")).first();
       await hydrated(city, `${route} city button`);

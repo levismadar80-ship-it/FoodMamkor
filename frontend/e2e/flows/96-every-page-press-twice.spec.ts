@@ -76,7 +76,8 @@ const NO_BUTTONS = new Set([
 const BREAD = "לחם מחמצת";
 // Words a page's buttons must hold; a page with no row asks for nothing more than NO_BUTTONS does.
 const DAY_SHEET = "/producer/dashboard/orders/day";
-const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order-day-print" };
+const GOOGLE_PROFILE = "/producer/dashboard/google-profile";
+const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order-day-print", [GOOGLE_PROFILE]: "google-profile-pick" };
 
 /**
  * /cart and /favorites are empty for the test visitor, and then show links
@@ -87,6 +88,9 @@ const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order
  * The day sheet has buttons only while the demo business has something to hand
  * over, which changes from night to night (30/12/2026: nothing was pressed), so
  * it is answered with rescue bags on two days.
+ * The Google profile page asks Google itself: Google refuses staging's calls
+ * (400), and each press was a 503 in Sentry (31/12/2026). So it is answered
+ * with a tool that works and one profile found.
  */
 async function fillPage(page: Page, route: string): Promise<Record<string, string>> {
   if (route === DAY_SHEET) {
@@ -95,6 +99,12 @@ async function fillPage(page: Page, route: string): Promise<Record<string, strin
       return { day: at(0).slice(0, 10), lines: [], bags: [{ id: `a1b2c3d4-0000-4000-8000-0000000000c${ahead}`, item_name: BREAD, qty_total: 5, reserved: 2, pickup_start: at(0), pickup_end: at(2) }] };
     };
     return { "/api/producers/me/orders/prep": JSON.stringify({ days: [day(2), day(3)] }) };
+  }
+  if (route === GOOGLE_PROFILE) {
+    return {
+      "/api/producers/me/google-profile": JSON.stringify({ available: true, google_place_id: null }),
+      "/api/producers/me/google-profile/candidates": JSON.stringify({ candidates: [{ place_id: "ChIJ-press-twice", display_name: BREAD, formatted_address: "הרצל 1, חיפה" }] }),
+    };
   }
   if (route !== "/cart" && route !== "/favorites") return {};
   const rows = stableCatalog((await (await page.request.get("/api/producers?limit=20")).json()) as Array<{ id: string }>).slice(0, 2);
@@ -153,6 +163,19 @@ for (const { what, dialog, unfit } of [
     expect(report.unfit.join("\n")).toMatch(unfit);
   });
 }
+
+test("self-test: a given read is never asked of the server, whatever its query", async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(`${ORIGIN}/**`, (r) => {
+    const { pathname, search } = new URL(r.request().url());
+    if (pathname !== "/") asked.push(pathname + search);
+    const read = (q: string) => `<button onclick="fetch('/api/${q}?q=1').then((a) => a.text()).then((x) => { this.textContent = x; })">${q}</button>`;
+    return r.fulfill(pathname === "/" ? { contentType: "text/html", body: `<main>${read("given")}${read("other")}</main>` } : { body: "server" });
+  });
+  const report = await pressEveryButtonTwice(page, `${ORIGIN}/`, { given: { "/api/given": "ours" } });
+  expect(report.pressed).toContain("||ours");
+  expect(asked, "control: the other read reached the server").toEqual(["/api/other?q=1"]);
+});
 
 test("self-test: a page that is still loading is waited for, not passed with nothing pressed", async ({ page }) => {
   const late = `setTimeout(() => { document.querySelector('main').innerHTML = '<button onclick="${SEND.replaceAll("'", "&quot;")}">send</button>'; }, 1500)`;

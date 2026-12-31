@@ -139,6 +139,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     // during the load is not missed by a wait set up later.
     const requests: import("@playwright/test").Request[] = [];
     page.on("request", (r) => requests.push(r));
+    // Two statuses with groups: one alone draws no row (MEH-4821), and the seed has open ones only.
+    await page.route("**/api/group-buys/counts**", (route) => route.fulfill({ json: { open: 1, funded: 1, fulfilled: 0 } }));
     await page.goto("/group-buys");
     await settledField(page, "hub-faq-link-list");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
@@ -151,8 +153,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await expect(page.getByTestId("header-discovery-filters").filter({ visible: true })).toHaveCount(0);
     const statusRow = page.getByTestId("group-buys-desktop-status");
     const chips = statusRow.locator("[aria-pressed]");
+    await expect(chips, "the status choices must stay in the filter controls").not.toHaveCount(0);
     const chipsAtLoad = await chips.count();
-    expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
