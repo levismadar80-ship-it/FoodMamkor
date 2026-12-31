@@ -819,8 +819,9 @@ exception lapses by itself. The whole comparison with the standard:
 
 One dated exception (Sapir, 22/12/2026): the `CI gate` leg ignores
 CVE-2026-137940 (Pillow ImageMath divide crash, no fixed release, ImageMath is
-unused in `backend/` and its packages) until 2027-01-05, when it lapses by
-itself. Remove it when a fixed Pillow is out. `dependency-audit.yml` (weekly, and
+unused in `backend/` and its packages) until 2027-01-19, when it lapses by
+itself. Extended once from 2027-01-05 (Sapir, 31/12/2026: no fix on PyPI, newest
+13.0.0), together with `unfixed-cve-guard.sh`, which fails any ImageMath use. Remove it when a fixed Pillow is out. `dependency-audit.yml` (weekly, and
 on PRs that change a manifest; not a required check) still reports it.
 
 **CI workflow:** `.github/workflows/dependency-audit.yml`
