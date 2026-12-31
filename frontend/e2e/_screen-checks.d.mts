@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { LineResult } from "./_line-checks.mjs";
 
 /** See _screen-checks.mjs (MEH-3816). */
 export function waitForLoadedState(page: Page, timeout?: number): Promise<boolean>;
@@ -71,4 +72,5 @@ export function screenChecks(
   navRows: NavRowResult;
   repeatedFacts: RepeatedFactResult;
   headingSpace: HeadingSpaceResult;
+  lines: LineResult;
 }>;

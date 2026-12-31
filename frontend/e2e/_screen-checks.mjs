@@ -9,6 +9,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
+import { lineChecks } from "./_line-checks.mjs";
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
@@ -1458,6 +1459,7 @@ export async function screenChecks(page, label = "") {
   const navRows = await navRowChecks(page);
   const repeatedFacts = await repeatedFactChecks(page);
   const headingSpace = await headingSpaceChecks(page);
+  const lines = await lineChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -1472,6 +1474,7 @@ export async function screenChecks(page, label = "") {
     ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...lines.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, headingSpace };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, headingSpace, lines };
 }

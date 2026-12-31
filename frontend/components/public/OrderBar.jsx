@@ -91,7 +91,10 @@ export function OpenOrderButton({ count, totalAgorot, onOpen, testId, variant = 
   const total = shekelsText(totalAgorot);
   return (
     <Button variant={variant} size="lg" onClick={onOpen} data-testid={testId} className={className}>
-      <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
+      {/* Into the pill's side padding: on a 320px phone the sum fell to a row of its own. */}
+      <span className="-mx-3">
+        <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
+      </span>
     </Button>
   );
 }

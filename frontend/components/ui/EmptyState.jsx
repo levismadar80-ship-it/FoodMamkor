@@ -70,6 +70,8 @@ export default function EmptyState({
   // Gating wins over any CTA the caller passed — see the `gated` note above.
   const showCta = !gated && ctaLabel && (ctaHref || ctaOnClick);
   const showUnblockLink = gated && unblockLabel && unblockHref;
+  // With no description the title keeps the room the description gives a button.
+  const titleGap = !description && (action || showCta || showUnblockLink) ? "mb-6" : "mb-2";
   // Unknown size falls back to the default. `hasOwn`, not `CIRCLE_SIZES[size]
   // || …`: a plain object inherits from Object.prototype, so `size="constructor"`
   // (or toString / valueOf / __proto__) returns a TRUTHY non-config, the `||`
@@ -102,7 +104,7 @@ export default function EmptyState({
           {emoji}
         </p>
       ) : null}
-      <TitleTag className="font-headline-md text-2xl font-bold text-text mb-2">{title}</TitleTag>
+      <TitleTag className={`font-headline-md text-2xl font-bold text-text ${titleGap}`}>{title}</TitleTag>
       {description && (
         <p className="text-base text-fg-muted max-w-xs mx-auto mb-6">{description}</p>
       )}
