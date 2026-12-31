@@ -57,9 +57,9 @@ for (const file of files) {
       const raw = source.slice(from, node.end);
       const alone = node.kind === K.StringLiteral && /^.[«»].$/.test(raw);
       if (/[«»]/.test(raw) && !alone && !isTitle(node)) {
-        // An attribute (title="…") has no escapes: write the entity.
-        const inAttribute = node.kind === K.StringLiteral && ts.isJsxAttribute(node.parent);
-        edits.push([from, node.end, inAttribute ? raw.replace(/[«»]/g, "&quot;") : fixed(raw, node.kind)]);
+        // An attribute (title="…") has no escapes, and ESLint wants the entity in JSX text.
+        const entity = node.kind === K.JsxText || (node.kind === K.StringLiteral && ts.isJsxAttribute(node.parent));
+        edits.push([from, node.end, entity ? raw.replace(/[«»]/g, "&quot;") : fixed(raw, node.kind)]);
         found.push(`${file}:${tree.getLineAndCharacterOfPosition(from).line + 1}`);
       }
     }
