@@ -99,7 +99,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
               }
             }}
             tapArea
-            className="text-xs text-primary underline mt-1 hover:text-primary-dark"
+            className="text-xs text-primary underline mt-4 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.write_later")}
           </Pressable>
@@ -124,7 +124,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
               }
             }}
             tapArea
-            className="text-xs text-primary underline mt-1 hover:text-primary-dark"
+            className="text-xs text-primary underline mt-4 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.edit_description")}
           </Pressable>
