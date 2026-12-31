@@ -23,7 +23,9 @@
  *           MEH-4096 («בקשת גישה»: emails the owner of that same page, through
  *           POST /producer-access-request; the server finds the page again
  *           from the phone, so no business id leaves the browser) ·
- *           MEH-4467 (`match` is a prop; focus target of the phone line).
+ *           MEH-4467 (`match` is a prop; focus target of the phone line) ·
+ *           MEH-4590 (a page we prepared that has no account: the same button
+ *           asks us for it).
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -142,8 +144,10 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
   // `contents`: takes no room of its own; the rare tick box appears in it.
   const robotBox = <div ref={hostRef} className="contents" />;
   if (!match) return robotBox;
-  // The owner is told who asked: no name or address, no button.
-  const canRequest = !!match.owner_email && !!(requester.name || "").trim() && !!(requester.email || "").trim();
+  const owned = !!match.owner_email;
+  // The owner, or we for a page with no account, are told who asked: no name
+  // or address, no button.
+  const canRequest = !!(requester.name || "").trim() && !!(requester.email || "").trim();
 
   return (
     <>
@@ -158,17 +162,17 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
     >
       <p className="font-medium">{t("producer.identity_check.title")}</p>
       <p className="mt-1" data-testid="register-identity-check-body">
-        {match.owner_email ? (
+        {owned ? (
           t.rich("producer.identity_check.body_owned", {
             email: match.owner_email,
             // An address is LTR inside a Hebrew sentence.
             addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
           })
         ) : (
-          t("producer.identity_check.body_unowned")
+          t(canRequest ? "producer.identity_check.body_unowned_request" : "producer.identity_check.body_unowned")
         )}
       </p>
-      <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>
+      {owned && <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>}
       {canRequest && access.status === "sent" && (
         <p
           // The button unmounts once sent: focus moves to this line, or a
@@ -178,7 +182,7 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
           className="mt-2 focus-ring"
           data-testid="register-identity-check-request-sent"
         >
-          {t("producer.identity_check.request_sent")}
+          {t(owned ? "producer.identity_check.request_sent" : "producer.identity_check.request_shop_sent")}
         </p>
       )}
       {canRequest && access.status === "failed" && (
@@ -195,11 +199,11 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
           onClick={access.send}
           data-testid="register-identity-check-request"
         >
-          {t("producer.identity_check.request_access")}
+          {t(owned ? "producer.identity_check.request_access" : "producer.identity_check.request_shop")}
         </Button>
       )}
       <p className="mt-2 flex flex-wrap gap-x-4">
-        {match.owner_email && (
+        {owned && (
           <Link href="/login" data-testid="register-identity-check-login" className="inline-block py-1 underline focus-ring">
             {t("consumer.login_link")}
           </Link>

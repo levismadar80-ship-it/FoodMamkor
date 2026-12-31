@@ -123,7 +123,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
 
 /**
  * MEH-4096 — «בקשת גישה». States: a page with an account and a requester
- * (button) / no account (no button) / no name or address to give the owner
+ * (button) / no account (the button asks us for the shop, MEH-4590) / no name or address to give the owner
  * (no button) / idle → sent (the button goes, a line says so) / idle → failed
  * (a line says so, the button stays for another try) / a new phone starts idle.
  */
@@ -174,12 +174,28 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
     });
   });
 
-  it("a page with no account: no button", async () => {
-    answer({ data: { match: { owner_email: null } } }, () => Promise.reject(new Error("never")));
+  it("a page with no account: she asks us for the shop, and the staff line is not shown (MEH-4590)", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.resolve({ data: { sent: true } }));
     render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
     await settle();
-    expect(screen.getByTestId("register-identity-check")).toBeInTheDocument();
+    expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(`${ROOT}.producer.identity_check.body_unowned_request`);
+    expect(screen.queryByText(`${ROOT}.producer.identity_check.staff_hint`)).toBeNull();
+    expect(screen.getByTestId("register-identity-check-request")).toHaveTextContent(`${ROOT}.producer.identity_check.request_shop`);
+    await click();
+    expect(apiPost).toHaveBeenCalledWith("/producer-access-request", { phone: PHONE, name: ME.name, email: ME.email });
+    expect(screen.getByTestId("register-identity-check-request-sent")).toHaveTextContent(
+      `${ROOT}.producer.identity_check.request_shop_sent`
+    );
     expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+  });
+
+  it("a page with no account and no name yet: no button, write to us", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.reject(new Error("never")));
+    render(<RegisterIdentityCheck phone={PHONE} requester={{ name: "", email: ME.email }} />);
+    await settle();
+    expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(/body_unowned$/);
+    expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+    expect(screen.getByTestId("register-identity-check-contact")).toBeInTheDocument();
   });
 
   it("no name or address to give the owner: no button", async () => {

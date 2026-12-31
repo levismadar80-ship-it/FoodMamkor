@@ -1,7 +1,8 @@
 """
 Module:   producer_access_request
 Purpose:  POST /producer-access-request — «בקשת גישה» on the sign-up warning:
-          email the owner of the page the warning named (MEH-4096).
+          email the owner of the page the warning named (MEH-4096), or the
+          admin when that page has no account yet (MEH-4590).
 Touches:  producers + users (read, through business_identity.signup_match);
           one admin_settings row per business and one email
           (services/access_request.py).
@@ -13,7 +14,7 @@ Does NOT: take a business id from the body. The page is found again from the
           Grant anything: the owner adds her to the team herself.
 Related:  routers/producer_identity_check.py (the warning, same match) ·
           services/access_request.py · components/RegisterIdentityCheck.jsx.
-History:  MEH-4096 (creation, 01/12/2026).
+History:  MEH-4096 (creation, 01/12/2026) · MEH-4590 (a page with no account).
 """
 
 from fastapi import APIRouter, Depends, Request
@@ -44,7 +45,7 @@ def producer_access_request(
 ) -> AccessRequestOut:
     require_human(request, "access_request")
     match = signup_match(db, body.phone, current_user)
-    if match is None or match.owner_email is None:
+    if match is None:
         return AccessRequestOut(sent=False)
     # A signed-in user is named by her own address once it is verified; the
     # typed one is only a claim, and the email says so to the owner.

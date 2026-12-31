@@ -83,12 +83,71 @@ def test_no_matching_business_sends_nothing(client, db, outbox):
     assert outbox == []
 
 
-def test_a_page_with_no_owner_sends_nothing(client, db, outbox):
-    biz = make_producer(db, name="טיוטה", status="draft")
+def _unowned(db, monkeypatch, *, status="draft", admin="admin@example.com"):
+    """A page we prepared that nobody has an account for (MEH-4590)."""
+    biz = make_producer(db, name="מאפיית הדגמה", status=status)
     biz.phone = PHONE
     db.commit()
+    monkeypatch.setattr(settings, "admin_email", admin)
+    return biz
+
+
+def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
+    _unowned(db, monkeypatch)
+    r = client.post(
+        URL, json={"phone": PHONE, "name": "תמר כהן", "email": "tamar@example.com"}
+    )
+    assert r.json() == {"sent": True}  # nothing about the page leaves the server
+    (to, subject, body, _tc) = outbox[0]
+    assert len(outbox) == 1 and to == "admin@example.com"
+    assert "מאפיית הדגמה" in subject
+    assert "תמר כהן" in body and "tamar@example.com" in body and "ולא אומתו" in body
+    assert "קישור לדרישת בעלות" in body and "הזמנת בעלים" not in body
+    assert "/claim/" not in body  # no link that hands the page over
+
+
+def test_a_live_page_with_no_owner_asks_for_an_owner_invite(
+    client, db, outbox, monkeypatch
+):
+    _unowned(db, monkeypatch, status="approved")
+    assert _ask(client) is True
+    assert "הזמנת בעלים" in outbox[0][2]
+    assert "קישור לדרישת בעלות" not in outbox[0][2]
+
+
+def test_the_admin_email_has_no_reply_address(client, db, monkeypatch):
+    _unowned(db, monkeypatch)
+    calls = []
+    monkeypatch.setattr(
+        access_request, "send_email_result", lambda *a, **k: calls.append(k) or "sent"
+    )
+    assert _ask(client) is True
+    assert calls[0]["reply_to"] is None
+    assert calls[0]["kind"] == "admin_shop_request"
+
+
+def test_no_admin_address_says_not_sent(client, db, outbox, monkeypatch):
+    _unowned(db, monkeypatch, admin="")
     assert _ask(client) is False
     assert outbox == []
+
+
+def test_a_page_with_no_owner_has_the_same_limits(client, db, outbox, monkeypatch):
+    _unowned(db, monkeypatch)
+    cap = access_request.PER_BUSINESS_PER_DAY
+    assert [_direct(db, "p0@example.com") for _ in range(2)] == [True, True]
+    assert len(outbox) == 1  # the same person, once a week
+    answers = [_direct(db, f"p{i}@example.com") for i in range(1, cap + 1)]
+    assert answers[-1] is False
+    assert len(outbox) == cap
+
+
+def test_a_failed_admin_email_is_not_counted(client, db, monkeypatch):
+    biz = _unowned(db, monkeypatch)
+    monkeypatch.setattr(access_request, "send_email_result", lambda *a, **k: "failed")
+    assert _ask(client) is False
+    db.expire_all()
+    assert db.get(AdminSetting, f"{access_request.KEY_PREFIX}{biz.id}") is None
 
 
 def test_the_same_person_is_sent_once_a_week(client, db, outbox):

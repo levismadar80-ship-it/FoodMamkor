@@ -29,7 +29,7 @@
 | `routers/report_info.py` | `report_producer_info` | מייל | בית עסק / מנהלת |
 | `routers/report_info.py` | `report_review` | מייל | בית עסק / מנהלת |
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
-| `services/access_request.py` | `request_access` | מייל | בעלת העסק |
+| `services/access_request.py` | `request_access` | מייל | בעלת העסק, או המנהלת כשלעמוד אין חשבון |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
 | `services/auth_emails.py` | `send_admin_access_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
