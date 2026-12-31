@@ -45,6 +45,7 @@ const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
 
 /** Not our words to a visitor on a page of the site. */
 const NOT_ON_A_PAGE = {
+  "admin.help.topics.requests.steps.0": "the admin's own help, about what people wrote to us",
   "error.api.orders_month_too_many": "the owner's AI app reads it; the card has its own line",
   "error.api.rescue_two_uncollected_blocked": "apps read it; the site shows rescue.errors.blocked, with a link",
   "rescue.dashboard.leftover_share_text": "a business speaks to its own followers",

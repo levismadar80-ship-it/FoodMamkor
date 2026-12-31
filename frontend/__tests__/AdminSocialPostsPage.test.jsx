@@ -177,7 +177,7 @@ describe("admin social posts", () => {
     renderPage();
     const approve = await screen.findByRole("button", { name: he.admin.social_posts.actions.approve });
     const actions = /** @type {HTMLElement} */ (approve.parentElement);
-    expect(actions.className).toContain("flex-col");
+    expect(actions.className).toContain("grid-cols-1");
     expect(within(actions).queryByText(he.admin.social_posts.status.queued)).toBeNull();
   });
 

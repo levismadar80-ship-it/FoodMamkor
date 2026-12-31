@@ -520,7 +520,11 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
 
       {/* Actions */}
       <ActionRow>
-        {isOwner && (
+        {/* MEH-1428: the Cloudinary upload is admin-only — POST
+            /admin/producers/{id}/story-card sits behind require_admin, so in
+            owner mode the button is not rendered at all (a disabled button
+            would advertise an action she can never take). */}
+        {isOwner ? (
           <Button
             onClick={() => sharePicture(canvasRef.current, { name: fileName, text: caption })}
             disabled={!rendered}
@@ -529,6 +533,15 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
           >
             <ShareNetwork size={16} aria-hidden="true" />
             {t("owner.post.share")}
+          </Button>
+        ) : (
+          <Button
+            onClick={uploadToCloudinary}
+            disabled={!rendered || uploading}
+            data-testid="story-card-upload"
+            variant="primary" size="sm"
+          >
+            {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
         <Button
@@ -540,20 +553,6 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
           <DownloadSimple size={16} aria-hidden="true" />
           {downloadLabel}
         </Button>
-        {/* MEH-1428: the Cloudinary upload is admin-only — POST
-            /admin/producers/{id}/story-card sits behind require_admin, so in
-            owner mode the button is not rendered at all (a disabled button
-            would advertise an action she can never take). */}
-        {!isOwner && (
-          <Button
-            onClick={uploadToCloudinary}
-            disabled={!rendered || uploading}
-            data-testid="story-card-upload"
-            variant="primary" size="sm"
-          >
-            {uploading ? t("uploading") : t("save_cloudinary")}
-          </Button>
-        )}
         <Button
           onClick={copyCaption}
           data-testid="story-card-copy-caption"

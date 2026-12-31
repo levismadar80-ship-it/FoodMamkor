@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
-import SHARED from "@/lib/server-form-constants.json";
+import SHARED from "@/lib/server-constants.json";
+import FORM_LIMITS from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import AiNotice from "@/components/AiNotice";
@@ -131,7 +132,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         id="rescue-review-contents-text"
         value={draft.contentsText ?? ""}
         onChange={(e) => change({ contentsText: e.target.value })}
-        {...serverTextLimit(SHARED.field_max.RescueReviewCreate.contents_text)}
+        {...serverTextLimit(FORM_LIMITS.field_max.RescueReviewCreate.contents_text)}
         className="w-full"
         data-testid="rescue-review-contents-text"
       />
@@ -196,7 +197,7 @@ function WordsAndPhoto({ draft, setDraft, onPhotoBusy }) {
             setDraft((old) => ({ ...old, comment }));
           }}
           rows={3}
-          {...serverTextLimit(SHARED.field_max.RescueReviewCreate.comment)}
+          {...serverTextLimit(FORM_LIMITS.field_max.RescueReviewCreate.comment)}
           className="w-full resize-none"
           data-testid="rescue-review-comment"
         />

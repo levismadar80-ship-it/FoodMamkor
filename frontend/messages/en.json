@@ -4054,7 +4054,7 @@
       "unmarked_toast": "Back on the list",
       "empty": "No messages waiting for a reply",
       "empty_answered": "No answered messages yet",
-      "load_error": "The messages could not be loaded",
+      "load_error": "We couldn't load the messages.",
       "update_error": "We could not update the message. Try again."
     },
     "reviews": {
@@ -12939,7 +12939,7 @@
         "contents": "What was in the bags: {list}",
         "written": "What buyers wrote was in the bags",
         "note": "Ratings are shown without names.",
-        "load_failed": "We could not load the bag ratings."
+        "load_failed": "We couldn't load the bag ratings."
       },
       "title": "Surprise bags",
       "lead": "Today's surplus: publish, hand over against a code, mark it.",

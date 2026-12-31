@@ -29,7 +29,7 @@ import { AppleReauth, GoogleReauth, PROVIDER_LABEL } from "@/components/Identity
 import Input from "@/components/ui/Input";
 import OptionalMark from "@/components/ui/OptionalMark";
 import Textarea from "@/components/ui/Textarea";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";

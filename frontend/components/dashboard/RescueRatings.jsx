@@ -74,7 +74,7 @@ export default function RescueRatings() {
         <div className="text-sm text-text" data-testid="rescue-ratings-written">
           <p>{t("dashboard.ratings.written")}</p>
           <ul className="list-disc ps-5">
-            {written.map((text, i) => <li key={i} dir="auto" className="break-words">{text}</li>)}
+            {written.map((text, i) => <li key={i} className="break-words"><bdi>{text}</bdi></li>)}
           </ul>
         </div>
       )}

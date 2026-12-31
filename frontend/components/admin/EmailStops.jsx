@@ -37,15 +37,14 @@ export default function EmailStops({ rows: counted, loading }) {
         <SectionHeading id="email-stops-title" size="tool">{t("title")}</SectionHeading>
         <WhatsThis content={t("note")} label={t("title")} testId="whats-this-email-stops" />
       </div>
-      {/* Four short columns: it stays a table on a phone too. */}
-      <DataTable className="table-keep" columns={COLUMNS.map((column) => t(`columns.${column}`))}>
+      <DataTable columns={COLUMNS.map((column) => t(`columns.${column}`))}>
         <tbody>
           {rows.map((row) => (
             <tr key={row.kind}>
-              <th scope="row" className="px-4 py-3 text-start font-medium">{t(`kinds.${row.kind}`)}</th>
-              <td className="px-4 py-3 tabular-nums">{row.sent}</td>
-              <td className="px-4 py-3 tabular-nums">{row.stopped ?? t("not_counted")}</td>
-              <td className="px-4 py-3 tabular-nums">{row.spam}</td>
+              <td className="px-4 py-3 font-medium" data-cell="primary">{t(`kinds.${row.kind}`)}</td>
+              <td className="px-4 py-3 tabular-nums" data-label={t("columns.sent")}>{row.sent}</td>
+              <td className="px-4 py-3 tabular-nums" data-label={t(`columns.${COLUMNS[2]}`)}>{row.stopped ?? t("not_counted")}</td>
+              <td className="px-4 py-3 tabular-nums" data-label={t(`columns.${COLUMNS[3]}`)}>{row.spam}</td>
             </tr>
           ))}
         </tbody>

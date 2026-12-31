@@ -22,6 +22,7 @@ import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
+import FORM_LIMITS from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 
 const PANEL_ID = "experience-more-fields";
@@ -68,10 +69,11 @@ export default function ExperienceMoreFields({ included, onIncluded, allergens, 
           <Textarea
             id="experience-included"
             label={tDetail("included_title")}
+            optional
             value={included}
             onChange={onIncluded}
             rows={3}
-            {...serverTextLimit(SHARED.field_max.ExperienceCreate.included)}
+            {...serverTextLimit(FORM_LIMITS.field_max.ExperienceCreate.included)}
             placeholder={t("field_included_placeholder")}
           />
           <div>

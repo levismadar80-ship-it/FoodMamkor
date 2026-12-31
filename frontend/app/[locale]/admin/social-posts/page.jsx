@@ -174,8 +174,8 @@ function ApprovePost({ row, onApproved }) {
           type="button"
           variant="primary"
           size="sm"
-          loading={busy}
-          disabled={busy || story.status === "drawing"}
+          busy={busy}
+          disabled={story.status === "drawing"}
           onClick={async () => {
             setBusy(true);
             try {
@@ -196,7 +196,7 @@ function ApprovePost({ row, onApproved }) {
           {t("social_posts.actions.approve")}
         </Button>
         {(story.image || story.status === "drawing") && (
-          <Button type="button" variant="outlined" size="sm" disabled={!story.image || busy} onClick={story.next}>
+          <Button type="button" variant="outlined" size="sm" busy={busy} disabled={!story.image} onClick={story.next}>
             {t("social_posts.story.other_design")}
           </Button>
         )}

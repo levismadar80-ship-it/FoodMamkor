@@ -20,7 +20,6 @@ vi.mock("next-intl", () => ({
       "modals.location.search_label": "חיפוש עיר",
       "modals.location.search_placeholder": "הקלידו שם עיר…",
       "modals.location.aria_label": "בחירת עיר",
-      "modals.location.close_aria": "סגירה",
       "modals.location.geo_button": "קרוב אליי",
       "modals.location.geo_loading": "מחפשת...",
       "modals.location.geo_failure": "לא הצלחנו לקבל את המיקום שלך",

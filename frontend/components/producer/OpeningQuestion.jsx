@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { formErrorMessage } from "@/lib/errors";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
