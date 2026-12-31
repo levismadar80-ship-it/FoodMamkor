@@ -86,12 +86,8 @@ def start_companion(udid, out):
     return proc
 
 
-def start_appium(udid, out):
-    """09/12 runs 48375538735 and 48377047152: idb's swipe from x=2 and from
-    x=0 never made Safari go Back (4 of 4 rounds each). XCUITest synthesises
-    touches through XCTest, the path UI tests use for edge gestures; Appium's
-    XCUITest driver is the scriptable way to it. Native session on Safari:
-    no web automation is attached to the page."""
+def install_appium(log_path):
+    """Appium with its XCUITest driver, answering on port 4723."""
     # Appium 4 needs Node 22.22+ / 24.15+; the runner's default may be older.
     sh(["brew", "install", "node@24"], check=False, timeout=900)
     os.environ["PATH"] = "/opt/homebrew/opt/node@24/bin:" + os.environ["PATH"]
@@ -99,9 +95,45 @@ def start_appium(udid, out):
     sh([sys.executable, "-m", "pip", "install", "Appium-Python-Client==6.7.0"])
     sh(["npm", "install", "-g", "appium@4.1.0"], timeout=600)
     sh(["appium", "driver", "install", "xcuitest@13.9.1"], check=False, timeout=600)
-    log = open(os.path.join(out, "appium.log"), "w")  # noqa: SIM115 — lives as long as the server
+    log = open(log_path, "w")  # noqa: SIM115 — lives as long as the server
     server = subprocess.Popen(["appium", "--port", "4723"], stdout=log, stderr=subprocess.STDOUT)
     time.sleep(8)
+    return server
+
+
+def start_safari(udid, tries=3):
+    """Safari driven as a web page, with XCTest's touches (side_swipe_check).
+    The log stays out of the artifact: it holds the staging cookie."""
+    server = install_appium(os.devnull)
+    from appium import webdriver
+    from appium.options.ios import XCUITestOptions
+
+    o = XCUITestOptions()
+    o.udid = udid
+    o.set_capability("browserName", "Safari")
+    o.set_capability("appium:noReset", True)
+    o.set_capability("appium:wdaLaunchTimeout", 600000)
+    o.set_capability("appium:simulatorStartupTimeout", 400000)
+    o.set_capability("appium:newCommandTimeout", 600)
+    o.set_capability("appium:webviewConnectTimeout", 60000)
+    for attempt in range(1, tries + 1):
+        try:
+            return server, webdriver.Remote("http://127.0.0.1:4723", options=o)
+        except Exception as exc:
+            print(f"swipe_check: Safari session {attempt}/{tries} failed, {str(exc)[:200]}", file=sys.stderr)
+            if attempt == tries:
+                server.terminate()
+                raise
+            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], capture_output=True, timeout=300)
+
+
+def start_appium(udid, out):
+    """09/12 runs 48375538735 and 48377047152: idb's swipe from x=2 and from
+    x=0 never made Safari go Back (4 of 4 rounds each). XCUITest synthesises
+    touches through XCTest, the path UI tests use for edge gestures; Appium's
+    XCUITest driver is the scriptable way to it. Native session on Safari:
+    no web automation is attached to the page."""
+    server = install_appium(os.path.join(out, "appium.log"))
     from appium import webdriver
     from appium.options.ios import XCUITestOptions
 
