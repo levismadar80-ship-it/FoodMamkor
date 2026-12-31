@@ -102,7 +102,7 @@ def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
     assert len(outbox) == 1 and to == "admin@example.com"
     assert "מאפיית הדגמה" in subject
     assert "תמר כהן" in body and "tamar@example.com" in body and "לא מוכיח" in body
-    assert f"/admin/producers/{biz.id}/edit" in body
+    assert f"/admin/producers/{biz.id}/edit?tab=owner" in body
     assert "נמצא «הקישור לשיוך החשבון»" in body
     assert "/claim/" not in body  # no link that hands the page over
 
@@ -117,7 +117,7 @@ def test_the_admin_is_told_what_the_edit_page_can_do(
     """AccountLinkPanel shows no link for a pending or rejected page."""
     _unowned(db, monkeypatch, status=status)
     assert _ask(client) is True
-    assert ("קודם משנים את הסטטוס" in outbox[0][2]) is not can_hand_over
+    assert ("ממתינה לאישור או נדחתה" in outbox[0][2]) is not can_hand_over
 
 
 def test_the_admin_email_has_no_reply_address(client, db, monkeypatch):

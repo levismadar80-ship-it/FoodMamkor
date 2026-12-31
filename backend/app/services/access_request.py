@@ -132,14 +132,14 @@ def build_unowned_request_email(
     no account (MEH-4590). A match does not prove who asked, and the email says
     so. The way to hand a page over is on its edit page only while it is a
     draft, approved or hidden (AccountLinkPanel.jsx); for any other status the
-    email says to change the status first."""
+    email says that there is no link: no screen moves such a page back."""
     biz = _sanitize_wa_param(match.name or "") or "העסק"
     if match.status in _HANDOVER_STATUSES:
         step = "במסך העריכה של החנות נמצא «הקישור לשיוך החשבון»."
     else:
         step = (
-            "בסטטוס הנוכחי של החנות אין «הקישור לשיוך החשבון», ולכן קודם משנים "
-            "את הסטטוס במסך העריכה."
+            "החנות ממתינה לאישור או נדחתה, ולכן אין לה «הקישור לשיוך החשבון». "
+            "הוא קיים רק בטיוטה, בחנות שאושרה ובחנות מוסתרת."
         )
     subject = f"מהמקור - ביקשו לקבל את החנות של {biz}"
     body = (
@@ -148,7 +148,7 @@ def build_unowned_request_email(
         f"{_sanitize_wa_param(email)}. זה עוד לא מוכיח שהעסק שלהם.\n\n"
         f"{step} את הקישור שולחים רק לטלפון או למייל ששמורים אצלנו "
         "לעסק הזה, ולא לכתובת שבבקשה: "
-        f"{settings.frontend_url}/admin/producers/{match.producer_id}/edit"
+        f"{settings.frontend_url}/admin/producers/{match.producer_id}/edit?tab=owner"
     )
     return subject, body
 
