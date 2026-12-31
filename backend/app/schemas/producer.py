@@ -1019,9 +1019,9 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
         # 0 is legal and load-bearing: it is how an owner says "delivery is
         # free", distinct from NULL ("not stated"). Only negatives are rejected.
         if v < 0:
-            raise ValueError("עלות משלוח לא יכולה להיות שלילית")
+            raise ValueError("דמי משלוח לא יכולים להיות שליליים")
         if v > MAX_DELIVERY_MONEY:
-            raise ValueError("עלות משלוח גבוהה מדי")
+            raise ValueError("דמי משלוח גבוהים מדי")
         return v
 
     @field_validator("free_delivery_above")

@@ -119,7 +119,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "510d8e02a1a0",
+    sha: "fa53cb125008",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
       { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
@@ -891,7 +891,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "bba95e44afed",
+    sha: "e7d51c251567",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },

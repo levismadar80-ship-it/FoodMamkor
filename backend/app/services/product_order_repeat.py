@@ -102,7 +102,7 @@ NOT_REPEATING_DETAIL = api_error_detail(
 )
 LOGIN_DETAIL = api_error_detail(
     "order_repeat_needs_login",
-    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
+    "כדי שההזמנה תחזור כל שבוע צריך להיכנס לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
 )
 LONG_LEAD_DETAIL = api_error_detail(
     "order_repeat_long_lead",

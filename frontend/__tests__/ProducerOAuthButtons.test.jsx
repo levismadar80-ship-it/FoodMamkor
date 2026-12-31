@@ -169,8 +169,8 @@ describe("ProducerOAuthButtons — render gate (:133-152)", () => {
 
   it("a failed code swap shows the server's reason (MEH-3690)", () => {
     const { onError } = mount();
-    gsi.onError({ response: { data: { detail: "ההתחברות עם Google לא הושלמה. נסו שוב." } } });
-    expect(onError).toHaveBeenCalledWith("ההתחברות עם Google לא הושלמה. נסו שוב.");
+    gsi.onError({ response: { data: { detail: "הכניסה עם Google לא הושלמה. נסו שוב." } } });
+    expect(onError).toHaveBeenCalledWith("הכניסה עם Google לא הושלמה. נסו שוב.");
     gsi.onError(null);
     expect(onError).toHaveBeenLastCalledWith(T("google_error"));
   });

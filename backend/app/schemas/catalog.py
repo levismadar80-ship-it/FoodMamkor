@@ -196,9 +196,9 @@ class DeliveryAreaCreate(BaseModel):
         # 0 is legal and load-bearing — "משלוח חינם" to this area, distinct
         # from NULL ("inherit the producer's fee"). Only negatives rejected.
         if v < 0:
-            raise ValueError("עלות משלוח לא יכולה להיות שלילית")
+            raise ValueError("דמי משלוח לא יכולים להיות שליליים")
         if v > MAX_DELIVERY_MONEY:
-            raise ValueError("עלות משלוח גבוהה מדי")
+            raise ValueError("דמי משלוח גבוהים מדי")
         return v
 
     # MEH-3475: the minimum became typeable (owner + admin). Same INTEGER
@@ -318,7 +318,7 @@ class DeliveryZoneIn(BaseModel):
     @field_validator("delivery_fee")
     @classmethod
     def _fee(cls, v: int | None) -> int | None:
-        return _money(v, "עלות משלוח לא יכולה להיות שלילית", "עלות משלוח גבוהה מדי")
+        return _money(v, "דמי משלוח לא יכולים להיות שליליים", "דמי משלוח גבוהים מדי")
 
     @field_validator("free_delivery_above")
     @classmethod

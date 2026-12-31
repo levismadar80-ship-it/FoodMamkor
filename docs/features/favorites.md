@@ -30,7 +30,7 @@
 * `frontend/__tests__/GuestFavorites.test.jsx` — השמירה בדפדפן, שני הלבבות, המעבר לחשבון והעמוד למי שלא מחובר (MEH-4785).
 * `tests/test_meh3135_unsave_undo.py` · `frontend/__tests__/RemovalUndo.test.jsx` — הקישור בשמירה, הביטול בהסרה, ביטול שנכשל, ויציאה מהחשבון באמצע (MEH-3135).
 * `frontend/e2e/flows/31-favorites-journey-d.spec.ts`
-* `frontend/__tests__/useFavoriteProducersReserve.test.jsx` — רמז בלי התחברות שמורה לא שומר מקום.
+* `frontend/__tests__/useFavoriteProducersReserve.test.jsx` — רמז בלי כניסה לחשבון שמורה לא שומר מקום.
 * `frontend/e2e/flows/50-returning-visitor-no-shift.spec.ts` — הדפים המרכזיים נטענים עם אחסון של מבקרת חוזרת, ובלי קפיצה מעל 0.1 (MEH-3858).
 * `frontend/e2e/flows/manual/share.spec.ts`
 * `tests/test_meh3302_user_phone_verify.py` · `frontend/__tests__/AlertPrefsWhatsappPaused.test.jsx`

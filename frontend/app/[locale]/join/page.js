@@ -142,7 +142,7 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  // The existing «כבר רשומים? היכנסו» of the add-an-event dialog, one key for both.
   const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
   const pricingValues = await pricingCopyValuesToday();

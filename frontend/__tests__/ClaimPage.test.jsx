@@ -36,7 +36,7 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@/components/GoogleAuthButton", () => ({
   default: ({ onError }) => (
-    <button type="button" data-testid="google-button" onClick={() => onError("ההתחברות עם Google נכשלה")} />
+    <button type="button" data-testid="google-button" onClick={() => onError("הכניסה עם Google נכשלה")} />
   ),
 }));
 
@@ -374,7 +374,7 @@ describe("submitting", () => {
     asUser(null);
     const { rerender } = wrap(<ClaimClient />);
     fireEvent.click(await screen.findByTestId("google-button"));
-    expect(screen.getByTestId("claim-auth-error")).toHaveTextContent("ההתחברות עם Google נכשלה");
+    expect(screen.getByTestId("claim-auth-error")).toHaveTextContent("הכניסה עם Google נכשלה");
     asUser(OWNER);
     rerender(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>

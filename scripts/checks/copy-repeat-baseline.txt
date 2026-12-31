@@ -133,8 +133,6 @@ sibling	business_features.groups.page.card_title	business_features.groups.page.l
 sibling	cart_reminder_unsubscribe.meta_title	cart_reminder_unsubscribe.success_body
 sibling	cart_reminder_unsubscribe.success_title	cart_reminder_unsubscribe.success_body
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
-sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
-sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.business_min_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.zones_hint
