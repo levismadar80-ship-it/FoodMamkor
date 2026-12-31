@@ -28,7 +28,6 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
 from app.models.models import User
@@ -52,6 +51,7 @@ from tests._sequences_common import (  # noqa: F401
     charged,
     example,
     mails,
+    play,
     reached,
 )
 from tests._test_meh3263_order_route__common import (  # noqa: F401
@@ -461,6 +461,6 @@ def machine_for(start, client, db, sent, mails):
 def test_any_sequence_keeps_every_promise(start, client, db, flag_on, sent, mails):
     reached.clear()
     machine = machine_for(start, client, db, sent, mails)
-    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=8))
+    play(machine, settings(RUNS, max_examples=8))
     missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"
