@@ -12,10 +12,12 @@ import FocusedFieldInView from "@/components/FocusedFieldInView";
 const HEADER = 60;
 const BOX = <textarea key="e" data-testid="target" aria-label="a" />;
 let scrolled;
+let pageResized;
 
 beforeEach(() => {
   document.documentElement.style.setProperty("--chrome-top", `${HEADER}px`);
   vi.stubGlobal("requestAnimationFrame", (run) => { run(); return 0; });
+  vi.stubGlobal("ResizeObserver", class { constructor(run) { pageResized = run; } observe() {} disconnect() {} });
   document.elementFromPoint = vi.fn(() => null); // jsdom has no layout
   scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
@@ -102,6 +104,37 @@ describe("FocusedFieldInView", () => {
     document.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     window.removeEventListener("error", failed);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  // Safari has no scroll anchoring: a part that grows above pushes the focus away.
+  describe("when the page grows above the control in focus", () => {
+    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button> }) {
+      render(<><FocusedFieldInView />{markup}</>);
+      const el = screen.getByTestId("target");
+      let top = 300;
+      el.getBoundingClientRect = () => ({ top, bottom: top + 44, height: 44 });
+      const matches = el.matches.bind(el);
+      el.matches = (selector) => (selector === ":focus-visible" ? keyboard : matches(selector));
+      act(() => el.focus());
+      if (scrolledAway) { top = -500; document.dispatchEvent(new Event("scroll")); }
+      top = now;
+      pageResized();
+    }
+
+    it("brings the control back", () => {
+      growAround({});
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+    });
+
+    it.each([
+      ["a control still on screen", { now: 400 }],
+      ["a control reached by mouse or finger", { keyboard: false }],
+      ["a control the visitor scrolled away from", { scrolledAway: true }],
+      ["a control in a window", { markup: <div role="dialog"><Button data-testid="target">a</Button></div> }],
+    ])("does not move the page for %s", (_name, how) => {
+      growAround(how);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
   });
 
   describe("in a row that scrolls sideways", () => {
