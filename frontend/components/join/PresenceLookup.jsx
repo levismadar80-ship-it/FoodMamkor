@@ -32,6 +32,7 @@ export default function PresenceLookup({ label, cta, href, value, onValue, testI
         actionTestId={testIds.open}
         value={value}
         onChange={(e) => onValue(e.target.value)}
+        maxLength={120} /* a business name and a city, sent in a link */
         autoComplete="off"
         data-testid={testIds.field}
       />

@@ -428,6 +428,7 @@ export default function Footer({ year }) {
                   loading={status === "loading"}
                   onDark
                   type="email"
+                  maxLength={254} /* no address is longer (RFC 5321) */
                   autoComplete="email"
                   required
                   value={email}

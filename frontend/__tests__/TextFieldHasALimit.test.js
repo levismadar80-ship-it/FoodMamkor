@@ -21,7 +21,7 @@ import BASELINE from "./fixtures/text-fields-without-limit.json";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-const FIELDS = new Set(["Input", "Textarea", "TextInput", "input", "textarea"]);
+const FIELDS = new Set(["Input", "Textarea", "TextInput", "FieldAction", "input", "textarea"]);
 const FREE_TEXT = new Set(["text", "email"]);
 /** Only a file that draws a field is parsed: all of them took 6 s on a busy machine. */
 const DRAWS_A_FIELD = new RegExp(`<\\s*(${[...FIELDS].join("|")})\\b`);
@@ -59,6 +59,8 @@ describe("free-text fields", () => {
     expect(unlimited('<textarea value={a} {...serverTextLimit(SHARED.x)} />')).toBe(0);
     expect(unlimited('<Input value={a} maxLength={MAX} />')).toBe(0);
     expect(unlimited('<Input type="date" />')).toBe(0);
+    expect(unlimited('<FieldAction id="q" label={l} action={a} value={v} />')).toBe(1);
+    expect(unlimited('<FieldAction id="q" label={l} action={a} value={v} maxLength={120} />')).toBe(0);
   });
 
   it("each has the server's limit, except the ones listed", () => {
