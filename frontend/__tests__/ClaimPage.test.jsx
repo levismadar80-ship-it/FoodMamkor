@@ -311,8 +311,8 @@ describe("submitting", () => {
     claimOk();
     wrap(<ClaimClient />);
     await screen.findByTestId("claim-form");
-    const piece = screen.getByTestId("claim-declaration-toggle").parentElement;
-    expect(piece).toHaveTextContent(/^ו\S/);
+    const piece = screen.getByText("ו");
+    expect(piece).toContainElement(screen.getByTestId("claim-declaration-toggle"));
     expect(piece).toHaveClass("whitespace-nowrap");
   });
 

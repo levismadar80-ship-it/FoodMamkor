@@ -176,8 +176,8 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     expect(await screen.findByText("נשארו רק 2 מקומות")).toBeInTheDocument();
@@ -194,9 +194,9 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     registerApiErrorResolver((code) => (code === "rate_limited_day" ? "Try again tomorrow" : null));
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
-    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(/מייל/), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     // The page's language, not the Hebrew fallback the server also sends.
     expect(await screen.findByText("Try again tomorrow")).toBeInTheDocument();
