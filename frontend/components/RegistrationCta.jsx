@@ -89,6 +89,26 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
+/** MEH-4821 (31/12 sweep): a workshop with one date has nothing to choose, so
+ * that date starts chosen instead of a one-option list she must open.
+ * @param {any[]} sessions */
+const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(sessions[0]) : "");
+
+/** How many people. A workshop for one person has nothing to choose: no field.
+ * @param {{ label: string, max: number, value: string, onChange: (e: any) => void }} props */
+function PartySizeSelect({ label, max, value, onChange }) {
+  if (max === 1) return null;
+  return (
+    <Select id="signup-party" size="md" label={label} value={value} onChange={onChange} data-testid="registration-party">
+      {PARTY_SIZES.slice(0, max).map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
@@ -96,9 +116,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
-  // MEH-4821 (31/12 sweep): a workshop with one date has nothing to choose,
-  // so that date starts chosen instead of a one-option list she must open.
-  const onlySession = sessions.length === 1 ? sessionKey(sessions[0]) : "";
+  const onlySession = onlySessionKey(sessions);
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: onlySession }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
@@ -113,11 +131,12 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const chosen = sessions.find((s) => sessionKey(s) === form.session);
   const waitlist = wholeItemFull || isFullSession(chosen);
   const hasSessions = sessions.length > 0;
+  const asksDate = sessions.length > 1;
 
   // The button that opened the form is gone; focus lands on the first field.
   useEffect(() => {
-    document.getElementById(hasSessions && !onlySession ? "signup-session" : "signup-name")?.focus();
-  }, [hasSessions, onlySession]);
+    document.getElementById(asksDate ? "signup-session" : "signup-name")?.focus();
+  }, [asksDate]);
 
   const set = fieldSetter(setForm, setErrors);
 
@@ -243,13 +262,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         error={errors.email}
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-      <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={form.party} onChange={set("party")} data-testid="registration-party">
-        {PARTY_SIZES.slice(0, maxParty || PARTY_SIZES.length).map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </Select>
+      <PartySizeSelect label={interest ? t("party_size_optional") : t("party_size")} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">

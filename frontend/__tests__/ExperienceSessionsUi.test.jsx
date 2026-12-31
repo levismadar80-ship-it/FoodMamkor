@@ -346,7 +346,7 @@ describe("RegistrationCta — «מועד» on a workshop with dates", () => {
     api.post.mockResolvedValue({ data: { status: "registered" } });
     openForm([SESSIONS[0]]);
     expect(select().value).toBe("2026-12-07 10:00");
-    expect(document.activeElement).toBe(document.getElementById("signup-name"));
+    expect(screen.getByRole("textbox", { name: /full_name|שם/ })).toHaveFocus();
     fill();
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());

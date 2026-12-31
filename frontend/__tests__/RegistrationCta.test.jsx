@@ -129,7 +129,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
 
   it.each([
     [8, 8],
-    [1, 1],
+    [2, 2],
     [30, 10],
     [null, 10],
   ])("max %s participants → the party list ends at %s", (maxParty, last) => {
@@ -138,6 +138,20 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     const party = screen.getByLabelText(S.party_size, { exact: false });
     const values = within(party).getAllByRole("option").map((o) => o.textContent);
     expect(values).toEqual(Array.from({ length: last }, (_, i) => String(i + 1)));
+  });
+
+  // MEH-4821 (31/12 sweep): a list with one option is no choice.
+  it("a workshop for one person asks for no number, and sends 1", async () => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    cta({ method: "site_form", maxParty: 1 });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    expect(screen.queryByTestId("registration-party")).toBeNull();
+    fireEvent.change(screen.getAllByLabelText(S.name, { exact: false })[0], { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(S.phone, { exact: false }), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(S.email, { exact: false }), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].party_size).toBe(1);
   });
 
   // Skills sweep 24/12, finding 4: several people, one visible total.
