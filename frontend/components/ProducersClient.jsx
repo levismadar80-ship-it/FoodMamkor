@@ -110,7 +110,9 @@ const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 /** A search that found nothing (Sapir 30/12): another category would filter an
  *  empty list, and there are no cards to switch the view of. The ways on are in
  *  the empty state alone, so they start on the first screen. Only once every
- *  part of the search has answered: earlier the loading cards jumped up. */
+ *  part of the search has answered: earlier the loading cards jumped up. And only
+ *  for the words themselves: a filter tapped on a search that did find leaves the
+ *  row, where it can be taken off, under the finger (issue 8593). */
 function rowOffWhenNothingFound(/** @type {boolean} */ isEmpty, /** @type {string} */ query, /** @type {{ pending: boolean }[]} */ searches) {
   return isEmpty && query && !searches.some((search) => search.pending) ? "hidden" : "";
 }
@@ -1041,7 +1043,6 @@ export default function ProducersClient({
   const showPageOverflow =
     !hasActiveChips && !listFailed && baseItems.length === 0 && liveTotal > 0;
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
-  const hiddenRow = rowOffWhenNothingFound(showFilterEmpty, searchQ, [products, offers]);
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
@@ -1091,6 +1092,7 @@ export default function ProducersClient({
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
   const onlySearched = activeRefinements <= (cityFilter ? 2 : 1);
+  const hiddenRow = rowOffWhenNothingFound(showFilterEmpty && onlySearched, searchQ, [products, offers]);
   const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter)) : [];
   const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0;
 
