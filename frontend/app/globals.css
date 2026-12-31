@@ -351,6 +351,14 @@ html[dir="rtl"] {
   text-align: -webkit-match-parent;
   text-align: match-parent;
 }
+/* Cut on a phone only: from 640px it is whole, so its full stop is seen. */
+@media (min-width: 640px) {
+  :where(html[dir="ltr"] [lang="he"][class*="max-sm:line-clamp-"]:not([dir])) {
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+}
 
 /* A name or a note cut to one line starts from its own first letter. Without
    this a Latin name on the Hebrew site, and a Hebrew one on /en, loses its

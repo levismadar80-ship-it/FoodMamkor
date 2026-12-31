@@ -27,6 +27,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useUserApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import EmptyState from "@/components/ui/EmptyState";
 import Card from "@/components/ui/Card";
 import { SkeletonList } from "@/components/Skeleton";
@@ -76,7 +77,7 @@ function OwnerReviewRow({ review, onSaved }) {
         <ReviewInitial seedKey={review.id} letter={avatarInitial(name, "")} />
         <div className="flex-1 min-w-24">
           <p className="font-semibold text-text leading-snug">
-            {name}
+            <span lang={hebrewLang(name)}>{name}</span>
             {date && (
               <span className="ms-2 text-sm font-normal text-fg-muted">
                 <bdi dir="ltr">{date}</bdi>
@@ -92,7 +93,7 @@ function OwnerReviewRow({ review, onSaved }) {
           <ReviewReportMenu review={review} producerId={review.producer_id} authorName={name} />
         </div>
       </div>
-      {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line">{review.body}</p>}
+      {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(review.body)}>{review.body}</p>}
       {/* MEH-3034: the photos the customer added, as on the business page. */}
       <ReviewPhotoRow photos={review.photos} authorName={name} />
       <ReviewReply review={review} isOwner onSaved={onSaved} />

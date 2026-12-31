@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -422,8 +422,11 @@ function RegisterProducerPageBody({ routeKind }) {
   // StrictMode (dev) the effect body runs twice on mount, so a "have I run
   // before" flag is set by the first invocation and the second one scrolls a
   // page nobody navigated. A previous-value comparison is false on both.
+  // MEH-4467: before the paint, not after it. The page gets shorter and the
+  // browser holds the scroll at its new end, so a passive effect showed the
+  // footer for one frame (layout shift 0.102 at 1440x900) and only then the top.
   const prevStepRef = useRef(step);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = prevStepRef.current;
     prevStepRef.current = step;
     if (previous === step) return;
