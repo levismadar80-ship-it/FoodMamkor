@@ -8,7 +8,10 @@
  *           The summary carries the active count straight from the list
  *           payload (registered_count), so nothing is fetched until she opens
  *           it; opening loads GET /{kind}/{id}/registrations once.
- * States:   closed: summary «נרשמו באתר (N)», N = people (MEH-3315) — 0 / 1 / many alike.
+ * States:   closed: summary «נרשמו באתר (N)», N = people (MEH-3315). With none
+ *                   signed up and N asking for a date: «מחכים למועד (N)». No row
+ *                   at all: a plain line, nothing to open (MEH-4821, Sapir
+ *                   31/12/2026). Only cancelled or waitlisted rows: «(0)», opens.
  *           open:   loading → skeleton line; error → one line;
  *                   0 rows → «עוד אין הרשמות באתר»; 1 / many → one row each,
  *                   cancelled rows kept (struck name + «בוטלה») so she can see
@@ -47,8 +50,10 @@ import Pressable from "@/components/ui/Pressable";
  * @param {"events"|"experiences"} props.kind
  * @param {string} props.itemId
  * @param {number} [props.count]  active sign-ups (registered_count from the list route)
+ * @param {number} [props.waiting]  people who asked for a date (waiting_count)
+ * @param {number} [props.rowCount]  rows the list opens to (signup_rows); unknown = it opens
  */
-export default function RegistrationsList({ kind, itemId, count = 0 }) {
+export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0, rowCount = undefined }) {
   const t = useTranslations("registration.list");
   const locale = useLocale();
   const [rows, setRows] = useState(null); // null = not loaded yet
@@ -70,6 +75,14 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
 
   const groups = groupBySession(rows ?? []);
 
+  if (count === 0 && rowCount === 0) {
+    return (
+      <p className="mt-3 pt-3 border-t border-border text-sm font-medium text-text numeric" data-testid="registrations-none">
+        {t("summary", { count })}
+      </p>
+    );
+  }
+
   return (
     <details
       className="group mt-3 pt-3 border-t border-border text-sm"
@@ -77,7 +90,7 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
       onToggle={onToggle}
     >
       <summary className="cursor-pointer min-h-touch flex items-center gap-2 font-medium text-text list-none [&::-webkit-details-marker]:hidden">
-        <span className="numeric">{t("summary", { count })}</span>
+        <span className="numeric">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>
         <CaretDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
       </summary>
       <div className="mt-2">

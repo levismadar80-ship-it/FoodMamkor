@@ -261,6 +261,13 @@ class EventOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class EventMineOut(EventOut):
+    """GET /events/mine: what only the owner may know about her sign-ups."""
+
+    waiting_count: int = 0
+    signup_rows: int = 0
+
+
 class EventCreatedOut(EventOut):
     """POST /events: the first (or only) event, plus how many were created —
     more than one with repeat_weekly_until (MEH-4082)."""

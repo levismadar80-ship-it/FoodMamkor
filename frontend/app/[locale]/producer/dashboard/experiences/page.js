@@ -257,7 +257,7 @@ export default function ManageExperiencesPage() {
       {/* Shown after a switch away too: earlier sign-ups still hold
           seats, and the owner still needs their details. */}
       {(siteForm || (ex.registered_count ?? 0) > 0) && (
-        <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} />
+        <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} waiting={ex.waiting_count} rowCount={ex.signup_rows} />
       )}
     </li>
     );
