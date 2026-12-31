@@ -185,6 +185,7 @@ class FormOnPage {
   /** A button by its test id, or by its name (the whole name first). */
   private async button(name: string): Promise<Locator> {
     const front = await this.front();
+    if (name.endsWith(" last")) return front.getByTestId(name.slice(1, -5)).getByRole("radio").filter({ visible: true }).last();
     if (name.startsWith("#")) return front.getByTestId(name.slice(1)).filter({ visible: true }).first();
     const kinds = front.locator("button, [role=button], [role=tab], [role=radio], [role=switch], summary, a, label").filter({ visible: true });
     const whole = kinds.and(this.page.getByText(name, { exact: true }).or(this.page.getByLabel(name, { exact: true })));
