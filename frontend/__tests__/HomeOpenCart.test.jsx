@@ -135,6 +135,7 @@ describe("HomeOpenCart", () => {
     render(tree());
     await screen.findByTestId("home-open-cart");
     act(() => { saveCart(BAKERY, {}); });
+    expect(screen.queryByTestId("home-open-cart")).toBeNull();
     nothing();
   });
 

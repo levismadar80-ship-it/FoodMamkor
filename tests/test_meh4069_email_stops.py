@@ -22,7 +22,7 @@ RECENT, OLD = NOW - timedelta(days=3), NOW - timedelta(days=31)
 
 
 def _line(db, kind):
-    return next(x for x in email_stops.summary(db, NOW) if x["kind"] == kind)
+    return next(x for x in email_stops.stops_summary(db, NOW) if x["kind"] == kind)
 
 
 def _left(db, email, ended_at, version=ADS[0]):
@@ -35,7 +35,7 @@ def _left(db, email, ended_at, version=ADS[0]):
 
 
 def test_nothing_sent_is_three_lines_of_zeros(db):
-    lines = email_stops.summary(db, NOW)
+    lines = email_stops.stops_summary(db, NOW)
     assert [x["kind"] for x in lines] == list(email_stops.KINDS)
     assert {x["sent"] for x in lines} == {0} == {x["spam"] for x in lines}
     # No stop link in that email: «0 stopped» would claim nobody wanted to.

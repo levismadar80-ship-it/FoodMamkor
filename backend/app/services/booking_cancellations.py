@@ -86,6 +86,7 @@ from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_still_true import cause_ref
+from app.services.course_meeting_changes import meeting_changes
 from app.services.producer_listing import is_business_row
 from app.services.signup_price import costs_money, price_each, price_text
 from app.services.social_post_queue import cancel_queued  # MEH-3327
@@ -763,31 +764,6 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, every email about an edit
     return len(regs)
 
 
-def _meeting_changes(
-    old: list[dict[str, Any]], new: list[dict[str, Any]], locale: str
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """MEH-4467: (the new list, the meetings that are off). As many meetings as
-    before → meeting 2 names what meeting 2 was; otherwise a new one is marked
-    «מפגש חדש» and the ones that went are listed."""
-    words = booking_words(locale)
-
-    def line(m: dict[str, Any]) -> str:
-        return f"{day_in(locale, date.fromisoformat(str(m['date'])))}, {m['time']}"
-
-    before, after = [line(m) for m in old], [line(m) for m in new]
-    if len(before) == len(after):
-        pairs = zip(before, after, strict=True)
-        return tuple(
-            a if a == b else words.SIGNUP_INSTEAD.format(new=a, old=b) for b, a in pairs
-        ), ()
-    return (
-        tuple(
-            x if x in before else words.COURSE_NEW_MEETING.format(when=x) for x in after
-        ),
-        tuple(x for x in before if x not in after),
-    )
-
-
 def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     db: Session,
     item: Experience,
@@ -808,7 +784,7 @@ def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     old = old_meetings
 
     def tell_of_meetings(to: str, m: RegistrantEmail, test_cause: bool) -> None:
-        meetings, dropped = _meeting_changes(old, new, m.locale)
+        meetings, dropped = meeting_changes(old, new, m.locale)
         send_registrant_course_changed(
             to, m, test_cause=test_cause, meetings=meetings, dropped=dropped
         )

@@ -292,7 +292,7 @@ def test_everything_kept_private_is_read_by_someone():
     """MEH-4467: the bag rating was kept and no screen showed it to anyone."""
     problems = seen_problems(_entries(), cc.SEEN_AT)
     assert problems == [], (
-        "Say in SEEN_AT (backend/app/content_checks.py) on which screen a "
+        "Say in SEEN_AT (backend/app/content_check_readers.py) on which screen a "
         f"person reads each of these, or do not ask for it: {problems}"
     )
     assert sorted(set(cc.SEEN_AT) - set(cc.ROUTES)) == []
@@ -408,6 +408,6 @@ def test_every_form_to_a_business_has_a_line_to_write_in():
     forms = customer_forms(spec)
     assert own_words_problems(forms, cc.OWN_WORDS) == [], (
         "Give the form a field for her own words, or say in OWN_WORDS "
-        "(backend/app/content_checks.py) why it needs none."
+        "(backend/app/content_check_readers.py) why it needs none."
     )
     assert sorted(set(cc.OWN_WORDS) - set(forms)) == []

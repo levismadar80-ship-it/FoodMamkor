@@ -64,7 +64,7 @@ import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
 import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { useChanged } from "@/lib/use-changed";
-import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
@@ -125,12 +125,6 @@ const EMPTY = {
   registration_method: "site_form",
   registration_url: "",
 };
-
-/** An empty field is sent as null: the page then says it was not declared. */
-const foodPayload = (form) => ({
-  included: form.included || null,
-  allergens: form.allergens.length ? form.allergens : null,
-});
 
 /** MEH-3898: a course sends its meetings and dates itself by the first one
  * (the server does the same); anything else sends its own date. */

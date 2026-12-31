@@ -812,9 +812,6 @@ class Producer(ProducerNotificationColumns, Base):
     # exposure via ProducerAdminOut. Paired migration: a1b2c3d4e5f6.
     requested_changes = Column(Text, nullable=True)
     changes_requested_at = Column(DateTime(timezone=True), nullable=True)
-    # MEH-4467: she said «done» / was reminded; an older stamp is of an older request
-    changes_done_at = Column(DateTime(timezone=True), nullable=True)
-    changes_reminder_sent_at = Column(DateTime(timezone=True), nullable=True)
     # MEH-539: timestamps for the 4 onboarding follow-up emails (Day 2 / 5 /
     # 10 / 30). NULL = not yet sent — non-null is the durable "delivered to
     # Resend" record. Scheduler (APScheduler, daily) reads created_at +
@@ -1487,7 +1484,6 @@ from app.models.rescue import (  # noqa: E402
 # free of a mid-file import; product_orders.py imports nothing from this file,
 # so there is no cycle either way.
 import app.models.product_orders  # noqa: E402,F401
-
 import app.models.admin_passkeys  # noqa: E402,F401  MEH-3305: an admin's passkeys and recovery codes
 import app.models.producer_staff  # noqa: E402,F401  MEH-3526: staff who handle a business's orders
 import app.models.email_outbox  # noqa: E402,F401  MEH-3535: the durable email queue

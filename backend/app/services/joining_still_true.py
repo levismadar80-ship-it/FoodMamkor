@@ -61,7 +61,7 @@ def _says(row: Any, text: Any) -> bool:
     return not text or f"{text}\n\n" in str(row.body or "")
 
 
-def _received(page: Producer, row: Any) -> bool:
+def _still_waiting(page: Producer, row: Any) -> bool:
     return str(page.status) == "pending" and not page.requested_changes
 
 
@@ -76,7 +76,7 @@ def _still_refused(page: Producer, row: Any) -> bool:
 
 
 CHECKS: dict[str, Check] = {
-    "submission_received": _about_page(_received),
+    "submission_received": _about_page(_still_waiting),
     "producer_approved": _about_page(lambda page, row: str(page.status) == "approved"),
     "producer_changes_requested": _about_page(_changes_asked),
     "producer_rejected": _about_page(_still_refused),

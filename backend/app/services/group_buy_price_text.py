@@ -28,7 +28,7 @@ from app.utils.money import format_price
 Lines = dict[str, Worded]
 
 
-def _orders(db: Session, gb: GroupBuy) -> dict[str, int]:
+def _units_by_email(db: Session, gb: GroupBuy) -> dict[str, int]:
     rows = (
         db.query(User.email, GroupBuyCommit.quantity)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
@@ -37,7 +37,7 @@ def _orders(db: Session, gb: GroupBuy) -> dict[str, int]:
     return {str(email): max(quantity or 1, 1) for email, quantity in rows if email}
 
 
-def _units(db: Session, gb: GroupBuy) -> int:
+def _joined_units(db: Session, gb: GroupBuy) -> int:
     # A query, not gb.commits: the join that set the email off may be missing
     # from a relationship read earlier in the request.
     joins = db.query(GroupBuyCommit).filter(GroupBuyCommit.group_buy_id == gb.id)
@@ -47,7 +47,7 @@ def _units(db: Session, gb: GroupBuy) -> int:
 def unit_price_lines(db: Session, gb: GroupBuy) -> Lines:
     """«המחיר ליחידה: 45» and the currency sign. A price that can still move until the group closes
     says so, and the final-price email follows."""
-    units = _units(db, gb)
+    units = _joined_units(db, gb)
     moves = priced_at_close(gb) and gb.final_price_per_unit is None
 
     def line(quantity: int, locale: str) -> str:
@@ -58,13 +58,13 @@ def unit_price_lines(db: Session, gb: GroupBuy) -> Lines:
 
     return {
         email: in_every_language(lambda at, q=quantity: line(q, at))  # type: ignore[misc]
-        for email, quantity in _orders(db, gb).items()
+        for email, quantity in _units_by_email(db, gb).items()
     }
 
 
 def own_order_lines(db: Session, gb: GroupBuy) -> Lines:
     """«ההזמנה שלכם: 2 יחידות, 90» with the sign. With no sum while the price can still move."""
-    units = _units(db, gb)
+    units = _joined_units(db, gb)
 
     def line(quantity: int, locale: str) -> str:
         words = booking_words(locale)
@@ -80,5 +80,5 @@ def own_order_lines(db: Session, gb: GroupBuy) -> Lines:
 
     return {
         email: in_every_language(lambda at, q=quantity: line(q, at))  # type: ignore[misc]
-        for email, quantity in _orders(db, gb).items()
+        for email, quantity in _units_by_email(db, gb).items()
     }

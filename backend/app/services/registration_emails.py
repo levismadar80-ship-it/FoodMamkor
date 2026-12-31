@@ -153,7 +153,7 @@ class VisitorEmail:
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
     words = booking_words(m.locale)
     subject = words.SIGNUP_RECEIVED_SUBJECT.format(title=_one_line(m.title))
-    rows = _rows(m, words) + _price_row(m, words)
+    rows = _rows(m, words) + _price_line(m, words)
     pay = str(words.PAY_THE_HOST) if m.price else ""
     body = (
         f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n"
@@ -594,7 +594,7 @@ def send_registration_reminder(
         to,
         words.ITEM_TOMORROW_SUBJECT.format(title=title),
         m,
-        _rows(m, words) + _price_row(m, words),
+        _rows(m, words) + _price_line(m, words),
         intro=words.ITEM_TOMORROW.format(title=title),
         outro=words.PAY_THE_HOST if m.price else "",
         kind="registration_reminder",
@@ -791,7 +791,7 @@ def _rows(
     return [(k, v) for k, v in rows if v]
 
 
-def _price_row(
+def _price_line(
     m: VisitorEmail | RegistrantEmail, words: ModuleType
 ) -> list[tuple[str, str]]:
     return [(words.PRICE_EACH, m.price)] if m.price else []

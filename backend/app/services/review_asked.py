@@ -41,11 +41,12 @@ def asked_after_signup(db: Session, email: str, producer_id: Any) -> bool:
 
 def asked_after_order(db: Session, user_id: Any, producer_id: Any) -> bool:
     """A review request went to this account after an order, or is owed."""
+    # Lazy: the outbox imports this module.
+    from app.services.product_order_outbox import review_requests
+
     found = (
-        db.query(ProductOrderNotification.id)
-        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
+        review_requests(db)
         .filter(
-            ProductOrderNotification.kind == "review_request",
             ProductOrderNotification.outcome.in_(("pending", "sent")),
             ProductOrder.user_id == user_id,
             ProductOrder.producer_id == producer_id,

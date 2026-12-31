@@ -35,7 +35,7 @@ export const titleOf = (item, t) => item.business?.name ?? item.content?.title ?
 
 /** What is left, in the order she meets it. @param {ApprovalItem[]} items
  * @param {{ decided: Decided[], skipped: string[], kind: string | null }} walk */
-export function leftOf(items, { decided, skipped, kind }) {
+function leftOf(items, { decided, skipped, kind }) {
   const done = new Set(decided.map((d) => d.id));
   const left = items.filter((item) => !done.has(idOf(item)));
   /** @param {ApprovalItem} item */

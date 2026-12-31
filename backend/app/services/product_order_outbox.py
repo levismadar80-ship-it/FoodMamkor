@@ -579,23 +579,25 @@ def _ready(
     )
 
 
-def _asked_before(db: Session, order: ProductOrder, producer: Producer) -> bool:
-    """MEH-3624: one «איך היה?» per buyer per business, ever — a second order
-    from the same place is not a reason to ask again. Counts a row that was
-    sent, or is still owed for another order (two hand-overs on one day)."""
-    earlier = (
+def review_requests(db: Session) -> Any:
+    """Every «איך היה?» about an order, sent or owed, joined to its order."""
+    return (
         db.query(ProductOrderNotification.id)
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
-        .filter(
-            ProductOrderNotification.kind == "review_request",
-            ProductOrderNotification.outcome == "sent",
-            ProductOrder.user_id == order.user_id,
-            ProductOrder.producer_id == producer.id,
-            ProductOrder.id != order.id,
-        )
-        .first()
+        .filter(ProductOrderNotification.kind == "review_request")
     )
-    return earlier is not None
+
+
+def _asked_before(db: Session, order: ProductOrder, producer: Producer) -> bool:
+    """MEH-3624: one «איך היה?» per buyer per business, ever — a second order
+    from the same place is not a reason to ask again."""
+    earlier = review_requests(db).filter(
+        ProductOrderNotification.outcome == "sent",
+        ProductOrder.user_id == order.user_id,
+        ProductOrder.producer_id == producer.id,
+        ProductOrder.id != order.id,
+    )
+    return earlier.first() is not None
 
 
 def _review_request(

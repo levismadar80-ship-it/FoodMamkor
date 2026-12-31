@@ -915,12 +915,7 @@ def delete_review(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     # Locked: of two presses at once, one deletes and the other finds nothing.
-    review = (
-        db.query(ProducerReview)
-        .filter(ProducerReview.id == review_id)
-        .with_for_update()
-        .first()
-    )
+    review = db.get(ProducerReview, review_id, with_for_update=True)
     if not review:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     is_owner = review.user_id == user.id

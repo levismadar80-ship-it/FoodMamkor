@@ -8,8 +8,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
-// Loaded here, not inside a test: the first load took the first test's 5 seconds.
-import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";

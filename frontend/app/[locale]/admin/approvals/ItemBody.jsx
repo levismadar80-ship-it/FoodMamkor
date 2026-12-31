@@ -27,6 +27,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { formatEventDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { reportCategoryKey } from "@/lib/report-categories";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useBadgeCodeLabel, isSupervisorCode } from "@/lib/use-badge-code-label";
 import { useNow } from "@/lib/use-israel-today";
 import { formatPrice } from "@/lib/utils";
@@ -210,7 +212,7 @@ function StampPart({ item, draft, setDraft }) {
       <Input
         label={t("stamp_supervisor")}
         value={supervisorOf(item, draft)}
-        maxLength={120}
+        {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)}
         onChange={(/** @type {any} */ e) => setDraft({ supervisor: e.target.value })}
       />
     </>

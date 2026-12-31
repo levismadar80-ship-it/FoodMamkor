@@ -43,3 +43,13 @@ export function experienceDraftKeys(draft) {
 export function applyExperienceDraft(form, draft) {
   return applyPlaceDraft(form, draft, SPEC);
 }
+
+/**
+ * What the form sends: an empty field goes as null, and the page then says it
+ * was not declared.
+ * @param {{ included: string, allergens: string[] }} form
+ */
+export const foodPayload = (form) => ({
+  included: form.included || null,
+  allergens: form.allergens.length ? form.allergens : null,
+});

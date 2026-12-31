@@ -585,7 +585,7 @@ def _waiting_drafts(db: Session, conn: CatalogConnection) -> Query[Product]:
     )
 
 
-def _locked(drafts: Query[Product]) -> list[Product]:
+def _locked_drafts(drafts: Query[Product]) -> list[Product]:
     return drafts.order_by(Product.id).populate_existing().with_for_update().all()
 
 
@@ -638,7 +638,7 @@ def _claim_for_reading(
     """The texts to send, by product id, each marked as being read. Commits: the
     AI takes seconds, and no connection and no lock is held meanwhile."""
     texts: dict[str, str] = {}
-    for product in _locked(drafts):
+    for product in _locked_drafts(drafts):
         text = _public_text(product)
         if (
             text
@@ -678,7 +678,7 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
     gated = found is None or kashrut_gated(found[1])  # so may a certificate
     claimed = db.query(Product).filter(Product.id.in_([UUID(k) for k in texts]))
     live = []
-    for product in _locked(claimed):
+    for product in _locked_drafts(claimed):
         key, text = str(product.id), _public_text(product)
         if product.publish_hold != _reading_mark(texts[key], now):
             continue  # its unit or price changed, or it is another task's by now

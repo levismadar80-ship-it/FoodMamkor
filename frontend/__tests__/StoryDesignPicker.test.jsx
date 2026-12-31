@@ -110,11 +110,13 @@ describe("StoryDesignPicker", () => {
     render(<StoryDesignPicker producer={business} />);
     const share = screen.getByTestId("story-card-share");
     await waitFor(() => expect(share).toBeEnabled());
-    await act(async () => fireEvent.click(share));
+    fireEvent.click(share);
+    await waitFor(() => expect(sharing.shareFile).toHaveBeenCalledTimes(1));
     expect(sharing.shareFile.mock.lastCall[0].file.name).toBe("bakery-story-card.jpg");
     expect(sharing.shareFile.mock.lastCall[0].text).toContain("caption_link");
     expect(saved).not.toHaveBeenCalled();
-    await act(async () => fireEvent.click(share));
+    await waitFor(() => expect(share).toBeEnabled());
+    fireEvent.click(share);
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     saved.mockRestore();
   });

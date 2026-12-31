@@ -15,6 +15,7 @@
 import { useTranslations } from "next-intl";
 import DataTable from "@/components/ui/DataTable";
 import SectionHeading from "@/components/ui/SectionHeading";
+import WhatsThis from "@/components/WhatsThis";
 
 // While the counts load: the same table with empty cells, so the search under
 // it does not jump down when they arrive.
@@ -34,7 +35,7 @@ export default function EmailStops({ rows: counted, loading }) {
     <section aria-labelledby="email-stops-title" aria-busy={loading} className="space-y-3">
       <div>
         <SectionHeading id="email-stops-title" size="tool">{t("title")}</SectionHeading>
-        <p className="text-fg-muted text-sm mt-1">{t("note")}</p>
+        <WhatsThis content={t("note")} label={t("title")} testId="whats-this-email-stops" />
       </div>
       {/* Four short columns: it stays a table on a phone too. */}
       <DataTable className="table-keep" columns={COLUMNS.map((column) => t(`columns.${column}`))}>

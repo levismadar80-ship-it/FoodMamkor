@@ -21,7 +21,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.models import KashrutBadgeRequest, Producer
 from app.services import admin_digest, approved_edit_moderation, content_notifications
 from app.services.trust_tier import CERT_BADGE_CODES
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_producer, make_user
 
 
@@ -411,7 +411,7 @@ class TestLiveAtOnce:
                 producer_id=producer.id,
                 badge_code=code,
                 status="approved",
-                expires_on=utc_now().date() + timedelta(days=30),
+                expires_on=israel_today() + timedelta(days=30),
             )
         )
         db.commit()

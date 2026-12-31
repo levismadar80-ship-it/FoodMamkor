@@ -61,7 +61,7 @@ def _left_the_list(db: Session, since: datetime) -> int:
     )
 
 
-def summary(db: Session, now: datetime) -> list[dict[str, Any]]:
+def stops_summary(db: Session, now: datetime) -> list[dict[str, Any]]:
     """One line per kind, zeros included. `stopped` is None for the review
     request: it has no stop link, so there is nothing to count."""
     since = now - WINDOW

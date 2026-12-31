@@ -31,7 +31,7 @@ from app.services.registration_emails import (
 )
 
 
-def _tell(
+def _tell_registrants(
     db: Session,
     item: Event | Experience,
     background_tasks: BackgroundTasks,
@@ -63,11 +63,15 @@ def _tell(
 def close_waiting_list(
     db: Session, item: Event | Experience, background_tasks: BackgroundTasks
 ) -> int:
-    return _tell(db, item, background_tasks, "waitlisted", send_waitlist_closed)
+    return _tell_registrants(
+        db, item, background_tasks, "waitlisted", send_waitlist_closed
+    )
 
 
 def tell_page_down(
     db: Session, ex: Experience, background_tasks: BackgroundTasks
 ) -> int:
-    told = _tell(db, ex, background_tasks, "registered", send_registrant_page_down)
+    told = _tell_registrants(
+        db, ex, background_tasks, "registered", send_registrant_page_down
+    )
     return told + close_waiting_list(db, ex, background_tasks)

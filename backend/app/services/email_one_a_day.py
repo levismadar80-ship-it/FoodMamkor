@@ -43,7 +43,7 @@ CAN_WAIT = (
 )
 
 
-def _israel_day(now: datetime) -> tuple[datetime, datetime]:
+def _israel_day_span(now: datetime) -> tuple[datetime, datetime]:
     """The Israel day `now` falls in: its start, and the start of the next."""
     day = as_utc(now).astimezone(ISRAEL_TZ).date()
     return israel_day_start(day), israel_day_start(day + timedelta(days=1))
@@ -51,7 +51,7 @@ def _israel_day(now: datetime) -> tuple[datetime, datetime]:
 
 def got_one_today(db: Session, address: str, now: datetime) -> bool:
     """An email that can wait already went to this address today."""
-    start, end = _israel_day(now)
+    start, end = _israel_day_span(now)
     return (
         db.query(EmailLog.id)
         .filter(
@@ -68,13 +68,14 @@ def got_one_today(db: Session, address: str, now: datetime) -> bool:
 
 def review_request_due_today(db: Session, user_id: Any, now: datetime) -> bool:
     """«איך היה?» about one of her orders is still to go out today."""
-    _, end = _israel_day(now)
+    # Lazy: the outbox imports this module.
+    from app.services.product_order_outbox import review_requests
+
+    _, end = _israel_day_span(now)
     return (
-        db.query(ProductOrderNotification.id)
-        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
+        review_requests(db)
         .filter(
             ProductOrder.user_id == user_id,
-            ProductOrderNotification.kind == "review_request",
             ProductOrderNotification.outcome == "pending",
             ProductOrderNotification.send_after < end,
         )

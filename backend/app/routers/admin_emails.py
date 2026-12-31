@@ -82,7 +82,7 @@ def list_sent_emails(  # noqa: PLR0913 — one argument per query parameter
     emails nobody waits for (MEH-4069)."""
     whole = not q and status == "all" and before is None
     return {
-        "stops": email_stops.summary(db, utc_now()) if whole else None,
+        "stops": email_stops.stops_summary(db, utc_now()) if whole else None,
         "items": email_log.list_emails(
             db,
             q=q,

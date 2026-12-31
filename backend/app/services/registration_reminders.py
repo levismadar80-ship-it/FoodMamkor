@@ -166,7 +166,7 @@ def send_registration_reminders(db: Session, today: date | None = None) -> int:
     return sent
 
 
-def _took_place(
+def _to_ask_after(
     db: Session, today: date
 ) -> list[tuple[Registration, Event | Experience]]:
     """Sign-ups not asked yet, to an item whose last day was in the last
@@ -241,7 +241,7 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
     now = utc_now()
     queued: list[tuple[str, Any, str, bool]] = []
     asked: set[str] = set()  # this run's own emails are not in the log yet
-    for reg, item in _took_place(db, today or israel_today()):
+    for reg, item in _to_ask_after(db, today or israel_today()):
         producer = (
             item.producer
             if isinstance(item, Event)

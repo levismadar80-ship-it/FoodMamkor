@@ -31,8 +31,7 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   when the WhatsApp cannot reach her (opted out, not set up, refused by Meta,
   failed for good). «אושרה» keeps its email.
   `tests/test_meh4345_whatsapp_only_ready_closed.py` holds it.
-- **«נשלחה» goes once (MEH-4467, Sapir 28/12/2026):** email to a verified
-  address, else WhatsApp (`tests/test_meh4066_buyer_order_emails.py`).
+- **«נשלחה» goes once:** verified email, else WhatsApp.
 - **Admin alerts are email only.** Meta reads an internal message to the
   admin as Marketing, because it is not about the recipient's own order or
   account. `admin_update_v1` was flagged as Marketing in both wordings on
@@ -53,8 +52,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   claimed, an invite accepted with the page live) is no email; it is in
   `/admin`. A new admin notice defaults to the digest. Digest copy needs her
   word-for-word approval (rule 22).
-- **One email that can wait, per address a day (MEH-4069):** a new kind
-  gets a row in `docs/email-one-a-day.tsv` (a test checks).
+- **One email that can wait per address a day:** a row in
+  `docs/email-one-a-day.tsv`.
 - WhatsApp outside Meta's 24-hour window must be an approved template.
   Free-text `send_text` there is dropped (131047).
 

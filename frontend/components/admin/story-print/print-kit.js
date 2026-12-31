@@ -53,7 +53,7 @@ export function rngFor(key) {
 }
 
 /** @param {number} [w] @param {number} [h] @returns {{ canvas: HTMLCanvasElement, g: Ctx }} */
-function sheet(w = W, h = H) {
+function printSheet(w = W, h = H) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -133,7 +133,7 @@ function starve(g, rng) {
  * letters go on after the specks, which would break them.
  * @param {Ctx} onto @param {Ink} ink @param {string} key @param {{ draw: (g: Ctx) => void, letters: (g: Ctx) => void }} plate */
 export function printPlate(onto, ink, key, { draw, letters }) {
-  const { canvas, g } = sheet();
+  const { canvas, g } = printSheet();
   g.fillStyle = "#000";
   g.strokeStyle = "#000";
   g.lineCap = "round";
@@ -154,13 +154,13 @@ export function printPlate(onto, ink, key, { draw, letters }) {
 
 /** Cream stock with soft clouds, fibres and flecks. @returns {HTMLCanvasElement} */
 export function paperSheet() {
-  const { canvas, g } = sheet();
+  const { canvas, g } = printSheet();
   const rng = rngFor("paper");
   g.fillStyle = PAPER;
   g.fillRect(0, 0, W, H);
   g.imageSmoothingQuality = "high";
   for (const [res, most] of [[30, 0.1], [72, 0.075], [165, 0.05]]) {
-    const cloud = sheet(res, res);
+    const cloud = printSheet(res, res);
     const image = cloud.g.createImageData(res, res);
     for (let i = 0; i < res * res; i += 1) image.data.set([180, 166, 140, rng() ** 1.8 * 255 * most], i * 4);
     cloud.g.putImageData(image, 0, 0);

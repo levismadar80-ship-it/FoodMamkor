@@ -136,10 +136,8 @@ describe("OrderSheetCartReminder", () => {
     fireEvent.click(box);
     expect(trackEvent).not.toHaveBeenCalled();
     await waitFor(() => expect(trackEvent).toHaveBeenCalledWith("cart_reminder_ticked", { place: "cart" }));
-    await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, { picks: { [BREAD]: 2 } });
-      expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${OTHER}`, { picks: { [BREAD]: 1 } });
-    }, { timeout: 3000 });
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, { picks: { [BREAD]: 2 } }), { timeout: 3000 });
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${OTHER}`, { picks: { [BREAD]: 1 } }), { timeout: 3000 });
   });
 
   it("on /cart a cart too old for the reminder is not sent to the server", async () => {
