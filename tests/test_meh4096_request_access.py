@@ -378,7 +378,7 @@ def test_page_request_tells_the_admin_whom_to_contact(client, db, outbox, monkey
     assert r.json() == {"sent": True}  # never the saved phone or email
     [(to, _subject, body, _tc)] = outbox
     assert to == "admin@example.com"
-    assert body.startswith("בעמוד של מאפיית הדגמה לחצו על «לניהול החנות»")
+    assert body.startswith("בחנות של מאפיית הדגמה ביקשו לנהל אותה.")
     assert f"ששמורים אצלנו לעסק: {PHONE}, saved@example.com" in body
     assert "tamar@example.com" in body and "לא מוכיח" in body
     assert f"/admin/producers/{biz.id}/edit?tab=owner" in body

@@ -25,7 +25,6 @@ duplicate	14	נשמר
 duplicate	16	טלפון
 duplicate	16	שמירה
 duplicate	17	סגירה
-duplicate	19	מייל
 duplicate	2	(חובה)
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
@@ -384,6 +383,7 @@ duplicate	2	שליחה
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחה חוזרת
 duplicate	2	שליחה לבדיקה
+duplicate	2	שליחת הבקשה
 duplicate	2	שליחת הדיווח
 duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת הפנייה
@@ -413,6 +413,7 @@ duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
+duplicate	20	מייל
 duplicate	21	בטעינה…
 duplicate	27	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}

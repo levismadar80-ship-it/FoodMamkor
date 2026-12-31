@@ -49,7 +49,7 @@ from app.services.producer_queries import business_not_found
 router = APIRouter(tags=["producers"])
 
 
-def _send(
+def _mail_the_request(
     db: Session, match: IdentityMatch, body: OwnershipRequestIn, user: "User | None"
 ) -> AccessRequestOut:
     # A signed-in user is named by her own address once it is verified; the
@@ -82,7 +82,7 @@ def producer_access_request(
     match = signup_match(db, body.phone, current_user)
     if match is None:
         return AccessRequestOut(sent=False)
-    return _send(db, match, body, current_user)
+    return _mail_the_request(db, match, body, current_user)
 
 
 @router.post(
@@ -114,4 +114,4 @@ def ownership_request(
         owner_email=None,
         reasons=[FROM_PAGE],
     )
-    return _send(db, match, body, current_user)
+    return _mail_the_request(db, match, body, current_user)

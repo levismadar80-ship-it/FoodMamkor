@@ -10,14 +10,12 @@ import he from "../messages/he.json";
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ default: { post } }));
-vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <section>{children}</section>, REVEAL_PRESET: {} }));
 
 import AboutSection from "@/app/[locale]/producer/[id]/components/AboutSection";
 import OwnershipRequestModal from "@/components/OwnershipRequestModal";
-import { showToast } from "@/lib/toast";
 import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -99,7 +97,8 @@ describe("the window", () => {
     openWindow();
     fill();
     send();
-    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(he.auth.register.producer.identity_check.request_failed));
+    expect(await screen.findByRole("alert")).toHaveTextContent("הבקשה לא נשלחה. אפשר לנסות שוב מאוחר יותר, או לכתוב לנו.");
+    expect(screen.getByRole("link", { name: "לכתוב לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
     expect(screen.queryByTestId("ownership-request-sent")).toBeNull();
     expect(screen.getByLabelText(/^שם/)).toHaveValue("תמר כהן");
   });

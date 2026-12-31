@@ -10,8 +10,8 @@
  *           DO NOT treat a 200 as sent: `{ sent: false }` is a refusal (the
  *           day's limit, or an owner who came since the page was drawn).
  * Related:  ShopOwnershipLine.jsx (opens it) · ReportInfoModal.jsx (the same
- *           window shape) · RegisterIdentityCheck.jsx (the same request at
- *           sign-up, whose failure line is used here)
+ *           window shape, and the words of its send row) ·
+ *           RegisterIdentityCheck.jsx (the same request at sign-up)
  * History:  MEH-4590 (creation)
  */
 import { useState } from "react";
@@ -20,13 +20,14 @@ import ModalSendRow from "@/components/ModalSendRow";
 import Dialog from "@/components/ui/Dialog";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import Link from "@/components/ui/Link";
 import RequiredNote from "@/components/ui/RequiredNote";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import SHARED from "@/lib/server-constants.json";
-import { showToast } from "@/lib/toast";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -43,13 +44,14 @@ const isName = (name) => NAME.test(name) && (name.match(/\p{L}/gu)?.length ?? 0)
 export default function OwnershipRequestModal({ onClose, producerId }) {
   const t = useTranslations("modals.ownership_request");
   const tMissing = useTranslations("forms.missing");
-  const tSignup = useTranslations("auth.register.producer.identity_check");
+  const tRow = useTranslations("modals.report_info");
   const [name, setName, forgetName] = useKeptDraft(`ownership-name:${producerId}`, "");
   const [email, setEmail, forgetEmail] = useKeptDraft(`ownership-email:${producerId}`, "");
   useAccountPrefillValue(setName, "name");
   useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [failure, setFailure] = useState(/** @type {import("react").ReactNode} */ (null));
 
   const missing = useMissingFields([
     { id: "ownership-name", problem: !isName(name.trim()) && tMissing("person_name") },
@@ -61,6 +63,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
     e.preventDefault();
     if (missing.stop()) return;
     const host = e.currentTarget;
+    setFailure(null);
     setLoading(true);
     try {
       const res = await api.post(
@@ -73,7 +76,10 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
       forgetEmail();
       setSent(true);
     } catch (err) {
-      showToast.error(robotRefusal(err) || tSignup("request_failed"));
+      setFailure(
+        robotRefusal(err) ||
+          t.rich("failed", { contact: (words) => <Link href="/contact" className="whitespace-nowrap">{words}</Link> }),
+      );
     } finally {
       setLoading(false);
     }
@@ -87,7 +93,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
           heading="panel"
           title={t("sent_title")}
           body={t("sent_body")}
-          primary={{ label: t("close"), onClick: onClose, variant: "outlined" }}
+          primary={{ label: tRow("close"), onClick: onClose, variant: "outlined" }}
           testId="ownership-request-sent"
         />
       ) : (
@@ -120,7 +126,8 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
             onChange={(e) => setEmail(e.target.value)}
             className="text-start"
           />
-          <ModalSendRow t={t} loading={loading} onClose={onClose} />
+          {failure && <InlineMessage>{failure}</InlineMessage>}
+          <ModalSendRow t={tRow} submitLabel={t("submit")} loading={loading} onClose={onClose} />
         </form>
       )}
     </Dialog>
