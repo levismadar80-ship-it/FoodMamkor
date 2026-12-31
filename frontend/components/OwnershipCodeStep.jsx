@@ -31,10 +31,10 @@ export default function OwnershipCodeStep({ producerId, name, onClose }) {
   const tCode = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const [code, setCode] = useState("");
-  const field = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const form = useRef(/** @type {HTMLFormElement | null} */ (null));
   // The step replaces the form inside an open dialog, so the dialog's own
   // first focus is over, and the pressed button is gone.
-  useEffect(() => field.current?.focus(), []);
+  useEffect(() => form.current?.querySelector("input")?.focus(), []);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -60,12 +60,11 @@ export default function OwnershipCodeStep({ producerId, name, onClose }) {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4" data-testid="ownership-code-step">
+    <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4" data-testid="ownership-code-step">
       <p className="text-sm text-text" role="status">{t("code_sent")}</p>
       <OneTimeCodeInput
         size="sm"
         id="ownership-code"
-        ref={field}
         required
         label={tCode("code")}
         value={code}
