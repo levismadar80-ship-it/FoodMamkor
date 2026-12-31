@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
@@ -53,7 +54,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
       setExamples("");
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || t("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }

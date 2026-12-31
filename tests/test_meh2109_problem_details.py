@@ -131,7 +131,10 @@ def test_rate_limited_route_answers_a_problem_with_limit_headers():
     assert c.get("/once").status_code == 200
     plain = c.get("/once")
     assert plain.status_code == 429
-    assert set(plain.json()) == {"error"}
+    # MEH-4467: `error` alone reached no form; every one of them reads `detail`.
+    assert plain.json()["error"].startswith("Rate limit exceeded")
+    assert plain.json()["detail"]["code"] == "rate_limited"
+    assert "retry-after" in plain.headers
     asked = c.get("/once", headers=ASK)
     assert asked.status_code == 429
     assert asked.headers["content-type"] == PROBLEM_JSON

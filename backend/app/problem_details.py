@@ -10,7 +10,8 @@ Does NOT: change the answer of a client that does not ask for it (the site,
           The Hebrew text stays: `detail` is the same sentence a person reads.
 Related:  backend/app/api_errors.py (`{code, message, params}` → `code` and
           `params` extension members) · middleware.py install_middlewares.
-History:  MEH-2109 (agent readiness, Sapir 10/12/2026).
+History:  MEH-2109 (agent readiness, Sapir 10/12/2026); MEH-4467 (the rate
+          limiter's 429 carries a `detail` like every other refusal).
 """
 
 from __future__ import annotations
@@ -31,11 +32,13 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app.api_errors import api_error_detail
 from app.validation_messages import in_hebrew
 
 PROBLEM_JSON = "application/problem+json"
 # Headers of the original answer that describe its body, not the error.
 _BODY_HEADERS = ("content-length", "content-type")
+RATE_LIMITED_DETAIL = "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."
 
 
 def wants_problem(request: Request) -> bool:
@@ -150,5 +153,18 @@ async def validation_error(request: Request, exc: Exception) -> Response:
 
 
 def rate_limited(request: Request, exc: Exception) -> Response:
+    """slowapi answers `{"error": ...}` alone, and every form reads `detail`:
+    the person saw «something went wrong, try again» and tried again at once.
+    The coded `detail` goes next to it (Refs MEH-4467)."""
     assert isinstance(exc, RateLimitExceeded)
-    return as_problem(request, _rate_limit_exceeded_handler(request, exc))
+    response = _rate_limit_exceeded_handler(request, exc)
+    if wants_problem(request):
+        return as_problem(request, response)
+    return JSONResponse(
+        json.loads(bytes(response.body))
+        | {"detail": api_error_detail("rate_limited", RATE_LIMITED_DETAIL)},
+        status_code=response.status_code,
+        headers={
+            k: v for k, v in response.headers.items() if k.lower() not in _BODY_HEADERS
+        },
+    )

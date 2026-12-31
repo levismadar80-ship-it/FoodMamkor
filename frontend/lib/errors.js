@@ -194,12 +194,13 @@ export function registerApiErrorResolver(resolver) {
 
 /**
  * What the server says about a refusal that a second tap cannot change (404,
- * 409: it is back, it is full, a cap), or null for a failure worth a retry.
+ * 409: it is back, it is full, a cap; 429: too many tries), or null for a
+ * failure worth a retry.
  * @param {any} err @returns {string | null}
  */
 export function refusalText(err) {
   const status = err?.response?.status;
-  return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
+  return status === 404 || status === 409 || status === 429 ? detailToMessage(err.response.data?.detail) : null;
 }
 
 /**
