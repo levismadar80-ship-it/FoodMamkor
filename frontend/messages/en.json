@@ -1068,8 +1068,6 @@
       "empty_subtext": "Try changing the filter, or explore businesses on the map",
       "empty_heading_filters": "No businesses match these filters",
       "empty_heading_category": "No businesses found in this category yet",
-      "empty_subtext_category": "Try another category, or clear the filter to see all businesses",
-      "clear_category_cta": "Clear the filter",
       "explore_map": "Explore on map",
       "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
       "all_businesses": "All businesses →",
@@ -1664,7 +1662,8 @@
           "sheet_cta": "Ask on WhatsApp",
           "sheet_secondary_wa": "Or ask about this product on WhatsApp",
           "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more",
-          "made_by": "Made by"
+          "made_by": "Made by",
+          "search_all": "All products"
         },
         "recipes": {
           "cta": "Our recipes"
@@ -2737,8 +2736,7 @@
     "card_list": {
       "empty": {
         "heading": "No businesses found",
-        "body": "Try moving the map or changing filters.",
-        "reset_filters": "Reset filters"
+        "body": "Try moving the map or changing filters."
       }
     },
     "pane": {
@@ -2823,8 +2821,7 @@
       "count_area": "{count, plural, =0 {No local businesses in this area} one {One local business in this area} other {# local businesses in this area}}",
       "city_zero": "No businesses in {city} yet. Here are the nearest:",
       "near_me_empty": "No businesses near you yet. Here are the nearest.",
-      "count_filtered_zero": "No results for these filters",
-      "reset_filters": "Clear filters"
+      "count_filtered_zero": "No results for these filters"
     },
     "chip_scroll": {
       "category_aria": "Filter by category",
@@ -5324,7 +5321,6 @@
       },
       "no_events_in_city": "No events in {city} right now",
       "no_experiences_in_city": "No experiences in {city} right now",
-      "no_results_cta": "Clear filters",
       "free": "Free entry",
       "organizer_line": "Organizer: {name}",
       "tab_experiences_short": "Experiences",
@@ -6332,7 +6328,10 @@
       "site_wide": "Search the whole site",
       "active_query": "Search: {query}",
       "no_match": "No results for “{query}” with the current filters.",
-      "clear": "Clear search"
+      "all_events": "All events",
+      "all_experiences": "All experiences",
+      "all_groups": "All group buys",
+      "all_bags": "All bags"
     },
     "hero": {
       "submit_aria": "Search",

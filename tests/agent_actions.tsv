@@ -311,6 +311,7 @@ POST /rescue/orders/{order_id}/no_show	owner	todo: mark a surprise-bag no-show (
 POST /rescue/orders/{order_id}/paid	owner	todo: mark a surprise bag paid
 POST /rescue/orders/{order_id}/review	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
 POST /reviews/{review_id}/reply/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /search/miss	-	no: a count the browser sends when a search box closes; an agent's visits are counted on their own (services/agent_usage.py)
 POST /staff-invites/accept	-	no: gives or removes access to the account or business; a security step the person does herself
 POST /staff-invites/preview	-	no: gives or removes access to the account or business; a security step the person does herself
 POST /upload/avatar	customer	no: her own profile photo, picked from her phone

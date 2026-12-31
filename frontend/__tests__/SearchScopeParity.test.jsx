@@ -113,6 +113,8 @@ it("every hub tab says what its search covers, in both languages", () => {
   }
 });
 
+const SHOW_ALL = { "/events": "all_events", "/experiences": "all_experiences", "/group-buys": "all_groups", "/rescue": "all_bags" };
+
 describe.each(Object.keys(PAGES))("%s", (route) => {
   const rows = () => TITLES.map((title, i) => PAGES[route].row(`${i + 1}`, title));
 
@@ -139,7 +141,7 @@ describe.each(Object.keys(PAGES))("%s", (route) => {
     await commit("אננס");
     expect(screen.queryByText(TITLES[0])).toBeNull();
     expect(screen.getByTestId("offer-search-site-wide")).toHaveAttribute("href", `/producers?q=${encodeURIComponent("אננס")}`);
-    fireEvent.click(screen.getByRole("button", { name: he.search.offer_scope.clear }));
+    fireEvent.click(screen.getByRole("button", { name: he.search.offer_scope[SHOW_ALL[route]] }));
     expect(await screen.findByText(TITLES[0])).toBeInTheDocument();
   });
 

@@ -552,7 +552,6 @@ duplicate	4	משלוחים
 duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
-duplicate	4	ניקוי הסינון
 duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
@@ -630,7 +629,6 @@ unused	dashboard.producer.strength.label_weak
 unused	dashboard.producer.vanity_link.share_cta
 unused	events.detail.contact_producer
 unused	events.list.tab_experiences
-unused	experiences.detail.all_experiences
 unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta

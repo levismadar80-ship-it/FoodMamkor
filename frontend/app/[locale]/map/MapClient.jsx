@@ -1221,7 +1221,8 @@ export default function MapPage({ initialChipGate = null }) {
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
               the list inside the sheet must not repeat them. Nor the
               actions, which the picked card has (Sapir 26/12). */}
-          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
+          {/* filtered: the sheet's first line already offers «כל בתי העסק». */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false, filtered: false })}
         </MapBottomSheet>
       </div>
 

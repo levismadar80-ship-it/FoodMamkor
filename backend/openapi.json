@@ -40377,6 +40377,21 @@
         "title": "SearchImpressionsIn",
         "type": "object"
       },
+      "SearchMissIn": {
+        "description": "Body of POST /search/miss: the words the dropdown found nothing for.",
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "SearchMissIn",
+        "type": "object"
+      },
       "SearchOut": {
         "properties": {
           "categories": {
@@ -69700,6 +69715,41 @@
           }
         },
         "summary": "List Card Products",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/miss": {
+      "post": {
+        "description": "A search the visitor left in the dropdown after it found nothing.\n\nGET /search answers every keystroke and writes nothing, so without this\nthe admin's «searches that found nothing» held only those that went on to\n/producers?q=. The browser sends the words once, when the search closes\n(frontend/lib/use-search-miss.js). Words with a digit, «@» or «/» may be a\nphone, an email or an address: not kept (search_terms.normalize_term).\nAccepted risk, as there: anyone can post made-up words, and could as well\nsearch for them.",
+        "operationId": "record_search_miss_search_miss_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMissIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Search Miss",
         "tags": [
           "search"
         ]

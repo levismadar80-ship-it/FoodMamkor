@@ -105,6 +105,14 @@ const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 // MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
 // not the old hardcoded free-text escape chips that could lead to a second empty state.
 
+/** A search that found nothing (Sapir 30/12): another category would filter an
+ *  empty list, and there are no cards to switch the view of. The ways on are in
+ *  the empty state alone, so they start on the first screen. Only once every
+ *  part of the search has answered: earlier the loading cards jumped up. */
+function rowOffWhenNothingFound(/** @type {boolean} */ isEmpty, /** @type {string} */ query, /** @type {{ pending: boolean }[]} */ searches) {
+  return isEmpty && query && !searches.some((search) => search.pending) ? "hidden" : "";
+}
+
 function initChipsFromParams(searchParams) {
   const result = { ...CHIPS_DEFAULT };
   for (const chip of CHIPS_CONFIG) {
@@ -1026,6 +1034,7 @@ export default function ProducersClient({
   const showPageOverflow =
     !hasActiveChips && !listFailed && baseItems.length === 0 && liveTotal > 0;
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
+  const hiddenRow = rowOffWhenNothingFound(showFilterEmpty, searchQ, [products, offers]);
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
@@ -1239,7 +1248,7 @@ export default function ProducersClient({
           same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
       <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
       <div
-        className="-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0"
+        className={`-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0 ${hiddenRow}`}
         data-testid="producers-filter-bar"
       >
       <div
@@ -1337,7 +1346,7 @@ export default function ProducersClient({
           sort moves into the sheet. Beside the count the phone has the view
           switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
           map floats at the bottom centre. */}
-        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${hiddenRow} ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link">
           <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}

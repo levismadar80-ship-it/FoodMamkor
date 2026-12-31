@@ -296,6 +296,7 @@ POST /upload/kashrut-cert	kashrut_verified
 POST /upload/owner-photo	gallery_story
 POST /upload/owner-photo/{producer_id}	gallery_story
 POST /upload/product-image/{product_id}	product_details
+POST /search/miss	none: customer or visitor action, not a business tool
 POST /upload/request-photo	none: customer or visitor action, not a business tool
 POST /upload/review-photo	none: customer or visitor action, not a business tool
 POST /weekly-summary/unsubscribe	none: one-click link from an email or a message, no login

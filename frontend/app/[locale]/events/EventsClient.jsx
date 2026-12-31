@@ -578,12 +578,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
-          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} onShowAll={resetFilters} kind={/** @type {"events" | "experiences"} */ (tab)} testId="events-search-empty" />
         ) : filteredToZero ? (
           <>
             <NoResults
               title={onlyCityFilters ? t(isExp ? "no_experiences_in_city" : "no_events_in_city", { city: cityLabel(city) }) : t("no_results_title")}
-              t={t} onReset={resetFilters} />
+              cta={tSearch(`all_${tab}`)} onReset={resetFilters} />
             {/* 24/12/2026: what is on elsewhere, so a town or category with
                 nothing is not the end of the page. */}
             {serverRows?.length > 0 && (
@@ -742,7 +742,7 @@ function LoadError({ tErr, onRetry }) {
 // matched none of them. Deliberately NOT the editorial empty state above: the
 // filter controls stay on screen alongside this, so all it owes the reader is
 // the fact and the undo. Same tab, same chrome, one click back to results.
-function NoResults({ title, t, onReset }) {
+function NoResults({ title, cta, onReset }) {
   return (
     <div data-testid="events-no-results" className="pt-4 pb-6">
       <SectionHeading size="content" className="leading-snug">
@@ -752,9 +752,9 @@ function NoResults({ title, t, onReset }) {
         type="button"
         onClick={onReset}
         data-testid="events-clear-filters"
-        variant="text" size="sm" className="mt-1 -ms-3 underline"
+        size="sm" className="mt-3"
       >
-        {t("no_results_cta")}
+        {cta}
       </Button>
     </div>
   );

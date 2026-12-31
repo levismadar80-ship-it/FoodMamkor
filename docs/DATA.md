@@ -1227,7 +1227,8 @@ users.last_active_at timestamp NULL
 ### Search analytics (MEH-99)
 
 ```sql
--- One row per /search call. Written only; /search/trending was removed (MEH-3257).
+-- One row per /producers?q= search, and per search left in the box with no results
+-- (POST /search/miss). Never read in public: /search/trending was removed (MEH-3257).
 -- Table created by _migrate_columns() in main.py; no ORM model.
 search_queries (
   id uuid PK DEFAULT gen_random_uuid(),
@@ -3781,6 +3782,9 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  offers (bool, default false — also fill `offers`)
                                  returns { producers, products, offers, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+POST /search/miss       public — body {q}: the words a search box found nothing for, sent once when it
+                                 closes (30/12/2026). Writes one search_queries row with 0 results; words
+                                 with a digit, «@» or «/», and bots, write nothing. 204, 20/minute per IP
 GET  /search/card-products public — no parameters
                                  returns [CardProductsOut]: producer_id, products (at most 2: the photos
                                  a visitor swipes to on the large phone card, with name and price)
