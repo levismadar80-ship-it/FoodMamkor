@@ -304,6 +304,8 @@ def convert(path):
         words = home.read_text(encoding="utf-8")
     else:
         words = (
+            "# guard-ok: wording only; the file's [tool.mypy].files line waits for Sapir "
+            "(backend/pyproject.toml is closed to threads)\n"
             f'"""\nModule:   {stem}\nPurpose:  The Hebrew wording of the emails that '
             f"{path.stem}.py builds.\nDoes NOT: decide what is sent, when or to whom.\n"
             f'Related:  app/{path.parent.name}/{path.name}\nHistory:  MEH-4467\n"""\n'
