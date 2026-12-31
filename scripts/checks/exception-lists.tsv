@@ -13,6 +13,7 @@ scripts/checks/copy-repeat-baseline.txt	probe	scripts/checks/copy-repeat-guard.s
 scripts/checks/dark-surface-baseline.txt	probe	scripts/checks/dark-surface-ratchet.sh	frontend/components/GonePage.jsx:bg-black	bash scripts/checks/dark-surface-ratchet.sh --update-baseline
 scripts/checks/dashboard-field-guidance-baseline.txt	probe	scripts/checks/dashboard-field-guidance-ratchet.sh	gone_field	bash scripts/checks/dashboard-field-guidance-ratchet.sh --update-baseline
 scripts/checks/duplicate-name-baseline.txt	probe	scripts/checks/duplicate-name-guard.sh	js:GoneThing 2	bash scripts/checks/duplicate-name-guard.sh --update-baseline
+scripts/checks/email-copy-inline-baseline.txt	probe	scripts/checks/email-copy-inline-guard.sh	2 backend/app/gone.py	bash scripts/checks/email-copy-inline-guard.sh --update-baseline
 scripts/checks/file-size-baseline.txt	probe	scripts/checks/file-size-ratchet.sh	1800 frontend/components/GonePage.jsx	-
 scripts/checks/hebrew-detail-allowlist.tsv	probe	scripts/checks/prose-rules-guard.sh	backend/app/gone.py{TAB}Not Found{TAB}x	-
 scripts/checks/help-length-baseline.txt	probe	scripts/checks/help-length-guard.sh	gone.key.body{TAB}30	bash scripts/checks/help-length-guard.sh --update-baseline
