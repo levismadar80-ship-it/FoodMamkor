@@ -104,9 +104,9 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
 /** Tables to read: few rows bring no control («עוד» shows under a full page of rows), as in spec 96. */
 const ONLY_ROWS = new Set(["/admin/audit-log", "/admin/whatsapp-failures"]);
 const CONTROLS = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, summary, [tabindex='0']";
-/** One stop at least. On a table to read: one where the page holds a control, none where it holds none. */
+/** One stop at least. On a table to read: one where the page holds a control of its own, none where it holds none. The admin's side menu is not its own. */
 const leastOwnStops = async (page: Page, route: string) =>
-  ONLY_ROWS.has(route) ? Math.min(1, await page.getByRole("main").locator(CONTROLS).filter({ visible: true }).count()) : 1;
+  ONLY_ROWS.has(route) ? Math.min(1, await page.getByRole("main").locator(CONTROLS).and(page.locator(":not(aside *)")).filter({ visible: true }).count()) : 1;
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
 const pageTurn = pageTurns();
