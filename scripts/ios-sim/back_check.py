@@ -182,41 +182,41 @@ def _read_page(driver, box):
 
 
 PROBE_JS = """
-const strips = [...document.querySelectorAll('[data-testid="card-photo-swipe"]')];
-const el = strips[arguments[0]];
-if (!el) return null;
-el.scrollIntoView({ block: 'center', behavior: 'instant' });
-window.__el = el; window.__log = [];
-const t0 = performance.now();
-const note = (k, x) => window.__log.push([Math.round(performance.now() - t0), k, x]);
-if (!window.__on) {
-  window.__on = true;
-  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'click', 'contextmenu', 'dragstart'])
-    document.addEventListener(k, (e) => { const t = e.changedTouches && e.changedTouches[0];
-      window.__log.push([Math.round(performance.now()), k, t ? [Math.round(t.clientX), Math.round(t.clientY)] : 0, e.target.dataset?.testid || e.target.tagName, e.cancelable]); }, { capture: true, passive: true });
-  document.addEventListener('scroll', (e) => window.__log.push([Math.round(performance.now()), 'scroll', e.target === document ? 'page' + Math.round(scrollY) : Math.round(e.target.scrollLeft)]), { capture: true, passive: true });
+window.__log = window.__log || [];
+if (!window.__on) { window.__on = true;
+  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'dragstart', 'contextmenu', 'click'])
+    document.addEventListener(k, (e) => { const t = e.changedTouches && e.changedTouches[0]; window.__log.push([Math.round(performance.now()), k, t ? Math.round(t.clientX) : 0, e.target.tagName]); }, { capture: true, passive: true });
+  document.addEventListener('scroll', (e) => { if (e.target !== document) window.__log.push([Math.round(performance.now()), 'scroll', Math.round(e.target.scrollLeft), e.target.dataset.testid || e.target.id]); }, { capture: true, passive: true });
 }
-const b = el.getBoundingClientRect();
-return { n: strips.length, x: b.x, y: b.y, w: b.width, h: b.height, vw: innerWidth, vh: innerHeight, sw: el.scrollWidth, sh: el.scrollHeight, ch: el.clientHeight, name: el.closest('article').innerText.slice(0, 40), dir: getComputedStyle(el).direction, ua: navigator.userAgent };
+if (arguments[0]) { const st = document.createElement('style'); st.textContent = arguments[0]; document.head.append(st); }
+"""
+LEFTS_JS = """return [...document.querySelectorAll('[data-testid="card-photo-swipe"]')].map((e) => [Math.round(e.scrollLeft), e.childElementCount, e.querySelectorAll('img').length].join('/')).join(' ')"""
+PICK_JS = """
+let el;
+if (arguments[0] === 'control') {
+  el = document.createElement('div'); el.id = 'control';
+  el.style.cssText = 'position:fixed;top:250px;left:16px;width:388px;height:290px;z-index:99999;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;direction:rtl;background:#fff';
+  el.innerHTML = ['#fcc', '#cfc', '#ccf'].map((c) => '<span style="flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:' + c + '"></span>').join('');
+  document.body.append(el);
+} else { el = document.querySelectorAll('[data-testid="card-photo-swipe"]')[arguments[0]]; el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+window.__el = el; const b = el.getBoundingClientRect();
+return { x: b.x, y: b.y, w: b.width, h: b.height, left: el.scrollLeft };
 """
 STATE_JS = """
-const el = window.__el; const log = window.__log; window.__log = [];
-const kinds = {}; for (const l of log) kinds[l[1]] = (kinds[l[1]] || 0) + 1;
-return { left: Math.round(el.scrollLeft), top: el.scrollTop, connected: el.isConnected, path: location.pathname,
-  dots: [...el.parentElement.querySelectorAll('[data-testid="card-photo-dot"]')].map((d) => d.className.includes('opacity-50') ? 0 : 1).join(''),
-  imgs: [...el.querySelectorAll('img')].map((i) => i.complete && i.naturalWidth), kinds,
-  first: log.filter((l) => l[1] !== 'touchmove').slice(0, 6), scrolls: log.filter((l) => l[1] === 'scroll').map((l) => l[2]).filter((v, i, a) => i % 5 === 0 || i === a.length - 1).slice(0, 25) };
+const el = window.__el, log = window.__log; window.__log = [];
+const out = []; for (const l of log) { const p = out[out.length - 1]; if (p && p[1] === l[1]) { p[2] += '>' + l[2]; p[4] = l[0]; } else out.push([l[0], l[1], '' + l[2], l[3], l[0]]); }
+return { left: Math.round(el.scrollLeft), path: location.pathname, log: out.map((l) => l.map((v) => ('' + v).slice(0, 90)).join(' ')) };
 """
 
 
-
-def finger(driver, start, end, ms):
+def finger(driver, x0, x1, y, steps=8, step_ms=25):
     from selenium.webdriver.common.actions import interaction
     from selenium.webdriver.common.actions.action_builder import ActionBuilder
     from selenium.webdriver.common.actions.pointer_input import PointerInput
-    ab = ActionBuilder(driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"), duration=ms)
-    ab.pointer_action.move_to_location(*start).pointer_down()
-    ab.pointer_action.move_to_location(*end)
+    ab = ActionBuilder(driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"), duration=step_ms)
+    ab.pointer_action.move_to_location(x0, y).pointer_down()
+    for i in range(1, steps + 1):
+        ab.pointer_action.move_to_location(int(x0 + (x1 - x0) * i / steps), y)
     ab.pointer_action.release()
     ab.perform()
 
@@ -230,31 +230,34 @@ def thumb(driver, out, label, crop="scale=440:-2"):
     print(f"THUMB {label} {base64.b64encode(raw).decode()}")
 
 
+NODRAG = '[data-testid="producer-card"] a, [data-testid="producer-card"] img { -webkit-user-drag: none !important; }'
+NOHIT = '[data-testid="card-photo-swipe"] img, [data-testid="producer-card-media"] img { pointer-events: none !important; }'
+NOSTOP = '[data-testid="card-photo-swipe"] > span { scroll-snap-stop: normal !important; }'
+RUNS = [("control", "control", ""), ("base1", 1, ""), ("nodrag1", 1, NODRAG), ("nohit1", 1, NOHIT), ("base0", 0, ""), ("nodrag0", 0, NODRAG), ("nostop1", 1, NOSTOP)]
+
+
 def probe(driver, origin, out):
     driver.get(origin + "/")
-    time.sleep(4)
+    time.sleep(3)
     driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
-    driver.get(origin + "/")
-    time.sleep(12)
-    for card in (0, 1, 2):
-        box = driver.execute_script(PROBE_JS, card)
-        print("PROBE card", card, json.dumps(box, ensure_ascii=False))
-        if not box:
-            continue
-        time.sleep(2)
-        y = int(box["y"] + box["h"] / 2)
-        lo, hi = int(box["x"] + box["w"] * 0.25), int(box["x"] + box["w"] * 0.75)
-        steps = [("right", lo, hi, 250), ("right", lo, hi, 250), ("left", hi, lo, 250), ("left", hi, lo, 250),
-                 ("right slow", lo, hi, 900), ("right short", lo, lo + 70, 90), ("left short", hi, hi - 70, 90)]
-        for name, a, b, ms in steps:
-            try:
-                finger(driver, (a, y), (b, y + 12 * card), ms)
-            except Exception as exc:  # noqa: BLE001
-                print("PROBE", card, name, "gesture failed", str(exc)[:300])
-            time.sleep(2)
-            print("PROBE", card, name, json.dumps(driver.execute_script(STATE_JS)))
-            if card == 0:
-                thumb(driver, out, "c0-" + str(steps.index((name, a, b, ms))))
+    for name, which, css in RUNS:
+        try:
+            driver.get(origin + "/")
+            driver.execute_script(PROBE_JS, css)
+            for _ in range(5):
+                print("PROBE", name, "untouched", driver.execute_script(LEFTS_JS))
+                time.sleep(1.5)
+            box = driver.execute_script(PICK_JS, which)
+            time.sleep(1.5)
+            print("PROBE", name, "box", json.dumps(box), json.dumps(driver.execute_script(STATE_JS)))
+            y = int(box["y"] + box["h"] / 2)
+            lo, hi = int(box["x"] + box["w"] * 0.2), int(box["x"] + box["w"] * 0.8)
+            for n, (a, b) in enumerate([(lo, hi), (lo, hi), (hi, lo), (hi, lo)]):
+                finger(driver, a, b, y)
+                time.sleep(1.5)
+                print("PROBE", name, n, "right" if b > a else "left", json.dumps(driver.execute_script(STATE_JS)))
+        except Exception as exc:  # noqa: BLE001
+            print("PROBE", name, "failed", str(exc)[:300])
 
 
 def main():
