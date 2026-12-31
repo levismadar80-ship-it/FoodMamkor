@@ -11,7 +11,7 @@
  *        node scripts/ci/flaky-to-linear.mjs --entries <flaky.json>...   (MEH-4763:
  *        vitest flakes from scripts/ci/vitest-flaky-reporter.mjs, already one
  *        entry per test, kind "vitest"; and tests close to their time limit
- *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest" / "slow-job")
+ *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest" / "slow-job" / "missed-schedule")
  * Env:   LINEAR_API_KEY (absent → dry run: prints what it would do, exit 0)
  *        LINEAR_TEAM_ID, RUN_URL (link to the GitHub run), MAX_NEW (default 5)
  *
@@ -60,12 +60,14 @@ const isSlow = (e) => e.kind?.startsWith("slow-") ?? false;
 
 export function cardTitle(e) {
   const projects = e.projects.length ? ` [${e.projects.join(", ")}]` : "";
+  if (e.kind === "missed-schedule") return `Scheduled run missing: ${e.key} [GREEN · ci]`;
   if (isSlow(e)) return `Slow test: ${e.key} [GREEN · tests]`;
   if (e.kind === "vitest") return `Unit flaky: ${e.key} ${e.title} [GREEN · vitest]`.slice(0, 250);
   return `E2E flaky: ${e.key}${projects} ${e.title} [GREEN · e2e]`.slice(0, 250);
 }
 
 export function cardBody(e, runUrl) {
+  if (e.kind === "missed-schedule") return missedBody(e, runUrl);
   if (isSlow(e)) return slowBody(e, runUrl);
   return [
     "## מטרה",
@@ -91,6 +93,26 @@ export function cardBody(e, runUrl) {
   ]
     .filter((l) => l !== null)
     .join("\n");
+}
+
+function missedBody(e, runUrl) {
+  return [
+    "## מטרה",
+    "",
+    "להחזיר את המשימה המתוזמנת הזאת לרוץ, ולהבין למה הפסיקה.",
+    "",
+    "## הבעיה / הקשר",
+    "",
+    `\`${e.file}\` לא רצה לפי הלוח שלה. ריצה שלא התחילה לא נכשלת, ולכן שום התראה אחרת לא רואה אותה:`,
+    "",
+    "```",
+    e.error,
+    "```",
+    "",
+    runUrl ? `נמצאה בריצה: ${runUrl}` : "",
+    "",
+    "נפתח אוטומטית על ידי `scripts/ops/slow_tests.py` (MEH-4467).",
+  ].join("\n");
 }
 
 function slowBody(e, runUrl) {

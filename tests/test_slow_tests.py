@@ -5,6 +5,7 @@ The log lines below are copied from real runs of pr-checks.yml (30/12/2026).
 
 import importlib.util
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -149,7 +150,60 @@ def test_every_job_limit_in_the_workflows_is_read():
         assert got == want, path.name
 
 
+@pytest.mark.parametrize(
+    ("cron", "days"),
+    [
+        ("*/30 * * * *", 3),
+        ("23 0 * * *", 3),
+        ("40 4 * * 1", 9),
+        ("23 6 1 * *", 35),
+        ("23 7 2 1,4,7,10 *", 100),
+    ],
+)
+def test_how_long_a_schedule_may_be_silent(cron, days):
+    assert slow_tests.days_allowed(cron) == days
+
+
+@pytest.mark.parametrize(
+    ("state", "last", "found"),
+    [
+        ("active", "2026-12-20T00:00:00Z", True),
+        ("disabled_inactivity", "2026-12-20T00:00:00Z", True),
+        ("active", "2026-12-30T00:00:00Z", False),
+        ("active", None, False),  # new, never due
+        ("disabled_manually", "2026-12-20T00:00:00Z", False),
+    ],
+)
+def test_a_schedule_that_stopped_is_found(monkeypatch, tmp_path, state, last, found):
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    # The daily cron speaks, and not the monthly one beside it.
+    (folder / "daily.yml").write_text(
+        'on:\n  schedule:\n    - cron: "0 6 * * *"\n    - cron: "0 6 1 * *"\n'
+    )
+    (folder / "on-push.yml").write_text("on: push\n")
+    monkeypatch.setattr(slow_tests, "ROOT", tmp_path)
+
+    def gh(path):
+        if path.endswith("workflows?per_page=100"):
+            listed = [{"path": ".github/workflows/daily.yml", "state": state}]
+            return json.dumps({"workflows": listed})
+        assert "/daily.yml/runs?event=schedule" in path
+        return json.dumps({"workflow_runs": [{"created_at": last}] if last else []})
+
+    monkeypatch.setattr(slow_tests, "gh", gh)
+    now = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    got = slow_tests.missed_schedules("o/r", now)
+    assert [e["key"] for e in got] == (["daily.yml"] if found else [])
+
+
+def test_the_two_workflows_that_skip_jobs_are_read_further_back():
+    # With 8 runs the iPhone job, at 29 of its 30 minutes, was not seen.
+    assert slow_tests.JOB_RUNS_OF["e2e.yml"] >= 40
+
+
 def _github(monkeypatch, runs, slow_jobs=()):
+    monkeypatch.setattr(slow_tests, "missed_schedules", lambda repo, now: [])
     monkeypatch.setattr(slow_tests, "slow_jobs", lambda repo: list(slow_jobs))
 
     def gh(path):

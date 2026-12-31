@@ -261,3 +261,9 @@ test("a CI job close to its limit gets a card that names the job and no test com
   assert.match(body, /usual 28 min/);
   assert.doesNotMatch(body, /pytest|vitest run/);
 });
+
+test("a scheduled workflow that stopped running gets a card of its own sort", () => {
+  const e = { key: "stale.yml", file: ".github/workflows/stale.yml", title: "stale.yml", kind: "missed-schedule", projects: [], error: "last scheduled run 01/12/2026" };
+  assert.equal(cardTitle(e), "Scheduled run missing: stale.yml [GREEN · ci]");
+  assert.match(cardBody(e, "https://run"), /last scheduled run 01\/12\/2026/);
+});

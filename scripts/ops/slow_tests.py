@@ -5,7 +5,8 @@ Purpose:  Find tests that are getting close to their time limit, before one of
           them times out. Reads how long each test took in the last CI runs and
           writes the worst ones as entries for scripts/ci/flaky-to-linear.mjs,
           which opens one Linear card per test. Does the same for a whole CI
-          job against its `timeout-minutes`, in every workflow.
+          job against its `timeout-minutes`, in every workflow, and for a
+          scheduled workflow that GitHub has stopped running.
 Touches:  reads GitHub Actions logs through `gh api`; writes one JSON file.
 Does NOT: fail a PR, or judge by one run: the same test took 22 s and 44 s on
           the same night (30/12/2026), only because of the runner.
@@ -28,7 +29,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
 
@@ -38,6 +39,9 @@ MIN_RUNS = 3  # fewer than this says nothing about a test
 SHARE = 0.5  # of its limit
 JOB_SHARE = 0.65  # a whole job varies less than one test, so it may come closer
 JOB_RUNS = 8  # per workflow
+# Most runs of these two skip some of their jobs: on 31/12 the newest 8 of
+# e2e.yml held no iPhone job at all, and 12 of the newest 40 did.
+JOB_RUNS_OF = {"e2e.yml": 40, "pr-checks.yml": 24}
 MOST = 5  # cards a week of each sort, the closest to their limit first
 PYTEST_LIMIT = 60.0  # pr-checks.yml --timeout
 VITEST_LIMIT = 5.0  # vitest's own default; vitest.config.js sets no other
@@ -238,6 +242,59 @@ def last_runs(repo: str) -> list[dict]:
     return runs[:RUNS]
 
 
+def days_allowed(cron: str) -> int:
+    """How long a schedule may be silent. GitHub delays and skips single runs."""
+    _, _, day, month, weekday = cron.split()
+    if month != "*":
+        return 100  # quarterly
+    if day != "*":
+        return 35
+    return 9 if weekday != "*" else 3
+
+
+def missed_schedules(repo: str, now: datetime) -> list[dict]:
+    """Workflows whose newest scheduled run is older than their cron allows.
+
+    A run that never started fails nothing, so scheduled-failure-alert.yml
+    cannot see it. Several crons in one file: the most frequent one speaks.
+    """
+    found = []
+    states = {
+        w["path"]: w["state"]
+        for w in json.loads(gh(f"repos/{repo}/actions/workflows?per_page=100"))[
+            "workflows"
+        ]
+    }
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        crons = re.findall(r"^ *- cron: *[\"']([^\"']+)[\"']", text, re.M)
+        file = f".github/workflows/{path.name}"
+        # Not there yet, or turned off by a person: not a missed run.
+        if not crons or states.get(file) in (None, "disabled_manually"):
+            continue
+        runs = json.loads(
+            gh(
+                f"repos/{repo}/actions/workflows/{path.name}/runs?event=schedule&per_page=1"
+            )
+        )["workflow_runs"]
+        if not runs:  # new: it has never been due
+            continue
+        last = datetime.fromisoformat(runs[0]["created_at"].replace("Z", "+00:00"))
+        days, allowed = (now - last).days, min(map(days_allowed, crons))
+        if days > allowed:
+            found.append(
+                {
+                    "key": path.name,
+                    "file": file,
+                    "title": path.name,
+                    "kind": "missed-schedule",
+                    "error": f"last scheduled run {last:%d/%m/%Y}, {days} days ago, "
+                    f"at most {allowed} expected",
+                }
+            )
+    return found
+
+
 def slow_jobs(repo: str) -> list[dict]:
     """Every workflow of the checkout, by its newest finished runs."""
 
@@ -256,7 +313,7 @@ def slow_jobs(repo: str) -> list[dict]:
         ]
         runs = [
             json.loads(gh(f"repos/{repo}/actions/runs/{i}/jobs?per_page=100"))["jobs"]
-            for i in ids[:JOB_RUNS]
+            for i in ids[: JOB_RUNS_OF.get(path.name, JOB_RUNS)]
         ]
         return jobs_close_to_limit(path.name, path.read_text(encoding="utf-8"), runs)
 
@@ -282,10 +339,14 @@ def main(argv: list[str]) -> int:
     )
     jobs = slow_jobs(repo)
     print(f"{len(jobs)} CI jobs usually over {JOB_SHARE:.0%} of their limit")
+    missed = missed_schedules(repo, datetime.now(timezone.utc))
+    print(f"{len(missed)} scheduled workflows stopped running")
+    for e in missed:
+        print(f"  {e['key']}  ({e['error']})")
     for e in found + jobs:
         print(f"  {e['share']:.0%}  {e['key']}  ({e['error']})")
     Path(argv[0]).write_text(
-        json.dumps(found[:MOST] + jobs[:MOST], ensure_ascii=False, indent=1),
+        json.dumps(found[:MOST] + jobs[:MOST] + missed, ensure_ascii=False, indent=1),
         encoding="utf-8",
     )
     return 0
