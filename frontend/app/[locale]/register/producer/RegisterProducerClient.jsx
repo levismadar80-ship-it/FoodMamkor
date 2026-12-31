@@ -12,7 +12,6 @@ import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
 import { trackEvent } from "@/lib/analytics";
 import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
-import { Link } from "@/i18n/navigation";
 import { submitRefusal } from "./submit-refusal";
 import AccountStep from "./steps/AccountStep";
 import DetailsStep from "./steps/DetailsStep";
@@ -64,7 +63,8 @@ import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
 import { useHistoryStep } from "@/lib/use-history-step";
 import DraftBanner from "./steps/DraftBanner";
-import { FORM_PATH, firstScreen } from "./openerStart";
+import LoginLine from "./steps/LoginLine";
+import { firstScreen } from "./openerStart";
 
 // MEH-297: set once the signup opener was answered in this tab.
 
@@ -968,22 +968,9 @@ function RegisterProducerPageBody({ routeKind }) {
     );
   }
 
-  // MEH-3816 (design sweep #59): on a phone the header «כניסה» is hidden and
-  // BottomNav is off on register routes, so an owner who already has an
-  // account had no way to sign in from here. Same words and destination as
-  // /register (RegisterClient.jsx). On the opener and on the account step;
-  // signing in brings her back to the one she left.
+  // On the opener and on the account step.
   const loginLine = !submitted && !isUpgrade && (
-    <p className="mt-6 text-center text-sm text-fg-muted" data-testid="register-producer-login">
-      {t("auth.register.consumer.have_account")}{" "}
-      <Link
-        href={`/login?redirect=${encodeURIComponent(formShown && !routeIsOrganizer ? FORM_PATH : routePath)}`}
-        data-testid="register-producer-login-link"
-        className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {t("auth.register.consumer.login_link")}
-      </Link>
-    </p>
+    <LoginLine formShown={formShown} routeIsOrganizer={routeIsOrganizer} routePath={routePath} />
   );
 
   if (!formShown && !submitted) {

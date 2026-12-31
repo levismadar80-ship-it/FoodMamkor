@@ -500,7 +500,7 @@
           "social_link": "We can't read details from Instagram or Facebook. <link>Send us the link</link>, and we'll open a shop for you.",
           "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
           "url_label": "Website address",
-          "url_hint": "Your business's own website. A page on Instagram or an ordering app can't be read here.",
+          "url_hint": "Your business's own website. A link to Instagram or to an app can't be read here.",
           "scan_cta": "Read the website",
           "scan_failed": "We could not read the website. Check the address and try again, or go back and choose “I'll fill it in myself”.",
           "scan_empty": "We found no details about the business on the website. You can go back and choose “I'll fill it in myself”.",
