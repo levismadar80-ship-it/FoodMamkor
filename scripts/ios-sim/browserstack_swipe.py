@@ -112,6 +112,73 @@ def one_round(driver, origin, i):
     return opened != start and back == start
 
 
+PROBE_JS = """
+const strips = [...document.querySelectorAll('[data-testid="card-photo-swipe"]')];
+const el = strips[arguments[0]];
+if (!el) return null;
+el.scrollIntoView({ block: 'center', behavior: 'instant' });
+window.__el = el; window.__log = [];
+const t0 = performance.now();
+const note = (k, x) => window.__log.push([Math.round(performance.now() - t0), k, x]);
+if (!window.__on) {
+  window.__on = true;
+  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'click', 'contextmenu', 'dragstart'])
+    document.addEventListener(k, (e) => { const t = e.changedTouches && e.changedTouches[0];
+      window.__log.push([Math.round(performance.now()), k, t ? [Math.round(t.clientX), Math.round(t.clientY)] : 0, e.target.dataset?.testid || e.target.tagName, e.cancelable]); }, { capture: true, passive: true });
+  document.addEventListener('scroll', (e) => window.__log.push([Math.round(performance.now()), 'scroll', e.target === document ? 'page' + Math.round(scrollY) : Math.round(e.target.scrollLeft)]), { capture: true, passive: true });
+}
+const b = el.getBoundingClientRect();
+return { n: strips.length, x: b.x, y: b.y, w: b.width, h: b.height, vw: innerWidth, vh: innerHeight, sw: el.scrollWidth, sh: el.scrollHeight, ch: el.clientHeight, name: el.closest('article').innerText.slice(0, 40), dir: getComputedStyle(el).direction, ua: navigator.userAgent };
+"""
+STATE_JS = """
+const el = window.__el; const log = window.__log; window.__log = [];
+const kinds = {}; for (const l of log) kinds[l[1]] = (kinds[l[1]] || 0) + 1;
+return { left: Math.round(el.scrollLeft), top: el.scrollTop, connected: el.isConnected, path: location.pathname,
+  dots: [...el.parentElement.querySelectorAll('[data-testid="card-photo-dot"]')].map((d) => d.className.includes('opacity-50') ? 0 : 1).join(''),
+  imgs: [...el.querySelectorAll('img')].map((i) => i.complete && i.naturalWidth), kinds,
+  first: log.filter((l) => l[1] !== 'touchmove').slice(0, 6), scrolls: log.filter((l) => l[1] === 'scroll').map((l) => l[2]).filter((v, i, a) => i % 5 === 0 || i === a.length - 1).slice(0, 25) };
+"""
+
+
+def finger(driver, start, end, ms):
+    """One finger, in points of the whole screen."""
+    from selenium.webdriver.common.actions import interaction
+    from selenium.webdriver.common.actions.action_builder import ActionBuilder
+    from selenium.webdriver.common.actions.pointer_input import PointerInput
+
+    web = driver.current_context
+    driver.switch_to.context("NATIVE_APP")
+    ab = ActionBuilder(driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"), duration=ms)
+    ab.pointer_action.move_to_location(*start).pointer_down()
+    ab.pointer_action.move_to_location(*end)
+    ab.pointer_action.release()
+    ab.perform()
+    driver.switch_to.context(web)
+
+
+def probe(driver, origin):
+    driver.get(origin + "/")
+    time.sleep(3)
+    driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
+    driver.get(origin + "/")
+    time.sleep(8)
+    for card in (0, 1):
+        box = driver.execute_script(PROBE_JS, card)
+        print("PROBE card", card, json.dumps(box, ensure_ascii=False))
+        if not box:
+            continue
+        time.sleep(1.5)
+        off = 60
+        y = int(box["y"] + box["h"] / 2 + off)
+        lo, hi = int(box["x"] + box["w"] * 0.25), int(box["x"] + box["w"] * 0.75)
+        steps = [("right", lo, hi, 250), ("right", lo, hi, 250), ("left", hi, lo, 250), ("left", hi, lo, 250),
+                 ("right slow", lo, hi, 900), ("right short", lo, lo + 70, 90), ("left short", hi, hi - 70, 90)]
+        for name, a, b, ms in steps:
+            finger(driver, (a, y), (b, y + (12 if card else 0)), ms)
+            time.sleep(1.8)
+            print("PROBE", card, name, json.dumps(driver.execute_script(STATE_JS)))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base", default="https://mehamakor.co.il")
@@ -132,8 +199,7 @@ def main():
         if share:
             driver.get(share)
             time.sleep(4)
-        for i in range(ROUNDS):
-            backs.append(one_round(driver, origin, i))
+        probe(driver, origin)
     except Exception as exc:  # noqa: BLE001 — the video still shows the swipes that ran
         print(f"browserstack_swipe: round {len(backs)} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
     finally:
