@@ -214,11 +214,11 @@ export const SITE_CLAIMS = {
 
   // /join, the hero's second link (MEH-4590, Sapir 22/12)
   "join.import_link": {
-    sha: "5aab8ff53ebe",
+    sha: "84e57511ae19",
     claims: [
-      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways" },
-      { says: "a Wolt store is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
-      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::is the fourth way, after the menu and before the draft request" },
+      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens the same list of ways" },
+      { says: "a store in an ordering app is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
+      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::sits after the menu and before the draft request, and the form is the last way" },
     ],
   },
 
