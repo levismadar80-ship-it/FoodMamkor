@@ -39,7 +39,7 @@ from app.services.product_order_copy import (
     FULFILMENT as _FULFILMENT,
     ORDER_NEWS,
     WAITING_SUBJECT,
-    _no_links,  # noqa: PLC2701
+    _no_links,
 )
 from app.services.product_order_facts import (
     _day,

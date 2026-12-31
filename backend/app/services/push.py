@@ -93,7 +93,7 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         message["app_badge"] = app_badge
 
     try:
-        from pywebpush import webpush, WebPushException  # noqa: F401
+        from pywebpush import webpush
 
         webpush(
             subscription_info=subscription,

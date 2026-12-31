@@ -197,7 +197,7 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
 
 # noqa below: a BackgroundTasks entry point takes plain data only (no DB access,
 # see the module header), so every value the two templates need is an argument.
-def send_funded_notifications(  # noqa: PLR0913
+def send_funded_notifications(  # noqa: PLR0913 — a background task takes plain values, see above
     producer_email: str | None,
     participant_emails: list[str],
     title: str,

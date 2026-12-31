@@ -544,5 +544,5 @@ def notify_admin_content_edit(
             f"{_sanitize_wa_param(name)} עדכן תוכן"
             + (" (סומן ע״י AI)" if flagged else ""),
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.exception("[NOTIFY] content-edit digest line failed for '%s'", name)

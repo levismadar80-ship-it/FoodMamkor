@@ -1090,7 +1090,7 @@ def _terms_must_be_accepted(v: bool) -> bool:
 # keeps working. The siblings import the shared validators above from this
 # module, which is why this block must stay below them; app/schemas/__init__.py
 # loads this module first so a sibling is never imported ahead of it.
-from app.schemas.admin_review import (  # noqa: E402
+from app.schemas.admin_review import (  # noqa: E402 — below the validators the sibling imports from here
     AdminChecklistItemIn as AdminChecklistItemIn,
     AdminChecklistItemOut as AdminChecklistItemOut,
     AdminChecklistItemsIn as AdminChecklistItemsIn,
@@ -1117,7 +1117,7 @@ from app.schemas.admin_review import (  # noqa: E402
     RejectionPresetOut as RejectionPresetOut,
     RequestChangesIn as RequestChangesIn,
 )
-from app.schemas.catalog import (  # noqa: E402
+from app.schemas.catalog import (  # noqa: E402 — below the validators the sibling imports from here
     CategoryOut as CategoryOut,
     DeliveryAreaCreate as DeliveryAreaCreate,
     DeliveryAreaOut as DeliveryAreaOut,
@@ -1145,7 +1145,7 @@ from app.schemas.catalog import (  # noqa: E402
     _ZWJ as _ZWJ,
     _optional_label_letters as _optional_label_letters,
 )
-from app.schemas.community import (  # noqa: E402
+from app.schemas.community import (  # noqa: E402 — below the validators the sibling imports from here
     EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
@@ -1156,7 +1156,7 @@ from app.schemas.community import (  # noqa: E402
     ReviewReportCreate as ReviewReportCreate,
     UserOut as UserOut,
 )
-from app.schemas.events import (  # noqa: E402
+from app.schemas.events import (  # noqa: E402 — below the validators the sibling imports from here
     EVENT_END_TIME_ERROR as EVENT_END_TIME_ERROR,
     EventCreate as EventCreate,
     EventFilters as EventFilters,
@@ -1168,7 +1168,7 @@ from app.schemas.events import (  # noqa: E402
     event_end_time_problem as event_end_time_problem,
     naive_wall_clock as naive_wall_clock,
 )
-from app.schemas.experiences import (  # noqa: E402
+from app.schemas.experiences import (  # noqa: E402 — below the validators the sibling imports from here
     EXPERIENCE_CATEGORIES as EXPERIENCE_CATEGORIES,
     ExperienceCountOut as ExperienceCountOut,
     ExperienceCreate as ExperienceCreate,
@@ -1188,7 +1188,7 @@ from app.schemas.experiences import (  # noqa: E402
     _EXPERIENCE_CATEGORY_KEYS as _EXPERIENCE_CATEGORY_KEYS,
     _experience_category as _experience_category,
 )
-from app.schemas.group_buys_requests import (  # noqa: E402
+from app.schemas.group_buys_requests import (  # noqa: E402 — below the validators the sibling imports from here
     CategoryRequestCreate as CategoryRequestCreate,
     CategoryRequestOut as CategoryRequestOut,
     CategoryRequestUpdate as CategoryRequestUpdate,
@@ -1207,7 +1207,7 @@ from app.schemas.group_buys_requests import (  # noqa: E402
     ProducerNameChangeRequestOwnerOut as ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate as ProducerNameChangeRequestUpdate,
 )
-from app.schemas.producer import (  # noqa: E402
+from app.schemas.producer import (  # noqa: E402 — below the validators the sibling imports from here
     AVAILABILITY_STATES as AVAILABILITY_STATES,
     ProducerAdminCreate as ProducerAdminCreate,
     ProducerAdminUpdate as ProducerAdminUpdate,
@@ -1215,7 +1215,7 @@ from app.schemas.producer import (  # noqa: E402
     WRITABLE_AVAILABILITY_STATES as WRITABLE_AVAILABILITY_STATES,
     normalize_google_place_id as normalize_google_place_id,
 )
-from app.schemas.producer_out import (  # noqa: E402
+from app.schemas.producer_out import (  # noqa: E402 — below the validators the sibling imports from here
     GooglePlaceIdIn as GooglePlaceIdIn,
     GooglePlaceIdOut as GooglePlaceIdOut,
     GoogleRatingOut as GoogleRatingOut,
@@ -1225,7 +1225,7 @@ from app.schemas.producer_out import (  # noqa: E402
     ProducerListOut as ProducerListOut,
     ProducerOwnerOut as ProducerOwnerOut,
 )
-from app.schemas.recipes_outreach import (  # noqa: E402
+from app.schemas.recipes_outreach import (  # noqa: E402 — below the validators the sibling imports from here
     BusinessSuggestionAck as BusinessSuggestionAck,
     BusinessSuggestionCreate as BusinessSuggestionCreate,
     OutreachLeadCreate as OutreachLeadCreate,
@@ -1241,7 +1241,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     ProducerRecipeUpdate as ProducerRecipeUpdate,
     _OUTREACH_PHONE_MAX_LEN as _OUTREACH_PHONE_MAX_LEN,
 )
-from app.schemas.registration import (  # noqa: E402
+from app.schemas.registration import (  # noqa: E402 — below the validators the sibling imports from here
     AppleAuthRequest as AppleAuthRequest,
     AppleAuthResponse as AppleAuthResponse,
     CheckPasswordRequest as CheckPasswordRequest,
@@ -1280,7 +1280,7 @@ from app.schemas.registration import (  # noqa: E402
     Token as Token,
     UserRegister as UserRegister,
 )
-from app.schemas.reviews import (  # noqa: E402
+from app.schemas.reviews import (  # noqa: E402 — below the validators the sibling imports from here
     AdminReviewOut as AdminReviewOut,
     RemoveListingBody as RemoveListingBody,
     ReviewCreateNested as ReviewCreateNested,
@@ -1289,7 +1289,7 @@ from app.schemas.reviews import (  # noqa: E402
     ReviewReplyUpdate as ReviewReplyUpdate,
     ReviewsPage as ReviewsPage,
 )
-from app.schemas.site import (  # noqa: E402
+from app.schemas.site import (  # noqa: E402 — below the validators the sibling imports from here
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
     FavoriteUndoIn as FavoriteUndoIn,

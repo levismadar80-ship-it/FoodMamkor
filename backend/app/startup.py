@@ -222,7 +222,7 @@ def _end_admin_connections_if_off() -> None:
 
 def _run_db_init_sync() -> None:
     log.info("[bg 1/2] importing models...")
-    from app.models import models  # noqa: F401
+    from app.models import models  # noqa: F401 — registers every table on Base.metadata
     from app.database import Base, engine
 
     if _schema_is_alembic_owned(settings.env):
