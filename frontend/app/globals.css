@@ -2458,6 +2458,17 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
     -webkit-line-clamp: none;
   }
+  /* One card in a row has no neighbour to match: no blank line is kept, and how
+     the food is received is told to its end. */
+  html[data-card-view="large"] [data-card-grid] [data-card-details] {
+    min-block-size: 0;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-card-details] > [data-blank-line] {
+    display: none;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-testid="card-fulfillment"] {
+    white-space: normal;
+  }
 }
 /* The open place in the phone's bottom bar; a cart with items is green, so
    there the fill is light. */

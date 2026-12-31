@@ -56,7 +56,7 @@
 | בקשות אקראיות לשרת | כל כתובת של השרת מקבלת בקשות מוזרות (מספר ענק, אובייקט במקום מייל, תו אסור), ובודקים שאף אחת לא מפילה אותו (Schemathesis, `scripts/ops/api_fuzz.sh`, MEH-4467) | `recurring-checks.yml` (job api_fuzz), ג׳ 05:37, מול מסד נתונים זמני, בלי AI | GitHub | פעילה | issue כשבקשה הפילה את השרת פעמיים (הכמות וה-seed בלבד), או כשאין תשובה מההרצה |
 | סריקת האתר החי | מה האתר החי שולח החוצה: כותרות אבטחה, עוגיות, פרטים בעמודי שגיאה. קריאה בלבד, בלי תקיפה (OWASP ZAP, `scripts/ops/passive_scan.py`, MEH-4467) | `recurring-checks.yml` (job passive_scan), ג׳ 05:37, בלי AI | GitHub | פעילה | issue עם הכמות בלבד, או כשלא נקראו מספיק עמודים; הפירוט בהרצה מקומית |
 | שחזור גיבוי | שהגיבוי של מסד הנתונים באמת עולה | `.github/workflows/backup-restore-verify.yml`, ב׳ 06:00 | GitHub | פעילה | GitHub |
-| בדיקת אייפון | האתר ב-Safari של אייפון | `.github/workflows/ios-safari-check.yml`, ב-PR של גרסה ל-main וידנית (אין לה לוח שבועי, נבדק 24/12) | GitHub | פעילה | GitHub |
+| בדיקת אייפון | האתר ב-Safari של אייפון: חזרה אחורה, והחלקה לצד בכל שורה וגלריה | `.github/workflows/ios-safari-check.yml`, ב-PR של גרסה ל-main וידנית (אין לה לוח שבועי, נבדק 24/12) | GitHub | פעילה | GitHub |
 | בדיקות אחרי עלייה לאוויר | דפים מרכזיים באתר החי | `.github/workflows/post-deploy-checks.yml`, א׳ 05:17 | GitHub | פעילה | GitHub |
 | חיפוש טקסטים זמניים | טקסט דמה שנשאר באתר | `.github/workflows/placeholder-search-cron.yml`, א׳ 07:00 | GitHub | פעילה | GitHub |
 | התאמת PR | PR שמצבם לא תואם ל-Linear | `.github/workflows/pr-reconcile.yml`, א׳ 08:00 | GitHub | פעילה | GitHub |
