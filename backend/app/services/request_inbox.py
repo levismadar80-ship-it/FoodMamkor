@@ -200,4 +200,4 @@ def set_answered(db: Session, source: str, ids: list[UUID], *, answered: bool) -
         )
     done = db.execute(change.execution_options(synchronize_session=False))
     db.commit()
-    return int(done.rowcount)  # type: ignore[attr-defined]
+    return int(done.rowcount)  # type: ignore[attr-defined]  # an UPDATE returns a CursorResult, which has rowcount; Session.execute is typed as the plain Result

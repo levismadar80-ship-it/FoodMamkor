@@ -310,9 +310,9 @@ def _hold_for_cell(product: Product, c: _Checked) -> None:
     weight a wrong price; a price we could not read is stored as none. The
     admin sees both before they are public."""
     if c.unread:
-        product.publish_hold = c.unread  # type: ignore[assignment]
+        product.publish_hold = c.unread  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the unread cells are its value
     elif product.publish_hold in CELL_HOLDS:
-        product.publish_hold = None  # type: ignore[assignment]
+        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
 
 
 def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> None:
@@ -647,7 +647,7 @@ def _claim_for_reading(
             and not _admin_reads_first(text, gated)
         ):
             texts[str(product.id)] = text
-            product.publish_hold = _reading_mark(text, now)  # type: ignore[assignment]
+            product.publish_hold = _reading_mark(text, now)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the reading mark is its value
     db.commit()
     return texts
 
@@ -682,14 +682,14 @@ def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
         key, text = str(product.id), _public_text(product)
         if product.publish_hold != _reading_mark(texts[key], now):
             continue  # its unit or price changed, or it is another task's by now
-        product.publish_hold = None  # type: ignore[assignment]
+        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
         removed = OWNER_REMOVED in (product.owner_edited_fields or [])
         if text != texts[key] or removed or not product.is_draft:
             continue
         if key in no:
-            product.publish_hold = _text_hold(text)  # type: ignore[assignment]
+            product.publish_hold = _text_hold(text)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the text hold is its value
         elif key in yes and found and not _admin_reads_first(text, gated):
-            product.is_draft = False  # type: ignore[assignment]
+            product.is_draft = False  # type: ignore[assignment]  # is_draft is a Column() bool on products; False publishes it
             live.append(product)
     if found and live and not found[1].is_test:
         producer = found[1]

@@ -192,7 +192,7 @@ def send_phone_otp(
     # MEH-4467 (Sapir 30/12/2026): she already proved this number on her own
     # account, with an order's code say. No second code: the tap is enough.
     if account_phone_verified(user, canonical_il_msisdn(str(producer.phone))):
-        producer.phone_verified = True  # type: ignore[assignment]
+        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
         db.commit()
         return {"detail": "הטלפון אומת בהצלחה", "verified": True}
     # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
@@ -602,15 +602,15 @@ def request_producer_review(
         producer.status = "pending"  # type: ignore[assignment]
         producer.resubmission_count = new_count  # type: ignore[assignment]
         resubmitted_at = datetime.now(timezone.utc)
-        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]
+        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]  # resubmitted_at is a Column() datetime on producers; mypy types the field as Column[datetime]
         owner_email = user.email
         db.commit()
         # MEH-4467: the same «we got it, three business days» a first request
         # gets; the admin's clock restarts from this moment too.
         background_tasks.add_task(
             send_submission_confirmation,
-            owner_email,  # type: ignore[arg-type]
-            producer_name,  # type: ignore[arg-type]
+            owner_email,  # type: ignore[arg-type]  # owner_email was read from users.email (NOT NULL), a Column() field mypy types as Column[str]
+            producer_name,  # type: ignore[arg-type]  # producer_name was read from producers.name (NOT NULL); mypy sees Column[str]
             resubmitted_at,
             test_cause=producer_is_test,
             producer_id=cast(UUID, producer_id),
@@ -630,7 +630,7 @@ def request_producer_review(
 
     if producer.requested_changes:
         # MEH-4467: it is the admin's turn again; the reminders stop here.
-        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]  # changes_done_at is a Column() datetime on producers; mypy types the field as Column[datetime]
         db.commit()
     background_tasks.add_task(
         notify_admin_producer_resubmit,

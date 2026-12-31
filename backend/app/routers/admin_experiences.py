@@ -202,7 +202,7 @@ def reject_experience(
     if was_live and ex.host and ex.host.email:
         notify_host_taken_down(
             ex.host.email,
-            ex.title,  # type: ignore[arg-type]
+            ex.title,  # type: ignore[arg-type]  # experiences.title is NOT NULL; mypy reads the Column() field as Column[str]
             action.feedback or "",
             signups_cancelled=cancelled > 0,
             test_cause=host_test_cause(ex.host),

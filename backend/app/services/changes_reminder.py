@@ -67,20 +67,20 @@ def owner_owes_changes(p: Producer) -> bool:
     done, asked = p.changes_done_at, p.changes_requested_at
     if done is None:
         return True
-    return asked is not None and as_utc(done) < as_utc(asked)  # type: ignore[arg-type]
+    return asked is not None and as_utc(done) < as_utc(asked)  # type: ignore[arg-type]  # `done is None` returned above and `asked is not None` comes first; mypy cannot narrow a Column[datetime]
 
 
 def _reminder_due(p: Producer, now: datetime) -> bool:
     if p.changes_requested_at is None or not owner_owes_changes(p):
         return False
-    asked = as_utc(p.changes_requested_at)  # type: ignore[arg-type]
+    asked = as_utc(p.changes_requested_at)  # type: ignore[arg-type]  # the line above returned when changes_requested_at is None; mypy cannot narrow a Column[datetime]
     reached = [
         asked + timedelta(days=d) for d in MARK_DAYS if now - asked >= timedelta(days=d)
     ]
     if not reached or now - reached[-1] >= _LATE_BY:
         return False
     sent = p.changes_reminder_sent_at
-    return sent is None or as_utc(sent) < reached[-1] - _APART  # type: ignore[arg-type]
+    return sent is None or as_utc(sent) < reached[-1] - _APART  # type: ignore[arg-type]  # `sent is None or` comes first; mypy cannot narrow a Column[datetime]
 
 
 def build_changes_email(name: str, feedback: str) -> tuple[str, str]:
@@ -113,19 +113,19 @@ def send_changes_reminders(db: Session) -> int:
                 continue
             subject, body = build_changes_email(str(p.name), str(p.requested_changes))
             stop_line, stop_headers = prefs.stop_footer(
-                p.id,  # type: ignore[arg-type]
+                p.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
                 prefs.TIPS,
                 host_page=is_host_page(p),
             )
             send_email(
-                owner.email,  # type: ignore[arg-type]
+                owner.email,  # type: ignore[arg-type]  # users.email is NOT NULL; mypy reads the Column() field as Column[str]
                 subject,
                 f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or owner.is_test),
                 headers=stop_headers,
                 kind="changes_reminder",
             )
-            p.changes_reminder_sent_at = now  # type: ignore[assignment]
+            p.changes_reminder_sent_at = now  # type: ignore[assignment]  # changes_reminder_sent_at is a Column() datetime; mypy types the field as Column[datetime]
             db.commit()
             sent += 1
         except Exception:  # noqa: BLE001 — fail-open per business

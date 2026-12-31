@@ -96,7 +96,7 @@ def owe_owner(db: Session, producer: Any, mail: OwnerMail) -> None:
         enqueue_email(
             db,
             mail.kind,
-            owner.email,  # type: ignore[arg-type]
+            owner.email,  # type: ignore[arg-type]  # users.email is NOT NULL and enqueue_email also takes None; mypy sees Column[str]
             mail.subject,
             mail.body,
             test_cause=bool(producer.is_test or owner.is_test),
@@ -277,7 +277,7 @@ def order_copies_stopped(
     address = str(destination.address)
     if destination.channel == "whatsapp":
         address = local_digits(f"+{address}") or address
-    label = _one_line(destination.label)  # type: ignore[arg-type]
+    label = _one_line(destination.label)  # type: ignore[arg-type]  # _one_line takes None for an empty label; mypy sees Column[str]
     who = f"«{label or address}»"
     settings_link = _link("/producer/dashboard/orders?tab=settings")
     still = "ההזמנות עצמן ממשיכות להישלח אליכם כרגיל."

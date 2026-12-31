@@ -152,8 +152,8 @@ def _publish_name(
 ) -> None:
     """The AI approved it: the name moves now, in the caller's transaction,
     with one line in the admin's morning email (wording: Sapir 30/12/2026)."""
-    row.status = "approved"  # type: ignore[assignment]
-    row.reviewed_at = utc_now()  # type: ignore[assignment]
+    row.status = "approved"  # type: ignore[assignment]  # status is a Column() string; "approved" is one of its states
+    row.reviewed_at = utc_now()  # type: ignore[assignment]  # reviewed_at is a Column() datetime; mypy types the field as Column[datetime]
     producer.name = row.requested_name
     if not is_live_owner_row(producer):  # a test business
         return

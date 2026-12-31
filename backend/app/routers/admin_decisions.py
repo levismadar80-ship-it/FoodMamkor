@@ -197,7 +197,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
     if not was_live:
-        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
+        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]  # p_name and friends were read from Column() fields, so mypy sees Column[str]; they hold the row's values
     # MEH-2852: the business page just appeared.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
 
@@ -361,7 +361,7 @@ def reject_producer(
             producer_user.email,  # type: ignore[arg-type]
             f'מהמקור - עדכון לגבי העסק "{producer.name}"',
             _producer_rejected_body(
-                producer.name,  # type: ignore[arg-type]
+                producer.name,  # type: ignore[arg-type]  # producers.name is NOT NULL; mypy reads the Column() field as Column[str]
                 composed_reason,
                 dashboard_link,
                 may_resend=may_resend,
@@ -373,7 +373,7 @@ def reject_producer(
                 may_resend=may_resend,
             ),
             test_cause=p_test,
-            producer_id=producer.id,  # type: ignore[arg-type]
+            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
         )
 
     db.commit()
@@ -456,7 +456,7 @@ def request_producer_changes(
             f'מהמקור: נשארו פרטים להשלמה לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
-            producer_id=producer.id,  # type: ignore[arg-type]
+            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
         )
 
     # MEH-3535: the email above is queued in this same commit.
@@ -484,8 +484,8 @@ def request_producer_changes(
 
 def _verified_shows(producer: Producer) -> bool:
     return verification_is_current(
-        producer.verified_at,  # type: ignore[arg-type]
-        producer.license_expires_at,  # type: ignore[arg-type]
+        producer.verified_at,  # type: ignore[arg-type]  # verified_at may be None and verification_is_current takes None; mypy sees Column[datetime]
+        producer.license_expires_at,  # type: ignore[arg-type]  # license_expires_at may be None, which verification_is_current takes; mypy sees Column[date]
     )
 
 
@@ -595,7 +595,7 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
         _producer_approved_body(producer.name, producer.slug),  # type: ignore[arg-type]
         html=_producer_approved_html(producer.name, producer.slug),  # type: ignore[arg-type]
         test_cause=test_cause,
-        producer_id=producer.id,  # type: ignore[arg-type]
+        producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
     )
 
 

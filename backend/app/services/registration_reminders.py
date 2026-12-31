@@ -267,7 +267,7 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
             logger.exception("registration review request could not be built")
             continue
         asked.add(address)
-        reg.review_requested_at = now  # type: ignore[assignment]
+        reg.review_requested_at = now  # type: ignore[assignment]  # review_requested_at is a Column() datetime; mypy types the field as Column[datetime]
         db.flush()  # her second sign-up in this same run finds the stamp
         queued.append((str(reg.email), message, link, is_test_item(item)))
     db.commit()
@@ -295,8 +295,8 @@ def _occasions(db: Session, ex: Experience, day: date) -> list[_Occasion]:
     """What takes place on `day`: each of a recurring workshop's dates there,
     or the workshop itself (a course by its first meeting)."""
     if not ex.is_recurring:
-        signed_up = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[list-item, call-overload]
-        return [_Occasion(ex.event_time, signed_up, int(ex.participants_count or 0))]  # type: ignore[arg-type]
+        signed_up = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[list-item, call-overload]  # experiences.id is the primary key, a UUID at run time; mypy sees Column[UUID]
+        return [_Occasion(ex.event_time, signed_up, int(ex.participants_count or 0))]  # type: ignore[arg-type]  # _Occasion takes None for a workshop with no hour; mypy sees Column[time]
     counts = taken(db, ex)
     out: list[_Occasion] = []
     for s in upcoming(ex):

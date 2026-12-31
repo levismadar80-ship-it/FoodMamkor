@@ -217,7 +217,7 @@ def _pickup_of_today(row: Any, gb: GroupBuy) -> bool:
     for at in LANGUAGES:
         words = booking_words(at)
         label = words.PICKUP_TIME.partition(":")[0]
-        window = pickup_window(gb.pickup_starts_at, gb.pickup_ends_at, words)  # type: ignore[arg-type]
+        window = pickup_window(gb.pickup_starts_at, gb.pickup_ends_at, words)  # type: ignore[arg-type]  # pickup_window takes None for an open end; mypy sees Column[datetime] for both columns
         if not _put_right(row, label, window):
             return False
     return bool(row.kind != "group_buy_pickup_reminder" or row.body == before)

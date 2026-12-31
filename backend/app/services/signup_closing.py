@@ -37,7 +37,7 @@ def close_waiting_list(
         )
         if reg.email
         and not (
-            reg.session_date and has_started(reg.session_date, reg.session_time)  # type: ignore[arg-type]
+            reg.session_date and has_started(reg.session_date, reg.session_time)  # type: ignore[arg-type]  # `reg.session_date and` comes first and has_started takes a None time; mypy cannot narrow a Column[date]
         )
     ]
     for reg in waiting:
