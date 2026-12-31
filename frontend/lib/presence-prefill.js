@@ -21,10 +21,15 @@
  * Ordering sites where the business is a page of the platform's (QuickFood,
  * mypips, Wolt): a link to one means customers order online there.
  */
-// Delivery apps: their page is never fetched (Wolt terms 12.3), so the business
-// brings its products in as its own screenshots (register ImportOpener).
-const DELIVERY_HOSTS = ["wolt.com", "10bis.co.il", "mishloha.co.il"];
-const ORDERING_HOSTS = [...DELIVERY_HOSTS, "quickfood.co.il", "mypips.app", "mypips.link"];
+// Stores inside someone else's app. Their pages are never fetched (Wolt terms
+// 12.3; ADR-044 §5 for mypips, yummi, machine and marketeat), and mypips serves
+// an empty shell anyway, so the business brings its products in as its own
+// screenshots (register ImportOpener).
+const STORE_APP_HOSTS = [
+  "wolt.com", "10bis.co.il", "mishloha.co.il",
+  "mypips.app", "mypips.link", "yummi.co.il", "machine.co.il", "marketeat.co.il",
+];
+const ORDERING_HOSTS = [...STORE_APP_HOSTS, "quickfood.co.il"];
 const SOCIAL_HOSTS = ["instagram.com", "instagr.am", "facebook.com", "fb.com", "fb.me"];
 // Pages that are never a business's own website (the same idea as
 // backend services/business_identity.py _SHARED_HOSTS): nothing is read and
@@ -52,10 +57,10 @@ export function webLinkHost(raw) {
 /** @param {string} host @param {string[]} list */
 const onHost = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`));
 
-/** A page inside a delivery app. @param {string} raw */
-export function isDeliveryAppLink(raw) {
+/** A store inside an ordering or delivery app. @param {string} raw */
+export function isStoreAppLink(raw) {
   const host = webLinkHost(raw);
-  return !!host && onHost(host, DELIVERY_HOSTS);
+  return !!host && onHost(host, STORE_APP_HOSTS);
 }
 
 /**

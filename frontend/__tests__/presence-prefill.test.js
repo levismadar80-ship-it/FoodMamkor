@@ -18,6 +18,7 @@ describe("linkKind", () => {
     ["https://wolt.com/he/isr/haifa/venue/some-place", "ordering"],
     ["https://www.10bis.co.il/next/restaurants/menu/delivery/1/x", "ordering"],
     ["mypips.app/sandraperot", "ordering"],
+    ["yummi.co.il/c/some-cook", "ordering"],
     ["https://nuna-rest.co.il/", "site"],
     ["www.פיתות-דוגמה.co.il", "site"],
   ])("%s is %s", (link, kind) => {

@@ -126,10 +126,10 @@ describe("ImportOpener — an Instagram or Facebook address (Sapir 31/12)", () =
   });
 });
 
-describe("ImportOpener — an address inside a delivery app (Sapir 31/12)", () => {
+describe("ImportOpener — an address inside an ordering app (Sapir 31/12)", () => {
   beforeEach(() => { api.post.mockReset(); });
 
-  it.each(["https://wolt.com/he/isr/haifa/restaurant/x", "www.10bis.co.il/next/x"])("%s is not sent to the reader; the screenshots screen opens", (address) => {
+  it.each(["https://wolt.com/he/isr/haifa/restaurant/x", "www.10bis.co.il/next/x", "mypips.app/some-business"])("%s is not sent to the reader; the screenshots screen opens", (address) => {
     render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
     fireEvent.click(screen.getByTestId("import-way-link"));
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: address } });
