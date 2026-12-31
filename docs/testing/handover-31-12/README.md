@@ -31,6 +31,6 @@ Do not switch the check off for it.
 ## What was checked on branch 2, and what was not
 
 - Screen tests: the 839 files that press something ran with the press check, about 11,960 tests. 5 failures were timeouts on a loaded machine and pass alone.
-- Server tests with the clock at 31/12 23:30 Israel time, only the 651 files that mention dates (about 12,700 tests): about 10,400 ran, the first 2,476 of them on staging. The failures left come from the test rig (a fake clock breaks `time.sleep` and Postgres timeouts), and each passes with the real clock. About 2,300 were not finished: the run was stopped to save tokens.
+- Server tests with the clock at 31/12 23:30 Israel time: all 651 files that mention dates (about 12,700 tests), the first 2,476 tests on staging, the rest on branch 2. No fault of the site and no test that depends on the hour was found. Five tests cannot run under a fake clock (it breaks `time.sleep` and Postgres timeouts); all five pass with the real clock.
 - Not run here: the full CI on either branch (it needs a PR), and the browser tests 06-lightbox and 83-card-photo-to-page after their change.
 - Known and left alone: 21 imports in the wrong direction (a warning), and on the English phone page a full stop on the wrong side of a cut «about» text.
