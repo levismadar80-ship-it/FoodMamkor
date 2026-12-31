@@ -1,9 +1,13 @@
 """Unit tests for app.services.sanitization.sanitize_text (MEH-329).
 
 Behavior lock. Since MEH-3317 the output is plain text (entities decoded,
-tags stripped until stable). If a bleach upgrade changes any output, verify
-no stored value can open a tag before updating an assertion.
+tags stripped until stable). If a change here alters any output, verify no
+stored value can open a tag before updating an assertion.
 """
+import random
+import re
+import time
+
 import pytest
 
 from app.services import sanitization
@@ -11,8 +15,7 @@ from app.services.sanitization import sanitize_text
 
 
 def test_strips_script_tags():
-    # bleach 6.3.0 with tags=[] strips the tag wrappers but preserves
-    # inner text content. The result is a literal string, not executable
+    # The tag wrappers go, the inner text stays. The result is a literal string, not executable
     # code — XSS-safe. Behavior lock per MEH-329 plan.
     assert sanitize_text("<script>alert(1)</script>hello") == "alert(1)hello"
 
@@ -73,7 +76,7 @@ def test_tags_still_stripped_with_text_around_them():
 
 
 def test_an_unclosed_tag_is_never_stored_as_a_raw_tag_opener():
-    # Reviewer finding on #4711: bleach leaves "<img …" with no ">" as text,
+    # Reviewer finding on #4711: stripping leaves "<img …" with no ">" as text,
     # so after decoding it would be a raw tag opener. It stays encoded.
     out = sanitize_text("<img src=x onerror=alert(1)")
     assert out is None or "<img" not in out
@@ -99,9 +102,9 @@ def test_long_text_is_cut_before_it_is_cleaned(monkeypatch, cap):
     """MEH-4891: cleaning costs time per character, so it never sees more than
     a small multiple of what will be kept."""
     seen = []
-    real = sanitization.bleach.clean
+    real = sanitization._one_pass
     monkeypatch.setattr(
-        sanitization.bleach, "clean", lambda text, **kw: seen.append(len(text)) or real(text, **kw)
+        sanitization, "_one_pass", lambda text: seen.append(len(text)) or real(text)
     )
     assert sanitize_text("א" * (cap * 10 + 5000), max_length=cap) == "א" * cap
     assert max(seen) <= cap * 2 + 2000
@@ -109,3 +112,62 @@ def test_long_text_is_cut_before_it_is_cleaned(monkeypatch, cap):
 
 def test_markup_around_a_short_value_still_leaves_the_value():
     assert sanitize_text("<b>" * 300 + "דבש", max_length=100) == "דבש"
+
+
+@pytest.mark.parametrize(
+    "typed, kept",
+    [
+        ("<p>לחם</p><p>חלה</p>", "לחם\nחלה"),  # pasted paragraphs stay apart
+        ("א\r\nב", "א\nב"),
+        ("דבש\x00\x01", "דבש"),  # NUL reaches PostgreSQL as a 500
+        ("<\x00b>דבש", "דבש"),  # a hidden character does not hide a tag
+        ("https://a.co/?a=1&copy=2", "https://a.co/?a=1&copy=2"),
+        ("&notit; R&D; &copy; &#8362;", "&notit; R&D; © ₪"),
+        ('<a title="א>ב">דבש</a>', "דבש"),
+        ("<!-- הערה > כאן -->דבש", "דבש"),
+        (
+            "<!--[if gte mso 9]><xml><w:View>Normal</w:View></xml><![endif]--><p>לחם</p>",
+            "לחם",  # a paste from Word
+        ),
+        ("א<br>ב<div>ג</div><li>ד</li>", "א\nב\nג\nד"),
+        ('<a title="א>דבש', "דבש"),  # a quote that never closes
+        ("&amp;amp;lt;b&amp;amp;gt;דבש", "דבש"),
+        ("<scr<b>ipt>alert(1)</scr</b>ipt>", "alert(1)"),  # rebuilt by stripping
+        ("10<20, לחם <3", "10<20, לחם <3"),
+    ],
+)
+def test_what_is_kept_of_what_was_typed(typed, kept):
+    assert sanitize_text(typed) == kept
+
+
+def test_an_entity_of_thousands_of_digits_is_plain_text():
+    typed = "&#" + "9" * 4400 + ";"
+    assert sanitize_text(typed, max_length=10_000) == typed
+
+
+def test_text_that_never_settles_is_kept_encoded():
+    typed = "&" + "amp;" * 9 + "lt;b&" + "amp;" * 9 + "gt;"
+    out = sanitize_text(typed)
+    assert out is not None and out.startswith("&amp;")
+
+
+def test_no_mix_of_pieces_ever_starts_a_tag():
+    pieces = (
+        "<b> </b> <script> <img <!-- --> </ <? <! < > & &lt; &gt; &amp; &#60; &#x3c; "
+        "&lt &amp;lt; ' \" = / \x00 \n דבש <a\thref=\"x>y\"> onerror=x>"
+    ).split(" ")
+    pick = random.Random(4467)
+    for _ in range(20_000):
+        typed = "".join(pick.choice(pieces) for _ in range(pick.randint(1, 10)))
+        out = sanitize_text(typed) or ""
+        assert not re.search(r"<[A-Za-z/!?]", out), (typed, out)
+
+
+@pytest.mark.parametrize(
+    "piece", ["<a", '<a"', "<!--", "&lt;", "<", "<a'x'", "&#60;", "<!--" + "-" * 40]
+)
+def test_a_text_built_to_be_slow_is_not(piece):
+    """The library this replaced was flagged for text that takes seconds."""
+    start = time.process_time()
+    sanitize_text(piece * 10_000, max_length=10_000)
+    assert time.process_time() - start < 0.5

@@ -40,6 +40,19 @@ _STATUS_COPY = {
     ),
 }
 
+# The type Meta moves a template to → (its name in the subject, what it means).
+_CATEGORY_COPY = {
+    "MARKETING": (
+        "לשיווק",
+        "הודעת שיווק עולה יותר, ומי שביקש לא לקבל שיווק לא יקבל אותה.",
+    ),
+    # A text with the 4-digit pickup number was read so on 30/12/2026.
+    "AUTHENTICATION": (
+        "לקוד אימות",
+        "סוג כזה מיועד רק לקוד כניסה, ולכן הודעות עם התבנית הזאת עלולות להפסיק לצאת.",
+    ),
+}
+
 
 def _from_meta(value: Any) -> str:
     """One line of Meta's own text, short enough for a mail."""
@@ -61,13 +74,12 @@ def _notice(field: str, value: dict[str, Any]) -> tuple[str, list[str]] | None:
     # template to; on the day itself, `previous_category` and `new_category`.
     coming = _from_meta(value.get("correct_category"))
     now = _from_meta(value.get("new_category"))
-    if (coming or now).upper() != "MARKETING":
+    moved = _CATEGORY_COPY.get((coming or now).upper())
+    if moved is None:
         return None
+    kind, meaning = moved
     when = "עומדת לשנות" if coming else "שינתה"
-    return (
-        f"מטא {when} סוג של תבנית וואטסאפ לשיווק",
-        ["הודעת שיווק עולה יותר, ומי שביקש לא לקבל שיווק לא יקבל אותה."],
-    )
+    return f"מטא {when} סוג של תבנית וואטסאפ {kind}", [meaning]
 
 
 def on_change(field: Any, value: dict[str, Any]) -> None:

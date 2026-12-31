@@ -86,6 +86,33 @@ describe("insights period switcher (MEH-2570)", () => {
   });
 });
 
+function withSince(counted_since) {
+  apiGet.mockImplementation((url) =>
+    Promise.resolve({
+      data: url === "/producers/me" ? { status: "approved", slug: "x" } : { ...analytics, counted_since },
+    }),
+  );
+}
+
+describe("the clean start of the count (MEH-4467)", () => {
+  it("names the day while the server sends one", async () => {
+    withSince("2026-12-31");
+    renderPage();
+    const line = await screen.findByTestId("insights-counted-since");
+    expect(line.textContent).toBe("צפיות ולחיצות נספרות כאן מ-31.12.2026");
+  });
+
+  it("says nothing on null and on an older payload", async () => {
+    for (const since of [null, undefined]) {
+      withSince(since);
+      const { unmount } = renderPage();
+      await screen.findByTestId("insights-period");
+      expect(screen.queryByTestId("insights-counted-since")).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe("insights cards compare with the previous period (MEH-4036)", () => {
   it("each card reads its own metric's previous window for the chosen period", async () => {
     const pw = (a, b) => ({ last_7d: a, last_30d: b });

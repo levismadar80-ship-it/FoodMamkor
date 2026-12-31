@@ -44,7 +44,7 @@ function PrepLine({ line, soldOut = null }) {
   const total = line.confirmed + line.waiting;
   return (
     <li className="flex flex-wrap items-center gap-x-3" data-testid="orders-prep-line">
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+      <div className="flex min-w-0 flex-1 basis-28 flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-text">
           {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
           {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}

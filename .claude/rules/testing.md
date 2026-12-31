@@ -50,7 +50,7 @@ mismatches, 0 orphans.
 
 ## Every new guard test must be shown failing (MEH-1619)
 
-→ testing-specs.md
+→ testing-specs.md. Which stage it joins: docs/CI_CATALOG.md
 
 ---
 

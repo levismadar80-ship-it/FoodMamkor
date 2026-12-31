@@ -33,6 +33,7 @@ import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText"
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
@@ -68,6 +69,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const locale = useLocale();
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const keyboard = useKeyboardRoom(true);
   const [input, setInput] = useState(draft.words);
   const [sending, setSending] = useState(false);
   // MEH-4013: what the wait line says — an answer, or photos being read.
@@ -246,6 +248,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       aria-label={t("title")}
       data-testid="owner-assistant-panel"
       data-clarity-mask="true"
+      style={keyboard?.panel}
       className="vv-pin print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col bg-background border border-border shadow-lg rounded-t-lg md:rounded-lg overflow-hidden"
     >
       <div className="bg-primary text-white px-4 py-3 flex items-center justify-between gap-2">

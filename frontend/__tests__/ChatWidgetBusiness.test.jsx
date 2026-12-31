@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: { post } }));
 const { trackPrimaryCtaClick } = vi.hoisted(() => ({ trackPrimaryCtaClick: vi.fn() }));

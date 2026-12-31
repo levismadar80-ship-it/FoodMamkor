@@ -188,7 +188,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
       {/* Text content — center column. Three fixed-height rows → uniform cards. */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
         <Heading level={3} size={4} className="line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
-          {p.name}
+          <bdi>{p.name}</bdi>
         </Heading>
 
         {/* Meta line — short description or category first, distance

@@ -298,7 +298,7 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
           </Pressable>
         )}
       </div>
-      <Button variant="text" className="-ms-5 underline underline-offset-4" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>
+      <Button variant="text" className="-ms-4 underline underline-offset-4" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>
     </div>
   );
 }

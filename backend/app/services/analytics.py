@@ -167,6 +167,11 @@ _BOT_UA_NEEDLES = (
     "vercelbot",
     "yandex",
     "baiduspider",
+    # MEH-4467: our own browser tests. frontend/playwright.config.ts adds the
+    # word to every project it runs against a site that is not local.
+    "headlesschrome",
+    # Our own Grafana check opens one shop's page every 15 minutes.
+    "syntheticmonitoring",
 )
 
 

@@ -78,7 +78,10 @@ test("a finger on the large card brings in a product with its name and price", a
   });
   await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
   await page.goto("/producers");
-  const card = page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-swipe") }).first();
+  // Held by its address: the cards get their rows of photos in no fixed order, so
+  // «the first card with a row» can become another card in the middle of the test.
+  const address = await page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-product") }).first().locator("a[href]").first().getAttribute("href");
+  const card = page.getByTestId("producer-card").filter({ has: page.locator(`a[href="${address}"]`) });
   const strip = card.getByTestId("card-photo-swipe");
   await expect(strip).toBeVisible();
   await strip.scrollIntoViewIfNeeded();
