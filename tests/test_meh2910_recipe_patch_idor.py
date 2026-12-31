@@ -102,7 +102,6 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-import app.routers.producer_recipes as recipes_mod
 from app.services import recipe_writes
 from sqlalchemy import inspect
 from starlette.background import BackgroundTasks
@@ -275,8 +274,7 @@ def test_patch_someone_elses_recipe_404_and_changes_nothing(client, db, monkeypa
         ),
     )
     monkeypatch.setattr(
-        recipes_mod,
-        "notify_admin_new_recipe",
+        "app.services.recipe_writes.notify_admin_new_recipe",
         lambda *args, **kwargs: pings.append(args),
     )
 

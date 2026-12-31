@@ -75,11 +75,10 @@ def _mock_moderation(monkeypatch, status="APPROVED", reason=None, suggestion=Non
     def _fake_validate(_):
         return result
 
-    import app.routers.producer_recipes as router_mod
     import app.services.producer_recipe_moderation as svc_mod
 
     monkeypatch.setattr(svc_mod, "validate_producer_recipe", _fake_validate)
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", _fake_validate)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", _fake_validate)
 
 
 # ---------- Producer-self CRUD ----------
@@ -242,9 +241,8 @@ class TestProducerUpdate:
         def _tripwire(_):
             raise AssertionError("moderation should NOT run for metadata-only edit")
 
-        import app.routers.producer_recipes as router_mod
 
-        monkeypatch.setattr(router_mod, "validate_producer_recipe", _tripwire)
+        monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", _tripwire)
 
         resp = client.patch(
             f"/producers/me/recipes/{recipe.id}",
