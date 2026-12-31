@@ -87,7 +87,7 @@ describe("EmailChangeForm", () => {
   });
 
   it("shows the server's message when the change is refused", async () => {
-    const refused = { response: { status: 409, data: { detail: "המייל כבר בשימוש" } } };
+    const refused = { response: { status: 409, data: { detail: { code: "email_taken", message: "המייל כבר בשימוש", params: {} } } } };
     updateProfile.mockImplementation(async () => {
       throw refused;
     });

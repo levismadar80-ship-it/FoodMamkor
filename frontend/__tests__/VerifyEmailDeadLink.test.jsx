@@ -56,7 +56,7 @@ describe("verify-email dead link", () => {
   it("the address was taken meanwhile: says so, with no «try again»", async () => {
     authRef.current = { user: { email_verified: true }, loading: false };
     apiPost.mockImplementationOnce(() =>
-      Promise.reject({ response: { status: 409, data: { detail: "המייל כבר בשימוש" } } }),
+      Promise.reject({ response: { status: 409, data: { detail: { code: "email_taken", message: "המייל כבר בשימוש", params: {} } } } }),
     );
     render(<VerifyEmailClient />);
     expect(await screen.findByText("המייל כבר בשימוש")).toBeInTheDocument();

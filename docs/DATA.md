@@ -2260,7 +2260,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > if website localization cannot format a key, it uses this fallback too. The
 > fallback need not equal he.json, and holds only `{name}` placeholders from `params`. `scripts/checks/backend-error-copy-guard.sh` holds it. Codes
 > today: badge_request_pending, distance_sort_needs_location,
-> email_change_needs_password, order_no_show_too_early,
+> email_change_needs_password, email_change_not_allowed, email_taken,
+> verify_link_expired, order_no_show_too_early,
 > order_paid_mark_not_payable, orders_on_behalf_needs_business_id, city_not_served,
 > product_price_max_below_min, product_price_max_needs_min,
 > rejection_other_needs_reason, rescue_no_show_too_early,

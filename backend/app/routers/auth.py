@@ -1060,7 +1060,7 @@ def _use_verify_token(
             user.email_verify_expires,
             now,
         )
-        raise HTTPException(status_code=410, detail="קישור האימות פג תוקף")
+        raise HTTPException(status_code=410, detail=email_change.DEAD_LINK_DETAIL)
     user.email_verified = True  # type: ignore[assignment]
     user.email_verify_token = None  # type: ignore[assignment]
     user.email_verify_expires = None  # type: ignore[assignment]
