@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חותמת אריזה: אושרה	look	2	passed	2026-12-31	4095b450e	project-files:audits/found-recheck-3112/README.md	products.packaging_stamp_status=approved	390 ו-1280, עותק מקומי
