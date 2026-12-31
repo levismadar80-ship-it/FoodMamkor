@@ -57,6 +57,9 @@ from app.services.product_order_facts import (
 )
 from app.services.product_order_news import starts_at as _starts
 from app.services.product_order_paid import cancelled_by_us
+from app.services.product_order_whatsapp_buttons import (
+    buyer_cancelled_buttons,
+)
 from app.utils.money import shekels_text
 
 REMIND_BUSINESS_AFTER_HOURS = 4
@@ -240,4 +243,6 @@ def buyer_cancelled(order: ProductOrder, _place: str | None, _repeat: int) -> Te
         f"{_day(order.slot_start)} {_hours_text(order)} "
         f"בוטלה {by}.\n{_nameless_details(order)}לפרטי ההזמנה: {business_link()}"
     )
-    return _email_only(BUYER_CANCELLED_SUBJECT, body)
+    # By WhatsApp only when the customer cancelled herself: the text says so.
+    template = buyer_cancelled_buttons(order, _no_links(_customer(order)))
+    return template, BUYER_CANCELLED_SUBJECT, body

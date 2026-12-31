@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services import whatsapp_templates
+from app.services import whatsapp_button_templates, whatsapp_templates
 from app.services.whatsapp_templates import WhatsAppTemplate
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
@@ -24,10 +24,13 @@ MESSAGES = FRONTEND / "messages"
 def _template_names() -> set[str]:
     return {
         cls.name
-        for cls in vars(whatsapp_templates).values()
+        for cls in (
+            *vars(whatsapp_templates).values(),
+            *vars(whatsapp_button_templates).values(),
+        )
         if isinstance(cls, type)
         and issubclass(cls, WhatsAppTemplate)
-        and cls is not WhatsAppTemplate
+        and hasattr(cls, "name")
     }
 
 

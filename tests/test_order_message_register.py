@@ -28,6 +28,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import product_order_outbox as outbox
+from app.services import product_order_whatsapp_buttons
 from app.services.product_order_customer_messages import _render
 from app.services.product_order_news import (
     _ANSWER_BOUND,
@@ -154,6 +155,8 @@ def _channels(node, function):
     """The channels of one `_owe` call; a variable is read where it is set."""
     if isinstance(node, ast.Tuple):
         return set().union(*(_channels(one, function) for one in node.elts))
+    if isinstance(node, ast.Call):  # the switch decides: read what it says now
+        return set(getattr(outbox, node.func.id)())
     if not isinstance(node, ast.Name):
         return _strings(node)
     found = set()
@@ -347,7 +350,13 @@ def _still_sent(kind, channel, status, **over):
         thanked_at=NOW,
     )
     vars(order).update(over)
-    return still_relevant(SimpleNamespace(kind=kind, channel=channel), order, NOW)
+    # The question here is the order; the switch has a test of its own
+    # (test_order_whatsapp_buttons.py).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            product_order_whatsapp_buttons, "change_reminder_on", lambda: True
+        )
+        return still_relevant(SimpleNamespace(kind=kind, channel=channel), order, NOW)
 
 
 @pytest.mark.parametrize("channel", ["whatsapp", "email"])

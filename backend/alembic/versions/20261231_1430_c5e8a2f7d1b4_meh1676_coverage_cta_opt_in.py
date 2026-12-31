@@ -1,7 +1,7 @@
 """the «לשאול בוואטסאפ» button outside the delivery area is off until the owner turns it on
 
 Revision ID: c5e8a2f7d1b4
-Revises: b8d2f6a4c1e7
+Revises: e4a7c1f9b3d6
 Create Date: 2026-12-31 14:30:00.000000+00:00
 
 MEH-1676. `producers.coverage_cta_enabled` was on for everyone unless the owner
@@ -35,7 +35,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c5e8a2f7d1b4"
-down_revision: Union[str, None] = "b8d2f6a4c1e7"
+down_revision: Union[str, None] = "e4a7c1f9b3d6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

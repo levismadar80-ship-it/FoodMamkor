@@ -168,6 +168,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
     "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
     "items_removed",  # to the buyer, by email: a product ran out and came off
+    "change_waiting",  # to the buyer, by WhatsApp: her answer to the change is due
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
