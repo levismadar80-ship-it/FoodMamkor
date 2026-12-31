@@ -30,6 +30,7 @@ from app.limits import MAX_PRODUCT_GROUPS, MAX_PRODUCTS, PRODUCT_GROUPS_DETAIL
 from app.models import Producer, Product
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupIn
+from app.schemas.schemas import WEB_HOST_RE
 from app.schemas.catalog import (
     ProductCreate,
     ProductImportInvalidRow,
@@ -140,7 +141,7 @@ def _unit(raw: str | None) -> tuple[str, bool]:
 
 
 def _source_image(raw: str | None) -> str | None:
-    if raw and re.match(r"^https?://[^\s]+$", raw.strip()):
+    if raw and " " not in raw.strip() and WEB_HOST_RE.match(raw.strip()):
         return raw.strip()
     return None
 

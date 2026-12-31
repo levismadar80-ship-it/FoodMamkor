@@ -17,7 +17,7 @@ import { loadBagSeller, loadGroupBuySeller, loadOrderSeller, loadSignupSeller } 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 
-const NUMBER = "512345678";
+const NUMBER = "512345679";
 const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
 const LAW = "לפי חוק הגנת הצרכן, מי שמוכר מרחוק מציג לפני ההזמנה, בין השאר, את שמו ואת מספר העוסק שלו.";
 

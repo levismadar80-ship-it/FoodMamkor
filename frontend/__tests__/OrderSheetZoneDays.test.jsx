@@ -74,7 +74,7 @@ describe("deliverySlotsForCity", () => {
 
 const menu = () => ({
   producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0,
-  business_id_number: "512345678", products: [product], pickup_points: [], slots: SLOTS,
+  business_id_number: "512345679", products: [product], pickup_points: [], slots: SLOTS,
 });
 const options = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")].map((b) => b.getAttribute("data-value"));
 

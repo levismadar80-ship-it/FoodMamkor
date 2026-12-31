@@ -39,6 +39,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
 )
+from app.schemas.product_orders import BUSINESS_ID_CHECK_DETAIL, mistyped_business_id
 from app.services import product_lead_days  # MEH-4145
 from app.services.delivery_zones import follow_order_hours
 
@@ -124,6 +125,14 @@ def order_settings_for_write(db: Session, producer_id: Any) -> ProducerOrderSett
         return existing
 
 
+def refuse_mistyped_business_id(new: str | None, saved: str | None) -> None:
+    """422 for a newly typed number whose check digit is wrong (MEH-3216)."""
+    if mistyped_business_id(new, saved):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, detail=BUSINESS_ID_CHECK_DETAIL
+        )
+
+
 def apply_order_settings(
     db: Session, row: ProducerOrderSettings, values: dict[str, Any]
 ) -> None:
@@ -131,6 +140,10 @@ def apply_order_settings(
     them. One home for the dashboard and the owner's AI app: each had its own
     copy, and the app's missed the delivery days (MEH-4467). The caller
     commits, then sends the restock requests ordering held back."""
+    refuse_mistyped_business_id(
+        values.get("business_id_number"),
+        row.business_id_number,  # type: ignore[arg-type]
+    )
     for field, value in values.items():
         setattr(row, field, value)
     product_lead_days.page_follows_order_settings(db, row)  # MEH-4145

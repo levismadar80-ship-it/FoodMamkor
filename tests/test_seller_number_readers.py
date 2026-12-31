@@ -68,6 +68,9 @@ READERS = {
     # Nobody: is there a number at all, or a step on the way to the above
     "content_checks.py:<module>",
     "services/approved_edit_moderation.py:<module>",  # which text the AI check reads
+    # MEH-3216: is the number she typed now the one already saved?
+    "services/mcp_owner_order_settings.py:tool_update_order_settings.check",
+    "services/product_order_guards.py:apply_order_settings",
     # A hand-over clears it, and shows it to nobody
     "services/business_owner.py:_forget_where_the_money_goes",
     "services/edit_conflict.py:<module>",

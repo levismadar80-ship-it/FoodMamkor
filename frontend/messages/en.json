@@ -10406,6 +10406,7 @@
           "seller_address_help": "Shown to anyone who opens «Seller details» before buying on the site, and sent in the confirmation email. With no address here, only the city is shown.",
           "business_id_required": "To take orders on the site, fill in your business or ID number.",
           "business_id_format": "The number must have 9 digits.",
+          "business_id_check": "This number isn't valid. Check it for a typing mistake.",
           "commission": "A commission on orders through the site applies only after you approve the payment terms, and according to your plan. <link>Details in the terms</link>.",
           "commission_launch": "During the launch period every tool is free, orders included. Before we start charging we'll tell you {noticeDays} days ahead, in writing. <link>The full price list</link>.",
           "advanced_cta": "Advanced settings",

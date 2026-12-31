@@ -25,7 +25,7 @@ from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401 — fixtures
 
 # ruff: noqa: F811 — the fixtures imported above are test parameters by name.
 
-NUMBER = "512345678"
+NUMBER = "512345679"
 YESTERDAY = {"event_date": israel_today() - timedelta(days=1)}
 
 

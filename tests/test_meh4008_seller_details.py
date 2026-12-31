@@ -69,7 +69,7 @@ def test_the_confirmation_email_names_the_seller_and_her_number(db, monkeypatch)
     assert to == "reader-4008@example.com"
     assert shop.producer.name in subject
     assert f"המוכר: {shop.producer.name}" in body
-    assert "מס׳ עוסק 512345678" in body
+    assert "מס׳ עוסק 512345679" in body
     assert "מהמקור לא המוכרת ולא צד לעסקה" in body
     assert "/he/order/" in body  # the order page, token in the fragment
     # MEH-4467: and how to cancel, in writing, before who sells (s.14ג(ב)(3)).
@@ -117,7 +117,7 @@ def test_the_buyers_order_page_carries_the_number(db):
     shop = Shop(db)
     order = due_order(db, shop, "confirmed")
     view = buyer_view(db, order)
-    assert view["seller_id_number"] == "512345678"
+    assert view["seller_id_number"] == "512345679"
     # MEH-4467: only an address the owner typed for these details, never the shop's.
     shop.producer.address = "סמטת הבית הפרטי 3"
     db.commit()

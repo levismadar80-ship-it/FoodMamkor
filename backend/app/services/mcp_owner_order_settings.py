@@ -38,9 +38,11 @@ from app.models.product_orders import (
     SELLER_ADDRESS_MAX,
 )
 from app.schemas.product_orders import (
+    BUSINESS_ID_CHECK_DETAIL,
     MAX_AUTO_CONFIRM_SLOT_CAP,
     MAX_MIN_ORDER_AGOROT,
     ProducerOrderSettingsIn,
+    mistyped_business_id,
 )
 from app.services import order_places, product_lead_days, product_restock
 from app.services.capabilities import orders_stopped
@@ -325,6 +327,8 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         body: ProducerOrderSettingsIn = _page_validated(
             ProducerOrderSettingsIn, _merged(stored, arguments)
         )
+        if mistyped_business_id(body.business_id_number, stored["business_id_number"]):
+            raise ToolInputError(BUSINESS_ID_CHECK_DETAIL)
         clean = {**stored, **body.model_dump(exclude_unset=True)}
         return body, {arg: _settings_view(clean)[arg] for arg in changed}
 

@@ -205,19 +205,19 @@ describe("OrderSheet", () => {
 
   it("names the seller before the order behind «פרטי המוכר»: name, «מספר עוסק», and the city only when there is one", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
-    const seller = { name: "המאפייה של רותי", number: "512345678", city: "רחובות" };
+    const seller = { name: "המאפייה של רותי", number: "512345679", city: "רחובות" };
     vi.mocked(api.get).mockResolvedValueOnce({ data: seller }).mockResolvedValueOnce({ data: { ...seller, city: null } });
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
     // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
     expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678רחובות"));
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679רחובות"));
     expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678"));
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679"));
   });
 
   it("asks for the age declaration when a line is alcohol", () => {

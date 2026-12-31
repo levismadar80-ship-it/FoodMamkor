@@ -48,6 +48,7 @@ AUTO_CONFIRM_NEEDS_CAP_DETAIL = (
 # MEH-3216 — Sapir approved NEEDS_ID 19/11 06:05Z.
 BUSINESS_ID_NEEDED_DETAIL = "כדי לקבל הזמנות באתר צריך למלא מספר עוסק או תעודת זהות."
 BUSINESS_ID_FORMAT_DETAIL = "המספר צריך להיות 9 ספרות."
+BUSINESS_ID_CHECK_DETAIL = "המספר לא תקין. כדאי לבדוק אם נפלה טעות בהקלדה."
 # MEH-4293 stage 0.
 SHIPPING_NEEDS_FEE_DETAIL = (
     "כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0."
@@ -67,7 +68,7 @@ _BUSINESS_ID_SHAPE = re.compile(
 
 
 def normalize_business_id(value: str | None) -> str | None:
-    """«51-234567-8» → «512345678», an 8-digit number gets its leading zero
+    """«51-234567-9» → «512345679», an 8-digit number gets its leading zero
     back, blank → None, any other shape raises. One check for the owner's
     settings and the admin's on-behalf panel (MEH-4022 follow-up)."""
     if value is None:
@@ -78,6 +79,17 @@ def normalize_business_id(value: str | None) -> str | None:
     if not _BUSINESS_ID_SHAPE.fullmatch(digits):
         raise ValueError(BUSINESS_ID_FORMAT_DETAIL)
     return digits.zfill(BUSINESS_ID_DIGITS)
+
+
+def mistyped_business_id(new: str | None, saved: str | None) -> bool:
+    """True when a number she just typed fails its check digit (ת״ז, עוסק and
+    ח״פ share one rule: weights 1,2,1,2…, the digits of the sum divide by 10).
+    A number already saved passes, so an old mistake never blocks her from
+    changing another setting or switching orders off (MEH-3216)."""
+    if not new or new == saved:
+        return False
+    total = sum(sum(divmod(int(d) * (1 + i % 2), 10)) for i, d in enumerate(new))
+    return total == 0 or total % 10 != 0
 
 
 class ProducerOrderSettingsIn(SeenMixin):
@@ -138,7 +150,7 @@ class ProducerOrderSettingsIn(SeenMixin):
     @classmethod
     def _nine_digits(cls, value: str | None) -> str | None:
         """Spaces and dashes are dropped, and an 8-digit number gets its
-        leading zero back, so «51-234567-8» and «12345678» are accepted."""
+        leading zero back, so «51-234567-9» and «12345674» are accepted."""
         return normalize_business_id(value)
 
     @field_validator("seller_address")

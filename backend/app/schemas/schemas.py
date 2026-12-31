@@ -491,9 +491,11 @@ def _contact_method_validator(value: str | None) -> str | None:
 # cleared field and must not 422. Precedent: _url_scheme_validator (scheme
 # guard) + _validate_referral_source (strip → None).
 _EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s][^@\s.]*\.[^@\s]+$")
-# Matches the MEH-1537 Railway audit SQL exactly: strip every non-digit, then
-# optional 972 country code, optional leading 0, then 8-9 subscriber digits.
-_PHONE_DIGITS_RE = re.compile(r"^(972)?0?[0-9]{8,9}$")
+# Optional 972 country code, optional leading 0, then a whole Israeli number:
+# nine digits for 05x / 07x, eight for a landline. «8-9 digits» for all of them
+# (MEH-1537) let a mobile with a missing digit through, and her WhatsApp button
+# then opened nothing (MEH-3216 follow-up).
+_PHONE_DIGITS_RE = re.compile(r"^(972)?0?(?:[57][0-9]{8}|[23489][0-9]{7})$")
 _PHONE_SEPARATORS_RE = re.compile(r"[\s()\-]")
 
 
@@ -669,6 +671,13 @@ def _tiktok_validator(value: str | None) -> str | None:
     return f"https://www.tiktok.com/@{next(g for g in page.groups() if g)}"
 
 
+# A site name with a dot in it after «https://»: «https://» alone or
+# «https://hasade» was saved and shown as a button that leads nowhere.
+WEB_HOST_RE = re.compile(
+    r"^https?://[^\s/?#.]+(?:\.[^\s/?#.]+)+\.?(?:[/?#]|$)", re.IGNORECASE
+)
+
+
 def _url_scheme_validator(value: str | None) -> str | None:
     # MEH-1626 chunk 3 (item 3): empty/whitespace now normalises to None, not
     # "". The old "" return existed only so a cleared dashboard field would not
@@ -685,6 +694,8 @@ def _url_scheme_validator(value: str | None) -> str | None:
         return None
     if not stripped.lower().startswith(("http://", "https://")):
         raise ValueError("כתובת אתר חייבת להתחיל ב-http:// או https://")
+    if not WEB_HOST_RE.match(stripped):
+        raise ValueError("הקישור לא תקין. כדאי להעתיק אותו שוב משורת הכתובת בדפדפן.")
     return stripped
 
 

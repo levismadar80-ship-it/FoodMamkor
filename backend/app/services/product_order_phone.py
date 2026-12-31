@@ -70,7 +70,9 @@ CODE_NEEDED_DETAIL = api_error_detail(
 def canonical_phone(raw: str | None) -> str:
     """The one form a buyer's phone is stored, counted and locked in."""
     phone = canonical_il_msisdn(raw)
-    if phone is None:
+    # Nine digits after the 0 are a 05x or a 07x number: «0000000000» has the
+    # length of one and reaches nobody (test_typed_fields_refuse_mistakes.py).
+    if phone is None or phone[-9] not in "57":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=PHONE_INVALID_DETAIL,

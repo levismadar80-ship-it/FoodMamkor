@@ -21,7 +21,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn
 const D = he.dashboard.producer.delivery;
 const S = he.dashboard.producer.orders.settings;
 const SETTINGS = {
-  producer_id: "11111111-1111-4111-8111-111111111111", enabled: true, business_id_number: "512345678",
+  producer_id: "11111111-1111-4111-8111-111111111111", enabled: true, business_id_number: "512345679",
   lead_time_hours: 24, auto_confirm: false, auto_confirm_repeats: false, auto_confirm_slot_cap: null,
   cancel_cutoff_hours: 24, shabbat_observant: false, alcohol_licensed: false, min_order_agorot: null, slot_minutes: 60,
   time_mode: "slots", horizon_days: 14, custom_requests: false, custom_lead_days: 3, slot_alerts_waiting: 0,
@@ -71,7 +71,7 @@ describe("the parcel in the delivery card", () => {
     await waitFor(() => expect(settingsPuts()).toHaveLength(1));
     expect(settingsPuts()[0]).toMatchObject({
       shipping_enabled: true, shipping_fee_agorot: 3500, shipping_free_above_agorot: 25000, shipping_transit_days: 5,
-      enabled: true, business_id_number: "512345678",
+      enabled: true, business_id_number: "512345679",
     });
     expect(settingsPuts()[0]).not.toHaveProperty("alcohol_licensed");
     expect((await screen.findAllByText(D.saved)).length).toBeGreaterThan(0);

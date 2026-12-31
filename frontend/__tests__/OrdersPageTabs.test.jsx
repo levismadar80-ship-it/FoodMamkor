@@ -35,7 +35,7 @@ const SETTINGS = {
   producer_id: "11111111-1111-4111-8111-111111111111",
   alcohol_licensed: false,
   enabled: true,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   auto_confirm: false,
   auto_confirm_slot_cap: null,
   shabbat_observant: false,

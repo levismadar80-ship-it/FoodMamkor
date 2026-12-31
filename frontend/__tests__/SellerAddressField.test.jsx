@@ -18,7 +18,7 @@ const SETTINGS = {
   producer_id: "11111111-1111-4111-8111-111111111111",
   alcohol_licensed: false,
   enabled: true,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   seller_address: null,
   auto_confirm: false,
   auto_confirm_slot_cap: null,
@@ -61,7 +61,7 @@ describe("SellerAddressField", () => {
   });
 
   it("is optional: spaces or nothing save as none", () => {
-    const form = { ...SETTINGS, cap: "", minimum: "", businessId: "512345678" };
+    const form = { ...SETTINGS, cap: "", minimum: "", businessId: "512345679" };
     expect(toBody({ ...form, sellerAddress: "   " }).body?.seller_address).toBeNull();
     expect(toBody({ ...form, sellerAddress: "" }).body?.seller_address).toBeNull();
   });

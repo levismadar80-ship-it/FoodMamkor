@@ -71,7 +71,7 @@ def _owner(db, **producer_fields):
 
 
 def _enable(db, producer, **fields):
-    fields.setdefault("business_id_number", "512345678")
+    fields.setdefault("business_id_number", "512345679")
     row = ProducerOrderSettings(producer_id=producer.id, enabled=True, **fields)
     db.add(row)
     db.commit()
@@ -783,7 +783,7 @@ def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
     db.commit()
     menu = client.get(f"/producers/{producer.id}/order-menu")
     assert menu.status_code == 200, menu.text
-    assert "512345678" not in menu.text
+    assert "512345679" not in menu.text
     assert menu.json()["seller_address"] is None
     # A page opened before the change still parses the menu.
     assert menu.json()["business_id_number"] == SELLER_NUMBER_AFTER_RELOAD
@@ -791,7 +791,7 @@ def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
     assert seller.status_code == 200, seller.text
     assert seller.json() == {
         "name": producer.name,
-        "number": "512345678",
+        "number": "512345679",
         "city": producer.city,
         "address": "הרצל 5",
     }
