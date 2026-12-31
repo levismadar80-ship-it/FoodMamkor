@@ -127,7 +127,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   <Pressable
                     type="button"
                     onClick={close}
-                    className="text-muted hover:text-text"
+                    className="min-w-touch text-muted hover:text-text"
                   >
                     {t("cancel")}
                   </Pressable>

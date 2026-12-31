@@ -370,7 +370,7 @@ export default function AdminSettingsPage() {
           <Button
             onClick={saveVacation}
             disabled={vacationSaving || !vacationCanSave}
-            variant="primary" size="sm"
+            variant="primary" size="sm" className="w-full sm:w-auto"
           >
             {vacationSaving ? t("settings.save.saving") : t("settings.sections.vacation_save")}
           </Button>
