@@ -16,13 +16,14 @@ on:
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
     - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
+    - cron: "37 23 * * 0"      # small faults planted in the week's new code, Monday 01:37 Israel (winter), up to 3 hours
     - cron: "37 1 * * 6"       # functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
     - cron: "37 3 * * 2"       # random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | mutation_sample | ready_not_queued | api_fuzz | passive_scan | similar_code"
         required: true
         default: weekly
 
@@ -715,6 +716,85 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const missed = process.env.CODE === '1';
             const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';
+            const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4467 (Sapir 31/12/2026): do the tests catch bugs in the code that came in
+  # this week, on the server and on the site? The job above measures one fixed set.
+  mutation_sample:
+    permissions:
+      contents: read
+      issues: write
+    name: Small faults planted in this week's code
+    if: github.event.schedule == '37 23 * * 0' || inputs.job == 'mutation_sample'
+    # Starts no new fault after 150 minutes. Free while the repo is public.
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the lines of the last week
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install the site
+        working-directory: frontend
+        run: npm ci --ignore-scripts && npm run postinstall
+      - name: Plant the faults, one at a time
+        id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 180
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          SECRET_KEY: ci-test-secret-not-for-production
+        run: |
+          set +e
+          python3 scripts/mutation/sample.py > "$RUNNER_TEMP/mutation.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/mutation.txt"
+          # sample.py: 1 = a fault no test noticed, 2 = there is no answer.
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const file = process.env.RUNNER_TEMP + '/mutation.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const missed = process.env.CODE === '1';
+            const title = missed ? 'מוטציות בקוד החדש: באג מכוון שאף טסט לא תפס' : 'מוטציות בקוד החדש: ההרצה לא הושלמה';
             const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');

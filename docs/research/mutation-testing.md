@@ -112,3 +112,14 @@ selected tests run once for the map of tests to functions.
 weakened. Only the whole run finds that: once a month
 `.github/workflows/recurring-checks.yml` (job `mutation`) re-runs the whole set
 and opens a GitHub issue on a new survivor or a run that did not finish.
+
+## A weekly sample of new code
+
+The set above is fixed. `scripts/mutation/sample.py` covers the rest: once a
+week `recurring-checks.yml` (job `mutation_sample`) plants up to 40 small
+faults, one at a time, in lines that reached staging in the last 8 days, on the
+server and on the site, and runs the tests related to each file. It is the way
+Google uses mutation testing (faults on the lines of a change, not a score of
+the whole code). A fault no test noticed opens an issue: add a test that fails
+on it, or say in the issue why no user could tell. By hand:
+`python3 scripts/mutation/sample.py --since "2 days ago" --backend 3 --frontend 3`.
