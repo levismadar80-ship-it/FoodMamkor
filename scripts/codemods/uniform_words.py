@@ -350,6 +350,9 @@ CODE = {
     "tests": {".py"},
     "frontend/__tests__": {".js", ".jsx", ".ts", ".tsx"},
     "frontend/e2e": {".js", ".mjs", ".ts"},
+    # errors.js knows an unverified email by the server's own sentence.
+    "frontend/lib": {".js"},
+    "frontend/app": {".js"},
 }
 
 NAMES = r"(?! (?:הבית|היום|הכנה|סיכום|הפייסבוק|אחד: מה|לכל יום|עם מה לארוז))"

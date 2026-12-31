@@ -28,5 +28,5 @@ bash scripts/checks/messages-hygiene-guard.sh --update-baseline
 bash scripts/checks/openapi-codegen-drift-guard.sh --write
 node scripts/page-dates.mjs --write
 python scripts/ci/ci_catalog.py
-python3 scripts/codemods/uniform_words.py --check
+bash scripts/checks/one-wording-guard.sh
 git status --short

@@ -13,6 +13,7 @@ History:  MEH-4467 (creation)
 """
 
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,7 +22,9 @@ SKIP = {"email_layout.py", "test_meh3587_email_layout.py", "test_email_hour_rang
 
 RULES = [
     (
-        re.compile(r"""(?<=["'«])מהמקור: (?!אוכל מבתי|החנות שלי|ההזמנות שלי|ניהול)"""),
+        re.compile(
+            r"""(?<=["'«])מהמקור(?:: | - )(?!אוכל מבתי|החנות שלי|ההזמנות שלי|ניהול|חיבור רשמי|")"""
+        ),
         "",
     ),
     (re.compile(r"""^[ \t]*f?"בברכה,\\n"\n""", re.M), ""),
@@ -33,7 +36,25 @@ RULES = [
     (re.compile(r'(?<=greeting_html\(")היי(?=,)'), "שלום"),
     (re.compile(r"""(?<=f')היי(?=,\\n\\nהעסק)"""), "שלום"),
     (re.compile(r"%d/%m/%Y"), "%d.%m.%Y"),
+    (re.compile(r"%d/%m(?![/%])"), "%d.%m"),
+    (re.compile(r'(?<=,\n        )"מהמקור - "\n        \+ (?=\()'), ""),
 ]
+
+# «עמוד», like on the site. Only these: the prompts of the AI helpers say «דף»
+# to the model, and «דף הבית» stays.
+PAGE = re.compile(r"(?<![א-ת])([ובהלמשכ]{0,3})דף(?![א-ת])(?! הבית)")
+PAGE_FILES = {
+    "auth_notifications_copy.py",
+    "booking_copy.py",
+    "email_change_guard.py",
+    "experience_notifications_copy.py",
+    "group_buy_notifications.py",
+    "producer_me_writes.py",
+    "product_organize.py",
+}
+PAGE_IN_TESTS = re.compile(
+    r"(?<![א-ת])([לב])דף (?=הקבוצה|האירוע|הסדנה|הקורס|ההתחברות|של )"
+)
 
 # Where the greeting is a value and not a sentence, and the tests that name it.
 EXACT = {
@@ -66,27 +87,61 @@ EXACT = {
 }
 
 
-def main():
-    for rel, pairs in EXACT.items():
+DOCS = {
+    "docs/COPY_STYLE.md": [
+        ("«השמירה לא הצליחה. נסו שוב.»", "«לא הצלחנו לשמור. נסו שוב.»"),
+        (
+            "| between brand and title | `\\|` in a page title, `:` in an email subject "
+            "| «מהמקור: הסרטון אושר» |",
+            "| between brand and title | `\\|` in a page title; an email subject has no "
+            "brand, the sender's name says it | «הסרטון אושר» |",
+        ),
+    ],
+    "docs/DATA.md": [("«מהמקור: ", "«"), ("«מהמקור - ", "«")],
+}
+
+
+def swap_exact(table):
+    for rel, pairs in table.items():
         path = ROOT / rel
         text = path.read_text(encoding="utf-8")
         for old, new in pairs:
             text = text.replace(old, new)
         path.write_text(text, encoding="utf-8")
+
+
+def new_text(path, folder):
+    text = path.read_text(encoding="utf-8")
+    for pattern, new in RULES:
+        text = pattern.sub(new, text)
+    if path.name in PAGE_FILES:
+        return PAGE.sub(r"\1עמוד", text)
+    if folder == "tests":
+        return PAGE_IN_TESTS.sub(r"\1עמוד ", text)
+    return text
+
+
+def main():
+    check = "--check" in sys.argv
+    if not check:
+        swap_exact(EXACT)
+        swap_exact(DOCS)
     changed = []
-    for folder in CODE:
+    for folder in CODE[:2] if check else CODE:
         for path in sorted((ROOT / folder).rglob("*.py")):
-            if path.name in SKIP or str(path.relative_to(ROOT)) in EXACT:
+            rel = path.relative_to(ROOT)
+            if path.name in SKIP or str(rel) in EXACT:
                 continue
-            text = before = path.read_text(encoding="utf-8")
-            for pattern, new in RULES:
-                text = pattern.sub(new, text)
-            if text != before:
+            text = new_text(path, folder)
+            if text == path.read_text(encoding="utf-8"):
+                continue
+            changed.append(rel)
+            if not check:
                 path.write_text(text, encoding="utf-8")
-                changed.append(path.relative_to(ROOT))
     print(*changed, sep="\n")
     print(f"{len(changed)} files")
+    return 1 if check and changed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
