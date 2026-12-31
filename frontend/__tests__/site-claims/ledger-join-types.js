@@ -342,7 +342,7 @@ export const JOIN_TYPES_CLAIMS = {
     noClaim: "a question",
   },
   "join_types.farm.screen_alt": {
-    sha: "1754bfe47abc",
+    sha: "59bbdd51ac78",
     noClaim: "describes the sample picture, marked «עסק לדוגמה»",
   },
   "join_types.pantry.h1": {

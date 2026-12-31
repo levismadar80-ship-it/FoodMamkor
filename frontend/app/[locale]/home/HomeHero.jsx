@@ -28,32 +28,13 @@ export { HERO_IMAGE, HERO_PHONE_IMAGE };
 /** @type {[number, number, number, number]} cubic-bezier control points */
 const EASE_QUART = [0.25, 1, 0.5, 1];
 
-// MEH-1690: headline scrim reinforcement — REQUIRED by this ticket's own
-// restructure, not a style preference.
-//
-// `.scrim-ink` (globals.css) is a gradient over `inset-0`, so its stops are
-// proportional to the BAND HEIGHT. Moving the pill and chips inside the band
-// made it taller, which pushed the H1 from ~16% up the band to ~50% — into a
-// far thinner part of the same gradient. Measured worst case (scrim composited
-// over a blown-white photo highlight, the case globals.css:72 names) via
-// qa-meh1690-contrast.mjs [deleted probe, docs/media-archive.md]:
-//
-//   H1 top line, before → 10.37:1 @375 · 8.41:1 @1440
-//   H1 top line, after  →  3.36:1 @375 · 3.54:1 @1440   ← under the 4.5:1 floor
-//
-// 4.5:1 is mandatory here: IS 5568 makes WCAG AA a legal requirement, and this
-// repo has the MEH-1771 precedent of dropping an `opacity-60` that measured
-// 2.78:1 rather than shipping it. Raising the band's top padding was rejected —
-// the arithmetic wants ~+118px on mobile, which re-breaks the ~700–800px laptop
-// fold MEH-788 exists to protect.
-//
-// So the veil restores an absolute darkness floor across the text zone,
-// independent of how tall the band grows, and tapers to 0 at the top so the
-// produce photo still reads there. Tuned against the probe, not by eye.
-// DO NOT edit `.scrim-ink` to fix this — it is shared, and the bottom band it
-// draws is still correct; this is additive and local to the hero.
+// One dark layer over the photo, even behind the words (Sapir 31/12: the two
+// layers before it hid the food). The numbers are the lightest that keep the
+// title and the line under it at 4.5:1 or more (IS 5568, WCAG AA) on the photo
+// itself, at 390, 768, 1024 and 1440 and along its slow move: lowest 4.67:1.
+// Measure again before a lighter value or another photo.
 const HEADLINE_SCRIM =
-  "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
+  "linear-gradient(to top, rgb(28 26 23 / 0.64) 0%, rgb(28 26 23 / 0.64) 62%, rgb(28 26 23 / 0.40) 100%)";
 
 // The flower's petals are the colours of the crates behind it, so on the photo
 // it is the dark-surface version over a soft dark glow (MEH-4821).
@@ -229,7 +210,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   }, []);
 
   return (
-    /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
+    /* 01 · HERO — full-bleed IMG-02 + HEADLINE_SCRIM. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
     <>
     <section
@@ -260,10 +241,6 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
             backgroundRepeat: "no-repeat",
           })}
         />
-        {/* --scrim-ink (globals.css) — warm-ink bottom band. */}
-        <div className="scrim-ink absolute inset-0" />
-        {/* Additive darkness floor for the headline — see HEADLINE_SCRIM above.
-            Sits over `.scrim-ink` so the bottom band keeps its own weight. */}
         <div className="absolute inset-0" style={{ backgroundImage: HEADLINE_SCRIM }} />
       </div>
 
@@ -273,7 +250,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[clamp(210px,35svh,370px)] justify-center pt-3 pb-9 md:py-8">
         {/* The logo at the top of the page. It leaves with the photo, and the
             row's own flower comes in as the bar docks (globals.css «home
             logo»), so there is always one logo and never two. */}
@@ -357,14 +334,12 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         a row of their own under it, which pushed the categories down and left
         the page on scroll. It opens centred, half over the photo's lower edge,
         and its slot is sticky: it docks in the header's centre column, where
-        every other page has its search, and city and filter stay with it. Its
-        width is that column: at most 34rem, and the row minus its page-column
-        padding, two gaps and two 12.5rem sides (31rem, and 30rem from lg, where the
-        gaps are smaller; Header.jsx). */}
+        every other page has its search, and city and filter stay with it. It opens at 48rem (Sapir 31/12) and narrows to that column before it
+        reaches the header row (globals.css «Home search on a wide screen»). */}
     <div data-home-search-entry-desktop
       data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
-      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-31rem))] lg:w-[min(34rem,calc(100%-30rem))]">
+      <div data-home-wide-search className="pointer-events-auto relative mx-auto">
         <DiscoverySearchBar wide className="shadow-sm" {...bar}
           locationTestId="home-bar-location"
           searchTestId="home-search-entry-desktop"

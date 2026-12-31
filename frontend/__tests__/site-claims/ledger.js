@@ -51,6 +51,7 @@ import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
+import { SIGN_IN_CLAIMS } from "./ledger-sign-in";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 import { WHATS_ON_FAQ_CLAIMS } from "./ledger-whats-on-faq";
 
@@ -730,7 +731,7 @@ export const SITE_CLAIMS = {
   },
   "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
   "home.hero.subtitle": {
-    sha: "bbb44b0edaf9",
+    sha: "1f2db909c3e8",
     claims: [
       // «עוגות וקינוחים» is a category added in the admin (id 1523), so no code
       // lists it; the names that follow are the built-in categories.
@@ -1083,6 +1084,7 @@ export const SITE_CLAIMS = {
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
   ...BUSINESS_WORD_CLAIMS,
+  ...SIGN_IN_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,
   "join.compare.col_page": {
     sha: "61b185ed4bef",

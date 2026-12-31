@@ -152,27 +152,6 @@
    can't carry alpha gradients / masks — same rationale as the MEH-136 motion
    utils above). Photography+Texture Hybrid (S14). No new hues. ───────────── */
 
-/* `--scrim-ink` (S14): contrast scrim for the hero text band. Warm ink =
-   rgb(28 26 23) ≡ the `text` token 1c1a17 (brand warmth, not pure black).
-   S14 hero discipline: ONLY H1 + subtitle ride this — the search card + CTAs
-   sit on cream below. MEH-788: the hero photo is now shorter (so the seam
-   search + primary CTA clear the laptop fold), which rides the 2-line H1
-   higher up the photo — so the dark band was extended (α ≥ .60 through 70%)
-   to hold AA at that height; the top ~30% still reveals produce.
-   AA (worst case = a blown-white highlight under the text): H1 top line
-   (~65% up on the shortest 380px desktop photo, α ≈ .65) ≈ 5.3:1 ≥ 4.5;
-   subtitle (lower, α ≥ .80) ≫ 6:1. Re-verify on the real hero-produce crop. */
-.scrim-ink {
-  background-image: linear-gradient(
-    to top,
-    rgb(28 26 23 / 0.88) 0%,
-    rgb(28 26 23 / 0.84) 46%,
-    rgb(28 26 23 / 0.60) 70%,
-    rgb(28 26 23 / 0.22) 88%,
-    rgb(28 26 23 / 0) 100%
-  );
-}
-
 /* `.seam-cut` (S14 DS gesture №4): a hand-cut paper deckle bridging a
    cream ↔ background-alt section transition — the cream folds, nothing
    floats. A thin divider strip (no asset, no shadow): solid background-alt
@@ -2313,6 +2292,50 @@ body:has([aria-modal="true"]:not(
       animation: home-search-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
+    }
+  }
+}
+
+/* The home search and the assistant beside it stay to the very end of the page
+   (Sapir 31/12), as the header does elsewhere. A sticky bar leaves with the box
+   it is in, and that box ended above the footer, so it now reaches behind it
+   (a block and not padding, which a sticky bar does not count). It is hidden,
+   or the browser counts the empty block as content that jumps while the page
+   above it streams in. Less than the shortest footer (574px), so the page grows
+   no longer; in px, so with text at 200% the bar still leaves a small screen
+   instead of standing on the footer's fields. */
+[data-home-root] { margin-bottom: -448px; }
+[data-home-root]::after { content: ""; display: block; height: 448px; visibility: hidden; }
+
+/* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
+   photo's edge and narrows to the header's centre column on the way up, done
+   by the time it meets the header row, so it never slides under «מפה». Docked
+   it is the header search's own box: the row minus its padding (2rem), two
+   gaps and two sides (HEADER_SIDE_WIDE in Header.jsx: the assistant is there too). Without scroll timelines it keeps the
+   docked width throughout. */
+:root { --header-side: 8.75rem; --header-gaps: 4rem; }
+@media (min-width: 1024px) {
+  :root { --header-side: 14rem; --header-gaps: 3rem; }
+}
+[data-home-wide-search] {
+  --docked: min(34rem, 100% - 2rem - var(--header-gaps) - 2 * max(12.5rem, var(--header-side)));
+  width: var(--docked);
+}
+@keyframes home-search-under-menu { from { z-index: calc(var(--z-header) - 1); } to { z-index: var(--z-header); } }
+@keyframes home-search-narrow { from { width: min(48rem, 100% - 4rem); } to { width: var(--docked); } }
+@media (min-width: 768px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-wide-search] {
+      animation: home-search-narrow linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 240px) calc(var(--home-dock, 320px) - 80px);
+    }
+    /* Below the header until it reaches the row: both are at --z-header and
+       the search is later on the page, so it covered an open account menu. */
+    [data-home-search-entry-desktop] {
+      animation: home-search-under-menu step-end both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 80px) calc(var(--home-dock, 320px) - 60px);
     }
   }
 }

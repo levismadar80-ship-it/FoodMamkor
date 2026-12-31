@@ -2929,7 +2929,7 @@
         "category_requests": "Category requests",
         "whatsapp_failures": "Undelivered messages",
         "analytics": "Analytics",
-        "ai_visibility": "Gemini and Claude visibility",
+        "ai_visibility": "AI assistant visibility",
         "billing": "Billing",
         "audit_log": "Audit log",
         "emails": "Emails",
@@ -5141,9 +5141,9 @@
           ]
         },
         "ai_visibility": {
-          "q": "How do I check whether Gemini and Claude name a business?",
+          "q": "How do I check whether AI assistants name a business?",
           "steps": [
-            "Open “Gemini and Claude visibility” under “More”.",
+            "Open “AI assistant visibility” under “More”.",
             "Paste the addresses of up to 10 businesses (the part after mehamakor.co.il/) and choose how many times to ask each question.",
             "Press “Start test”. It takes about half an hour; refresh the page to see where it stands.",
             "If one of them has reached its limit, the test runs with the other only, and a message says which limit: daily or monthly.",
@@ -5443,7 +5443,7 @@
       "deleted": "Question deleted"
     },
     "ai_visibility": {
-      "title": "Gemini and Claude visibility test",
+      "title": "AI assistant visibility test",
       "intro": "Asks Gemini and Claude up to 10 customer questions about each business, and checks whether it is named. Up to 10 businesses at a time, about half an hour. Only the business owners see the result, on their insights page.",
       "slugs_label": "Business page addresses (the part after mehamakor.co.il/)",
       "slugs_placeholder": "dana, kfar-cheese",
@@ -14045,7 +14045,7 @@
         "label": "Orders you confirmed appear in your calendar, on Google or iPhone"
       },
       "orders_from_ai": {
-        "label": "You can also manage orders and products from Claude or ChatGPT",
+        "label": "You can also manage orders and products from AI assistants like ChatGPT",
         "tip": "Ask which orders are waiting, for example, or ask to change a price. You see each change first, and it is saved only after you approve it."
       },
       "product_discounts": {
@@ -14324,7 +14324,7 @@
     "styles_title": "Three ways to take orders",
     "styles_lead": "In the dashboard you answer one question, “How do customers order from you?”, and the settings fill in. You can change any of them later.",
     "owner_auto": "With set hours the order is approved automatically, and you get a message that there is something to prepare. By arrangement, it waits for you to approve. For delivery, you choose in the settings whether to approve automatically.",
-    "faq_mcp_q": "Can I manage orders from Claude or ChatGPT?",
+    "faq_mcp_q": "Can I manage orders from AI assistants?",
     "faq_mcp_a": "Yes. Connect Claude or ChatGPT to your business account and ask in plain words: show new orders, confirm, decline, or change order times. Before any change the assistant shows what will change, and acts only after you approve. In ChatGPT this needs a business or organization account. <link>How to connect</link>"
   },
   "rescue_guide": {
@@ -15269,7 +15269,7 @@
         "phone": "To order, you need a verified phone number on your account. To sign up or reserve a bag, you need a verified email; a sign-up also needs a phone number on your account. If you connected the assistant before we added sign-ups and reservations, disconnect it and connect it again."
       },
       "business": {
-        "title": "For businesses: manage your shop from Claude or ChatGPT",
+        "title": "For businesses: manage your shop from AI assistants",
         "item_orders": "see new orders, and confirm or decline them",
         "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
         "item_products": "update a product's price, description, ingredients, allergens or stock, or delete it",

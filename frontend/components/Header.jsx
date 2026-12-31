@@ -36,7 +36,8 @@ import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
-import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
+import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
@@ -69,11 +70,9 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
  * __tests__/NavRegistryParity.test.jsx compares the rendered link set against
  * the registry for every auth state.
  */
-// MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header lost its
-// link row — «גלו», «מפה», «אירועים», «הזדמנויות», «אודות». It is logo, search
-// in the middle, and the account. Those pages are reached from the Footer
-// (and the map from «הצגה במפה» beside the business list); the phone keeps
-// them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
+// The page links beside the logo («גלו», «מפה») are the registry's `row` items in
+// REQUIRED_NAV order (Sapir 31/12; MEH-3080 had taken the row out on 11/12).
+// «אירועים», «הזדמנויות» and «אודות» are still the Footer's on desktop.
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -84,13 +83,10 @@ const HEADER_MENU_ORDER = [
   "admin",
 ];
 
-/** Order a surface's registry entries by an explicit shell-local sequence. */
-function orderedForSurface(surface, state, order) {
-  const byId = new Map(
-    itemsForSurface(surface, state).map((entry) => [entry.item.id, entry]),
-  );
-  return order.map((id) => byId.get(id)).filter(Boolean);
-}
+// --header-side (globals.css) is what the logo and the page links take. Home's
+// search docks between the two sides by the same number (HomeHero.jsx).
+const HEADER_SIDE = "md:min-w-[var(--header-side)]";
+const HEADER_SIDE_WIDE = "md:min-w-[max(12.5rem,var(--header-side))]";
 
 const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
 
@@ -123,8 +119,8 @@ function WorkAreaAccount({ user, authLoading, logout }) {
 function sideWidths(askBusiness, assistantOnDesktop) {
   // The two sides keep one width, so the search stays on the page's axis
   // (spec 76). On a business page the search gives way instead.
-  if (askBusiness) return ["md:min-w-32", "md:min-w-max"];
-  return assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
+  if (askBusiness) return [HEADER_SIDE, "md:min-w-max"];
+  return assistantOnDesktop ? [HEADER_SIDE_WIDE, HEADER_SIDE_WIDE] : [HEADER_SIDE, HEADER_SIDE];
 }
 
 /**
@@ -543,11 +539,10 @@ export default function Header() {
             pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
-          {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
-              11/12): the nav links that shared this group left the desktop
-              header; on md+ the logo cell is the grid's first column. */}
+          {/* LOGO, and from md the page links beside it — start of the row
+              (visual right in RTL), the grid's first column. */}
           <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center lg:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -560,15 +555,17 @@ export default function Header() {
                   32px — the 111×42 lockup took a third of the bar beside the
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
-                  aria-label still names the brand. From md the full lockup. */}
-              <span className={`inline-flex items-center justify-center md:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
+                  aria-label still names the brand. The full lockup from lg:
+                  on a tablet the page links need its room (Sapir 31/12). */}
+              <span className={`inline-flex items-center justify-center lg:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
-              <span className="hidden md:inline-flex items-center" data-testid="header-logo-lockup">
+              <span className="hidden lg:inline-flex items-center" data-testid="header-logo-lockup">
                 <LogoLockup locale={locale} width={111} height={42} />
               </span>
             </Link>
+            <HeaderPageLinks user={user} pathname={pathname} />
           </div>
 
           {/* Desktop search (MEH-3080, Sapir 11/12: «לא מבינים שהחיפוש הוא
@@ -770,7 +767,7 @@ function LoginAccount({ label, href = "/login" }) {
       // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
       // separate «הרשמה» pill (MEH-3080 had made it the filled one).
       // MEH-4821: outlined, so the search button is the bar's one filled shape.
-      className={buttonLook("outlined", "md").replace("inline-flex", "hidden md:inline-flex")}
+      className={buttonLook("outlined", "md").replace("inline-flex", "hidden shrink-0 whitespace-nowrap md:inline-flex")}
     >
       {label}
     </Link>

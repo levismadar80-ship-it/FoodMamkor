@@ -358,7 +358,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.orders_from_ai.label": {
-    sha: "76160ffbedf9",
+    sha: "86aace96c8a8",
     claims: [
       { says: "Claude and ChatGPT can connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
       { says: "orders are managed from there", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },

@@ -123,7 +123,7 @@ def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:
 # A provider token older than this is not a fresh sign-in (MEH-3248 / D15).
 REAUTH_MAX_AGE_SECONDS = 5 * 60
 # Approved string 17 (decisions doc 14/11). Also the 403 when the token fails.
-REAUTH_REQUIRED = "כדי לאשר את המחיקה, התחברו שוב עם {provider}."
+REAUTH_REQUIRED = "כדי לאשר את המחיקה, היכנסו שוב עם {provider}."
 
 
 class AccountDeleteRequest(BaseModel):

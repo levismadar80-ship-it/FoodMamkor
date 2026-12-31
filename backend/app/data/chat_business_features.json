@@ -154,7 +154,7 @@
         },
         {
           "id": "orders_from_ai",
-          "label": "אפשר לנהל את ההזמנות והמוצרים גם מתוך Claude או ChatGPT"
+          "label": "אפשר לנהל את ההזמנות והמוצרים גם מתוך עוזרי AI כמו ChatGPT"
         },
         {
           "id": "prepay_deposit",

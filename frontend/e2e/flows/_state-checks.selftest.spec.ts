@@ -8,7 +8,7 @@
  * fixture it tests.
  */
 import { test, expect } from "@playwright/test";
-import { pinnedOverlap, dialogDuplicates, stateChecksInitScript } from "./_state-checks";
+import { pinnedOverlap, dialogDuplicates, openMenuCovered, stateChecksInitScript } from "./_state-checks";
 
 const bars = (secondTop: number) => `
   <style>.b{position:fixed;left:0;right:0;height:60px;background:#ccc}</style>
@@ -44,6 +44,25 @@ test.describe("pinnedOverlap", () => {
   test("a pointer-events:none bar is ignored", async ({ page }) => {
     await page.setContent(bars(36).replace('id="rail"', 'id="rail" data-x style="pointer-events:none;top:36px"'));
     expect(await page.evaluate(pinnedOverlap)).toEqual([]);
+  });
+});
+
+const menuUnder = (barStyle: string, bar = "") => `
+  <div style="position:absolute;top:40px;left:20px;width:240px;z-index:1;background:#fff"><p>name</p><div role="menu" data-testid="m">
+    ${'<button role="menuitem" style="display:block;height:40px;width:240px">row</button>'.repeat(4)}</div></div>
+  <div data-testid="bar" ${bar} style="position:absolute;left:150px;width:300px;height:48px;background:#ccc;${barStyle}">bar</div>`;
+
+test.describe("openMenuCovered", () => {
+  test("a bar over a strip of an open menu is reported, once", async ({ page }) => {
+    await page.setContent(menuUnder("top:128px;z-index:2"));
+    expect(await page.evaluate(openMenuCovered)).toEqual([expect.stringContaining("m under bar")]);
+  });
+
+  test("the same bar behind the menu, beside it, or a cookie notice is not", async ({ page }) => {
+    for (const html of [menuUnder("top:128px;z-index:0"), menuUnder("top:400px;z-index:2"), menuUnder("top:128px;z-index:2", 'role="status"')]) {
+      await page.setContent(html);
+      expect(await page.evaluate(openMenuCovered)).toEqual([]);
+    }
   });
 });
 

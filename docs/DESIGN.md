@@ -1003,6 +1003,13 @@ page registers `onOpen`, and the panel (`components/public/ProductPriceFilter.js
 filters its products by price. No second row above the products. In a search the same panel also
 sorts the found products («מיון מוצרים»); businesses are never ranked by price.
 
+**From 768px the header has «גלו» and «מפה» beside the logo (Sapir, 31/12/2026).** They
+had left it on 11/12 with nobody noticing, so the buttons every visitor must have are
+one list, `REQUIRED_NAV` in `frontend/lib/nav-registry.js`: its comment says what checks
+it and what removing one takes. On a tablet the logo is the flower alone, for room. On
+home the search opens at 48rem under the title and narrows to its place in the header
+before it gets there.
+
 **The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
 both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long
 white shape and a round one 8px from it, no border, the same shadow, quiet icons and

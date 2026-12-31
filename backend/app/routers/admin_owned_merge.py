@@ -112,7 +112,7 @@ REFUSALS: dict[str, dict[str, Any]] = {
     ),
     "merge_too_many_rows": api_error_detail(
         "merge_too_many_rows",
-        "אחרי האיחוד יהיו בעמוד יותר אירועים, רכישות קבוצתיות או מתכונים מהמותר",
+        "אחרי האיחוד יהיו בעמוד יותר אירועים, קבוצות רכישה או מתכונים מהמותר",
     ),
     "merge_too_many_products": api_error_detail(
         "merge_too_many_products",

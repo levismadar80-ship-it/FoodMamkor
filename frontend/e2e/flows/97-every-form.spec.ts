@@ -122,7 +122,7 @@ document.querySelector("form").onsubmit = async (e) => {
 
 /** The good form behind a sign-in. Like ExperienceForm it asks the server about its text by itself, and it covers itself when told 401. */
 const ASKS_BY_ITSELF = (kept: string) => FORM("none", kept).replace("</main>", `</main>
-<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להתחבר שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
+<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להיכנס שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
 <script>
 const page = document.querySelector("main"), cover = document.querySelector("[data-testid=sign-in-again]"), ask = window.fetch;
 window.fetch = async (...sent) => {
@@ -173,7 +173,7 @@ test.describe("the check itself", () => {
     await page.route("**/api/experiences/validate", (route) => route.fulfill({ json: {} }));
     const entry: FormEntry = { file: "self-test", role: "producer", at: "/form-self-test", send: "שליחה" };
     const rounds = await sendFourWays(page, entry, entry.at);
-    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להתחבר שוב");
+    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להיכנס שוב");
     expect(faults(entry, rounds)).toEqual([]);
   });
 

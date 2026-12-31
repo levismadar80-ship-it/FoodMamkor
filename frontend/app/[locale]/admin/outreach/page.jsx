@@ -375,6 +375,7 @@ export default function AdminOutreachPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <Button variant="primary" size="sm"
                           type="button"
+                          className="whitespace-nowrap"
                           onClick={() => handleMintToken(lead.id)}
                           busy={isBusy(`mint:${lead.id}`)}
                           title={t("outreach.actions.prefill_title")}

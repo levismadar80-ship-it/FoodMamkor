@@ -525,7 +525,7 @@ def google_auth(
     if not settings.google_client_id:
         raise HTTPException(
             status_code=503,
-            detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            detail="כניסה עם Google לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
         )
     user_info = _verify_google_token(data.id_token)
     if not user_info:
@@ -769,7 +769,7 @@ def apple_auth(
     if not settings.apple_client_id:
         raise HTTPException(
             status_code=503,
-            detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            detail="כניסה עם Apple לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
         )
     user_info = _verify_apple_token(data.id_token)
     if not user_info:
